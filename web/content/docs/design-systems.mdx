@@ -1,0 +1,39 @@
+## What a design system is
+
+A design system is the look a bot follows when it makes something visual: an artifact, a slide deck, an email or an image brief. It fixes the palette, the type, the shape, the spacing and a few rules, so two artifacts from the same bot look like they belong together without you repeating yourself in every message.
+
+Codync ships five:
+
+- **Neutral Modern**: black and white, system type, quiet gray surfaces.
+- **Warm Editorial**: warm paper, a serif for headings, generous margins.
+- **Terminal**: monospace, dark, dense and aligned.
+- **Bold Display**: huge type, hard edges, one saturated accent.
+- **Soft Product**: tinted surfaces, soft shadows, a blue action color.
+
+## Choosing one
+
+Open the bot's settings and find **Design system** under its instructions:
+
+- **Desktop**: the bot's details panel, or its editor.
+- **iPhone and Android**: the bot's settings sheet.
+- **Terminal**: the bot form; left and right move between None and the systems.
+
+Pick a name, or **None** to stop following one. The choice is saved with the rest of the bot's settings, and it applies to the next thing the bot makes. Artifacts it already published keep the look they had.
+
+## What changes
+
+The bot is told the system's palette, type, shape, layout and rules as part of its profile. You don't have to describe them: ask for "the quarterly report" and it comes out in the chosen look, in every client.
+
+Changing the system reaches a bot that is already running: the next message tells it about the change, and it carries on without a new session.
+
+## A check before publishing
+
+When a bot publishes an artifact, Codync checks the page before saving it: the doctype, the language, the viewport, the title, image descriptions, links that go nowhere, a hidden focus ring, animation that ignores reduced motion and inline event handlers.
+
+Warnings are advice and never stop a publish. The bot sees the list in the tool's answer and can fix it in the same turn. An error means the file isn't an HTML page.
+
+## Limits
+
+- The design system is the bot's, not the account's: two bots on the same computer can follow different ones.
+- It is a contract, not a template: it doesn't write the content; it tells the bot how to present it.
+- Importing a brand from a screenshot or a URL, a system per workspace, and exporting with the system's tokens are not available yet.
