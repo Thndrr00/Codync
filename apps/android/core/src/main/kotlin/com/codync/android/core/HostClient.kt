@@ -46,6 +46,8 @@ data class Bot(
     val verifyCommand: String? = null,
     /** The model routine runs and check-ins use instead of [model]; null when none. */
     val backgroundModel: String? = null,
+    /** The design system its visual work follows (`designSystems`); null when none. */
+    val designSystem: String? = null,
     /** A named protected-browser profile: its sign-ins persist. */
     val browserProfile: String? = null,
     /** A hex tint behind this bot's chat. */
@@ -148,6 +150,10 @@ object HostClient {
         // This finite read never advances the caller's durable mirror cursor.
         return deadline(20_000, "The computer didn't send its bots in time.") { botSnapshot(channel.events(0)) }
     }
+
+    /** The design systems this host offers; the same catalog every client renders. */
+    suspend fun designSystems(channel: EncryptedChannel): List<DesignSystem> =
+        json.decodeFromJsonElement(channel.call("designSystems").jsonObject.getValue("systems"))
 
     fun decodeBot(event: JsonObject): Bot? {
         if (event.text("type") != "bot") return null

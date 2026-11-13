@@ -59,6 +59,8 @@ data class AppState(
     /** Each chat's Library as last fetched, by chat ID (its artifacts as `artifacts` has them). */
     val library: Map<String, List<LibraryItem>> = emptyMap(),
     val plugins: PluginListing? = null,
+    /** The host's design-system catalog for the bot editor; empty from an older host. */
+    val designSystems: List<DesignSystem> = emptyList(),
     val voice: VoiceCallViewState? = null,
     /** The computer's remote screen (`null`: the host predates it). */
     val screen: ScreenState? = null,

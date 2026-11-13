@@ -31,6 +31,16 @@ internal fun CardRows.characterRows(state: AppState, store: AppStore, draft: Bot
         val current = draft.personality ?: Personality()
         Field(layer.title, layer.detail) { FieldBox(layer.layer.of(current), { change(draft.copy(personality = layer.layer.set(current, it))) }, layer.hint, 2, 8) }
     }
+    if (state.designSystems.isNotEmpty()) row {
+        // A system that is set but not in the catalog (an older host) stays pickable.
+        val chosen = draft.designSystem.orEmpty()
+        val listed = state.designSystems.map { it.id to it.name }
+        val choices = listOf("" to "None") + listed + (if (chosen.isNotEmpty() && listed.none { it.first == chosen }) listOf(chosen to chosen) else emptyList())
+        ValueRow("Design system", detail = "The look its artifacts, slides and emails follow: palette, type, layout and rules. Clear it for no shared look.") {
+            // Null clears it on the host; an empty choice means no design system.
+            ChoicePicker(chosen, choices, { change(draft.copy(designSystem = it.takeIf { id -> id.isNotEmpty() })) }, label = "Design system")
+        }
+    }
     row {
         // The agent's own models; a model that is set but not listed (another agent, an older host) stays pickable.
         var models by remember(state.computers.firstOrNull()?.id, draft.backend, draft.account) { mutableStateOf<AgentModels?>(null) }

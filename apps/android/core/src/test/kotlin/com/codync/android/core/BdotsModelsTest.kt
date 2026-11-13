@@ -1,5 +1,6 @@
 package com.codync.android.core
 
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
@@ -66,6 +67,28 @@ class BdotsModelsTest {
         val draft = BotDraft(id = "bot-2", name = "DefaultBot")
         val body = draft.body()
         assertNull(body["proactive"])
+    }
+
+    @Test
+    fun `a bot from before design systems decodes without one and a saved one decodes its id`() {
+        val old = HostClient.decode(WireJson.parseToJsonElement("""{"id":"old","name":"Old"}""").jsonObject)
+        assertNull(old.designSystem)
+        assertNull(BotDraft.from(old).designSystem)
+
+        val designed = HostClient.decode(WireJson.parseToJsonElement("""{"id":"new","name":"New","designSystem":"terminal"}""").jsonObject)
+        assertEquals("terminal", designed.designSystem)
+        assertEquals("terminal", BotDraft.from(designed).designSystem)
+        // None clears it on the host: the patch sends null rather than leaving the old id in place.
+        assertEquals(JsonNull, BotDraft.from(designed).copy(designSystem = null).body()["designSystem"])
+    }
+
+    @Test
+    fun `the design system catalog decodes its swatch`() {
+        val systems = WireJson.decodeFromJsonElement<List<DesignSystem>>(WireJson.parseToJsonElement(
+            """[{"id":"terminal","name":"Terminal","description":"Monospace and dark.","swatch":{"background":"#0b0b0b","surface":"#141414","text":"#e8e8e8","accent":"#7ee787"}}]"""
+        ))
+        assertEquals(listOf("terminal"), systems.map(DesignSystem::id))
+        assertEquals("#7ee787", systems.single().swatch.accent)
     }
 
     @Test
