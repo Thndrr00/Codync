@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 
 pub mod catalog;
 pub mod lint;
+pub mod source;
 pub use catalog::{SYSTEMS, System, get, is_known};
 
 /// Methods this module answers (see `api::dispatch`).

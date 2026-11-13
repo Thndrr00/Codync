@@ -88,6 +88,9 @@ pub async fn dispatch(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -
 }
 
 async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Result<Value> {
+    if crate::design::source::METHODS.contains(&method) {
+        return crate::design::source::call(hub, method, &b).await;
+    }
     if crate::design::METHODS.contains(&method) {
         return crate::design::call(method, &b);
     }
