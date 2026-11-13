@@ -155,6 +155,7 @@ impl App {
             reachable_by_assistants: b.reachable_by_assistants,
             color: COLORS.iter().position(|c| *c == b.color).unwrap_or(7),
             shape: SHAPES.iter().position(|s| *s == b.shape).unwrap_or(0),
+            design: crate::design::SYSTEMS.iter().position(|s| s.id == b.design_system).map_or(0, |i| i + 1),
             connectors: b.connectors.iter().map(|id| Toggle { id: id.clone(), name: id.clone(), on: true }).collect(),
             skills: b.skills.iter().map(|id| Toggle { id: id.clone(), name: id.clone(), on: true }).collect(),
             field: 0,
@@ -262,6 +263,7 @@ impl App {
                         | Field::Approvals
                         | Field::Notify
                         | Field::Saver
+                        | Field::DesignSystem
                         | Field::Computer
                         | Field::Team
                         | Field::Network
@@ -294,6 +296,11 @@ impl App {
                     Field::Approvals => f.auto = !f.auto,
                     Field::Notify => f.notify = !f.notify,
                     Field::Saver => f.saver = f.saver.map(|on| !on),
+                    Field::DesignSystem => {
+                        if !space {
+                            f.design = cycle(f.design, d, crate::design::SYSTEMS.len() + 1);
+                        }
+                    }
                     Field::Computer => f.computer = !f.computer,
                     Field::Team => f.manage_team = f.manage_team.map(|on| !on),
                     Field::Network => f.offered_to_network = f.offered_to_network.map(|on| !on),
@@ -380,6 +387,7 @@ impl Form {
             "verifyCommand": self.character[0].text.trim(),
             "saver": self.saver.unwrap_or(false),
             "backgroundModel": self.character[4].text.trim(),
+            "designSystem": self.design_system().map(|s| s.id),
             "personality": {
                 "soul": self.character[1].text.trim(),
                 "persona": self.character[2].text.trim(),

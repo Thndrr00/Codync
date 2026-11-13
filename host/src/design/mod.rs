@@ -12,7 +12,7 @@ use anyhow::{Result, bail};
 use serde_json::{Value, json};
 
 pub mod catalog;
-pub use catalog::{SYSTEMS, get, is_known};
+pub use catalog::{SYSTEMS, System, get, is_known};
 
 /// Methods this module answers (see `api::dispatch`).
 pub const METHODS: &[&str] = &["designSystems"];

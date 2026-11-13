@@ -56,6 +56,7 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
             Field::Heartbeat => "Heartbeat",
             Field::Background => "Background model",
             Field::Saver => "Saver",
+            Field::DesignSystem => "Design system",
             Field::Agent => "Agent",
             Field::Account => "Account",
             Field::Model => "Model",
@@ -281,6 +282,10 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
                 let s = if on.is_some() && !applies { format!("{s}  · {}", tr(off_here)) } else { s.into() };
                 put(buf, vx, y, vw, &s, t.text.patch(base));
             }
+            Field::DesignSystem => {
+                let name = f.design_system().map_or("None", |s| s.name);
+                put(buf, vx, y, vw, name, t.text.patch(base));
+            }
             Field::Saver => {
                 let s = match f.saver {
                     Some(true) => "◉ On at 80% of the daily budget   ○ Off",
@@ -386,6 +391,7 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
         | Field::Approvals
         | Field::Notify
         | Field::Saver
+        | Field::DesignSystem
         | Field::Computer
         | Field::Team
         | Field::Network

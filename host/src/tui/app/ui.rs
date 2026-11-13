@@ -189,6 +189,7 @@ pub enum Field {
     Heartbeat,
     Background,
     Saver,
+    DesignSystem,
     Agent,
     Account,
     Model,
@@ -209,7 +210,7 @@ pub enum Field {
     Skills,
 }
 
-pub const FIELDS: [Field; 26] = [
+pub const FIELDS: [Field; 27] = [
     Field::Name,
     Field::Instructions,
     Field::Check,
@@ -218,6 +219,7 @@ pub const FIELDS: [Field; 26] = [
     Field::Heartbeat,
     Field::Background,
     Field::Saver,
+    Field::DesignSystem,
     Field::Agent,
     Field::Account,
     Field::Model,
@@ -277,6 +279,8 @@ pub struct Form {
     pub reachable_by_assistants: Option<bool>,
     pub color: usize,
     pub shape: usize,
+    /// Index into "None" followed by the host's design systems (`crate::design::SYSTEMS`).
+    pub design: usize,
     pub connectors: Vec<Toggle>,
     pub skills: Vec<Toggle>,
     pub field: usize,
@@ -325,6 +329,11 @@ impl Form {
     /// The settings picked for the model now in the field; another model has none yet.
     pub fn model_options(&self) -> Option<&BTreeMap<String, String>> {
         (self.model_options.0 == self.model.text.trim()).then_some(&self.model_options.1)
+    }
+
+    /// The design system picked in `design`, when it isn't None.
+    pub fn design_system(&self) -> Option<&'static crate::design::System> {
+        self.design.checked_sub(1).and_then(|i| crate::design::SYSTEMS.get(i))
     }
 }
 

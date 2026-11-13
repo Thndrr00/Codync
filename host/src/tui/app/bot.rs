@@ -56,6 +56,8 @@ pub struct Bot {
     pub verify_command: String,
     /// The model routine runs and check-ins use instead of its own (empty: its own).
     pub background_model: String,
+    /// The design system its visual work follows (empty: none).
+    pub design_system: String,
     /// The user's approval rules, first match first, as the host sends them.
     pub approval_rules: Vec<Value>,
     /// The quick rules by kind of action (class → allow, ask or block), and whether they are enforced (`None`: an older
@@ -211,6 +213,7 @@ impl Bot {
             reachable_by_assistants: v["reachableByAssistants"].as_bool(),
             verify_command: s("verifyCommand"),
             background_model: s("backgroundModel"),
+            design_system: s("designSystem"),
             approval_rules: v["approvalRules"].as_array().cloned().unwrap_or_default(),
             action_rules: v["actionRules"].as_object().cloned().unwrap_or_default(),
             action_rules_on: v["actionRulesOn"].as_bool(),
@@ -299,10 +302,11 @@ mod tests {
     fn a_bot_reads_what_only_the_user_writes_about_it() {
         let bot = Bot::parse(&json!({
             "id": "b", "name": "B", "verifyCommand": "npm test", "backgroundModel": "haiku",
-            "personality": {"soul": "s", "persona": "p"}
+            "designSystem": "terminal", "personality": {"soul": "s", "persona": "p"}
         }))
         .expect("a bot");
         assert_eq!((bot.verify_command.as_str(), bot.background_model.as_str()), ("npm test", "haiku"));
+        assert_eq!(bot.design_system, "terminal");
         assert_eq!(bot.personality, ["s".to_owned(), "p".to_owned(), String::new()]);
     }
 
