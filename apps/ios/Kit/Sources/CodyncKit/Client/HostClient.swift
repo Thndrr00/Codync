@@ -30,10 +30,10 @@ public struct Empty: Codable, Sendable {
     public init() {}
 }
 
-/// A full editor update must explicitly clear a previous model override.
+/// A full editor update must explicitly clear a previous choice that nil stands for (model, account, design system).
 struct BotUpdate: Encodable {
     let draft: BotDraft
-    private enum CodingKeys: String, CodingKey { case model, account }
+    private enum CodingKeys: String, CodingKey { case model, account, designSystem }
 
     func encode(to encoder: Encoder) throws {
         try draft.encode(to: encoder)
@@ -44,6 +44,11 @@ struct BotUpdate: Encodable {
         if draft.account == nil {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encodeNil(forKey: .account)
+        }
+        // No shared look is null, not a missing field, so a previous one is cleared.
+        if draft.designSystem == nil {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encodeNil(forKey: .designSystem)
         }
     }
 }
@@ -476,4 +481,15 @@ public extension HostClient {
 public struct ScreenAnswer: Codable, Sendable {
     public var session: String
     public var sdp: String
+}
+
+// MARK: - Design
+
+public extension HostClient {
+    /// The design systems this host offers, for a bot's "Design system" picker.
+    func designSystems() async throws -> [DesignSystem] {
+        struct Res: Decodable { var systems: [DesignSystem] }
+        let res: Res = try await call("designSystems")
+        return res.systems
+    }
 }

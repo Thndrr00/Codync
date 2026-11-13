@@ -63,6 +63,8 @@ public struct Bot: Codable, Identifiable, Hashable, Sendable {
     public var verifyCommand: String?
     /// The model routine runs and check-ins use instead of `model`. Nil from an older host.
     public var backgroundModel: String?
+    /// The design system its visual work follows (`design`); nil tells it nothing extra. Nil from an older host.
+    public var designSystem: String?
     /// Saver: at 80 percent of the daily token budget, new sessions start on `backgroundModel` until tomorrow. Nil from an older host.
     public var saver: Bool?
     /// Its soul, persona and heartbeat, written by the user. Nil from an older host.
@@ -151,6 +153,7 @@ extension Bot {
         reachableByAssistants = try c.decodeIfPresent(Bool.self, forKey: .reachableByAssistants)
         verifyCommand = try c.decodeIfPresent(String.self, forKey: .verifyCommand)
         backgroundModel = try c.decodeIfPresent(String.self, forKey: .backgroundModel)
+        designSystem = try c.decodeIfPresent(String.self, forKey: .designSystem)
         saver = try c.decodeIfPresent(Bool.self, forKey: .saver)
         personality = try? c.decodeIfPresent(Personality.self, forKey: .personality)
         createdBy = try c.decodeIfPresent(String.self, forKey: .createdBy)

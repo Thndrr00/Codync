@@ -337,6 +337,8 @@ public struct BotDraft: Codable, Hashable, Sendable {
     /// Nil from a host without it, so it isn't sent. Empty clears it.
     public var verifyCommand: String?
     public var backgroundModel: String?
+    /// The design system its visual work follows; nil means no shared look.
+    public var designSystem: String?
     public var saver: Bool?
     public var personality: Personality?
     /// Only sent when the user changes it: unset, the host picks by the bot's folder.
@@ -385,6 +387,7 @@ public struct BotDraft: Codable, Hashable, Sendable {
         reachableByAssistants = bot.reachableByAssistants
         verifyCommand = bot.verifyCommand
         backgroundModel = bot.backgroundModel
+        designSystem = bot.designSystem
         saver = bot.saver
         personality = bot.personality
     }
@@ -402,7 +405,7 @@ public struct BotDraft: Codable, Hashable, Sendable {
         follow(\.fastMode); follow(\.fallbacks); follow(\.selfFallbacks); follow(\.pinned); follow(\.hidden)
         follow(\.notify); follow(\.connectors); follow(\.skills); follow(\.computer); follow(\.manageTeam)
         follow(\.sharedMemory); follow(\.harnessMemory); follow(\.offeredToNetwork); follow(\.reachableByAssistants)
-        follow(\.verifyCommand); follow(\.backgroundModel); follow(\.saver); follow(\.personality)
+        follow(\.verifyCommand); follow(\.backgroundModel); follow(\.designSystem); follow(\.saver); follow(\.personality)
         return draft
     }
 }

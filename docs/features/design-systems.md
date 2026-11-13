@@ -54,9 +54,9 @@ The picker belongs in every client: one row in the bot's settings with a swatch 
 `designSystems` and saved with `updateBot`; clearing it is an explicit "None" choice. The host's `hello` version gates
 the control, like the Library's.
 
-Implementation status: the host (catalog, validation, profile brief, profile update, API), the desktop app and the
-terminal UI are done. iPhone and Android follow in the same branch before it merges; until then the field can also be
-set through `updateBot`.
+Implementation status: the host (catalog, validation, profile brief, profile update, API) and all four clients
+implement the picker. iPhone and Android still need their builds and emulator checks (they were written on Windows,
+without Xcode or an emulator); their model decoding and draft plumbing are covered by unit tests.
 
 ## Compatibility
 

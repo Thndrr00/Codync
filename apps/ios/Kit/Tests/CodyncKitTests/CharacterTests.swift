@@ -18,3 +18,14 @@ import Testing
     let sent = try JSONSerialization.jsonObject(with: JSONEncoder().encode(BotDraft(old))) as? [String: Any]
     #expect(sent?["verifyCommand"] == nil && sent?["personality"] == nil, "nothing to send to a host without them")
 }
+
+@Test func botsCarryTheDesignSystemTheirVisualWorkFollows() throws {
+    let bot = { (extra: String) in
+        try JSONDecoder().decode(Bot.self, from: Data(#"{"id":"b","name":"Designer","backend":"claude","cwd":"/tmp"\#(extra)}"#.utf8))
+    }
+    let old = try bot("")
+    #expect(old.designSystem == nil, "an older host, or no shared look")
+    let new = try bot(#","designSystem":"terminal""#)
+    #expect(new.designSystem == "terminal")
+    #expect(BotDraft(new).designSystem == "terminal", "the editor starts on the saved one")
+}

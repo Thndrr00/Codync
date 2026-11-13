@@ -75,6 +75,10 @@ struct BotSettingsForm: View {
     @State private var viewingSkill: SkillRef?
     /// Retry model list reloads Permissions too: its modes come from the same list.
     @State private var modelReload = 0
+    /// The bot's agent's models, loaded once per agent and account.
+    @State private var backgroundModels: [AgentModels.Model] = []
+    /// What only a host with design systems offers; empty there, so the picker stays out.
+    @State private var designSystems: [DesignSystem] = []
 
     /// The saved bot, as the host has it now.
     private var bot: Bot? { draft.id.flatMap { model.bots[$0] } }
@@ -91,6 +95,8 @@ struct BotSettingsForm: View {
         .font(.body)
         .background(Palette.background)
         .task { await model.refreshPlugins() }
+        // The catalog comes from the computer; a different one may ship a different set.
+        .task(id: model.computer.id) { designSystems = await model.loadDesignSystems() }
         // A different agent starts on its default account and model (the picker clears its own model too).
         .onChange(of: draft.backend) { _, _ in
             draft.account = nil
@@ -137,8 +143,8 @@ struct BotSettingsForm: View {
         characterFields
     }
 
-    /// What only the user writes about how the bot works: the check before done, its soul, persona and heartbeat, and
-    /// its background model. Shown only against a host that has them.
+    /// What only the user writes about how the bot works: the check before done, its soul, persona and heartbeat,
+    /// its background model, and the design system its visual work follows. Shown only against a host that has them.
     @ViewBuilder private var characterFields: some View {
         if bot?.verifyCommand != nil || draft.verifyCommand != nil || bot?.personality != nil {
             Field("Check before done", detail: "A command run in the workspace after each turn. If it fails, the turn doesn't count as done.") {
@@ -160,6 +166,13 @@ struct BotSettingsForm: View {
             if bot?.saver != nil, !(draft.backgroundModel ?? "").isEmpty {
                 SwitchRow("Saver", detail: "At 80 percent of this bot's daily token budget, new sessions start on the background model until tomorrow.",
                           isOn: Binding(get: { draft.saver ?? false }, set: { draft.saver = $0 }))
+            }
+        }
+        if !designSystems.isEmpty {
+            ValueRow("Design system", detail: "The look its artifacts, slides and emails follow. Clear it for no shared look.") {
+                // Empty is sent as null so a previous look can be cleared.
+                ChoicePicker(selection: Binding(get: { draft.designSystem ?? "" }, set: { draft.designSystem = $0 }),
+                             options: [("", "None")] + designSystems.map { ($0.id, $0.name) })
             }
         }
     }
@@ -419,6 +432,8 @@ extension BotDraft {
         var d = self
         if d.backend != "custom" { d.command = nil }
         if d.backend != "antigravity" { d.account = nil }
+        // "None" is no design system at all: the host refuses an empty id, and null clears one.
+        if d.designSystem?.isEmpty == true { d.designSystem = nil }
         return d
     }
 }
