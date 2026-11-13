@@ -4,6 +4,7 @@ use crate::store::BotConfig;
 use anyhow::{Result, bail};
 
 pub(crate) fn validate(cfg: &BotConfig) -> Result<()> {
+    crate::design::validate(cfg)?;
     if let Some(id) = &cfg.account {
         if cfg.is_group() {
             bail!("Groups cannot select an agent account");

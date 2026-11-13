@@ -22,6 +22,9 @@ pub struct Identity {
     /// The skills block the agent is told (`market::skills_brief`), so a skill renamed or redescribed counts too.
     #[serde(default)]
     pub skills_brief: String,
+    /// The design system brief the agent is told (`design::bot_brief`) for the visual work it makes.
+    #[serde(default)]
+    pub design_brief: String,
     /// The personality block the agent is told (`Personality::render`).
     #[serde(default)]
     pub personality: String,
@@ -33,6 +36,7 @@ impl Identity {
             name: cfg.name.trim().to_owned(),
             description: cfg.description.trim().to_owned(),
             skills_brief: crate::market::skills_brief(store, &cfg.skills).unwrap_or_default(),
+            design_brief: crate::design::bot_brief(cfg).unwrap_or_default().to_owned(),
             personality: cfg.personality.render(),
         }
     }
@@ -267,6 +271,10 @@ pub fn render(store: &Store, cfg: &BotConfig) -> String {
         lines.push(String::new());
         lines.push(skills);
     }
+    if let Some(design) = crate::design::bot_brief(cfg) {
+        lines.push(String::new());
+        lines.push(design.to_owned());
+    }
     if !cfg.personality.is_empty() {
         lines.push(String::new());
         lines.push(cfg.personality.render());
@@ -291,12 +299,18 @@ pub fn profile_update(store: &Store, snapshot: &Snapshot, cfg: &BotConfig) -> Op
     }
     let or_none = |s: &str, none: &str| if s.is_empty() { none.to_owned() } else { s.to_owned() };
     let skills = if identity.skills_brief.is_empty() { "Skills: none." } else { &identity.skills_brief };
+    let design = if identity.design_brief.is_empty() {
+        "Design system: none.".to_owned()
+    } else {
+        identity.design_brief.clone()
+    };
     let text = [
         "<agent_profile_update>".to_owned(),
         "Your agent profile changed. This full update is authoritative and supersedes the Agent profile section in your instructions and every earlier profile update in this conversation.".to_owned(),
         format!("Current name: {}", or_none(&identity.name, "(no name)")),
         format!("Current description: {}", or_none(&identity.description, "(no description)")),
         skills.to_owned(),
+        design,
         or_none(&identity.personality, "Personality: none."),
         "Use this identity until a future conversation summary folds it into the Agent profile section.".to_owned(),
         "</agent_profile_update>".to_owned(),
@@ -397,6 +411,28 @@ mod tests {
         let system = render(&store(), &cfg("Reporter", ""));
         assert!(system.contains("not in Claude Code's own CLI, IDE or app"), "{system}");
         assert!(system.contains("The engine Codync runs you on is Claude Code:"), "{system}");
+    }
+
+    #[test]
+    fn a_bot_with_a_design_system_is_told_to_follow_it() {
+        let store = store();
+        let mut designed = cfg("Designer", "");
+        designed.design_system = Some("terminal".into());
+        let system = render(&store, &designed);
+        assert!(system.contains("Design system: Terminal (terminal)"), "{system}");
+        assert!(system.contains("ui-monospace"), "{system}");
+        let plain = render(&store, &cfg("Designer", ""));
+        assert!(!plain.contains("Design system:"), "a bot without one is told nothing: {plain}");
+    }
+
+    #[test]
+    fn changing_the_design_system_is_announced_in_the_next_profile_update() {
+        let store = store();
+        let mut cfg = cfg("Designer", "");
+        let snapshot = adopt(&store, &cfg, "s1", render(&store, &cfg), String::new()).expect("adopt");
+        cfg.design_system = Some("bold".into());
+        let (text, _) = profile_update(&store, &snapshot, &cfg).expect("an update");
+        assert!(text.contains("Design system: Bold Display (bold)"), "{text}");
     }
 
     #[test]

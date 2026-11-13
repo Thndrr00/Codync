@@ -203,6 +203,9 @@ pub struct BotConfig {
     /// Skill ids the bot is told about; see `market`.
     #[serde(default)]
     pub skills: Vec<String>,
+    /// The design system its visual work follows (`design`); null tells it nothing extra.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub design_system: Option<String>,
     /// The bot gets the built-in `computer` MCP server (see `screen`).
     #[serde(default)]
     pub computer: bool,

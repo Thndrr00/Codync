@@ -250,6 +250,7 @@ mod tests {
             notify: None,
             connectors: vec![],
             skills: vec![],
+            design_system: None,
             computer: false,
             approval_rules: vec![],
             computer_permissions: crate::computer::Permissions::default(),

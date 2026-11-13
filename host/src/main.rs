@@ -18,6 +18,7 @@ mod cli;
 mod cloud_cli;
 mod compat;
 mod computer;
+mod design;
 mod diagnostics;
 mod discord;
 mod doctor;

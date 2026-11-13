@@ -21,6 +21,7 @@ The built-in `chat` MCP server has two tools (`host/src/chat/artifacts.rs`):
 When to make one is part of every bot's instructions (`chat::outbox::INSTRUCTIONS`): an artifact instead of a long
 message, one artifact per subject, updated rather than made again. A session whose frozen instructions predate
 artifacts gets a one-line reminder of this with each message in the bot's own chat (`turn.rs`, like `send_file`'s).
+An artifact follows the bot's [design system](design-systems.md) when it has one.
 
 A publish in the bot's own chat also posts an artifact card there: a final `agent` entry with
 `{text: "Artifact: <title>", final: true, artifact: {id, title, updatedAt}}`. Older apps show the text. In a routine
