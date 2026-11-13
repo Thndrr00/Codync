@@ -68,4 +68,4 @@ No `minApp` change is needed.
 - Imported systems (a folder with `DESIGN.md` and `tokens.css`, OpenDesign style).
 - A system per workspace or group, inherited by its bots.
 - A per-artifact override ("this one in Terminal").
-- Lint and export that read the tokens (the next step in the artifact pipeline).
+- Export, decks and a lint that reads the system's tokens (the lint that ships checks the document, not the palette).

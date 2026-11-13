@@ -13,7 +13,10 @@ The built-in `chat` MCP server has two tools (`host/src/chat/artifacts.rs`):
 - `publish_artifact {path, title?, artifact?}`: the HTML file (absolute or relative to the bot's working directory,
   up to 5 MiB, inline CSS and JS, libraries from a CDN allowed). Without `artifact` it makes a new artifact and needs
   a title; with `artifact` (an id) it replaces that artifact's HTML, and its title when given. The answer names the
-  artifact's id.
+  artifact's id and carries `lint: {ok, issues}`: a cheap check of the file before it is saved (doctype, `lang`,
+  viewport, title, image `alt`, dead links, focus ring, reduced motion, inline event handlers). Warnings are advice and
+  never block a publish; an error means the file isn't an HTML page. The bot sees the list and can fix it in the same
+  turn.
 - `list_artifacts {}`: the bot's artifacts, newest first, with each one's id, title, last publish time and the path of
   its current HTML. To make changes the bot edits a copy and publishes that: the stored file is the live one, checked
   against its size and SHA-256 on every read.

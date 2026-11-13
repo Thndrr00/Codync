@@ -269,19 +269,27 @@ pub fn title(value: &str) -> Result<String> {
     Ok(value.to_owned())
 }
 
-/// Blocking: copies the bot's HTML file over the artifact's own, whole or not at all. Returns its size and SHA-256.
-fn write(dest: &Path, source: &Path) -> Result<(u64, String)> {
+/// Blocking: copies the bot's HTML file over the artifact's own, whole or not at all. Returns its size, SHA-256
+/// and what the design lint found.
+fn write(dest: &Path, source: &Path) -> Result<Written> {
     let input = files::open_regular(source)?;
     ensure!(input.metadata()?.len() <= MAX_ARTIFACT, "an artifact can be at most 5 MiB");
     let mut html = Vec::new();
     input.take(MAX_ARTIFACT + 1).read_to_end(&mut html)?;
     ensure!(u64::try_from(html.len())? <= MAX_ARTIFACT, "an artifact can be at most 5 MiB");
     ensure!(!html.is_empty(), "the artifact is empty");
+    let issues = crate::design::lint::check(&String::from_utf8_lossy(&html));
     std::fs::create_dir_all(dest.parent().context("artifact folder")?).context("creating the artifacts folder")?;
     let partial = dest.with_extension("partial");
     std::fs::write(&partial, &html)?;
     std::fs::rename(&partial, dest)?;
-    Ok((u64::try_from(html.len())?, files::digest_hex(&Sha256::digest(&html))))
+    Ok(Written { size: u64::try_from(html.len())?, sha256: files::digest_hex(&Sha256::digest(&html)), issues })
+}
+
+struct Written {
+    size: u64,
+    sha256: String,
+    issues: Vec<crate::design::lint::Issue>,
 }
 
 /// The `chat` server's artifact tools.
@@ -321,7 +329,9 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
     let public = existing.as_ref().is_some_and(Artifact::is_public);
     let dest = if public { staged_path(bot, &id)? } else { html_path(bot, &id)? };
     let (dest, source) = (dest, Path::new(&row.config.cwd).join(source));
-    let (size, sha256) = tokio::task::spawn_blocking(move || write(&dest, &source)).await??;
+    let written = tokio::task::spawn_blocking(move || write(&dest, &source)).await??;
+    let (size, sha256) = (written.size, written.sha256);
+    let issues = written.issues;
     let now = now_ms();
     let mut artifact = match existing {
         Some(artifact) if public => {
@@ -355,7 +365,11 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
             artifact
         }
     };
-    let mut answer = json!({"published": true, "artifact": {"id": artifact.id, "title": title}});
+    let mut answer = json!({
+        "published": true,
+        "artifact": {"id": artifact.id, "title": title},
+        "lint": {"ok": issues.is_empty(), "issues": issues},
+    });
     let (reply, posted) = oneshot::channel();
     hub.send_cmd(bot, Cmd::PostArtifact { data: card(&artifact.id, &title, now), reply })?;
     let posted = tokio::time::timeout(Duration::from_secs(10), posted)
@@ -478,9 +492,11 @@ mod tests {
         let (source, dest) = (dir.join("artifact.html"), dir.join("artifacts/p.html"));
         let html = "<h1>Hi</h1>".repeat(50_000);
         std::fs::write(&source, &html).unwrap();
-        let (size, sha) = write(&dest, &source).unwrap();
+        let written = write(&dest, &source).unwrap();
+        let (size, sha) = (written.size, written.sha256);
         assert_eq!(size, html.len() as u64);
         assert_eq!(sha, files::digest_hex(&Sha256::digest(html.as_bytes())));
+        assert!(written.issues.iter().any(|issue| issue.rule == "no-html"), "a fragment is reported");
         let first = read(&dest, size, 0).unwrap();
         assert_eq!(first.len(), files::CHUNK_SIZE);
         let rest = read(&dest, size, first.len() as u64).unwrap();
