@@ -78,9 +78,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         }
         "chatCall" => {
             let (bot, name) = (str_arg(&b, "botId")?, str_arg(&b, "name")?);
-            if crate::chat::design::TOOLS.contains(&name) {
-                crate::chat::design::call(hub, bot, name, &b["arguments"]).await?
-            } else if name == "research_sources" {
+            if name == "research_sources" {
                 crate::research::sources(hub, bot, str_arg(&b["arguments"], "objective")?, b["arguments"].get("urls"))
                     .await?
             } else if crate::documents::TOOLS.contains(&name) {
@@ -95,6 +93,8 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 crate::chat::apps::call(hub, bot, name, &b["arguments"])?
             } else if crate::chat::open_items::TOOLS.contains(&name) {
                 crate::chat::open_items::call(hub, bot, name, &b["arguments"])?
+            } else if crate::chat::design::TOOLS.contains(&name) {
+                crate::chat::design::call(hub, name, &b["arguments"]).await?
             } else if name == crate::chat::skills::TOOL {
                 crate::chat::skills::call(hub, bot, &b["arguments"]).await?
             } else if crate::chat::fallbacks::TOOLS.contains(&name) {

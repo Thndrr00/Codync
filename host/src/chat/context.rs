@@ -22,7 +22,8 @@ pub struct Identity {
     /// The skills block the agent is told (`market::skills_brief`), so a skill renamed or redescribed counts too.
     #[serde(default)]
     pub skills_brief: String,
-    /// The design system brief the agent is told (`design::bot_brief`) for the visual work it makes.
+    /// What the agent is told about design (`design::bot_brief`): its system's brief and, when set,
+    /// the OpenDesign project its visual work reads.
     #[serde(default)]
     pub design_brief: String,
     /// The personality block the agent is told (`Personality::render`).
@@ -36,7 +37,7 @@ impl Identity {
             name: cfg.name.trim().to_owned(),
             description: cfg.description.trim().to_owned(),
             skills_brief: crate::market::skills_brief(store, &cfg.skills).unwrap_or_default(),
-            design_brief: crate::design::bot_brief(cfg).unwrap_or_default().to_owned(),
+            design_brief: crate::design::bot_brief(cfg).unwrap_or_default(),
             personality: cfg.personality.render(),
         }
     }
@@ -273,7 +274,7 @@ pub fn render(store: &Store, cfg: &BotConfig) -> String {
     }
     if let Some(design) = crate::design::bot_brief(cfg) {
         lines.push(String::new());
-        lines.push(design.to_owned());
+        lines.push(design);
     }
     if !cfg.personality.is_empty() {
         lines.push(String::new());
@@ -433,6 +434,30 @@ mod tests {
         cfg.design_system = Some("bold".into());
         let (text, _) = profile_update(&store, &snapshot, &cfg).expect("an update");
         assert!(text.contains("Design system: Bold Display (bold)"), "{text}");
+    }
+
+    #[test]
+    fn a_bot_with_an_opendesign_project_is_told_to_read_it() {
+        let store = store();
+        let mut designed = cfg("Designer", "");
+        designed.design_system = Some("terminal".into());
+        designed.design_project = Some("acme".into());
+        let system = render(&store, &designed);
+        assert!(system.contains("Design system: Terminal (terminal)"), "{system}");
+        assert!(system.contains("OpenDesign project: acme."), "{system}");
+        assert!(system.contains("read_design_file"), "{system}");
+        let plain = render(&store, &cfg("Designer", ""));
+        assert!(!plain.contains("OpenDesign project:"), "a bot without one is told nothing: {plain}");
+    }
+
+    #[test]
+    fn changing_the_design_project_is_announced_in_the_next_profile_update() {
+        let store = store();
+        let mut cfg = cfg("Designer", "");
+        let snapshot = adopt(&store, &cfg, "s1", render(&store, &cfg), String::new()).expect("adopt");
+        cfg.design_project = Some("acme".into());
+        let (text, _) = profile_update(&store, &snapshot, &cfg).expect("an update");
+        assert!(text.contains("OpenDesign project: acme."), "{text}");
     }
 
     #[test]
