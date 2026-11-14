@@ -2,6 +2,7 @@
 //! bot-to-bot requests, artifacts and the Library, team management, a bot's own fallbacks, prompt snapshots, long-term memory, automatic bot names and the lead bot.
 
 pub mod apps;
+pub mod artifact_versions;
 pub mod artifacts;
 pub mod design;
 pub mod calls;

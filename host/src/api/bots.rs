@@ -456,7 +456,8 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             crate::chat::memory::import_agent_memory(hub, str_arg(&b, "botId")?, &b["facts"]).await?
         }
         "library" => crate::chat::library::list(hub, str_arg(&b, "botId")?)?,
-        "readArtifact" | "renameArtifact" => crate::chat::artifacts::api(hub, method, &b).await?,
+        "readArtifact" | "renameArtifact" | "artifactVersions" | "restoreArtifact" | "pinArtifact"
+        | "deleteArtifact" => crate::chat::artifacts::api(hub, method, &b).await?,
         "editHandoff" | "keepConversation" => crate::chat::handoff::call(hub, method, &b)?,
         "react" => {
             let e = hub.react(str_arg(&b, "entryId")?, str_arg(&b, "emoji")?)?;

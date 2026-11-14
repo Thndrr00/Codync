@@ -22,6 +22,7 @@ fn pending() -> Artifact {
         updated_at: 1,
         entry_id: None,
         rev: 0,
+        pinned: false,
         publication: Publication::Pending,
     }
 }

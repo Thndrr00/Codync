@@ -41,6 +41,9 @@ pub struct Artifact {
     /// The sync rev of its last change, so a client's catch-up brings changes it missed.
     #[serde(default)]
     pub rev: i64,
+    /// The user pinned it to the top of the Library.
+    #[serde(default)]
+    pub pinned: bool,
     /// Not announced until the actor decides whether this turn is a private check-in.
     #[serde(default, skip_serializing_if = "announced")]
     publication: Publication,
@@ -181,6 +184,8 @@ fn commit_staged(store: &Store, bot: &str, artifact: &mut Artifact) -> Result<bo
     let Some(update) = staged(store, bot, &artifact.id) else { return Ok(false) };
     let (from, to) = (staged_path(bot, &artifact.id)?, html_path(bot, &artifact.id)?);
     ensure!(from.exists(), "the staged artifact update is missing");
+    // The version about to be replaced joins the artifact's history before its file goes.
+    crate::chat::artifact_versions::remember(store, bot, artifact)?;
     std::fs::rename(&from, &to).context("applying the staged artifact update")?;
     artifact.title = update.title;
     artifact.size = update.size;
@@ -198,7 +203,7 @@ pub fn list(store: &Store, bot: &str) -> Vec<Artifact> {
 }
 
 /// Saves an artifact's details under a new rev and tells the apps (`artifact` event; they upsert it by id).
-fn put(hub: &Hub, artifact: &mut Artifact) -> Result<()> {
+pub(crate) fn put(hub: &Hub, artifact: &mut Artifact) -> Result<()> {
     if !artifact.is_public() {
         // Private metadata is durable control state, not a sync mutation. Promotion stamps its public rev.
         artifact.rev = 0;
@@ -327,6 +332,17 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
     let id = existing.as_ref().map_or_else(|| uuid::Uuid::new_v4().to_string(), |artifact| artifact.id.clone());
     // Replacing what the user already has waits aside: a silent or failed check-in must leave that version intact.
     let public = existing.as_ref().is_some_and(Artifact::is_public);
+    // A direct replacement keeps the version it replaces. A staged one is remembered when it lands (`commit_staged`),
+    // so a check-in that never promotes anything leaves no empty version behind.
+    if let Some(artifact) = existing.as_ref().filter(|_| !public)
+        && let Err(e) = crate::chat::artifact_versions::remember(&hub.store, bot, artifact)
+    {
+        tracing::info!(
+            artifact = %artifact.id,
+            error = format!("{e:#}"),
+            "couldn't keep the artifact's previous version"
+        );
+    }
     let dest = if public { staged_path(bot, &id)? } else { html_path(bot, &id)? };
     let (dest, source) = (dest, Path::new(&row.config.cwd).join(source));
     let written = tokio::task::spawn_blocking(move || write(&dest, &source)).await??;
@@ -358,6 +374,7 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
                 updated_at: now,
                 entry_id: None,
                 rev: 0,
+                pinned: false,
                 publication: Publication::Pending,
             };
             // Saved before its card goes out, so an app opening the card finds it.
@@ -407,8 +424,10 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
     Ok(answer)
 }
 
-/// The apps' artifact methods: `readArtifact {botId, artifactId, offset}` and `renameArtifact {botId, artifactId,
-/// title}`. The list is the chat's Library (`chat::library`).
+/// The apps' artifact methods: `readArtifact {botId, artifactId, offset}`, `renameArtifact {botId, artifactId,
+/// title}`, `artifactVersions {botId, artifactId}`, `restoreArtifact {botId, artifactId, at}`, `pinArtifact
+/// {botId, artifactId, pinned}` and `deleteArtifact {botId, artifactId}`. The list is the chat's Library
+/// (`chat::library`).
 pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
     let bot = b["botId"].as_str().ok_or_else(|| anyhow!("`botId` is required"))?;
     ensure!(hub.store.bot(bot)?.is_some_and(|row| !row.deleted), "unknown bot");
@@ -431,8 +450,38 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
             retitle_card(hub, &artifact);
             Ok(json!({"artifact": artifact}))
         }
+        "artifactVersions" => Ok(json!({"versions": crate::chat::artifact_versions::list(&hub.store, bot, id)})),
+        "restoreArtifact" => {
+            let at = b["at"].as_i64().ok_or_else(|| anyhow!("`at` must be an integer"))?;
+            let artifact = crate::chat::artifact_versions::restore(hub, bot, id, at)?;
+            Ok(json!({"artifact": artifact}))
+        }
+        "pinArtifact" => {
+            artifact.pinned = b["pinned"].as_bool().ok_or_else(|| anyhow!("`pinned` must be true or false"))?;
+            put(hub, &mut artifact)?;
+            Ok(json!({"artifact": artifact}))
+        }
+        "deleteArtifact" => {
+            delete(hub, bot, &artifact)?;
+            Ok(json!({"deleted": true}))
+        }
         _ => bail!("unknown artifact method: {method}"),
     }
+}
+
+/// Removes an artifact for good: its details, its HTML, a staged replacement and every saved version. A pending
+/// artifact is refused before this point (`artifact is not yet published`).
+fn delete(hub: &Hub, bot: &str, artifact: &Artifact) -> Result<()> {
+    crate::chat::artifact_versions::forget(&hub.store, bot, &artifact.id)?;
+    hub.store.kv_delete(&staged_key(bot, &artifact.id))?;
+    for path in [html_path(bot, &artifact.id)?, staged_path(bot, &artifact.id)?] {
+        match std::fs::remove_file(&path) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e).with_context(|| format!("removing {}", path.display())),
+        }
+    }
+    hub.store.kv_delete(&key(bot, &artifact.id))
 }
 
 /// The artifact's newest card takes the new title too: older apps and a cache that never saw the rename show the card's.
@@ -508,3 +557,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 }
+
+#[cfg(test)]
+#[path = "artifact_history_tests.rs"]
+mod history_tests;
