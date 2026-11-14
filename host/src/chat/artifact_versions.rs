@@ -60,7 +60,8 @@ pub fn remember(store: &Store, bot: &str, artifact: &Artifact) -> Result<()> {
     let version = Version { at, size: artifact.size, sha256: artifact.sha256.clone(), title: artifact.title.clone() };
     let target = version_path(bot, &artifact.id, version.at)?;
     std::fs::create_dir_all(artifacts::root(bot)).context("creating the artifacts folder")?;
-    std::fs::copy(&current, &target).with_context(|| format!("saving the artifact's version in {}", target.display()))?;
+    std::fs::copy(&current, &target)
+        .with_context(|| format!("saving the artifact's version in {}", target.display()))?;
     saved.insert(0, version);
     saved.sort_by_key(|version| std::cmp::Reverse(version.at));
     let pruned: Vec<Version> =
@@ -132,10 +133,7 @@ pub fn forget(store: &Store, bot: &str, id: &str) -> Result<()> {
 /// `<id>.<digits>.html`: a version's file, not the current `<id>.html` or a staged `<id>.staged.html`.
 fn is_version_file(path: &Path, id: &uuid::Uuid) -> bool {
     let Some(name) = path.file_name().and_then(|name| name.to_str()) else { return false };
-    let Some(stamp) = name
-        .strip_prefix(&format!("{id}."))
-        .and_then(|rest| rest.strip_suffix(".html"))
-    else {
+    let Some(stamp) = name.strip_prefix(&format!("{id}.")).and_then(|rest| rest.strip_suffix(".html")) else {
         return false;
     };
     !stamp.is_empty() && stamp.bytes().all(|byte| byte.is_ascii_digit())

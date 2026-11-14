@@ -401,9 +401,7 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
         | Field::Network
         | Field::Assistants => "←→ change · tab next field",
         Field::Instructions | Field::Soul | Field::Persona | Field::Heartbeat => "⇧↵ new line · tab next field",
-        Field::Name | Field::Check | Field::Background | Field::DesignProject => {
-            "tab next field · ^s save"
-        }
+        Field::Name | Field::Check | Field::Background | Field::DesignProject => "tab next field · ^s save",
     };
     rput(buf, inner.right(), by, hint, t.dim.patch(t.panel));
 }

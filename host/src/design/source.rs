@@ -9,14 +9,8 @@ use base64::Engine;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
-pub const METHODS: &[&str] = &[
-    "designSource",
-    "setDesignSource",
-    "clearDesignSource",
-    "designProjects",
-    "designProjectFiles",
-    "readDesignFile",
-];
+pub const METHODS: &[&str] =
+    &["designSource", "setDesignSource", "clearDesignSource", "designProjects", "designProjectFiles", "readDesignFile"];
 
 const KV: &str = "design.source";
 const MAX_FILE: usize = 512 * 1024;
