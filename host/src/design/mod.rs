@@ -22,10 +22,25 @@ pub const METHODS: &[&str] = &["designSystems"];
 /// A brief longer than this is a sign of a wrong file, not a design system.
 pub const MAX_BRIEF: usize = 8 * 1024;
 
-/// What the agent is told for this bot's design system, if it has one.
-pub fn bot_brief(cfg: &BotConfig) -> Option<&'static str> {
-    let id = cfg.design_system.as_deref()?;
-    get(id).map(|system| system.brief)
+/// What the agent is told about design for this bot: its system's brief plus, when it named one, the
+/// OpenDesign project its visual work reads. `None` when it has neither.
+pub fn bot_brief(cfg: &BotConfig) -> Option<String> {
+    let system = cfg.design_system.as_deref().and_then(get).map(|system| system.brief.to_owned());
+    match (system, project_line(cfg)) {
+        (None, None) => None,
+        (Some(brief), None) | (None, Some(brief)) => Some(brief),
+        (Some(system), Some(project)) => Some(format!("{system}\n{project}")),
+    }
+}
+
+/// The one line a bot with an OpenDesign project is told (`design::source`), empty for one without.
+fn project_line(cfg: &BotConfig) -> Option<String> {
+    let id = cfg.design_project.as_deref()?.trim();
+    (!id.is_empty()).then(|| {
+        format!(
+            "OpenDesign project: {id}. Before making anything visual, read its DESIGN.md, tokens.css and components with read_design_file."
+        )
+    })
 }
 
 /// Refuses an id this host doesn't have. Called for every bot save (`hub::validate`).
@@ -36,6 +51,21 @@ pub fn validate(cfg: &BotConfig) -> Result<()> {
     }
     if !is_known(id) {
         bail!("unknown design system {id}");
+    }
+    Ok(())
+}
+
+/// Refuses an OpenDesign project id a bot couldn't have picked from the local catalog. Empty means none.
+pub fn validate_project(cfg: &BotConfig) -> Result<()> {
+    let Some(id) = cfg.design_project.as_deref().map(str::trim) else { return Ok(()) };
+    if id.is_empty() {
+        return Ok(());
+    }
+    if id.len() >= 128 {
+        bail!("the OpenDesign project id must be under 128 characters");
+    }
+    if id.chars().any(char::is_control) {
+        bail!("the OpenDesign project id can't contain control characters");
     }
     Ok(())
 }

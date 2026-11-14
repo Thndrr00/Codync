@@ -47,6 +47,22 @@ fn an_unknown_or_empty_system_is_refused() {
 }
 
 #[test]
+fn an_opendesign_project_is_named_in_the_profile() {
+    let cfg = bot(json!({"designProject": "acme"}));
+    let brief = bot_brief(&cfg).expect("a brief");
+    assert!(brief.contains("OpenDesign project: acme"), "{brief}");
+    assert!(validate_project(&cfg).is_ok());
+    assert_eq!(bot_brief(&bot(json!({"designProject": "  "}))), None, "empty means none");
+}
+
+#[test]
+fn a_project_id_the_host_could_not_have_picked_is_refused() {
+    let control = validate_project(&bot(json!({"designProject": "a\nb"}))).unwrap_err().to_string();
+    assert!(control.contains("control characters"), "{control}");
+    assert!(validate_project(&bot(json!({"designProject": "x".repeat(128)}))).is_err());
+}
+
+#[test]
 fn the_api_lists_every_system_with_its_swatch() {
     let value = call("designSystems", &json!({})).unwrap();
     let systems = value["systems"].as_array().expect("systems");
