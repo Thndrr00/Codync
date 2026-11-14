@@ -18,6 +18,9 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::oneshot;
 
+pub mod deck;
+pub use deck::{ArtifactKind, Slide};
+
 /// Largest artifact, in bytes (images ride along as data URLs).
 pub const MAX_ARTIFACT: u64 = 5 * 1024 * 1024;
 const MAX_TITLE: usize = 200;
@@ -44,6 +47,12 @@ pub struct Artifact {
     /// The user pinned it to the top of the Library.
     #[serde(default)]
     pub pinned: bool,
+    /// A page, or a deck its viewer pages through. Older artifacts are pages.
+    #[serde(default)]
+    pub kind: ArtifactKind,
+    /// A deck's slides, in order; empty for a page.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub slides: Vec<Slide>,
     /// Not announced until the actor decides whether this turn is a private check-in.
     #[serde(default, skip_serializing_if = "announced")]
     publication: Publication,
@@ -78,16 +87,22 @@ impl Artifact {
     /// An artifact card entry's data, as published: what the tests post as its card.
     #[cfg(test)]
     fn card_entry(&self) -> Value {
-        card(&self.id, &self.title, self.updated_at)
+        card(&self.id, &self.title, self.updated_at, self.kind, &self.slides)
     }
 }
 
 /// An artifact card's data. A replacement's card is built from its own title and time, before that version is public.
-fn card(id: &str, title: &str, updated_at: i64) -> Value {
+fn card(id: &str, title: &str, updated_at: i64, kind: ArtifactKind, slides: &[Slide]) -> Value {
+    let mut artifact = json!({"id": id, "title": title, "updatedAt": updated_at});
+    // A deck's card shows its first slide and how many it has; a page's shape stays what older apps know.
+    if kind == ArtifactKind::Deck {
+        artifact["kind"] = json!("deck");
+        artifact["slides"] = serde_json::to_value(slides).unwrap_or_default();
+    }
     json!({
         "text": card_text(title),
         "final": true,
-        "artifact": {"id": id, "title": title, "updatedAt": updated_at},
+        "artifact": artifact,
     })
 }
 
@@ -100,13 +115,26 @@ pub fn tools() -> [Value; 2] {
     [
         json!({
             "name": "publish_artifact",
-            "description": "Publish an Artifact: one self-contained HTML file (up to 5 MiB) the user opens from a card in your chat and from its Library. Without artifact, it creates a new artifact (title required). With artifact (an id from an earlier publish or list_artifacts), it replaces that artifact's HTML, and its title when given. Paths are absolute or relative to your working directory.",
+            "description": "Publish an Artifact: one self-contained HTML file (up to 5 MiB) the user opens from a card in your chat and from its Library. Without artifact, it creates a new artifact (title required). With artifact (an id from an earlier publish or list_artifacts), it replaces that artifact's HTML, and its title when given. A deck is the same HTML with one element per slide (id=\"slide-<n>\" or data-slide=\"<n>\", numbered from 1) and a slides manifest the apps page through. Paths are absolute or relative to your working directory.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "path": {"type": "string", "description": "The HTML file."},
                     "title": {"type": "string", "description": "The artifact's title, as the user should see it."},
                     "artifact": {"type": "string", "description": "The id of the artifact to update."},
+                    "kind": {"type": "string", "enum": ["page", "deck"], "description": "\"page\" (the default) or \"deck\"."},
+                    "slides": {
+                        "type": "array",
+                        "description": "A deck's slides, in order (up to 200): the first is what its card shows.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "title": {"type": "string", "description": "The slide's title, up to 200 bytes."},
+                                "notes": {"type": "string", "description": "Speaker notes for the slide."},
+                            },
+                            "required": ["title"],
+                        },
+                    },
                 },
                 "required": ["path"],
             },
@@ -160,6 +188,10 @@ struct StagedUpdate {
     size: u64,
     sha256: String,
     updated_at: i64,
+    #[serde(default)]
+    kind: ArtifactKind,
+    #[serde(default)]
+    slides: Vec<Slide>,
 }
 
 fn staged_key(bot: &str, id: &str) -> String {
@@ -191,6 +223,8 @@ fn commit_staged(store: &Store, bot: &str, artifact: &mut Artifact) -> Result<bo
     artifact.size = update.size;
     artifact.sha256 = update.sha256;
     artifact.updated_at = update.updated_at;
+    artifact.kind = update.kind;
+    artifact.slides = update.slides;
     store.kv_delete(&staged_key(bot, &artifact.id))?;
     Ok(true)
 }
@@ -306,7 +340,7 @@ pub async fn call(hub: &Arc<Hub>, bot: &str, name: &str, args: &Value) -> Result
                 .iter()
                 .map(|artifact| {
                     let path = html_path(bot, &artifact.id).map(|path| path.display().to_string()).unwrap_or_default();
-                    json!({"id": artifact.id, "title": artifact.title, "updatedAt": artifact.updated_at, "path": path})
+                    json!({"id": artifact.id, "title": artifact.title, "updatedAt": artifact.updated_at, "kind": artifact.kind, "path": path})
                 })
                 .collect();
             Ok(json!({"artifacts": artifacts}))
@@ -330,6 +364,10 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
         (None, None) => bail!("title is required for a new artifact"),
     };
     let id = existing.as_ref().map_or_else(|| uuid::Uuid::new_v4().to_string(), |artifact| artifact.id.clone());
+    // What it is and, for a deck, what its viewer pages through: a publish that leaves them out keeps them.
+    let manifest = args.get("slides").is_some_and(|slides| slides.as_array().is_some_and(|slides| !slides.is_empty()));
+    let kind = deck::kind(args.get("kind"), existing.as_ref().map(|artifact| artifact.kind), manifest)?;
+    let slides = deck::slides(args.get("slides"), kind, existing.as_ref().map(|artifact| artifact.slides.as_slice()))?;
     // Replacing what the user already has waits aside: a silent or failed check-in must leave that version intact.
     let public = existing.as_ref().is_some_and(Artifact::is_public);
     // A direct replacement keeps the version it replaces. A staged one is remembered when it lands (`commit_staged`),
@@ -351,7 +389,19 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
     let now = now_ms();
     let mut artifact = match existing {
         Some(artifact) if public => {
-            save_staged(&hub.store, bot, &id, &StagedUpdate { title: title.clone(), size, sha256, updated_at: now })?;
+            save_staged(
+                &hub.store,
+                bot,
+                &id,
+                &StagedUpdate {
+                    title: title.clone(),
+                    size,
+                    sha256,
+                    updated_at: now,
+                    kind,
+                    slides: slides.clone(),
+                },
+            )?;
             artifact
         }
         Some(mut artifact) => {
@@ -360,6 +410,8 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
             artifact.size = size;
             artifact.sha256 = sha256;
             artifact.updated_at = now;
+            artifact.kind = kind;
+            artifact.slides = slides.clone();
             put(hub, &mut artifact)?;
             artifact
         }
@@ -375,6 +427,8 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
                 entry_id: None,
                 rev: 0,
                 pinned: false,
+                kind,
+                slides: slides.clone(),
                 publication: Publication::Pending,
             };
             // Saved before its card goes out, so an app opening the card finds it.
@@ -384,11 +438,11 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
     };
     let mut answer = json!({
         "published": true,
-        "artifact": {"id": artifact.id, "title": title},
+        "artifact": {"id": artifact.id, "title": title, "kind": kind},
         "lint": {"ok": issues.is_empty(), "issues": issues},
     });
     let (reply, posted) = oneshot::channel();
-    hub.send_cmd(bot, Cmd::PostArtifact { data: card(&artifact.id, &title, now), reply })?;
+    hub.send_cmd(bot, Cmd::PostArtifact { data: card(&artifact.id, &title, now, kind, &slides), reply })?;
     let posted = tokio::time::timeout(Duration::from_secs(10), posted)
         .await
         .map_err(|_| anyhow!("the artifact was saved, but its card wasn't posted in time"))?
@@ -525,6 +579,21 @@ mod visibility_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn artifacts_saved_before_decks_are_pages() {
+        let saved = json!({"id": "a", "botId": "bot", "title": "Report", "size": 1, "sha256": "0".repeat(64),
+                           "createdAt": 1, "updatedAt": 1});
+        let artifact: Artifact = serde_json::from_value(saved).unwrap();
+        assert_eq!(artifact.kind, ArtifactKind::Page);
+        assert!(artifact.slides.is_empty(), "a page has no slides");
+        let page = card("a", "Report", 1, ArtifactKind::Page, &[]);
+        assert!(page["artifact"].get("kind").is_none(), "a page's card keeps its old shape");
+        let slides = [Slide { title: "Intro".into(), notes: None }];
+        let deck = card("a", "Report", 1, ArtifactKind::Deck, &slides);
+        assert_eq!(deck["artifact"]["kind"], "deck");
+        assert_eq!(deck["artifact"]["slides"][0]["title"], "Intro");
+    }
 
     #[test]
     fn titles_are_trimmed_and_bounded() {

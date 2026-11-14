@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { artifactFrameURL, type Artifact } from '@shared/artifacts'
+import { artifactFrameURL, artifactSlideURL, type Artifact, type ArtifactDevice } from '@shared/artifacts'
 import type { MenuItem } from '../../components/Overlay'
 import type { BotStore } from '../../store/bot-store'
 import type { ArtifactHTML } from '../../store/artifacts'
 import { useTr } from '../../lib/use-language'
+import { ArtifactDeviceFrame } from './ArtifactDeviceFrame'
 import './library.css'
 
 /**
  * An artifact in a frame of its own origin (`main/artifacts.ts`): the whole artifact, or for a card its top, scaled down and
- * out of reach of the pointer.
+ * out of reach of the pointer. A deck's `slide` scrolls the frame to that slide's anchor.
  */
-export function ArtifactFrame({ id, html, title, preview = false, onLoad }: { id: string; html: ArtifactHTML; title: string; preview?: boolean; onLoad?: () => void }) {
+export function ArtifactFrame({ id, html, title, slide = 0, device = 'none', preview = false, onLoad }: { id: string; html: ArtifactHTML; title: string; slide?: number; device?: ArtifactDevice; preview?: boolean; onLoad?: () => void }) {
   const [shown, setShown] = useState<number | null>(null)
   useEffect(() => {
     let live = true
@@ -21,17 +22,19 @@ export function ArtifactFrame({ id, html, title, preview = false, onLoad }: { id
   }, [id, html])
   if (shown === null) return null
   return (
-    <iframe
-      className={preview ? 'artifact-frame preview' : 'artifact-frame'}
-      src={artifactFrameURL(id, shown, preview)}
-      title={title}
-      // Its own origin already keeps it from the app; same-origin lets the artifact keep its own storage. A card opens nothing.
-      sandbox={preview ? 'allow-scripts allow-same-origin' : 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads'}
-      tabIndex={preview ? -1 : undefined}
-      aria-hidden={preview || undefined}
-      loading="lazy"
-      onLoad={onLoad}
-    />
+    <ArtifactDeviceFrame device={device}>
+      <iframe
+        className={preview ? 'artifact-frame preview' : 'artifact-frame'}
+        src={artifactSlideURL(artifactFrameURL(id, shown, preview), slide)}
+        title={title}
+        // Its own origin already keeps it from the app; same-origin lets the artifact keep its own storage. A card opens nothing.
+        sandbox={preview ? 'allow-scripts allow-same-origin' : 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads'}
+        tabIndex={preview ? -1 : undefined}
+        aria-hidden={preview || undefined}
+        loading="lazy"
+        onLoad={onLoad}
+      />
+    </ArtifactDeviceFrame>
   )
 }
 

@@ -46,10 +46,14 @@ struct ArtifactView: View {
     @State private var shareError: String?
     @State private var versions: Artifact?
     @State private var deleting: Artifact?
+    @State private var slideIndex = 0
+    @AppStorage(ArtifactDevice.storageKey) private var deviceRaw = ArtifactDevice.none.rawValue
 
     private var botId: String { target.botId }
     private var artifact: Artifact? { model.artifacts.details[target.id] }
     private var title: String { artifact?.title ?? target.title }
+    private var slides: [ArtifactSlide] { artifact?.deckSlides ?? [] }
+    private var device: ArtifactDevice { ArtifactDevice(rawValue: deviceRaw) ?? .none }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -65,7 +69,10 @@ struct ArtifactView: View {
         }
         .background(Palette.background)
         .onAppear { model.loadArtifact(target.id, botId: botId) }
-        .onChange(of: model.artifacts.newest(target.id)) { model.loadArtifact(target.id, botId: botId) }
+        .onChange(of: model.artifacts.newest(target.id)) {
+            model.loadArtifact(target.id, botId: botId)
+            slideIndex = 0
+        }
         .codyncSheet(item: $renaming) { ArtifactRenameSheet(artifact: $0) }
         .codyncSheet(item: $versions) { ArtifactVersionsSheet(artifact: $0) }
         .artifactShareSheet($sharing)
@@ -102,6 +109,18 @@ struct ArtifactView: View {
             .disabled(artifact == nil)
             .accessibilityHint(L10n.tr("Rename artifact"))
         } trailing: {
+            DropdownMenu {
+                ArtifactDevice.allCases.map { choice in
+                    MenuItem(choice.label, selected: choice == device) { deviceRaw = choice.rawValue }
+                }
+            } label: {
+                Image(systemName: "iphone")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(Palette.secondary)
+                    .frame(width: 36, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(L10n.tr("View in"))
             IconButton("Share artifact", systemImage: "square.and.arrow.up") { share() }
                 .disabled(model.artifacts.html[target.id] == nil)
             if let artifact {
@@ -123,10 +142,27 @@ struct ArtifactView: View {
 
     @ViewBuilder private var content: some View {
         let html = model.artifacts.html[target.id]
+        VStack(spacing: 0) {
+            if !slides.isEmpty {
+                ArtifactDeckRail(slides: slides, index: $slideIndex)
+            }
+            stage(html)
+            if !slides.isEmpty {
+                ArtifactDeckNotes(slide: slides.indices.contains(slideIndex) ? slides[slideIndex] : nil)
+            }
+        }
+        .animation(Motion.reduced(Motion.fade, reduceMotion), value: html?.updatedAt)
+    }
+
+    @ViewBuilder private func stage(_ html: ArtifactCache.HTML?) -> some View {
         ZStack {
             if let html {
-                ArtifactWebView(artifactId: target.id, html: html)
-                    .transition(.opacity)
+                ArtifactDeviceFrame(device: device) {
+                    ArtifactWebView(artifactId: target.id, html: html,
+                                    slide: slides.isEmpty ? nil : slideIndex + 1,
+                                    onSwipe: slides.isEmpty ? nil : moveSlide)
+                }
+                .transition(.opacity)
             } else if let failure = model.artifacts.failures[target.id] {
                 VStack(spacing: 6) {
                     Text(L10n.tr("Couldn't open the artifact")).font(.headline).foregroundStyle(Palette.text)
@@ -139,7 +175,11 @@ struct ArtifactView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(Motion.reduced(Motion.fade, reduceMotion), value: html?.updatedAt)
+    }
+
+    /// One slide forward (`1`) or back (`-1`), from a swipe or a slide in the rail.
+    private func moveSlide(_ step: Int) {
+        slideIndex = min(max(slideIndex + step, 0), max(slides.count - 1, 0))
     }
 
     private func share() {

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import type { Artifact, LibraryItem } from '@shared/artifacts'
+import { artifactSlides, type Artifact, type LibraryItem } from '@shared/artifacts'
 import { isImageName, type Attachment, type SharedFile } from '@shared/models'
 import { DropdownMenu, IconButton } from '../../components/Controls'
 import { Icon } from '../../components/Icon'
@@ -160,7 +160,7 @@ function ArtifactRow({ artifact, open, versions, remove, onError }: {
       <button className="library-row-open" onClick={open}>
         <HStack gap={6}>
           {artifact.pinned ? <Icon name="pin.fill" size={11} color="var(--secondary)" title={tr('Pinned')} /> : null}
-          <Name name={artifact.title} detail={tr('Artifact')} />
+          <Name name={artifact.title} detail={artifact.kind === 'deck' ? `${tr('Deck')} · ${artifactSlides(artifact).length}` : tr('Artifact')} />
         </HStack>
       </button>
     </Row>

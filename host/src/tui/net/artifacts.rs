@@ -21,9 +21,16 @@ pub enum ArtifactTo {
 }
 
 impl Client {
-    pub fn fetch_artifact(&self, bot: String, artifact: String, to: ArtifactTo, tx: UnboundedSender<Msg>) -> Download {
+    pub fn fetch_artifact(
+        &self,
+        bot: String,
+        artifact: String,
+        to: ArtifactTo,
+        slide: Option<usize>,
+        tx: UnboundedSender<Msg>,
+    ) -> Download {
         let (client, progress) = (self.clone(), tx.clone());
-        Download::spawn(tx, move |id| async move { deliver(&client, &bot, &artifact, to, &id, &progress).await })
+        Download::spawn(tx, move |id| async move { deliver(&client, &bot, &artifact, to, slide, &id, &progress).await })
     }
 }
 
@@ -32,6 +39,7 @@ async fn deliver(
     bot: &str,
     artifact: &str,
     to: ArtifactTo,
+    slide: Option<usize>,
     id: &str,
     tx: &UnboundedSender<Msg>,
 ) -> Result<String> {
@@ -48,6 +56,8 @@ async fn deliver(
             Ok(format!("Saved {}", place(&partial, &dir, &name).await?.display()))
         }
         ArtifactTo::Browser => {
+            // A deck opens at the slide the user picked: its copy scrolls there once it loads (`with_slide`).
+            let html = slide.map_or(html, |slide| with_slide(&html, slide));
             let temp = std::env::temp_dir().join("codync-artifacts");
             let id = id.to_owned();
             let (path, opened) = tokio::task::spawn_blocking(move || -> Result<(PathBuf, bool)> {
@@ -96,6 +106,19 @@ async fn read(
     }
 }
 
+/// A deck's HTML with the slide the user picked scrolled to once the browser loads it: the artifact is otherwise the
+/// same, and only this temporary copy is touched.
+fn with_slide(html: &[u8], slide: usize) -> Vec<u8> {
+    let script = format!(
+        "<script>(function(){{var e=document.getElementById('slide-{slide}')||document.querySelector('[data-slide=\"{slide}\"]');if(e)e.scrollIntoView();}})();</script>"
+    );
+    let text = String::from_utf8_lossy(html);
+    match text.rfind("</body>") {
+        Some(at) => format!("{}{script}{}", &text[..at], &text[at..]).into_bytes(),
+        None => format!("{text}{script}").into_bytes(),
+    }
+}
+
 /// Blocking: writes `html` as `dir/name`, replacing the copy an earlier `o` left.
 fn write_temp(dir: &Path, name: &str, id: &str, html: &[u8]) -> Result<PathBuf> {
     private_dir(dir)?;
@@ -140,6 +163,17 @@ pub fn file_name(title: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_deck_copy_scrolls_to_the_slide_it_opens_at() {
+        let page = b"<html><body><section id=\"slide-2\"></section></body></html>";
+        let opened = String::from_utf8(with_slide(page, 2)).unwrap();
+        assert!(opened.contains("getElementById('slide-2')"));
+        assert!(opened.ends_with("</script></body></html>"), "the script goes before the body closes");
+        assert!(!opened.contains("slide-1"), "only the picked slide is named");
+        let fragment = String::from_utf8(with_slide(b"<h1>Hi</h1>", 3)).unwrap();
+        assert!(fragment.ends_with("</script>"), "a fragment takes the script at its end");
+    }
 
     #[test]
     fn artifact_file_names_stay_one_plain_file() {

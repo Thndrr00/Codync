@@ -121,7 +121,8 @@ struct LibraryView: View {
     }
 
     private func show(_ artifact: Artifact) {
-        openArtifact(ArtifactTarget(botId: artifact.botId, id: artifact.id, title: artifact.title))
+        // The chat's id, so a message about it replies in this chat; the read finds the member that owns it (a group).
+        openArtifact(ArtifactTarget(botId: botId, id: artifact.id, title: artifact.title))
     }
 
     private func share(_ artifact: Artifact) {

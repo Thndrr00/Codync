@@ -33,7 +33,7 @@ pub use artifact_versions::Versions;
 pub use documents::{DocumentReply, DocumentSheet};
 pub use fields::{handoff_fields, protected_fill_fields, voice_decision_fields};
 pub use flow::{FlowSheet, FlowStage, Target};
-pub use library::{ArtifactTitles, LibraryItem};
+pub use library::{ArtifactTitles, Deck, LibraryItem};
 pub use memory::{MemoryMode, MemorySheet, Scroll, Section};
 pub use network::{NetReply, NetworkSheet, Recovery, Step};
 pub use network_rules::{RuleField, RuleForm};

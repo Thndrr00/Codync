@@ -23,6 +23,8 @@ fn pending() -> Artifact {
         entry_id: None,
         rev: 0,
         pinned: false,
+        kind: ArtifactKind::Page,
+        slides: vec![],
         publication: Publication::Pending,
     }
 }
@@ -52,6 +54,8 @@ fn stage_replacement(hub: &Arc<Hub>, artifact: &Artifact) {
         size: u64::try_from(html.len()).unwrap(),
         sha256: "next".into(),
         updated_at: artifact.updated_at + 1,
+        kind: ArtifactKind::Page,
+        slides: vec![],
     };
     save_staged(&hub.store, "bot", &artifact.id, &update).unwrap();
 }

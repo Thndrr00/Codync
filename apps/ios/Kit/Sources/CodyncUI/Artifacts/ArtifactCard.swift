@@ -9,6 +9,7 @@ struct ArtifactCard: View {
     let open: () -> Void
     @Environment(BotStore.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(ArtifactDevice.storageKey) private var deviceRaw = ArtifactDevice.none.rawValue
 
     static let symbol = "chart.bar.doc.horizontal"
     private static let width: CGFloat = 280
@@ -16,6 +17,17 @@ struct ArtifactCard: View {
     /// The artifact lays out at twice the card's size and shows at half.
     private static let scale: CGFloat = 0.5
     private static let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+
+    private var deck: [ArtifactSlide] {
+        if let details = model.artifacts.details[ref.id] { return details.deckSlides }
+        return ref.kind == .deck ? (ref.slides ?? []) : []
+    }
+    private var device: ArtifactDevice { ArtifactDevice(rawValue: deviceRaw) ?? .none }
+
+    /// "Deck · 8 slides", or "Artifact": what the footer says under the title.
+    private var detail: String {
+        deck.isEmpty ? L10n.tr("Artifact") : "\(L10n.tr("Deck")) · \(deck.count) \(L10n.tr(deck.count == 1 ? "slide" : "slides"))"
+    }
 
     var body: some View {
         Button(action: open) {
@@ -54,6 +66,7 @@ struct ArtifactCard: View {
         }
         .frame(width: Self.width, height: Self.previewHeight)
         .clipped()
+        .overlay { ArtifactDeviceChrome(device: device) }
         .mask(LinearGradient(stops: [.init(color: .black, location: 0.5), .init(color: .clear, location: 1)],
                              startPoint: .top, endPoint: .bottom))
         .animation(Motion.reduced(Motion.fade, reduceMotion), value: html?.updatedAt)
@@ -70,7 +83,10 @@ struct ArtifactCard: View {
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
             Spacer(minLength: 8)
-            Text(L10n.tr("Artifact")).font(.caption).foregroundStyle(Palette.secondary)
+            Text(device == .none ? detail : "\(detail) · \(device.label)")
+                .font(.caption)
+                .foregroundStyle(Palette.secondary)
+                .lineLimit(1)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)

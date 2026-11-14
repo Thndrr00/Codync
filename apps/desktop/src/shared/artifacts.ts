@@ -16,6 +16,40 @@ export interface Artifact {
   entryId?: string
   /** The user pinned it to the top of the Library; an older host leaves it out. */
   pinned?: boolean
+  /** A page the viewer scrolls, or a deck it pages through; an older host leaves it out. */
+  kind?: ArtifactKind
+  /** A deck's slides in order; empty for a page. */
+  slides?: ArtifactSlide[]
+}
+
+/** What an artifact is: one page, or a deck its viewer pages through slide by slide (`host/src/chat/artifacts.rs`). */
+export type ArtifactKind = 'page' | 'deck'
+
+/** One slide of a deck: the title its viewers list, and the speaker notes shown under it. */
+export interface ArtifactSlide {
+  title: string
+  notes?: string
+}
+
+/** A deck's slides; a page (or an artifact from an older host) has none. */
+export function artifactSlides(artifact: Artifact | undefined): ArtifactSlide[] {
+  return artifact?.kind === 'deck' ? (artifact.slides ?? []) : []
+}
+
+/** How the viewer shows an artifact: as it is, or inside a phone or desktop frame. */
+export type ArtifactDevice = 'none' | 'iphone' | 'pixel' | 'desktop'
+
+/** The frames the viewer offers, in menu order. */
+export const ARTIFACT_DEVICES: ReadonlyArray<{ id: ArtifactDevice; label: string }> = [
+  { id: 'none', label: 'Full size' },
+  { id: 'iphone', label: 'iPhone 15 Pro' },
+  { id: 'pixel', label: 'Pixel' },
+  { id: 'desktop', label: 'Desktop' },
+]
+
+/** The name of a frame, as its menu row and the card's label show it. */
+export function artifactDeviceLabel(device: ArtifactDevice): string {
+  return ARTIFACT_DEVICES.find((choice) => choice.id === device)?.label ?? 'Full size'
 }
 
 /** One saved version of an artifact's HTML (`artifactVersions`), as it was when it was replaced. */
@@ -44,6 +78,9 @@ export const ARTIFACT_SCHEME = 'codync-artifact'
 export const artifactFrameURL = (id: string, version: number, preview: boolean) =>
   `${ARTIFACT_SCHEME}://${id}/?v=${version}${preview ? '&preview' : ''}`
 
+/** An artifact frame's address at one slide: its `#slide-<n>` anchor, a same-document jump once loaded. */
+export const artifactSlideURL = (url: string, slide: number) => (slide > 0 ? `${url}#slide-${slide}` : url)
+
 /** An artifact frame's address, a card's or the viewer's. */
 export const isArtifactURL = (url: string | undefined): url is string => !!url?.startsWith(`${ARTIFACT_SCHEME}:`)
 
@@ -67,6 +104,9 @@ export interface ArtifactCard {
   id: string
   title: string
   updatedAt: number
+  /** A deck's kind and slides, so its card counts them before the details arrive. */
+  kind?: ArtifactKind
+  slides?: ArtifactSlide[]
 }
 
 /** One `readArtifact` answer. */

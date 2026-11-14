@@ -49,13 +49,14 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, l: &Library) {
             }
         }
     }
-    footer(buf, inner, None, "↵ open in browser · f save · r rename · p pin · v versions · d delete · esc");
+    footer(buf, inner, None, "↵ open · f save · r rename · p pin · v versions · d delete · esc");
 }
 
-/// A row as the chat shows it: `▤ <title>` for an artifact, `▤ name · size` for a file.
+/// A row as the chat shows it: `▤ <title>` for an artifact, `▤ name · size` for a file. A deck says how many slides it has.
 fn label(item: &LibraryItem) -> String {
     match item {
-        LibraryItem::Artifact(a) => format!("▤ {}", a.title),
+        LibraryItem::Artifact(a) if a.slides.is_empty() => format!("▤ {}", a.title),
+        LibraryItem::Artifact(a) => format!("▤ {} · {} {}", a.title, a.slides.len(), tr("slides")),
         LibraryItem::File { file, .. } => format!("▤ {} · {}", file.name, file_size(file.size)),
         LibraryItem::Attachment { name, size, .. } => format!("▤ {name} · {}", file_size(*size)),
     }

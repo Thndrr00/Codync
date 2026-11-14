@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.codync.android.core.LinkState
 import com.codync.android.core.ArtifactCard
+import com.codync.android.core.ArtifactKind
 import com.codync.android.design.*
 import com.kyant.shapes.RoundedRectangle
 
@@ -44,6 +45,9 @@ import com.kyant.shapes.RoundedRectangle
     val online = state.actualConnection is LinkState.Ready
     LaunchedEffect(card.id, newest, online) { store.loadArtifact(botId, card.id, newest) }
     val html = artifacts.html[card.id]?.text
+    val deck = artifacts.details[card.id]?.deckSlides ?: if (card.kind == ArtifactKind.Deck) card.slides else emptyList()
+    val device = ArtifactDeviceChoice.current
+    val detail = if (deck.isEmpty()) tr("Artifact") else "${tr("Deck")} · ${deck.size} ${tr(if (deck.size == 1) "slide" else "slides")}"
     // The artifact crashed its renderer: the card keeps its footer.
     var gone by remember(card.id) { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().clip(RoundedRectangle(16.dp)).background(Palette.bubbleAgent)) {
@@ -59,13 +63,15 @@ import com.kyant.shapes.RoundedRectangle
             // The fade, and a cover that keeps touches off the artifact: they open the card or its menu.
             Box(Modifier.matchParentSize().pointerInput(Unit) {}
                 .background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Palette.bubbleAgent)))
+            ArtifactCardChrome(device)
         }
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Symbol("chart.bar.doc.horizontal", size = 22.dp, tint = Palette.secondary)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(artifacts.title(card), style = Type.subheadline.semibold, color = Palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(tr("Artifact"), style = Type.caption2, color = Palette.secondary)
+                Text(if (device == ArtifactDevice.None) detail else "$detail · ${device.label}",
+                    style = Type.caption2, color = Palette.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

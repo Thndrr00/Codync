@@ -1,5 +1,6 @@
 package com.codync.android.core
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -21,7 +22,14 @@ import kotlinx.serialization.json.decodeFromJsonElement
     val entryId: String? = null,
     /** The user pinned it to the top of the Library. An older host leaves it out. */
     val pinned: Boolean = false,
+    /** A page the viewer scrolls, or a deck it pages through. An older host leaves it out. */
+    val kind: ArtifactKind = ArtifactKind.Page,
+    /** A deck's slides in order; empty for a page. */
+    val slides: List<ArtifactSlide> = emptyList(),
 ) {
+    /** A deck's slides; a page (or an artifact from an older host) has none. */
+    val deckSlides: List<ArtifactSlide> get() = if (kind == ArtifactKind.Deck) slides else emptyList()
+
     companion object {
         const val MAX_BYTES = 5L * 1024 * 1024
 
@@ -30,6 +38,15 @@ import kotlinx.serialization.json.decodeFromJsonElement
         }
     }
 }
+
+/** What an artifact is: one page its viewer scrolls, or a deck it pages through slide by slide. */
+@Serializable enum class ArtifactKind {
+    @SerialName("page") Page,
+    @SerialName("deck") Deck,
+}
+
+/** One slide of a deck: the title its viewers list, and the speaker notes shown under it. */
+@Serializable data class ArtifactSlide(val title: String = "", val notes: String? = null)
 
 /** How a message about artifact `artifactId` quotes its card (`entryId`) until the computer's own quote arrives. */
 fun artifactQuote(entryId: String, botId: String, artifactId: String, title: String) = ReplyQuote(entryId, botId, "Artifact: $title", artifactId)
@@ -44,7 +61,14 @@ const val ARTIFACTS_HOST = "2.25.0"
 fun hasLibrary(hostVersion: String?): Boolean = hostVersion != null && !AppVersion.isBelow(hostVersion, ARTIFACTS_HOST)
 
 /** What an artifact card in the chat carries (`data.artifact`): the artifact and the version it announced. */
-@Serializable data class ArtifactCard(val id: String, val title: String = "", val updatedAt: Long = 0)
+@Serializable data class ArtifactCard(
+    val id: String,
+    val title: String = "",
+    val updatedAt: Long = 0,
+    /** A deck's kind and slides, so its card counts them before the details arrive. */
+    val kind: ArtifactKind? = null,
+    val slides: List<ArtifactSlide> = emptyList(),
+)
 
 /** One saved version of an artifact's HTML (`artifactVersions`): the HTML a publish replaced, kept to go back to. */
 @Serializable data class ArtifactVersion(val at: Long, val size: Long = 0, val sha256: String = "", val title: String = "")

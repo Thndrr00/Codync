@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Artifact } from '@shared/artifacts'
+import { ARTIFACT_DEVICES, artifactSlides, type Artifact } from '@shared/artifacts'
 import { DropdownMenu, Spinner } from '../../components/Controls'
 import { Icon } from '../../components/Icon'
 import { Dialog } from '../../components/Overlay'
@@ -10,12 +10,15 @@ import { useScreenViewed } from '../../store/analytics'
 import { useStore } from '../../store/context'
 import { Composer } from '../thread/Composer'
 import { MacChatButton } from '../thread/MacChatButton'
+import { ArtifactDeckNotes, ArtifactDeckRail } from './ArtifactDeck'
 import { ArtifactFrame, artifactManageItems, artifactShareItems, deleteArtifact, renameArtifact, TitleField } from './ArtifactParts'
 import { ArtifactVersionsSheet } from './ArtifactVersionsSheet'
+import { useArtifactDevice } from './artifact-device'
 
 /**
  * An artifact full size over its chat (Grok Bot's artifact view): close, its title (click to rename) and share on top, and a
- * message box for its bot at the bottom. It shows the newest version, so an artifact the bot changes reloads here.
+ * message box for its bot at the bottom. It shows the newest version, so an artifact the bot changes reloads here. A deck
+ * adds its slides across the top, with speaker notes and ←/→ to move between them.
  */
 export function ArtifactView({ botId, artifactId, close }: { botId: string; artifactId: string; close: () => void }) {
   const tr = useTr()
@@ -25,12 +28,42 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
   const [loaded, setLoaded] = useState<string | null>(null)
   const [versions, setVersions] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [slide, setSlide] = useState(1)
+  const [device, setDevice] = useArtifactDevice()
   const artifact = store.artifacts.byId.get(artifactId)
   const html = store.artifacts.html.get(artifactId)
   const failed = store.artifacts.failed.get(artifactId)
+  const deck = artifactSlides(artifact)
+  // A newer version replaces the manifest: the first slide is the one its card showed.
+  const index = Math.min(Math.max(slide, 1), deck.length || 1)
   const newest = artifact?.updatedAt
   useEffect(() => store.artifacts.load(store.client, botId, artifactId), [store, store.client, botId, artifactId, newest])
+  useEffect(() => setSlide(1), [artifactId, newest])
+  useEffect(() => {
+    if (!deck.length) return
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      event.preventDefault()
+      setSlide((current) => (event.key === 'ArrowLeft' ? Math.max(1, current - 1) : Math.min(deck.length, current + 1)))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [deck.length])
   useScreenViewed('artifact', artifactId)
+  const stage = html ? (
+    <ArtifactFrame id={artifactId} html={html} title={artifact?.title ?? ''} slide={deck.length ? index : 0} device={device} onLoad={() => setLoaded(html.sha256)} />
+  ) : failed ? (
+    <VStack gap={6} className="artifact-state">
+      <Text size="body" weight="semibold">{tr("Couldn't open the artifact")}</Text>
+      <Text size="caption" tone="secondary">{failed}</Text>
+    </VStack>
+  ) : (
+    <div className="artifact-state">
+      <Spinner size={18} />
+    </div>
+  )
   return (
     <div className="artifact-layer fade-in">
       <div className="top-chrome">
@@ -39,6 +72,13 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
           <Spacer />
           {artifact ? (
             <>
+              <DropdownMenu
+                className="mac-chat-button ringed artifact-share"
+                title={tr('View in')}
+                items={() => ARTIFACT_DEVICES.map((choice) => ({ title: choice.label, selected: choice.id === device, action: () => setDevice(choice.id) }))}
+              >
+                <Icon name="iphone" size={16} weight="medium" />
+              </DropdownMenu>
               <DropdownMenu className="mac-chat-button ringed artifact-share" title={tr('Share artifact')} items={() => artifactShareItems(store, artifact, setError, { exportable: !!html && loaded === html.sha256 })}>
                 <Icon name="square.and.arrow.up" size={16} weight="medium" />
               </DropdownMenu>
@@ -55,17 +95,14 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
         {artifact ? <ArtifactTitle artifact={artifact} onError={setError} /> : null}
       </div>
       <div className="artifact-body">
-        {html ? (
-          <ArtifactFrame id={artifactId} html={html} title={artifact?.title ?? ''} onLoad={() => setLoaded(html.sha256)} />
-        ) : failed ? (
-          <VStack gap={6} className="artifact-state">
-            <Text size="body" weight="semibold">{tr("Couldn't open the artifact")}</Text>
-            <Text size="caption" tone="secondary">{failed}</Text>
-          </VStack>
-        ) : (
-          <div className="artifact-state">
-            <Spinner size={18} />
+        {deck.length ? (
+          <div className="artifact-deck">
+            <ArtifactDeckRail slides={deck} index={index - 1} onSelect={(at) => setSlide(at + 1)} />
+            <div className="artifact-deck-stage">{stage}</div>
+            <ArtifactDeckNotes slide={deck[index - 1]} />
           </div>
+        ) : (
+          stage
         )}
       </div>
       <div className="composer-dock">

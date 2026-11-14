@@ -2,6 +2,8 @@ package com.codync.android
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.view.GestureDetector
+import android.view.MotionEvent
 import android.view.View
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
@@ -19,22 +21,42 @@ import androidx.compose.ui.viewinterop.AndroidView
 /**
  * Artifact `id`'s HTML in a web view of its own: scripts on, no bridge into the app, no files, and an origin of its own,
  * so what it keeps (a tracker's ticks) stays its own. In the viewer (`interactive`) a link the user taps opens in the
- * system browser; the card's preview follows none and is hidden from TalkBack. `gone`: the artifact crashed its renderer,
- * so this view can't be used again and the caller drops it.
+ * system browser; the card's preview follows none and is hidden from TalkBack. `slide` scrolls a deck to that slide, and
+ * `swipe` follows a sideways fling. `gone`: the artifact crashed its renderer, so this view can't be used again and the
+ * caller drops it.
  */
-@Composable internal fun ArtifactWebView(id: String, html: String, interactive: Boolean, gone: () -> Unit, modifier: Modifier = Modifier) {
+@Composable internal fun ArtifactWebView(id: String, html: String, interactive: Boolean, gone: () -> Unit, modifier: Modifier = Modifier,
+                                         slide: Int? = null, swipe: ((Int) -> Unit)? = null) {
     val context = LocalContext.current
     val links = LocalUriHandler.current
     val onGone by rememberUpdatedState(gone)
-    val view = remember(id) { ArtifactView(context, id, interactive, { url -> runCatching { links.openUri(url) } }) { onGone() } }
-    AndroidView({ view }, modifier, onRelease = ArtifactView::destroy, update = { it.show(html) })
+    val onSwipe by rememberUpdatedState(swipe)
+    val view = remember(id) {
+        ArtifactView(context, id, interactive, { url -> runCatching { links.openUri(url) } }, { onGone() }) { step -> onSwipe?.invoke(step) }
+    }
+    AndroidView({ view }, modifier, onRelease = ArtifactView::destroy, update = { it.show(html, slide) })
 }
 
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
-private class ArtifactView(context: Context, id: String, interactive: Boolean, open: (String) -> Unit, gone: () -> Unit) : WebView(context) {
+private class ArtifactView(
+    context: Context,
+    id: String,
+    interactive: Boolean,
+    open: (String) -> Unit,
+    gone: () -> Unit,
+    private val onSwipe: (Int) -> Unit,
+) : WebView(context) {
     private var shown: String? = null
+    private var shownSlide: Int? = null
     /** Never resolves: relative links go nowhere, and the artifact gets an origin to keep its storage under (as on iPhone). */
     private val origin = "${id.lowercase()}.artifact.codync.invalid"
+    private val fling = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onFling(start: MotionEvent?, end: MotionEvent?, velocityX: Float, velocityY: Float): Boolean {
+            if (kotlin.math.abs(velocityX) < FLING_SPEED || kotlin.math.abs(velocityX) <= kotlin.math.abs(velocityY)) return false
+            onSwipe(if (velocityX < 0) 1 else -1)
+            return true
+        }
+    })
 
     init {
         settings.javaScriptEnabled = true
@@ -55,6 +77,10 @@ private class ArtifactView(context: Context, id: String, interactive: Boolean, o
                 return true
             }
 
+            override fun onPageFinished(view: WebView, url: String?) {
+                shownSlide?.let(::scrollToSlide)
+            }
+
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                 gone()
                 return true
@@ -62,12 +88,33 @@ private class ArtifactView(context: Context, id: String, interactive: Boolean, o
         }
     }
 
-    /** Loads `html` unless it's what's shown already (the same version keeps its scroll and state). */
-    fun show(html: String) {
-        if (shown === html) return
-        shown = html
-        loadDataWithBaseURL("https://$origin/", html, "text/html", "UTF-8", null)
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        fling.onTouchEvent(event)
+        return super.onTouchEvent(event)
+    }
+
+    /** Loads `html` unless it's what's shown already (the same version keeps its scroll and state), then shows `slide`. */
+    fun show(html: String, slide: Int?) {
+        if (shown !== html) {
+            shown = html
+            shownSlide = null
+            loadDataWithBaseURL("https://$origin/", html, "text/html", "UTF-8", null)
+        }
+        if (slide != null && slide != shownSlide) {
+            shownSlide = slide
+            scrollToSlide(slide)
+        }
+    }
+
+    /** A deck's slide is its `#slide-<n>` anchor, or a `[data-slide]` element. */
+    private fun scrollToSlide(slide: Int) {
+        if (slide <= 0) return
+        evaluateJavascript(
+            "(function(){var e=document.getElementById('slide-$slide')||document.querySelector('[data-slide=\"$slide\"]');if(e)e.scrollIntoView();})()",
+            null,
+        )
     }
 }
 
+private const val FLING_SPEED = 600f
 private val LINK_SCHEMES = listOf("http", "https", "mailto", "tel")

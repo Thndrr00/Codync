@@ -79,6 +79,11 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
     var renaming by remember { mutableStateOf(false) }
     var versions by remember(open.id) { mutableStateOf<Artifact?>(null) }
     var deleting by remember(open.id) { mutableStateOf(false) }
+    // A deck's slide (its manifest drives navigation; the HTML keeps its own #slide-<n> anchors).
+    var slide by remember(open.id) { mutableStateOf(0) }
+    val slides = artifact?.deckSlides.orEmpty()
+    val index = slide.coerceIn(0, (slides.size - 1).coerceAtLeast(0))
+    val device = ArtifactDeviceChoice.current
     AnalyticsOnAppear(AnalyticsEvent.ScreenViewed(AnalyticsScreen.Artifact))
     // The artifact crashed its renderer: this view is done; opening the artifact again starts a new one.
     var gone by remember(open.id) { mutableStateOf(false) }
@@ -91,6 +96,11 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
                 if (artifact?.pinned == true) Symbol("pin.fill", size = 12.dp, tint = Palette.secondary)
             }
         }, trailing = {
+            DropdownMenu({ ArtifactDevice.values().map { choice ->
+                MenuItem(choice.label, selected = choice == device) { ArtifactDeviceChoice.current = choice }
+            } }, Modifier.size(44.dp).glass(Capsule()), label = "View in") {
+                Symbol("iphone", size = 21.dp, tint = Palette.text)
+            }
             IconButton("Share artifact", "square.and.arrow.up") { store.shareArtifact(bot.id, open.id, title) }
             if (artifact != null) {
                 DropdownMenu({ buildList {
@@ -106,17 +116,25 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
                 }
             }
         })
+        if (slides.isNotEmpty()) ArtifactDeckRail(slides, index) { slide = it }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val html = artifacts.html[open.id]?.text
             val failure = artifacts.failures[open.id]
             when {
                 gone -> ArtifactFailure(null)
                 // A newer version that couldn't be read leaves the one shown.
-                html != null -> ArtifactWebView(open.id, html, interactive = true, gone = { gone = true }, Modifier.fillMaxSize())
+                html != null -> ArtifactDeviceFrame(device) {
+                    ArtifactWebView(
+                        open.id, html, interactive = true, gone = { gone = true }, modifier = Modifier.fillMaxSize(),
+                        slide = if (slides.isEmpty()) null else index + 1,
+                        swipe = if (slides.isEmpty()) null else { step -> slide = (index + step).coerceIn(0, slides.lastIndex) },
+                    )
+                }
                 failure != null -> ArtifactFailure(failure)
                 else -> Spinner(20.dp)
             }
         }
+        if (slides.isNotEmpty()) ArtifactDeckNotes(slides.getOrNull(index))
         // No card (a routine run published it): nothing a message could reply to.
         val quote = (artifact?.entryId ?: open.entryId)?.let { artifactQuote(it, bot.id, open.id, title) }
         if (quote != null) MessageComposer(bot, state, store, onCall = null, replyTo = quote, about = title, draftKey = artifactDraftKey(bot.id, open.id))

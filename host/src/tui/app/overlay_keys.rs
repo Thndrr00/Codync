@@ -151,6 +151,7 @@ impl App {
             Overlay::Routine(f) => self.routine_key(f, k),
             Overlay::Flow(f) => self.flow_key(f, k),
             Overlay::Library(l) => self.library_key(l, k),
+            Overlay::Deck(d) => self.deck_key(d, k),
             Overlay::Versions(v) => self.versions_key(v, k),
             Overlay::Market(m) => self.market_key(m, k),
             Overlay::Agent(a) => self.agent_key(a, k),

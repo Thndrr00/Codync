@@ -38,6 +38,13 @@ pub struct ArtifactTitles {
     asked: HashSet<String>,
 }
 
+/// A deck, slide by slide, over its Library: its slides' titles and the notes of the one shown.
+pub struct Deck {
+    pub bot: String,
+    pub artifact: Artifact,
+    pub slide: usize,
+}
+
 impl LibraryItem {
     fn parse(v: &Value) -> Option<Self> {
         let at = v["at"].as_i64().unwrap_or_default();
@@ -70,8 +77,8 @@ impl LibraryItem {
 
 impl App {
     pub fn open_library(&mut self) {
-        let Some(b) = self.bot().filter(|b| !b.group) else {
-            self.flash("The Library belongs to a bot, not a group");
+        let Some(b) = self.bot() else {
+            self.flash("Open a chat first: its Library shows there");
             return;
         };
         let bot = b.id.clone();
@@ -91,14 +98,20 @@ impl App {
             (KeyCode::Esc | KeyCode::Char('q' | 'L'), _) => return None,
             (KeyCode::Down | KeyCode::Char('j'), _) => l.cursor = (l.cursor + 1).min(n.saturating_sub(1)),
             (KeyCode::Up | KeyCode::Char('k'), _) => l.cursor = l.cursor.saturating_sub(1),
+            (KeyCode::Enter | KeyCode::Char('o'), Some(LibraryItem::Artifact(a))) if !a.slides.is_empty() => {
+                self.overlays.push(Overlay::Library(l));
+                self.overlays.push(Overlay::Deck(Deck { bot: a.bot_id.clone(), artifact: a, slide: 0 }));
+                return None;
+            }
             (KeyCode::Enter | KeyCode::Char('o'), Some(LibraryItem::Artifact(a))) => {
-                self.fetch_artifact(&bot, &a.id, ArtifactTo::Browser);
+                self.fetch_artifact(&a.bot_id, &a.id, ArtifactTo::Browser);
             }
             (KeyCode::Enter | KeyCode::Char('o'), Some(_)) => self.flash("f saves it to Downloads"),
             (KeyCode::Char('f'), Some(item)) => self.save_item(&bot, item),
             (KeyCode::Char('r'), Some(LibraryItem::Artifact(a))) => {
+                let owner = a.bot_id.clone();
                 self.overlays.push(Overlay::Library(l));
-                self.overlays.push(Overlay::Fields(Box::new(rename_fields(bot, a.id, &a.title))));
+                self.overlays.push(Overlay::Fields(Box::new(rename_fields(owner, a.id, &a.title))));
                 return None;
             }
             (KeyCode::Char('r'), Some(_)) => self.flash("Only artifacts can be renamed"),
@@ -106,15 +119,16 @@ impl App {
                 let pinned = !a.pinned;
                 self.call(
                     "pinArtifact",
-                    json!({"botId": bot, "artifactId": a.id, "pinned": pinned}),
+                    json!({"botId": a.bot_id, "artifactId": a.id, "pinned": pinned}),
                     After::Sheet(Reply::Changed),
                 );
                 self.flash(if pinned { "Pinned" } else { "Unpinned" });
             }
             (KeyCode::Char('p'), Some(_)) => self.flash("Only artifacts can be pinned"),
             (KeyCode::Char('v'), Some(LibraryItem::Artifact(a))) => {
+                let owner = a.bot_id.clone();
                 self.overlays.push(Overlay::Library(l));
-                self.open_versions(bot, a.id, a.title);
+                self.open_versions(owner, a.id, a.title);
                 return None;
             }
             (KeyCode::Char('v'), Some(_)) => self.flash("Only artifacts have versions"),
@@ -124,7 +138,7 @@ impl App {
                     detail: tr("Its cards stay in the chat.").into_owned(),
                     note: tr("Its versions go too, and this can't be undone.").into_owned(),
                     button: "Delete",
-                    act: ConfirmAct::DeleteArtifact(bot, a.id),
+                    act: ConfirmAct::DeleteArtifact(a.bot_id, a.id),
                 };
                 self.overlays.push(Overlay::Library(l));
                 self.overlays.push(Overlay::Confirm(c));
@@ -142,7 +156,7 @@ impl App {
             return;
         }
         match item {
-            LibraryItem::Artifact(a) => self.fetch_artifact(bot, &a.id, ArtifactTo::Downloads),
+            LibraryItem::Artifact(a) => self.fetch_artifact(&a.bot_id, &a.id, ArtifactTo::Downloads),
             LibraryItem::File { entry, file, .. } => self.download_shared(entry, file),
             LibraryItem::Attachment { id, name, .. } => self.save_uploads(bot, vec![(id, name)]),
         }
@@ -150,11 +164,36 @@ impl App {
 
     /// Reads the artifact's HTML into the browser or Downloads, in place of any download running.
     pub(in crate::tui) fn fetch_artifact(&mut self, bot: &str, artifact: &str, to: ArtifactTo) {
-        self.download = Some(self.client.fetch_artifact(bot.to_owned(), artifact.to_owned(), to, self.tx.clone()));
+        self.fetch_artifact_at(bot, artifact, to, None);
+    }
+
+    /// The same, opening a deck at `slide` (1-based) in the browser.
+    pub(in crate::tui) fn fetch_artifact_at(&mut self, bot: &str, artifact: &str, to: ArtifactTo, slide: Option<usize>) {
+        self.download = Some(self.client.fetch_artifact(bot.to_owned(), artifact.to_owned(), to, slide, self.tx.clone()));
         self.flash(match to {
             ArtifactTo::Browser => "Opening the artifact… · f cancels",
             ArtifactTo::Downloads => "Saving the artifact… · f cancels",
         });
+    }
+
+    /// A deck's keys: `n`/`p` (or ↓↑, →←) move between slides, `↵`/`o` opens the deck at the slide, `f` saves it.
+    pub(in crate::tui) fn deck_key(&mut self, mut d: Deck, k: KeyEvent) -> Option<Overlay> {
+        let last = d.artifact.slides.len().saturating_sub(1);
+        match k.code {
+            KeyCode::Esc | KeyCode::Char('q') => return None,
+            KeyCode::Down | KeyCode::Right | KeyCode::Char('n' | 'j') => d.slide = (d.slide + 1).min(last),
+            KeyCode::Up | KeyCode::Left | KeyCode::Char('p' | 'k') => d.slide = d.slide.saturating_sub(1),
+            KeyCode::Enter | KeyCode::Char('o') => {
+                self.fetch_artifact_at(&d.bot, &d.artifact.id, ArtifactTo::Browser, Some(d.slide + 1));
+                return None;
+            }
+            KeyCode::Char('f') => {
+                self.fetch_artifact_at(&d.bot, &d.artifact.id, ArtifactTo::Downloads, None);
+                return None;
+            }
+            _ => {}
+        }
+        Some(Overlay::Deck(d))
     }
 
     /// A card's title: the newest one known (a rename or a publish since), else the card's own.

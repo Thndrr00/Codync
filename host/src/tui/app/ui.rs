@@ -421,6 +421,8 @@ pub enum Overlay {
     Flow(Box<FlowSheet>),
     Routine(Box<RoutineForm>),
     Library(Library),
+    /// A deck, slide by slide, over its Library.
+    Deck(super::super::manage::Deck),
     /// An artifact's saved versions, over its Library.
     Versions(super::super::manage::Versions),
     Market(Box<Market>),
