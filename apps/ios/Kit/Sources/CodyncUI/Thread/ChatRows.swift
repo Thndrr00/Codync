@@ -199,7 +199,7 @@ struct AgentBubble: View {
         VStack(alignment: .leading, spacing: 4) {
             Group {
                 if let artifact = entry.data.artifact {
-                    ArtifactCard(botId: entry.botId, ref: artifact) { openArtifact?(artifact) }
+                    ArtifactCard(botId: entry.data.author ?? entry.botId, ref: artifact) { openArtifact?(artifact) }
                 } else if let files = entry.data.files, !files.isEmpty {
                     ForEach(files) { file in FileDownloadCard(entry: entry, file: file) }
                 } else {

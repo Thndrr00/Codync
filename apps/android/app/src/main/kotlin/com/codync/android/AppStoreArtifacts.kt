@@ -19,9 +19,25 @@ internal fun AppStore.receiveArtifacts(events: List<MirrorEvent>) {
 
 /**
  * A chat's Library, fetched when it shows: its artifacts' details join the artifact cache (events keep them current while
- * connected), its files stay listed for that chat.
+ * connected), its files stay listed for that chat. A group has no artifacts of its own: the rows the host lists are its
+ * members' cards published there, so they are kept, each showing the newest title and pin the cache knows.
  */
+internal fun ArtifactCache.chatLibrary(bot: Bot, listed: List<LibraryItem>): List<LibraryItem> {
+    if (bot.kind != "group") return library(bot.id, listed)
+    return listed.map { item ->
+        if (item is LibraryItem.ArtifactItem) {
+            val newest = details[item.artifact.id] ?: item.artifact
+            LibraryItem.ArtifactItem(newest.updatedAt, newest)
+        } else {
+            item
+        }
+    }.sortedByDescending { it.at }
+}
+
 fun AppStore.loadLibrary(botId: String) = action("library:$botId") { readLibrary(botId) }
+
+/** The bot that owns artifact `id`: a group's card belongs to the member that published it, not to the room. */
+private fun AppStore.artifactOwner(id: String, botId: String): String = state.value.artifacts.details[id]?.botId ?: botId
 
 /** Reads `botId`'s Library from the computer: its files stay listed for that chat, its artifacts join the cache. */
 private suspend fun AppStore.readLibrary(botId: String) {
@@ -38,10 +54,11 @@ private suspend fun AppStore.readLibrary(botId: String) {
 fun AppStore.loadArtifact(botId: String, id: String, announced: Long = 0) {
     if (!state.value.artifacts.needsRead(id, announced)) return
     action("artifact:$id") {
+        val owner = artifactOwner(id, botId)
         updateArtifacts { it.copy(failures = it.failures - id) }
         try {
-            readArtifact(botId, id)
-            if (state.value.artifacts.needsRead(id)) readArtifact(botId, id)
+            readArtifact(owner, id)
+            if (state.value.artifacts.needsRead(id)) readArtifact(owner, id)
         } catch (error: CancellationException) { throw error }
         catch (error: Exception) { updateArtifacts { it.fail(id, error.message ?: "Couldn't read the artifact.") } }
     }
@@ -54,40 +71,45 @@ private suspend fun AppStore.readArtifact(botId: String, id: String): String {
 }
 
 fun AppStore.renameArtifact(botId: String, id: String, title: String) = action("rename-artifact:$id") {
-    val response = ready().call("renameArtifact", buildJsonObject { put("botId", botId); put("artifactId", id); put("title", title) }).jsonObject
+    val owner = artifactOwner(id, botId)
+    val response = ready().call("renameArtifact", buildJsonObject { put("botId", owner); put("artifactId", id); put("title", title) }).jsonObject
     updateArtifacts { it.upsert(Artifact.decode(response.getValue("artifact"))) }
 }
 
 /** Pins the artifact to the top of the Library, or unpins it. `updatedAt` stays, so the version shown does too. */
 fun AppStore.pinArtifact(botId: String, id: String, pinned: Boolean) = action("pin-artifact:$id") {
-    val response = ready().call("pinArtifact", buildJsonObject { put("botId", botId); put("artifactId", id); put("pinned", pinned) }).jsonObject
+    val owner = artifactOwner(id, botId)
+    val response = ready().call("pinArtifact", buildJsonObject { put("botId", owner); put("artifactId", id); put("pinned", pinned) }).jsonObject
     updateArtifacts { it.upsert(Artifact.decode(response.getValue("artifact"))) }
 }
 
 /** The artifact's saved versions, newest first. */
 internal suspend fun AppStore.artifactVersions(botId: String, id: String): List<ArtifactVersion> {
-    val response = ready().call("artifactVersions", buildJsonObject { put("botId", botId); put("artifactId", id) }).jsonObject
+    val owner = artifactOwner(id, botId)
+    val response = ready().call("artifactVersions", buildJsonObject { put("botId", owner); put("artifactId", id) }).jsonObject
     return WireJson.decodeFromJsonElement(response.getValue("versions"))
 }
 
 /** Makes an earlier version current again (the state it replaces is saved first), and reads its HTML here. */
 internal suspend fun AppStore.restoreArtifact(botId: String, id: String, at: Long) {
-    val response = ready().call("restoreArtifact", buildJsonObject { put("botId", botId); put("artifactId", id); put("at", at) }).jsonObject
+    val owner = artifactOwner(id, botId)
+    val response = ready().call("restoreArtifact", buildJsonObject { put("botId", owner); put("artifactId", id); put("at", at) }).jsonObject
     updateArtifacts { it.upsert(Artifact.decode(response.getValue("artifact"))) }
-    loadArtifact(botId, id)
+    loadArtifact(owner, id)
 }
 
 /** Deletes the artifact and its versions (its cards stay in the chat) and reads the Library again. */
 fun AppStore.deleteArtifact(botId: String, id: String) = action("delete-artifact:$id") {
-    ready().call("deleteArtifact", buildJsonObject { put("botId", botId); put("artifactId", id) })
+    ready().call("deleteArtifact", buildJsonObject { put("botId", artifactOwner(id, botId)); put("artifactId", id) })
     updateArtifacts { it.remove(id) }
     readLibrary(botId)
 }
 
 /** The system share sheet with the artifact's newest HTML as `<title>.html`. */
 fun AppStore.shareArtifact(botId: String, id: String, title: String) = action("share-artifact:$id") {
+    val owner = artifactOwner(id, botId)
     val cache = state.value.artifacts
-    val html = cache.html[id]?.takeUnless { cache.needsRead(id) }?.text ?: readArtifact(botId, id)
+    val html = cache.html[id]?.takeUnless { cache.needsRead(id) }?.text ?: readArtifact(owner, id)
     val file = withContext(Dispatchers.IO) {
         File(attachments.shareFolder().apply { mkdirs() }, artifactFileName(title)).apply { writeText(html) }
     }

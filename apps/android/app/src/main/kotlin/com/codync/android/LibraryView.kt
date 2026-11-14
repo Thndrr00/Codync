@@ -40,7 +40,7 @@ import com.kyant.shapes.RoundedRectangle
     val online = state.actualConnection is LinkState.Ready
     AnalyticsOnAppear(AnalyticsEvent.ScreenViewed(AnalyticsScreen.Library))
     LaunchedEffect(bot.id, online) { if (online) store.loadLibrary(bot.id) }
-    val items = state.artifacts.library(bot.id, state.library[bot.id].orEmpty())
+    val items = state.artifacts.chatLibrary(bot, state.library[bot.id].orEmpty())
     var renaming by remember { mutableStateOf<Artifact?>(null) }
     var image by remember { mutableStateOf<Attachment?>(null) }
     var versions by remember { mutableStateOf<Artifact?>(null) }

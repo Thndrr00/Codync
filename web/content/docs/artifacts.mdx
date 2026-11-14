@@ -8,6 +8,9 @@ An artifact shows in the bot's chat as a card: the top of the artifact, its titl
 
 The card always shows the newest version, even an older card from before the bot changed it.
 
+In a group chat, a member's artifact shows there too, signed with the member that made it. Replies to that card go to
+that member, and the artifact appears in the group's Library as well as in the member's own.
+
 ## Opening an artifact
 
 The artifact opens full size over the chat:
@@ -43,7 +46,8 @@ Where to find it:
 - **iPhone:** tap the bot's name at the top of the chat, then the **Library** tab.
 - **Terminal UI:** press `L` for the bot's Library tab. `Enter` or `o` opens an artifact in your browser, `f` saves any row to Downloads, `r` renames an artifact, `p` pins or unpins it, `v` lists its earlier versions, and `d` deletes it.
 
-The Library looks through the bot's newest 500 messages with files.
+The Library looks through the bot's newest 500 messages with files. A group chat has its own Library: the artifacts
+its members published there, plus the files shared in the group.
 
 ## Earlier versions, pin and delete
 
@@ -55,3 +59,9 @@ version too, so you can go back to it.
 earlier versions (it asks first); the cards already in the chat stay, but they open nothing.
 
 Artifacts are kept on your computer, in Codync's data folder. Deleting the bot deletes them.
+
+## PowerPoint
+
+Ask the bot for the slides as a PowerPoint and it can export the approved deck to a `.pptx` and send it to you in the
+chat. That export uses `python-pptx` on the computer that runs the bot; if it isn't installed, the bot tells you the one
+command that adds it and offers another format instead. Exporting doesn't change the artifact.

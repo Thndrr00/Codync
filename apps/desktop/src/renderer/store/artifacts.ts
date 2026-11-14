@@ -36,7 +36,8 @@ export class Artifacts {
   load(client: HostClient | null, botId: string, id: string, updatedAt = 0) {
     if (this.current(id, updatedAt) || this.reading.has(id) || !client) return
     this.failed.delete(id)
-    this.fetch(client, botId, id).catch((error: unknown) => {
+    // The card's chat can differ from the artifact's owner (a group shows a member's card): its details know which bot.
+    this.fetch(client, this.byId.get(id)?.botId ?? botId, id).catch((error: unknown) => {
       this.failed.set(id, error instanceof Error ? error.message : String(error))
       this.changed()
     })

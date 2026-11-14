@@ -12,10 +12,12 @@ extension BotStore {
     /// the files shared in the chat come back.
     func loadLibrary(_ botId: String) async throws -> [ChatLibraryItem] {
         let items = try await withLink(replay: true) { try await $0.library(botId: botId) }
+        // A group has no artifacts of its own: those its members published there come from the `library` answer itself.
+        let group = bots[botId]?.isGroup == true
         return items.filter { item in
             guard case .artifact(let artifact) = item.kind else { return true }
             artifacts.upsert(artifact)
-            return false
+            return group
         }
     }
 
@@ -29,11 +31,12 @@ extension BotStore {
     /// Reads an artifact's HTML in the background unless the newest version known is already here.
     func loadArtifact(_ id: String, botId: String) {
         guard !retired, artifacts.needsRead(id) else { return }
+        let owner = artifacts.details[id]?.botId ?? botId
         artifacts.reading.insert(id)
         artifacts.failures[id] = nil
         Task {
             do {
-                try await readArtifact(id, botId: botId)
+                try await readArtifact(id, botId: owner)
                 artifacts.reading.remove(id)
                 // A version published while this one was read is read next.
                 loadArtifact(id, botId: botId)
@@ -87,7 +90,8 @@ extension BotStore {
     /// The artifact's newest HTML as `<title>.html`, in a folder of its own for the share sheet
     /// (`removeArtifactFile`).
     func artifactFile(_ id: String, botId: String) async throws -> URL {
-        if artifacts.html[id] == nil || artifacts.needsRead(id) { try await readArtifact(id, botId: botId) }
+        let owner = artifacts.details[id]?.botId ?? botId
+        if artifacts.html[id] == nil || artifacts.needsRead(id) { try await readArtifact(id, botId: owner) }
         guard let artifact = artifacts.details[id], let html = artifacts.html[id] else { throw FileDownloadError.invalidMetadata }
         let folder = FileManager.default.temporaryDirectory.appending(path: "CodyncArtifacts/\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

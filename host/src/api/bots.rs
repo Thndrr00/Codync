@@ -101,6 +101,8 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 crate::chat::fallbacks::call(hub, bot, name, &b["arguments"]).await?
             } else if crate::chat::artifacts::TOOLS.contains(&name) {
                 crate::chat::artifacts::call(hub, bot, name, &b["arguments"]).await?
+            } else if crate::chat::artifact_comments::TOOLS.contains(&name) {
+                crate::chat::artifact_comments::call(hub, bot, name, &b["arguments"]).await?
             } else {
                 crate::chat::outbox::call(hub, bot, name, &b["arguments"]).await?
             }
@@ -456,8 +458,18 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             crate::chat::memory::import_agent_memory(hub, str_arg(&b, "botId")?, &b["facts"]).await?
         }
         "library" => crate::chat::library::list(hub, str_arg(&b, "botId")?)?,
-        "readArtifact" | "renameArtifact" | "artifactVersions" | "restoreArtifact" | "pinArtifact"
-        | "deleteArtifact" => crate::chat::artifacts::api(hub, method, &b).await?,
+        "readArtifact" | "renameArtifact" | "artifactVersions" | "restoreArtifact" | "pinArtifact" => {
+            crate::chat::artifacts::api(hub, method, &b).await?
+        }
+        "deleteArtifact" => {
+            let value = crate::chat::artifacts::api(hub, method, &b).await?;
+            let (bot, artifact) = (str_arg(&b, "botId")?, str_arg(&b, "artifactId")?);
+            if let Err(error) = crate::chat::artifact_comments::forget(hub, bot, artifact) {
+                tracing::warn!(artifact, error = format!("{error:#}"), "couldn't forget the artifact's comments");
+            }
+            value
+        }
+        "artifactComments" | "addArtifactComment" => crate::chat::artifact_comments::api(hub, method, &b)?,
         "editHandoff" | "keepConversation" => crate::chat::handoff::call(hub, method, &b)?,
         "react" => {
             let e = hub.react(str_arg(&b, "entryId")?, str_arg(&b, "emoji")?)?;

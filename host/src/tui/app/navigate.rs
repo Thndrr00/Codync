@@ -210,7 +210,12 @@ impl App {
             }
             KeyCode::Char('o') if picked.as_ref().is_some_and(|e| e.artifact().is_some()) => {
                 if let Some(artifact) = picked.as_ref().and_then(super::Entry::artifact) {
-                    self.fetch_artifact(&id, artifact, crate::tui::net::artifacts::ArtifactTo::Browser);
+                    // A group shows a member's card: its artifact is that member's, not the room's.
+                    let owner = picked
+                        .as_ref()
+                        .and_then(|e| e.data["author"].as_str())
+                        .map_or_else(|| id.clone(), str::to_owned);
+                    self.fetch_artifact(&owner, artifact, crate::tui::net::artifacts::ArtifactTo::Browser);
                 }
             }
             KeyCode::Char('o') if picked.as_ref().is_some_and(super::Entry::unfolds) => {

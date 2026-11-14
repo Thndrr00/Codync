@@ -319,12 +319,14 @@ internal val Entry.reactions: List<String> get() = (data["reactions"] as? JsonAr
     val context = LocalContext.current
     val files = entry.files
     val artifact = entry.artifact
+    // A group shows a member's card: the artifact is that member's, not the room's.
+    val owner = entry.data.text("author") ?: entry.botId
     Column(Modifier.fillMaxWidth().padding(end = 40.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         ForwardedLabel(entry)
         // Artifact cards and downloaded files keep the original message's actions.
-        if (artifact != null) ArtifactCardView(artifact, entry.botId, state, store,
+        if (artifact != null) ArtifactCardView(artifact, owner, state, store,
             Modifier.contextActions(reactions = reactionPick(entry, store),
-                onClick = { openArtifact(OpenArtifact(entry.botId, artifact.id, artifact.title, entry.id)) }) {
+                onClick = { openArtifact(OpenArtifact(owner, artifact.id, artifact.title, entry.id)) }) {
                 messageMenu(context, entry, reply, openTrace, store, quote = { store.quoteMessage(entry, thread) }, forward = forward)
             })
         else if (files.isNotEmpty()) Column(Modifier.contextActions(reactions = reactionPick(entry, store)) {

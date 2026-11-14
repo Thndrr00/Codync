@@ -398,7 +398,7 @@ export function AgentBubble({ entry, openTrace, reply, forward, openFile, openAr
         >
           {entry.data.forwardedFrom ? <ForwardedRow forwarded={entry.data.forwardedFrom} /> : null}
           {entry.data.artifact ? (
-            <ArtifactCard botId={entry.botId} card={entry.data.artifact} open={() => openArtifact?.(entry.data.artifact!.id)} />
+            <ArtifactCard botId={entry.data.author ?? entry.botId} card={entry.data.artifact} open={() => openArtifact?.(entry.data.artifact!.id)} />
           ) : entry.data.files?.length ? (
             <div className="file-message-cards">{entry.data.files.map((file) => <FileDownloadCard key={file.id} entry={entry} file={file} onOpen={openFile ? () => openFile(entry, file) : undefined} />)}</div>
           ) : (

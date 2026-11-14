@@ -82,14 +82,21 @@ impl Actor {
         ensure!(!self.stop_requested, "turn is stopping");
         ensure!(
             self.active_group.is_none() && self.active_request.is_none() && self.active_routine.is_none(),
-            "send_file and artifact cards are only available in the bot's own chat"
+            "send_file is only available in the bot's own chat"
         );
         self.turn.ok_or_else(|| anyhow!("no turn is running"))
     }
 
     /// A published artifact's card (`chat::artifacts`, its entry's `data`): a message of the turn, like a shared file.
+    /// A room gets it too, signed by the member that published it (its `author`, which `add` stamps), so a reply to the
+    /// card is answered by that member.
     pub(super) fn post_artifact(&mut self, data: Value) -> Result<String> {
-        let turn = self.can_send_file()?;
+        ensure!(!self.stop_requested, "turn is stopping");
+        ensure!(
+            self.active_request.is_none() && self.active_routine.is_none(),
+            "artifact cards are only available in a chat or a group chat"
+        );
+        let turn = self.turn.ok_or_else(|| anyhow!("no turn is running"))?;
         let text = data["text"].as_str().unwrap_or_default().to_owned();
         crate::chat::artifacts::prepare_card(&self.hub, &self.cfg.id, &data, self.proactive_turn)?;
         self.close_seg();

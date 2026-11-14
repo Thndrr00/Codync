@@ -28,8 +28,11 @@ An artifact follows the bot's [design system](design-systems.md) when it has one
 
 A publish in the bot's own chat also posts an artifact card there: a final `agent` entry with
 `{text: "Artifact: <title>", final: true, artifact: {id, title, updatedAt}}`. Older apps show the text. In a routine
-run, a group chat or a request from another bot the artifact is saved and in the chat's Library, but no card is
-posted (`card` in the answer says so), and the bot mentions it in its reply.
+run or a request from another bot the artifact is saved and in the chat's Library, but no card is posted (`card` in the
+answer says so), and the bot mentions it in its reply. A publish during a turn in a **group chat** posts the card in the
+group too, signed by the member that published it (`author`), and the group's Library lists it. The artifact stays its
+author's: its HTML, versions and updates are the member's. A reply to that card is a message in the group quoting the
+card, so the room asks that member (`chat::group`), never the group's chief.
 
 A message about an artifact is a reply to its card: `replyTo` carries the artifact id and quotes it under its current
 title (`replies::quote`), and the bot reads `[Codync: this is about your artifact "<title>" (id …). Its current HTML is
@@ -46,7 +49,8 @@ title (`replies::quote`), and the bot reads `[Codync: this is about your artifac
     `{kind: "artifact", at: updatedAt, artifact: Artifact}`, files its bot shared
     `{kind: "file", at, entryId, file: {id, name, size, sha256}}` (read with `readFile`) and files the user attached
     `{kind: "attachment", at, entryId, file: {id, name, size}}` (read with `readUpload`), from its newest 500 messages
-    with files.
+    with files. A group id works the same way: its artifacts are those its members published there (the ones whose card
+    is in the group), each keeping its author's `botId` for reading and changing it.
   - `readArtifact {botId, artifactId, offset}` → `{data: <base64>, size, artifact: Artifact}`, chunks of at most
     384 KiB like `readFile`.
   - `renameArtifact {botId, artifactId, title}` → `{artifact}`. Titles are trimmed, 1–200 bytes, no control
@@ -68,7 +72,9 @@ All four clients show the same things; layout follows each platform.
 - **Card** (in the chat, for an `agent` entry with `artifact`): the top of the artifact itself, scaled down and not
   interactive, clipped to the card's corners, over a footer row with the artifact symbol (`chart.bar.doc.horizontal`),
   the title and "Artifact". It shows the newest version of that artifact (from `readArtifact`), whichever card it is.
-  Tapping or clicking opens the viewer; the message menu still has Copy, Reply and reactions.
+  Tapping or clicking opens the viewer; the message menu still has Copy, Reply and reactions. In a group the card is a
+  member's: read it with the entry's `author` (the artifact's `botId`), not the group's id, and the viewer's message box
+  replies in the group so the room asks that member.
 - **Viewer**: the artifact full size in a web view of its own (scripts on, no access to the app, storage of its own; a
   tapped web or mail link opens in the system browser, and other schemes go nowhere; the artifact sending itself or a
   new window elsewhere without a tap goes nowhere, and a card opens nothing. The desktop app checks the tap in its main
@@ -122,5 +128,28 @@ Every app opens the same list from the artifact's menu (and its viewer's): each 
 had, its age and its size, and Restore per row. Restoring asks first; the list, the Library, the viewer and the card
 read again once it is done.
 
-Not yet: public links (Grok Bot's "Anyone with the link"), artifacts in group chats, exporting a deck as one PDF (deck
-artifacts come first), and PDF or PNG export on the phones (they have no renderer; a host-side export comes later).
+## Anchored comments
+
+A comment names a node of a published artifact and what to change there, so the bot edits that part instead of
+rewriting the whole page:
+
+- `addArtifactComment {botId, artifactId, selector, text}` → `{comment: {id, selector, text, at}}`. `selector` is a CSS
+  selector into the artifact's HTML (for example `#pricing .card:nth-child(2)`), trimmed, 1–500 characters, no control
+  characters; `text` is trimmed, 1–4000 characters. The artifact must be published. Each artifact keeps its newest 200
+  comments (the oldest are dropped first), under kv `artifact.<botId>.<id>.comments`; they are not artifacts, so the
+  Library and the sync events never list them. `deleteArtifact` removes them with the artifact.
+- `artifactComments {botId, artifactId}` → `{comments}`, newest first.
+- The bot reads them with `read_artifact_comments {artifact}` (`host/src/chat/artifact_comments.rs`), and every bot's
+  instructions say to change just what each asks and publish the whole artifact again. The viewer that posts them is
+  not built yet.
+
+## Exporting a deck as PowerPoint
+
+The `deck-export` bundled design skill (`market/design_skills/deck-export/SKILL.md`, Extensions → Skills → Design)
+turns an approved artifact or deck into a `.pptx` with `python-pptx` and shares it with `send_file`. It is documented,
+not vendored: the computer needs `python-pptx` (`python3 -m pip install --user python-pptx`), and the skill tells the
+bot to stop and say so when it is missing, never to claim a file it did not make. Deck artifacts themselves are HTML;
+PowerPoint is an export of the approved slides, not a second source.
+
+Not yet: public links (Grok Bot's "Anyone with the link"), exporting a deck as one PDF, and PDF or PNG export on the
+phones (they have no renderer; a host-side export comes later).
