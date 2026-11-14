@@ -48,6 +48,8 @@ data class BotDraft(
     val backgroundModel: String? = null,
     /** The design system its visual work follows (`designSystems`). Null when none. */
     val designSystem: String? = null,
+    /** The local OpenDesign project its visual work reads (`designProject`). Null when none. */
+    val designProject: String? = null,
     val browserProfile: String? = null,
     val chatColor: String? = null,
     /** Null where the host has none, so it isn't sent. */
@@ -99,7 +101,7 @@ data class BotDraft(
         private val UNSET = setOf("fastMode", "notify", "fallbacks", "selfFallbacks", "proactive", "actionRulesOn", "securityProfile", "offeredToNetwork", "reachableByAssistants", "verifyCommand", "backgroundModel", "saver", "personality")
         /** Who reaches a bot belongs to its computer, not its setup, and neither do this computer's specifics. */
         private val TEMPLATE_SKIPS =
-            setOf("id", "pinned", "hidden", "account", "manageTeam", "fallbacks", "selfFallbacks", "offeredToNetwork", "reachableByAssistants")
+            setOf("id", "pinned", "hidden", "account", "manageTeam", "fallbacks", "selfFallbacks", "offeredToNetwork", "reachableByAssistants", "designProject")
         private val TemplateJson = Json { prettyPrint = true; prettyPrintIndent = "  " }
         val AVATAR_SHAPES = listOf("blob", "pebble", "squircle", "tablet", "wedge", "hex", "cloud", "teardrop")
 
@@ -108,6 +110,6 @@ data class BotDraft(
             bot.backend, bot.command, if (bot.managedWorkspace) "" else bot.cwd, bot.permission, bot.mode, bot.customIcon, bot.model,
             bot.modelOptions, bot.fastMode, bot.pinned, bot.hidden, bot.notify, bot.connectors, bot.skills, bot.computer, bot.account,
             bot.manageTeam ?: false, bot.isChief, bot.chiefBotId, bot.computerPermissions, bot.fallbacks, bot.selfFallbacks,
-            bot.verifyCommand, bot.backgroundModel, bot.designSystem, bot.browserProfile, bot.chatColor, bot.saver, bot.personality, bot.offeredToNetwork, bot.reachableByAssistants, bot.approvalRules, bot.actionRulesOn, bot.securityProfile)
+            bot.verifyCommand, bot.backgroundModel, bot.designSystem, bot.designProject, bot.browserProfile, bot.chatColor, bot.saver, bot.personality, bot.offeredToNetwork, bot.reachableByAssistants, bot.approvalRules, bot.actionRulesOn, bot.securityProfile)
     }
 }

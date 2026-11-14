@@ -46,7 +46,7 @@ internal enum class FormPart { All, Often, Rarely }
     var addingFallback by remember { mutableStateOf(false) }
     val online = state.actualConnection is LinkState.Ready
     val bot = state.bots.firstOrNull { it.id == draft.id }
-    LaunchedEffect(online) { if (online) { store.refreshPlugins(); store.refreshDesignSystems() } }
+    LaunchedEffect(online) { if (online) { store.refreshPlugins(); store.refreshDesignSystems(); store.refreshDesignProjects() } }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(30.dp)) {
         when (part) {
             FormPart.All -> {

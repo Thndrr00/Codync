@@ -190,6 +190,7 @@ pub enum Field {
     Background,
     Saver,
     DesignSystem,
+    DesignProject,
     Agent,
     Account,
     Model,
@@ -210,7 +211,7 @@ pub enum Field {
     Skills,
 }
 
-pub const FIELDS: [Field; 27] = [
+pub const FIELDS: [Field; 28] = [
     Field::Name,
     Field::Instructions,
     Field::Check,
@@ -220,6 +221,7 @@ pub const FIELDS: [Field; 27] = [
     Field::Background,
     Field::Saver,
     Field::DesignSystem,
+    Field::DesignProject,
     Field::Agent,
     Field::Account,
     Field::Model,
@@ -281,6 +283,8 @@ pub struct Form {
     pub shape: usize,
     /// Index into "None" followed by the host's design systems (`crate::design::SYSTEMS`).
     pub design: usize,
+    /// The OpenDesign project its visual work reads (empty: none).
+    pub project: Editor,
     pub connectors: Vec<Toggle>,
     pub skills: Vec<Toggle>,
     pub field: usize,
@@ -322,6 +326,7 @@ impl Form {
             Field::Name => Some(&mut self.name),
             Field::Instructions => Some(&mut self.instructions),
             Field::Model => Some(&mut self.model),
+            Field::DesignProject => Some(&mut self.project),
             other => other.slot().map(|slot| &mut self.character[slot]),
         }
     }

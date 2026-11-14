@@ -30,10 +30,10 @@ public struct Empty: Codable, Sendable {
     public init() {}
 }
 
-/// A full editor update must explicitly clear a previous choice that nil stands for (model, account, design system).
+/// A full editor update must explicitly clear a previous choice that nil stands for (model, account, design system, project).
 struct BotUpdate: Encodable {
     let draft: BotDraft
-    private enum CodingKeys: String, CodingKey { case model, account, designSystem }
+    private enum CodingKeys: String, CodingKey { case model, account, designSystem, designProject }
 
     func encode(to encoder: Encoder) throws {
         try draft.encode(to: encoder)
@@ -49,6 +49,11 @@ struct BotUpdate: Encodable {
         if draft.designSystem == nil {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encodeNil(forKey: .designSystem)
+        }
+        // No project is null too, so a previous one is cleared.
+        if draft.designProject == nil {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encodeNil(forKey: .designProject)
         }
     }
 }
@@ -491,5 +496,12 @@ public extension HostClient {
         struct Res: Decodable { var systems: [DesignSystem] }
         let res: Res = try await call("designSystems")
         return res.systems
+    }
+
+    /// The projects the computer's OpenDesign design source lists, for a bot's "OpenDesign project" picker.
+    /// No source, or an answer this app doesn't know, yields none.
+    func designProjects() async throws -> [DesignProject] {
+        let data = try await transport.call("designProjects", body: try Self.encoder.encode(Empty()), timeout: 20)
+        return DesignProject.list(in: data)
     }
 }

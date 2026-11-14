@@ -65,6 +65,8 @@ public struct Bot: Codable, Identifiable, Hashable, Sendable {
     public var backgroundModel: String?
     /// The design system its visual work follows (`design`); nil tells it nothing extra. Nil from an older host.
     public var designSystem: String?
+    /// The local OpenDesign project its visual work reads (`designProject`); nil tells it nothing extra. Nil from an older host.
+    public var designProject: String?
     /// Saver: at 80 percent of the daily token budget, new sessions start on `backgroundModel` until tomorrow. Nil from an older host.
     public var saver: Bool?
     /// Its soul, persona and heartbeat, written by the user. Nil from an older host.
@@ -154,6 +156,7 @@ extension Bot {
         verifyCommand = try c.decodeIfPresent(String.self, forKey: .verifyCommand)
         backgroundModel = try c.decodeIfPresent(String.self, forKey: .backgroundModel)
         designSystem = try c.decodeIfPresent(String.self, forKey: .designSystem)
+        designProject = try c.decodeIfPresent(String.self, forKey: .designProject)
         saver = try c.decodeIfPresent(Bool.self, forKey: .saver)
         personality = try? c.decodeIfPresent(Personality.self, forKey: .personality)
         createdBy = try c.decodeIfPresent(String.self, forKey: .createdBy)

@@ -26,6 +26,7 @@ import { FormSheet } from '../marketplace/pieces'
 import { SkillSheet, type SkillRef } from '../marketplace/SkillSheet'
 import { AnchoredPanel, AutoTextArea, AvatarPicker, Field, SwitchRow } from './parts'
 import { ApprovalRulesEditor } from './ApprovalRulesEditor'
+import { DesignProjectField } from './DesignProjectField'
 import { SecurityProfilePicker } from './SecurityProfilePicker'
 import { profileRules } from '@shared/security-profiles'
 import { NetworkSwitches } from './NetworkSwitches'
@@ -259,6 +260,7 @@ function BotSettingsForm({ draft, onChange, error, plugins, part = 'all' }: {
           />
         </Field>
       ) : null,
+      <DesignProjectField key="design-project" value={draft.designProject ?? null} onChange={(id) => set('designProject', id)} />,
       <Field key="background" label="Background model" detail="A cheaper model for routines and check-ins, where nobody is waiting.">
         <ChoicePicker
           selection={draft.backgroundModel ?? ''}

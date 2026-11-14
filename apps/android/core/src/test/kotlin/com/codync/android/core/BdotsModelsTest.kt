@@ -92,6 +92,29 @@ class BdotsModelsTest {
     }
 
     @Test
+    fun `a bot carries its OpenDesign project and the project list decodes either shape`() {
+        val old = HostClient.decode(WireJson.parseToJsonElement("""{"id":"old","name":"Old"}""").jsonObject)
+        assertNull(old.designProject)
+        assertNull(BotDraft.from(old).designProject)
+
+        val designed = HostClient.decode(WireJson.parseToJsonElement("""{"id":"new","name":"New","designProject":"acme"}""").jsonObject)
+        assertEquals("acme", designed.designProject)
+        assertEquals("acme", BotDraft.from(designed).designProject)
+        // None clears it on the host: the patch sends null rather than leaving the old id in place.
+        assertEquals(JsonNull, BotDraft.from(designed).copy(designProject = null).body()["designProject"])
+
+        val listed = DesignProject.list(WireJson.parseToJsonElement(
+            """[{"id":"acme","name":"Acme"},{"id":"no-name"},{"name":"No id"}]"""
+        ))
+        assertEquals(listOf("acme", "no-name"), listed.map(DesignProject::id))
+        assertEquals("no-name", listed.last().name)
+        assertEquals(listOf(DesignProject("acme", "Acme")), DesignProject.list(
+            WireJson.parseToJsonElement("""{"projects":[{"id":"acme","name":"Acme"}]}""")
+        ))
+        assertTrue(DesignProject.list(WireJson.parseToJsonElement("""{"projects":"soon"}""")).isEmpty())
+    }
+
+    @Test
     fun `BotApp and OpenItem serialize and deserialize cleanly`() {
         val appJson = WireJson.parseToJsonElement(
             """

@@ -57,6 +57,7 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
             Field::Background => "Background model",
             Field::Saver => "Saver",
             Field::DesignSystem => "Design system",
+            Field::DesignProject => "OpenDesign project",
             Field::Agent => "Agent",
             Field::Account => "Account",
             Field::Model => "Model",
@@ -286,6 +287,9 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
                 let name = f.design_system().map_or("None", |s| s.name);
                 put(buf, vx, y, vw, name, t.text.patch(base));
             }
+            Field::DesignProject => {
+                text_field(buf, &f.project, tr("an OpenDesign project id").as_ref(), y);
+            }
             Field::Saver => {
                 let s = match f.saver {
                     Some(true) => "◉ On at 80% of the daily budget   ○ Off",
@@ -397,7 +401,9 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
         | Field::Network
         | Field::Assistants => "←→ change · tab next field",
         Field::Instructions | Field::Soul | Field::Persona | Field::Heartbeat => "⇧↵ new line · tab next field",
-        Field::Name | Field::Check | Field::Background => "tab next field · ^s save",
+        Field::Name | Field::Check | Field::Background | Field::DesignProject => {
+            "tab next field · ^s save"
+        }
     };
     rput(buf, inner.right(), by, hint, t.dim.patch(t.panel));
 }

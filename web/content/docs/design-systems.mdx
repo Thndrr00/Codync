@@ -32,6 +32,12 @@ When a bot publishes an artifact, Codync checks the page before saving it: the d
 
 Warnings are advice and never stop a publish. The bot sees the list in the tool's answer and can fix it in the same turn. An error means the file isn't an HTML page.
 
+## Using an OpenDesign project
+
+If OpenDesign runs on the same computer, connect it in **Settings → OpenDesign** on the desktop: paste its address (`http://127.0.0.1:7456`) and its token, and Codync checks that it answers before saving it.
+
+Then each bot's settings get **OpenDesign project**. Pick one and the bot reads that project's `DESIGN.md`, `tokens.css` and components before making anything visual, so its artifacts follow the live project instead of a copy. Phones show the same picker once the computer is connected; the terminal takes the project id.
+
 ## Limits
 
 - The design system is the bot's, not the account's: two bots on the same computer can follow different ones.

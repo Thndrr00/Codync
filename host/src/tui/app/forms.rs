@@ -156,6 +156,7 @@ impl App {
             color: COLORS.iter().position(|c| *c == b.color).unwrap_or(7),
             shape: SHAPES.iter().position(|s| *s == b.shape).unwrap_or(0),
             design: crate::design::SYSTEMS.iter().position(|s| s.id == b.design_system).map_or(0, |i| i + 1),
+            project: Editor::with(b.design_project.as_str()),
             connectors: b.connectors.iter().map(|id| Toggle { id: id.clone(), name: id.clone(), on: true }).collect(),
             skills: b.skills.iter().map(|id| Toggle { id: id.clone(), name: id.clone(), on: true }).collect(),
             field: 0,
@@ -388,6 +389,11 @@ impl Form {
             "saver": self.saver.unwrap_or(false),
             "backgroundModel": self.character[4].text.trim(),
             "designSystem": self.design_system().map(|s| s.id),
+            "designProject": if self.project.text.trim().is_empty() {
+                Value::Null
+            } else {
+                self.project.text.trim().into()
+            },
             "personality": {
                 "soul": self.character[1].text.trim(),
                 "persona": self.character[2].text.trim(),

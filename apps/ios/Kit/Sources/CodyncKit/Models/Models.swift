@@ -339,6 +339,8 @@ public struct BotDraft: Codable, Hashable, Sendable {
     public var backgroundModel: String?
     /// The design system its visual work follows; nil means no shared look.
     public var designSystem: String?
+    /// The OpenDesign project its visual work reads; nil means none.
+    public var designProject: String?
     public var saver: Bool?
     public var personality: Personality?
     /// Only sent when the user changes it: unset, the host picks by the bot's folder.
@@ -388,6 +390,7 @@ public struct BotDraft: Codable, Hashable, Sendable {
         verifyCommand = bot.verifyCommand
         backgroundModel = bot.backgroundModel
         designSystem = bot.designSystem
+        designProject = bot.designProject
         saver = bot.saver
         personality = bot.personality
     }
@@ -405,7 +408,8 @@ public struct BotDraft: Codable, Hashable, Sendable {
         follow(\.fastMode); follow(\.fallbacks); follow(\.selfFallbacks); follow(\.pinned); follow(\.hidden)
         follow(\.notify); follow(\.connectors); follow(\.skills); follow(\.computer); follow(\.manageTeam)
         follow(\.sharedMemory); follow(\.harnessMemory); follow(\.offeredToNetwork); follow(\.reachableByAssistants)
-        follow(\.verifyCommand); follow(\.backgroundModel); follow(\.designSystem); follow(\.saver); follow(\.personality)
+        follow(\.verifyCommand); follow(\.backgroundModel); follow(\.designSystem); follow(\.designProject)
+        follow(\.saver); follow(\.personality)
         return draft
     }
 }

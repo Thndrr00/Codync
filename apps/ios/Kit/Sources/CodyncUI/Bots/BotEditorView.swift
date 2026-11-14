@@ -79,6 +79,8 @@ struct BotSettingsForm: View {
     @State private var backgroundModels: [AgentModels.Model] = []
     /// What only a host with design systems offers; empty there, so the picker stays out.
     @State private var designSystems: [DesignSystem] = []
+    /// The computer's OpenDesign projects; none without a design source, so the picker stays out.
+    @State private var designProjects: [DesignProject] = []
 
     /// The saved bot, as the host has it now.
     private var bot: Bot? { draft.id.flatMap { model.bots[$0] } }
@@ -96,7 +98,10 @@ struct BotSettingsForm: View {
         .background(Palette.background)
         .task { await model.refreshPlugins() }
         // The catalog comes from the computer; a different one may ship a different set.
-        .task(id: model.computer.id) { designSystems = await model.loadDesignSystems() }
+        .task(id: model.computer.id) {
+            designSystems = await model.loadDesignSystems()
+            designProjects = await model.loadDesignProjects()
+        }
         // A different agent starts on its default account and model (the picker clears its own model too).
         .onChange(of: draft.backend) { _, _ in
             draft.account = nil
@@ -173,6 +178,13 @@ struct BotSettingsForm: View {
                 // Empty is sent as null so a previous look can be cleared.
                 ChoicePicker(selection: Binding(get: { draft.designSystem ?? "" }, set: { draft.designSystem = $0 }),
                              options: [("", "None")] + designSystems.map { ($0.id, $0.name) })
+            }
+        }
+        if !designProjects.isEmpty {
+            ValueRow("OpenDesign project", detail: "The OpenDesign project its artifacts, slides and emails read from your computer. Clear it for none.") {
+                // Empty is sent as null so a previous project can be cleared.
+                ChoicePicker(selection: Binding(get: { draft.designProject ?? "" }, set: { draft.designProject = $0 }),
+                             options: [("", "None")] + designProjects.map { ($0.id, $0.name) })
             }
         }
     }
@@ -434,6 +446,8 @@ extension BotDraft {
         if d.backend != "antigravity" { d.account = nil }
         // "None" is no design system at all: the host refuses an empty id, and null clears one.
         if d.designSystem?.isEmpty == true { d.designSystem = nil }
+        // Likewise no OpenDesign project.
+        if d.designProject?.isEmpty == true { d.designProject = nil }
         return d
     }
 }

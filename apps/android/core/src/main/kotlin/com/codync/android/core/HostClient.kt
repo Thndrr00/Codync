@@ -48,6 +48,8 @@ data class Bot(
     val backgroundModel: String? = null,
     /** The design system its visual work follows (`designSystems`); null when none. */
     val designSystem: String? = null,
+    /** The local OpenDesign project its visual work reads (`designProject`); null when none. */
+    val designProject: String? = null,
     /** A named protected-browser profile: its sign-ins persist. */
     val browserProfile: String? = null,
     /** A hex tint behind this bot's chat. */
@@ -154,6 +156,10 @@ object HostClient {
     /** The design systems this host offers; the same catalog every client renders. */
     suspend fun designSystems(channel: EncryptedChannel): List<DesignSystem> =
         json.decodeFromJsonElement(channel.call("designSystems").jsonObject.getValue("systems"))
+
+    /** The projects the computer's OpenDesign design source lists; no source, or an answer this app doesn't know, yields none. */
+    suspend fun designProjects(channel: EncryptedChannel): List<DesignProject> =
+        DesignProject.list(channel.call("designProjects"))
 
     fun decodeBot(event: JsonObject): Bot? {
         if (event.text("type") != "bot") return null

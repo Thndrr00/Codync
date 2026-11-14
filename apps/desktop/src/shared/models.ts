@@ -80,6 +80,8 @@ export interface Bot {
   skills: string[]
   /** The design system its visual work follows (`designSystems`); null when none. */
   designSystem: string | null
+  /** The live OpenDesign project its visual work reads (`designProjects`); null when none (or an older host). */
+  designProject?: string | null
   /** The bot can see and operate the computer's desktop. */
   computer: boolean
   /** The bot can create bots (which can too) and change its own setup and the bots it created (the built-in `manage` tools); null from an older host. */
@@ -170,6 +172,7 @@ export function normalizeBot(raw: Partial<Bot> & { id: string }): Bot {
     connectors: raw.connectors ?? [],
     skills: raw.skills ?? [],
     designSystem: raw.designSystem ?? null,
+    designProject: raw.designProject ?? null,
     computer: raw.computer ?? false,
     manageTeam: raw.manageTeam ?? null,
     verifyCommand: raw.verifyCommand ?? null,
@@ -800,6 +803,7 @@ export interface BotDraft {
   connectors?: string[]
   skills?: string[]
   designSystem?: string | null
+  designProject?: string | null
   computer?: boolean
   manageTeam?: boolean
   verifyCommand?: string | null
@@ -849,6 +853,7 @@ export function draftOf(bot: Bot): BotDraft {
     connectors: bot.connectors,
     skills: bot.skills,
     designSystem: bot.designSystem ?? null,
+    designProject: bot.designProject ?? null,
     computer: bot.computer,
     manageTeam: bot.manageTeam ?? undefined,
     verifyCommand: bot.verifyCommand,

@@ -61,6 +61,8 @@ data class AppState(
     val plugins: PluginListing? = null,
     /** The host's design-system catalog for the bot editor; empty from an older host. */
     val designSystems: List<DesignSystem> = emptyList(),
+    /** The OpenDesign projects the bot editor picks from; empty without a design source or from an older host. */
+    val designProjects: List<DesignProject> = emptyList(),
     val voice: VoiceCallViewState? = null,
     /** The computer's remote screen (`null`: the host predates it). */
     val screen: ScreenState? = null,

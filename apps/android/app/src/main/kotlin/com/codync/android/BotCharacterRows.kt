@@ -41,6 +41,16 @@ internal fun CardRows.characterRows(state: AppState, store: AppStore, draft: Bot
             ChoicePicker(chosen, choices, { change(draft.copy(designSystem = it.takeIf { id -> id.isNotEmpty() })) }, label = "Design system")
         }
     }
+    if (state.designProjects.isNotEmpty()) row {
+        // A project that is set but not listed (the source isn't connected now) stays pickable.
+        val chosen = draft.designProject.orEmpty()
+        val listed = state.designProjects.map { it.id to it.name }
+        val choices = listOf("" to "None") + listed + (if (chosen.isNotEmpty() && listed.none { it.first == chosen }) listOf(chosen to chosen) else emptyList())
+        ValueRow("OpenDesign project", detail = "The OpenDesign project its artifacts, slides and emails read from your computer. Clear it for none.") {
+            // Null clears it on the host; an empty choice means no project.
+            ChoicePicker(chosen, choices, { change(draft.copy(designProject = it.takeIf { id -> id.isNotEmpty() })) }, label = "OpenDesign project")
+        }
+    }
     row {
         // The agent's own models; a model that is set but not listed (another agent, an older host) stays pickable.
         var models by remember(state.computers.firstOrNull()?.id, draft.backend, draft.account) { mutableStateOf<AgentModels?>(null) }
