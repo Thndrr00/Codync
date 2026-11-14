@@ -37,7 +37,9 @@ pub(super) async fn call(hub: &Arc<Hub>, method: &str, b: Value) -> Result<Contr
         "installAgent" => install_agent(hub, str_arg(&b, "id")?, b["backend"].as_str(), b["model"].as_str()).await?,
         "marketSkills" => {
             let installed = installed_skills(hub);
-            json!({"items": openbot::browse_skills(&installed)})
+            let mut items = openbot::browse_skills(&installed);
+            items.extend(crate::market::design_skills::browse_skills(&installed));
+            json!({"items": items})
         }
         "marketApps" => {
             let installed = installed_apps(hub)?;

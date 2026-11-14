@@ -7,10 +7,10 @@
 //! - **Apps** are connected through Composio and listed as `composio-*`
 //!   connectors; see `composio`.
 //! - **Skills** are instruction folders (a `SKILL.md` plus any files it uses),
-//!   from <https://github.com/anthropics/skills> or written in Codync (by the
-//!   user, or by a bot with `chat::skills`), kept in
-//!   `~/.codync/skills/<id>`. A bot that has one turned on is told where it is
-//!   and reads it when the task calls for it.
+//!   from <https://github.com/anthropics/skills>, bundled with the host
+//!   (`openbot/` and `design_skills/`), or written in Codync (by the user, or by a
+//!   bot with `chat::skills`), kept in `~/.codync/skills/<id>`. A bot that has one
+//!   turned on is told where it is and reads it when the task calls for it.
 //! - **Agents** come from the ACP registry; see `backends`.
 //!
 //! Registry and GitHub JSON is untrusted input: names become ids and paths, so
@@ -21,6 +21,7 @@ pub mod agent_sign_in;
 pub mod bot_secrets;
 pub mod catalog;
 pub mod composio;
+pub mod design_skills;
 pub mod logins;
 pub mod oauth;
 pub mod openbot;

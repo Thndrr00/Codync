@@ -1,11 +1,12 @@
-//! Design systems: the brand contract a bot follows when it makes anything visual
-//! (HTML artifacts, slides, emails, image briefs).
+//! Design systems and render templates: the brand contract and the shapes a bot follows when it
+//! makes anything visual (HTML artifacts, slides, emails, image briefs).
 //!
-//! The host owns the catalog and resolves the one a bot picked into a compact brief
+//! The host owns both catalogs and resolves the system a bot picked into a compact brief
 //! added to its profile (`chat::context::render`), so every client shows the same
 //! choices and the agent needs no client to know about design. A bot without one is
 //! told nothing extra; an unknown id is refused when the bot is saved and ignored when
-//! an older host reads a newer bot.
+//! an older host reads a newer bot. Templates are offered by id only: they change what a
+//! client starts from, never what a saved bot means.
 
 use crate::store::BotConfig;
 use anyhow::{Result, bail};
@@ -14,10 +15,12 @@ use serde_json::{Value, json};
 pub mod catalog;
 pub mod lint;
 pub mod source;
+pub mod templates;
 pub use catalog::{SYSTEMS, System, get, is_known};
+pub use templates::TEMPLATES;
 
 /// Methods this module answers (see `api::dispatch`).
-pub const METHODS: &[&str] = &["designSystems"];
+pub const METHODS: &[&str] = &["designSystems", "designTemplates"];
 
 /// A brief longer than this is a sign of a wrong file, not a design system.
 pub const MAX_BRIEF: usize = 8 * 1024;
@@ -71,9 +74,11 @@ pub fn validate_project(cfg: &BotConfig) -> Result<()> {
 }
 
 /// `designSystems`: the catalog every client renders, from the host.
+/// `designTemplates`: the render templates a bot can start from.
 pub fn call(method: &str, _b: &Value) -> Result<Value> {
     match method {
         "designSystems" => Ok(json!({"systems": SYSTEMS})),
+        "designTemplates" => Ok(json!({"templates": TEMPLATES})),
         other => bail!("unknown design method {other}"),
     }
 }

@@ -186,14 +186,19 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         "skills" => market::list_skills(&hub.store),
         // What this agent already has in the user's home. Codync's own skills and connectors stay on the bot.
         "agentGear" => crate::agent::gear::list(b["backend"].as_str().unwrap_or("")).await,
-        "skillDetails" => match b["source"].as_str().filter(|s| s.starts_with(openbot::SOURCE)) {
-            Some(source) => openbot::skill_details(source)?,
-            None => market::skill_details(&hub.store, &b).await?,
+        "skillDetails" => match b["source"].as_str() {
+            Some(source) if source.starts_with(openbot::SOURCE) => openbot::skill_details(source)?,
+            Some(source) if source.starts_with(market::design_skills::SOURCE) => {
+                market::design_skills::skill_details(source)?
+            }
+            _ => market::skill_details(&hub.store, &b).await?,
         },
         "installSkill" => {
             let before = Installed::Skills.ids(&hub.store)?;
             let s = if b["source"].as_str().is_some_and(|s| s.starts_with(openbot::SOURCE)) {
                 serde_json::to_value(openbot::install(&hub.store, str_arg(&b, "source")?)?)?
+            } else if b["source"].as_str().is_some_and(|s| s.starts_with(market::design_skills::SOURCE)) {
+                serde_json::to_value(market::design_skills::install(&hub.store, str_arg(&b, "source")?)?)?
             } else if b["source"].is_string() {
                 market::install_skill(&hub.store, str_arg(&b, "source")?).await?
             } else {

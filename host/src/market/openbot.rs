@@ -286,7 +286,7 @@ fn install_id(store: &crate::store::Store, id: &str) -> Result<crate::market::Sk
     }
     let dest = std::path::PathBuf::from(super::skills_root()).join(&catalog.id);
     extract(&catalog.id, &dest).with_context(|| format!("installing {}", catalog.name))?;
-    super::record_bundled(store, &catalog.id, &catalog.name, &catalog.description)
+    super::record_bundled(store, &format!("{SOURCE}{}", catalog.id), &catalog.id, &catalog.name, &catalog.description)
 }
 
 /// Writes the archive's `<id>/` entries under `dest`.

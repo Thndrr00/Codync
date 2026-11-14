@@ -46,7 +46,7 @@ pub(crate) fn front_matter(md: &str) -> (Option<String>, Option<String>) {
 pub fn reserve_bundled(store: &crate::store::Store, id: &str) -> Result<Option<Skill>> {
     let _guard = SKILLS_LOCK.locked();
     match skills(store).into_iter().find(|s| s.id == id) {
-        Some(s) if s.source == SKILLS_REPO || s.source.starts_with(super::openbot::SOURCE) => Ok(Some(s)),
+        Some(s) if is_bundled(&s.source) => Ok(Some(s)),
         Some(s) => bail!("The skill {} written in Codync has the id {id}: remove it to add this one", s.name),
         None => {
             std::fs::create_dir_all(skills_dir().join(id))?;
@@ -55,13 +55,27 @@ pub fn reserve_bundled(store: &crate::store::Store, id: &str) -> Result<Option<S
     }
 }
 
-/// Records an installed bundled skill once its folder is written.
-pub fn record_bundled(store: &crate::store::Store, id: &str, name: &str, description: &str) -> Result<Skill> {
+/// Whether `source` names a folder this host ships (`openbot/…`, `design/…`), so installing it
+/// again keeps the copy already on the computer.
+fn is_bundled(source: &str) -> bool {
+    source == SKILLS_REPO
+        || source.starts_with(super::openbot::SOURCE)
+        || source.starts_with(super::design_skills::SOURCE)
+}
+
+/// Records an installed bundled skill once its folder is written, under its full `source`.
+pub fn record_bundled(
+    store: &crate::store::Store,
+    source: &str,
+    id: &str,
+    name: &str,
+    description: &str,
+) -> Result<Skill> {
     let s = Skill {
         id: slug(id),
         name: name.to_owned(),
         description: description.to_owned(),
-        source: format!("{}{id}", super::openbot::SOURCE),
+        source: source.to_owned(),
         written_by: None,
     };
     update_skills(store, |all| {

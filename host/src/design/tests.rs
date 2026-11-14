@@ -71,3 +71,35 @@ fn the_api_lists_every_system_with_its_swatch() {
     assert_eq!(neutral["swatch"]["accent"], "#000000");
     assert!(neutral.get("brief").is_none(), "the brief stays on the host");
 }
+
+#[test]
+fn templates_have_unique_ids_and_an_outline() {
+    let mut ids = std::collections::HashSet::new();
+    for template in TEMPLATES {
+        assert!(ids.insert(template.id), "duplicate template id {}", template.id);
+        assert!(!template.name.trim().is_empty(), "{} has no name", template.id);
+        assert!(!template.description.trim().is_empty(), "{} has no description", template.id);
+        assert!(templates::SCENARIOS.contains(&template.scenario), "{} has an unknown scenario", template.id);
+        assert!(!template.outline.is_empty(), "{} has no outline", template.id);
+        assert!(template.outline.iter().all(|section| !section.trim().is_empty()), "{} outline", template.id);
+    }
+    assert_eq!(TEMPLATES.len(), 8, "the catalog ships eight templates");
+}
+
+#[test]
+fn the_api_lists_every_template_with_its_mode() {
+    let value = call("designTemplates", &json!({})).unwrap();
+    let listed = value["templates"].as_array().expect("templates");
+    assert_eq!(listed.len(), TEMPLATES.len());
+    let landing = listed.iter().find(|t| t["id"] == "landing").expect("landing");
+    assert_eq!(landing["mode"], "page");
+    let landing_outline = TEMPLATES.iter().find(|t| t.id == "landing").expect("landing").outline.len();
+    assert_eq!(landing["outline"].as_array().map(Vec::len), Some(landing_outline));
+    let modes: Vec<&str> = listed.iter().filter_map(|t| t["mode"].as_str()).collect();
+    assert_eq!(modes.len(), listed.len(), "every template has a mode");
+    assert!(modes.iter().all(|m| matches!(*m, "page" | "deck" | "email")), "{modes:?}");
+    assert!(listed.iter().any(|t| t["mode"] == "deck") && listed.iter().any(|t| t["mode"] == "email"));
+    let scenarios: Vec<&str> = listed.iter().filter_map(|t| t["scenario"].as_str()).collect();
+    assert_eq!(scenarios.len(), listed.len(), "every template has a scenario");
+    assert!(scenarios.iter().all(|s| templates::SCENARIOS.contains(s)), "{scenarios:?}");
+}
