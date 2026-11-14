@@ -83,6 +83,7 @@ pub async fn serve(bot: String, port: u16, server: Server) -> Result<()> {
             let mut tools = crate::chat::outbox::tools();
             if let Some(list) = tools.as_array_mut() {
                 list.extend(crate::chat::artifacts::tools());
+                list.extend(crate::chat::design::tools());
                 list.extend(crate::chat::profile::tools());
                 list.extend(crate::chat::scratchpad::tools());
                 list.extend(crate::chat::teach::tools());

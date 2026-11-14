@@ -78,7 +78,9 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         }
         "chatCall" => {
             let (bot, name) = (str_arg(&b, "botId")?, str_arg(&b, "name")?);
-            if name == "research_sources" {
+            if crate::chat::design::TOOLS.contains(&name) {
+                crate::chat::design::call(hub, bot, name, &b["arguments"]).await?
+            } else if name == "research_sources" {
                 crate::research::sources(hub, bot, str_arg(&b["arguments"], "objective")?, b["arguments"].get("urls"))
                     .await?
             } else if crate::documents::TOOLS.contains(&name) {
