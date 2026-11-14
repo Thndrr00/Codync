@@ -98,4 +98,15 @@ a sandboxed frame: the chat window's content security policy would block an arti
 What it opens goes to the browser by the Viewer's rule (`https`, `http` and `mailto` only): from the viewer only, after
 a click or Return/Space; cards open nothing.
 
-Not yet: public links (Grok Bot's "Anyone with the link"), deleting or pinning an artifact, artifacts in group chats.
+## Versions, pin and delete
+
+Each publish that replaces an artifact keeps the previous HTML as a version (`artifacts/<id>.<at>.html`, ten at most).
+`artifactVersions {botId, artifactId}` lists them newest first; `restoreArtifact {botId, artifactId, at}` puts one back
+and saves the current state as a version first, so a restore is reversible. Check-ins that never promote leave no
+empty version.
+
+`pinArtifact {botId, artifactId, pinned}` keeps an artifact at the top of its Library; the payload carries `pinned`.
+`deleteArtifact` removes the metadata, the current HTML, staged copies and every version; cards already posted in the
+chat stay, and the Library is refetched.
+
+Not yet: public links (Grok Bot's "Anyone with the link"), artifacts in group chats, and exporting a deck.
