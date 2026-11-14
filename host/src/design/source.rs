@@ -9,8 +9,14 @@ use base64::Engine;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
-pub const METHODS: &[&str] =
-    &["designSource", "setDesignSource", "designProjects", "designProjectFiles", "readDesignFile"];
+pub const METHODS: &[&str] = &[
+    "designSource",
+    "setDesignSource",
+    "clearDesignSource",
+    "designProjects",
+    "designProjectFiles",
+    "readDesignFile",
+];
 
 const KV: &str = "design.source";
 const MAX_FILE: usize = 512 * 1024;
@@ -25,6 +31,7 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
     match method {
         "designSource" => status(hub).await,
         "setDesignSource" => set(hub, b).await,
+        "clearDesignSource" => clear(hub),
         "designProjects" => get(hub, "/api/projects").await,
         "designProjectFiles" => {
             let id = id(b)?;
@@ -49,6 +56,12 @@ async fn set(hub: &Hub, b: &Value) -> Result<Value> {
     ensure!(health(&source).await, "OpenDesign didn't answer /api/health at {}", source.url);
     hub.store.kv_set(KV, &serde_json::to_string(&source)?)?;
     Ok(json!({"configured": true, "url": source.url, "healthy": true}))
+}
+
+/// Forgets the address and token; the bot tools then say to connect OpenDesign again.
+fn clear(hub: &Hub) -> Result<Value> {
+    hub.store.kv_set(KV, "")?;
+    Ok(json!({"configured": false, "healthy": false}))
 }
 
 fn saved(hub: &Hub) -> Result<Option<Source>> {
