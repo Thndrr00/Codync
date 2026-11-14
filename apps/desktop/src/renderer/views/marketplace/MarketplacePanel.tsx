@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
 import type { Backend } from '@shared/models'
 import { CharacterAvatar } from '../../components/Avatar'
-import { VStack } from '../../components/Stack'
+import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
 import { AgentTile, NodeNotice } from './AgentSheet'
 import type { ConnectorCatalog } from './connector-catalog'
 import { CATEGORIES, CATEGORY_LABELS, EXTENSION_SECTIONS, type ExtensionSection, type MarketAgent, type MarketApp, type MarketConnector, type MarketSkill } from './market-models'
-import { ItemGrid, LoadMoreRow, MarketRow, MarketSection, ServiceLogo, SkeletonGrid, SkillGlyph, TileIcon } from './pieces'
+import { TEMPLATE_SCENARIOS, modeLabel, scenarioLabel, type DesignTemplate } from './design-templates'
+import { ItemGrid, ItemRow, LoadMoreRow, MarketRow, MarketSection, ServiceLogo, SkeletonGrid, SkillGlyph, TileIcon } from './pieces'
 
 /** One tab of Extensions: the line saying where its items come from, the tab, and an error under it. */
 export function MarketPanel({ section, hostName, error, children }: { section: ExtensionSection; hostName: string; error: string | null; children: ReactNode }) {
@@ -225,6 +226,57 @@ export function SkillsPanel({ skills, loading, query, installedSkillIds, busySki
       ) : null}
       {!loading && skills.length === 0 && query ? (
         <Text tone="secondary">{tr('No skills match “{query}”.').replaceAll('{query}', query)}</Text>
+      ) : null}
+    </div>
+  )
+}
+
+/** Render templates by scenario: what a bot starts from, and the action that opens a chat with it. */
+export function TemplatesPanel({ templates, query, onOpen, onUse }: {
+  templates: DesignTemplate[]
+  query: string
+  onOpen: (template: DesignTemplate) => void
+  onUse: (template: DesignTemplate) => void
+}) {
+  const tr = useTr()
+  const groups = TEMPLATE_SCENARIOS
+    .map((scenario) => ({ title: scenarioLabel(scenario), items: templates.filter((t) => t.scenario === scenario) }))
+    .filter((group) => group.items.length > 0)
+  return (
+    <div className="market-panel-scroll fade-in">
+      {groups.map((group) => (
+        <MarketSection key={group.title} title={tr(group.title)}>
+          <ItemGrid>
+            {group.items.map((template) => (
+              <ItemRow
+                key={template.id}
+                title={template.name}
+                subtitle={template.description}
+                icon={<TileIcon name="square.on.square" />}
+                onOpen={() => onOpen(template)}
+                trailing={(
+                  <HStack as="span" gap={10} align="stretch">
+                    <Text size="caption" tone="secondary">{tr(modeLabel(template.mode))}</Text>
+                    <button
+                      className="capsule-action"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onUse(template)
+                      }}
+                    >
+                      {tr('Use')}
+                    </button>
+                  </HStack>
+                )}
+              />
+            ))}
+          </ItemGrid>
+        </MarketSection>
+      ))}
+      {templates.length === 0 ? (
+        <Text tone="secondary">
+          {query ? tr('No templates match “{query}”.').replaceAll('{query}', query) : tr('No templates yet.')}
+        </Text>
       ) : null}
     </div>
   )

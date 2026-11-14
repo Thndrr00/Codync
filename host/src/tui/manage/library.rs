@@ -132,6 +132,13 @@ impl App {
                 return None;
             }
             (KeyCode::Char('v'), Some(_)) => self.flash("Only artifacts have versions"),
+            (KeyCode::Char('c'), Some(LibraryItem::Artifact(a))) => {
+                let (owner, id, title) = (a.bot_id.clone(), a.id.clone(), a.title.clone());
+                self.overlays.push(Overlay::Library(l));
+                self.open_comments(owner, id, title);
+                return None;
+            }
+            (KeyCode::Char('c'), Some(_)) => self.flash("Only artifacts have comments"),
             (KeyCode::Char('d'), Some(LibraryItem::Artifact(a))) => {
                 let c = Confirm {
                     title: tr("Delete {name}?").replace("{name}", &a.title),
@@ -189,6 +196,12 @@ impl App {
             }
             KeyCode::Char('f') => {
                 self.fetch_artifact_at(&d.bot, &d.artifact.id, ArtifactTo::Downloads, None);
+                return None;
+            }
+            KeyCode::Char('c') => {
+                let (bot, id, title) = (d.bot.clone(), d.artifact.id.clone(), d.artifact.title.clone());
+                self.overlays.push(Overlay::Deck(d));
+                self.open_comments(bot, id, title);
                 return None;
             }
             _ => {}

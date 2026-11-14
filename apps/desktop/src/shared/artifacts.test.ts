@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { artifactFrameURL, artifactQuote, followsUser, hasLibrary, isArtifactURL, isArtifactViewer, readArtifactHTML, type Artifact } from './artifacts.ts'
+import { artifactFrameURL, artifactQuote, artifactTweaks, followsUser, hasLibrary, isArtifactURL, isArtifactViewer, readArtifactHTML, type Artifact } from './artifacts.ts'
 import { FILE_CHUNK_SIZE } from './files.ts'
 
 function version(text: string, updatedAt: number) {
@@ -47,8 +47,7 @@ test('the Library needs a host that has it, and only a card takes messages about
   assert.deepEqual(artifactQuote({ ...artifact, entryId: 'e' }), { id: 'e', author: 'b', text: 'Artifact: Report', artifact: 'a' })
 })
 
-test('an artifact opens only what the user just followed in its viewer', () => {
-  const viewer = artifactFrameURL('a1', 5, false)
+test('an artifact opens only what the user just followed in its viewer', () => {  const viewer = artifactFrameURL('a1', 5, false)
   const card = artifactFrameURL('a1', 5, true)
   assert.equal(isArtifactURL(card), true)
   assert.equal(isArtifactURL('https://example.com/'), false)
@@ -60,4 +59,23 @@ test('an artifact opens only what the user just followed in its viewer', () => {
   assert.equal(followsUser(900, 1_000, 1_100), false, 'a redirect on load right after the click that opened the viewer')
   assert.equal(followsUser(1_500, 1_000, 3_000), false, 'a script acting long after the last click')
   assert.equal(followsUser(0, 0, 10), false, 'no input yet')
+})
+
+test('a tweaks manifest keeps only known controls, one per id', () => {
+  const tweaks = artifactTweaks([
+    { id: 'size', label: 'Size', type: 'range', value: 120, min: 10, max: 80, step: 2 },
+    { id: 'size', label: 'Again', type: 'toggle', value: true },
+    { id: 'theme', label: 'Theme', type: 'select', value: 'dark', options: ['light', 'dark'] },
+    { id: 'color', label: 'Color', type: 'select', value: 'blue', options: ['red'] },
+    { id: 'draft', label: 'Draft', type: 'toggle', value: 'yes' },
+    { id: 'empty', label: 'Empty', type: 'select', value: 'a', options: [] },
+    { type: 'toggle', value: true },
+    'nope',
+  ])
+  assert.deepEqual(tweaks.map((tweak) => tweak.id), ['size', 'theme', 'color'])
+  assert.deepEqual(tweaks[0], { id: 'size', label: 'Size', type: 'range', value: 80, min: 10, max: 80, step: 2 }, 'clamped, then the repeat dropped')
+  assert.equal(tweaks[1]?.value, 'dark')
+  assert.equal(tweaks[2]?.value, 'red', 'a choice the options do not hold falls back to the first')
+  assert.deepEqual(artifactTweaks(null), [])
+  assert.deepEqual(artifactTweaks({ id: 'x' }), [])
 })

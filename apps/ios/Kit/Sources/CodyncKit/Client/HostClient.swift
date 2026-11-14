@@ -504,4 +504,11 @@ public extension HostClient {
         let data = try await transport.call("designProjects", body: try Self.encoder.encode(Empty()), timeout: 20)
         return DesignProject.list(in: data)
     }
+
+    /// The render templates this host offers, for Extensions > Templates.
+    func designTemplates() async throws -> [DesignTemplate] {
+        struct Res: Decodable { var templates: [DesignTemplate] }
+        let res: Res = try await call("designTemplates")
+        return res.templates
+    }
 }

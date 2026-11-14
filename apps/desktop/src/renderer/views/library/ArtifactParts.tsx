@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { artifactFrameURL, artifactSlideURL, type Artifact, type ArtifactDevice } from '@shared/artifacts'
 import type { MenuItem } from '../../components/Overlay'
 import type { BotStore } from '../../store/bot-store'
@@ -11,7 +11,7 @@ import './library.css'
  * An artifact in a frame of its own origin (`main/artifacts.ts`): the whole artifact, or for a card its top, scaled down and
  * out of reach of the pointer. A deck's `slide` scrolls the frame to that slide's anchor.
  */
-export function ArtifactFrame({ id, html, title, slide = 0, device = 'none', preview = false, onLoad }: { id: string; html: ArtifactHTML; title: string; slide?: number; device?: ArtifactDevice; preview?: boolean; onLoad?: () => void }) {
+export function ArtifactFrame({ id, html, title, slide = 0, device = 'none', preview = false, frameRef, onLoad }: { id: string; html: ArtifactHTML; title: string; slide?: number; device?: ArtifactDevice; preview?: boolean; frameRef?: RefObject<HTMLIFrameElement | null>; onLoad?: () => void }) {
   const [shown, setShown] = useState<number | null>(null)
   useEffect(() => {
     let live = true
@@ -24,6 +24,7 @@ export function ArtifactFrame({ id, html, title, slide = 0, device = 'none', pre
   return (
     <ArtifactDeviceFrame device={device}>
       <iframe
+        ref={frameRef}
         className={preview ? 'artifact-frame preview' : 'artifact-frame'}
         src={artifactSlideURL(artifactFrameURL(id, shown, preview), slide)}
         title={title}

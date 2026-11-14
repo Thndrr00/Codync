@@ -361,7 +361,7 @@ export function appendPage<T>(page: MarketplacePage<T>, more: T[], id: (t: T) =>
 
 export const replacePage = <T>(items: T[], id: (t: T) => string) => appendPage(emptyPage<T>(), items, id)
 
-export type ExtensionSection = 'apps' | 'channels' | 'agents' | 'clis' | 'skills'
+export type ExtensionSection = 'apps' | 'channels' | 'agents' | 'clis' | 'skills' | 'templates'
 
 /** Each section with the line saying where its items come from. */
 export const EXTENSION_SECTIONS: { id: ExtensionSection; label: string; source: string }[] = [
@@ -370,6 +370,7 @@ export const EXTENSION_SECTIONS: { id: ExtensionSection; label: string; source: 
   { id: 'agents', label: 'Agents', source: 'Ready-made agents come with their own instructions, skills and routines. Add one to {name}.' },
   { id: 'clis', label: 'CLIs', source: 'The coding agents (ACPs) that run bots on {name}. Install one and sign in.' },
   { id: 'skills', label: 'Skills', source: 'Skills install on {name} and every bot can use them.' },
+  { id: 'templates', label: 'Templates', source: 'Templates start a chat from a shape a bot knows: a page, a deck or an email.' },
 ]
 
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))

@@ -29,11 +29,21 @@ public struct MarketplaceView: View {
     @State var showCredentials = false
     @State var addedApps: Set<String> = []
     @State var addedAgents: Set<String> = []
+    /// The computer's render templates; `nil` until it answers, and on a host that predates them.
+    @State var templates: [DesignTemplate]?
+    @State var viewingTemplate: DesignTemplate?
+    /// The bot whose chat is open on this computer, so a template starts there first.
+    let currentBotId: String?
+    /// Opens `botId`'s chat with the draft a template set; the app closes Extensions.
+    let onUseTemplate: ((String) -> Void)?
     @Environment(\.dismissModal) private var dismiss
     @Environment(\.horizontalSizeClass) var sizeClass
 
     /// Each computer has its own marketplace (the `BotStore` in the environment).
-    public init() {}
+    public init(currentBotId: String? = nil, onUseTemplate: ((String) -> Void)? = nil) {
+        self.currentBotId = currentBotId
+        self.onUseTemplate = onUseTemplate
+    }
 
     var query: String { search.trimmingCharacters(in: .whitespaces) }
 
@@ -56,6 +66,11 @@ public struct MarketplaceView: View {
 
     private var installedCount: Int { model.installedConnectors.count + model.installedSkills.count }
 
+    /// Extensions' sections on this computer: Templates only where the host lists them.
+    var sections: [ExtensionSection] {
+        templates == nil ? ExtensionSection.allCases.filter { $0 != .templates } : ExtensionSection.allCases
+    }
+
     public var body: some View {
         ZStack {
             if showInstalled {
@@ -73,6 +88,11 @@ public struct MarketplaceView: View {
         // Picks up CLIs installed or signed in outside Codync.
         .task { await model.refreshBackends() }
         .task { await loadConnectors() }
+        .task(id: model.hostVersion?.version) {
+            // Templates came with 2.39.0; an older computer has no method, so the section stays out.
+            guard let version = model.hostVersion?.version, !AppVersion.isBelow(version, DesignTemplate.firstHost) else { return }
+            templates = try? await model.designTemplates()
+        }
         .task {
             loadingSkills = true
             do { skills = try await model.marketSkills() } catch { report(error) }
@@ -100,6 +120,9 @@ public struct MarketplaceView: View {
         .codyncSheet(isPresented: $showCredentials) { CredentialsView() }
         .codyncSheet(isPresented: $addingConnector) { CustomConnectorSheet() }
         .codyncSheet(item: $viewingSkill) { SkillSheet(skill: $0) }
+        .codyncSheet(item: $viewingTemplate) { template in
+            TemplateSheet(template: template) { use(template) }
+        }
         .codyncSheet(isPresented: $writingSkill) { NewSkillSheet() }
         .codyncSheet(item: $agent) { b in AgentSheet(initial: b) }
         .codyncSheet(isPresented: $addingNode) { SetupTerminalView(backend: nil, step: .node) { addingNode = false } }
@@ -112,7 +135,7 @@ public struct MarketplaceView: View {
                 searchField
                 if sizeClass == .compact {
                     VStack(alignment: .leading, spacing: 8) {
-                        TabChoice(selection: $section, options: ExtensionSection.allCases.map { (id: $0, label: $0.title) })
+                        TabChoice(selection: $section, options: sections.map { (id: $0, label: $0.title) })
                         sourceLine
                     }
                     tabBody
@@ -243,13 +266,14 @@ public struct MarketplaceView: View {
 }
 
 enum ExtensionSection: String, CaseIterable, Identifiable {
-    case apps, agents, skills
+    case apps, agents, skills, templates
     var id: String { rawValue }
     var title: String {
         switch self {
         case .apps: "Apps"
         case .agents: "Agents"
         case .skills: "Skills"
+        case .templates: "Templates"
         }
     }
     var icon: String {
@@ -257,6 +281,7 @@ enum ExtensionSection: String, CaseIterable, Identifiable {
         case .apps: "square.grid.2x2"
         case .agents: "terminal"
         case .skills: "book.pages"
+        case .templates: "square.on.square"
         }
     }
     var source: String {
@@ -264,6 +289,7 @@ enum ExtensionSection: String, CaseIterable, Identifiable {
         case .apps: "Apps connect a service to {name} with its own sign-in or key. Custom connectors add any MCP server."
         case .agents: "Ready-made agents come with their instructions, skills and routines. Add one to {name}."
         case .skills: "Skills install on {name} and every bot can use them."
+        case .templates: "Templates start a chat from a shape a bot knows: a page, a deck or an email."
         }
     }
 }

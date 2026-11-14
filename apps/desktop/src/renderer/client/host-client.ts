@@ -12,7 +12,7 @@ import {
   type ScreenState,
   type Usage,
 } from '@shared/models'
-import type { Artifact, ArtifactChunk, ArtifactVersion, LibraryItem } from '@shared/artifacts'
+import type { Artifact, ArtifactChunk, ArtifactComment, ArtifactVersion, LibraryItem } from '@shared/artifacts'
 import { parseCallCue, type CallCue } from '@shared/calls'
 import type { NetworkView } from '@shared/network'
 
@@ -217,6 +217,16 @@ export class HostClient {
 
   pinArtifact(botId: string, artifactId: string, pinned: boolean): Promise<{ artifact: Artifact }> {
     return this.call('pinArtifact', { botId, artifactId, pinned })
+  }
+
+  /** An artifact's anchored comments, newest first (`artifactComments`). */
+  artifactComments(botId: string, artifactId: string): Promise<{ comments: ArtifactComment[] }> {
+    return this.call('artifactComments', { botId, artifactId })
+  }
+
+  /** Stores a comment against one node of an artifact (`addArtifactComment`). */
+  addArtifactComment(botId: string, artifactId: string, selector: string, text: string): Promise<{ comment: ArtifactComment }> {
+    return this.call('addArtifactComment', { botId, artifactId, selector, text })
   }
 
   /** Removes the artifact and its versions; its cards stay in the chat. */

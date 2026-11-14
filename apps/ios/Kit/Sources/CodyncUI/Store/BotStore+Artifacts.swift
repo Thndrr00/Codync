@@ -72,6 +72,18 @@ extension BotStore {
         try await withLink { try await $0.artifactVersions(botId: artifact.botId, artifactId: artifact.id) }
     }
 
+    /// The artifact's anchored comments, newest first.
+    func artifactComments(_ artifact: Artifact) async throws -> [ArtifactComment] {
+        try await withLink { try await $0.artifactComments(botId: artifact.botId, artifactId: artifact.id) }
+    }
+
+    /// Stores a comment against one node of the artifact (a CSS selector) or its page.
+    func addArtifactComment(_ artifact: Artifact, selector: String, text: String) async throws -> ArtifactComment {
+        try await withLink {
+            try await $0.addArtifactComment(botId: artifact.botId, artifactId: artifact.id, selector: selector, text: text)
+        }
+    }
+
     /// Makes an earlier version current again (the state it replaces is saved first), and reads its HTML here.
     func restoreArtifact(_ artifact: Artifact, at: Int64) async throws {
         let restored = try await withLink {

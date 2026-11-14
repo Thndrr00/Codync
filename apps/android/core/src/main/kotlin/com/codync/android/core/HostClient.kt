@@ -157,6 +157,10 @@ object HostClient {
     suspend fun designSystems(channel: EncryptedChannel): List<DesignSystem> =
         json.decodeFromJsonElement(channel.call("designSystems").jsonObject.getValue("systems"))
 
+    /** The render templates this host lists (`designTemplates`), for Extensions > Templates. */
+    suspend fun designTemplates(channel: EncryptedChannel): List<DesignTemplate> =
+        json.decodeFromJsonElement(channel.call("designTemplates").jsonObject.getValue("templates"))
+
     /** The projects the computer's OpenDesign design source lists; no source, or an answer this app doesn't know, yields none. */
     suspend fun designProjects(channel: EncryptedChannel): List<DesignProject> =
         DesignProject.list(channel.call("designProjects"))

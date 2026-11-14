@@ -30,6 +30,11 @@ extension BotStore {
         try await ready().marketApps(search: search)
     }
 
+    /// The render templates this host lists (`designTemplates`); none from a host that predates them.
+    public func designTemplates() async throws -> [DesignTemplate] {
+        try await ready().designTemplates()
+    }
+
     /// Creates the agent's bot and selects it.
     @discardableResult
     public func installAgent(_ id: String) async throws -> Bot {

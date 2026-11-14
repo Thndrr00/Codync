@@ -325,11 +325,11 @@ export function useWindowHeight() {
 }
 
 /** Agents, Connectors, Skills: a row of filled chips over the list, the chosen one in the text color. */
-export function ExtensionTabs({ selection, onChange }: { selection: ExtensionSection; onChange: (id: ExtensionSection) => void }) {
+export function ExtensionTabs({ selection, onChange, sections = EXTENSION_SECTIONS }: { selection: ExtensionSection; onChange: (id: ExtensionSection) => void; sections?: typeof EXTENSION_SECTIONS }) {
   const tr = useTr()
   return (
     <nav className="market-tabs" role="tablist" aria-label={tr('Extensions sections')}>
-      {EXTENSION_SECTIONS.map((section) => {
+      {sections.map((section) => {
         const on = section.id === selection
         return (
           <button key={section.id} type="button" role="tab" aria-selected={on} className={`market-tab${on ? ' on' : ''}`} onClick={() => onChange(section.id)}>

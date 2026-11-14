@@ -341,3 +341,65 @@
 .artifact-tab.active > button:first-child { color: var(--text); }
 .artifact-tab-close { display: flex; padding: 4px 8px 4px 4px; color: var(--tertiary); }
 .artifact-tab-close:hover { color: var(--text); }
+
+/* Live tweaks an artifact offers (`window.codyncTweaks`): a compact panel over its lower right corner. */
+.artifact-tweaks {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: 280px;
+  max-width: calc(100% - 40px);
+  max-height: min(52%, 420px);
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: var(--radius-m);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+}
+.artifact-tweaks-head {
+  flex: none;
+  padding: 8px 8px 8px 12px;
+}
+.artifact-tweaks-title {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+.artifact-tweaks-close {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-xs);
+}
+.artifact-tweaks-rows {
+  padding: 0 12px 12px;
+  overflow-y: auto;
+}
+.artifact-tweak-range {
+  width: 100%;
+  accent-color: var(--accent-fill);
+}
+.artifact-tweak-value {
+  font-family: var(--mono);
+}
+
+/* An artifact's anchored comments: the list above the box that adds one. */
+.artifact-comment-list {
+  max-height: 38vh;
+  overflow-y: auto;
+}
+.artifact-comment {
+  padding: 10px 12px;
+}
+.artifact-comment-selector {
+  font-family: var(--mono);
+}
+.artifact-comment-add {
+  padding-top: 2px;
+}

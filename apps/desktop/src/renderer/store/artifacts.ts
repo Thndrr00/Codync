@@ -60,6 +60,18 @@ export class Artifacts {
     return (await client.artifactVersions(botId, id)).versions
   }
 
+  /** The artifact's anchored comments, newest first. */
+  async comments(client: HostClient | null, botId: string, id: string) {
+    if (!client) throw new Error('Connect to this computer to see its comments')
+    return (await client.artifactComments(botId, id)).comments
+  }
+
+  /** Stores a comment against one node of the artifact and returns it. */
+  async addComment(client: HostClient | null, botId: string, id: string, selector: string, text: string) {
+    if (!client) throw new Error('Connect to this computer to add a comment')
+    return (await client.addArtifactComment(botId, id, selector, text)).comment
+  }
+
   /** Makes an earlier version current; it becomes a new version, so this one stays too. */
   async restore(client: HostClient | null, botId: string, id: string, at: number) {
     if (!client) throw new Error('Connect to this computer to restore the version')

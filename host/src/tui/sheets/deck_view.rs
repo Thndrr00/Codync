@@ -26,7 +26,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, _app: &App, d: &Deck) {
         y += 1;
     }
     draw_notes(buf, inner, d, at);
-    footer(buf, inner, None, "n/p slides · ↵ open in browser · f save · esc");
+    footer(buf, inner, None, "n/p slides · ↵ open in browser · f save · c comments · esc");
 }
 
 /// The speaker notes of the slide shown, wrapped at the bottom of the sheet.

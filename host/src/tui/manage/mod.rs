@@ -8,6 +8,7 @@
 mod accounts;
 mod agent;
 mod analytics;
+mod artifact_comments;
 mod artifact_versions;
 mod bot_chat;
 mod catalog;
@@ -29,6 +30,7 @@ mod skill;
 mod when;
 
 pub use analytics::AnalyticsSheet;
+pub use artifact_comments::{CommentField, Comments};
 pub use artifact_versions::Versions;
 pub use documents::{DocumentReply, DocumentSheet};
 pub use fields::{handoff_fields, protected_fill_fields, voice_decision_fields};
@@ -73,6 +75,16 @@ pub enum Reply {
         bot: String,
         artifact: String,
     },
+    /// An artifact's anchored comments (`artifactComments`).
+    ArtifactComments {
+        bot: String,
+        artifact: String,
+    },
+    /// A comment was stored (`addArtifactComment`): its box empties and the list reads again.
+    CommentAdded {
+        bot: String,
+        artifact: String,
+    },
     /// A routine's webhook URL and key: copied as a ready-to-run curl.
     Webhook,
     /// A bot conversation's fetched history.
@@ -93,6 +105,8 @@ pub enum Reply {
     CatalogAdded(String),
     /// A skill's instructions, for the details sheet with that id.
     SkillDetails(String),
+    /// The computer's render templates (`designTemplates`).
+    Templates,
     Auth(String),
     Setup,
     FieldsSaved,
@@ -163,14 +177,16 @@ pub enum Tab {
     Agents,
     Connectors,
     Skills,
+    Templates,
 }
 
-pub const TABS: [(Tab, &str); 5] = [
+pub const TABS: [(Tab, &str); 6] = [
     (Tab::Bots, "Bots"),
     (Tab::Teams, "Teams"),
     (Tab::Agents, "Agents"),
     (Tab::Connectors, "Connectors"),
     (Tab::Skills, "Skills"),
+    (Tab::Templates, "Templates"),
 ];
 
 pub struct Market {
@@ -183,6 +199,8 @@ pub struct Market {
     pub skills: Option<Vec<Value>>,
     /// The host's ready-made bots and teams (`botCatalog`); empty on an older host.
     pub catalog: Value,
+    /// The render templates (`designTemplates`); `None` until the host lists them, and where it can't.
+    pub templates: Option<Vec<Value>>,
     /// Catalog bots and teams added while this sheet is open.
     pub added: Vec<String>,
     pub loading: bool,
@@ -199,6 +217,8 @@ pub enum Row<'a> {
     Registry(&'a Value),
     OwnSkill(&'a Value),
     Skill(&'a Value),
+    /// A render template: ↵ starts a chat with it.
+    Template(&'a Value),
     /// A ready-made bot from the catalog.
     Profile(&'a Value),
     /// A catalog team: a coordinator and the bots it hands work to.

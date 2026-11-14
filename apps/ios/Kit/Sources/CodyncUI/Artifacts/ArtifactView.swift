@@ -45,6 +45,8 @@ struct ArtifactView: View {
     @State private var sharing: ArtifactFile?
     @State private var shareError: String?
     @State private var versions: Artifact?
+    @State private var comments = false
+    @State private var tweaks: [ArtifactTweak] = []
     @State private var deleting: Artifact?
     @State private var slideIndex = 0
     @AppStorage(ArtifactDevice.storageKey) private var deviceRaw = ArtifactDevice.none.rawValue
@@ -72,9 +74,13 @@ struct ArtifactView: View {
         .onChange(of: model.artifacts.newest(target.id)) {
             model.loadArtifact(target.id, botId: botId)
             slideIndex = 0
+            tweaks = []
         }
         .codyncSheet(item: $renaming) { ArtifactRenameSheet(artifact: $0) }
         .codyncSheet(item: $versions) { ArtifactVersionsSheet(artifact: $0) }
+        .codyncSheet(isPresented: $comments) {
+            if let artifact { ArtifactCommentsSheet(artifact: artifact) }
+        }
         .artifactShareSheet($sharing)
         .tracked(.screenViewed(.artifact))
         .codyncDialog("Something went wrong",
@@ -125,7 +131,8 @@ struct ArtifactView: View {
                 .disabled(model.artifacts.html[target.id] == nil)
             if let artifact {
                 DropdownMenu {
-                    [MenuItem(artifact.pinned ? "Unpin" : "Pin", icon: "pin") { pin(artifact) },
+                    [MenuItem("Comments", icon: "text.bubble") { comments = true },
+                     MenuItem(artifact.pinned ? "Unpin" : "Pin", icon: "pin") { pin(artifact) },
                      MenuItem("Versions", icon: "clock.arrow.circlepath") { versions = artifact },
                      MenuItem("Delete artifact", icon: "trash", destructive: true) { deleting = artifact }]
                 } label: {
@@ -147,6 +154,13 @@ struct ArtifactView: View {
                 ArtifactDeckRail(slides: slides, index: $slideIndex)
             }
             stage(html)
+            if !tweaks.isEmpty {
+                ArtifactTweaksPanel(tweaks: $tweaks) { tweak, value in
+                    guard let index = tweaks.firstIndex(where: { $0.id == tweak.id }) else { return }
+                    tweaks[index].value = value
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
             if !slides.isEmpty {
                 ArtifactDeckNotes(slide: slides.indices.contains(slideIndex) ? slides[slideIndex] : nil)
             }
@@ -160,7 +174,9 @@ struct ArtifactView: View {
                 ArtifactDeviceFrame(device: device) {
                     ArtifactWebView(artifactId: target.id, html: html,
                                     slide: slides.isEmpty ? nil : slideIndex + 1,
-                                    onSwipe: slides.isEmpty ? nil : moveSlide)
+                                    onSwipe: slides.isEmpty ? nil : moveSlide,
+                                    tweaks: tweaks,
+                                    onTweaks: { tweaks = $0 })
                 }
                 .transition(.opacity)
             } else if let failure = model.artifacts.failures[target.id] {

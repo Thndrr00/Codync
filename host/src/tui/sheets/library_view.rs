@@ -49,7 +49,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, l: &Library) {
             }
         }
     }
-    footer(buf, inner, None, "↵ open · f save · r rename · p pin · v versions · d delete · esc");
+    footer(buf, inner, None, "↵ open · f save · r rename · p pin · v versions · c comments · d delete · esc");
 }
 
 /// A row as the chat shows it: `▤ <title>` for an artifact, `▤ name · size` for a file. A deck says how many slides it has.

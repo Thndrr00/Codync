@@ -153,6 +153,7 @@ impl App {
             Overlay::Library(l) => self.library_key(l, k),
             Overlay::Deck(d) => self.deck_key(d, k),
             Overlay::Versions(v) => self.versions_key(v, k),
+            Overlay::Comments(c) => self.comments_key(c, k),
             Overlay::Market(m) => self.market_key(m, k),
             Overlay::Agent(a) => self.agent_key(a, k),
             Overlay::Fields(f) => self.fields_key(f, k),

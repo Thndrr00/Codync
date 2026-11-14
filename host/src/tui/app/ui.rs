@@ -425,6 +425,8 @@ pub enum Overlay {
     Deck(super::super::manage::Deck),
     /// An artifact's saved versions, over its Library.
     Versions(super::super::manage::Versions),
+    /// An artifact's anchored comments, over its Library.
+    Comments(super::super::manage::Comments),
     Market(Box<Market>),
     Agent(AgentSetup),
     Fields(Box<Fields>),

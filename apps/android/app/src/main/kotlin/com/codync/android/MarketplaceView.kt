@@ -44,10 +44,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.codync.android.core.AgentBackend
+import com.codync.android.core.DesignTemplate
 import com.codync.android.core.MarketAgent
 import com.codync.android.core.MarketApp
 import com.codync.android.core.MarketConnector
 import com.codync.android.core.MarketSkill
+import com.codync.android.core.hasDesignTemplates
 import com.codync.android.design.*
 import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangle
@@ -120,6 +122,8 @@ import kotlinx.coroutines.launch
     var whatsappLink by remember { mutableStateOf<com.codync.android.core.WhatsAppLink?>(null) }
     var writingSkill by remember { mutableStateOf(false) }
     var viewingSkill by remember { mutableStateOf<SkillRef?>(null) }
+    var templates by remember { mutableStateOf<List<DesignTemplate>?>(null) }
+    var viewingTemplate by remember { mutableStateOf<DesignTemplate?>(null) }
     var agent by remember { mutableStateOf<AgentBackend?>(null) }
     var addingNode by remember { mutableStateOf(false) }
     var showCredentials by remember { mutableStateOf(false) }
@@ -155,6 +159,12 @@ import kotlinx.coroutines.launch
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { error = failure.message ?: "Couldn't load the marketplace." }
     }
+    // Templates came with 2.39.0; an older computer has no method, so its section stays out.
+    val hostVersion = state.hello?.text("version")
+    LaunchedEffect(canLoad, state.contextId, hostVersion) {
+        if (!canLoad || !hasDesignTemplates(hostVersion)) return@LaunchedEffect
+        templates = store.designTemplates()
+    }
     LaunchedEffect(canLoad, state.contextId, section) {
         if (!canLoad || section != ExtensionSection.Channels) return@LaunchedEffect
         telegramBots = runCatching { store.telegramBots() }.getOrNull() ?: telegramBots
@@ -170,6 +180,11 @@ import kotlinx.coroutines.launch
     val shownSkills = if (query.isEmpty()) skills else skills.filter { it.name.contains(query, true) || it.description.contains(query, true) }
     val shownApps = if (query.isEmpty()) apps else apps.filter { it.name.contains(query, true) || it.tagline.contains(query, true) }
     val shownMarketAgents = if (query.isEmpty()) marketAgents else marketAgents.filter { it.name.contains(query, true) || it.title.contains(query, true) }
+    val shownTemplates = templates.orEmpty().let { all ->
+        if (query.isEmpty()) all else all.filter { it.name.contains(query, true) || it.description.contains(query, true) || it.scenario.contains(query, true) }
+    }
+    // Templates only where the computer lists them; an older host never sees the section.
+    val sections = if (templates == null) ExtensionSection.entries.filter { it != ExtensionSection.Templates } else ExtensionSection.entries
     val side = if (inModal) 44.dp else 24.dp
     val inset = Modifier.padding(horizontal = side)
     val needsNode = backends.any { it.needsNode }
@@ -282,6 +297,24 @@ import kotlinx.coroutines.launch
                 item(key = "skill:$title") { MarketSection(title) {} }
                 items(group, key = { it.source }) { s -> SkillEntry(s, installedSkills, busySkill) { busySkill = it } }
             }
+            ExtensionSection.Templates -> {
+                val groups = DesignTemplate.SCENARIOS
+                    .map { scenario -> DesignTemplate.scenarioLabel(scenario) to shownTemplates.filter { it.scenario == scenario } }
+                    .filter { it.second.isNotEmpty() }
+                if (groups.isEmpty()) item {
+                    Text(if (query.isEmpty()) tr("No templates yet.") else tr("No templates match “{query}”.").replace("{query}", query),
+                        style = Type.body, color = Palette.secondary)
+                } else groups.forEach { (title, group) ->
+                    item(key = "template:$title") { MarketSection(title) {} }
+                    items(group, key = { "template:${it.id}" }) { template ->
+                        MarketRow(template.name, "${DesignTemplate.modeLabel(template.mode)} · ${template.description}", added = false,
+                            addLabel = "Use", open = { viewingTemplate = template }, icon = { TileIcon("square.on.square") }) {
+                            store.useTemplate(template)
+                            dismiss()
+                        }
+                    }
+                }
+            }
         }
     }
     @Composable fun SourceLine() {
@@ -304,7 +337,7 @@ import kotlinx.coroutines.launch
                 } else {
                     SearchBox(search, { search = it }, inset, ::submit) { search = ""; submit() }
                     if (wide) Row(Modifier.weight(1f).padding(horizontal = side), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                        ExtensionRail(section) { section = it }
+                        ExtensionRail(section, sections) { section = it }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             SourceLine()
                             Pins()
@@ -320,7 +353,7 @@ import kotlinx.coroutines.launch
                         verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         item {
                             Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TabChoice(section, ExtensionSection.entries.map { it to it.title }, { section = it })
+                                TabChoice(section, sections.map { it to it.title }, { section = it })
                                 SourceLine()
                             }
                         }
@@ -346,6 +379,13 @@ import kotlinx.coroutines.launch
     CodyncSheet(showWhatsApp, { showWhatsApp = false }) { WhatsAppSheet(state, store) }
     CodyncSheet(showChannels, { showChannels = false }) { ChannelsSheet(state, store) }
     CodyncSheet(viewingSkill, { viewingSkill = null }) { SkillSheet(it, state, store) }
+    CodyncSheet(viewingTemplate, { viewingTemplate = null }) { template ->
+        TemplateSheet(template) {
+            store.useTemplate(template)
+            dismiss()
+            viewingTemplate = null
+        }
+    }
     CodyncSheet(writingSkill, { writingSkill = false }) { NewSkillSheet(store) }
     CodyncSheet(agent, { agent = null }) { AgentSheet(it, state, store) }
     CodyncSheet(viewingApp, { viewingApp = null }) { app ->

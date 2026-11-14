@@ -32,6 +32,7 @@ internal enum class ExtensionSection(val title: String, val icon: String, val so
     Agents("Agents", "terminal", "Ready-made agents come with their instructions, skills and routines. Add one to {name}."),
     Clis("CLIs", "command", "The coding agents (ACPs) that run bots on {name}. Install one and sign in."),
     Skills("Skills", "book.pages", "Skills install on {name} and every bot can use them."),
+    Templates("Templates", "square.on.square", "Templates start a chat from a shape a bot knows: a page, a deck or an email."),
 }
 
 /** The marketplace categories, in tab order, with their names (iOS `MarketCategories`). */
@@ -57,9 +58,10 @@ internal object MarketCategories {
 }
 
 /** Agents, Connectors, Skills: the chosen row is filled, like a side tab. */
-@Composable internal fun ExtensionRail(selection: ExtensionSection, select: (ExtensionSection) -> Unit) {
+@Composable internal fun ExtensionRail(selection: ExtensionSection, sections: List<ExtensionSection> = ExtensionSection.entries,
+    select: (ExtensionSection) -> Unit) {
     Column(Modifier.width(168.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (section in ExtensionSection.entries) {
+        for (section in sections) {
             val on = section == selection
             Row(Modifier.fillMaxWidth().clip(RoundedRectangle(12.dp))
                 .background(if (on) Palette.bubbleAgent else Color.Transparent)

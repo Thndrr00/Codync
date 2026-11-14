@@ -1,0 +1,19 @@
+import Foundation
+
+/// An anchored comment on an artifact (`artifactComments`): what to change at one node, named by a CSS selector.
+public struct ArtifactComment: Codable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var selector: String
+    public var text: String
+    /// When it was written (epoch ms).
+    public var at: Int64
+
+    public init(id: String, selector: String, text: String, at: Int64) {
+        self.id = id
+        self.selector = selector
+        self.text = text
+        self.at = at
+    }
+
+    public var date: Date { Date(milliseconds: at) }
+}

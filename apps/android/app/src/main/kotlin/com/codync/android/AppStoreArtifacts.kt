@@ -90,6 +90,25 @@ internal suspend fun AppStore.artifactVersions(botId: String, id: String): List<
     return WireJson.decodeFromJsonElement(response.getValue("versions"))
 }
 
+/** The artifact's anchored comments, newest first. */
+internal suspend fun AppStore.artifactComments(botId: String, id: String): List<ArtifactComment> {
+    val owner = artifactOwner(id, botId)
+    val response = ready().call("artifactComments", buildJsonObject { put("botId", owner); put("artifactId", id) }).jsonObject
+    return WireJson.decodeFromJsonElement(response.getValue("comments"))
+}
+
+/** Stores a comment against one node of the artifact (a CSS selector) or its page. */
+internal suspend fun AppStore.addArtifactComment(botId: String, id: String, selector: String, text: String): ArtifactComment {
+    val owner = artifactOwner(id, botId)
+    val response = ready().call("addArtifactComment", buildJsonObject {
+        put("botId", owner)
+        put("artifactId", id)
+        put("selector", selector)
+        put("text", text)
+    }).jsonObject
+    return WireJson.decodeFromJsonElement<ArtifactComment>(response.getValue("comment"))
+}
+
 /** Makes an earlier version current again (the state it replaces is saved first), and reads its HTML here. */
 internal suspend fun AppStore.restoreArtifact(botId: String, id: String, at: Long) {
     val owner = artifactOwner(id, botId)

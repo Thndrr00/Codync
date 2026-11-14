@@ -95,6 +95,10 @@ impl App {
             Reply::ArtifactVersions { bot, artifact } => {
                 self.versions_loaded(&bot, &artifact, v["versions"].as_array().map_or(&[], Vec::as_slice));
             }
+            Reply::ArtifactComments { bot, artifact } => {
+                self.comments_loaded(&bot, &artifact, v["comments"].as_array().map_or(&[], Vec::as_slice));
+            }
+            Reply::CommentAdded { bot, artifact } => self.comment_added(&bot, &artifact),
             Reply::RoutineSaved => {
                 if let Some(i) = self.overlays.iter().rposition(|o| matches!(o, Overlay::Routine(_))) {
                     self.overlays.truncate(i);
@@ -135,6 +139,13 @@ impl App {
                     self.overlays.iter_mut().rev().find(|o| matches!(o, Overlay::Market(_)))
                 {
                     m.skills = Some(v["items"].as_array().cloned().unwrap_or_default());
+                }
+            }
+            Reply::Templates => {
+                if let Some(Overlay::Market(m)) =
+                    self.overlays.iter_mut().rev().find(|o| matches!(o, Overlay::Market(_)))
+                {
+                    m.templates = Some(v["templates"].as_array().cloned().unwrap_or_default());
                 }
             }
             Reply::Catalog => {
@@ -253,6 +264,8 @@ impl App {
         match r {
             // An older host has no catalog: the Bots and Teams tabs stay empty.
             Reply::Catalog => {}
+            // An older host has no templates: the Templates tab stays out.
+            Reply::Templates => {}
             Reply::Accounts { scope, .. } => {
                 if let Some(Overlay::Form(f)) = self.overlays.last_mut()
                     && f.account_scope == *scope
@@ -350,6 +363,22 @@ impl App {
                 }
                 self.flash(&e);
             }
+            Reply::ArtifactComments { bot, artifact } => {
+                for o in &mut self.overlays {
+                    if let Overlay::Comments(c) = o
+                        && c.bot == *bot
+                        && c.artifact == *artifact
+                    {
+                        c.items.get_or_insert_with(Vec::new);
+                        c.saving = false;
+                    }
+                }
+                self.flash(&e);
+            }
+            Reply::CommentAdded { bot, artifact } => {
+                self.comment_failed(bot, artifact, &e);
+                self.flash(&e);
+            }
             Reply::Memory(_) | Reply::MemorySaved(_) | Reply::MemoryFile(_) | Reply::Routines(_) => {
                 for o in &mut self.overlays {
                     match o {
@@ -411,6 +440,13 @@ impl App {
                         "artifactVersions",
                         json!({"botId": v.bot, "artifactId": v.artifact}),
                         After::Sheet(Reply::ArtifactVersions { bot: v.bot.clone(), artifact: v.artifact.clone() }),
+                    ));
+                }
+                Overlay::Comments(c) => {
+                    calls.push((
+                        "artifactComments",
+                        json!({"botId": c.bot, "artifactId": c.artifact}),
+                        After::Sheet(Reply::ArtifactComments { bot: c.bot.clone(), artifact: c.artifact.clone() }),
                     ));
                 }
                 Overlay::Market(_) | Overlay::Form(_) => {

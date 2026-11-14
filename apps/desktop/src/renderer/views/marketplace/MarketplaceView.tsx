@@ -25,9 +25,12 @@ import { McpToolsSheet } from './McpToolsSheet'
 import { SkillSheet, type SkillRef } from './SkillSheet'
 import { useModel } from '../../lib/observable'
 import { ConnectorCatalog } from './connector-catalog'
-import { errorText, market, needsSignIn, type ExtensionSection, type MarketAgent, type MarketApp, type MarketConnector, type MarketSkill } from './market-models'
-import { AgentsPanel, AppsPanel, MarketAgentsPanel, MarketPanel, SkillsPanel } from './MarketplacePanel'
+import { errorText, EXTENSION_SECTIONS, market, needsSignIn, type ExtensionSection, type MarketAgent, type MarketApp, type MarketConnector, type MarketSkill } from './market-models'
+import { AgentsPanel, AppsPanel, MarketAgentsPanel, MarketPanel, SkillsPanel, TemplatesPanel } from './MarketplacePanel'
 import { AppLogo, ExtensionTabs, FormSheet, ItemGrid, ItemRow, MarketSection, ScreenHeader, ServiceLogo, SkillGlyph, SlideStack } from './pieces'
+import { designTemplates, hasDesignTemplates, startFromTemplate } from './design-template-actions'
+import type { DesignTemplate } from './design-templates'
+import { TemplateSheet } from './TemplateSheet'
 import { usePlugins } from './plugins'
 import { useTr } from '../../lib/use-language'
 
@@ -36,9 +39,10 @@ import { useTr } from '../../lib/use-language'
  * catalogs, then Agents, Connectors and Skills, one at a time. Each list scrolls; the connectors
  * load more from the registry as their end comes into view (`ConnectorCatalog`). Installing
  * happens on that computer; each bot turns connectors and skills on in its settings. Each
- * computer has its own, opened from its heading in the sidebar.
+ * computer has its own, opened from its heading in the sidebar. Templates start a chat with a
+ * draft and close this sheet (`onUseTemplate`).
  */
-export function MarketplaceView({ initialSection = 'apps', initialAgent }: { initialSection?: ExtensionSection; initialAgent?: string } = {}) {
+export function MarketplaceView({ initialSection = 'apps', initialAgent, onUseTemplate }: { initialSection?: ExtensionSection; initialAgent?: string; onUseTemplate?: (botId: string) => void } = {}) {
   const store = useStore()
   const tr = useTr()
   const plugins = usePlugins(store)
@@ -64,6 +68,8 @@ export function MarketplaceView({ initialSection = 'apps', initialAgent }: { ini
   const [addingConnector, setAddingConnector] = useState(false)
   const [writingSkill, setWritingSkill] = useState(false)
   const [viewingSkill, setViewingSkill] = useState<SkillRef | null>(null)
+  const [templates, setTemplates] = useState<DesignTemplate[] | null>(null)
+  const [viewingTemplate, setViewingTemplate] = useState<DesignTemplate | null>(null)
   const [agent, setAgent] = useState<Backend | null>(null)
   const [addingNode, setAddingNode] = useState(false)
   const [section, setSection] = useState<ExtensionSection>(initialSection)
@@ -91,6 +97,10 @@ export function MarketplaceView({ initialSection = 'apps', initialAgent }: { ini
   const shownSkills = query ? skills.filter((s) => matches(s.name) || matches(s.description)) : skills
   const shownApps = query ? apps.filter((a) => matches(a.name) || matches(a.tagline)) : apps
   const shownMarketAgents = query ? marketAgents.filter((a) => matches(a.name) || matches(a.title)) : marketAgents
+  const shownTemplates = query && templates ? templates.filter((t) => matches(t.name) || matches(t.description) || matches(t.scenario)) : templates
+  // Templates are a section of their own only on a host that lists them; the version gate and the
+  // call itself both keep them out of an older one.
+  const sections = templates === null ? EXTENSION_SECTIONS.filter((section) => section.id !== 'templates') : EXTENSION_SECTIONS
   const groupedAgents = agentGroup === 'all'
     ? shownMarketAgents
     : shownMarketAgents.filter((a) => (agentGroup === 'featured' ? a.featured : a.category === agentGroup))
@@ -138,6 +148,19 @@ export function MarketplaceView({ initialSection = 'apps', initialAgent }: { ini
     // Mount only, like the view's `.task`s.
   }, [])
 
+  // Render templates (`designTemplates`); an older host has no method, so the section stays out.
+  const hostVersion = store.hello?.version
+  useEffect(() => {
+    if (!hasDesignTemplates(hostVersion)) return
+    void (async () => {
+      try {
+        setTemplates(await designTemplates(await store.ready()))
+      } catch {
+        setTemplates(null)
+      }
+    })()
+  }, [store, hostVersion])
+
   // A copied `codync://marketplace/...` link opens that entry once its catalog has loaded.
   useEffect(() => {
     if (!initialAgent) return
@@ -157,6 +180,18 @@ export function MarketplaceView({ initialSection = 'apps', initialAgent }: { ini
       setError(errorText(e))
     }
     setBusySkill(null)
+  }
+
+  // A template's draft goes to the open bot on this computer, else its first chat, which then opens.
+  const useTemplate = (template: DesignTemplate) => {
+    const bot = startFromTemplate(store, app.selection, template)
+    if (!bot) {
+      setError(tr('Add a bot to start from a template.'))
+      return
+    }
+    setViewingTemplate(null)
+    if (onUseTemplate) onUseTemplate(bot)
+    else dismiss()
   }
 
   const header = (
@@ -224,7 +259,7 @@ export function MarketplaceView({ initialSection = 'apps', initialAgent }: { ini
       <div className="market-frame">
         {header}
         {searchField}
-        <ExtensionTabs selection={section} onChange={setSection} />
+        <ExtensionTabs selection={section} onChange={setSection} sections={sections} />
         <MarketPanel section={section} hostName={store.hostName} error={error ?? connectors.error}>
           {section === 'apps' ? (
             <>
@@ -287,6 +322,13 @@ export function MarketplaceView({ initialSection = 'apps', initialAgent }: { ini
               needsNode={allAgents.some((b) => b.node === 'missing')}
               onAddNode={() => setAddingNode(true)}
               onAgent={setAgent}
+            />
+          ) : section === 'templates' ? (
+            <TemplatesPanel
+              templates={shownTemplates ?? []}
+              query={query}
+              onOpen={setViewingTemplate}
+              onUse={useTemplate}
             />
           ) : (
             <SkillsPanel
@@ -361,6 +403,9 @@ export function MarketplaceView({ initialSection = 'apps', initialAgent }: { ini
       </FormSheet>
       <FormSheet open={viewingSkill !== null} onClose={() => setViewingSkill(null)}>
         {viewingSkill ? <SkillSheet key={viewingSkill.name} skill={viewingSkill} /> : null}
+      </FormSheet>
+      <FormSheet open={viewingTemplate !== null} onClose={() => setViewingTemplate(null)} width={560}>
+        {viewingTemplate ? <TemplateSheet key={viewingTemplate.id} template={viewingTemplate} onUse={() => useTemplate(viewingTemplate)} /> : null}
       </FormSheet>
       <FormSheet open={addingNode} onClose={() => setAddingNode(false)} width={560} height={560} fixed>
         {addingNode ? <SetupTerminalView backend={null} step="node" back={() => setAddingNode(false)} /> : null}

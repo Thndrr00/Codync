@@ -59,8 +59,15 @@ struct RootView: View {
         .codyncSheet(item: Binding(get: { app.marketplace.map(MarketplaceTarget.init) }, set: { app.marketplace = $0?.computerId })) { target in
             // Each computer has its own; it's opened from that computer's heading or row.
             if let store = accounts.store(for: target.computerId) {
-                MarketplaceView()
-                    .environment(store)
+                MarketplaceView(
+                    currentBotId: accounts.selection?.computerId == target.computerId ? accounts.selection?.botId : nil,
+                    onUseTemplate: { botId in
+                        app.marketplace = nil
+                        app.tab = .bots
+                        accounts.selection = BotReference(accountId: accounts.accountId, computerId: target.computerId, botId: botId)
+                    }
+                )
+                .environment(store)
             }
         }
     }

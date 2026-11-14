@@ -75,9 +75,12 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
     val title = artifact?.title ?: open.title
     val newest = artifacts.newest(open.id)
     val online = state.actualConnection is LinkState.Ready
+    var tweaks by remember(open.id) { mutableStateOf<List<ArtifactTweak>>(emptyList()) }
     LaunchedEffect(open.id, newest, online) { store.loadArtifact(bot.id, open.id) }
+    LaunchedEffect(open.id, newest) { tweaks = emptyList() }
     var renaming by remember { mutableStateOf(false) }
     var versions by remember(open.id) { mutableStateOf<Artifact?>(null) }
+    var comments by remember(open.id) { mutableStateOf(false) }
     var deleting by remember(open.id) { mutableStateOf(false) }
     // A deck's slide (its manifest drives navigation; the HTML keeps its own #slide-<n> anchors).
     var slide by remember(open.id) { mutableStateOf(0) }
@@ -104,6 +107,7 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
             IconButton("Share artifact", "square.and.arrow.up") { store.shareArtifact(bot.id, open.id, title) }
             if (artifact != null) {
                 DropdownMenu({ buildList {
+                    add(MenuItem("Comments", icon = "text.bubble") { comments = true })
                     add(MenuItem(if (artifact.pinned) "Unpin" else "Pin", icon = "pin") {
                         store.pinArtifact(bot.id, open.id, !artifact.pinned)
                     })
@@ -128,10 +132,17 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
                         open.id, html, interactive = true, gone = { gone = true }, modifier = Modifier.fillMaxSize(),
                         slide = if (slides.isEmpty()) null else index + 1,
                         swipe = if (slides.isEmpty()) null else { step -> slide = (index + step).coerceIn(0, slides.lastIndex) },
+                        tweaks = tweaks,
+                        onTweaks = { tweaks = it },
                     )
                 }
                 failure != null -> ArtifactFailure(failure)
                 else -> Spinner(20.dp)
+            }
+            if (tweaks.isNotEmpty()) {
+                ArtifactTweaksPanel(tweaks, { tweak, value ->
+                    tweaks = tweaks.map { if (it.id == tweak.id) it.copy(value = value) else it }
+                }, Modifier.align(Alignment.BottomEnd).padding(16.dp))
             }
         }
         if (slides.isNotEmpty()) ArtifactDeckNotes(slides.getOrNull(index))
@@ -141,6 +152,7 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
     }
     RenameArtifactDialog(title.takeIf { renaming }, { renaming = false }) { store.renameArtifact(bot.id, open.id, it) }
     ArtifactVersionsSheet(versions, bot.id, store) { versions = null }
+    ArtifactCommentsSheet(artifact.takeIf { comments }, bot.id, store) { comments = false }
     CodyncDialog("Delete artifact?", deleting, { deleting = false },
         "Its cards stay in the chat. Its versions go too, and this can't be undone.") {
         listOf(DialogAction("Delete artifact", destructive = true) {

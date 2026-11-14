@@ -1,8 +1,8 @@
-//! The Extensions sheet: three tabs, a search field, and the open tab's list.
+//! The Extensions sheet: its tabs, a search field, and the open tab's list.
 
 use super::{App, Buffer, Rect, centered, footer, frame_box, put, row, rput, s, theme, truncate, u, window};
 use crate::tui::l10n::tr;
-use crate::tui::manage::{Market, Row, TABS, Tab};
+use crate::tui::manage::{Market, Row, Tab};
 use crate::tui::view::field_line;
 
 pub fn draw(buf: &mut Buffer, area: Rect, app: &App, m: &Market) {
@@ -11,7 +11,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, m: &Market) {
     let title = format!("{} · {}", tr("Extensions"), app.host);
     let inner = frame_box(buf, r, t.text, t.panel, Some((&title, t.text)));
     let mut x = inner.x;
-    for (tab, label) in TABS {
+    for (tab, label) in m.tabs() {
         let style = if tab == m.tab { t.btn_primary } else { t.secondary.patch(t.btn) };
         let tab_label = tr(label);
         x = put(buf, x, inner.y, 20, &format!(" {tab_label} "), style) + 1;
@@ -27,12 +27,14 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, m: &Market) {
         Tab::Agents => tr("Agents come from the ACP registry and install on {name}."),
         Tab::Connectors => tr("Connectors come from the official MCP Registry and install on {name}."),
         Tab::Skills => tr("Skills come from Anthropic and install on {name}."),
+        Tab::Templates => tr("Templates start a chat from a shape a bot knows: a page, a deck or an email."),
     };
     let source = source.replace("{name}", &app.host);
     put(buf, inner.x, inner.y + 1, inner.width, &truncate(&source, usize::from(inner.width)), t.dim.patch(t.panel));
     let rows = app.market_rows(m);
     // Tabs, source line, then the list; under it the error and the keys.
-    let list_h = usize::from(inner.height.saturating_sub(5));
+    let outlined = m.tab == Tab::Templates && m.templates.is_some();
+    let list_h = usize::from(inner.height.saturating_sub(5)).saturating_sub(if outlined { 6 } else { 0 });
     let mut y = inner.y + 2;
     if App::market_stale(m) {
         put(buf, inner.x, y, inner.width, &tr("↵ searches the registry"), t.secondary.patch(t.panel));
@@ -78,6 +80,12 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, m: &Market) {
             Row::Registry(c) => ("↓", s(c, "title").into(), s(c, "description").into(), String::new()),
             Row::OwnSkill(v) => ("✓", s(v, "name").into(), s(v, "description").into(), tr("installed").into_owned()),
             Row::Skill(v) => ("↓", s(v, "name").into(), s(v, "description").into(), String::new()),
+            Row::Template(v) => (
+                "↵",
+                s(v, "name").into(),
+                s(v, "description").into(),
+                format!("{} · {}", mode_name(&s(v, "mode")), scenario_name(&s(v, "scenario"))),
+            ),
             Row::Profile(v) | Row::Team(v) => {
                 let added = m.added.iter().any(|id| id == s(v, "id"));
                 let right = match v["members"].as_array() {
@@ -99,13 +107,60 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, m: &Market) {
         let msg = if m.loading { tr("Loading…") } else { tr("Nothing matches") };
         put(buf, inner.x, y, inner.width, &msg, t.dim.patch(t.panel));
     }
+    // A template's outline, under the list: the detail the other clients show on their own page.
+    if m.tab == Tab::Templates && m.templates.is_some() {
+        let top = inner.y + 3 + u(list_h);
+        match rows.get(m.cursor) {
+            Some(Row::Template(v)) => {
+                let title =
+                    format!("{} · {} · {}", s(v, "name"), mode_name(&s(v, "mode")), scenario_name(&s(v, "scenario")));
+                put(buf, inner.x, top, inner.width, &truncate(&title, usize::from(inner.width)), t.bold.patch(t.panel));
+                for (i, step) in v["outline"].as_array().into_iter().flatten().take(4).enumerate() {
+                    let text = step.as_str().unwrap_or_default();
+                    let room = usize::from(inner.width).saturating_sub(2);
+                    let line = format!("{}. {}", i + 1, text);
+                    put(buf, inner.x + 2, top + 1 + u(i), u(room), &truncate(&line, room), t.secondary.patch(t.panel));
+                }
+            }
+            _ => put(buf, inner.x, top, inner.width, &tr("↵ starts a chat from the template"), t.dim.patch(t.panel)),
+        }
+    }
     let keys = match m.tab {
         Tab::Bots | Tab::Teams => tr("tab switch · ↵ add · esc close"),
         Tab::Agents => tr("tab switch · ↵ install / sign in · ^r refresh · esc close"),
         Tab::Connectors => tr("tab switch · ↵ add / sign in · ^x remove · ^r refresh · esc"),
         Tab::Skills => tr("tab switch · ↵ details · ^x remove · esc close"),
+        Tab::Templates => tr("tab switch · ↵ start a chat · esc close"),
     };
     let loading = m.loading && m.tab == Tab::Connectors && !rows.is_empty();
     let registry = tr("Loading the registry…");
     footer(buf, inner, m.error.as_deref().or(loading.then_some(registry.as_ref())), &keys);
+}
+
+/// How a template renders, as the row and its outline show it.
+fn mode_name(mode: &str) -> String {
+    tr(match mode {
+        "page" => "Page",
+        "deck" => "Deck",
+        "email" => "Email",
+        other => other,
+    })
+    .into_owned()
+}
+
+/// The scenario a template belongs to, as its row shows it.
+fn scenario_name(scenario: &str) -> String {
+    tr(match scenario {
+        "design" => "Design",
+        "marketing" => "Marketing",
+        "operation" => "Operations",
+        "engineering" => "Engineering",
+        "product" => "Product",
+        "finance" => "Finance",
+        "hr" => "HR",
+        "sale" => "Sales",
+        "personal" => "Personal",
+        other => other,
+    })
+    .into_owned()
 }

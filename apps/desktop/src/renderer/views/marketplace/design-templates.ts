@@ -1,0 +1,55 @@
+// Render templates (host/src/design/templates.rs): the shapes a bot starts from when it makes
+// something visual. A template only changes the message a chat starts with.
+
+/** One template the computer offers (`designTemplates`). */
+export interface DesignTemplate {
+  id: string
+  name: string
+  /** `page`, `deck` or `email`: how the result renders. */
+  mode: string
+  /** `design`, `marketing`, `operation`, `engineering`, `product`, `finance`, `hr`, `sale` or `personal`. */
+  scenario: string
+  /** What the bot makes from it, in one sentence. */
+  description: string
+  /** The sections the bot should produce, in order. */
+  outline: string[]
+}
+
+/** The first host with `designTemplates`; an older one has no method, so Extensions leaves Templates out. */
+export const TEMPLATES_HOST = '2.39.0'
+
+/** The scenarios the host groups by, in its order. */
+export const TEMPLATE_SCENARIOS = ['design', 'marketing', 'operation', 'engineering', 'product', 'finance', 'hr', 'sale', 'personal'] as const
+
+const SCENARIO_LABELS: Record<string, string> = {
+  design: 'Design',
+  marketing: 'Marketing',
+  operation: 'Operations',
+  engineering: 'Engineering',
+  product: 'Product',
+  finance: 'Finance',
+  hr: 'HR',
+  sale: 'Sales',
+  personal: 'Personal',
+}
+
+const MODE_LABELS: Record<string, string> = { page: 'Page', deck: 'Deck', email: 'Email' }
+
+/** A scenario's name; one this app doesn't know shows as it came. */
+export const scenarioLabel = (scenario: string) =>
+  SCENARIO_LABELS[scenario] ?? scenario.slice(0, 1).toUpperCase() + scenario.slice(1)
+
+/** How a template renders: a page, a deck or an email. */
+export const modeLabel = (mode: string) => MODE_LABELS[mode] ?? mode
+
+/** A template's first message: what to use it for, by name and id. */
+export function templatePrompt(template: DesignTemplate): string {
+  const sentence = template.description.trim()
+  const end = /[.!?]$/.test(sentence) ? '' : '.'
+  return `Use the ${template.name} template (${template.id}) and make ${sentence}${end}`
+}
+
+/** The draft once a template goes into it: after what was typed, with nothing lost. */
+export function withTemplateDraft(existing: string, prompt: string): string {
+  return existing.trim() ? `${existing.trimEnd()}\n\n${prompt}` : prompt
+}

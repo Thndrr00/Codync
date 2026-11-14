@@ -356,6 +356,16 @@ impl App {
         }
     }
 
+    /// Opens `bot`'s chat with `text` at the end of its draft, keeping what was typed there.
+    pub fn start_draft(&mut self, bot: &str, text: &str) {
+        let kept = self.drafts.get(bot).map(|d| d.text.trim_end().to_owned()).unwrap_or_default();
+        let next = if kept.is_empty() { text.to_owned() } else { format!("{kept}\n\n{text}") };
+        self.drafts.insert(bot.to_owned(), Editor::with(&next));
+        self.select(bot);
+        self.chat_page = true;
+        self.focus = Focus::Chat;
+    }
+
     fn move_bot(&mut self, delta: isize) {
         let ids: Vec<String> = self.navigable_roster().iter().map(|b| b.id.clone()).collect();
         if ids.is_empty() {

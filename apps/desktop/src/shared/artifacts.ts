@@ -52,6 +52,66 @@ export function artifactDeviceLabel(device: ArtifactDevice): string {
   return ARTIFACT_DEVICES.find((choice) => choice.id === device)?.label ?? 'Full size'
 }
 
+/**
+ * A live control an artifact offers (`window.codyncTweaks`): the viewer draws it, and each change goes back into the
+ * frame as `{type: 'codync:tweak', id, value}` without a reload.
+ */
+export interface ArtifactTweak {
+  id: string
+  label: string
+  type: 'range' | 'select' | 'toggle'
+  value: number | string | boolean
+  min?: number
+  max?: number
+  step?: number
+  options?: string[]
+}
+
+/** What one tweak holds. */
+export type ArtifactTweakValue = ArtifactTweak['value']
+
+/** An anchored comment on an artifact (`artifactComments`): what to change at one node (a CSS selector). */
+export interface ArtifactComment {
+  id: string
+  selector: string
+  text: string
+  /** When it was written (epoch ms). */
+  at: number
+}
+
+/**
+ * The tweaks an artifact announced, kept to the shape the viewer draws: one entry per id, a known type and a value of
+ * that type. Anything else in the manifest is left out.
+ */
+export function artifactTweaks(value: unknown): ArtifactTweak[] {
+  if (!Array.isArray(value)) return []
+  const seen = new Set<string>()
+  const tweaks: ArtifactTweak[] = []
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object') continue
+    const item = raw as Record<string, unknown>
+    const { id, label, type, value: initial } = item
+    if (typeof id !== 'string' || !id || seen.has(id) || typeof label !== 'string') continue
+    if (type === 'range' && typeof initial === 'number' && Number.isFinite(initial)) {
+      const min = typeof item.min === 'number' && Number.isFinite(item.min) ? item.min : 0
+      const max = typeof item.max === 'number' && Number.isFinite(item.max) ? item.max : 100
+      const step = typeof item.step === 'number' && item.step > 0 ? item.step : undefined
+      seen.add(id)
+      tweaks.push({ id, label, type, value: Math.min(Math.max(initial, Math.min(min, max)), Math.max(min, max)), min, max, step })
+    } else if (type === 'select' && Array.isArray(item.options)) {
+      const options = item.options.filter((option): option is string => typeof option === 'string')
+      if (!options.length) continue
+      const chosen = typeof initial === 'string' && options.includes(initial) ? initial : options[0]
+      seen.add(id)
+      tweaks.push({ id, label, type, value: chosen, options })
+    } else if (type === 'toggle' && typeof initial === 'boolean') {
+      seen.add(id)
+      tweaks.push({ id, label, type, value: initial })
+    }
+  }
+  return tweaks
+}
+
 /** One saved version of an artifact's HTML (`artifactVersions`), as it was when it was replaced. */
 export interface ArtifactVersion {
   /** When it was published, also its name (`<id>.<at>.html`). */

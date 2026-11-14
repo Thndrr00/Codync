@@ -14,6 +14,10 @@ struct ArtifactWebView: UIViewRepresentable {
     var onSwipe: ((Int) -> Void)? = nil
     /// The chat card's preview: no touches, and the artifact opens nothing.
     var interactive = true
+    /// The viewer's live tweaks: their values go back into the artifact after each change.
+    var tweaks: [ArtifactTweak] = []
+    /// The manifest an artifact announced (`window.codyncTweaks`), once it is ready.
+    var onTweaks: (([ArtifactTweak]) -> Void)? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -38,16 +42,20 @@ struct ArtifactWebView: UIViewRepresentable {
         coordinator.interactive = interactive
         coordinator.slide = slide
         coordinator.onSwipe = interactive ? onSwipe : nil
+        coordinator.tweaks = tweaks
+        coordinator.onTweaks = onTweaks
         view.isUserInteractionEnabled = interactive
         let origin = Self.origin(artifactId)
         let shown = "\(artifactId)@\(html.updatedAt)"
         guard coordinator.shown != shown else {
             coordinator.scroll(view)
+            coordinator.apply(tweaks, in: view)
             return
         }
         coordinator.shown = shown
         coordinator.origin = origin?.host
         coordinator.resetScroll()
+        coordinator.resetTweaks()
         view.loadHTMLString(html.text, baseURL: origin)
         coordinator.scroll(view)
     }
@@ -73,6 +81,10 @@ struct ArtifactWebView: UIViewRepresentable {
         var origin: String?
         var slide: Int?
         var onSwipe: ((Int) -> Void)?
+        var tweaks: [ArtifactTweak] = []
+        var onTweaks: (([ArtifactTweak]) -> Void)?
+        /// What each tweak's value was when it last went into the artifact, so unchanged ones aren't sent again.
+        private var applied: [String: String] = [:]
         private var scrolled: Int?
 
         @objc func swiped(_ recognizer: UISwipeGestureRecognizer) {
@@ -81,6 +93,65 @@ struct ArtifactWebView: UIViewRepresentable {
 
         func resetScroll() {
             scrolled = nil
+        }
+
+        func resetTweaks() {
+            applied = [:]
+        }
+
+        /// Reads the artifact's `window.codyncTweaks`, retrying while its scripts settle, and reports it once.
+        func readTweaks(_ view: WKWebView, attempts: Int = 12) {
+            guard interactive else { return }
+            let version = shown
+            Task { @MainActor [weak self, weak view] in
+                guard let self, let view, let version, self.shown == version else { return }
+                let json = await Self.manifest(in: view)
+                guard self.shown == version else { return }
+                if let json {
+                    let list = ArtifactTweak.list(from: json)
+                    if !list.isEmpty {
+                        // The artifact already shows these values: they don't go back into it.
+                        for tweak in list { self.applied[tweak.id] = Self.fingerprint(tweak.value) }
+                        self.onTweaks?(list)
+                        return
+                    }
+                }
+                guard attempts > 1 else { return }
+                try? await Task.sleep(for: .milliseconds(250))
+                guard self.shown == version else { return }
+                self.readTweaks(view, attempts: attempts - 1)
+            }
+        }
+
+        /// The manifest as JSON, read with `evaluateJavaScript`; nil before the artifact sets it.
+        private static func manifest(in view: WKWebView) async -> String? {
+            await withCheckedContinuation { continuation in
+                view.evaluateJavaScript("window.codyncTweaks ? JSON.stringify(window.codyncTweaks) : null") { result, _ in
+                    continuation.resume(returning: result as? String)
+                }
+            }
+        }
+
+        /// Posts each tweak whose value changed into the artifact (`{type: "codync:tweak", id, value}`), no reload.
+        func apply(_ tweaks: [ArtifactTweak], in view: WKWebView) {
+            guard interactive, shown != nil else { return }
+            for tweak in tweaks {
+                let value = Self.fingerprint(tweak.value)
+                guard applied[tweak.id] != value else { continue }
+                applied[tweak.id] = value
+                let payload: [String: Any] = ["type": "codync:tweak", "id": tweak.id, "value": tweak.value.json]
+                guard let data = try? JSONSerialization.data(withJSONObject: payload),
+                      let json = String(data: data, encoding: .utf8) else { continue }
+                view.evaluateJavaScript("window.postMessage(\(json), '*')", completionHandler: nil)
+            }
+        }
+
+        private static func fingerprint(_ value: ArtifactTweakValue) -> String {
+            switch value {
+            case .number(let number): return "n:\(number)"
+            case .text(let text): return "s:\(text)"
+            case .flag(let flag): return "b:\(flag)"
+            }
         }
 
         /// Scrolls to a deck's slide (`#slide-<n>`, or a `[data-slide]`) once the document is there, and again when the
@@ -94,6 +165,8 @@ struct ArtifactWebView: UIViewRepresentable {
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             scroll(webView)
+            readTweaks(webView)
+            apply(tweaks, in: webView)
         }
 
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,

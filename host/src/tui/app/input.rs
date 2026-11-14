@@ -56,6 +56,10 @@ impl App {
             Overlay::Rules(s) => (s.mode != super::rules::Mode::List).then_some(&mut s.editor),
             Overlay::Always(s) => s.refusal.is_none().then_some(&mut s.editor),
             Overlay::Fields(f) => f.current().map(|i| &mut i.ed),
+            Overlay::Comments(c) => Some(match c.field {
+                super::super::manage::CommentField::Text => &mut c.text,
+                super::super::manage::CommentField::Selector => &mut c.selector,
+            }),
             Overlay::Routine(f) => Some(match f.field {
                 super::super::manage::RoutineField::Name => &mut f.name,
                 super::super::manage::RoutineField::Instruction => &mut f.instruction,

@@ -15,6 +15,11 @@ impl Market {
     pub(super) fn awaits(&self, search: &str, cursor: Option<&str>) -> bool {
         self.searched.as_deref().unwrap_or_default() == search && self.next.as_deref() == cursor
     }
+
+    /// The tabs this host offers: Templates only once it listed them (an older host has no method).
+    pub fn tabs(&self) -> Vec<(Tab, &'static str)> {
+        TABS.iter().copied().filter(|(tab, _)| *tab != Tab::Templates || self.templates.is_some()).collect()
+    }
 }
 
 impl App {
@@ -23,6 +28,7 @@ impl App {
         self.call("connectors", json!({}), After::Connectors);
         self.call("skills", json!({}), After::Skills);
         self.sheet("marketSkills", json!({}), Reply::Skills);
+        self.sheet("designTemplates", json!({}), Reply::Templates);
         self.sheet("marketConnectors", json!({"search": ""}), Reply::Registry { search: String::new(), cursor: None });
         self.sheet("botCatalog", json!({}), Reply::Catalog);
         self.overlays.push(Overlay::Market(Box::new(Market {
@@ -33,6 +39,7 @@ impl App {
             next: None,
             skills: None,
             catalog: Value::Null,
+            templates: None,
             added: vec![],
             loading: true,
             cursor: 0,
@@ -103,6 +110,16 @@ impl App {
                 );
                 rows
             }
+            Tab::Templates => {
+                // By scenario, in the host's order; one this binary doesn't know comes last.
+                let order = crate::design::templates::SCENARIOS;
+                let mut rows: Vec<&Value> =
+                    m.templates.iter().flatten().filter(|v| hit(v, &["name", "description", "scenario"])).collect();
+                rows.sort_by_key(|v| {
+                    order.iter().position(|scenario| *scenario == s(v, "scenario")).unwrap_or(order.len())
+                });
+                rows.into_iter().map(Row::Template).collect()
+            }
         }
     }
 
@@ -127,9 +144,10 @@ impl App {
             }
             KeyCode::Esc => return None,
             KeyCode::Tab | KeyCode::BackTab => {
-                let i = TABS.iter().position(|(t, _)| *t == m.tab).unwrap_or(0);
-                let d = if k.code == KeyCode::Tab { 1 } else { TABS.len() - 1 };
-                m.tab = TABS[(i + d) % TABS.len()].0;
+                let tabs = m.tabs();
+                let i = tabs.iter().position(|(t, _)| *t == m.tab).unwrap_or(0);
+                let d = if k.code == KeyCode::Tab { 1 } else { tabs.len() - 1 };
+                m.tab = tabs[(i + d) % tabs.len()].0;
                 m.cursor = 0;
             }
             KeyCode::Down => m.cursor = (m.cursor + 1).min(n.saturating_sub(1)),
@@ -140,6 +158,7 @@ impl App {
                 self.call("connectors", json!({}), After::Connectors);
                 self.call("skills", json!({}), After::Skills);
                 self.call("refreshBackends", json!({}), After::Backends);
+                self.sheet("designTemplates", json!({}), Reply::Templates);
             }
             KeyCode::Enter if Self::market_stale(&m) => {
                 let search = m.query.text.trim().to_owned();
@@ -195,6 +214,7 @@ impl App {
             Custom,
             Install(Value),
             Skill(Value, bool),
+            Template(Value),
             Catalog(Value, bool),
             None,
         }
@@ -206,6 +226,7 @@ impl App {
             Some(Row::Registry(c)) => Act::Install((*c).clone()),
             Some(Row::Skill(v)) => Act::Skill((*v).clone(), true),
             Some(Row::OwnSkill(v)) => Act::Skill((*v).clone(), false),
+            Some(Row::Template(v)) => Act::Template((*v).clone()),
             Some(Row::Profile(v)) if !m.added.contains(&s(v, "id")) => Act::Catalog((*v).clone(), false),
             Some(Row::Team(v)) if !m.added.contains(&s(v, "id")) => Act::Catalog((*v).clone(), true),
             _ => Act::None,
@@ -293,6 +314,14 @@ impl App {
                 self.open_skill(&v, catalog);
                 return None;
             }
+            Act::Template(v) => {
+                let Some(bot) = self.selected.clone().or_else(|| self.roster().first().map(|b| b.id.clone())) else {
+                    self.flash("Add a bot to start from a template");
+                    return Some(Overlay::Market(m));
+                };
+                self.start_draft(&bot, &template_prompt(&v));
+                return None;
+            }
             Act::Catalog(item, team) => self.add_from_catalog(&item, team),
             Act::None => {}
         }
@@ -324,9 +353,16 @@ pub(super) fn connector_inputs(f: &mut Fields) {
     f.cursor = f.cursor.min(f.offset() + f.inputs.len().saturating_sub(1));
 }
 
+/// The message a template starts a chat with: what to use it for, by name and id.
+fn template_prompt(v: &Value) -> String {
+    let description = s(v, "description").trim().to_owned();
+    let end = if matches!(description.chars().last(), Some('.' | '!' | '?')) { "" } else { "." };
+    format!("Use the {} template ({}) and make {description}{end}", s(v, "name"), s(v, "id"))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::super::super::app::{App, Editor, Overlay};
+    use super::super::super::app::{App, Bot, Editor, Overlay};
     use super::super::super::net::Client;
     use super::super::{Market, Reply, Tab};
     use crossterm::event::{KeyCode, KeyEvent};
@@ -428,5 +464,45 @@ mod tests {
         app.open_agent("kimi", false);
         let Some(Overlay::Agent(a)) = app.overlays.last() else { panic!("the agent sheet is open") };
         assert!(!a.busy && !app.agent_set_up(a), "a registry agent that never ran waits for Set up");
+    }
+
+    #[test]
+    fn a_template_asks_for_itself_by_name_and_id() {
+        let v = json!({"id": "landing", "name": "Landing page", "description": "Launch a product."});
+        assert_eq!(super::template_prompt(&v), "Use the Landing page template (landing) and make Launch a product.");
+        let bare = json!({"id": "deck", "name": "Deck", "description": "One idea per slide"});
+        assert_eq!(super::template_prompt(&bare), "Use the Deck template (deck) and make One idea per slide.");
+    }
+
+    #[tokio::test]
+    async fn templates_appear_only_once_the_host_lists_them() {
+        let mut app = open();
+        assert!(
+            !market(&app).tabs().iter().any(|(tab, _)| *tab == Tab::Templates),
+            "an older host has no method, so the tab stays out"
+        );
+        app.bots.insert("b".into(), Bot::parse(&json!({"id": "b", "name": "Bot"})).expect("a bot parses"));
+        app.on_sheet_reply(
+            Reply::Templates,
+            Ok(json!({
+                "templates": [{
+                    "id": "landing",
+                    "name": "Landing page",
+                    "mode": "page",
+                    "scenario": "marketing",
+                    "description": "Launch a product.",
+                    "outline": ["Hero"],
+                }]
+            })),
+        );
+        assert!(market(&app).tabs().iter().any(|(tab, _)| *tab == Tab::Templates));
+
+        // ↵ on it puts the message in that bot's draft and closes the sheet.
+        let Some(Overlay::Market(mut m)) = app.overlays.pop() else { panic!("the marketplace is open") };
+        m.tab = Tab::Templates;
+        m.cursor = 0;
+        assert!(app.market_key(m, KeyEvent::from(KeyCode::Enter)).is_none(), "Extensions closes");
+        assert_eq!(app.selected.as_deref(), Some("b"));
+        assert_eq!(app.draft().text, "Use the Landing page template (landing) and make Launch a product.");
     }
 }

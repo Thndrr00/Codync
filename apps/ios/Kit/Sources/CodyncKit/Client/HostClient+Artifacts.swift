@@ -55,6 +55,21 @@ public extension HostClient {
         let _: Res = try await call("deleteArtifact", ["botId": botId, "artifactId": artifactId])
     }
 
+    /// An artifact's anchored comments, newest first (`artifactComments`).
+    func artifactComments(botId: String, artifactId: String) async throws -> [ArtifactComment] {
+        struct Res: Decodable { var comments: [ArtifactComment] }
+        let res: Res = try await call("artifactComments", ["botId": botId, "artifactId": artifactId])
+        return res.comments
+    }
+
+    /// Stores a comment against one node of an artifact (`addArtifactComment`).
+    func addArtifactComment(botId: String, artifactId: String, selector: String, text: String) async throws -> ArtifactComment {
+        struct Res: Decodable { var comment: ArtifactComment }
+        let res: Res = try await call("addArtifactComment",
+                                      ["botId": botId, "artifactId": artifactId, "selector": selector, "text": text])
+        return res.comment
+    }
+
     /// An artifact's whole HTML, chunk by chunk. Published again meanwhile, it reads the new version from its start.
     func readArtifactHTML(botId: String, artifactId: String) async throws -> (artifact: Artifact, html: Data) {
         var html = Data()

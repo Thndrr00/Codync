@@ -4,7 +4,7 @@ import SwiftUI
 extension MarketplaceView {
     var extensionRail: some View {
         VStack(alignment: .leading, spacing: 4) {
-            ForEach(ExtensionSection.allCases) { item in
+            ForEach(sections) { item in
                 let on = section == item
                 Button {
                     withAnimation(Motion.morph) { section = item }
@@ -36,6 +36,7 @@ extension MarketplaceView {
             case .apps: appsTab
             case .agents: agentsTab
             case .skills: skillsTab
+            case .templates: templatesTab
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -158,6 +159,35 @@ extension MarketplaceView {
                         Task {
                             do { try await model.installSkill(source: s.source) } catch { report(error) }
                             busySkill = nil
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Templates by scenario: their shape and description, "Use" to start a chat from one, and the
+    /// row opens the outline. Nothing shows on a computer that doesn't list them.
+    @ViewBuilder private var templatesTab: some View {
+        if templates == nil {
+            EmptyView()
+        } else if shownTemplates.isEmpty {
+            Text(query.isEmpty ? L10n.tr("No templates yet.")
+                : L10n.tr("No templates match “{query}”.").replacingOccurrences(of: "{query}", with: query))
+                .foregroundStyle(Palette.secondary)
+        } else {
+            ForEach(groupedTemplates, id: \.0) { title, group in
+                MarketSection(title: title) {
+                    ItemGrid {
+                        ForEach(group) { template in
+                            MarketRow(title: template.name,
+                                      subtitle: "\(TemplateMode.label(template.mode)) · \(template.description)",
+                                      added: false, addLabel: "Use",
+                                      open: { viewingTemplate = template }) {
+                                TileIcon(systemName: "square.on.square")
+                            } add: {
+                                use(template)
+                            }
                         }
                     }
                 }

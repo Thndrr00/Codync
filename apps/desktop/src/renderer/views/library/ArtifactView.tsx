@@ -11,7 +11,9 @@ import { useStore } from '../../store/context'
 import { Composer } from '../thread/Composer'
 import { MacChatButton } from '../thread/MacChatButton'
 import { ArtifactDeckNotes, ArtifactDeckRail } from './ArtifactDeck'
+import { ArtifactCommentsSheet } from './ArtifactCommentsSheet'
 import { ArtifactFrame, artifactManageItems, artifactShareItems, deleteArtifact, renameArtifact, TitleField } from './ArtifactParts'
+import { ArtifactTweaksPanel, useArtifactTweaks } from './ArtifactTweaks'
 import { ArtifactVersionsSheet } from './ArtifactVersionsSheet'
 import { useArtifactDevice } from './artifact-device'
 
@@ -27,12 +29,15 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
   // The artifact version its frame finished loading: PDF and PNG exports wait for it.
   const [loaded, setLoaded] = useState<string | null>(null)
   const [versions, setVersions] = useState(false)
+  const [comments, setComments] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [slide, setSlide] = useState(1)
   const [device, setDevice] = useArtifactDevice()
   const artifact = store.artifacts.byId.get(artifactId)
   const html = store.artifacts.html.get(artifactId)
   const failed = store.artifacts.failed.get(artifactId)
+  const tweaks = useArtifactTweaks(artifactId, html?.sha256 ?? '')
+  const liveTweaks = tweaks.tweaks
   const deck = artifactSlides(artifact)
   // A newer version replaces the manifest: the first slide is the one its card showed.
   const index = Math.min(Math.max(slide, 1), deck.length || 1)
@@ -53,7 +58,7 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
   }, [deck.length])
   useScreenViewed('artifact', artifactId)
   const stage = html ? (
-    <ArtifactFrame id={artifactId} html={html} title={artifact?.title ?? ''} slide={deck.length ? index : 0} device={device} onLoad={() => setLoaded(html.sha256)} />
+    <ArtifactFrame id={artifactId} html={html} title={artifact?.title ?? ''} slide={deck.length ? index : 0} device={device} frameRef={tweaks.frame} onLoad={() => setLoaded(html.sha256)} />
   ) : failed ? (
     <VStack gap={6} className="artifact-state">
       <Text size="body" weight="semibold">{tr("Couldn't open the artifact")}</Text>
@@ -85,7 +90,10 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
               <DropdownMenu
                 className="mac-chat-button ringed artifact-share"
                 title={tr('More actions')}
-                items={() => artifactManageItems(store, artifact, setError, { versions: () => setVersions(true), remove: () => setDeleting(true) })}
+                items={() => [
+                  { title: 'Comments', icon: 'text.bubble', action: () => setComments(true) },
+                  ...artifactManageItems(store, artifact, setError, { versions: () => setVersions(true), remove: () => setDeleting(true) }),
+                ]}
               >
                 <Icon name="ellipsis" size={16} weight="medium" />
               </DropdownMenu>
@@ -104,6 +112,7 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
         ) : (
           stage
         )}
+        {liveTweaks?.length ? <ArtifactTweaksPanel tweaks={liveTweaks} onChange={tweaks.change} /> : null}
       </div>
       <div className="composer-dock">
         {error ? <Text as="div" size="caption" tone="danger" role="alert" className="artifact-error">{error}</Text> : null}
@@ -112,6 +121,7 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
         {artifact?.entryId ? <Composer botId={botId} about={artifact} /> : null}
       </div>
       {artifact && versions ? <ArtifactVersionsSheet artifact={artifact} onClose={() => setVersions(false)} /> : null}
+      {artifact && comments ? <ArtifactCommentsSheet artifact={artifact} onClose={() => setComments(false)} /> : null}
       <Dialog
         open={deleting}
         title={tr('Delete artifact?')}

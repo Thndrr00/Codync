@@ -592,7 +592,11 @@ function ChatSplitView() {
       <Sheet open={marketplace !== null} onClose={() => { setMarketplace(null); setMarketplaceLink(null) }} width={Math.min(920, windowSize.width - 80)} height={sheetHeight} dismissOnDim>
         {marketplace && app.store(marketplace) ? (
           <StoreContext.Provider value={app.store(marketplace)!}>
-            <MarketplaceView key={marketplace} initialSection={marketplaceLink?.section} initialAgent={marketplaceLink?.id} />
+            <MarketplaceView key={marketplace} initialSection={marketplaceLink?.section} initialAgent={marketplaceLink?.id} onUseTemplate={(botId) => {
+              setMarketplace(null)
+              setMarketplaceLink(null)
+              app.select({ computerId: marketplace, botId })
+            }} />
           </StoreContext.Provider>
         ) : null}
       </Sheet>
