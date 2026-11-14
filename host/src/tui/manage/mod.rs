@@ -29,7 +29,7 @@ mod skill;
 mod when;
 
 pub use analytics::AnalyticsSheet;
-pub use artifact_versions::{Version, Versions};
+pub use artifact_versions::Versions;
 pub use documents::{DocumentReply, DocumentSheet};
 pub use fields::{handoff_fields, protected_fill_fields, voice_decision_fields};
 pub use flow::{FlowSheet, FlowStage, Target};

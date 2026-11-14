@@ -91,7 +91,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("codync-design-tools-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let store = Store::open(std::path::Path::new(":memory:")).unwrap();
-        let hub = Hub::new(store, "design-tools-test".into(), Identity::load_or_create(&dir).unwrap(), "test".into(), 0);
+        let hub =
+            Hub::new(store, "design-tools-test".into(), Identity::load_or_create(&dir).unwrap(), "test".into(), 0);
         let error = call(&hub, "write_design_file", &json!({})).await.unwrap_err();
         assert!(error.to_string().contains("unknown design tool"), "{error}");
         std::fs::remove_dir_all(&dir).unwrap();
