@@ -5,11 +5,12 @@ use crossterm::event::{KeyCode, KeyEvent};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 
-use super::super::app::{App, Editor, Entry, Overlay};
+use super::super::app::{After, App, Confirm, ConfirmAct, Editor, Entry, Overlay};
 use super::super::net::artifacts::ArtifactTo;
 use super::{Fields, Input, Library, Page, Reply, Submit};
 use crate::chat::artifacts::Artifact;
 use crate::chat::files::SharedFile;
+use crate::tui::l10n::tr;
 
 /// One row of a Library (`library {botId}`).
 #[derive(Clone, Debug)]
@@ -101,6 +102,35 @@ impl App {
                 return None;
             }
             (KeyCode::Char('r'), Some(_)) => self.flash("Only artifacts can be renamed"),
+            (KeyCode::Char('p'), Some(LibraryItem::Artifact(a))) => {
+                let pinned = !a.pinned;
+                self.call(
+                    "pinArtifact",
+                    json!({"botId": bot, "artifactId": a.id, "pinned": pinned}),
+                    After::Sheet(Reply::Changed),
+                );
+                self.flash(if pinned { "Pinned" } else { "Unpinned" });
+            }
+            (KeyCode::Char('p'), Some(_)) => self.flash("Only artifacts can be pinned"),
+            (KeyCode::Char('v'), Some(LibraryItem::Artifact(a))) => {
+                self.overlays.push(Overlay::Library(l));
+                self.open_versions(bot, a.id, a.title);
+                return None;
+            }
+            (KeyCode::Char('v'), Some(_)) => self.flash("Only artifacts have versions"),
+            (KeyCode::Char('d'), Some(LibraryItem::Artifact(a))) => {
+                let c = Confirm {
+                    title: tr("Delete {name}?").replace("{name}", &a.title),
+                    detail: tr("Its cards stay in the chat.").into_owned(),
+                    note: tr("Its versions go too, and this can't be undone.").into_owned(),
+                    button: "Delete",
+                    act: ConfirmAct::DeleteArtifact(bot, a.id),
+                };
+                self.overlays.push(Overlay::Library(l));
+                self.overlays.push(Overlay::Confirm(c));
+                return None;
+            }
+            (KeyCode::Char('d'), Some(_)) => self.flash("Only artifacts can be deleted"),
             _ => {}
         }
         Some(Overlay::Library(l))

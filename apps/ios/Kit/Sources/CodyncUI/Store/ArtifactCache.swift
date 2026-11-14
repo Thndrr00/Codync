@@ -32,6 +32,15 @@ struct ArtifactCache {
         upsert(artifact)
     }
 
+    /// Drops an artifact deleted on the computer; its cards stay in the chat, so no title is lost for them.
+    mutating func remove(_ id: String) {
+        details[id] = nil
+        html[id] = nil
+        announced[id] = nil
+        failures[id] = nil
+        reading.remove(id)
+    }
+
     /// The newest version of an artifact known here.
     func newest(_ id: String) -> Int64 {
         max(announced[id] ?? 0, details[id]?.updatedAt ?? 0)

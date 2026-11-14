@@ -12,7 +12,7 @@ import {
   type ScreenState,
   type Usage,
 } from '@shared/models'
-import type { Artifact, ArtifactChunk, LibraryItem } from '@shared/artifacts'
+import type { Artifact, ArtifactChunk, ArtifactVersion, LibraryItem } from '@shared/artifacts'
 import { parseCallCue, type CallCue } from '@shared/calls'
 import type { NetworkView } from '@shared/network'
 
@@ -203,6 +203,25 @@ export class HostClient {
 
   renameArtifact(botId: string, artifactId: string, title: string): Promise<{ artifact: Artifact }> {
     return this.call('renameArtifact', { botId, artifactId, title })
+  }
+
+  /** The artifact's saved versions, newest first (`artifactVersions`). */
+  artifactVersions(botId: string, artifactId: string): Promise<{ versions: ArtifactVersion[] }> {
+    return this.call('artifactVersions', { botId, artifactId })
+  }
+
+  /** Makes the version published at `at` current again (`restoreArtifact`). */
+  restoreArtifact(botId: string, artifactId: string, at: number): Promise<{ artifact: Artifact }> {
+    return this.call('restoreArtifact', { botId, artifactId, at })
+  }
+
+  pinArtifact(botId: string, artifactId: string, pinned: boolean): Promise<{ artifact: Artifact }> {
+    return this.call('pinArtifact', { botId, artifactId, pinned })
+  }
+
+  /** Removes the artifact and its versions; its cards stay in the chat. */
+  deleteArtifact(botId: string, artifactId: string): Promise<{ deleted: true }> {
+    return this.call('deleteArtifact', { botId, artifactId })
   }
 
   constructor(readonly transport: HostTransport) {}

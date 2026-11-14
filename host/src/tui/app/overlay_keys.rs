@@ -128,6 +128,12 @@ impl App {
                         ),
                         ConfirmAct::RemoveConnector(id) => self.call("removeConnector", json!({"id": id}), changed),
                         ConfirmAct::RemoveSkill(id) => self.call("removeSkill", json!({"id": id}), changed),
+                        ConfirmAct::DeleteArtifact(bot, id) => {
+                            self.call("deleteArtifact", json!({"botId": bot, "artifactId": id}), changed)
+                        }
+                        ConfirmAct::RestoreArtifact(bot, id, at) => {
+                            self.call("restoreArtifact", json!({"botId": bot, "artifactId": id, "at": at}), changed)
+                        }
                     }
                     None
                 }
@@ -145,6 +151,7 @@ impl App {
             Overlay::Routine(f) => self.routine_key(f, k),
             Overlay::Flow(f) => self.flow_key(f, k),
             Overlay::Library(l) => self.library_key(l, k),
+            Overlay::Versions(v) => self.versions_key(v, k),
             Overlay::Market(m) => self.market_key(m, k),
             Overlay::Agent(a) => self.agent_key(a, k),
             Overlay::Fields(f) => self.fields_key(f, k),

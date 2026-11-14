@@ -75,28 +75,37 @@ All four clients show the same things; layout follows each platform.
   process: a click or Return/Space in the window within a second, after the viewer loaded, opens one link; a
   touchscreen tap in the artifact never reaches the main process, so it opens nothing).
   - Header: close (`xmark`, "Close artifact"), the title in the middle (tapping it renames the artifact: "Rename
-    artifact", "Artifact title"), and a share action: desktop "Save as HTML" and "Open in browser"; iPhone and Android
-    the system share sheet with `<title>.html`.
+    artifact", "Artifact title") with a pin beside it when the artifact is pinned, and a share action: desktop "Save as
+    HTML", "Save as PDF" and "Save as PNG" (the last two once the artifact has loaded) and "Open in browser"; iPhone and
+    Android the system share sheet with `<title>.html`. Next to it, a More actions menu (`ellipsis`) with Pin/Unpin,
+    Versions and Delete artifact (which asks first). The phones do not export PDF or PNG yet: neither has a renderer to
+    print one from, so that waits on a host-side export.
   - Bottom: a message box, "Message about “<title>”", that sends a reply to the artifact's card (`entryId`) to its
     bot. It keeps a draft of its own (`<bot>/artifact/<id>`), apart from the chat's. The viewer stays open; when the bot publishes the artifact again, it reloads. An artifact without a card
     (published in a routine run) has no message box: there is nothing to reply to.
   - Loading shows the shared spinner; a failure shows "Couldn't open the artifact" with the error.
 - **Library**: the chat's artifacts and the files shared in it, grouped Today / Yesterday / This week (the last
-  seven days) / Earlier. An artifact row is the artifact symbol and its title, opens the viewer, and its menu has
-  Open, Rename artifact and the share action. A file the bot shared is its file symbol, name and size, and saves like
-  its card in the chat. An image the user sent shows a thumbnail and opens full size; other files they sent show their
-  name and size. Empty: "Library is empty" / "Artifacts {name} makes and files shared in this chat show here."
+  seven days) / Earlier. An artifact row is the artifact symbol, a pin when it is pinned, and its title; it opens the
+  viewer, and its menu has Open, Rename artifact, the share action, Pin/Unpin, Versions and Delete artifact (which asks
+  first, then reads the Library again; its cards stay in the chat). A file the bot shared is its file symbol, name and
+  size, and saves like its card in the chat. An image the user sent shows a thumbnail and opens full size; other files
+  they sent show their name and size. Empty: "Library is empty" / "Artifacts {name} makes and files shared in this chat
+  show here."
   - Desktop: a Library tab in the conversation details panel (Details · Library · Memory · Settings).
   - iPhone and Android: the same tab in the bot's details sheet, which tapping the chat's title opens.
 - **Terminal UI**: a card is a `▤ Artifact: <title>` line. On the selected message, `o` opens the artifact in the
   computer's browser (its HTML written to a temporary file) and `f` saves `<title>.html` to Downloads, like files.
   The Library is a tab of the bot's pages (`L`, ⇧← ⇧→): `↵`/`o` opens an artifact in the browser, `f` saves any row to
-  Downloads, `r` renames an artifact.
+  Downloads, `r` renames an artifact, `p` pins or unpins it, `v` lists its versions (`↵` restores one, after asking) and
+  `d` deletes it (after asking).
 
 Desktop: an artifact loads from `codync-artifact://<id>` (`apps/desktop/src/main/artifacts.ts`), its own origin, into
 a sandboxed frame: the chat window's content security policy would block an artifact's scripts in a `srcdoc` frame.
 What it opens goes to the browser by the Viewer's rule (`https`, `http` and `mailto` only): from the viewer only, after
-a click or Return/Space; cards open nothing.
+a click or Return/Space; cards open nothing. **Save as PDF** and **Save as PNG** are printed by the main process, not the
+renderer: a hidden window loads the same `codync-artifact://<id>` page, waits for its load and a short settle, prints A4
+with backgrounds (`printToPDF`) or captures the page (`capturePage`, growing the window to a longer page), and writes
+where the Save dialog points. The viewer offers them after its frame loaded; the Library row's menu offers them too.
 
 ## Versions, pin and delete
 
@@ -109,4 +118,9 @@ empty version.
 `deleteArtifact` removes the metadata, the current HTML, staged copies and every version; cards already posted in the
 chat stay, and the Library is refetched.
 
-Not yet: public links (Grok Bot's "Anyone with the link"), artifacts in group chats, and exporting a deck.
+Every app opens the same list from the artifact's menu (and its viewer's): each version newest first, with the title it
+had, its age and its size, and Restore per row. Restoring asks first; the list, the Library, the viewer and the card
+read again once it is done.
+
+Not yet: public links (Grok Bot's "Anyone with the link"), artifacts in group chats, exporting a deck as one PDF (deck
+artifacts come first), and PDF or PNG export on the phones (they have no renderer; a host-side export comes later).

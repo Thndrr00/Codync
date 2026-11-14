@@ -27,6 +27,34 @@ public extension HostClient {
         return res.artifact
     }
 
+    /// The artifact's saved versions, newest first (`artifactVersions`).
+    func artifactVersions(botId: String, artifactId: String) async throws -> [ArtifactVersion] {
+        struct Res: Decodable { var versions: [ArtifactVersion] }
+        let res: Res = try await call("artifactVersions", ["botId": botId, "artifactId": artifactId])
+        return res.versions
+    }
+
+    /// Makes the version published at `at` current again (`restoreArtifact`); the state it replaces is saved first.
+    func restoreArtifact(botId: String, artifactId: String, at: Int64) async throws -> Artifact {
+        struct Body: Encodable { let botId: String; let artifactId: String; let at: Int64 }
+        struct Res: Decodable { var artifact: Artifact }
+        let res: Res = try await call("restoreArtifact", Body(botId: botId, artifactId: artifactId, at: at))
+        return res.artifact
+    }
+
+    func pinArtifact(botId: String, artifactId: String, pinned: Bool) async throws -> Artifact {
+        struct Body: Encodable { let botId: String; let artifactId: String; let pinned: Bool }
+        struct Res: Decodable { var artifact: Artifact }
+        let res: Res = try await call("pinArtifact", Body(botId: botId, artifactId: artifactId, pinned: pinned))
+        return res.artifact
+    }
+
+    /// Removes the artifact and its versions; its cards stay in the chat (`deleteArtifact`).
+    func deleteArtifact(botId: String, artifactId: String) async throws {
+        struct Res: Decodable { var deleted: Bool }
+        let _: Res = try await call("deleteArtifact", ["botId": botId, "artifactId": artifactId])
+    }
+
     /// An artifact's whole HTML, chunk by chunk. Published again meanwhile, it reads the new version from its start.
     func readArtifactHTML(botId: String, artifactId: String) async throws -> (artifact: Artifact, html: Data) {
         var html = Data()

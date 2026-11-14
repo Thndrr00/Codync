@@ -43,6 +43,8 @@ import com.kyant.shapes.RoundedRectangle
     val items = state.artifacts.library(bot.id, state.library[bot.id].orEmpty())
     var renaming by remember { mutableStateOf<Artifact?>(null) }
     var image by remember { mutableStateOf<Attachment?>(null) }
+    var versions by remember { mutableStateOf<Artifact?>(null) }
+    var deleting by remember { mutableStateOf<Artifact?>(null) }
     Column(Modifier.fillMaxWidth()) {
         when {
             items.isNotEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -52,8 +54,23 @@ import com.kyant.shapes.RoundedRectangle
                         for ((index, item) in members.withIndex()) {
                             if (index > 0) Hairline(Modifier.padding(horizontal = 16.dp))
                             when (item) {
-                                is LibraryItem.ArtifactItem -> ArtifactRow(item.artifact, { open(OpenArtifact(bot.id, item.artifact.id, item.artifact.title, item.artifact.entryId)) },
-                                    { renaming = item.artifact }) { store.shareArtifact(bot.id, item.artifact.id, item.artifact.title) }
+                                is LibraryItem.ArtifactItem -> ArtifactRow(item.artifact, {
+                                    open(OpenArtifact(bot.id, item.artifact.id, item.artifact.title, item.artifact.entryId))
+                                }, menu = {
+                                    val artifact = item.artifact
+                                    listOf(
+                                        MenuItem("Open", icon = "arrow.up.right") {
+                                            open(OpenArtifact(bot.id, artifact.id, artifact.title, artifact.entryId))
+                                        },
+                                        MenuItem("Rename artifact", icon = "pencil") { renaming = artifact },
+                                        MenuItem("Share artifact", icon = "square.and.arrow.up") { store.shareArtifact(bot.id, artifact.id, artifact.title) },
+                                        MenuItem(if (artifact.pinned) "Unpin" else "Pin", icon = "pin", divider = true) {
+                                            store.pinArtifact(bot.id, artifact.id, !artifact.pinned)
+                                        },
+                                        MenuItem("Versions", icon = "clock.arrow.circlepath") { versions = artifact },
+                                        MenuItem("Delete artifact", icon = "trash", destructive = true) { deleting = artifact },
+                                    )
+                                })
                                 is LibraryItem.FileItem -> FileRow(item, bot.id, state, store)
                                 is LibraryItem.AttachmentItem -> AttachmentRow(item.file, bot.id, state, store) { image = item.file }
                             }
@@ -69,6 +86,13 @@ import com.kyant.shapes.RoundedRectangle
     val target = renaming
     RenameArtifactDialog(target?.title, { renaming = null }) { title -> target?.let { store.renameArtifact(bot.id, it.id, title) } }
     AttachmentImageSheet(image, bot.id, state, store) { image = null }
+    ArtifactVersionsSheet(versions, bot.id, store) { versions = null }
+    // The artifact as composed: Delete closes the dialog before the Library is read again.
+    val doomed = deleting
+    CodyncDialog("Delete artifact?", doomed != null, { deleting = null },
+        "Its cards stay in the chat. Its versions go too, and this can't be undone.") {
+        listOf(DialogAction("Delete artifact", destructive = true) { doomed?.let { store.deleteArtifact(bot.id, it.id) } })
+    }
 }
 
 /** One row of the Library: what it is on the left, its name and detail. */
@@ -80,12 +104,10 @@ import com.kyant.shapes.RoundedRectangle
     }
 }
 
-/** An artifact: tapping opens it, holding opens its menu. */
-@Composable private fun ArtifactRow(artifact: Artifact, open: () -> Unit, rename: () -> Unit, share: () -> Unit) {
-    LibraryRow(Modifier.contextActions(onClick = open) {
-        listOf(MenuItem("Open", icon = "arrow.up.right", action = open), MenuItem("Rename artifact", icon = "pencil", action = rename),
-            MenuItem("Share artifact", icon = "square.and.arrow.up", action = share))
-    }, { Symbol("chart.bar.doc.horizontal", size = 22.dp, tint = Palette.secondary) }) {
+/** An artifact: tapping opens it, holding opens its menu; a pin marks one kept at the top of the Library. */
+@Composable private fun ArtifactRow(artifact: Artifact, open: () -> Unit, menu: () -> List<MenuItem>) {
+    LibraryRow(Modifier.contextActions(onClick = open) { menu() }, { Symbol("chart.bar.doc.horizontal", size = 22.dp, tint = Palette.secondary) }) {
+        if (artifact.pinned) Symbol("pin.fill", size = 12.dp, tint = Palette.secondary)
         Text(artifact.title, Modifier.weight(1f), style = Type.system(13f), color = Palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

@@ -97,7 +97,7 @@ const bridge: CodyncBridge = {
   n8n: { open: unavailable, gotoEditor: unavailable, openSettings() {} },
   cloud: { request: async () => ({ ok: false, error: { status: 503, code: 'demo', message: DEMO_UNAVAILABLE } }) },
   updates: { state: async () => updates, onChange: none, check() {}, install() {}, setAutoCheck() {}, setAutoDownload() {} },
-  artifacts: { show: async () => {}, openInBrowser: unavailable },
+  artifacts: { show: async () => {}, openInBrowser: unavailable, exportArtifact: unavailable },
   agentImport: { pick: unavailable },
   files: { begin: unavailable, write: async () => {}, finish: async () => {}, cancel: async () => {} },
   screen: { open: async () => {}, target: async () => ({ computerId: '', name: '', url: '' }) },

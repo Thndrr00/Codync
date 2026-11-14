@@ -14,6 +14,27 @@ export interface Artifact {
   updatedAt: number
   /** Its newest card in the bot's chat: what a message about the artifact replies to. */
   entryId?: string
+  /** The user pinned it to the top of the Library; an older host leaves it out. */
+  pinned?: boolean
+}
+
+/** One saved version of an artifact's HTML (`artifactVersions`), as it was when it was replaced. */
+export interface ArtifactVersion {
+  /** When it was published, also its name (`<id>.<at>.html`). */
+  at: number
+  size: number
+  sha256: string
+  title: string
+}
+
+/**
+ * An artifact saved as a PDF or a PNG (`main/artifacts.ts`): desktop only, while phones and Android have no renderer
+ * to print one from.
+ */
+export interface ArtifactExport {
+  id: string
+  title: string
+  format: 'pdf' | 'png'
 }
 
 /** The desktop app loads each artifact from `codync-artifact://<id>/` (`main/artifacts.ts`), an origin of its own. */

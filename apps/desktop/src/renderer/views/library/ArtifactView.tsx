@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Artifact } from '@shared/artifacts'
 import { DropdownMenu, Spinner } from '../../components/Controls'
 import { Icon } from '../../components/Icon'
+import { Dialog } from '../../components/Overlay'
 import { HStack, Spacer, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
@@ -9,7 +10,8 @@ import { useScreenViewed } from '../../store/analytics'
 import { useStore } from '../../store/context'
 import { Composer } from '../thread/Composer'
 import { MacChatButton } from '../thread/MacChatButton'
-import { ArtifactFrame, artifactShareItems, renameArtifact, TitleField } from './ArtifactParts'
+import { ArtifactFrame, artifactManageItems, artifactShareItems, deleteArtifact, renameArtifact, TitleField } from './ArtifactParts'
+import { ArtifactVersionsSheet } from './ArtifactVersionsSheet'
 
 /**
  * An artifact full size over its chat (Grok Bot's artifact view): close, its title (click to rename) and share on top, and a
@@ -19,6 +21,10 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
   const tr = useTr()
   const store = useStore()
   const [error, setError] = useState<string | null>(null)
+  // The artifact version its frame finished loading: PDF and PNG exports wait for it.
+  const [loaded, setLoaded] = useState<string | null>(null)
+  const [versions, setVersions] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const artifact = store.artifacts.byId.get(artifactId)
   const html = store.artifacts.html.get(artifactId)
   const failed = store.artifacts.failed.get(artifactId)
@@ -32,16 +38,25 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
           <MacChatButton className="ringed" title={tr('Close artifact')} icon="xmark" direction={[-1, 0]} onClick={close} />
           <Spacer />
           {artifact ? (
-            <DropdownMenu className="mac-chat-button ringed artifact-share" title={tr('Share artifact')} items={() => artifactShareItems(store, artifact, setError)}>
-              <Icon name="square.and.arrow.up" size={16} weight="medium" />
-            </DropdownMenu>
+            <>
+              <DropdownMenu className="mac-chat-button ringed artifact-share" title={tr('Share artifact')} items={() => artifactShareItems(store, artifact, setError, { exportable: !!html && loaded === html.sha256 })}>
+                <Icon name="square.and.arrow.up" size={16} weight="medium" />
+              </DropdownMenu>
+              <DropdownMenu
+                className="mac-chat-button ringed artifact-share"
+                title={tr('More actions')}
+                items={() => artifactManageItems(store, artifact, setError, { versions: () => setVersions(true), remove: () => setDeleting(true) })}
+              >
+                <Icon name="ellipsis" size={16} weight="medium" />
+              </DropdownMenu>
+            </>
           ) : null}
         </div>
         {artifact ? <ArtifactTitle artifact={artifact} onError={setError} /> : null}
       </div>
       <div className="artifact-body">
         {html ? (
-          <ArtifactFrame id={artifactId} html={html} title={artifact?.title ?? ''} />
+          <ArtifactFrame id={artifactId} html={html} title={artifact?.title ?? ''} onLoad={() => setLoaded(html.sha256)} />
         ) : failed ? (
           <VStack gap={6} className="artifact-state">
             <Text size="body" weight="semibold">{tr("Couldn't open the artifact")}</Text>
@@ -59,6 +74,26 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
             published without one (a routine's) has nothing to reply to. */}
         {artifact?.entryId ? <Composer botId={botId} about={artifact} /> : null}
       </div>
+      {artifact && versions ? <ArtifactVersionsSheet artifact={artifact} onClose={() => setVersions(false)} /> : null}
+      <Dialog
+        open={deleting}
+        title={tr('Delete artifact?')}
+        message={tr("Its cards stay in the chat. Its versions go too, and this can't be undone.")}
+        onClose={() => setDeleting(false)}
+        actions={[
+          {
+            title: 'Delete artifact',
+            destructive: true,
+            action: () => {
+              if (!artifact) return
+              deleteArtifact(store, artifact, setError, () => {
+                setDeleting(false)
+                close()
+              })
+            },
+          },
+        ]}
+      />
     </div>
   )
 }
@@ -85,6 +120,7 @@ function ArtifactTitle({ artifact, onError }: { artifact: Artifact; onError: (me
       <HStack as="span" gap={7}>
         <Icon name="chart.bar.doc.horizontal" size={16} color="var(--secondary)" />
         <Text size="body" weight="medium" tone="text" truncate>{artifact.title}</Text>
+        {artifact.pinned ? <Icon name="pin.fill" size={12} color="var(--secondary)" title={tr('Pinned')} /> : null}
       </HStack>
     </button>
   )

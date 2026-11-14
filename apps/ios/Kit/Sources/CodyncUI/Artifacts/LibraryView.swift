@@ -16,6 +16,10 @@ struct LibraryView: View {
     @State private var renaming: Artifact?
     @State private var sharing: ArtifactFile?
     @State private var viewing: Attachment?
+    @State private var versions: Artifact?
+    @State private var deleting: Artifact?
+    /// A pin or a delete went through: the Library is read again.
+    @State private var reload = 0
 
     var body: some View {
         let items = files + model.artifacts.artifacts(of: botId).map(ChatLibraryItem.init)
@@ -37,7 +41,7 @@ struct LibraryView: View {
         }
         .animation(Motion.reduced(Motion.fade, reduceMotion), value: loaded)
         .tracked(.screenViewed(.library))
-        .task(id: botId) {
+        .task(id: "\(botId)/\(reload)") {
             do {
                 files = try await model.loadLibrary(botId)
             } catch {
@@ -46,22 +50,33 @@ struct LibraryView: View {
             loaded = true
         }
         .codyncSheet(item: $renaming) { ArtifactRenameSheet(artifact: $0) }
+        .codyncSheet(item: $versions) { ArtifactVersionsSheet(artifact: $0) { reload += 1 } }
         .artifactShareSheet($sharing)
         .codyncSheet(item: $viewing) { AttachmentViewer(file: $0, botId: botId) }
         .fileExportSheet(model, botId: botId)
+        .codyncDialog("Delete artifact?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                      message: "Its cards stay in the chat. Its versions go too, and this can't be undone.") {
+            [DialogAction("Delete artifact", destructive: true) {
+                guard let target = deleting else { return }
+                remove(target)
+            }]
+        }
     }
 
     @ViewBuilder private func row(_ item: ChatLibraryItem) -> some View {
         switch item.kind {
         case .artifact(let artifact):
             Button { show(artifact) } label: {
-                LibraryRow(title: artifact.title) { symbol(ArtifactCard.symbol) }
+                LibraryRow(title: artifact.title, pinned: artifact.pinned) { symbol(ArtifactCard.symbol) }
             }
             .buttonStyle(.plain)
             .contextActions {
                 [MenuItem("Open", icon: "arrow.up.forward.square") { show(artifact) },
                  MenuItem("Rename artifact", icon: "pencil") { renaming = artifact },
-                 MenuItem("Share artifact", icon: "square.and.arrow.up") { share(artifact) }]
+                 MenuItem("Share artifact", icon: "square.and.arrow.up") { share(artifact) },
+                 MenuItem(artifact.pinned ? "Unpin" : "Pin", icon: "pin", divider: true) { pin(artifact) },
+                 MenuItem("Versions", icon: "clock.arrow.circlepath") { versions = artifact },
+                 MenuItem("Delete artifact", icon: "trash", destructive: true) { deleting = artifact }]
             }
         case .file(let file, let entryId):
             Button { download(file, entryId: entryId) } label: {
@@ -119,6 +134,30 @@ struct LibraryView: View {
         }
     }
 
+    /// Pins the artifact to the top of the Library, or unpins it; `reload` keeps the list as the computer has it.
+    private func pin(_ artifact: Artifact) {
+        Task {
+            do {
+                try await model.pinArtifact(artifact, pinned: !artifact.pinned)
+                reload += 1
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
+    }
+
+    /// Deletes the artifact and its versions; its cards stay in the chat.
+    private func remove(_ artifact: Artifact) {
+        Task {
+            do {
+                try await model.deleteArtifact(artifact)
+                reload += 1
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
+    }
+
     /// As the file's chat card does: download it for the share sheet, or stop the download under way.
     private func download(_ file: SharedFile, entryId: String) {
         Motion.animate {
@@ -135,13 +174,18 @@ struct LibraryView: View {
 private struct LibraryRow<Leading: View>: View {
     let title: String
     var detail: String?
+    /// A small pin after the name: the user pinned the artifact to the top of the Library.
+    var pinned = false
     @ViewBuilder let leading: Leading
 
     var body: some View {
         HStack(spacing: 12) {
             leading.frame(width: 36, height: 36)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).foregroundStyle(Palette.text).lineLimit(2)
+                HStack(spacing: 4) {
+                    Text(title).foregroundStyle(Palette.text).lineLimit(2)
+                    if pinned { Image(systemName: "pin.fill").font(.caption2).foregroundStyle(Palette.secondary) }
+                }
                 if let detail { Text(L10n.tr(detail)).font(.caption).foregroundStyle(Palette.secondary) }
             }
             Spacer(minLength: 0)

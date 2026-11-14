@@ -1,6 +1,7 @@
 import type { ScreenView, ScreenWindowTarget } from './screen-viewer'
 import type { SignInFailure, SignInProvider } from './analytics'
 import type { SharedFile } from './models'
+import type { ArtifactExport } from './artifacts'
 import type { SSHBridge } from './ssh'
 import type { ScreenAgentState } from './computer-access'
 import type { IslandRect, IslandScreen, IslandSummary } from './island'
@@ -255,6 +256,11 @@ export interface CodyncBridge {
     /** Makes `codync-artifact://<id>` serve this HTML. */
     show(id: string, html: Uint8Array): Promise<void>
     openInBrowser(id: string, html: Uint8Array): Promise<void>
+    /**
+     * Renders the artifact as a PDF or a PNG and saves it where the user picks (desktop only: phones and Android
+     * have no renderer to print one from). Resolves with the file's path, or null when cancelled.
+     */
+    exportArtifact(request: ArtifactExport): Promise<string | null>
   }
   agentImport: {
     /** Asks for another agent's folder and reads the few files that matter; null when cancelled. */

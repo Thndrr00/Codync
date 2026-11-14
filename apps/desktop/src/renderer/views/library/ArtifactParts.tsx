@@ -10,7 +10,7 @@ import './library.css'
  * An artifact in a frame of its own origin (`main/artifacts.ts`): the whole artifact, or for a card its top, scaled down and
  * out of reach of the pointer.
  */
-export function ArtifactFrame({ id, html, title, preview = false }: { id: string; html: ArtifactHTML; title: string; preview?: boolean }) {
+export function ArtifactFrame({ id, html, title, preview = false, onLoad }: { id: string; html: ArtifactHTML; title: string; preview?: boolean; onLoad?: () => void }) {
   const [shown, setShown] = useState<number | null>(null)
   useEffect(() => {
     let live = true
@@ -30,6 +30,7 @@ export function ArtifactFrame({ id, html, title, preview = false }: { id: string
       tabIndex={preview ? -1 : undefined}
       aria-hidden={preview || undefined}
       loading="lazy"
+      onLoad={onLoad}
     />
   )
 }
@@ -70,11 +71,50 @@ export function renameArtifact(store: BotStore, artifact: Artifact, title: strin
   if (title) store.artifacts.rename(store.client, artifact.botId, artifact.id, title).then(() => onError(null), (e: unknown) => onError(errorText(e)))
 }
 
-/** The artifact's share menu: Save as HTML (the native Save dialog) and Open in browser. */
-export function artifactShareItems(store: BotStore, artifact: Artifact, onError: (message: string | null) => void): MenuItem[] {
-  const run = (work: () => Promise<void>) => () => void work().then(() => onError(null), (e: unknown) => onError(errorText(e)))
+/**
+ * The artifact's share menu: Save as HTML and Open in browser, plus Save as PDF and Save as PNG once the viewer has
+ * loaded (`exportable`); the desktop app renders those two itself.
+ */
+export function artifactShareItems(
+  store: BotStore,
+  artifact: Artifact,
+  onError: (message: string | null) => void,
+  { exportable = true }: { exportable?: boolean } = {},
+): MenuItem[] {
+  const run = (work: () => Promise<unknown>) => () => void work().then(() => onError(null), (e: unknown) => onError(errorText(e)))
   return [
     { title: 'Save as HTML', icon: 'arrow.down.to.line', action: run(() => store.artifacts.save(store.client, artifact)) },
+    ...(exportable
+      ? [
+          { title: 'Save as PDF', icon: 'doc.richtext', action: run(() => store.artifacts.exportArtifact(store.client, artifact, 'pdf')) },
+          { title: 'Save as PNG', icon: 'photo', action: run(() => store.artifacts.exportArtifact(store.client, artifact, 'png')) },
+        ]
+      : []),
     { title: 'Open in browser', icon: 'safari', action: run(() => store.artifacts.openInBrowser(store.client, artifact)) },
+  ]
+}
+
+/** Pins the artifact to the top of the Library, or unpins it; what went wrong goes to `onError`. */
+export function togglePin(store: BotStore, artifact: Artifact, onError: (message: string | null) => void) {
+  store.artifacts.pin(store.client, artifact.botId, artifact.id, !artifact.pinned).then(() => onError(null), (e: unknown) => onError(errorText(e)))
+}
+
+/** Deletes the artifact and its versions; its cards stay, so `onDeleted` refetches the Library. */
+export function deleteArtifact(store: BotStore, artifact: Artifact, onError: (message: string | null) => void, onDeleted?: () => void) {
+  store.artifacts.remove(store.client, artifact.botId, artifact.id).then(
+    () => {
+      onError(null)
+      onDeleted?.()
+    },
+    (e: unknown) => onError(errorText(e)),
+  )
+}
+
+/** The artifact's menu rows for its versions, pin and delete, after its share rows. */
+export function artifactManageItems(store: BotStore, artifact: Artifact, onError: (message: string | null) => void, actions: { versions: () => void; remove: () => void }): MenuItem[] {
+  return [
+    { title: artifact.pinned ? 'Unpin' : 'Pin', icon: artifact.pinned ? 'pin.slash' : 'pin', divider: true, action: () => togglePin(store, artifact, onError) },
+    { title: 'Versions', icon: 'clock.arrow.circlepath', action: actions.versions },
+    { title: 'Delete artifact', icon: 'trash', destructive: true, action: actions.remove },
   ]
 }

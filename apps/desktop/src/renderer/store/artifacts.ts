@@ -1,4 +1,4 @@
-import { readArtifactHTML, type Artifact, type LibraryItem } from '@shared/artifacts'
+import { readArtifactHTML, type Artifact, type ArtifactExport, type LibraryItem } from '@shared/artifacts'
 import { FILE_CHUNK_SIZE } from '../../shared/files.ts'
 import type { HostClient } from '../client/host-client'
 
@@ -47,6 +47,34 @@ export class Artifacts {
     this.upsert((await client.renameArtifact(botId, id, title)).artifact)
   }
 
+  /** Pins or unpins the artifact; `updatedAt` stays, so the upsert keeps the version shown. */
+  async pin(client: HostClient | null, botId: string, id: string, pinned: boolean) {
+    if (!client) throw new Error('Connect to this computer to pin the artifact')
+    this.upsert((await client.pinArtifact(botId, id, pinned)).artifact)
+  }
+
+  /** The artifact's saved versions, newest first. */
+  async versions(client: HostClient | null, botId: string, id: string) {
+    if (!client) throw new Error('Connect to this computer to see its versions')
+    return (await client.artifactVersions(botId, id)).versions
+  }
+
+  /** Makes an earlier version current; it becomes a new version, so this one stays too. */
+  async restore(client: HostClient | null, botId: string, id: string, at: number) {
+    if (!client) throw new Error('Connect to this computer to restore the version')
+    this.upsert((await client.restoreArtifact(botId, id, at)).artifact)
+  }
+
+  /** Deletes the artifact and its versions; its cards stay in the chat. */
+  async remove(client: HostClient | null, botId: string, id: string) {
+    if (!client) throw new Error('Connect to this computer to delete the artifact')
+    await client.deleteArtifact(botId, id)
+    this.byId.delete(id)
+    this.html.delete(id)
+    this.failed.delete(id)
+    this.changed()
+  }
+
   /** Saves the artifact's newest HTML where the user picks (the native Save dialog). */
   async save(client: HostClient | null, artifact: Artifact) {
     const html = await this.newest(client, artifact)
@@ -67,6 +95,15 @@ export class Artifacts {
   /** Opens the artifact's newest HTML in this computer's browser. */
   async openInBrowser(client: HostClient | null, artifact: Artifact) {
     await window.codync.artifacts.openInBrowser(artifact.id, (await this.newest(client, artifact)).bytes)
+  }
+
+  /** Saves the artifact as a PDF or a PNG, rendered here (desktop only: phones have no renderer to print one). */
+  async exportArtifact(client: HostClient | null, artifact: Artifact, format: ArtifactExport['format']): Promise<string | null> {
+    const html = await this.newest(client, artifact)
+    // The main process prints the bytes the viewer shows, so it gets them through `show` first.
+    await window.codync.artifacts.show(artifact.id, html.bytes)
+    const title = this.byId.get(artifact.id)?.title ?? artifact.title
+    return window.codync.artifacts.exportArtifact({ id: artifact.id, title, format })
   }
 
   /** The artifact's newest HTML, read when it isn't here yet. */

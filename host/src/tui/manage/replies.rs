@@ -92,6 +92,9 @@ impl App {
             }
             Reply::Flow(bot) => self.flow_loaded(&bot, &v),
             Reply::Library(bot) => self.library_loaded(&bot, v["items"].as_array().map_or(&[], Vec::as_slice)),
+            Reply::ArtifactVersions { bot, artifact } => {
+                self.versions_loaded(&bot, &artifact, v["versions"].as_array().map_or(&[], Vec::as_slice));
+            }
             Reply::RoutineSaved => {
                 if let Some(i) = self.overlays.iter().rposition(|o| matches!(o, Overlay::Routine(_))) {
                     self.overlays.truncate(i);
@@ -336,6 +339,17 @@ impl App {
                 }
                 self.flash(&e);
             }
+            Reply::ArtifactVersions { bot, artifact } => {
+                for o in &mut self.overlays {
+                    if let Overlay::Versions(v) = o
+                        && v.bot == *bot
+                        && v.artifact == *artifact
+                    {
+                        v.items.get_or_insert_with(Vec::new);
+                    }
+                }
+                self.flash(&e);
+            }
             Reply::Memory(_) | Reply::MemorySaved(_) | Reply::MemoryFile(_) | Reply::Routines(_) => {
                 for o in &mut self.overlays {
                     match o {
@@ -391,6 +405,13 @@ impl App {
                 }
                 Overlay::Library(l) => {
                     calls.push(("library", json!({"botId": l.bot}), After::Sheet(Reply::Library(l.bot.clone()))));
+                }
+                Overlay::Versions(v) => {
+                    calls.push((
+                        "artifactVersions",
+                        json!({"botId": v.bot, "artifactId": v.artifact}),
+                        After::Sheet(Reply::ArtifactVersions { bot: v.bot.clone(), artifact: v.artifact.clone() }),
+                    ));
                 }
                 Overlay::Market(_) | Overlay::Form(_) => {
                     calls.push(("connectors", json!({}), After::Connectors));

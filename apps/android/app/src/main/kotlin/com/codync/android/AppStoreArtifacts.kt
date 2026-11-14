@@ -21,7 +21,10 @@ internal fun AppStore.receiveArtifacts(events: List<MirrorEvent>) {
  * A chat's Library, fetched when it shows: its artifacts' details join the artifact cache (events keep them current while
  * connected), its files stay listed for that chat.
  */
-fun AppStore.loadLibrary(botId: String) = action("library:$botId") {
+fun AppStore.loadLibrary(botId: String) = action("library:$botId") { readLibrary(botId) }
+
+/** Reads `botId`'s Library from the computer: its files stay listed for that chat, its artifacts join the cache. */
+private suspend fun AppStore.readLibrary(botId: String) {
     val response = ready().call("library", body("botId" to botId)).jsonObject
     val items = response.getValue("items").jsonArray.mapNotNull { (it as? JsonObject)?.let(LibraryItem::decode) }
     val artifacts = items.filterIsInstance<LibraryItem.ArtifactItem>().map { it.artifact }
@@ -53,6 +56,32 @@ private suspend fun AppStore.readArtifact(botId: String, id: String): String {
 fun AppStore.renameArtifact(botId: String, id: String, title: String) = action("rename-artifact:$id") {
     val response = ready().call("renameArtifact", buildJsonObject { put("botId", botId); put("artifactId", id); put("title", title) }).jsonObject
     updateArtifacts { it.upsert(Artifact.decode(response.getValue("artifact"))) }
+}
+
+/** Pins the artifact to the top of the Library, or unpins it. `updatedAt` stays, so the version shown does too. */
+fun AppStore.pinArtifact(botId: String, id: String, pinned: Boolean) = action("pin-artifact:$id") {
+    val response = ready().call("pinArtifact", buildJsonObject { put("botId", botId); put("artifactId", id); put("pinned", pinned) }).jsonObject
+    updateArtifacts { it.upsert(Artifact.decode(response.getValue("artifact"))) }
+}
+
+/** The artifact's saved versions, newest first. */
+internal suspend fun AppStore.artifactVersions(botId: String, id: String): List<ArtifactVersion> {
+    val response = ready().call("artifactVersions", buildJsonObject { put("botId", botId); put("artifactId", id) }).jsonObject
+    return WireJson.decodeFromJsonElement(response.getValue("versions"))
+}
+
+/** Makes an earlier version current again (the state it replaces is saved first), and reads its HTML here. */
+internal suspend fun AppStore.restoreArtifact(botId: String, id: String, at: Long) {
+    val response = ready().call("restoreArtifact", buildJsonObject { put("botId", botId); put("artifactId", id); put("at", at) }).jsonObject
+    updateArtifacts { it.upsert(Artifact.decode(response.getValue("artifact"))) }
+    loadArtifact(botId, id)
+}
+
+/** Deletes the artifact and its versions (its cards stay in the chat) and reads the Library again. */
+fun AppStore.deleteArtifact(botId: String, id: String) = action("delete-artifact:$id") {
+    ready().call("deleteArtifact", buildJsonObject { put("botId", botId); put("artifactId", id) })
+    updateArtifacts { it.remove(id) }
+    readLibrary(botId)
 }
 
 /** The system share sheet with the artifact's newest HTML as `<title>.html`. */

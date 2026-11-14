@@ -124,6 +124,10 @@ pub enum ConfirmAct {
     RotateRoutineKey(String, String),
     RemoveConnector(String),
     RemoveSkill(String),
+    /// Deletes a bot's artifact and every version of it; its cards stay in the chat.
+    DeleteArtifact(String, String),
+    /// Puts an artifact's version published at the given time back; what it replaces is saved first.
+    RestoreArtifact(String, String, i64),
 }
 
 pub struct Confirm {
@@ -417,6 +421,8 @@ pub enum Overlay {
     Flow(Box<FlowSheet>),
     Routine(Box<RoutineForm>),
     Library(Library),
+    /// An artifact's saved versions, over its Library.
+    Versions(super::super::manage::Versions),
     Market(Box<Market>),
     Agent(AgentSetup),
     Fields(Box<Fields>),

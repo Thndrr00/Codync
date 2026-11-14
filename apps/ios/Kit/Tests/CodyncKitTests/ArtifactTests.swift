@@ -25,6 +25,14 @@ private func artifactJSON(_ html: Data, id: String = "p1", updatedAt: Int64 = 5,
     #expect(try JSONDecoder().decode(Entry.self, from: Data(reply.utf8)).data.replyTo?.artifact == "p1")
 }
 
+@Test func anArtifactFromAnOlderHostLeavesThePinOff() throws {
+    let json = #"{"id":"p1","botId":"b1","title":"Weekly report","size":22,"sha256":"ab","createdAt":1,"updatedAt":5}"#
+    let artifact = try JSONDecoder().decode(Artifact.self, from: Data(json.utf8))
+    #expect(artifact.pinned == false && artifact.entryId == nil, "an older host's payload still decodes")
+    let pinned = #"{"id":"p1","botId":"b1","title":"Weekly report","size":22,"sha256":"ab","createdAt":1,"updatedAt":5,"pinned":true}"#
+    #expect(try JSONDecoder().decode(Artifact.self, from: Data(pinned.utf8)).pinned)
+}
+
 @Test func readsTheLibraryAndSkipsWhatItCantRead() throws {
     let json = #"{"items":[{"kind":"artifact","at":9,"artifact":{"id":"p1","botId":"b1","title":"Weekly report","size":1,"sha256":"ab","createdAt":1,"updatedAt":9}},{"kind":"file","at":8,"entryId":"e2","file":{"id":"f1","name":"r.csv","size":3,"sha256":"cd"}},{"kind":"attachment","at":7,"entryId":"e1","file":{"id":"u1","name":"a.png","size":4}},{"kind":"video","at":6},{"kind":"artifact","at":6,"artifact":{"id":"p2"}},{"kind":"file","at":5,"entryId":"e3","file":{"id":"f2","name":"x","size":1}}]}"#
     struct Res: Decodable { var items: [ChatLibraryItem.Wire] }

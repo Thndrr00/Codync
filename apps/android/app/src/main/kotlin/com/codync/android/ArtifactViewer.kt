@@ -11,11 +11,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,11 +33,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.codync.android.core.Artifact
 import com.codync.android.core.Bot
 import com.codync.android.core.LinkState
 import com.codync.android.core.artifactDraftKey
 import com.codync.android.core.artifactQuote
 import com.codync.android.design.*
+import com.kyant.shapes.Capsule
 
 /**
  * The artifact a viewer shows, with what's known before its details arrive: a title, and the card to reply to. `botId`: the
@@ -73,15 +77,35 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
     val online = state.actualConnection is LinkState.Ready
     LaunchedEffect(open.id, newest, online) { store.loadArtifact(bot.id, open.id) }
     var renaming by remember { mutableStateOf(false) }
+    var versions by remember(open.id) { mutableStateOf<Artifact?>(null) }
+    var deleting by remember(open.id) { mutableStateOf(false) }
     AnalyticsOnAppear(AnalyticsEvent.ScreenViewed(AnalyticsScreen.Artifact))
     // The artifact crashed its renderer: this view is done; opening the artifact again starts a new one.
     var gone by remember(open.id) { mutableStateOf(false) }
     BackHandler(onBack = close)
     Column(Modifier.fillMaxSize().background(Palette.background).statusBarsPadding().navigationBarsPadding().imePadding()) {
         ScreenHeader({ IconButton("Close artifact", "xmark", action = close) }, {
-            Text(title, Modifier.padding(horizontal = 56.dp).plainButton { renaming = true }, style = Type.body.semibold,
-                color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }, trailing = { IconButton("Share artifact", "square.and.arrow.up") { store.shareArtifact(bot.id, open.id, title) } })
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(horizontal = 56.dp).plainButton { renaming = true }) {
+                Text(title, style = Type.body.semibold, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (artifact?.pinned == true) Symbol("pin.fill", size = 12.dp, tint = Palette.secondary)
+            }
+        }, trailing = {
+            IconButton("Share artifact", "square.and.arrow.up") { store.shareArtifact(bot.id, open.id, title) }
+            if (artifact != null) {
+                DropdownMenu({ buildList {
+                    add(MenuItem(if (artifact.pinned) "Unpin" else "Pin", icon = "pin") {
+                        store.pinArtifact(bot.id, open.id, !artifact.pinned)
+                    })
+                    add(MenuItem("Versions", icon = "clock.arrow.circlepath") { versions = artifact })
+                    add(MenuItem("Delete artifact", icon = "trash", destructive = true) {
+                        deleting = true
+                    })
+                } }, Modifier.size(44.dp).glass(Capsule()), label = "$title actions") {
+                    Symbol("ellipsis", size = 21.dp, tint = Palette.text)
+                }
+            }
+        })
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val html = artifacts.html[open.id]?.text
             val failure = artifacts.failures[open.id]
@@ -98,6 +122,14 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
         if (quote != null) MessageComposer(bot, state, store, onCall = null, replyTo = quote, about = title, draftKey = artifactDraftKey(bot.id, open.id))
     }
     RenameArtifactDialog(title.takeIf { renaming }, { renaming = false }) { store.renameArtifact(bot.id, open.id, it) }
+    ArtifactVersionsSheet(versions, bot.id, store) { versions = null }
+    CodyncDialog("Delete artifact?", deleting, { deleting = false },
+        "Its cards stay in the chat. Its versions go too, and this can't be undone.") {
+        listOf(DialogAction("Delete artifact", destructive = true) {
+            store.deleteArtifact(bot.id, open.id)
+            close()
+        })
+    }
 }
 
 @Composable private fun ArtifactFailure(detail: String?) {

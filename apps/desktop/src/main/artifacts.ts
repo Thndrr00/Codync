@@ -1,7 +1,8 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { app, ipcMain, protocol, shell, webFrameMain, type WebContents, type WebFrameMain } from 'electron'
-import { ARTIFACT_SCHEME, followsUser, isArtifactURL, isArtifactViewer } from '../shared/artifacts'
+import { app, BrowserWindow, dialog, ipcMain, protocol, shell, webFrameMain, type IpcMainInvokeEvent, type WebContents, type WebFrameMain } from 'electron'
+import { ARTIFACT_SCHEME, followsUser, isArtifactURL, isArtifactViewer, type ArtifactExport } from '../shared/artifacts'
+import { saveName } from '../shared/files'
 
 /**
  * Artifacts (a bot's HTML documents, `docs/features/artifacts.md`) shown in the chat window. Each loads from
@@ -38,6 +39,139 @@ export function registerArtifacts() {
     const failed = await shell.openPath(path)
     if (failed) throw new Error(failed)
   })
+  // A PDF or a PNG is printed by this process: the renderer has no engine to do it, and the artifact's own frame is a
+  // part of the chat window, not a page of its own to print.
+  ipcMain.handle('artifacts:export', async (event, request: ArtifactExport) => {
+    const { id, title, format } = checkExport(request)
+    const path = await askExportPath(event, title, format)
+    if (!path) return null
+    await renderExport(id, format, path)
+    return path
+  })
+}
+
+/** The window an export renders in, before it grows to a longer page. */
+const EXPORT_WINDOW = { width: 1440, height: 900 }
+/** Chromium captures up to about this much; a very long artifact is cut at the end. */
+const CAPTURE_LIMIT = { width: 4096, height: 8192 }
+const EXPORT_TIMEOUT = 20_000
+const SETTLE_MS = 300
+
+function checkExport(request: ArtifactExport) {
+  if (!request || typeof request !== 'object') throw new Error('Invalid artifact')
+  const { id, title, format } = request
+  if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error('Invalid artifact')
+  if (format !== 'pdf' && format !== 'png') throw new Error('Invalid export format')
+  if (typeof title !== 'string' || title.length > 200) throw new Error('Invalid artifact title')
+  // The viewer hands its HTML over before it shows, so its share menu always has bytes here.
+  if (!shown.has(id)) throw new Error('Open the artifact before saving it')
+  return { id, title, format }
+}
+
+/** Where the file goes: the Save dialog, as Save as HTML opens it. */
+async function askExportPath(event: IpcMainInvokeEvent, title: string, format: ArtifactExport['format']) {
+  const clean = title.replace(/[/\\\x00-\x1f\x7f]/g, '-').slice(0, 190)
+  const options = {
+    defaultPath: `${saveName(clean || 'Artifact')}.${format}`,
+    buttonLabel: 'Save',
+    filters: [{ name: format === 'pdf' ? 'PDF document' : 'PNG image', extensions: [format] }],
+  }
+  const window = BrowserWindow.fromWebContents(event.sender)
+  const { canceled, filePath } = window ? await dialog.showSaveDialog(window, options) : await dialog.showSaveDialog(options)
+  return canceled ? null : filePath
+}
+
+/**
+ * Renders the artifact in a hidden window loaded from `codync-artifact://<id>` (the bytes the viewer handed over): the
+ * same origin and storage as the viewer, its own page, so it prints alone. It waits for the load and a short settle,
+ * then prints A4 or captures the page.
+ */
+async function renderExport(id: string, format: ArtifactExport['format'], path: string) {
+  const window = new BrowserWindow({
+    ...EXPORT_WINDOW,
+    useContentSize: true,
+    show: false,
+    backgroundColor: '#FFFFFF',
+    // Hidden, but painted: printing and capturing read what the page drew.
+    webPreferences: { sandbox: true, contextIsolation: true, backgroundThrottling: false, paintWhenInitiallyHidden: true },
+  })
+  try {
+    const { webContents } = window
+    // An export opens nothing and stays on its artifact.
+    webContents.setAudioMuted(true)
+    webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+    webContents.on('will-navigate', (event, url) => {
+      if (!isArtifactURL(url)) event.preventDefault()
+    })
+    await loadArtifact(window, `${ARTIFACT_SCHEME}://${id}/`)
+    await settle(window)
+    const data = format === 'pdf'
+      ? await webContents.printToPDF({ printBackground: true, pageSize: 'A4' })
+      : await capture(window)
+    await writeFile(path, data)
+  } finally {
+    if (!window.isDestroyed()) window.destroy()
+  }
+}
+
+/** Resolves once the page loads; a failed or slow load rejects, so no hidden window is left behind. */
+function loadArtifact(window: BrowserWindow, url: string): Promise<void> {
+  const { webContents } = window
+  return new Promise((resolve, reject) => {
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const finish = (error?: Error) => {
+      if (timer) clearTimeout(timer)
+      webContents.removeListener('did-finish-load', loaded)
+      webContents.removeListener('did-fail-load', failed)
+      if (error) reject(error)
+      else resolve()
+    }
+    const loaded = () => finish()
+    const failed = (_event: unknown, code: number, description: string, _url: string, isMainFrame: boolean) => {
+      if (isMainFrame) finish(new Error(description || `Couldn't open the artifact (${code})`))
+    }
+    timer = setTimeout(() => finish(new Error('The artifact took too long to open')), EXPORT_TIMEOUT)
+    webContents.once('did-finish-load', loaded)
+    webContents.on('did-fail-load', failed)
+    window.loadURL(url).catch((error: unknown) => finish(error instanceof Error ? error : new Error(String(error))))
+  })
+}
+
+/** Gives fonts and a couple of frames time to land, so the artifact has drawn what it is going to show. */
+async function settle(window: BrowserWindow) {
+  // A page whose own script breaks `document.fonts` still gets the delay below.
+  await window.webContents.executeJavaScript(
+    'document.fonts.ready.then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))',
+  ).catch(() => {})
+  await new Promise((done) => setTimeout(done, SETTLE_MS))
+}
+
+/** The page's whole size (a slide fills the window, so it measures its own viewport and stays as it is). */
+function pageSize(window: BrowserWindow): Promise<{ width: number; height: number }> {
+  return window.webContents.executeJavaScript(`(() => {
+    const doc = document.documentElement
+    return {
+      width: Math.ceil(Math.max(doc.scrollWidth, document.body ? document.body.scrollWidth : 0)),
+      height: Math.ceil(Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0)),
+    }
+  })()`)
+}
+
+/** The artifact as a PNG: the window grows to a longer page, then the whole page is captured. */
+async function capture(window: BrowserWindow): Promise<Buffer> {
+  for (let pass = 0; pass < 2; pass++) {
+    const measured = await pageSize(window)
+    const [width, height] = window.getContentSize()
+    if (measured.width <= width && measured.height <= height + 24) break
+    window.setContentSize(
+      Math.min(Math.max(measured.width, width), CAPTURE_LIMIT.width),
+      Math.min(Math.max(measured.height, height), CAPTURE_LIMIT.height),
+    )
+    await settle(window)
+  }
+  const image = await window.webContents.capturePage()
+  if (image.isEmpty()) throw new Error("Couldn't capture the artifact")
+  return image.toPNG()
 }
 
 function check(id: string, html: Uint8Array) {

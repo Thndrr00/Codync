@@ -89,9 +89,9 @@ Codync ya tiene artefactos HTML, tarjeta, visor, Library, renombrar y "mensaje s
 | --- | --- | --- | --- | --- | --- |
 | **B1** | Artefactos tipo deck (slides) | Modo `deck`, 15 plantillas, navegación horizontal | `publish_artifact {kind:"deck"}` con manifiesto de slides y validación; la tarjeta muestra la primera | L | Nuevo |
 | **B2** | Modo deck en el visor | Miniaturas, notas del orador, swipe | `←/→` y miniaturas en escritorio, swipe en móvil, `n/p` en TUI | M | Nuevo |
-| **B3** | Export PDF | Export PDF "deck-aware" por impresión del navegador | `artifactExport {format:"pdf"}` → adjunto al chat; escritorio por `printToPDF`, host con Chromium headless después | M | Nuevo |
+| **B3** | Export PDF | Export PDF "deck-aware" por impresión del navegador | `artifactExport {format:"pdf"}` → adjunto al chat; escritorio por `printToPDF`, host con Chromium headless después | M | Parcial (escritorio) |
 | **B4** | Export PPTX | Skill que conduce la exportación | Skill `pptx` + adjunto; el bot lo produce y lo publica | M | Nuevo |
-| **B5** | Export PNG / captura | Screenshot del artefacto | `artifactExport {format:"png"}` a 1x/2x; sirve para chats y redes | S | Nuevo |
+| **B5** | Export PNG / captura | Screenshot del artefacto | `artifactExport {format:"png"}` a 1x/2x; sirve para chats y redes | S | Parcial (escritorio) |
 | **B6** | Artefactos live con panel de tweaks | Manifiesto de tweaks y re-render sin recargar | Contrato `window.codyncTweaks` dentro del artefacto; el visor pinta sliders/selects y re-renderiza | M | Nuevo |
 | **B7** | Marcos de dispositivo | iPhone 15 Pro, Pixel, escritorio | "Ver en" en el visor y miniatura acorde en la tarjeta | S | Nuevo |
 | **B8** | Lint y autocrítica antes de publicar | `/api/artifacts/lint` + gate de 5 dimensiones | Validación en `publish_artifact`: HTML, tamaño, enlaces, contraste, foco y `prefers-reduced-motion`; informe que el bot corrige | M | Nuevo |

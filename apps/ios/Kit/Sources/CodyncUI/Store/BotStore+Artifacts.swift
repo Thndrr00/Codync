@@ -56,6 +56,34 @@ extension BotStore {
         artifacts.upsert(renamed)
     }
 
+    /// Pins the artifact to the top of the Library, or unpins it. `updatedAt` stays, so the version shown does too.
+    func pinArtifact(_ artifact: Artifact, pinned: Bool) async throws {
+        let updated = try await withLink {
+            try await $0.pinArtifact(botId: artifact.botId, artifactId: artifact.id, pinned: pinned)
+        }
+        artifacts.upsert(updated)
+    }
+
+    /// The artifact's saved versions, newest first.
+    func artifactVersions(_ artifact: Artifact) async throws -> [ArtifactVersion] {
+        try await withLink { try await $0.artifactVersions(botId: artifact.botId, artifactId: artifact.id) }
+    }
+
+    /// Makes an earlier version current again (the state it replaces is saved first), and reads its HTML here.
+    func restoreArtifact(_ artifact: Artifact, at: Int64) async throws {
+        let restored = try await withLink {
+            try await $0.restoreArtifact(botId: artifact.botId, artifactId: artifact.id, at: at)
+        }
+        artifacts.upsert(restored)
+        loadArtifact(artifact.id, botId: artifact.botId)
+    }
+
+    /// Deletes the artifact and its versions; its cards stay in the chat.
+    func deleteArtifact(_ artifact: Artifact) async throws {
+        try await withLink { try await $0.deleteArtifact(botId: artifact.botId, artifactId: artifact.id) }
+        artifacts.remove(artifact.id)
+    }
+
     /// The artifact's newest HTML as `<title>.html`, in a folder of its own for the share sheet
     /// (`removeArtifactFile`).
     func artifactFile(_ id: String, botId: String) async throws -> URL {

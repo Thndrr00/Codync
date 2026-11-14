@@ -8,6 +8,7 @@
 mod accounts;
 mod agent;
 mod analytics;
+mod artifact_versions;
 mod bot_chat;
 mod catalog;
 pub(in crate::tui) mod computer;
@@ -28,6 +29,7 @@ mod skill;
 mod when;
 
 pub use analytics::AnalyticsSheet;
+pub use artifact_versions::{Version, Versions};
 pub use documents::{DocumentReply, DocumentSheet};
 pub use fields::{handoff_fields, protected_fill_fields, voice_decision_fields};
 pub use flow::{FlowSheet, FlowStage, Target};
@@ -66,6 +68,11 @@ pub enum Reply {
     RoutineSaved,
     /// A bot's Library (`library {botId}`).
     Library(String),
+    /// An artifact's versions (`artifactVersions`), for its open list.
+    ArtifactVersions {
+        bot: String,
+        artifact: String,
+    },
     /// A routine's webhook URL and key: copied as a ready-to-run curl.
     Webhook,
     /// A bot conversation's fetched history.

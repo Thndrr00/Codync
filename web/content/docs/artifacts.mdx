@@ -13,8 +13,9 @@ The card always shows the newest version, even an older card from before the bot
 The artifact opens full size over the chat:
 
 - **Close artifact** (the X) goes back to the chat. On the desktop, each artifact you open from a card or the Library gets its own tab over the chat: keep several open, go between them and close them one by one or all at once.
-- The title at the top renames it: click or tap it, type the new name (**Rename artifact**).
-- **Share artifact**: on the desktop, **Save as HTML** saves the file and **Open in browser** opens it in your default browser. On the iPhone, the share sheet gives you `<title>.html`.
+- The title at the top renames it: click or tap it, type the new name (**Rename artifact**). A pin beside it means you pinned the artifact.
+- **Share artifact**: on the desktop, **Save as HTML** saves the page, **Save as PDF** and **Save as PNG** save it to print or share as an image, and **Open in browser** opens it in your default browser. On the iPhone, the share sheet gives you `<title>.html`.
+- The **More actions** menu (the three dots) has **Pin** or **Unpin**, **Versions** and **Delete artifact**.
 - Links in an artifact open in your browser. Its scripts run on their own, apart from Codync, and it keeps its own saved state (a tracker's ticks stay ticked).
 - **Terminal UI:** pick the card (`v`), then `o` opens it in your browser and `f` saves `<title>.html` to Downloads.
 
@@ -32,7 +33,7 @@ An artifact a bot made during a routine run has no card in the chat, so there's 
 
 Each bot's **Library** holds what was made or shared in its chat, newest first under **Today**, **Yesterday**, **This week** and **Earlier**:
 
-- its artifacts, which open as above; the menu on a row also has **Rename artifact** and the share actions,
+- its artifacts, which open as above; the menu on a row also has **Rename artifact**, the share actions, **Pin** or **Unpin**, **Versions** and **Delete artifact**,
 - files the bot shared, which download like their card in the chat,
 - files and images you sent; an image opens full size.
 
@@ -40,8 +41,17 @@ Where to find it:
 
 - **Desktop:** click the bot's name at the top of the chat, then the **Library** tab.
 - **iPhone:** tap the bot's name at the top of the chat, then the **Library** tab.
-- **Terminal UI:** press `L` for the bot's Library tab. `Enter` or `o` opens an artifact in your browser, `f` saves any row to Downloads, and `r` renames an artifact.
+- **Terminal UI:** press `L` for the bot's Library tab. `Enter` or `o` opens an artifact in your browser, `f` saves any row to Downloads, `r` renames an artifact, `p` pins or unpins it, `v` lists its earlier versions, and `d` deletes it.
 
 The Library looks through the bot's newest 500 messages with files.
+
+## Earlier versions, pin and delete
+
+Every time the bot changes an artifact, the page it replaces is kept: open **Versions** from its menu to see them
+newest first, with the age and size of each. **Restore** puts one back (it asks first), and the page you had is kept as a
+version too, so you can go back to it.
+
+**Pin** marks an artifact with a pin in its Library and in its viewer. **Delete artifact** removes the artifact and its
+earlier versions (it asks first); the cards already in the chat stay, but they open nothing.
 
 Artifacts are kept on your computer, in Codync's data folder. Deleting the bot deletes them.
