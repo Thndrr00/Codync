@@ -59,11 +59,8 @@ fn key(bot: &str, id: &str) -> String {
 /// An artifact's comments, newest first.
 pub fn list(hub: &Hub, bot: &str, id: &str) -> Result<Vec<Comment>> {
     artifact(hub, bot, id)?;
-    let mut comments: Vec<Comment> = hub
-        .store
-        .kv_get(&key(bot, id))
-        .and_then(|saved| serde_json::from_str(&saved).ok())
-        .unwrap_or_default();
+    let mut comments: Vec<Comment> =
+        hub.store.kv_get(&key(bot, id)).and_then(|saved| serde_json::from_str(&saved).ok()).unwrap_or_default();
     comments.sort_by_key(|comment| std::cmp::Reverse(comment.at));
     Ok(comments)
 }
@@ -74,11 +71,8 @@ pub fn add(hub: &Hub, bot: &str, id: &str, selector: &str, text: &str) -> Result
     ensure!(artifact.is_public(), "artifact is not yet published");
     let selector = checked(selector, MAX_SELECTOR, "selector")?;
     let text = checked(text, MAX_TEXT, "text")?;
-    let mut comments: Vec<Comment> = hub
-        .store
-        .kv_get(&key(bot, id))
-        .and_then(|saved| serde_json::from_str(&saved).ok())
-        .unwrap_or_default();
+    let mut comments: Vec<Comment> =
+        hub.store.kv_get(&key(bot, id)).and_then(|saved| serde_json::from_str(&saved).ok()).unwrap_or_default();
     let comment = Comment { id: uuid::Uuid::new_v4().to_string(), selector, text, at: crate::store::now_ms() };
     comments.push(comment.clone());
     // The oldest are dropped first once there are too many.

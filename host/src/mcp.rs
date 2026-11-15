@@ -85,6 +85,7 @@ pub async fn serve(bot: String, port: u16, server: Server) -> Result<()> {
                 list.extend(crate::chat::artifacts::tools());
                 list.extend(crate::chat::artifact_comments::tools());
                 list.extend(crate::chat::design::tools());
+                list.extend(crate::chat::image::tools());
                 list.extend(crate::chat::profile::tools());
                 list.extend(crate::chat::scratchpad::tools());
                 list.extend(crate::chat::teach::tools());
@@ -201,6 +202,8 @@ async fn call(port: u16, token: &str, bot: &str, params: &Value, server: Server)
         Server::Computer => ("computerCall", Duration::from_mins(1)),
         Server::Chat if params["name"] == "review_document" => ("chatCall", crate::documents::REVIEW_TIMEOUT),
         Server::Chat if params["name"] == "research_sources" => ("chatCall", Duration::from_secs(60)),
+        // An image model can take a minute, then the file it wrote is copied into the chat.
+        Server::Chat if params["name"] == "generate_image" => ("chatCall", Duration::from_mins(4)),
         Server::Chat => ("chatCall", Duration::from_secs(if params["name"] == "send_file" { 70 } else { 30 })),
         Server::Team => ("teamCall", Duration::from_secs(30)),
         Server::Manage => ("manageCall", crate::chat::manage::APPROVAL_TIMEOUT + Duration::from_secs(30)),

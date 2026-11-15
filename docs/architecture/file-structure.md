@@ -110,6 +110,7 @@ Codync/
 | Fast mode (session config option) | `host/src/agent/config.rs`, `agent/bot/fast_mode.rs` |
 | Marketplace, Composio, connector OAuth, bot secrets | `host/src/market/` (bot secrets: `bot_secrets.rs`, `secret_tools.rs`) |
 | Design systems (the brand brief a bot follows when it makes anything visual) | `host/src/design/` (`catalog.rs` the systems, `mod.rs` brief, validation and API) |
+| Image generation (`generate_image`, the provider set in Settings) | `host/src/chat/image.rs` (the `images/generations` request, the 10 MiB cap, the file in the bot's working directory and its `send_file` attachment), the `imageProvider` / `setImageProvider` methods in `host/src/api/mod.rs`, with the key entered only at the computer (`host/src/api/devices.rs`) |
 | Skills a bot writes (`save_skill`) | `host/src/chat/skills.rs`, stored by `host/src/market/skills.rs` |
 | Egress policy for outgoing requests to untrusted URLs | `host/src/egress.rs` ([egress policy](../reference/egress-policy.md)) |
 | Artifacts (`publish_artifact`) and a chat's Library | `host/src/chat/artifacts.rs`, `library.rs`; desktop `apps/desktop/src/renderer/views/library/` (+ `src/main/artifacts.ts`); iPhone `apps/ios/Kit/Sources/CodyncUI/Artifacts/` (+ `Store/ArtifactCache.swift`, `BotStore+Artifacts.swift`); Android `ArtifactCardView.kt`, `ArtifactViewer.kt`, `ArtifactWebView.kt`, `LibraryView.kt`, `AppStoreArtifacts.kt` (+ `core/Artifact.kt`, `core/Library.kt`); terminal `host/src/tui/net/artifacts.rs`, `manage/library.rs` |

@@ -393,14 +393,7 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
                 &hub.store,
                 bot,
                 &id,
-                &StagedUpdate {
-                    title: title.clone(),
-                    size,
-                    sha256,
-                    updated_at: now,
-                    kind,
-                    slides: slides.clone(),
-                },
+                &StagedUpdate { title: title.clone(), size, sha256, updated_at: now, kind, slides: slides.clone() },
             )?;
             artifact
         }

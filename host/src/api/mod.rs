@@ -94,6 +94,9 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     if crate::design::METHODS.contains(&method) {
         return crate::design::call(method, &b);
     }
+    if crate::chat::image::METHODS.contains(&method) {
+        return crate::chat::image::config(hub, method, &b).await;
+    }
     if matches!(method, "savedSearches" | "saveSearch" | "deleteSavedSearch") {
         return saved_searches::call(hub, caller, method, &b);
     }

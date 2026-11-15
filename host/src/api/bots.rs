@@ -95,6 +95,8 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 crate::chat::open_items::call(hub, bot, name, &b["arguments"])?
             } else if crate::chat::design::TOOLS.contains(&name) {
                 crate::chat::design::call(hub, name, &b["arguments"]).await?
+            } else if crate::chat::image::TOOLS.contains(&name) {
+                crate::chat::image::call(hub, bot, name, &b["arguments"]).await?
             } else if name == crate::chat::skills::TOOL {
                 crate::chat::skills::call(hub, bot, &b["arguments"]).await?
             } else if crate::chat::fallbacks::TOOLS.contains(&name) {
