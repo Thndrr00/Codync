@@ -144,6 +144,7 @@ pub(super) fn overlay(buf: &mut Buffer, area: Rect, app: &mut App, top: &Overlay
         Overlay::Routine(f) => super::super::sheets::routine(buf, area, f),
         Overlay::Flow(f) => super::super::sheets::flow(buf, area, app, f),
         Overlay::Library(l) => super::super::sheets::library(buf, area, app, l),
+        Overlay::Review(r) => super::super::sheets::review(buf, area, app, r),
         Overlay::Deck(d) => super::super::sheets::deck(buf, area, app, d),
         Overlay::Versions(v) => super::super::sheets::versions(buf, area, app, v),
         Overlay::Comments(c) => super::super::sheets::comments(buf, area, app, c),

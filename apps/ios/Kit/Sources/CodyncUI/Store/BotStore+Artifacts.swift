@@ -59,6 +59,21 @@ extension BotStore {
         artifacts.upsert(renamed)
     }
 
+    /// Where the artifact is in the user's review; approving it takes it off the review list.
+    func setArtifactApproval(botId: String, artifactId: String, approval: ArtifactApproval) async throws {
+        let updated = try await withLink {
+            try await $0.setArtifactApproval(botId: botId, artifactId: artifactId, approval: approval)
+        }
+        artifacts.upsert(updated)
+        artifactReviews.removeAll { $0.botId == updated.botId && $0.artifactId == updated.id }
+    }
+
+    /// The artifacts waiting for the user's review, newest first (`reviewItems`); one bot's, or every bot of this
+    /// computer when `botId` is left out.
+    func loadArtifactReviews(botId: String? = nil) async throws {
+        artifactReviews = try await withLink(replay: true) { try await $0.reviewItems(botId: botId) }
+    }
+
     /// Pins the artifact to the top of the Library, or unpins it. `updatedAt` stays, so the version shown does too.
     func pinArtifact(_ artifact: Artifact, pinned: Bool) async throws {
         let updated = try await withLink {

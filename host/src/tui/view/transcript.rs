@@ -191,8 +191,14 @@ fn entry_lines(out: &mut Built, app: &App, b: &Bot, e: &Entry, info: &HashMap<i6
                 Span::styled(format!(" {}", clock(e.created_at)), t.dim),
             ]));
             if let Some(title) = app.artifact_title(e) {
+                // A draft or an artifact in review says so on its card, as the apps show it.
+                let approval = match e.data["artifact"]["approval"].as_str() {
+                    Some("draft") => " · Draft",
+                    Some("in_review") => " · In review",
+                    _ => "",
+                };
                 out.lines.push(Line::from(Span::styled(
-                    format!(" ▤ Artifact: {}", truncate(&title, width.saturating_sub(10))),
+                    format!(" ▤ Artifact: {}{approval}", truncate(&title, width.saturating_sub(10))),
                     t.text,
                 )));
                 out.lines.push(Line::from(Span::styled(

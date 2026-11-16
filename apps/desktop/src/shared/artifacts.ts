@@ -20,6 +20,44 @@ export interface Artifact {
   kind?: ArtifactKind
   /** A deck's slides in order; empty for a page. */
   slides?: ArtifactSlide[]
+  /** Where the computer keeps its HTML; an older host leaves it out. A bot reads it to implement the design. */
+  path?: string
+  /** Where it is in the user's review; an older host leaves it out (approved). */
+  approval?: ArtifactApproval
+}
+
+/** The user's review of an artifact (`setArtifactApproval`); `in_review` asks for a look before approval. */
+export type ArtifactApproval = 'draft' | 'in_review' | 'approved'
+
+/** What each approval is called in the apps. */
+export const ARTIFACT_APPROVAL_LABELS: Record<ArtifactApproval, string> = {
+  draft: 'Draft',
+  in_review: 'In review',
+  approved: 'Approved',
+}
+
+/** The approval shown for an artifact, approved for one from an older host. */
+export function artifactApproval(artifact: { approval?: ArtifactApproval } | undefined): ArtifactApproval {
+  return artifact?.approval ?? 'approved'
+}
+
+/** Whether it is waiting for the user's look: a draft or in review. */
+export function artifactNeedsReview(artifact: { approval?: ArtifactApproval } | undefined): boolean {
+  return artifactApproval(artifact) !== 'approved'
+}
+
+/** One artifact in the review inbox (`reviewItems`). */
+export interface ArtifactReviewItem {
+  botId: string
+  artifactId: string
+  title: string
+  approval: ArtifactApproval
+  /** The bot that made it, as the user sees it. */
+  author: string
+  /** When it was last published (epoch ms). */
+  at: number
+  /** How long ago that was, in ms (`at` against the host's clock). */
+  age: number
 }
 
 /** What an artifact is: one page, or a deck its viewer pages through slide by slide (`host/src/chat/artifacts.rs`). */
@@ -167,6 +205,8 @@ export interface ArtifactCard {
   /** A deck's kind and slides, so its card counts them before the details arrive. */
   kind?: ArtifactKind
   slides?: ArtifactSlide[]
+  /** Its approval when the card was posted; an older host leaves it out (approved). */
+  approval?: ArtifactApproval
 }
 
 /** One `readArtifact` answer. */
@@ -189,6 +229,16 @@ export function artifactQuote(artifact: Artifact): ReplyQuote | null {
 /** The draft of the message box under an artifact, apart from its chat's (`ComposerDrafts.removeBot` drops both). */
 export function artifactDraftKey(artifact: Artifact): string {
   return `${artifact.botId}/artifact/${artifact.id}`
+}
+
+/**
+ * The message an artifact's bot gets when the user asks to implement the design: which artifact it is, where its HTML
+ * is, and what to do with it. The bot's own tools make the branch and the PR; the app only carries the spec into its
+ * chat. Without `path` (an older host), the bot finds the file with `list_artifacts`.
+ */
+export function artifactImplementationPrompt(artifact: Artifact): string {
+  const html = artifact.path ? `Read its HTML at ${artifact.path}` : 'Read its HTML with list_artifacts'
+  return `Implement the artifact "${artifact.title}" (id ${artifact.id}) as real code in this workspace. ${html}, create a branch, make the smallest set of changes, run the project's checks, and open a PR if a remote is configured; otherwise summarize the diff.`
 }
 
 /**

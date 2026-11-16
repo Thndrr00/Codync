@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { artifactDeviceLabel, artifactSlides, type ArtifactCard as Card } from '@shared/artifacts'
+import { ARTIFACT_APPROVAL_LABELS, artifactApproval, artifactDeviceLabel, artifactSlides, type ArtifactCard as Card } from '@shared/artifacts'
 import { Icon } from '../../components/Icon'
 import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
@@ -22,11 +22,14 @@ export function ArtifactCard({ botId, card, open }: { botId: string; card: Card;
   const title = artifact?.title ?? card.title
   const deck = artifact ? artifactSlides(artifact) : card.kind === 'deck' ? (card.slides ?? []) : []
   const detail = deck.length ? `${tr('Deck')} · ${deck.length} ${tr(deck.length === 1 ? 'slide' : 'slides')}` : tr('Artifact')
+  // A draft or an artifact in review says so on its card, under the title.
+  const approval = artifactApproval(artifact ?? card)
+  const review = approval === 'approved' ? null : tr(ARTIFACT_APPROVAL_LABELS[approval])
   const frame = device === 'none' ? null : artifactDeviceLabel(device)
   const newest = artifact?.updatedAt
   useEffect(() => store.artifacts.load(store.client, botId, card.id, card.updatedAt), [store, store.client, botId, card.id, card.updatedAt, newest])
   return (
-    <button className="artifact-card" onClick={open} aria-label={`${title}, ${detail}${frame ? `, ${frame}` : ''}`}>
+    <button className="artifact-card" onClick={open} aria-label={`${title}, ${detail}${review ? `, ${review}` : ''}${frame ? `, ${frame}` : ''}`}>
       <div className={device === 'none' ? 'artifact-card-preview' : `artifact-card-preview framed ${device}`}>
         {html ? <ArtifactFrame id={card.id} html={html} title={title} preview /> : null}
         <ArtifactCardFrame device={device} />
@@ -35,7 +38,7 @@ export function ArtifactCard({ botId, card, open }: { botId: string; card: Card;
         <Icon name="chart.bar.doc.horizontal" size={26} color="var(--secondary)" />
         <VStack shrink>
           <Text size="subheadline" weight="semibold" truncate>{title}</Text>
-          <Text size="caption" tone="secondary">{detail}{frame ? ` · ${frame}` : ''}</Text>
+          <Text size="caption" tone="secondary">{detail}{review ? ` · ${review}` : ''}{frame ? ` · ${frame}` : ''}</Text>
         </VStack>
       </HStack>
     </button>

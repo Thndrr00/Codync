@@ -53,7 +53,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, l: &Library) {
         buf,
         inner,
         None,
-        "↵ open · f save · x reference · r rename · p pin · v versions · c comments · d delete · esc",
+        "↵ open · f save · i implement · x reference · r rename · p pin · v versions · c comments · d delete · esc",
     );
 }
 

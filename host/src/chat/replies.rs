@@ -32,6 +32,14 @@ pub fn quote(store: &Store, chat: &str, id: &str) -> Result<Value> {
     Ok(quote)
 }
 
+/// The note `me` reads before a reply's text when the user annotated one part of the artifact they answered:
+/// `[Codync: about "<title>" at <selector>: <note>]`. None without an annotation or the artifact it belongs to.
+pub fn annotation(store: &Store, me: &str, data: &Value) -> Option<String> {
+    let annotation: crate::chat::artifacts::Annotation = serde_json::from_value(data["annotation"].clone()).ok()?;
+    let artifact = crate::chat::artifacts::get(store, me, data["replyTo"]["artifact"].as_str()?)?;
+    Some(annotation.prompt(&artifact.title))
+}
+
 /// The note `me` reads before a reply's text: `[Codync: this replies to your message: "…"]`, or for its own artifact's
 /// card, where that artifact is (`artifacts::note`). Coming from Codync, it stands even when the quoted message is no longer
 /// in the agent's session.
@@ -55,6 +63,28 @@ pub fn note(hub: &Hub, me: &str, reply: &Value) -> Option<String> {
 mod tests {
     use super::*;
     use crate::store::Lane;
+
+    #[test]
+    fn an_annotation_names_the_artifact_and_the_part_it_is_about() {
+        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let id = "0f0e6c4e-6b1f-4b6a-9a11-2a3b4c5d6e7f";
+        let artifact = json!({"id": id, "botId": "b", "title": "Prices", "size": 1, "sha256": "x",
+                              "createdAt": 1, "updatedAt": 1});
+        store.kv_set(&format!("artifact.b.{id}"), &artifact.to_string()).unwrap();
+        let data = json!({"annotation": {"selector": "#price", "note": "make it 2 columns"},
+                          "replyTo": {"artifact": id}});
+        assert_eq!(
+            annotation(&store, "b", &data).unwrap(),
+            "[Codync: about \"Prices\" at #price: make it 2 columns]"
+        );
+        assert!(annotation(&store, "b", &json!({"text": "hi"})).is_none(), "an ordinary reply");
+        assert!(
+            annotation(&store, "b", &json!({"annotation": {"selector": "#a", "note": "x"},
+                                            "replyTo": {"artifact": "0f0e6c4e-6b1f-4b6a-9a11-2a3b4c5d6e70"}}))
+            .is_none(),
+            "an artifact this bot doesn't own"
+        );
+    }
 
     #[test]
     fn quotes_messages_of_the_same_chat_only() {

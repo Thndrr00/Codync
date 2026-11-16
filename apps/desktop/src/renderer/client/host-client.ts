@@ -12,7 +12,7 @@ import {
   type ScreenState,
   type Usage,
 } from '@shared/models'
-import type { Artifact, ArtifactChunk, ArtifactComment, ArtifactVersion, LibraryItem } from '@shared/artifacts'
+import type { Artifact, ArtifactApproval, ArtifactChunk, ArtifactComment, ArtifactReviewItem, ArtifactVersion, LibraryItem } from '@shared/artifacts'
 import { parseCallCue, type CallCue } from '@shared/calls'
 import type { NetworkView } from '@shared/network'
 
@@ -203,6 +203,16 @@ export class HostClient {
 
   renameArtifact(botId: string, artifactId: string, title: string): Promise<{ artifact: Artifact }> {
     return this.call('renameArtifact', { botId, artifactId, title })
+  }
+
+  /** Where the artifact is in the user's review (`setArtifactApproval`). */
+  setArtifactApproval(botId: string, artifactId: string, approval: ArtifactApproval): Promise<{ artifact: Artifact }> {
+    return this.call('setArtifactApproval', { botId, artifactId, approval })
+  }
+
+  /** The artifacts waiting for the user's review (`reviewItems`), newest first; every bot unless `botId` is given. */
+  reviewItems(botId?: string): Promise<{ items: ArtifactReviewItem[] }> {
+    return this.call('reviewItems', botId ? { botId } : {})
   }
 
   /** The artifact's saved versions, newest first (`artifactVersions`). */

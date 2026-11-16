@@ -82,6 +82,8 @@ public final class BotStore {
     @ObservationIgnored var composerPasted: [String: [String]] = [:]
     public let fileDownloads = FileDownloads()
     var artifacts = ArtifactCache()
+    /// The artifacts waiting for the user's review (`reviewItems`), newest first, across this computer's bots.
+    public internal(set) var artifactReviews: [ArtifactReviewItem] = []
     public var lastError: String?
     /// The open conversation (navigation path).
     public var selection: String?

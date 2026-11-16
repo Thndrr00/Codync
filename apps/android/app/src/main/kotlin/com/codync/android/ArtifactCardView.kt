@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.codync.android.core.LinkState
 import com.codync.android.core.ArtifactCard
+import com.codync.android.core.ArtifactApproval
 import com.codync.android.core.ArtifactKind
 import com.codync.android.design.*
 import com.kyant.shapes.RoundedRectangle
@@ -48,6 +49,10 @@ import com.kyant.shapes.RoundedRectangle
     val deck = artifacts.details[card.id]?.deckSlides ?: if (card.kind == ArtifactKind.Deck) card.slides else emptyList()
     val device = ArtifactDeviceChoice.current
     val detail = if (deck.isEmpty()) tr("Artifact") else "${tr("Deck")} · ${deck.size} ${tr(if (deck.size == 1) "slide" else "slides")}"
+    // A draft or an artifact in review says so on its card, under the title.
+    val approval = artifacts.details[card.id]?.approval ?: card.approval ?: ArtifactApproval.Approved
+    val detailLine = listOfNotNull(detail, approval.takeIf { it != ArtifactApproval.Approved }?.let { tr(it.label) },
+        device.takeIf { it != ArtifactDevice.None }?.label).joinToString(" · ")
     // The artifact crashed its renderer: the card keeps its footer.
     var gone by remember(card.id) { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().clip(RoundedRectangle(16.dp)).background(Palette.bubbleAgent)) {
@@ -70,7 +75,7 @@ import com.kyant.shapes.RoundedRectangle
             Symbol("chart.bar.doc.horizontal", size = 22.dp, tint = Palette.secondary)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(artifacts.title(card), style = Type.subheadline.semibold, color = Palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(if (device == ArtifactDevice.None) detail else "$detail · ${device.label}",
+                Text(detailLine,
                     style = Type.caption2, color = Palette.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

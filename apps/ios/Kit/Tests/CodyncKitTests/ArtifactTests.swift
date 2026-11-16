@@ -33,6 +33,16 @@ private func artifactJSON(_ html: Data, id: String = "p1", updatedAt: Int64 = 5,
     #expect(try JSONDecoder().decode(Artifact.self, from: Data(pinned.utf8)).pinned)
 }
 
+@Test func anArtifactNamesTheFileItsBotImplementsFrom() throws {
+    let json = #"{"id":"p1","botId":"b1","title":"Pricing page","size":1,"sha256":"ab","createdAt":1,"updatedAt":5,"path":"/data/bots/b1/artifacts/p1.html"}"#
+    let artifact = try JSONDecoder().decode(Artifact.self, from: Data(json.utf8))
+    #expect(artifact.path == "/data/bots/b1/artifacts/p1.html")
+    #expect(artifact.implementationPrompt == "Implement the artifact \"Pricing page\" (id p1) as real code in this workspace. Read its HTML at /data/bots/b1/artifacts/p1.html, create a branch, make the smallest set of changes, run the project's checks, and open a PR if a remote is configured; otherwise summarize the diff.")
+    let older = try JSONDecoder().decode(Artifact.self, from: Data(#"{"id":"p1","botId":"b1","title":"Pricing page","size":1,"sha256":"ab","createdAt":1,"updatedAt":5}"#.utf8))
+    #expect(older.path == nil, "an older host names no file")
+    #expect(older.implementationPrompt.contains("Read its HTML with list_artifacts, create a branch"))
+}
+
 @Test func readsTheLibraryAndSkipsWhatItCantRead() throws {
     let json = #"{"items":[{"kind":"artifact","at":9,"artifact":{"id":"p1","botId":"b1","title":"Weekly report","size":1,"sha256":"ab","createdAt":1,"updatedAt":9}},{"kind":"file","at":8,"entryId":"e2","file":{"id":"f1","name":"r.csv","size":3,"sha256":"cd"}},{"kind":"attachment","at":7,"entryId":"e1","file":{"id":"u1","name":"a.png","size":4}},{"kind":"video","at":6},{"kind":"artifact","at":6,"artifact":{"id":"p2"}},{"kind":"file","at":5,"entryId":"e3","file":{"id":"f2","name":"x","size":1}}]}"#
     struct Res: Decodable { var items: [ChatLibraryItem.Wire] }

@@ -62,7 +62,7 @@ const HELP: [(&str, &str, &str); 69] = [
     ("BOTS", "M", "memory"),
     ("BOTS", "R", "details: routines, computer"),
     ("BOTS", "B", "details: switch back to the bot's own agent"),
-    ("BOTS", "L", "library: artifacts and files; open, save, comment"),
+    ("BOTS", "L", "library: artifacts and files; open, save, comment, implement"),
     ("BOTS", "⇧← ⇧→", "between details, library, memory, settings"),
     ("BOTS", "A", "extensions, sign-in"),
     ("BOTS", "x", "delete bot or group"),

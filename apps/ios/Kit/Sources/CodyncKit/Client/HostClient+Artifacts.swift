@@ -27,6 +27,23 @@ public extension HostClient {
         return res.artifact
     }
 
+    /// Where the artifact is in the user's review (`setArtifactApproval`).
+    func setArtifactApproval(botId: String, artifactId: String, approval: ArtifactApproval) async throws -> Artifact {
+        struct Res: Decodable { var artifact: Artifact }
+        let res: Res = try await call("setArtifactApproval",
+                                      ["botId": botId, "artifactId": artifactId, "approval": approval.rawValue])
+        return res.artifact
+    }
+
+    /// The artifacts waiting for the user's review, newest first (`reviewItems`); every bot unless `botId` is given.
+    func reviewItems(botId: String? = nil) async throws -> [ArtifactReviewItem] {
+        struct Res: Decodable { var items: [ArtifactReviewItem] }
+        var body: [String: String] = [:]
+        if let botId { body["botId"] = botId }
+        let res: Res = try await call("reviewItems", body)
+        return res.items
+    }
+
     /// The artifact's saved versions, newest first (`artifactVersions`).
     func artifactVersions(botId: String, artifactId: String) async throws -> [ArtifactVersion] {
         struct Res: Decodable { var versions: [ArtifactVersion] }

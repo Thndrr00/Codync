@@ -186,6 +186,7 @@ impl App {
                     After::Channels | After::ChannelsSlack => self.flash(&format!("Channels: {e}")),
                     After::Beliefs | After::BeliefsChanged => self.flash(&format!("Memory: {e}")),
                     After::Proposals => self.flash(&format!("Skills: {e}")),
+                    After::Implemented => self.flash(&format!("Couldn't send it to the bot: {e}")),
                     After::RulesSaved => self.rules_saved(Err(e)),
                     After::Proposal(entry, option) => self.always_proposed(entry, option, Err(e)),
                     After::History(id) => {
@@ -232,6 +233,13 @@ impl App {
             | After::Connection(_, _)
             | After::Roster(_, _)
             | After::RosterStopped(_) => {}
+            After::Implemented => {
+                // In the chat through the stream too; shown now, as the composer's send does.
+                if let Some((bot, e)) = Entry::parse(&v["entry"]) {
+                    self.entries.entry(bot).or_default().entry(e.seq).or_insert(e);
+                }
+                self.flash("Sent to the bot: implementing the artifact in its workspace");
+            }
             After::Installed => {
                 self.error = None;
                 self.flash("Host installed; connecting…");

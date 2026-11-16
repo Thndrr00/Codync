@@ -19,11 +19,25 @@ public struct Artifact: Codable, Hashable, Sendable, Identifiable {
     public var kind: ArtifactKind = .page
     /// A deck's slides in order; empty for a page.
     public var slides: [ArtifactSlide] = []
+    /// Where it is in the user's review. `.approved` from an older host.
+    public var approval: ArtifactApproval = .approved
+    /// Where the computer keeps its HTML; nil from an older host. Its bot reads it to implement the design.
+    public var path: String?
 
     public var date: Date { Date(milliseconds: updatedAt) }
 
+    /// Whether it is waiting for the user's look (a draft or in review).
+    public var needsReview: Bool { approval != .approved }
+
     /// A deck's slides; a page (or an artifact from an older host) has none.
     public var deckSlides: [ArtifactSlide] { kind == .deck ? slides : [] }
+
+    /// The message its bot gets when the user asks to implement the design: which artifact it is, where its HTML is,
+    /// and what to do with it. Its own tools make the branch and the PR; the app only carries the spec into its chat.
+    public var implementationPrompt: String {
+        let html = path.map { "Read its HTML at \($0)" } ?? "Read its HTML with list_artifacts"
+        return "Implement the artifact \"\(title)\" (id \(id)) as real code in this workspace. \(html), create a branch, make the smallest set of changes, run the project's checks, and open a PR if a remote is configured; otherwise summarize the diff."
+    }
 
     /// The first host with artifacts and the Library.
     public static let firstHost = "2.25.0"
@@ -49,7 +63,43 @@ extension Artifact {
         pinned = try c.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
         kind = try c.decodeIfPresent(ArtifactKind.self, forKey: .kind) ?? .page
         slides = try c.decodeIfPresent([ArtifactSlide].self, forKey: .slides) ?? []
+        approval = try c.decodeIfPresent(ArtifactApproval.self, forKey: .approval) ?? .approved
+        path = try c.decodeIfPresent(String.self, forKey: .path)
     }
+}
+
+/// The user's review of an artifact (`setArtifactApproval`): `inReview` asks for a look before it is approved, and
+/// publishing a new version of an approved artifact sends it back to `draft`.
+public enum ArtifactApproval: String, Codable, Hashable, Sendable {
+    case draft
+    case inReview = "in_review"
+    case approved
+
+    /// What the apps call it.
+    public var label: String {
+        switch self {
+        case .draft: "Draft"
+        case .inReview: "In review"
+        case .approved: "Approved"
+        }
+    }
+}
+
+/// One artifact in the review inbox (`reviewItems`).
+public struct ArtifactReviewItem: Codable, Hashable, Sendable, Identifiable {
+    public var botId: String
+    public var artifactId: String
+    public var title: String
+    public var approval: ArtifactApproval
+    /// The bot that made it, as the user sees it.
+    public var author: String
+    /// When it was last published (epoch ms).
+    public var at: Int64
+    /// How long ago that was, in ms.
+    public var age: Int64
+
+    public var id: String { "\(botId)/\(artifactId)" }
+    public var date: Date { Date(milliseconds: at) }
 }
 
 /// What an artifact is: one page its viewer scrolls, or a deck it pages through slide by slide.
@@ -84,12 +134,16 @@ public struct ArtifactRef: Codable, Hashable, Sendable {
     /// A deck's kind and slides, so its card counts them before the details arrive.
     public var kind: ArtifactKind?
     public var slides: [ArtifactSlide]?
+    /// Its approval when the card was posted; an older host leaves it out (approved).
+    public var approval: ArtifactApproval?
 
-    public init(id: String, title: String, updatedAt: Int64, kind: ArtifactKind? = nil, slides: [ArtifactSlide]? = nil) {
+    public init(id: String, title: String, updatedAt: Int64, kind: ArtifactKind? = nil, slides: [ArtifactSlide]? = nil,
+                approval: ArtifactApproval? = nil) {
         self.id = id
         self.title = title
         self.updatedAt = updatedAt
         self.kind = kind
         self.slides = slides
+        self.approval = approval
     }
 }

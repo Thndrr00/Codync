@@ -73,6 +73,21 @@ private enum class DocumentsTab { Library, Reviews, Activity }
                         Text(review.status.replaceFirstChar { it.uppercase() } + " · " + ago(review.createdAt), style = Type.caption, color = Palette.secondary)
                     }
                 }
+                row { Text("Artifacts to review", style = Type.body.semibold, color = Palette.text) }
+                LaunchedEffect(state.generation, state.connection::class) { store.loadArtifactReviews(botId) }
+                if (state.artifactReviews.isEmpty()) row {
+                    Text("No artifacts are waiting for review.", style = Type.body, color = Palette.secondary)
+                }
+                for (item in state.artifactReviews) row {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(item.title, style = Type.body.semibold, color = Palette.text)
+                            Text(listOf(item.author, item.approval.label, ago(item.at)).filter { it.isNotBlank() }.joinToString(" · "),
+                                style = Type.caption, color = Palette.secondary)
+                        }
+                        LinkButton("Approve") { store.setArtifactApproval(item.botId, item.artifactId, com.codync.android.core.ArtifactApproval.Approved) }
+                    }
+                }
             }
             DocumentsTab.Activity -> {
                 row {

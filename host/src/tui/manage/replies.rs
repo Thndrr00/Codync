@@ -92,6 +92,7 @@ impl App {
             }
             Reply::Flow(bot) => self.flow_loaded(&bot, &v),
             Reply::Library(bot) => self.library_loaded(&bot, v["items"].as_array().map_or(&[], Vec::as_slice)),
+            Reply::Review => self.review_loaded(v["items"].as_array().map_or(&[], Vec::as_slice)),
             Reply::DesignReferences(bot) => {
                 let ids: std::collections::HashSet<String> = v["references"]
                     .as_array()
@@ -369,6 +370,7 @@ impl App {
             }
             // An older host has no design references: the Library works without the marker.
             Reply::DesignReferences(_) => {}
+            Reply::Review => self.review_failed(&e),
             Reply::ArtifactVersions { bot, artifact } => {
                 for o in &mut self.overlays {
                     if let Overlay::Versions(v) = o
@@ -451,6 +453,9 @@ impl App {
                 }
                 Overlay::Library(l) => {
                     calls.push(("library", json!({"botId": l.bot}), After::Sheet(Reply::Library(l.bot.clone()))));
+                }
+                Overlay::Review(_) => {
+                    calls.push(("reviewItems", json!({}), After::Sheet(Reply::Review)));
                 }
                 Overlay::Versions(v) => {
                     calls.push((

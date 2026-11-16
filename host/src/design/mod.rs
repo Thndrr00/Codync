@@ -24,11 +24,12 @@ pub mod lint;
 pub mod references;
 pub mod source;
 pub mod templates;
+pub mod tokens;
 pub use catalog::{SYSTEMS, System, get, is_known};
 pub use templates::TEMPLATES;
 
 /// Methods this module answers (see `api::dispatch`).
-pub const METHODS: &[&str] = &["designSystems", "designTemplates", "designDirections"];
+pub const METHODS: &[&str] = &["designSystems", "designTemplates", "designDirections", "designTokens"];
 
 /// A brief longer than this is a sign of a wrong file, not a design system.
 pub const MAX_BRIEF: usize = 8 * 1024;
@@ -91,10 +92,24 @@ pub fn validate_project(cfg: &BotConfig) -> Result<()> {
     Ok(())
 }
 
+/// The CSS `id` names as `tokens.css`: a built-in system's own values, or an imported brand's swatch over the
+/// default system's type, shape and layout. `Ok((name, css))`, refused for an id this host doesn't have.
+pub fn tokens_css(store: &Store, id: &str) -> Result<(String, String)> {
+    if let Some(system) = get(id) {
+        return Ok((system.name.to_owned(), tokens::css(system)));
+    }
+    if let Some(imported) = custom::get(store, id) {
+        let Some(base) = SYSTEMS.first() else { bail!("this host has no default design system") };
+        return Ok((imported.name.clone(), tokens::css_imported(&imported, base)));
+    }
+    bail!("unknown design system {id}")
+}
+
 /// `designSystems`: the catalog every client renders, from the host, built-ins first and then the
 /// systems imported from a site. `designTemplates`: the render templates a bot can start from.
-/// `designDirections`: the five named looks a bot offers.
-pub fn call(store: &Store, method: &str, _b: &Value) -> Result<Value> {
+/// `designDirections`: the five named looks a bot offers. `designTokens`: a system's CSS (`tokens.css`),
+/// so a client can show it or copy it; the default system when `systemId` is left out.
+pub fn call(store: &Store, method: &str, b: &Value) -> Result<Value> {
     match method {
         "designSystems" => {
             let mut systems: Vec<Value> = Vec::with_capacity(SYSTEMS.len());
@@ -108,6 +123,13 @@ pub fn call(store: &Store, method: &str, _b: &Value) -> Result<Value> {
         }
         "designTemplates" => Ok(json!({"templates": TEMPLATES})),
         "designDirections" => Ok(json!({"directions": directions::DIRECTIONS})),
+        "designTokens" => {
+            let requested = b["systemId"].as_str().map(str::trim).filter(|id| !id.is_empty());
+            // The default the picker starts on (`catalog::SYSTEMS` ships `neutral` first).
+            let id = requested.unwrap_or("neutral");
+            let (name, css) = tokens_css(store, id)?;
+            Ok(json!({"systemId": id, "name": name, "css": css}))
+        }
         other => bail!("unknown design method {other}"),
     }
 }

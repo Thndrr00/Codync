@@ -1,4 +1,4 @@
-import { readArtifactHTML, type Artifact, type ArtifactExport, type LibraryItem } from '@shared/artifacts'
+import { readArtifactHTML, type Artifact, type ArtifactApproval, type ArtifactExport, type ArtifactReviewItem, type LibraryItem } from '@shared/artifacts'
 import { FILE_CHUNK_SIZE } from '../../shared/files.ts'
 import type { HostClient } from '../client/host-client'
 
@@ -15,6 +15,8 @@ export class Artifacts {
   readonly failed = new Map<string, string>()
   private reading = new Map<string, Promise<ArtifactHTML>>()
   private changed: () => void
+  /** The artifacts waiting for the user's review (`reviewItems`), newest first. */
+  readonly review: ArtifactReviewItem[] = []
   constructor(changed: () => void) { this.changed = changed }
 
   upsert(artifact: Artifact) {
@@ -52,6 +54,22 @@ export class Artifacts {
   async pin(client: HostClient | null, botId: string, id: string, pinned: boolean) {
     if (!client) throw new Error('Connect to this computer to pin the artifact')
     this.upsert((await client.pinArtifact(botId, id, pinned)).artifact)
+  }
+
+  /** Where the artifact is in the user's review (`setArtifactApproval`). */
+  async approve(client: HostClient | null, botId: string, id: string, approval: ArtifactApproval = 'approved') {
+    if (!client) throw new Error('Connect to this computer to approve the artifact')
+    this.upsert((await client.setArtifactApproval(botId, id, approval)).artifact)
+    this.review.splice(0, this.review.length, ...(await client.reviewItems()).items)
+    this.changed()
+  }
+
+  /** Reads the artifacts waiting for the user's review, across this computer's bots (`reviewItems`). */
+  async loadReview(client: HostClient | null) {
+    if (!client) return
+    const { items } = await client.reviewItems()
+    this.review.splice(0, this.review.length, ...items)
+    this.changed()
   }
 
   /** The artifact's saved versions, newest first. */

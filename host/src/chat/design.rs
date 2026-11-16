@@ -5,14 +5,20 @@ use crate::hub::Hub;
 use anyhow::{Context, Result, bail, ensure};
 use base64::Engine as _;
 use serde_json::{Value, json};
+use std::io::Write as _;
+use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
-pub const TOOLS: [&str; 4] = ["list_design_projects", "read_design_file", "extract_brand", "set_design_direction"];
+pub const TOOLS: [&str; 5] =
+    ["list_design_projects", "read_design_file", "extract_brand", "set_design_direction", "write_design_tokens"];
 
 /// The design source refuses anything larger, so a decoded file can't exceed it either.
 const MAX_FILE: usize = 512 * 1024;
 
-pub fn tools() -> [Value; 4] {
+/// Where `write_design_tokens` writes when the bot names no path: a repository's usual place for its tokens.
+const DEFAULT_TOKENS_PATH: &str = "design/tokens.css";
+
+pub fn tools() -> [Value; 5] {
     [
         json!({
             "name": "list_design_projects",
@@ -58,6 +64,18 @@ pub fn tools() -> [Value; 4] {
             },
             "annotations": {"readOnlyHint": false, "idempotentHint": true}
         }),
+        json!({
+            "name": "write_design_tokens",
+            "description": "Write the design system this bot follows as a `tokens.css` of CSS custom properties (palette, type, shape and layout) inside your workspace. Use it when the user asks to sync the design tokens into the repository; the code you write and the tokens then agree. It never replaces an existing file unless overwrite is true, and answers with the path.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string", "description": "Where to write it, relative to your workspace, ending in .css (default design/tokens.css)."},
+                    "overwrite": {"type": "boolean", "description": "Replace the file if it already exists (default false)."}
+                }
+            },
+            "annotations": {"readOnlyHint": false, "idempotentHint": false}
+        }),
     ]
 }
 
@@ -72,6 +90,7 @@ pub async fn call(hub: &Arc<Hub>, bot: &str, name: &str, args: &Value) -> Result
         }
         "extract_brand" => extract_brand(hub, bot, args).await,
         "set_design_direction" => set_direction(hub, bot, args).await,
+        "write_design_tokens" => write_tokens(hub, bot, args).await,
         other => bail!("unknown design tool: {other}"),
     }
 }
@@ -142,6 +161,70 @@ async fn set_system(hub: &Arc<Hub>, bot: &str, system: &str) -> Result<()> {
     Ok(())
 }
 
+/// `write_design_tokens {path?, overwrite?}`: the bot's design system as `tokens.css` in its workspace, so the code
+/// it writes and the tokens agree. Answers with the path; refuses to replace a file unless `overwrite` is true.
+async fn write_tokens(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
+    let row = hub.store.bot(bot)?.filter(|row| !row.deleted).context("unknown bot")?;
+    ensure!(!row.config.is_group(), "a group has no workspace to write tokens in");
+    let system = row
+        .config
+        .design_system
+        .as_deref()
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+        .context("this bot follows no design system yet; the user picks one first")?;
+    let (name, css) = crate::design::tokens_css(&hub.store, system)?;
+    let path = tokens_path(&row.config.cwd, args["path"].as_str())?;
+    let overwrite = args["overwrite"].as_bool().unwrap_or(false);
+    let shown = path.display().to_string();
+    let bytes = css.len();
+    tokio::task::spawn_blocking(move || write_tokens_file(&path, &css, overwrite)).await??;
+    Ok(json!({
+        "path": shown,
+        "systemId": system,
+        "name": name,
+        "bytes": bytes,
+        "hint": "The tokens are in the file named by path: read it for every token name, and commit it with the change that uses it.",
+    }))
+}
+
+/// Where `path` (default `design/tokens.css`) lands: inside the bot's folder, never above it.
+fn tokens_path(cwd: &str, requested: Option<&str>) -> Result<PathBuf> {
+    ensure!(!cwd.trim().is_empty(), "this bot has no folder yet");
+    let relative = requested.map(str::trim).filter(|path| !path.is_empty()).unwrap_or(DEFAULT_TOKENS_PATH);
+    ensure!(relative.len() <= 512, "path must be at most 512 bytes");
+    let relative = Path::new(relative);
+    ensure!(!relative.is_absolute(), "path must be relative to your workspace");
+    ensure!(
+        relative.components().all(|part| matches!(part, Component::Normal(_) | Component::CurDir)),
+        "path can't leave your workspace"
+    );
+    ensure!(
+        relative.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("css")),
+        "path must name a .css file"
+    );
+    Ok(Path::new(cwd).join(relative))
+}
+
+/// Blocking: writes `css` whole, making its folders; an existing file stays unless `overwrite`.
+fn write_tokens_file(path: &Path, css: &str, overwrite: bool) -> Result<()> {
+    let parent = path.parent().context("tokens path has no folder")?;
+    std::fs::create_dir_all(parent).with_context(|| format!("creating {}", parent.display()))?;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true);
+    if overwrite {
+        options.create(true).truncate(true);
+    } else {
+        options.create_new(true);
+    }
+    let mut file = options.open(path).with_context(|| {
+        format!("writing {} (an existing file stays unless overwrite is true)", path.display())
+    })?;
+    file.write_all(css.as_bytes())?;
+    file.sync_all()?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -160,6 +243,61 @@ mod tests {
         assert_eq!(tools[1]["inputSchema"]["properties"]["path"]["type"], "string");
         assert_eq!(tools[2]["inputSchema"]["required"], json!(["url"]));
         assert_eq!(tools[3]["inputSchema"]["required"], json!(["id"]));
+        // Writing the tokens needs nothing but the file's place: both fields are optional.
+        assert_eq!(tools[4]["name"], "write_design_tokens");
+        assert_eq!(tools[4]["inputSchema"]["properties"]["path"]["type"], "string");
+        assert_eq!(tools[4]["inputSchema"]["properties"]["overwrite"]["type"], "boolean");
+        assert!(tools[4]["inputSchema"].get("required").is_none());
+    }
+
+    #[tokio::test]
+    async fn tokens_are_written_to_the_workspace_and_never_replaced_by_accident() {
+        let dir = std::env::temp_dir().join(format!("codync-design-tokens-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let cfg: crate::store::BotConfig = serde_json::from_value(json!({
+            "id": "b1", "name": "Designer", "cwd": dir.display().to_string(), "designSystem": "terminal"
+        }))
+        .unwrap();
+        store.save_bot(&cfg).unwrap();
+        let hub =
+            Hub::new(store, "design-tokens-test".into(), Identity::load_or_create(&dir).unwrap(), "test".into(), 0);
+        let answer = call(&hub, "b1", "write_design_tokens", &json!({})).await.unwrap();
+        let path = std::path::PathBuf::from(answer["path"].as_str().unwrap());
+        assert_eq!(path, dir.join("design").join("tokens.css"));
+        assert_eq!(answer["systemId"], "terminal");
+        let css = std::fs::read_to_string(&path).unwrap();
+        assert!(css.contains("--color-accent: #7ee787;"), "{css}");
+
+        let again = call(&hub, "b1", "write_design_tokens", &json!({})).await.unwrap_err().to_string();
+        assert!(again.contains("overwrite is true"), "{again}");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), css, "the known file stays");
+        call(&hub, "b1", "write_design_tokens", &json!({"overwrite": true})).await.unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), css, "overwriting writes the same sheet");
+
+        let nested = call(&hub, "b1", "write_design_tokens", &json!({"path": "src/styles/tokens.css"})).await.unwrap();
+        assert!(std::path::PathBuf::from(nested["path"].as_str().unwrap()).is_file(), "folders are made");
+
+        for (path, why) in [("../outside.css", "leave your workspace"), ("tokens.txt", "a .css file")] {
+            let refused = call(&hub, "b1", "write_design_tokens", &json!({"path": path})).await.unwrap_err().to_string();
+            assert!(refused.contains(why), "{path}: {refused}");
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn tokens_need_a_design_system_and_a_workspace() {
+        let dir = std::env::temp_dir().join(format!("codync-design-tokens-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let cfg: crate::store::BotConfig =
+            serde_json::from_value(json!({"id": "b1", "name": "Plain", "cwd": dir.display().to_string()})).unwrap();
+        store.save_bot(&cfg).unwrap();
+        let hub =
+            Hub::new(store, "design-tokens-test".into(), Identity::load_or_create(&dir).unwrap(), "test".into(), 0);
+        let refused = call(&hub, "b1", "write_design_tokens", &json!({})).await.unwrap_err().to_string();
+        assert!(refused.contains("follows no design system"), "{refused}");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[tokio::test]

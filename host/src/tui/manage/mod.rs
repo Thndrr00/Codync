@@ -25,6 +25,7 @@ mod network_rules;
 mod network_setup;
 mod pages;
 mod replies;
+mod review;
 mod routines;
 mod skill;
 mod when;
@@ -41,6 +42,7 @@ pub use network::{NetReply, NetworkSheet, Recovery, Step};
 pub use network_rules::{RuleField, RuleForm};
 pub use network_setup::{CONNECTORS, Setup, SetupField};
 pub use pages::Page;
+pub use review::Review;
 pub use skill::SkillSheet;
 pub use when::complete_zone;
 
@@ -70,6 +72,8 @@ pub enum Reply {
     RoutineSaved,
     /// A bot's Library (`library {botId}`).
     Library(String),
+    /// The review inbox (`reviewItems`).
+    Review,
     /// The upload ids marked as a bot's design reference (`designReferences`).
     DesignReferences(String),
     /// An artifact's versions (`artifactVersions`), for its open list.

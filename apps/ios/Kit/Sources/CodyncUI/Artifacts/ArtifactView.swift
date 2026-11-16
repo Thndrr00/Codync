@@ -131,7 +131,8 @@ struct ArtifactView: View {
                 .disabled(model.artifacts.html[target.id] == nil)
             if let artifact {
                 DropdownMenu {
-                    [MenuItem("Comments", icon: "text.bubble") { comments = true },
+                    [MenuItem("Implement this design", icon: "wrench.and.screwdriver") { implement(artifact) },
+                     MenuItem("Comments", icon: "text.bubble") { comments = true },
                      MenuItem(artifact.pinned ? "Unpin" : "Pin", icon: "pin") { pin(artifact) },
                      MenuItem("Versions", icon: "clock.arrow.circlepath") { versions = artifact },
                      MenuItem("Delete artifact", icon: "trash", destructive: true) { deleting = artifact }]
@@ -217,6 +218,13 @@ struct ArtifactView: View {
                 shareError = error.localizedDescription
             }
         }
+    }
+
+    /// Sends the artifact to its bot as the spec for the code it should become, in that bot's own chat, and closes the
+    /// viewer. The bot's own tools make the branch, run the checks and open the PR.
+    private func implement(_ artifact: Artifact) {
+        model.send(artifact.implementationPrompt, to: artifact.botId)
+        dismiss()
     }
 
     /// Deletes the artifact and its versions (its cards stay in the chat), then closes its viewer.

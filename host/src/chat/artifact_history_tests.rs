@@ -29,6 +29,8 @@ fn stored(bot: &str, at: i64, html: &str) -> Artifact {
         pinned: false,
         kind: ArtifactKind::Page,
         slides: vec![],
+        path: None,
+        approval: Approval::Approved,
         publication: Publication::Public,
     };
     replace(&mut artifact, html);

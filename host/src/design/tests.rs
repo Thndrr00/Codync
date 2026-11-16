@@ -136,6 +136,64 @@ fn the_api_offers_five_directions() {
 }
 
 #[test]
+fn design_tokens_answer_the_css_of_the_system_named_or_the_default() {
+    let store = store();
+    let default = call(&store, "designTokens", &json!({})).unwrap();
+    assert_eq!(default["systemId"], "neutral");
+    assert_eq!(default["name"], "Neutral Modern");
+    let css = default["css"].as_str().expect("css");
+    assert!(css.contains("--color-accent: #000000;"), "{css}");
+    assert!(css.contains("--space-section: 28px;"), "{css}");
+
+    let terminal = call(&store, "designTokens", &json!({"systemId": "terminal"})).unwrap();
+    assert_eq!(terminal["systemId"], "terminal");
+    assert!(terminal["css"].as_str().is_some_and(|css| css.contains("--color-accent: #7ee787;")));
+    assert_eq!(call(&store, "designTokens", &json!({"systemId": "  "})).unwrap()["systemId"], "neutral");
+
+    let unknown = call(&store, "designTokens", &json!({"systemId": "figma"})).unwrap_err().to_string();
+    assert!(unknown.contains("unknown design system figma"), "{unknown}");
+}
+
+#[test]
+fn design_tokens_answer_an_imported_brand_from_its_swatch() {
+    let store = store();
+    custom::save(
+        &store,
+        &custom::Custom {
+            id: "brand-acme".into(),
+            name: "Acme".into(),
+            description: "Imported from acme.example.".into(),
+            swatch: custom::Swatch {
+                background: "#faf7f2".into(),
+                surface: "#f1ece3".into(),
+                text: "#1d1a16".into(),
+                accent: "#8a3b2a".into(),
+            },
+            brief: "Design system: Acme (brand-acme).".into(),
+            source_url: None,
+        },
+    )
+    .expect("save");
+    let answer = call(&store, "designTokens", &json!({"systemId": "brand-acme"})).unwrap();
+    assert_eq!(answer["name"], "Acme");
+    let css = answer["css"].as_str().expect("css");
+    assert!(css.contains("--color-background: #faf7f2;"), "{css}");
+    assert!(css.contains("--color-accent: #8a3b2a;"), "{css}");
+    assert!(css.contains("Codync's defaults"), "{css}");
+}
+
+#[test]
+fn every_system_writes_the_palette_its_brief_teaches() {
+    for system in SYSTEMS {
+        let css = tokens::css(system);
+        for color in [system.swatch.background, system.swatch.surface, system.swatch.text, system.swatch.accent] {
+            assert!(system.brief.contains(color), "{} never names {color}", system.id);
+            assert!(css.contains(color), "{} writes no {color}", system.id);
+        }
+    }
+}
+
+#[test]
 fn the_api_adds_reference_names_to_the_profile() {
     let store = store();
     store

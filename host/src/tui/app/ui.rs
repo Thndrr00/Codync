@@ -421,6 +421,8 @@ pub enum Overlay {
     Flow(Box<FlowSheet>),
     Routine(Box<RoutineForm>),
     Library(Library),
+    /// The review inbox: artifacts waiting for the user's look, over the bot's pages.
+    Review(super::super::manage::Review),
     /// A deck, slide by slide, over its Library.
     Deck(super::super::manage::Deck),
     /// An artifact's saved versions, over its Library.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { artifactFrameURL, artifactQuote, artifactTweaks, followsUser, hasLibrary, isArtifactURL, isArtifactViewer, readArtifactHTML, type Artifact } from './artifacts.ts'
+import { artifactFrameURL, artifactImplementationPrompt, artifactQuote, artifactTweaks, followsUser, hasLibrary, isArtifactURL, isArtifactViewer, readArtifactHTML, type Artifact } from './artifacts.ts'
 import { FILE_CHUNK_SIZE } from './files.ts'
 
 function version(text: string, updatedAt: number) {
@@ -45,6 +45,16 @@ test('the Library needs a host that has it, and only a card takes messages about
   const { artifact } = version('x', 1)
   assert.equal(artifactQuote(artifact), null, 'a routine published it')
   assert.deepEqual(artifactQuote({ ...artifact, entryId: 'e' }), { id: 'e', author: 'b', text: 'Artifact: Report', artifact: 'a' })
+})
+
+test('the implement message names the artifact, its file and what the bot should do', () => {
+  const { artifact } = version('x', 1)
+  const prompt = artifactImplementationPrompt({ ...artifact, title: 'Pricing page', path: '/data/bots/b/artifacts/a.html' })
+  assert.equal(
+    prompt,
+    'Implement the artifact "Pricing page" (id a) as real code in this workspace. Read its HTML at /data/bots/b/artifacts/a.html, create a branch, make the smallest set of changes, run the project\'s checks, and open a PR if a remote is configured; otherwise summarize the diff.',
+  )
+  assert.match(artifactImplementationPrompt(artifact), /Read its HTML with list_artifacts, create a branch/, 'an older host names no file')
 })
 
 test('an artifact opens only what the user just followed in its viewer', () => {  const viewer = artifactFrameURL('a1', 5, false)

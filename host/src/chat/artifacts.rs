@@ -53,9 +53,37 @@ pub struct Artifact {
     /// A deck's slides, in order; empty for a page.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub slides: Vec<Slide>,
+    /// Where this computer keeps its HTML: the file a client names when it sends the artifact's bot a message to
+    /// implement the design. Filled in as the details leave the host, not saved with them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    /// Where it is in the user's review, and whether they approved the version they see.
+    #[serde(default)]
+    pub approval: Approval,
     /// Not announced until the actor decides whether this turn is a private check-in.
     #[serde(default, skip_serializing_if = "announced")]
     publication: Publication,
+}
+
+/// The user's review of an artifact: a new one comes as a draft, the user may ask for a review, and approving it is
+/// what lets a shared link (or a handoff) rely on this version. Publishing a new version of an approved artifact sends
+/// it back to draft. Artifacts saved before approvals existed are approved.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Approval {
+    Draft,
+    InReview,
+    #[default]
+    Approved,
+}
+
+impl Approval {
+    /// Parses the API's `approval`: `draft`, `in_review` or `approved`.
+    fn parse(value: Option<&str>) -> Result<Self> {
+        let value = value.ok_or_else(|| anyhow!("`approval` is required"))?;
+        serde_json::from_value(Value::String(value.to_owned()))
+            .map_err(|_| anyhow!("approval must be draft, in_review or approved"))
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
@@ -84,16 +112,23 @@ impl Artifact {
         self.publication.is_public()
     }
 
+    /// A new version of an approved artifact needs the user's approval again.
+    fn republished(&mut self) {
+        if self.approval == Approval::Approved {
+            self.approval = Approval::Draft;
+        }
+    }
+
     /// An artifact card entry's data, as published: what the tests post as its card.
     #[cfg(test)]
     fn card_entry(&self) -> Value {
-        card(&self.id, &self.title, self.updated_at, self.kind, &self.slides)
+        card(&self.id, &self.title, self.updated_at, self.kind, &self.slides, self.approval)
     }
 }
 
 /// An artifact card's data. A replacement's card is built from its own title and time, before that version is public.
-fn card(id: &str, title: &str, updated_at: i64, kind: ArtifactKind, slides: &[Slide]) -> Value {
-    let mut artifact = json!({"id": id, "title": title, "updatedAt": updated_at});
+fn card(id: &str, title: &str, updated_at: i64, kind: ArtifactKind, slides: &[Slide], approval: Approval) -> Value {
+    let mut artifact = json!({"id": id, "title": title, "updatedAt": updated_at, "approval": approval});
     // A deck's card shows its first slide and how many it has; a page's shape stays what older apps know.
     if kind == ArtifactKind::Deck {
         artifact["kind"] = json!("deck");
@@ -163,6 +198,7 @@ fn saved<'a>(store: &'a Store, prefix: &str) -> impl Iterator<Item = Artifact> +
         .into_iter()
         .filter(|key| key.rsplit('.').next().is_some_and(|id| uuid::Uuid::parse_str(id).is_ok()))
         .filter_map(|k| serde_json::from_str(&store.kv_get(&k)?).ok())
+        .map(located)
 }
 
 /// Where a bot's artifacts live: `<id>.html` each.
@@ -176,8 +212,15 @@ pub fn html_path(bot: &str, id: &str) -> Result<PathBuf> {
     Ok(root(bot).join(format!("{id}.html")))
 }
 
+/// The artifact as an app reads it: its saved details plus where this computer keeps its HTML (`path`), the file a
+/// bot reads when the user asks to implement the design.
+fn located(mut artifact: Artifact) -> Artifact {
+    artifact.path = html_path(&artifact.bot_id, &artifact.id).ok().map(|path| path.display().to_string());
+    artifact
+}
+
 pub fn get(store: &Store, bot: &str, id: &str) -> Option<Artifact> {
-    serde_json::from_str(&store.kv_get(&key(bot, id))?).ok()
+    serde_json::from_str(&store.kv_get(&key(bot, id))?).ok().map(located)
 }
 
 /// A scheduled turn's replacement of a public artifact: its HTML waits beside the current one until the turn proves
@@ -225,6 +268,7 @@ fn commit_staged(store: &Store, bot: &str, artifact: &mut Artifact) -> Result<bo
     artifact.updated_at = update.updated_at;
     artifact.kind = update.kind;
     artifact.slides = update.slides;
+    artifact.republished();
     store.kv_delete(&staged_key(bot, &artifact.id))?;
     Ok(true)
 }
@@ -405,6 +449,7 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
             artifact.updated_at = now;
             artifact.kind = kind;
             artifact.slides = slides.clone();
+            artifact.republished();
             put(hub, &mut artifact)?;
             artifact
         }
@@ -422,6 +467,8 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
                 pinned: false,
                 kind,
                 slides: slides.clone(),
+                path: None,
+                approval: Approval::Draft,
                 publication: Publication::Pending,
             };
             // Saved before its card goes out, so an app opening the card finds it.
@@ -429,13 +476,15 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
             artifact
         }
     };
+    // A new artifact's details are built here, not read back: it gets the same `path` every read carries.
+    let mut artifact = located(artifact);
     let mut answer = json!({
         "published": true,
         "artifact": {"id": artifact.id, "title": title, "kind": kind},
         "lint": {"ok": issues.is_empty(), "issues": issues},
     });
     let (reply, posted) = oneshot::channel();
-    hub.send_cmd(bot, Cmd::PostArtifact { data: card(&artifact.id, &title, now, kind, &slides), reply })?;
+    hub.send_cmd(bot, Cmd::PostArtifact { data: card(&artifact.id, &title, now, kind, &slides, artifact.approval), reply })?;
     let posted = tokio::time::timeout(Duration::from_secs(10), posted)
         .await
         .map_err(|_| anyhow!("the artifact was saved, but its card wasn't posted in time"))?
@@ -451,6 +500,8 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
             } else {
                 put(hub, &mut artifact)?;
             }
+            // The actor may have made this version public (and sent it back to draft); its card says so.
+            refresh_card(hub, &artifact);
         }
         // A routine, a room or a bot request: the artifact is in the chat's Library, and its reply says so.
         Err(error) => {
@@ -472,9 +523,9 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
 }
 
 /// The apps' artifact methods: `readArtifact {botId, artifactId, offset}`, `renameArtifact {botId, artifactId,
-/// title}`, `artifactVersions {botId, artifactId}`, `restoreArtifact {botId, artifactId, at}`, `pinArtifact
-/// {botId, artifactId, pinned}` and `deleteArtifact {botId, artifactId}`. The list is the chat's Library
-/// (`chat::library`).
+/// title}`, `setArtifactApproval {botId, artifactId, approval}`, `artifactVersions {botId, artifactId}`,
+/// `restoreArtifact {botId, artifactId, at}`, `pinArtifact {botId, artifactId, pinned}` and `deleteArtifact
+/// {botId, artifactId}`. The list is the chat's Library (`chat::library`).
 pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
     let bot = b["botId"].as_str().ok_or_else(|| anyhow!("`botId` is required"))?;
     ensure!(hub.store.bot(bot)?.is_some_and(|row| !row.deleted), "unknown bot");
@@ -494,7 +545,13 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
         "renameArtifact" => {
             artifact.title = title(b["title"].as_str().unwrap_or_default())?;
             put(hub, &mut artifact)?;
-            retitle_card(hub, &artifact);
+            refresh_card(hub, &artifact);
+            Ok(json!({"artifact": artifact}))
+        }
+        "setArtifactApproval" => {
+            artifact.approval = Approval::parse(b["approval"].as_str())?;
+            put(hub, &mut artifact)?;
+            refresh_card(hub, &artifact);
             Ok(json!({"artifact": artifact}))
         }
         "artifactVersions" => Ok(json!({"versions": crate::chat::artifact_versions::list(&hub.store, bot, id)})),
@@ -516,6 +573,76 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
     }
 }
 
+/// `reviewItems {botId?}` → `{items}`: the artifacts waiting for the user to look at them (a draft or in review),
+/// newest first, across every bot when `botId` is left out. Each names its bot (for `setArtifactApproval`), its title,
+/// how old it is, its approval and its author.
+pub fn review_items(hub: &Hub, bot: Option<&str>) -> Result<Value> {
+    let bots: Vec<String> = match bot.filter(|b| !b.is_empty()) {
+        Some(bot) => {
+            ensure!(hub.store.bot(bot)?.is_some_and(|row| !row.deleted), "unknown bot");
+            vec![bot.to_owned()]
+        }
+        None => hub.store.bots()?.into_iter().filter(|row| !row.deleted).map(|row| row.config.id).collect(),
+    };
+    let now = now_ms();
+    let mut items: Vec<Value> = bots
+        .iter()
+        .flat_map(|owner| list(&hub.store, owner))
+        .filter(|artifact| artifact.is_public() && artifact.approval != Approval::Approved)
+        .map(|artifact| {
+            json!({
+                "botId": artifact.bot_id,
+                "artifactId": artifact.id,
+                "title": artifact.title,
+                "approval": artifact.approval,
+                "author": hub.bot_name(&artifact.bot_id),
+                "at": artifact.updated_at,
+                "age": now.saturating_sub(artifact.updated_at),
+            })
+        })
+        .collect();
+    items.sort_by_key(|item| std::cmp::Reverse(item["at"].as_i64().unwrap_or_default()));
+    Ok(json!({"items": items}))
+}
+
+/// Longest annotation note, in characters.
+const MAX_ANNOTATION: usize = 1000;
+/// Longest annotation selector, in characters.
+const MAX_SELECTOR: usize = 500;
+
+/// A note the user left on one part of an artifact with their reply: the node (a CSS selector) and what to change
+/// there. The bot reads it before the reply's own text, so the change lands in that part.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct Annotation {
+    pub selector: String,
+    pub note: String,
+}
+
+impl Annotation {
+    /// The reply's `annotation`, checked: a selector and a short note, neither with control characters.
+    pub fn parse(value: Option<&Value>) -> Result<Option<Self>> {
+        let Some(value) = value.filter(|value| !value.is_null()) else { return Ok(None) };
+        let selector = value["selector"].as_str().unwrap_or_default();
+        let note = value["note"].as_str().unwrap_or_default();
+        Ok(Some(Self { selector: checked(selector, MAX_SELECTOR, "selector")?, note: checked(note, MAX_ANNOTATION, "note")? }))
+    }
+
+    /// The line the bot reads before the reply: `[Codync: about "<title>" at <selector>: <note>]`.
+    pub fn prompt(&self, title: &str) -> String {
+        format!("[Codync: about \"{title}\" at {}: {}]", self.selector, self.note)
+    }
+}
+
+/// A trimmed field with no control characters, at most `max` characters.
+fn checked(value: &str, max: usize, field: &str) -> Result<String> {
+    let value = value.trim();
+    ensure!(!value.is_empty(), "{field} is required");
+    ensure!(value.chars().count() <= max, "{field} must be at most {max} characters");
+    ensure!(!value.chars().any(char::is_control), "{field} can't hold control characters");
+    Ok(value.to_owned())
+}
+
 /// Removes an artifact for good: its details, its HTML, a staged replacement and every saved version. A pending
 /// artifact is refused before this point (`artifact is not yet published`).
 fn delete(hub: &Hub, bot: &str, artifact: &Artifact) -> Result<()> {
@@ -531,19 +658,21 @@ fn delete(hub: &Hub, bot: &str, artifact: &Artifact) -> Result<()> {
     hub.store.kv_delete(&key(bot, &artifact.id))
 }
 
-/// The artifact's newest card takes the new title too: older apps and a cache that never saw the rename show the card's.
-fn retitle_card(hub: &Hub, artifact: &Artifact) {
+/// The artifact's newest card takes its title and its approval too: older apps and a cache that never saw the change
+/// show the card's.
+fn refresh_card(hub: &Hub, artifact: &Artifact) {
     let Some(id) = artifact.entry_id.as_deref() else { return };
-    let retitled = hub.edit_entry(id, |card| {
+    let refreshed = hub.edit_entry(id, |card| {
         if card.data["artifact"]["id"] != artifact.id.as_str() {
             return Ok(false);
         }
         card.data["text"] = card_text(&artifact.title).into();
         card.data["artifact"]["title"] = artifact.title.clone().into();
+        card.data["artifact"]["approval"] = serde_json::to_value(artifact.approval).unwrap_or_default();
         Ok(true)
     });
-    if let Err(e) = retitled {
-        tracing::info!(artifact = artifact.id, error = format!("{e:#}"), "couldn't retitle the artifact's card");
+    if let Err(e) = refreshed {
+        tracing::info!(artifact = artifact.id, error = format!("{e:#}"), "couldn't update the artifact's card");
     }
 }
 
@@ -580,12 +709,43 @@ mod tests {
         let artifact: Artifact = serde_json::from_value(saved).unwrap();
         assert_eq!(artifact.kind, ArtifactKind::Page);
         assert!(artifact.slides.is_empty(), "a page has no slides");
-        let page = card("a", "Report", 1, ArtifactKind::Page, &[]);
+        let page = card("a", "Report", 1, ArtifactKind::Page, &[], Approval::Draft);
         assert!(page["artifact"].get("kind").is_none(), "a page's card keeps its old shape");
+        assert_eq!(page["artifact"]["approval"], "draft");
         let slides = [Slide { title: "Intro".into(), notes: None }];
-        let deck = card("a", "Report", 1, ArtifactKind::Deck, &slides);
+        let deck = card("a", "Report", 1, ArtifactKind::Deck, &slides, Approval::Approved);
         assert_eq!(deck["artifact"]["kind"], "deck");
         assert_eq!(deck["artifact"]["slides"][0]["title"], "Intro");
+    }
+
+    #[test]
+    fn artifacts_saved_before_approvals_are_approved() {
+        let saved = json!({"id": "a", "botId": "bot", "title": "Report", "size": 1, "sha256": "0".repeat(64),
+                           "createdAt": 1, "updatedAt": 1});
+        let artifact: Artifact = serde_json::from_value(saved).unwrap();
+        assert_eq!(artifact.approval, Approval::Approved, "an artifact from before approvals stays usable");
+        assert_eq!(Approval::parse(Some("in_review")).unwrap(), Approval::InReview);
+        assert_eq!(Approval::parse(Some("draft")).unwrap(), Approval::Draft);
+        assert!(Approval::parse(Some("published")).is_err());
+        assert!(Approval::parse(None).is_err());
+    }
+
+    #[test]
+    fn an_annotation_needs_a_selector_and_a_short_note() {
+        let annotation = Annotation::parse(Some(&json!({"selector": " #pricing .card ", "note": " make it 2 columns "})))
+            .unwrap()
+            .unwrap();
+        assert_eq!(annotation.selector, "#pricing .card");
+        assert_eq!(annotation.note, "make it 2 columns");
+        assert_eq!(
+            annotation.prompt("Weekly report"),
+            "[Codync: about \"Weekly report\" at #pricing .card: make it 2 columns]"
+        );
+        assert!(Annotation::parse(Some(&json!({"selector": "", "note": "x"}))).is_err(), "no selector");
+        assert!(Annotation::parse(Some(&json!({"selector": "#a", "note": ""}))).is_err(), "no note");
+        assert!(Annotation::parse(Some(&json!({"selector": "#a\nb", "note": "x"}))).is_err(), "a line break");
+        assert!(Annotation::parse(Some(&json!({"selector": "#a", "note": "x".repeat(MAX_ANNOTATION + 1)}))).is_err());
+        assert!(Annotation::parse(None).unwrap().is_none(), "an ordinary reply keeps its shape");
     }
 
     #[test]
@@ -594,6 +754,26 @@ mod tests {
         assert!(title("   ").is_err());
         assert!(title(&"x".repeat(MAX_TITLE + 1)).is_err());
         assert!(title("a\nb").is_err());
+    }
+
+    #[test]
+    fn an_artifact_the_apps_read_names_the_file_bots_implement_from() {
+        let store = crate::store::tests::temp_store();
+        let id = uuid::Uuid::new_v4().to_string();
+        let mut artifact: Artifact = serde_json::from_value(json!({
+            "id": id.clone(), "botId": "bot", "title": "Landing page", "size": 1, "sha256": "0".repeat(64),
+            "createdAt": 1, "updatedAt": 1
+        }))
+        .unwrap();
+        assert!(artifact.path.is_none(), "saved details carry no file");
+        store.kv_set(&key("bot", &id), &serde_json::to_string(&artifact).unwrap()).unwrap();
+        let read = get(&store, "bot", &id).expect("the artifact");
+        let expected = html_path("bot", &id).expect("a path").display().to_string();
+        assert_eq!(read.path.as_deref(), Some(expected.as_str()));
+        assert_eq!(event(&read)["artifact"]["path"], expected);
+        // A non-UUID id (only a test's) has no file to name.
+        artifact.id = "a".into();
+        assert_eq!(located(artifact).path, None);
     }
 
     #[test]

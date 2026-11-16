@@ -56,6 +56,8 @@ data class AppState(
     val flowRevs: Map<String, Long> = emptyMap(),
     /** The computer's artifacts this phone has seen, with the HTML of the ones shown. */
     val artifacts: ArtifactCache = ArtifactCache(),
+    /** The artifacts waiting for the user's review (`reviewItems`), newest first. */
+    val artifactReviews: List<ArtifactReviewItem> = emptyList(),
     /** Each chat's Library as last fetched, by chat ID (its artifacts as `artifacts` has them). */
     val library: Map<String, List<LibraryItem>> = emptyMap(),
     val plugins: PluginListing? = null,

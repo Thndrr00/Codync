@@ -145,6 +145,11 @@ impl App {
                 return None;
             }
             (KeyCode::Char('c'), Some(_)) => self.flash("Only artifacts have comments"),
+            (KeyCode::Char('i'), Some(LibraryItem::Artifact(a))) => {
+                let owner = a.bot_id.clone();
+                self.implement_artifact(&owner, &a);
+            }
+            (KeyCode::Char('i'), Some(_)) => self.flash("Only artifacts can be implemented"),
             (KeyCode::Char('x'), Some(LibraryItem::Attachment { id, name, .. })) => {
                 let on = !l.references.contains(&id);
                 self.call(
@@ -196,6 +201,17 @@ impl App {
         self.fetch_artifact_at(bot, artifact, to, None);
     }
 
+    /// `i` on an artifact: sends it to its bot, in its own chat, as the spec for the code it should become. The bot's
+    /// own tools make the branch, run the checks and open the PR; nothing here talks to a git host.
+    fn implement_artifact(&mut self, bot: &str, artifact: &Artifact) {
+        let body = json!({
+            "botId": bot,
+            "text": implementation_prompt(artifact),
+            "clientNonce": uuid::Uuid::new_v4().to_string(),
+        });
+        self.call("send", body, After::Implemented);
+    }
+
     /// The same, opening a deck at `slide` (1-based) in the browser.
     pub(in crate::tui) fn fetch_artifact_at(
         &mut self,
@@ -212,7 +228,8 @@ impl App {
         });
     }
 
-    /// A deck's keys: `n`/`p` (or ↓↑, →←) move between slides, `↵`/`o` opens the deck at the slide, `f` saves it.
+    /// A deck's keys: `n`/`p` (or ↓↑, →←) move between slides, `↵`/`o` opens the deck at the slide, `f` saves it,
+    /// `i` sends it to its bot to implement.
     pub(in crate::tui) fn deck_key(&mut self, mut d: Deck, k: KeyEvent) -> Option<Overlay> {
         let last = d.artifact.slides.len().saturating_sub(1);
         match k.code {
@@ -225,6 +242,10 @@ impl App {
             }
             KeyCode::Char('f') => {
                 self.fetch_artifact_at(&d.bot, &d.artifact.id, ArtifactTo::Downloads, None);
+                return None;
+            }
+            KeyCode::Char('i') => {
+                self.implement_artifact(&d.bot, &d.artifact);
                 return None;
             }
             KeyCode::Char('c') => {
@@ -301,6 +322,20 @@ fn adds_to_library(e: &Entry) -> bool {
         || ["files", "attachments"].iter().any(|k| e.data[*k].as_array().is_some_and(|a| !a.is_empty()))
 }
 
+/// The message an artifact's bot gets to implement it: which artifact it is, where its HTML is, and what to do with it.
+fn implementation_prompt(artifact: &Artifact) -> String {
+    let html = artifact
+        .path
+        .as_deref()
+        .map_or_else(|| "Read its HTML with list_artifacts".to_owned(), |path| format!("Read its HTML at {path}"));
+    format!(
+        "Implement the artifact \"{}\" (id {}) as real code in this workspace. {html}, create a branch, make the \
+         smallest set of changes, run the project's checks, and open a PR if a remote is configured; otherwise \
+         summarize the diff.",
+        artifact.title, artifact.id
+    )
+}
+
 /// `r` on an artifact: its title in a field of its own.
 fn rename_fields(bot: String, artifact: String, title: &str) -> Fields {
     Fields {
@@ -332,6 +367,21 @@ mod tests {
     fn artifact(id: &str, title: &str, updated_at: i64) -> Value {
         json!({"id": id, "botId": "bot", "title": title, "size": 1, "sha256": "0".repeat(64),
                "createdAt": 0, "updatedAt": updated_at})
+    }
+
+    #[test]
+    fn the_implement_message_names_the_artifact_and_its_html_file() {
+        let mut value = artifact("a", "Pricing page", 1);
+        value["path"] = "/data/bots/bot/artifacts/a.html".into();
+        let located: Artifact = serde_json::from_value(value).expect("an artifact");
+        assert_eq!(
+            implementation_prompt(&located),
+            "Implement the artifact \"Pricing page\" (id a) as real code in this workspace. Read its HTML at \
+             /data/bots/bot/artifacts/a.html, create a branch, make the smallest set of changes, run the project's \
+             checks, and open a PR if a remote is configured; otherwise summarize the diff."
+        );
+        let older: Artifact = serde_json::from_value(artifact("a", "Pricing page", 1)).expect("an artifact");
+        assert!(implementation_prompt(&older).contains("Read its HTML with list_artifacts, create a branch"));
     }
 
     #[test]

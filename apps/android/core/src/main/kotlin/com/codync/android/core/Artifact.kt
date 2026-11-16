@@ -26,9 +26,28 @@ import kotlinx.serialization.json.decodeFromJsonElement
     val kind: ArtifactKind = ArtifactKind.Page,
     /** A deck's slides in order; empty for a page. */
     val slides: List<ArtifactSlide> = emptyList(),
+    /** Where it is in the user's review. An older host leaves it out (approved). */
+    val approval: ArtifactApproval = ArtifactApproval.Approved,
+    /** Where the computer keeps its HTML; null from an older host. Its bot reads it to implement the design. */
+    val path: String? = null,
 ) {
     /** A deck's slides; a page (or an artifact from an older host) has none. */
     val deckSlides: List<ArtifactSlide> get() = if (kind == ArtifactKind.Deck) slides else emptyList()
+
+    /** Whether it is waiting for the user's look (a draft or in review). */
+    val needsReview: Boolean get() = approval != ArtifactApproval.Approved
+
+    /**
+     * The message its bot gets when the user asks to implement the design: which artifact it is, where its HTML is, and
+     * what to do with it. Its own tools make the branch and the PR; the app only carries the spec into its chat.
+     */
+    val implementationPrompt: String
+        get() {
+            val html = path?.let { "Read its HTML at $it" } ?: "Read its HTML with list_artifacts"
+            return "Implement the artifact \"$title\" (id $id) as real code in this workspace. $html, create a branch, " +
+                "make the smallest set of changes, run the project's checks, and open a PR if a remote is configured; " +
+                "otherwise summarize the diff."
+        }
 
     companion object {
         const val MAX_BYTES = 5L * 1024 * 1024
@@ -44,6 +63,43 @@ import kotlinx.serialization.json.decodeFromJsonElement
     @SerialName("page") Page,
     @SerialName("deck") Deck,
 }
+
+/**
+ * The user's review of an artifact (`setArtifactApproval`): `InReview` asks for a look before it is approved, and
+ * publishing a new version of an approved artifact sends it back to `Draft`.
+ */
+@Serializable enum class ArtifactApproval {
+    @SerialName("draft") Draft,
+    @SerialName("in_review") InReview,
+    @SerialName("approved") Approved;
+
+    val label: String get() = when (this) {
+        Draft -> "Draft"
+        InReview -> "In review"
+        Approved -> "Approved"
+    }
+
+    /** Its name on the wire, as `setArtifactApproval` takes it. */
+    val wire: String get() = when (this) {
+        Draft -> "draft"
+        InReview -> "in_review"
+        Approved -> "approved"
+    }
+}
+
+/** One artifact in the review inbox (`reviewItems`). */
+@Serializable data class ArtifactReviewItem(
+    val botId: String,
+    val artifactId: String,
+    val title: String,
+    val approval: ArtifactApproval,
+    /** The bot that made it, as the user sees it. */
+    val author: String = "",
+    /** When it was last published (epoch ms). */
+    val at: Long = 0,
+    /** How long ago that was, in ms. */
+    val age: Long = 0,
+)
 
 /** One slide of a deck: the title its viewers list, and the speaker notes shown under it. */
 @Serializable data class ArtifactSlide(val title: String = "", val notes: String? = null)
@@ -68,6 +124,8 @@ fun hasLibrary(hostVersion: String?): Boolean = hostVersion != null && !AppVersi
     /** A deck's kind and slides, so its card counts them before the details arrive. */
     val kind: ArtifactKind? = null,
     val slides: List<ArtifactSlide> = emptyList(),
+    /** Its approval when the card was posted; an older host leaves it out (approved). */
+    val approval: ArtifactApproval? = null,
 )
 
 /** One saved version of an artifact's HTML (`artifactVersions`): the HTML a publish replaced, kept to go back to. */

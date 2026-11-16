@@ -33,6 +33,8 @@ pub enum After {
     /// A permission card's answer arrived (or couldn't).
     Answered(String),
     Sent(String),
+    /// An implement message sent from a Library or a deck: no draft is kept, so only its failure has something to say.
+    Implemented,
     Connection(String, super::super::connections::Step),
     Hello,
     /// `testApprovalRule`: what the host says about a command tried in the rules sheet.

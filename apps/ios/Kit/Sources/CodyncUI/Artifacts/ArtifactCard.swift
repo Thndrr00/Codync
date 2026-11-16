@@ -29,6 +29,12 @@ struct ArtifactCard: View {
         deck.isEmpty ? L10n.tr("Artifact") : "\(L10n.tr("Deck")) · \(deck.count) \(L10n.tr(deck.count == 1 ? "slide" : "slides"))"
     }
 
+    /// The approval that shows on the card: a draft or an artifact in review; an approved one stays quiet.
+    private var reviewLabel: String? {
+        let approval = model.artifacts.details[ref.id]?.approval ?? ref.approval ?? .approved
+        return approval == .approved ? nil : L10n.tr(approval.label)
+    }
+
     var body: some View {
         Button(action: open) {
             VStack(spacing: 0) {
@@ -83,7 +89,7 @@ struct ArtifactCard: View {
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
             Spacer(minLength: 8)
-            Text(device == .none ? detail : "\(detail) · \(device.label)")
+            Text(([detail, reviewLabel, device == .none ? nil : device.label].compactMap { $0 }).joined(separator: " · "))
                 .font(.caption)
                 .foregroundStyle(Palette.secondary)
                 .lineLimit(1)

@@ -37,6 +37,20 @@ class ArtifactTest {
         assertEquals(MirrorEvent.Ignored, MirrorEvent.decode(broken))
     }
 
+    @Test fun `the implement message names the artifact and the HTML file to read`() {
+        val prompt = Artifact("a", "bot", "Pricing page", 1, path = "/data/bots/bot/artifacts/a.html").implementationPrompt
+        assertEquals(
+            "Implement the artifact \"Pricing page\" (id a) as real code in this workspace. " +
+                "Read its HTML at /data/bots/bot/artifacts/a.html, create a branch, make the smallest set of changes, " +
+                "run the project's checks, and open a PR if a remote is configured; otherwise summarize the diff.",
+            prompt,
+        )
+        assertTrue(
+            "an older host names no file",
+            Artifact("a", "bot", "Pricing page", 1).implementationPrompt.contains("Read its HTML with list_artifacts, create a branch"),
+        )
+    }
+
     @Test fun `the cache keeps the newest details and reads again once a newer version is known`() {
         var cache = ArtifactCache().upsert(artifact(updatedAt = 10))
         assertTrue(cache.needsRead("p"))

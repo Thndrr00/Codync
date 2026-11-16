@@ -22,6 +22,7 @@ mod flow_view;
 mod library_view;
 mod market_view;
 mod memory_view;
+mod review_view;
 pub use artifact_comments::draw as comments;
 pub use artifact_versions::draw as versions;
 pub use deck_view::draw as deck;
@@ -30,6 +31,7 @@ pub use flow_view::draw as flow;
 pub use library_view::draw as library;
 pub use market_view::draw as market;
 pub use memory_view::draw as memory;
+pub use review_view::draw as review;
 
 use super::app::{App, Editor};
 use super::manage::{AgentSetup, Fields, Page, RoutineField, RoutineForm, RoutineList, SetupRow, Submit};

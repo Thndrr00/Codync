@@ -10,6 +10,7 @@ struct DocumentsView: View {
     @State private var review = false
     @State private var search = ""
     @State private var copied = false
+    @State private var artifactReviewError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -28,12 +29,14 @@ struct DocumentsView: View {
             let model = DocumentsStore(botId: botId, accountContext: host.storage.id, computerId: host.computer.id) { try await host.ready() }
             library = model
             await model.load()
+            try? await host.loadArtifactReviews(botId: botId)
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(5)) } catch { return }
                 if !model.loading && !model.saving {
                     if model.documents.count > 100 { await model.loadSupporting() }
                     else { await model.load() }
                 }
+                try? await host.loadArtifactReviews(botId: botId)
             }
         }
         .task(id: search) {
@@ -125,6 +128,32 @@ struct DocumentsView: View {
                         Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
                     }.frame(minHeight: 44).contentShape(Rectangle())
                 }.buttonStyle(.plain)
+            }
+            Divider()
+            Text("Artifacts to review").font(.subheadline.weight(.semibold))
+            if let artifactReviewError {
+                Text(artifactReviewError).font(.caption).foregroundStyle(Palette.danger)
+            }
+            if host.artifactReviews.isEmpty {
+                Text("No artifacts are waiting for review.").foregroundStyle(Palette.secondary)
+            }
+            ForEach(host.artifactReviews) { item in
+                HStack(spacing: 10) {
+                    Image(systemName: "chart.bar.doc.horizontal").foregroundStyle(Palette.secondary)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(item.title).foregroundStyle(Palette.text)
+                        Text("\(item.author) · \(item.approval.label) · \(date(item.at))")
+                            .font(.caption).foregroundStyle(Palette.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    Button("Approve") {
+                        artifactReviewError = nil
+                        Task {
+                            do { try await host.setArtifactApproval(botId: item.botId, artifactId: item.artifactId, approval: .approved) }
+                            catch { artifactReviewError = error.localizedDescription }
+                        }
+                    }.buttonStyle(.secondary)
+                }.frame(minHeight: 44)
             }
         }
     }

@@ -83,6 +83,28 @@ fun AppStore.pinArtifact(botId: String, id: String, pinned: Boolean) = action("p
     updateArtifacts { it.upsert(Artifact.decode(response.getValue("artifact"))) }
 }
 
+/** Where the artifact is in the user's review (`setArtifactApproval`); approving it takes it off the review list. */
+fun AppStore.setArtifactApproval(botId: String, id: String, approval: ArtifactApproval) = action("artifact-approval:$id") {
+    val owner = artifactOwner(id, botId)
+    val response = ready().call("setArtifactApproval", buildJsonObject {
+        put("botId", owner); put("artifactId", id); put("approval", approval.wire)
+    }).jsonObject
+    val updated = Artifact.decode(response.getValue("artifact"))
+    mutableState.update { state ->
+        state.copy(
+            artifacts = state.artifacts.upsert(updated),
+            artifactReviews = state.artifactReviews.filterNot { it.botId == updated.botId && it.artifactId == updated.id },
+        )
+    }
+}
+
+/** The artifacts waiting for the user's review, newest first (`reviewItems`); `botId` limits it to one bot. */
+fun AppStore.loadArtifactReviews(botId: String) = action("artifact-reviews:$botId") {
+    val response = ready().call("reviewItems", buildJsonObject { put("botId", botId) })
+    val items = WireJson.decodeFromJsonElement<List<ArtifactReviewItem>>(response.getValue("items"))
+    mutableState.update { it.copy(artifactReviews = items) }
+}
+
 /** The artifact's saved versions, newest first. */
 internal suspend fun AppStore.artifactVersions(botId: String, id: String): List<ArtifactVersion> {
     val owner = artifactOwner(id, botId)

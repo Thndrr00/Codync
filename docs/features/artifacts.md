@@ -36,14 +36,18 @@ card, so the room asks that member (`chat::group`), never the group's chief.
 
 A message about an artifact is a reply to its card: `replyTo` carries the artifact id and quotes it under its current
 title (`replies::quote`), and the bot reads `[Codync: this is about your artifact "<title>" (id …). Its current HTML is
-<path>; …]` instead of the quoted text (`artifacts::note`).
+<path>; …]` instead of the quoted text (`artifacts::note`). A reply may also carry `annotation: {selector, note}` (a
+CSS selector into the artifact and a short note, up to 500 and 1000 characters); the bot reads
+`[Codync: about "<title>" at <selector>: <note>]` before the reply's text (`replies::annotation`). An annotation needs
+a reply to an artifact's card.
 
 ## Host
 
 - Storage: `~/.codync/bots/<bot>/artifacts/<id>.html` holds the newest HTML (replaced whole: written to `.partial`,
   then renamed). The details live in kv as `artifact.<bot>.<id>`:
-  `{id, botId, title, size, sha256, createdAt, updatedAt, entryId?, rev}`, where `entryId` is the newest card and
-  `rev` the sync rev of the last change. Deleting the bot deletes both.
+  `{id, botId, title, size, sha256, createdAt, updatedAt, entryId?, rev, approval}`, where `entryId` is the newest card,
+  `rev` the sync rev of the last change and `approval` the user's review (`draft`, `in_review` or `approved`; older
+  records are approved). Deleting the bot deletes both.
 - API (Control access, like the chat):
   - `library {botId}` → `{items}`, newest first (`host/src/chat/library.rs`): the chat's artifacts
     `{kind: "artifact", at: updatedAt, artifact: Artifact}`, files its bot shared
@@ -56,6 +60,14 @@ title (`replies::quote`), and the bot reads `[Codync: this is about your artifac
   - `renameArtifact {botId, artifactId, title}` → `{artifact}`. Titles are trimmed, 1–200 bytes, no control
     characters. The newest card (`entryId`) takes the new title too, so older apps and a cache that missed the rename
     show it.
+  - `setArtifactApproval {botId, artifactId, approval}` → `{artifact}`. `approval` is `draft`, `in_review` or
+    `approved` (the artifact's `approval` on the wire; an artifact saved before approvals is `approved`). A new
+    artifact starts as a draft, and publishing a new version of an approved one sends it back to `draft`; the newest
+    card takes the new state too. Approving is what a future public link and handoff will require.
+  - `reviewItems {botId?}` → `{items}`, newest first: every artifact of that bot (every bot without `botId`) waiting
+    for the user's look (`draft` or `in_review`), each
+    `{botId, artifactId, title, approval, author, at, age}`, where `age` is how long ago it was published (ms) and
+    `author` the bot's name. Approve with `setArtifactApproval`.
 - Event: `{"type": "artifact", "rev", "artifact": Artifact}` on every publish and rename, stamped with a global rev
   like every other change, so the catch-up (`/events?since=`) replays the artifacts changed after the client's cursor.
   Apps upsert what the events bring and fetch the `library` when they show it; one they can't read is skipped

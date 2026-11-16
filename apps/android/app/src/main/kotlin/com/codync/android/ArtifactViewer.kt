@@ -107,6 +107,7 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
             IconButton("Share artifact", "square.and.arrow.up") { store.shareArtifact(bot.id, open.id, title) }
             if (artifact != null) {
                 DropdownMenu({ buildList {
+                    add(MenuItem("Implement this design", icon = "wrench.and.screwdriver") { implement(artifact.botId, artifact, store, close) })
                     add(MenuItem("Comments", icon = "text.bubble") { comments = true })
                     add(MenuItem(if (artifact.pinned) "Unpin" else "Pin", icon = "pin") {
                         store.pinArtifact(bot.id, open.id, !artifact.pinned)
@@ -160,6 +161,15 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
             close()
         })
     }
+}
+
+/**
+ * "Implement this design": sends the artifact to its bot as the spec for the code it should become, in the bot's own
+ * chat, and closes the viewer. The bot's own tools make the branch, run the checks and open the PR.
+ */
+private fun implement(botId: String, artifact: Artifact, store: AppStore, close: () -> Unit) {
+    store.sendToBot(botId, artifact.implementationPrompt)
+    close()
 }
 
 @Composable private fun ArtifactFailure(detail: String?) {

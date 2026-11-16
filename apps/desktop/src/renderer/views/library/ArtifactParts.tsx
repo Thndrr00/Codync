@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { artifactFrameURL, artifactSlideURL, type Artifact, type ArtifactDevice } from '@shared/artifacts'
+import { artifactFrameURL, artifactImplementationPrompt, artifactSlideURL, type Artifact, type ArtifactDevice } from '@shared/artifacts'
 import type { MenuItem } from '../../components/Overlay'
 import type { BotStore } from '../../store/bot-store'
 import type { ArtifactHTML } from '../../store/artifacts'
@@ -112,6 +112,16 @@ export function deleteArtifact(store: BotStore, artifact: Artifact, onError: (me
     },
     (e: unknown) => onError(errorText(e)),
   )
+}
+
+/**
+ * "Implement this design": sends the artifact to its bot as the spec for the code it should become, in the bot's own
+ * chat, and leaves the viewer. The bot's own tools make the branch, run the checks and open the PR; nothing here
+ * talks to a git host.
+ */
+export function implementArtifact(store: BotStore, artifact: Artifact, close: () => void) {
+  store.send(artifactImplementationPrompt(artifact), artifact.botId)
+  close()
 }
 
 /** The artifact's menu rows for its versions, pin and delete, after its share rows. */

@@ -12,7 +12,7 @@ import { Composer } from '../thread/Composer'
 import { MacChatButton } from '../thread/MacChatButton'
 import { ArtifactDeckNotes, ArtifactDeckRail } from './ArtifactDeck'
 import { ArtifactCommentsSheet } from './ArtifactCommentsSheet'
-import { ArtifactFrame, artifactManageItems, artifactShareItems, deleteArtifact, renameArtifact, TitleField } from './ArtifactParts'
+import { ArtifactFrame, artifactManageItems, artifactShareItems, deleteArtifact, implementArtifact, renameArtifact, TitleField } from './ArtifactParts'
 import { ArtifactTweaksPanel, useArtifactTweaks } from './ArtifactTweaks'
 import { ArtifactVersionsSheet } from './ArtifactVersionsSheet'
 import { useArtifactDevice } from './artifact-device'
@@ -91,6 +91,7 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
                 className="mac-chat-button ringed artifact-share"
                 title={tr('More actions')}
                 items={() => [
+                  { title: 'Implement this design', icon: 'wrench.and.screwdriver', action: () => implementArtifact(store, artifact, close) },
                   { title: 'Comments', icon: 'text.bubble', action: () => setComments(true) },
                   ...artifactManageItems(store, artifact, setError, { versions: () => setVersions(true), remove: () => setDeleting(true) }),
                 ]}

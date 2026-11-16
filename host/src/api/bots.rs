@@ -5,7 +5,7 @@ use super::str_arg;
 use crate::agent::bot::Cmd;
 use crate::hub::Hub;
 use crate::store::{EntryKind, Lane};
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde_json::{Value, json};
 use std::ops::ControlFlow;
 use std::sync::Arc;
@@ -376,6 +376,15 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             if let Some(reply) = reply {
                 data["replyTo"] = reply;
             }
+            // `annotation`: a selector and a short note about one part of the artifact this reply answers
+            // (`artifacts::Annotation`); the bot reads it before the reply's text.
+            if let Some(annotation) = crate::chat::artifacts::Annotation::parse(b.get("annotation"))? {
+                ensure!(
+                    data["replyTo"]["artifact"].as_str().is_some(),
+                    "an annotation needs a reply to an artifact's card"
+                );
+                data["annotation"] = serde_json::to_value(annotation)?;
+            }
             // Said on a voice call (on-device or speech to text): the apps show it in the call's conversation.
             if let Some(call) = b["call"].as_str() {
                 data["call"] = crate::chat::calls::checked(call)?.into();
@@ -462,9 +471,10 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             crate::chat::memory::import_agent_memory(hub, str_arg(&b, "botId")?, &b["facts"]).await?
         }
         "library" => crate::chat::library::list(hub, str_arg(&b, "botId")?)?,
-        "readArtifact" | "renameArtifact" | "artifactVersions" | "restoreArtifact" | "pinArtifact" => {
-            crate::chat::artifacts::api(hub, method, &b).await?
-        }
+        // The artifacts waiting for the user's review, across bots (`botId` narrows it to one).
+        "reviewItems" => crate::chat::artifacts::review_items(hub, b["botId"].as_str())?,
+        "readArtifact" | "renameArtifact" | "setArtifactApproval" | "artifactVersions" | "restoreArtifact"
+        | "pinArtifact" => crate::chat::artifacts::api(hub, method, &b).await?,
         "deleteArtifact" => {
             let value = crate::chat::artifacts::api(hub, method, &b).await?;
             let (bot, artifact) = (str_arg(&b, "botId")?, str_arg(&b, "artifactId")?);
