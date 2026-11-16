@@ -141,7 +141,7 @@ export function registerOpenDesign(
       // Still on the start page (the daemon wasn't answering): show its UI now that it might.
       if (studioOrigin === null) {
         const s = await connection()
-        if (s?.configured && s.healthy && s.url) {
+        if (s && s.configured && s.healthy && s.url) {
           try {
             await loadStudio(window, s, s.url)
           } catch {
@@ -155,7 +155,7 @@ export function registerOpenDesign(
     const s = await connection()
     if (win.isDestroyed()) return
     try {
-      if (s?.configured && s.healthy && s.url) await loadStudio(win, s, s.url)
+      if (s && s.configured && s.healthy && s.url) await loadStudio(win, s, s.url)
       else await startPage(win)
     } catch {
       // The daemon went away between the health check and the load: the start page explains it.
@@ -192,7 +192,7 @@ export function registerOpenDesign(
       throw new Error('This window cannot load OpenDesign.')
     }
     const s = await connection()
-    if (!s?.configured) throw new Error('Connect OpenDesign first.')
+    if (!s || !s.configured) throw new Error('Connect OpenDesign first.')
     if (!s.healthy || !s.url) throw new Error("OpenDesign isn't answering.")
     if (win.isDestroyed()) return
     await loadStudio(win, s, s.url)

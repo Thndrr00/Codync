@@ -124,8 +124,10 @@ without Xcode or an emulator); their model decoding and draft plumbing are cover
 
 Additive. `designSystems` is a new method; bots saved before it have no `designSystem` and behave exactly as before.
 `openDesignStatus` and `setOpenDesignService` are new methods, and `opendesign` is a new `hello` field: a client that
-doesn't know them ignores them, and a host without them leaves the studio card out. The `themes` key and the extra deck
-templates are additive: an older client lists the templates it knows and ignores the rest. No `minApp` change is needed.
+doesn't know them ignores them, and a host without them leaves the studio card out. `designStudio` is new too and
+loopback only: a host without it leaves the window on its start page, which explains what is missing. The `themes` key
+and the extra deck templates are additive: an older client lists the templates it knows and ignores the rest. No
+`minApp` change is needed.
 
 ## Not yet
 

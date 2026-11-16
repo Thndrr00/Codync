@@ -62,7 +62,7 @@ export function OpenDesignWindow() {
       .then(async (s) => {
         setStatus(s)
         setChecking(false)
-        if (!s?.configured || !s.healthy || !s.url) throw new Error(tr("OpenDesign isn't answering. Start it from Settings, then open it again."))
+        if (!s || !s.configured || !s.healthy || !s.url) throw new Error(tr("OpenDesign isn't answering. Start it from Settings, then open it again."))
         handedOver.current = true
         await window.codync.opendesign.gotoStudio()
       })
@@ -71,7 +71,7 @@ export function OpenDesignWindow() {
   }
 
   // Answering: hand the window over to OpenDesign's own UI.
-  const ready = status?.configured === true && status.healthy && !!status.url
+  const ready = !!status && status.configured && status.healthy && !!status.url
   useEffect(() => {
     if (!ready || handedOver.current) return
     handedOver.current = true
