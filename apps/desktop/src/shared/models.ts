@@ -1,6 +1,7 @@
 import type { ApprovalRule } from './approval-rules'
 import type { ArtifactCard } from './artifacts'
 import type { CallLine } from './calls'
+import type { OpenDesignState } from './design'
 import { isInternalEntry } from './entry-visibility.ts'
 export { isInternalEntry } from './entry-visibility.ts'
 
@@ -649,6 +650,8 @@ export interface Hello {
   rev: number
   screen?: ScreenState
   n8n?: N8nState
+  /** The OpenDesign studio this computer runs; absent on a host that predates it. */
+  opendesign?: OpenDesignState
   icons?: Record<string, { dataUrl: string; tinted: boolean }>
   iconsRevision?: number
   urls?: string[]

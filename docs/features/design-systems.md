@@ -54,6 +54,29 @@ file name as a slug. It accepts a zip of at most 20 MB on disk and 20 MB unpacke
 lands in `<name>-2` instead of replacing the first. Like the bot export import, this method reads a
 path on the computer, so only the computer itself may call it.
 
+## The OpenDesign studio Codync runs
+
+The desktop app can run an OpenDesign studio of its own (`host/src/opendesign.rs`, the n8n
+pattern): the bundle beside the host (`resources/opendesign`) or a folder the person chooses,
+started on a free port with `OD_API_TOKEN` from the credential vault, and stopped without
+orphans. Its data lives in `userData/opendesign`. When no install is present the state is
+`missing`, with one sentence and the folder the studio belongs in.
+
+`openDesignStatus {}` returns `{enabled, state, error, url, port, path, logTail, space}`, and
+`setOpenDesignService {enabled?, path?, port?, restart?}` manages it. `restart` is Update: the
+daemon comes back from the files on disk, which is what an app update needs.
+
+The window is the one from the OpenDesign source step. `designStudio` (loopback only) returns the
+running studio's URL and token, so it opens signed in; `designSource` reports it as
+`managed: true` and the project and file methods prefer it while it runs. With the studio off,
+the person's own connection (`setDesignSource`) is used exactly as before. Settings shows Open,
+Stop/Start, Update, Log and Space used.
+
+Bundles are built in CI and declared as `extraResources` (`build/native/opendesign` →
+`resources/opendesign`, `build/native/node` → `resources/node`); the repository holds none.
+Packaging, CI and acceptance are in [the studio plan](../plans/opendesign-studio.md). The studio
+is a desktop engine, like n8n and Penpot; phones and the terminal keep the catalog and the picker.
+
 ## Picking one
 
 `updateBot {id, designSystem}` saves the id on the bot (`BotConfig::design_system`). `designSystem: null` clears it.
@@ -93,11 +116,14 @@ without Xcode or an emulator); their model decoding and draft plumbing are cover
 ## Compatibility
 
 Additive. `designSystems` is a new method; bots saved before it have no `designSystem` and behave exactly as before.
-The `themes` key and the extra deck templates are additive: an older client lists the templates it knows and
-ignores the rest. No `minApp` change is needed.
+`openDesignStatus` and `setOpenDesignService` are new methods, and `opendesign` is a new `hello` field: a client that
+doesn't know them ignores them, and a host without them leaves the studio card out. The `themes` key and the extra deck
+templates are additive: an older client lists the templates it knows and ignores the rest. No `minApp` change is needed.
 
 ## Not yet
 
+- The OpenDesign bundle itself: the repository declares the paths and the CI build in
+  [the studio plan](../plans/opendesign-studio.md) but ships no binaries yet.
 - Imported systems (a folder with `DESIGN.md` and `tokens.css`, OpenDesign style).
 - A system per workspace or group, inherited by its bots.
 - A per-artifact override ("this one in Terminal").

@@ -1,4 +1,5 @@
 import type { CallError } from '@shared/ipc'
+import type { OpenDesignState } from '@shared/design'
 import { isChat, isReplyable, normalizeBot, quoteOf, type N8nState, type Bot, type BotDraft, type Entry, type GroupDraft } from '@shared/models'
 import * as story from './story'
 
@@ -22,6 +23,16 @@ export class FakeHost {
   /** Already chosen, so the demo never asks for consent. */
   private analytics = true
   private n8n: N8nState = { enabled: false, state: 'stopped', error: null, url: null, port: 5679, path: null, mcp: false, auth: null }
+  private opendesign: OpenDesignState = {
+    enabled: false,
+    state: 'missing',
+    error: "OpenDesign isn't installed at Resources/opendesign. Put the studio there, then start it again.",
+    url: null,
+    port: 7456,
+    path: 'Resources/opendesign',
+    logTail: '',
+    space: 0,
+  }
 
   constructor(
     readonly version: string,
@@ -45,7 +56,7 @@ export class FakeHost {
       ...[...this.bots.values()].filter((b) => b.rev > since).map((b) => ({ rev: b.rev, line: { type: 'bot', rev: b.rev, bot: this.botJSON(b) } })),
       ...this.entries.filter((e) => e.rev > since).map((e) => ({ rev: e.rev, line: { type: 'entry', rev: e.rev, entry: e } })),
     ].sort((a, b) => a.rev - b.rev)
-    const hello = { type: 'hello', hostId: this.hostId, computerId: story.COMPUTER_ID, rev: this.rev, usage: story.usage(Date.now()), screen: null, n8n: this.n8n }
+    const hello = { type: 'hello', hostId: this.hostId, computerId: story.COMPUTER_ID, rev: this.rev, usage: story.usage(Date.now()), screen: null, n8n: this.n8n, opendesign: this.opendesign }
     let open = true
     const listener = (line: string) => open && onData(line)
     setTimeout(() => {
@@ -174,6 +185,7 @@ export class FakeHost {
           hostId: this.hostId, computerId: story.COMPUTER_ID, signKey: '', boxKey: '', cloud: null, name: story.HOST_NAME,
           version: this.version, minApp: this.version, os: 'macos', device: 'MacBookPro', home: '/Users/demo', rev: this.rev, analytics: this.analytics,
           n8n: this.n8n,
+          opendesign: this.opendesign,
           urls: [], backends: [
             { id: 'claude', name: 'Claude Code', available: true, installed: true, signedIn: true, command: 'claude', installHint: '' },
             { id: 'codex', name: 'Codex', available: true, installed: true, signedIn: true, command: 'codex', installHint: '' },
@@ -349,6 +361,25 @@ export class FakeHost {
         this.n8n = { ...this.n8n, port, url: this.n8n.path ? `http://127.0.0.1:${port}` : null }
         this.emitN8n()
         return this.n8n
+      }
+      case 'openDesignStatus':
+        return this.opendesign
+      case 'setOpenDesignService': {
+        const path = typeof b.path === 'string' ? b.path.trim() : null
+        const port = typeof b.port === 'number' ? b.port : this.opendesign.port
+        if (typeof b.port === 'number' && (!Number.isInteger(port) || port < 1024)) throw fail('Port must be 1024 or higher')
+        const enabled = typeof b.enabled === 'boolean' ? b.enabled : this.opendesign.enabled || b.restart === true
+        this.opendesign = {
+          ...this.opendesign,
+          enabled,
+          port,
+          path: path === null ? this.opendesign.path : path || null,
+          state: 'missing',
+          url: null,
+          error: "OpenDesign isn't installed at Resources/opendesign. Put the studio there, then start it again.",
+        }
+        this.emit({ type: 'opendesign', opendesign: this.opendesign })
+        return this.opendesign
       }
       default:
         throw fail(DEMO_UNAVAILABLE)

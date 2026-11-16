@@ -129,6 +129,8 @@ pub struct Hub {
     pub screen: Arc<Screen>,
     /// The n8n instance this computer runs.
     pub n8n: Arc<crate::n8n::N8n>,
+    /// The OpenDesign studio this computer runs.
+    pub opendesign: Arc<crate::opendesign::OpenDesign>,
     pub computer: crate::computer::Access,
     /// Setup terminals (installs, sign-ins).
     pub terms: Arc<crate::agent::term::Terms>,
@@ -147,6 +149,7 @@ impl Hub {
         let screen = Arc::new(Screen::new(Screen::load_enabled(&store), events.clone()));
         let n8n =
             Arc::new(crate::n8n::N8n::new(&store, events.clone(), format!("http://127.0.0.1:{port}"), token.clone()));
+        let opendesign = Arc::new(crate::opendesign::OpenDesign::new(&store, events.clone()));
         Arc::new(Self {
             computer: crate::computer::Access::default(),
             analytics: crate::analytics::Analytics::load(&store),
@@ -184,6 +187,7 @@ impl Hub {
             cloud: crate::remote::cloud::Cloud::default(),
             screen,
             n8n,
+            opendesign,
             terms: Arc::default(),
             external: crate::external::External::default(),
         })
@@ -213,6 +217,8 @@ impl Hub {
         crate::analytics::start(self);
         // The n8n instance starts with the host when its service is on.
         self.n8n.start(self);
+        // The OpenDesign studio does too, and reports `missing` when no install is present.
+        self.opendesign.start(self);
         // A number linked in an earlier run comes back without anyone opening WhatsApp.
         if service::data_dir().join("whatsapp").join("auth").join("creds.json").is_file() {
             self.whatsapp.start(self);
@@ -243,6 +249,7 @@ impl Hub {
             tracing::warn!("some bots didn't stop within 5 s");
         }
         self.n8n.stop(&self.store).await;
+        self.opendesign.stop().await;
         self.keep_awake.locked().set(false);
     }
 

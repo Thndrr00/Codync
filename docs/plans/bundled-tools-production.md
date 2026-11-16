@@ -110,6 +110,7 @@ El runner sostiene **un proceso y un puerto**; eso solo lo cumplen los motores d
 | ComfyUI | 1 | Sí | Dentro, ya planificado |
 | InvokeAI | 1 | Sí, con mucha VRAM | Alternativa a ComfyUI, no junto |
 | Flowise | 1 | Sí | Opcional para RAG visual |
+| OpenDesign | 1 | Sí | Estudio de diseño opcional; ver [opendesign-studio.md](opendesign-studio.md) |
 | Activepieces | 2+ (Postgres, Redis) | No tal cual | Solo con Postgres empaquetado, después |
 | Dify | 6+ (web, api, worker, Postgres, Redis, vector) | No | Fuera del instalador; se conecta por URL |
 

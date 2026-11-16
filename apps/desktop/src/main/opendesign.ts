@@ -4,10 +4,10 @@ import type { DesignStudio, DesignStudioStatus } from '../shared/design'
 import type { HostController } from './host-controller'
 
 /**
- * The OpenDesign window: the OpenDesign daemon's own web UI, served by the OpenDesign the person
- * runs on this computer, inside a window of Codync. Codync doesn't bundle or start OpenDesign
- * (Settings → OpenDesign only connects its address and token); this module opens what is already
- * there, signed in, and shows this window's start page while the daemon doesn't answer.
+ * The OpenDesign window: the OpenDesign daemon's own web UI inside a window of Codync. The host
+ * decides which daemon it is: the studio Codync runs (started with the host, `openDesignStatus`)
+ * when it's on, else the person's own connection from Settings. `designStudio` hands this process
+ * the address and token; this module only decides what the window displays.
  */
 let window: BrowserWindow | null = null
 /** Set once the UI is loaded: navigation stays inside the daemon. */

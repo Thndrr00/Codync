@@ -62,7 +62,7 @@ export function OpenDesignWindow() {
       .then(async (s) => {
         setStatus(s)
         setChecking(false)
-        if (!s?.configured || !s.healthy || !s.url) throw new Error(tr("OpenDesign isn't answering. Start it, then open it again."))
+        if (!s?.configured || !s.healthy || !s.url) throw new Error(tr("OpenDesign isn't answering. Start it from Settings, then open it again."))
         handedOver.current = true
         await window.codync.opendesign.gotoStudio()
       })
@@ -107,7 +107,7 @@ export function OpenDesignWindow() {
           <>
             <p className="opendesign-detail">
               {tr(
-                "OpenDesign isn't connected yet. Connect the OpenDesign that runs on this computer in Settings, and its own studio opens here.",
+                "OpenDesign isn't running yet. Start Codync's studio in Settings, or connect the OpenDesign that runs on this computer, and its own studio opens here.",
               )}
             </p>
             <div className="opendesign-actions">
@@ -117,7 +117,7 @@ export function OpenDesignWindow() {
         ) : error || !ready ? (
           <>
             <p className="opendesign-detail opendesign-error">
-              {error ?? tr("OpenDesign isn't answering at {url}. Start it, then open it again.").replace('{url}', status?.url ?? tr('its address'))}
+              {error ?? tr("OpenDesign isn't answering at {url}. Start it from Settings, then open it again.").replace('{url}', status?.url ?? tr('its address'))}
             </p>
             <div className="opendesign-actions">
               <Button onClick={openStudio} disabled={opening}>

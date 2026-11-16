@@ -40,6 +40,7 @@ mod mcp;
 mod n8n;
 mod network;
 mod network_cli;
+mod opendesign;
 mod proactive;
 mod prompt;
 mod remote;

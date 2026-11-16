@@ -38,3 +38,4 @@ pub mod takeover;
 pub mod teach;
 pub mod team;
 pub mod uploads;
+pub mod video;

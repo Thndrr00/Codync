@@ -173,6 +173,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 "rev": hub.store.current_rev(),
                 "screen": hub.screen.state(),
                 "n8n": hub.n8n.state(),
+                "opendesign": hub.opendesign.state(),
                 "analytics": hub.analytics.state(),
                 // This phone paired without the computer joining its account: it calls `joinAccount` to finish.
                 "joinAccount": join_account.is_some(),
@@ -355,6 +356,11 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             let port = b["port"].as_u64().context("`port` is required")?;
             hub.n8n.set_port(&hub.store, u16::try_from(port).context("`port` must be 1024 or higher")?).await?;
             hub.n8n.state()
+        }
+        "openDesignStatus" => hub.opendesign.state(),
+        "setOpenDesignService" => {
+            hub.opendesign.configure(hub, &b).await?;
+            hub.opendesign.state()
         }
         "computerTools" => crate::screen::computer_tools(hub).await,
         "computerCall" => {

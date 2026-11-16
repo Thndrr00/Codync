@@ -13,6 +13,7 @@ import {
   type Usage,
 } from '@shared/models'
 import type { HostHealth } from '@shared/health'
+import type { OpenDesignState } from '@shared/design'
 import type { NetworkView, RecoveryCode } from '@shared/network'
 import type { HostClient, HostRoute, HostTransport } from '../client/host-client'
 import { rosterOrder } from '../lib/computer-roster'
@@ -87,6 +88,8 @@ export class BotMirror extends Observable {
   screen: ScreenState | null = null
   /** This computer's n8n instance; null on a host that predates it. */
   n8n: N8nState | null = null
+  /** The OpenDesign studio this computer runs; null on a host that predates it. */
+  opendesign: OpenDesignState | null = null
   /** This computer's WhatsApp link; null until known. */
   whatsapp: import('@shared/models').WhatsAppState | null = null
   accessRequests: AccessRequest[] = []

@@ -2,8 +2,9 @@
 //!
 //! Only loopback HTTP is accepted. The pair (URL, token) lives in this host's kv store; the token never reaches a
 //! client, except `designStudio`: loopback only, it hands the desktop's main process the address, the token and the
-//! health so Codync can open the daemon's own web UI already signed in. Responses are passed through as JSON so an
-//! OpenDesign change doesn't need a host release.
+//! health so Codync can open the daemon's own web UI already signed in. While the studio Codync runs is up, it is the
+//! source and the window's daemon; once it stops, the person's own connection comes back. Responses are passed
+//! through as JSON so an OpenDesign change doesn't need a host release.
 
 use crate::hub::Hub;
 use anyhow::{Context, Result, bail, ensure};
@@ -47,17 +48,32 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
 }
 
 async fn status(hub: &Hub) -> Result<Value> {
+    if let Some((url, _)) = hub.opendesign.studio() {
+        return Ok(json!({"configured": true, "url": url, "healthy": true, "managed": true}));
+    }
     let Some(source) = saved(hub)? else { return Ok(json!({"configured": false, "healthy": false})) };
     let healthy = health(&source).await;
     Ok(json!({"configured": true, "url": source.url, "healthy": healthy}))
 }
 
 /// What the desktop's main process needs to open the daemon's own web UI signed in: the address, its token and
-/// whether it answers. Loopback only (`api::devices::LOCAL_ONLY`), so no paired phone ever reads the token.
+/// whether it answers. The OpenDesign Codync runs wins while it's running; otherwise the person's own connection.
+/// Loopback only (`api::devices::LOCAL_ONLY`), so no paired phone ever reads the token.
 async fn studio(hub: &Hub) -> Result<Value> {
+    if let Some((url, token)) = hub.opendesign.studio() {
+        return Ok(json!({"configured": true, "url": url, "token": token, "healthy": true}));
+    }
     let Some(source) = saved(hub)? else { return Ok(json!({"configured": false, "healthy": false})) };
     let healthy = health(&source).await;
     Ok(json!({"configured": true, "url": source.url, "token": source.token, "healthy": healthy}))
+}
+
+/// The daemon the bot tools talk to: the OpenDesign Codync runs while it runs, else the person's own.
+fn active_source(hub: &Hub) -> Result<Option<Source>> {
+    if let Some((url, token)) = hub.opendesign.studio() {
+        return Ok(Some(Source { url, token }));
+    }
+    saved(hub)
 }
 
 async fn set(hub: &Hub, b: &Value) -> Result<Value> {
@@ -94,7 +110,7 @@ async fn health(source: &Source) -> bool {
 }
 
 async fn get(hub: &Hub, path: &str) -> Result<Value> {
-    let source = saved(hub)?.context("connect OpenDesign first")?;
+    let source = active_source(hub)?.context("connect OpenDesign first")?;
     let answer = client()?
         .get(format!("{}{path}", source.url))
         .bearer_auth(&source.token)
@@ -106,7 +122,7 @@ async fn get(hub: &Hub, path: &str) -> Result<Value> {
 }
 
 async fn read(hub: &Hub, b: &Value) -> Result<Value> {
-    let source = saved(hub)?.context("connect OpenDesign first")?;
+    let source = active_source(hub)?.context("connect OpenDesign first")?;
     let project = id(b)?;
     let path = b["path"].as_str().filter(|p| !p.is_empty()).context("path is required")?;
     ensure!(!path.split('/').any(|part| part == ".."), "path can't leave the project");

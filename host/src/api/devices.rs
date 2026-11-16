@@ -100,6 +100,8 @@ const LOCAL_ONLY: &[&str] = &[
     "setNetworkRules",
     // An image provider's key is entered on the computer itself; phones only read the masked state.
     "setImageProvider",
+    // The binaries a render uses belong to this computer, so only it points at them.
+    "setVideoTools",
     // The OpenDesign token is handed to the desktop's main process to open the daemon's own UI; phones never see it.
     "designStudio",
     // Which hosts a provider may reach on this computer's own network is a security decision made here.
