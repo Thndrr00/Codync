@@ -172,6 +172,8 @@ internal fun chatItems(entries: List<Entry>, pending: List<PendingSend>): List<C
             ChiefIncidentCard(entry, state, store)
         } else if (entry.data["botApp"] is JsonObject) Box(Modifier.padding(top = topGroupGap)) {
             BotAppNoticeCard(entry, store)
+        } else if (entry.data["questions"] is JsonArray) Box(Modifier.padding(top = topGroupGap)) {
+            QuestionsCard(entry, store)
         } else if (entry.data["connectionRequest"] is JsonObject) Box(Modifier.padding(top = topGroupGap)) {
             ConnectionRequestCard(entry, state, store, connect.openApp, connect.install)
         } else Box(Modifier.padding(top = if (compact) 6.dp else 10.dp)) { NoticeRow(entry, state, store) }

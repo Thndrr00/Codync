@@ -27,6 +27,7 @@ pub mod open_items;
 pub mod outbox;
 pub mod profile;
 pub mod prompt;
+pub mod questions;
 pub mod reactions;
 pub mod recap;
 pub mod replies;

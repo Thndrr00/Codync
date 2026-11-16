@@ -37,7 +37,7 @@ impl Identity {
             name: cfg.name.trim().to_owned(),
             description: cfg.description.trim().to_owned(),
             skills_brief: crate::market::skills_brief(store, &cfg.skills).unwrap_or_default(),
-            design_brief: crate::design::bot_brief(cfg).unwrap_or_default(),
+            design_brief: crate::design::bot_brief(store, cfg).unwrap_or_default(),
             personality: cfg.personality.render(),
         }
     }
@@ -272,7 +272,7 @@ pub fn render(store: &Store, cfg: &BotConfig) -> String {
         lines.push(String::new());
         lines.push(skills);
     }
-    if let Some(design) = crate::design::bot_brief(cfg) {
+    if let Some(design) = crate::design::bot_brief(store, cfg) {
         lines.push(String::new());
         lines.push(design);
     }
@@ -458,6 +458,17 @@ mod tests {
         cfg.design_project = Some("acme".into());
         let (text, _) = profile_update(&store, &snapshot, &cfg).expect("an update");
         assert!(text.contains("OpenDesign project: acme."), "{text}");
+    }
+
+    #[test]
+    fn a_bot_with_marked_design_references_is_told_their_names() {
+        let store = store();
+        store
+            .kv_set("design.references.5f0c7a52-0000-4000-8000-000000000001", r#"[{"id":"u1","name":"brand.png"}]"#)
+            .expect("save");
+        let system = render(&store, &cfg("Designer", ""));
+        assert!(system.contains("Design references:"), "{system}");
+        assert!(system.contains("brand.png"), "{system}");
     }
 
     #[test]

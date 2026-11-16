@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { isImageName, type Attachment, type SharedFile } from '@shared/models'
 import { Icon } from '../../components/Icon'
-import { ModalHeader, Sheet, SheetPage } from '../../components/Overlay'
+import { ModalHeader, Sheet, SheetPage, AnchoredMenu, useContextMenu } from '../../components/Overlay'
 import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useStoreRef } from '../../store/context'
@@ -30,28 +30,85 @@ export function byteCount(bytes: number) {
   return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`
 }
 
-/** Files sent with a message: images as pictures (click for full size), other files as cards. */
+/** Files sent with a message: images as pictures (click for full size), other files as cards. A file's
+ * menu marks it as the bot's design reference, the look its visual work follows. */
 export function AttachmentList({ attachments, botId }: { attachments: Attachment[]; botId: string }) {
+  const store = useStoreRef()
   const [viewing, setViewing] = useState<Attachment | null>(null)
+  const [references, setReferences] = useState<string[]>([])
+  useEffect(() => {
+    let active = true
+    void store.designReferences(botId).then((refs) => {
+      if (active) setReferences(refs.map((ref) => ref.id))
+    })
+    return () => {
+      active = false
+    }
+  }, [store, botId])
+  const toggle = (file: Attachment) => {
+    const on = !references.includes(file.id)
+    setReferences((current) => (on ? [...current, file.id] : current.filter((id) => id !== file.id)))
+    void store
+      .markDesignReference(botId, file.id, on)
+      .then((refs) => setReferences(refs.map((ref) => ref.id)))
+      .catch(() => setReferences((current) => (on ? current.filter((id) => id !== file.id) : [...current, file.id])))
+  }
   return (
     <VStack align="flex-end" gap={4}>
-      {attachments.map((file) =>
-        isImageName(file.name) ? (
-          <button key={file.id} className="attachment-image-button" aria-label={file.name} onClick={() => setViewing(file)}>
-            <AttachmentImage source={{ file, botId }} fit="thumbnail" />
-          </button>
-        ) : (
-          <HStack key={file.id} gap={8} className="attachment-file">
-            <Icon name={attachmentSymbol(file.name)} size={16} color="var(--secondary)" />
-            <VStack gap={1} shrink>
-              <Text size="subheadline" tone="text" truncate className="attachment-file-name">{file.name}</Text>
-              <Text size="caption2" tone="tertiary">{byteCount(file.size)}</Text>
-            </VStack>
-          </HStack>
-        ),
-      )}
+      {attachments.map((file) => (
+        <AttachmentItem
+          key={file.id}
+          file={file}
+          botId={botId}
+          reference={references.includes(file.id)}
+          toggle={() => toggle(file)}
+          view={() => setViewing(file)}
+        />
+      ))}
       <AttachmentViewer source={viewing && { file: viewing, botId }} close={() => setViewing(null)} />
     </VStack>
+  )
+}
+
+/** One sent file with its menu: an image opens on click, any file can be marked as a reference. */
+function AttachmentItem({ file, botId, reference, toggle, view }: {
+  file: Attachment
+  botId: string
+  reference: boolean
+  toggle: () => void
+  view: () => void
+}) {
+  const menu = useContextMenu()
+  return (
+    <div className="attachment-row" onContextMenu={menu.onContextMenu}>
+      {isImageName(file.name) ? (
+        <button className="attachment-image-button" aria-label={file.name} onClick={view}>
+          <AttachmentImage source={{ file, botId }} fit="thumbnail" />
+        </button>
+      ) : (
+        <HStack gap={8} className="attachment-file">
+          <Icon name={attachmentSymbol(file.name)} size={16} color="var(--secondary)" />
+          <VStack gap={1} shrink>
+            <Text size="subheadline" tone="text" truncate className="attachment-file-name">{file.name}</Text>
+            <Text size="caption2" tone="tertiary">{byteCount(file.size)}</Text>
+          </VStack>
+        </HStack>
+      )}
+      <AnchoredMenu
+        open={menu.open}
+        onClose={menu.close}
+        point={menu.point}
+        items={() => [
+          {
+            title: reference ? 'Remove design reference' : 'Use as design reference',
+            detail: reference ? 'Its look no longer guides this bot' : 'Its look guides what this bot makes',
+            icon: 'paintpalette',
+            selected: reference,
+            action: toggle,
+          },
+        ]}
+      />
+    </div>
   )
 }
 

@@ -1,7 +1,9 @@
 //! A local OpenDesign daemon as a design source: its projects and their live files.
 //!
 //! Only loopback HTTP is accepted. The pair (URL, token) lives in this host's kv store; the token never reaches a
-//! client. Responses are passed through as JSON so an OpenDesign change doesn't need a host release.
+//! client, except `designStudio`: loopback only, it hands the desktop's main process the address, the token and the
+//! health so Codync can open the daemon's own web UI already signed in. Responses are passed through as JSON so an
+//! OpenDesign change doesn't need a host release.
 
 use crate::hub::Hub;
 use anyhow::{Context, Result, bail, ensure};
@@ -9,8 +11,15 @@ use base64::Engine;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
-pub const METHODS: &[&str] =
-    &["designSource", "setDesignSource", "clearDesignSource", "designProjects", "designProjectFiles", "readDesignFile"];
+pub const METHODS: &[&str] = &[
+    "designSource",
+    "designStudio",
+    "setDesignSource",
+    "clearDesignSource",
+    "designProjects",
+    "designProjectFiles",
+    "readDesignFile",
+];
 
 const KV: &str = "design.source";
 const MAX_FILE: usize = 512 * 1024;
@@ -24,6 +33,7 @@ struct Source {
 pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
     match method {
         "designSource" => status(hub).await,
+        "designStudio" => studio(hub).await,
         "setDesignSource" => set(hub, b).await,
         "clearDesignSource" => clear(hub),
         "designProjects" => get(hub, "/api/projects").await,
@@ -40,6 +50,14 @@ async fn status(hub: &Hub) -> Result<Value> {
     let Some(source) = saved(hub)? else { return Ok(json!({"configured": false, "healthy": false})) };
     let healthy = health(&source).await;
     Ok(json!({"configured": true, "url": source.url, "healthy": healthy}))
+}
+
+/// What the desktop's main process needs to open the daemon's own web UI signed in: the address, its token and
+/// whether it answers. Loopback only (`api::devices::LOCAL_ONLY`), so no paired phone ever reads the token.
+async fn studio(hub: &Hub) -> Result<Value> {
+    let Some(source) = saved(hub)? else { return Ok(json!({"configured": false, "healthy": false})) };
+    let healthy = health(&source).await;
+    Ok(json!({"configured": true, "url": source.url, "token": source.token, "healthy": healthy}))
 }
 
 async fn set(hub: &Hub, b: &Value) -> Result<Value> {

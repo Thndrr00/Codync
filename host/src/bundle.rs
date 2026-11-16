@@ -120,7 +120,7 @@ pub async fn import(hub: &Arc<Hub>, bundle: &Value, cwd: &str) -> Result<Value> 
         if checked.name.trim().is_empty() {
             crate::chat::naming::PLACEHOLDER.clone_into(&mut checked.name);
         }
-        crate::hub::validate(&checked)?;
+        crate::hub::validate(&checked, &hub.store)?;
         configs.push(cfg);
     }
     let hub = hub.clone();

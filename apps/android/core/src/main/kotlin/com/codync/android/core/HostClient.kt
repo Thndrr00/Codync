@@ -3,10 +3,14 @@ package com.codync.android.core
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 @Serializable
 data class Bot(
@@ -164,6 +168,24 @@ object HostClient {
     /** The projects the computer's OpenDesign design source lists; no source, or an answer this app doesn't know, yields none. */
     suspend fun designProjects(channel: EncryptedChannel): List<DesignProject> =
         DesignProject.list(channel.call("designProjects"))
+
+    /** The files the user marked as a bot's design reference (`designReferences`). */
+    suspend fun designReferences(channel: EncryptedChannel, botId: String): List<DesignReference> =
+        json.decodeFromJsonElement(channel.call("designReferences", buildJsonObject { put("botId", botId) }).jsonObject.getValue("references"))
+
+    /** Marks an attachment as a design reference, or takes it back (`markDesignReference`); the new list. */
+    suspend fun markDesignReference(channel: EncryptedChannel, botId: String, uploadId: String, on: Boolean): List<DesignReference> =
+        json.decodeFromJsonElement(channel.call("markDesignReference", buildJsonObject {
+            put("botId", botId); put("uploadId", uploadId); put("on", on)
+        }).jsonObject.getValue("references"))
+
+    /** Answers a questions card; the computer posts the answers as the user's next message (`answerQuestions`). */
+    suspend fun answerQuestions(channel: EncryptedChannel, botId: String, entryId: String, answers: List<QuestionsAnswer>) {
+        channel.call("answerQuestions", buildJsonObject {
+            put("botId", botId); put("entryId", entryId)
+            putJsonArray("answers") { for (answer in answers) addJsonObject { put("id", answer.id); put("answer", answer.answer) } }
+        })
+    }
 
     fun decodeBot(event: JsonObject): Bot? {
         if (event.text("type") != "bot") return null

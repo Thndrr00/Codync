@@ -93,6 +93,10 @@ export function ChatWindow() {
             return setUpToDate(true)
           case 'reviewApprovals':
             return app.reviewApprovals()
+          case 'openN8nSettings':
+            return setSettings('n8n')
+          case 'openOpenDesignSettings':
+            return setSettings('opendesign')
           case 'setTextSize':
             return prefs.textSize.set(c.size)
           case 'stepTextSize':
@@ -453,6 +457,7 @@ function ChatSplitView() {
             }}
             onUsage={() => setSettings('usage')}
             onN8n={() => window.codync.n8n.open()}
+            onOpenDesign={() => void window.codync.opendesign.open()}
             onBrowser={() => void window.codync.browser.open()}
             onExtensions={() => openMarketplace()}
             onSettings={() => setSettings('general')}

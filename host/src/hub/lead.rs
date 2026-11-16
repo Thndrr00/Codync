@@ -28,7 +28,7 @@ impl Hub {
         }
         target.lead = true;
         // Refuses a hidden bot.
-        validate(&target)?;
+        validate(&target, &self.store)?;
         let changed: Vec<BotConfig> = bots
             .into_iter()
             .filter(|cfg| cfg.lead != (cfg.id == id))

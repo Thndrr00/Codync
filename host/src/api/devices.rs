@@ -98,6 +98,8 @@ const LOCAL_ONLY: &[&str] = &[
     "setNetworkRules",
     // An image provider's key is entered on the computer itself; phones only read the masked state.
     "setImageProvider",
+    // The OpenDesign token is handed to the desktop's main process to open the daemon's own UI; phones never see it.
+    "designStudio",
 ];
 const SCREEN: &[&str] =
     &["screenPrepare", "screenOffer", "screenClose", "screenTakeover", "screenCandidate", "screenCandidates"];

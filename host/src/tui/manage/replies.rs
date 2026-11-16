@@ -92,6 +92,21 @@ impl App {
             }
             Reply::Flow(bot) => self.flow_loaded(&bot, &v),
             Reply::Library(bot) => self.library_loaded(&bot, v["items"].as_array().map_or(&[], Vec::as_slice)),
+            Reply::DesignReferences(bot) => {
+                let ids: std::collections::HashSet<String> = v["references"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|reference| reference["id"].as_str().map(str::to_owned))
+                    .collect();
+                for o in &mut self.overlays {
+                    if let Overlay::Library(l) = o
+                        && l.bot == bot
+                    {
+                        l.references = ids.clone();
+                    }
+                }
+            }
             Reply::ArtifactVersions { bot, artifact } => {
                 self.versions_loaded(&bot, &artifact, v["versions"].as_array().map_or(&[], Vec::as_slice));
             }
@@ -352,6 +367,8 @@ impl App {
                 }
                 self.flash(&e);
             }
+            // An older host has no design references: the Library works without the marker.
+            Reply::DesignReferences(_) => {}
             Reply::ArtifactVersions { bot, artifact } => {
                 for o in &mut self.overlays {
                     if let Overlay::Versions(v) = o

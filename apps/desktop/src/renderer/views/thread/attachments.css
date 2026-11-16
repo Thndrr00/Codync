@@ -34,6 +34,10 @@
   display: grid;
   place-items: center;
 }
+/* One sent file and its menu: layout comes from the item itself. */
+.attachment-row {
+  display: contents;
+}
 .attachment-file {
   padding: 8px 12px;
   background: var(--bubble-user);

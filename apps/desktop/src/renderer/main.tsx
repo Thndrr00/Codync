@@ -4,6 +4,7 @@ import './styles/theme.css'
 import { ChatWindow } from './views/ChatWindow'
 import { ScreenWindow } from './views/screen/ScreenWindow'
 import { N8nWindow } from './views/n8n/N8nWindow'
+import { OpenDesignWindow } from './views/opendesign/OpenDesignWindow'
 import { BrowserWindow } from './views/browser/BrowserWindow'
 import { PairingWindow } from './views/PairingWindow'
 import { IslandWindow } from './views/island/IslandWindow'
@@ -72,6 +73,9 @@ if (page === 'screen') {
 } else if (page === 'n8n') {
   // The start page: it talks to the host itself, no mirror of the bots.
   root.render(<N8nWindow />)
+} else if (page === 'opendesign') {
+  // The start page: it asks the main process, which holds the token, no mirror of the bots.
+  root.render(<OpenDesignWindow />)
 } else if (page === 'browser') {
   // The Browser panel: it talks to the host itself, like n8n.
   const app = new AppModel(true)

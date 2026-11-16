@@ -1,5 +1,6 @@
 //! The ready-made bot and team catalog (`market::catalog`): listing it and creating a whole team.
 
+use super::recipe;
 use super::str_arg;
 use crate::hub::Hub;
 use crate::market::catalog::{self, TeamProfile};
@@ -82,33 +83,24 @@ async fn install_agent(hub: &Arc<Hub>, id: &str, backend: Option<&str>, model: O
         "skills": skills,
         "catalog": agent.id,
     });
-    let bot = create(hub, body).await?;
-    let bot_id = bot["id"].as_str().context("created bot has an id")?.to_owned();
-    for routine in &agent.routines {
-        let body = json!({
-            "name": routine.name,
-            "instruction": routine.instruction,
-            "enabled": routine.active,
-            "triggers": routine_triggers(&routine.schedule)?,
-        });
-        if let Err(e) = hub.routines.save(hub, &bot_id, &body) {
-            let hub = hub.clone();
-            let removed = tokio::task::spawn_blocking(move || hub.delete_bot(&bot_id)).await;
-            if let Err(e) = removed.map_err(anyhow::Error::from).and_then(|r| r) {
-                tracing::warn!(
-                    agent = id,
-                    error = format!("{e:#}"),
-                    "couldn't remove a bot from a failed agent install"
-                );
-            }
-            return Err(e);
-        }
-    }
+    let routines = agent
+        .routines
+        .iter()
+        .map(|routine| {
+            Ok(json!({
+                "name": routine.name,
+                "instruction": routine.instruction,
+                "enabled": routine.active,
+                "triggers": routine_triggers(&routine.schedule)?,
+            }))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let bot = recipe::install(hub, recipe::Bot { body, routines }).await?;
     Ok(json!({"bot": bot}))
 }
 
 /// A catalog routine's calendar schedule as the routine's cron trigger, on this computer's clock.
-fn routine_triggers(schedule: &Value) -> Result<Value> {
+pub(super) fn routine_triggers(schedule: &Value) -> Result<Value> {
     let kind = schedule["kind"].as_str().unwrap_or_default();
     let time = schedule["time"].as_str().filter(|_| kind != "interval").unwrap_or("09:00");
     let (hour, minute) = time.split_once(':').context("invalid schedule time")?;
@@ -131,48 +123,10 @@ async fn install_team(
     backend: Option<&str>,
     model: Option<&str>,
 ) -> Result<Value> {
-    let mut created = Vec::new();
-    let result = create_team(hub, team, backend, model, &mut created).await;
-    if result.is_err() {
-        for id in created {
-            let hub = hub.clone();
-            let removed = tokio::task::spawn_blocking(move || hub.delete_bot(&id)).await;
-            if let Err(e) = removed.map_err(anyhow::Error::from).and_then(|r| r) {
-                tracing::warn!(
-                    team = team.id,
-                    error = format!("{e:#}"),
-                    "couldn't remove a bot from a failed team install"
-                );
-            }
-        }
-    }
-    result
-}
-
-async fn create_team(
-    hub: &Arc<Hub>,
-    team: &'static TeamProfile,
-    backend: Option<&str>,
-    model: Option<&str>,
-    created: &mut Vec<String>,
-) -> Result<Value> {
-    for profile in team.profiles()? {
-        let bot = create(hub, profile.draft(backend, model)).await?;
-        created.push(bot["id"].as_str().context("created bot has an id")?.to_owned());
-    }
-    let group = json!({
-        "kind": "group",
-        "name": team.name,
-        "description": team.purpose,
-        "members": created,
-        "chiefBotId": created.first(),
-    });
-    let group = create(hub, group).await?;
-    Ok(json!({"bot": group}))
-}
-
-async fn create(hub: &Arc<Hub>, body: Value) -> Result<Value> {
-    let cfg = crate::agent::new_bot::with_defaults(hub, body).await?;
-    let hub = hub.clone();
-    tokio::task::spawn_blocking(move || hub.create_bot(cfg)).await?
+    let bots = team
+        .profiles()?
+        .into_iter()
+        .map(|profile| recipe::Bot { body: profile.draft(backend, model), routines: Vec::new() })
+        .collect();
+    recipe::install_team(hub, &team.name, &team.purpose, bots).await
 }

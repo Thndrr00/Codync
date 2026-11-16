@@ -1,10 +1,10 @@
 //! What a bot's setup must hold before it's saved, whoever changes it (a client, a managing bot, the host).
 
-use crate::store::BotConfig;
+use crate::store::{BotConfig, Store};
 use anyhow::{Result, bail};
 
-pub(crate) fn validate(cfg: &BotConfig) -> Result<()> {
-    crate::design::validate(cfg)?;
+pub(crate) fn validate(cfg: &BotConfig, store: &Store) -> Result<()> {
+    crate::design::validate(store, cfg)?;
     crate::design::validate_project(cfg)?;
     if let Some(id) = &cfg.account {
         if cfg.is_group() {

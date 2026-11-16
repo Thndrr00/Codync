@@ -20,6 +20,7 @@ import { relativeTime } from './chat-items'
 import { MarkdownText } from './Markdown'
 import { quoteText } from './composer-edits'
 import { PermissionCard } from './PermissionCard'
+import { QuestionsCard } from './QuestionsCard'
 import { ConnectionRequestCard } from '../marketplace/ConnectionRequestCard'
 import { AgentSwitchNotice, HandoffNotice } from './HandoffNotice'
 import { VoiceReceipt } from './VoiceReceipt'
@@ -101,6 +102,7 @@ export const ChatRow = memo(function ChatRow({ entry, groupStart, chat, openTrac
         </VStack>
       )
     default:
+      if (entry.data.questions?.length) return <div className="chat-row group-start"><QuestionsCard entry={entry} /></div>
       if (entry.data.memberQuestion) return <div className="chat-row group-start"><MemberQuestionCard entry={entry} reply={reply} /></div>
       if (entry.data.connectionRequest) return <div className="chat-row group-start"><ConnectionRequestCard entry={entry} /></div>
       if (entry.data.handoff) return <div className="chat-row notice"><HandoffNotice entry={entry} card={entry.data.handoff} /></div>

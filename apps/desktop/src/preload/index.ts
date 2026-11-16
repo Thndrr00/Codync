@@ -174,6 +174,19 @@ const bridge: CodyncBridge = {
     gotoEditor: () => ipcRenderer.invoke('n8n:gotoEditor'),
     openSettings: () => ipcRenderer.send('n8n:openSettings'),
   },
+  opendesign: {
+    open: () => ipcRenderer.invoke('opendesign:open'),
+    status: () => ipcRenderer.invoke('opendesign:status'),
+    gotoStudio: () => ipcRenderer.invoke('opendesign:gotoStudio'),
+    openSettings: () => ipcRenderer.send('opendesign:openSettings'),
+  },
 }
 
-contextBridge.exposeInMainWorld('codync', bridge)
+/**
+ * The bridge goes to Codync's own pages only. A window that later shows someone else's UI in the
+ * same webContents (OpenDesign's daemon, another origin) tells its preload which origin is its
+ * own, and that other page gets nothing.
+ */
+const ownOrigin = process.argv.find((arg) => arg.startsWith('--codync-own-origin='))?.slice('--codync-own-origin='.length)
+if (ownOrigin === undefined || location.origin === decodeURIComponent(ownOrigin))
+  contextBridge.exposeInMainWorld('codync', bridge)

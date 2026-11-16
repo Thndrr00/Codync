@@ -85,6 +85,7 @@ pub async fn serve(bot: String, port: u16, server: Server) -> Result<()> {
                 list.extend(crate::chat::artifacts::tools());
                 list.extend(crate::chat::artifact_comments::tools());
                 list.extend(crate::chat::design::tools());
+                list.extend(crate::chat::questions::tools());
                 list.extend(crate::chat::image::tools());
                 list.extend(crate::chat::profile::tools());
                 list.extend(crate::chat::scratchpad::tools());

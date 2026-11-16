@@ -386,9 +386,24 @@ export interface AgentSwitch {
   carried: string | null
 }
 
+/** A question a bot posted as a card in its chat (`ask_questions`). */
+export interface ChatQuestion {
+  id: string
+  prompt: string
+  options: string[]
+  /** Whether the user may type an answer of their own. */
+  allowOther?: boolean
+}
+
 export interface EntryData {
   /** Internal scheduled input or provisional background output; never rendered. */
   internal?: boolean
+  /** notice: questions the bot asked with `ask_questions`, shown as a card until answered. */
+  questions?: ChatQuestion[]
+  /** notice: the answers a questions card got (`answerQuestions`). */
+  answers?: { id: string; answer: string }[]
+  /** user: the questions card this message answers. */
+  answersTo?: string
   /** An "I learned" notice: what its Undo needs (`undoMemoryChange`); `undone` once taken back. */
   memoryUndo?: { file: string; shared: boolean; before: number | null; change: number; undone: boolean }
   source?: string

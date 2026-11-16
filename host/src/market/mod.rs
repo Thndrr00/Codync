@@ -12,6 +12,9 @@
 //!   bot with `chat::skills`), kept in `~/.codync/skills/<id>`. A bot that has one
 //!   turned on is told where it is and reads it when the task calls for it.
 //! - **Agents** come from the ACP registry; see `backends`.
+//! - **Plugins** are `open-design.json` packages (`plugins`): a skill, a bot recipe (`scenario`), a
+//!   team of bots (`bundle`) or prompt text (`atom`), installed from a folder, an https archive or
+//!   this computer's registry into quarantine, and used only after the owner approves them.
 //!
 //! Registry and GitHub JSON is untrusted input: names become ids and paths, so
 //! they're reduced to a safe slug first. Secret values (API keys, tokens) stay
@@ -26,6 +29,7 @@ pub mod logins;
 pub mod oauth;
 pub mod openbot;
 pub mod passwords;
+pub mod plugins;
 pub mod requests;
 pub mod vault;
 pub mod verify;
@@ -46,8 +50,9 @@ pub use skill_usage::{
     written_skills,
 };
 pub use skills::{
-    MAX_WRITTEN_PER_BOT, add_custom_skill, expand_command, install_skill, list_skills, record_bundled, remove_skill,
-    reserve_bundled, skill_details, skills_brief, slash_command, turn_on_installed_once, update_custom_skill,
+    MAX_WRITTEN_PER_BOT, add_custom_skill, expand_command, install_folder as install_skill_folder, install_skill,
+    list_skills, record_bundled, remove_skill, reserve_bundled, skill_details, skills_brief, slash_command,
+    turn_on_installed_once, update_custom_skill,
 };
 pub(crate) use skills::{body as skill_body, front_matter};
 

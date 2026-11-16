@@ -11,6 +11,7 @@ Under the open section, one line says where that section comes from: agents from
 | Connectors | `host/src/market/mod.rs`, `registry.rs`, `install.rs` | Discover MCP servers or add one manually; install per computer; on for every bot unless a bot turns it off |
 | Connected apps | `host/src/market/composio.rs` | Expose connected Composio apps as connectors |
 | Skills | `host/src/market/skills.rs`, `host/src/market/openbot/` | Instruction folders containing `SKILL.md`, stored under `~/.codync/skills/<id>`; the bundled OpenBot catalog installs offline, and anthropics/skills stays available; on for every bot unless a bot turns it off |
+| Plugins (host only, no screen yet) | `host/src/market/plugins/` | `open-design.json` packages installed from a folder, an https archive or this computer's local index into quarantine, used only after the owner approves them: a skill, a bot recipe (`scenario`), a team (`bundle`) or prompt text (`atom`); see [plugins](plugins.md) |
 
 The marketplace content under `host/src/market/openbot/` is generated from the OpenBot marketplace by
 `tools/import-openbot-catalog.mjs` and ships with the host: 27 agents, 92 skills (including the pstack

@@ -44,21 +44,30 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, l: &Library) {
                 };
                 let item = &items[i];
                 let base = row(buf, inner, y, i == l.cursor);
-                put(buf, inner.x, y, u(room) + 2, &truncate(&label(item), room + 2), t.text.patch(base));
+                put(buf, inner.x, y, u(room) + 2, &truncate(&label(item, &l.references), room + 2), t.text.patch(base));
                 rput(buf, inner.right(), y, &when(item.at()), t.dim.patch(base));
             }
         }
     }
-    footer(buf, inner, None, "↵ open · f save · r rename · p pin · v versions · c comments · d delete · esc");
+    footer(
+        buf,
+        inner,
+        None,
+        "↵ open · f save · x reference · r rename · p pin · v versions · c comments · d delete · esc",
+    );
 }
 
-/// A row as the chat shows it: `▤ <title>` for an artifact, `▤ name · size` for a file. A deck says how many slides it has.
-fn label(item: &LibraryItem) -> String {
+/// A row as the chat shows it: `▤ <title>` for an artifact, `▤ name · size` for a file. A deck says how many slides it has;
+/// a file marked as a design reference carries `◆`.
+fn label(item: &LibraryItem, references: &std::collections::HashSet<String>) -> String {
     match item {
         LibraryItem::Artifact(a) if a.slides.is_empty() => format!("▤ {}", a.title),
         LibraryItem::Artifact(a) => format!("▤ {} · {} {}", a.title, a.slides.len(), tr("slides")),
         LibraryItem::File { file, .. } => format!("▤ {} · {}", file.name, file_size(file.size)),
-        LibraryItem::Attachment { name, size, .. } => format!("▤ {name} · {}", file_size(*size)),
+        LibraryItem::Attachment { id, name, size, .. } => {
+            let mark = if references.contains(id) { "◆ " } else { "" };
+            format!("▤ {mark}{name} · {}", file_size(*size))
+        }
     }
 }
 
@@ -95,9 +104,11 @@ mod tests {
     #[test]
     fn rows_read_like_the_chat() {
         let attachment = LibraryItem::Attachment { id: "u".into(), name: "a.png".into(), size: 2048, at: 0 };
-        assert_eq!(label(&attachment), "▤ a.png · 2 KB");
+        assert_eq!(label(&attachment, &Default::default()), "▤ a.png · 2 KB");
+        let marked: std::collections::HashSet<String> = ["u".to_owned()].into();
+        assert_eq!(label(&attachment, &marked), "▤ ◆ a.png · 2 KB");
         let file =
             crate::chat::files::SharedFile { id: "f".into(), name: "b.csv".into(), size: 9, sha256: String::new() };
-        assert_eq!(label(&LibraryItem::File { entry: "e".into(), file, at: 0 }), "▤ b.csv · 9 B");
+        assert_eq!(label(&LibraryItem::File { entry: "e".into(), file, at: 0 }, &Default::default()), "▤ b.csv · 9 B");
     }
 }

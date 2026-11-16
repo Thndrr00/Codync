@@ -1,0 +1,60 @@
+html[data-window='opendesign'],
+html[data-window='opendesign'] body,
+html[data-window='opendesign'] #root {
+  height: 100%;
+  margin: 0;
+}
+
+/* The start page: a centered status while OpenDesign's own UI isn't shown yet. */
+.opendesign-window {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  user-select: none;
+}
+
+.opendesign-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  padding: 24px;
+  text-align: center;
+}
+
+.opendesign-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--chrome-fill);
+  color: var(--text);
+}
+
+.opendesign-title {
+  font-size: 20px;
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+.opendesign-detail {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.opendesign-detail.opendesign-error {
+  color: var(--danger);
+}
+
+.opendesign-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}

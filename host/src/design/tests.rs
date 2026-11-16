@@ -8,6 +8,10 @@ fn bot(extra: Value) -> BotConfig {
     serde_json::from_value(value).expect("a bot")
 }
 
+fn store() -> Store {
+    Store::open(std::path::Path::new(":memory:")).expect("store")
+}
+
 #[test]
 fn the_catalog_has_unique_ids_and_a_brief_fits_a_profile() {
     let mut ids = std::collections::HashSet::new();
@@ -24,35 +28,61 @@ fn the_catalog_has_unique_ids_and_a_brief_fits_a_profile() {
 
 #[test]
 fn a_bot_without_a_system_is_told_nothing() {
-    assert_eq!(bot_brief(&bot(json!({}))), None);
-    assert!(validate(&bot(json!({}))).is_ok());
+    assert_eq!(bot_brief(&store(), &bot(json!({}))), None);
+    assert!(validate(&store(), &bot(json!({}))).is_ok());
 }
 
 #[test]
 fn a_known_system_reaches_the_profile() {
+    let store = store();
     let cfg = bot(json!({"designSystem": "terminal"}));
-    let brief = bot_brief(&cfg).expect("a brief");
+    let brief = bot_brief(&store, &cfg).expect("a brief");
     assert!(brief.contains("Terminal (terminal)"));
     assert!(brief.contains("ui-monospace"));
-    assert!(validate(&cfg).is_ok());
+    assert!(validate(&store, &cfg).is_ok());
 }
 
 #[test]
 fn an_unknown_or_empty_system_is_refused() {
-    let unknown = validate(&bot(json!({"designSystem": "figma"}))).unwrap_err().to_string();
+    let store = store();
+    let unknown = validate(&store, &bot(json!({"designSystem": "figma"}))).unwrap_err().to_string();
     assert!(unknown.contains("unknown design system figma"), "{unknown}");
-    let empty = validate(&bot(json!({"designSystem": "  "}))).unwrap_err().to_string();
+    let empty = validate(&store, &bot(json!({"designSystem": "  "}))).unwrap_err().to_string();
     assert!(empty.contains("design system must be"), "{empty}");
-    assert_eq!(bot_brief(&bot(json!({"designSystem": "figma"}))), None, "an unknown id adds nothing");
+    assert_eq!(bot_brief(&store, &bot(json!({"designSystem": "figma"}))), None, "an unknown id adds nothing");
+}
+
+#[test]
+fn an_imported_system_is_known_and_adds_its_brief() {
+    let store = store();
+    let imported = custom::Custom {
+        id: "brand-acme".into(),
+        name: "Acme".into(),
+        description: "Imported from acme.example.".into(),
+        swatch: custom::Swatch {
+            background: "#ffffff".into(),
+            surface: "#f4f4f4".into(),
+            text: "#141414".into(),
+            accent: "#8a3b2a".into(),
+        },
+        brief: "Design system: Acme (brand-acme). Match the site.".into(),
+        source_url: Some("https://acme.example".into()),
+    };
+    custom::save(&store, &imported).expect("save");
+    let cfg = bot(json!({"designSystem": "brand-acme"}));
+    assert!(validate(&store, &cfg).is_ok());
+    let brief = bot_brief(&store, &cfg).expect("a brief");
+    assert!(brief.contains("Match the site."), "{brief}");
 }
 
 #[test]
 fn an_opendesign_project_is_named_in_the_profile() {
+    let store = store();
     let cfg = bot(json!({"designProject": "acme"}));
-    let brief = bot_brief(&cfg).expect("a brief");
+    let brief = bot_brief(&store, &cfg).expect("a brief");
     assert!(brief.contains("OpenDesign project: acme"), "{brief}");
     assert!(validate_project(&cfg).is_ok());
-    assert_eq!(bot_brief(&bot(json!({"designProject": "  "}))), None, "empty means none");
+    assert_eq!(bot_brief(&store, &bot(json!({"designProject": "  "}))), None, "empty means none");
 }
 
 #[test]
@@ -64,12 +94,58 @@ fn a_project_id_the_host_could_not_have_picked_is_refused() {
 
 #[test]
 fn the_api_lists_every_system_with_its_swatch() {
-    let value = call("designSystems", &json!({})).unwrap();
+    let value = call(&store(), "designSystems", &json!({})).unwrap();
     let systems = value["systems"].as_array().expect("systems");
     assert_eq!(systems.len(), SYSTEMS.len());
     let neutral = systems.iter().find(|s| s["id"] == "neutral").expect("neutral");
     assert_eq!(neutral["swatch"]["accent"], "#000000");
     assert!(neutral.get("brief").is_none(), "the brief stays on the host");
+}
+
+#[test]
+fn imported_systems_are_listed_after_the_built_ins() {
+    let store = store();
+    let imported = custom::Custom {
+        id: "brand-acme".into(),
+        name: "Acme".into(),
+        description: "Imported from acme.example.".into(),
+        swatch: custom::Swatch {
+            background: "#ffffff".into(),
+            surface: "#f4f4f4".into(),
+            text: "#141414".into(),
+            accent: "#8a3b2a".into(),
+        },
+        brief: "Design system: Acme".into(),
+        source_url: None,
+    };
+    custom::save(&store, &imported).expect("save");
+    let value = call(&store, "designSystems", &json!({})).unwrap();
+    let systems = value["systems"].as_array().expect("systems");
+    assert_eq!(systems.len(), SYSTEMS.len() + 1);
+    assert_eq!(systems.last().map(|s| s["id"].as_str()), Some(Some("brand-acme")));
+    assert!(systems.last().is_some_and(|s| s.get("brief").is_none()), "the brief stays on the host");
+}
+
+#[test]
+fn the_api_offers_five_directions() {
+    let value = call(&store(), "designDirections", &json!({})).unwrap();
+    let listed = value["directions"].as_array().expect("directions");
+    assert_eq!(listed.len(), 5);
+    assert_eq!(listed[0]["name"], "Editorial");
+    assert!(listed.iter().all(|d| d["brief"].as_str().is_some_and(|b| !b.is_empty())));
+}
+
+#[test]
+fn the_api_adds_reference_names_to_the_profile() {
+    let store = store();
+    store
+        .kv_set(
+            "design.references.b1",
+            &json!([{"id": "u1", "name": "palette.png"}, {"id": "u2", "name": "type.pdf"}]).to_string(),
+        )
+        .expect("save");
+    let brief = bot_brief(&store, &bot(json!({}))).expect("a line");
+    assert!(brief.contains("palette.png, type.pdf"), "{brief}");
 }
 
 #[test]
@@ -88,7 +164,7 @@ fn templates_have_unique_ids_and_an_outline() {
 
 #[test]
 fn the_api_lists_every_template_with_its_mode() {
-    let value = call("designTemplates", &json!({})).unwrap();
+    let value = call(&store(), "designTemplates", &json!({})).unwrap();
     let listed = value["templates"].as_array().expect("templates");
     assert_eq!(listed.len(), TEMPLATES.len());
     let landing = listed.iter().find(|t| t["id"] == "landing").expect("landing");

@@ -89,11 +89,14 @@ enum AttachmentIcon {
 }
 
 /// Files sent with a message, on the sender's side: images as pictures (tap for full size),
-/// other files as cards.
+/// other files as cards. A long press marks one as the bot's design reference, the look its
+/// visual work follows.
 struct AttachmentList: View {
     let attachments: [Attachment]
     let botId: String
+    @Environment(BotStore.self) private var model
     @State private var viewing: Attachment?
+    @State private var references: Set<String> = []
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 4) {
@@ -106,12 +109,44 @@ struct AttachmentList: View {
                         .onTapGesture { viewing = file }
                         .accessibilityLabel(file.name)
                         .accessibilityAddTraits(.isButton)
+                        .contextActions { menu(file) }
                 } else {
                     card(file)
+                        .contextActions { menu(file) }
                 }
             }
         }
         .codyncSheet(item: $viewing) { AttachmentViewer(file: $0, botId: botId) }
+        .task(id: botId) {
+            if let cached = model.cachedDesignReferences(botId) {
+                references = cached
+            } else {
+                let refs = await model.loadDesignReferences(botId)
+                references = Set(refs.map(\.id))
+            }
+        }
+    }
+
+    @MainActor private func menu(_ file: Attachment) -> [MenuItem] {
+        let reference = references.contains(file.id)
+        return [
+            MenuItem(reference ? "Remove design reference" : "Use as design reference", icon: "paintpalette",
+                     selected: reference) { toggle(file) },
+        ]
+    }
+
+    /// Marks or unmarks the file; the menu's checkmark follows the computer's answer.
+    @MainActor private func toggle(_ file: Attachment) {
+        let on = !references.contains(file.id)
+        let before = references
+        if on { references.insert(file.id) } else { references.remove(file.id) }
+        Task {
+            guard let refs = await model.setDesignReference(botId, file: file, on: on) else {
+                references = before
+                return
+            }
+            references = Set(refs.map(\.id))
+        }
     }
 
     private func card(_ file: Attachment) -> some View {

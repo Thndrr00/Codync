@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,16 +35,29 @@ import com.codync.android.design.*
 import com.kyant.shapes.RoundedRectangle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Files sent with a message, on the sender's side (iOS `AttachmentList`): images as pictures (tap for full size), other files as cards. */
+/** Files sent with a message, on the sender's side (iOS `AttachmentList`): images as pictures (tap for full size), other files as cards. Holding one marks it as the bot's design reference. */
 @Composable internal fun AttachmentList(attachments: List<Attachment>, botId: String, state: AppState, store: AppStore) {
     var viewing by remember { mutableStateOf<Attachment?>(null) }
+    var references by remember(botId) { mutableStateOf(emptySet<String>()) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(botId, state.actualConnection) { references = store.designReferences(botId) }
+    fun menu(file: Attachment): List<MenuItem> {
+        val reference = file.id in references
+        return listOf(MenuItem(
+            title = if (reference) "Remove design reference" else "Use as design reference",
+            icon = "paintpalette",
+            selected = reference,
+            action = { scope.launch { store.setDesignReference(botId, file.id, !reference)?.let { references = it } } },
+        ))
+    }
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for (file in attachments) {
             if (file.isImage) AttachmentImage(file, botId, 720, state, store, Modifier.sizeIn(maxWidth = 220.dp, maxHeight = 280.dp)
-                .clip(RoundedRectangle(16.dp)).plainButton { viewing = file }.semantics { contentDescription = file.name })
-            else AttachmentCard(file)
+                .clip(RoundedRectangle(16.dp)).contextActions(onClick = { viewing = file }) { menu(file) }.semantics { contentDescription = file.name })
+            else AttachmentCard(file, menu(file))
         }
     }
     AttachmentImageSheet(viewing, botId, state, store) { viewing = null }
@@ -69,8 +83,8 @@ import kotlinx.coroutines.withContext
     }
 }
 
-@Composable private fun AttachmentCard(file: Attachment) {
-    Row(Modifier.clip(RoundedRectangle(16.dp)).background(Palette.bubbleUser).semantics(mergeDescendants = true) { }
+@Composable private fun AttachmentCard(file: Attachment, menu: List<MenuItem>) {
+    Row(Modifier.clip(RoundedRectangle(16.dp)).background(Palette.bubbleUser).contextActions { menu }.semantics(mergeDescendants = true) { }
         .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Symbol(AttachmentIcon.symbol(file.name), size = 19.dp, tint = Palette.secondary)
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {

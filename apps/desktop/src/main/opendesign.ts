@@ -1,0 +1,208 @@
+import { BrowserWindow, ipcMain, nativeTheme, session, shell, type Session } from 'electron'
+import { join } from 'node:path'
+import type { DesignStudio, DesignStudioStatus } from '../shared/design'
+import type { HostController } from './host-controller'
+
+/**
+ * The OpenDesign window: the OpenDesign daemon's own web UI, served by the OpenDesign the person
+ * runs on this computer, inside a window of Codync. Codync doesn't bundle or start OpenDesign
+ * (Settings → OpenDesign only connects its address and token); this module opens what is already
+ * there, signed in, and shows this window's start page while the daemon doesn't answer.
+ */
+let window: BrowserWindow | null = null
+/** Set once the UI is loaded: navigation stays inside the daemon. */
+let studioOrigin: string | null = null
+/** The token every request to the daemon's origin carries; null while the start page shows. */
+let studioToken: string | null = null
+/** This window's own session, so its cookies and requests never mix with the chat window's. */
+let studioSession: Session | null = null
+
+/** Whether `url` belongs to `origin`, a loopback daemon's. */
+function sameOrigin(url: string, origin: string): boolean {
+  try {
+    return new URL(url).origin === origin
+  } catch {
+    return false
+  }
+}
+
+export function registerOpenDesign(
+  host: HostController,
+  rendererURL: (page: string) => string,
+  chatWindow: () => BrowserWindow | null,
+  openSettings: () => void,
+) {
+  const chatLocation = new URL(rendererURL('chat'))
+  const pageLocation = new URL(rendererURL('opendesign'))
+
+  /** The host's view of the daemon, token included: only this process ever reads it. */
+  async function connection(): Promise<DesignStudio | null> {
+    if (!host.local) return null
+    try {
+      return await host.call<DesignStudio>('designStudio')
+    } catch {
+      return null
+    }
+  }
+
+  /** What the start page shows: the connection, with the token left in this process. */
+  function publicStatus(s: DesignStudio | null): DesignStudioStatus | null {
+    return s && { configured: s.configured, url: s.url ?? null, healthy: s.healthy }
+  }
+
+  /**
+   * The window's own session. The daemon expects its token on every request, so each one to the
+   * daemon's origin carries it, and nothing sent anywhere else (a CDN its UI loads) does.
+   */
+  function sessionFor(): Session {
+    if (studioSession) return studioSession
+    const ses = session.fromPartition('opendesign')
+    // The UI may copy to the clipboard; it gets nothing else.
+    ses.setPermissionRequestHandler((_contents, permission, done) => done(permission === 'clipboard-sanitized-write'))
+    ses.webRequest.onBeforeSendHeaders({ urls: ['http://*/*'] }, (details, callback) => {
+      if (studioOrigin && studioToken && sameOrigin(details.url, studioOrigin))
+        details.requestHeaders.Authorization = `Bearer ${studioToken}`
+      callback({ requestHeaders: details.requestHeaders })
+    })
+    studioSession = ses
+    return ses
+  }
+
+  function allowed(destination: string): boolean {
+    if (studioOrigin) return sameOrigin(destination, studioOrigin)
+    return destination === pageLocation.href
+  }
+
+  function createWindow() {
+    window = new BrowserWindow({
+      width: 1280,
+      height: 820,
+      minWidth: 720,
+      minHeight: 480,
+      title: 'OpenDesign',
+      show: false,
+      backgroundColor: nativeTheme.shouldUseDarkColors ? '#0A0A0A' : '#FFFFFF',
+      webPreferences: {
+        preload: join(__dirname, '../preload/index.js'),
+        // The bridge belongs to this window's start page only: the daemon's own UI is another origin
+        // and gets none of it.
+        additionalArguments: [`--codync-own-origin=${encodeURIComponent(pageLocation.origin)}`],
+        session: sessionFor(),
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        webSecurity: true,
+      },
+    })
+    window.on('ready-to-show', () => window?.show())
+    window.on('closed', () => {
+      window = null
+      studioOrigin = null
+      studioToken = null
+    })
+    window.webContents.setIgnoreMenuShortcuts(true)
+    // Links inside the UI (its docs, its GitHub) go to the system browser.
+    window.webContents.setWindowOpenHandler(({ url }) => {
+      if (/^https?:/i.test(url)) void shell.openExternal(url)
+      return { action: 'deny' }
+    })
+    window.webContents.on('will-navigate', (event, destination) => {
+      if (allowed(destination)) return
+      event.preventDefault()
+      if (/^https?:/i.test(destination)) void shell.openExternal(destination)
+    })
+    window.webContents.on('will-redirect', (event, destination) => {
+      if (!allowed(destination)) event.preventDefault()
+    })
+    // The taskbar keeps "OpenDesign" while the UI sets its own document title.
+    window.webContents.on('page-title-updated', (event) => event.preventDefault())
+    return window
+  }
+
+  /** Back to the start page; the daemon's origin stops receiving the token. */
+  async function startPage(win: BrowserWindow) {
+    studioOrigin = null
+    studioToken = null
+    await win.loadURL(pageLocation.href)
+  }
+
+  /** The daemon's own UI, signed in with the stored token, in place of the start page. */
+  async function loadStudio(win: BrowserWindow, s: DesignStudio, url: string) {
+    studioOrigin = new URL(url).origin
+    studioToken = s.token ?? null
+    sessionFor()
+    await win.loadURL(url)
+  }
+
+  async function open() {
+    if (window && !window.isDestroyed()) {
+      window.show()
+      window.focus()
+      // Still on the start page (the daemon wasn't answering): show its UI now that it might.
+      if (studioOrigin === null) {
+        const s = await connection()
+        if (s?.configured && s.healthy && s.url) {
+          try {
+            await loadStudio(window, s, s.url)
+          } catch {
+            if (!window.isDestroyed()) await startPage(window).catch(() => {})
+          }
+        }
+      }
+      return
+    }
+    const win = createWindow()
+    const s = await connection()
+    if (win.isDestroyed()) return
+    try {
+      if (s?.configured && s.healthy && s.url) await loadStudio(win, s, s.url)
+      else await startPage(win)
+    } catch {
+      // The daemon went away between the health check and the load: the start page explains it.
+      if (!win.isDestroyed()) await startPage(win).catch(() => {})
+    }
+  }
+
+  ipcMain.handle('opendesign:open', (event) => {
+    const chat = chatWindow()
+    if (!chat || chat.isDestroyed() || event.sender !== chat.webContents ||
+        event.senderFrame !== chat.webContents.mainFrame || new URL(event.senderFrame.url).href !== chatLocation.href) {
+      throw new Error('This window cannot open OpenDesign.')
+    }
+    return open()
+  })
+
+  // The start page's health poll: configured, address and health, never the token.
+  ipcMain.handle('opendesign:status', async (event) => {
+    const win = window
+    if (!win || win.isDestroyed() || event.sender !== win.webContents ||
+        event.senderFrame !== win.webContents.mainFrame ||
+        new URL(event.senderFrame.url).href !== pageLocation.href) {
+      return null
+    }
+    return publicStatus(await connection())
+  })
+
+  // The start page calls it once the daemon answers.
+  ipcMain.handle('opendesign:gotoStudio', async (event) => {
+    const win = window
+    if (!win || win.isDestroyed() || event.sender !== win.webContents ||
+        event.senderFrame !== win.webContents.mainFrame || studioOrigin !== null ||
+        new URL(event.senderFrame.url).href !== pageLocation.href) {
+      throw new Error('This window cannot load OpenDesign.')
+    }
+    const s = await connection()
+    if (!s?.configured) throw new Error('Connect OpenDesign first.')
+    if (!s.healthy || !s.url) throw new Error("OpenDesign isn't answering.")
+    if (win.isDestroyed()) return
+    await loadStudio(win, s, s.url)
+  })
+
+  ipcMain.on('opendesign:openSettings', (event) => {
+    const win = window
+    if (!win || win.isDestroyed() || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) {
+      return
+    }
+    openSettings()
+  })
+}

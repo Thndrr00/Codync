@@ -288,6 +288,10 @@ fn entry_lines(out: &mut Built, app: &App, b: &Bot, e: &Entry, info: &HashMap<i6
                 format!("{} · A adds a fallback", e.notice_text())
             } else if e.retries() {
                 format!("{} · F tries again", e.notice_text())
+            } else if e.data["questions"].is_array() {
+                // A questions card (`ask_questions`): read here, answered from a Codync app.
+                let answered = e.data["status"] == "answered";
+                format!("◆ A few questions · {}", if answered { "answered" } else { "answer it in the Codync apps" })
             } else {
                 e.notice_text()
             };
@@ -305,6 +309,9 @@ fn entry_lines(out: &mut Built, app: &App, b: &Bot, e: &Entry, info: &HashMap<i6
                     &[Span::styled(" · ", t.dim)],
                     &[Span::raw("   ")],
                 )),
+            }
+            for line in question_lines(e) {
+                out.lines.push(Line::from(Span::styled(line, t.dim)));
             }
             let folded = unfoldable(e);
             if app.unfolded.contains(&e.id) {
@@ -426,6 +433,31 @@ fn reactions(out: &mut Built, app: &App, e: &Entry) {
     if !r.is_empty() {
         out.lines.push(Line::from(Span::raw(format!("   {}", r.join("  ")))));
     }
+}
+
+/// A questions card's prompts, options and (once answered) the user's answers.
+fn question_lines(e: &Entry) -> Vec<String> {
+    let Some(list) = e.data["questions"].as_array() else { return vec![] };
+    let recorded = e.data["answers"].as_array().cloned().unwrap_or_default();
+    let mut out = Vec::new();
+    for q in list {
+        let prompt = q["prompt"].as_str().unwrap_or_default();
+        if let Some(answer) = recorded.iter().find(|a| a["id"] == q["id"]).and_then(|a| a["answer"].as_str()) {
+            out.push(format!("  {prompt} → {answer}"));
+            continue;
+        }
+        let options: Vec<String> = q["options"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|o| o.as_str())
+            .enumerate()
+            .map(|(i, o)| format!("{}) {o}", i + 1))
+            .collect();
+        out.push(format!("  {prompt}"));
+        out.push(format!("    {}", options.join("   ")));
+    }
+    out
 }
 
 /// A user message on one line: its text, then its files.

@@ -83,7 +83,13 @@ impl App {
         };
         let bot = b.id.clone();
         self.sheet("library", json!({"botId": bot}), Reply::Library(bot.clone()));
-        self.overlays.push(Overlay::Library(Library { bot, items: None, cursor: 0 }));
+        self.sheet("designReferences", json!({"botId": bot}), Reply::DesignReferences(bot.clone()));
+        self.overlays.push(Overlay::Library(Library {
+            bot,
+            items: None,
+            cursor: 0,
+            references: std::collections::HashSet::new(),
+        }));
     }
 
     pub(in crate::tui) fn library_key(&mut self, mut l: Library, k: KeyEvent) -> Option<Overlay> {
@@ -139,6 +145,22 @@ impl App {
                 return None;
             }
             (KeyCode::Char('c'), Some(_)) => self.flash("Only artifacts have comments"),
+            (KeyCode::Char('x'), Some(LibraryItem::Attachment { id, name, .. })) => {
+                let on = !l.references.contains(&id);
+                self.call(
+                    "markDesignReference",
+                    json!({"botId": l.bot, "uploadId": id, "on": on}),
+                    After::Sheet(Reply::DesignReferences(l.bot.clone())),
+                );
+                if on {
+                    l.references.insert(id);
+                    self.flash(&format!("{name}: a design reference now"));
+                } else {
+                    l.references.remove(&id);
+                    self.flash(&format!("{name}: no longer a design reference"));
+                }
+            }
+            (KeyCode::Char('x'), Some(_)) => self.flash("Only attachments can be design references"),
             (KeyCode::Char('d'), Some(LibraryItem::Artifact(a))) => {
                 let c = Confirm {
                     title: tr("Delete {name}?").replace("{name}", &a.title),
@@ -175,8 +197,15 @@ impl App {
     }
 
     /// The same, opening a deck at `slide` (1-based) in the browser.
-    pub(in crate::tui) fn fetch_artifact_at(&mut self, bot: &str, artifact: &str, to: ArtifactTo, slide: Option<usize>) {
-        self.download = Some(self.client.fetch_artifact(bot.to_owned(), artifact.to_owned(), to, slide, self.tx.clone()));
+    pub(in crate::tui) fn fetch_artifact_at(
+        &mut self,
+        bot: &str,
+        artifact: &str,
+        to: ArtifactTo,
+        slide: Option<usize>,
+    ) {
+        self.download =
+            Some(self.client.fetch_artifact(bot.to_owned(), artifact.to_owned(), to, slide, self.tx.clone()));
         self.flash(match to {
             ArtifactTo::Browser => "Opening the artifact… · f cancels",
             ArtifactTo::Downloads => "Saving the artifact… · f cancels",
@@ -331,7 +360,12 @@ mod tests {
         .expect("a card parses")
         .1;
         assert_eq!(app.artifact_title(&card).as_deref(), Some("Old"));
-        app.overlays.push(Overlay::Library(Library { bot: "bot".into(), items: None, cursor: 0 }));
+        app.overlays.push(Overlay::Library(Library {
+            bot: "bot".into(),
+            items: None,
+            cursor: 0,
+            references: Default::default(),
+        }));
         let file = json!({"id": "x", "name": "a.csv", "size": 9, "sha256": "0".repeat(64)});
         app.library_loaded(
             "bot",

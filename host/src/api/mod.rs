@@ -17,7 +17,9 @@ mod http;
 mod marketplace;
 mod network;
 mod origin;
+mod plugins;
 mod rebinding;
+mod recipe;
 mod remote;
 mod roster;
 mod saved_searches;
@@ -91,8 +93,14 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     if crate::design::source::METHODS.contains(&method) {
         return crate::design::source::call(hub, method, &b).await;
     }
+    if crate::design::references::METHODS.contains(&method) {
+        return crate::design::references::call(hub, method, &b);
+    }
     if crate::design::METHODS.contains(&method) {
-        return crate::design::call(method, &b);
+        return crate::design::call(&hub.store, method, &b);
+    }
+    if method == "answerQuestions" {
+        return crate::chat::questions::answer(hub, &b);
     }
     if crate::chat::image::METHODS.contains(&method) {
         return crate::chat::image::config(hub, method, &b).await;
@@ -167,6 +175,9 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     }
     if documents::METHODS.contains(&method) {
         return documents::call(hub, method, b);
+    }
+    if crate::market::plugins::METHODS.contains(&method) {
+        return plugins::call(hub, method, b).await;
     }
     if matches!(method, "listComputerActivity" | "exportComputerActivity") {
         return computer_activity::read(hub, method, &b);

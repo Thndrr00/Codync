@@ -322,7 +322,7 @@ impl Hub {
         }
         crate::agent::fallback::tidy(&mut cfg);
         cfg.section = sections::normalize_section(cfg.section.as_deref())?;
-        validate(&cfg)?;
+        validate(&cfg, &self.store)?;
         crate::agent::workspace::prepare(&mut cfg)?;
         {
             let _g = self.emit_lock.locked();
@@ -371,7 +371,7 @@ impl Hub {
             cfg.members = crate::chat::group::valid_members(&self.store, &cfg.id, &cfg.members)?;
         }
         crate::agent::fallback::tidy(&mut cfg);
-        validate(&cfg)?;
+        validate(&cfg, &self.store)?;
         let mut edit = crate::chat::instruction_history::begin(&row.config, &cfg, patch, &self.store)?;
         crate::agent::workspace::prepare(&mut cfg)?;
         crate::agent::own_memory::settle(&mut cfg, &row.config, patch);

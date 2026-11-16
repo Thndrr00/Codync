@@ -69,6 +69,12 @@ public struct EntryData: Codable, Hashable, Sendable {
     public var transcript: [CallLine]?
     /// agent: an artifact card, the bot's artifact as published then (the newest version shows).
     public var artifact: ArtifactRef?
+    /// notice: questions the bot asked with `ask_questions`, shown as a card until answered.
+    public var questions: [ChatQuestion]?
+    /// notice: the answers the card got, once the user answered (`answerQuestions`).
+    public var answers: [AnsweredQuestion]?
+    /// user: the answers card this message answers, when the user answered one.
+    public var answersTo: String?
 
     public init(text: String? = nil, status: String? = nil, clientNonce: String? = nil) {
         self.text = text

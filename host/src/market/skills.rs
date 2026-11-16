@@ -333,6 +333,36 @@ pub async fn install_skill(store: &crate::store::Store, source: &str) -> Result<
 /// instructions without end.
 pub const MAX_WRITTEN_PER_BOT: usize = 40;
 
+/// Installs a skill folder a plugin brought: its `SKILL.md` and the files beside it, copied into
+/// `~/.codync/skills/<id>` and recorded under `source` (`plugin/<name>@<version>`). The copy is
+/// whole, so removing the plugin later leaves the skill working.
+pub fn install_folder(store: &crate::store::Store, source: &str, from: &std::path::Path) -> Result<Skill> {
+    let folder = from.file_name().and_then(|n| n.to_str()).unwrap_or("skill");
+    let md = std::fs::read_to_string(from.join("SKILL.md")).context("the skill has no SKILL.md")?;
+    if md.len() > MAX_FILE {
+        bail!("SKILL.md is larger than 1 MB");
+    }
+    let (name, description) = front_matter(&md);
+    update_skills(store, |all| {
+        if let Some(held) = all.iter().find(|s| s.source == source && s.id == slug(folder)) {
+            return Ok(held.clone());
+        }
+        let folders = std::fs::read_dir(skills_dir()).into_iter().flatten().flatten();
+        let taken: Vec<String> =
+            all.iter().map(|s| s.id.clone()).chain(folders.filter_map(|f| f.file_name().into_string().ok())).collect();
+        let s = Skill {
+            id: unique_id(folder, &taken),
+            name: name.unwrap_or_else(|| folder.to_owned()),
+            description: description.unwrap_or_default(),
+            source: source.to_owned(),
+            written_by: None,
+        };
+        super::plugins::copy_tree(from, &s.dir()).context("copying the skill")?;
+        all.push(s.clone());
+        Ok(s)
+    })
+}
+
 /// Whether `bot` can save one more skill.
 fn room_for(all: &[Skill], bot: &str) -> Result<()> {
     let written = all.iter().filter(|s| s.written_by.as_deref() == Some(bot)).count();

@@ -169,14 +169,5 @@ pub const TEMPLATES: &[Template] = &[
 ];
 
 /// The scenarios a client may filter by.
-pub const SCENARIOS: &[&str] = &[
-    "design",
-    "marketing",
-    "operation",
-    "engineering",
-    "product",
-    "finance",
-    "hr",
-    "sale",
-    "personal",
-];
+pub const SCENARIOS: &[&str] =
+    &["design", "marketing", "operation", "engineering", "product", "finance", "hr", "sale", "personal"];

@@ -50,7 +50,9 @@ struct ChatRow: View {
             }
             .padding(.top, 12)
         default:
-            if let request = entry.data.connectionRequest {
+            if let questions = entry.data.questions, !questions.isEmpty {
+                QuestionsCard(entry: entry).padding(.top, 12)
+            } else if let request = entry.data.connectionRequest {
                 ConnectionRequestCard(entry: entry, request: request).padding(.top, 12)
             } else if let card = entry.data.handoff {
                 HandoffCardRow(entry: entry, card: card).padding(.top, 10)

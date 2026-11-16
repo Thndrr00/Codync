@@ -70,6 +70,8 @@ pub enum Reply {
     RoutineSaved,
     /// A bot's Library (`library {botId}`).
     Library(String),
+    /// The upload ids marked as a bot's design reference (`designReferences`).
+    DesignReferences(String),
     /// An artifact's versions (`artifactVersions`), for its open list.
     ArtifactVersions {
         bot: String,
@@ -139,6 +141,8 @@ pub struct Library {
     pub bot: String,
     pub items: Option<Vec<LibraryItem>>,
     pub cursor: usize,
+    /// Upload ids the user marked as this bot's design references (`designReferences`).
+    pub references: std::collections::HashSet<String>,
 }
 
 pub struct RoutineList {

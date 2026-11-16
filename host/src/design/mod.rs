@@ -7,33 +7,51 @@
 //! told nothing extra; an unknown id is refused when the bot is saved and ignored when
 //! an older host reads a newer bot. Templates are offered by id only: they change what a
 //! client starts from, never what a saved bot means.
+//!
+//! Besides Codync's built-ins, `design::custom` holds systems imported from a public site
+//! (`design::brand`); `designSystems` lists them after the built-ins and a bot may name one.
+//! `design::directions` are the five named looks a bot offers when the user hasn't picked one.
 
-use crate::store::BotConfig;
+use crate::store::{BotConfig, Store};
 use anyhow::{Result, bail};
 use serde_json::{Value, json};
 
+pub mod brand;
 pub mod catalog;
+pub mod custom;
+pub mod directions;
 pub mod lint;
+pub mod references;
 pub mod source;
 pub mod templates;
 pub use catalog::{SYSTEMS, System, get, is_known};
 pub use templates::TEMPLATES;
 
 /// Methods this module answers (see `api::dispatch`).
-pub const METHODS: &[&str] = &["designSystems", "designTemplates"];
+pub const METHODS: &[&str] = &["designSystems", "designTemplates", "designDirections"];
 
 /// A brief longer than this is a sign of a wrong file, not a design system.
 pub const MAX_BRIEF: usize = 8 * 1024;
 
 /// What the agent is told about design for this bot: its system's brief plus, when it named one, the
-/// OpenDesign project its visual work reads. `None` when it has neither.
-pub fn bot_brief(cfg: &BotConfig) -> Option<String> {
-    let system = cfg.design_system.as_deref().and_then(get).map(|system| system.brief.to_owned());
-    match (system, project_line(cfg)) {
-        (None, None) => None,
-        (Some(brief), None) | (None, Some(brief)) => Some(brief),
-        (Some(system), Some(project)) => Some(format!("{system}\n{project}")),
+/// OpenDesign project its visual work reads, and the files the user marked as references. `None`
+/// when it has none of them.
+pub fn bot_brief(store: &Store, cfg: &BotConfig) -> Option<String> {
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(id) = cfg.design_system.as_deref().filter(|id| !id.trim().is_empty()) {
+        if let Some(system) = get(id) {
+            parts.push(system.brief.to_owned());
+        } else if let Some(imported) = custom::get(store, id) {
+            parts.push(imported.brief);
+        }
     }
+    if let Some(project) = project_line(cfg) {
+        parts.push(project);
+    }
+    if let Some(references) = references::line(store, &cfg.id) {
+        parts.push(references);
+    }
+    (!parts.is_empty()).then(|| parts.join("\n"))
 }
 
 /// The one line a bot with an OpenDesign project is told (`design::source`), empty for one without.
@@ -47,12 +65,12 @@ fn project_line(cfg: &BotConfig) -> Option<String> {
 }
 
 /// Refuses an id this host doesn't have. Called for every bot save (`hub::validate`).
-pub fn validate(cfg: &BotConfig) -> Result<()> {
+pub fn validate(store: &Store, cfg: &BotConfig) -> Result<()> {
     let Some(id) = cfg.design_system.as_deref() else { return Ok(()) };
     if id.trim().is_empty() {
         bail!("design system must be one of the available ids, or null for none");
     }
-    if !is_known(id) {
+    if !is_known(id) && custom::get(store, id).is_none() {
         bail!("unknown design system {id}");
     }
     Ok(())
@@ -73,12 +91,23 @@ pub fn validate_project(cfg: &BotConfig) -> Result<()> {
     Ok(())
 }
 
-/// `designSystems`: the catalog every client renders, from the host.
-/// `designTemplates`: the render templates a bot can start from.
-pub fn call(method: &str, _b: &Value) -> Result<Value> {
+/// `designSystems`: the catalog every client renders, from the host, built-ins first and then the
+/// systems imported from a site. `designTemplates`: the render templates a bot can start from.
+/// `designDirections`: the five named looks a bot offers.
+pub fn call(store: &Store, method: &str, _b: &Value) -> Result<Value> {
     match method {
-        "designSystems" => Ok(json!({"systems": SYSTEMS})),
+        "designSystems" => {
+            let mut systems: Vec<Value> = Vec::with_capacity(SYSTEMS.len());
+            for system in SYSTEMS {
+                systems.push(serde_json::to_value(system)?);
+            }
+            for system in custom::list(store) {
+                systems.push(serde_json::to_value(&system)?);
+            }
+            Ok(json!({"systems": systems}))
+        }
         "designTemplates" => Ok(json!({"templates": TEMPLATES})),
+        "designDirections" => Ok(json!({"directions": directions::DIRECTIONS})),
         other => bail!("unknown design method {other}"),
     }
 }

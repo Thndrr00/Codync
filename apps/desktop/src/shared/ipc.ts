@@ -1,4 +1,5 @@
 import type { ScreenView, ScreenWindowTarget } from './screen-viewer'
+import type { DesignStudioStatus } from './design'
 import type { SignInFailure, SignInProvider } from './analytics'
 import type { SharedFile } from './models'
 import type { ArtifactExport } from './artifacts'
@@ -125,6 +126,8 @@ export type WindowCommand =
   | { kind: 'windowOpened' }
   /** The n8n window's start page asks for its Settings page. */
   | { kind: 'openN8nSettings' }
+  /** The OpenDesign window's start page asks for Settings → OpenDesign. */
+  | { kind: 'openOpenDesignSettings' }
 
 /** The app's own updates (electron-updater, release builds only). */
 export interface UpdateState {
@@ -327,6 +330,17 @@ export interface CodyncBridge {
     /** The start page calls it once the instance runs: the window then loads the editor. */
     gotoEditor(): Promise<void>
     /** The start page's "Open settings": the chat window shows Settings ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ n8n. */
+    openSettings(): void
+  }
+  /** The OpenDesign window: the daemon's own web UI, or this window's start page while it doesn't answer. */
+  opendesign: {
+    /** Opens (or focuses) the window, from the chat window. */
+    open(): Promise<void>
+    /** The start page's health poll: configured, address and health; never the token. */
+    status(): Promise<DesignStudioStatus | null>
+    /** The start page calls it once the daemon answers: the window then loads its UI. */
+    gotoStudio(): Promise<void>
+    /** The start page's "Open settings": the chat window shows Settings → OpenDesign. */
     openSettings(): void
   }
 }

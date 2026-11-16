@@ -8,8 +8,27 @@ export interface DesignSource {
   healthy: boolean
 }
 
+/**
+ * `designStudio`'s answer: the connection plus the token, so the desktop's main process can
+ * open the daemon's own web UI already signed in. Loopback only; no renderer reads the token.
+ */
+export interface DesignStudio extends DesignSource {
+  /** The stored token, sent as this window's request header. */
+  token?: string | null
+}
+
+/** What the OpenDesign window's start page shows: the same state, without the token. */
+export type DesignStudioStatus = DesignSource
+
 /** One of OpenDesign's own projects (`designProjects`), as the bot's project picker lists it. */
 export interface DesignProject {
+  id: string
+  name: string
+}
+
+/** A file the user marked as a bot's design reference (`designReferences`). */
+export interface DesignReference {
+  /** The attachment's upload id. */
   id: string
   name: string
 }

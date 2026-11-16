@@ -1,0 +1,29 @@
+/* A bot's questions card (QuestionsCard.tsx): a bubble with one choice per question. */
+.questions-card {
+  max-width: 460px;
+  align-items: stretch;
+}
+.questions-choice {
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+}
+.questions-other {
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 14px;
+  background: var(--bubble-user);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-subheadline, 13px);
+}
+.questions-other::placeholder {
+  color: var(--tertiary);
+}
+.questions-other:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.questions-send {
+  align-self: flex-start;
+}

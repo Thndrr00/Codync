@@ -24,6 +24,7 @@ import {
 } from '@shared/models'
 import type { BotCatalog } from '@shared/catalog'
 import type { CallLine } from '@shared/calls'
+import type { DesignReference } from '@shared/design'
 import { cleanRules, type ApprovalEvaluation, type ApprovalRule, type RuleProposal } from '@shared/approval-rules'
 import type { HostHealth } from '@shared/health'
 import type { SecurityProfile } from '@shared/security-profiles'
@@ -182,6 +183,30 @@ export class BotStore extends BotSync {
   /** A file a bot shared, read whole and checked: cached after the first fetch (shared files never change). */
   sharedFileData(file: SharedFile, entryId: string): Promise<Uint8Array | null> {
     return this.cachedFile(file.id, (client) => readSharedFile(file, (offset) => client.readFile(entryId, file.id, offset)))
+  }
+
+  /** The files the user marked as this bot's design reference; empty from an older host. */
+  async designReferences(botId: string): Promise<DesignReference[]> {
+    const cached = designReferenceCache.get(botId)
+    if (cached) return cached
+    try {
+      const refs = (await (await this.ready()).call<{ references: DesignReference[] }>('designReferences', { botId })).references
+      designReferenceCache.set(botId, refs)
+      return refs
+    } catch {
+      return []
+    }
+  }
+
+  /** Marks `uploadId` as a design reference (or takes it back); the host answers the new list. */
+  async markDesignReference(botId: string, uploadId: string, on: boolean): Promise<DesignReference[]> {
+    const answer = await (await this.ready()).call<{ on: boolean; references: DesignReference[] }>('markDesignReference', {
+      botId,
+      uploadId,
+      on,
+    })
+    designReferenceCache.set(botId, answer.references)
+    return answer.references
   }
 
   private async cachedFile(id: string, fetch: (client: HostClient) => Promise<Uint8Array>): Promise<Uint8Array | null> {
@@ -353,6 +378,16 @@ export class BotStore extends BotSync {
       return (await (await this.ready()).call<{ evaluation: ApprovalEvaluation }>('testApprovalRule', body)).evaluation
     } catch {
       return null
+    }
+  }
+
+  /** Answers a questions card with the user's picks; the host posts them as the user's message. */
+  async answerQuestions(entry: Entry, answers: { id: string; answer: string }[]): Promise<string | null> {
+    try {
+      await (await this.ready()).call('answerQuestions', { botId: entry.botId, entryId: entry.id, answers })
+      return null
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error)
     }
   }
 
@@ -792,6 +827,9 @@ const attachmentCache = new Map<string, Uint8Array>()
 function cacheAttachment(id: string, data: Uint8Array) {
   attachmentCache.set(id, data)
 }
+
+// The design references last read per bot, so every attachment list in a chat doesn't ask again.
+const designReferenceCache = new Map<string, DesignReference[]>()
 
 export { isWorking, needsInput }
 
