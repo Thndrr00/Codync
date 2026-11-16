@@ -260,8 +260,12 @@ impl OpenDesign {
     /// The start's whole life: launch, wait for readiness, then watch for a crash.
     async fn run(self: Arc<Self>, generation: u64, hub: Arc<Hub>) {
         match self.launch(generation, &hub).await {
-            Ok(()) => self.watch_exit(generation),
+            Ok(()) if self.generation.load(Ordering::SeqCst) == generation => self.watch_exit(generation),
+            Ok(()) => {}
             Err(e) if self.generation.load(Ordering::SeqCst) == generation => {
+                // A failed start must not leave the half-started daemon behind.
+                self.stop_process().await;
+                *self.live.locked() = None;
                 let tail = self.log_hint();
                 self.set_state(State::Error(with_tail(format!("{e:#}"), &tail)));
             }

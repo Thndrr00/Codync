@@ -65,7 +65,7 @@ fn set(hub: &Hub, b: &Value) -> Result<Value> {
 fn field<'a>(b: &'a Value, name: &str) -> Result<Option<&'a str>> {
     match b.get(name) {
         None | Some(Value::Null) => Ok(None),
-        Some(Value::String(value)) => Ok(Some(value)),
+        Some(Value::String(value)) => Ok(Some(value.as_str())),
         Some(_) => bail!("{name} must be a string"),
     }
 }

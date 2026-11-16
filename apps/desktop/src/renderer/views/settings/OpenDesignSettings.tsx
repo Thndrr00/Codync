@@ -244,6 +244,9 @@ function OpenDesignSettingsBody() {
             <Text role="status" tone={!configured ? 'secondary' : source?.healthy ? 'text' : 'attention'} grow>
               {sourceStatus}
             </Text>
+            <Button kind="secondary" disabled={!configured} onClick={() => void window.codync.opendesign.open()}>
+              {tr('Open OpenDesign')}
+            </Button>
           </HStack>
           <VStack gap={6} className="settings-stack">
             <Field

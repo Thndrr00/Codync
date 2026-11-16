@@ -66,11 +66,18 @@ orphans. Its data lives in `userData/opendesign`. When no install is present the
 `setOpenDesignService {enabled?, path?, port?, restart?}` manages it. `restart` is Update: the
 daemon comes back from the files on disk, which is what an app update needs.
 
-The window is the one from the OpenDesign source step. `designStudio` (loopback only) returns the
-running studio's URL and token, so it opens signed in; `designSource` reports it as
-`managed: true` and the project and file methods prefer it while it runs. With the studio off,
-the person's own connection (`setDesignSource`) is used exactly as before. Settings shows Open,
-Stop/Start, Update, Log and Space used.
+The window is a shell, not an embedded editor: it loads the daemon's own web UI at its root, signs
+every request to that origin with the stored token, keeps navigation on it and sends other links to
+the system browser. Nothing of OpenDesign is compiled into Codync's renderer, and this step packages
+nothing: it opens the OpenDesign the person already runs on this computer, or the studio the host
+runs when that bundle is installed (below). `designStudio` (loopback only) returns the running
+studio's URL and token, so it opens signed in; `designSource` reports it as `managed: true` and the
+project and file methods prefer it while it runs. With the studio off, the person's own connection
+(`setDesignSource`) is used exactly as before. Settings shows Open, Stop/Start, Update, Log and
+Space used.
+
+When no OpenDesign answers (or none is connected), the window shows its own start page instead:
+it polls the host, says what is missing, and links back to Settings → OpenDesign.
 
 Bundles are built in CI and declared as `extraResources` (`build/native/opendesign` →
 `resources/opendesign`, `build/native/node` → `resources/node`); the repository holds none.

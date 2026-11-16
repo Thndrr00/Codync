@@ -96,7 +96,9 @@ fn a_composition_must_be_html_inside_the_workspace() {
     assert!(html_path(&cwd, &dir.join("clip.html").to_string_lossy()).is_ok());
     assert!(html_path(&cwd, "nested/../clip.html").is_err(), "a parent step is refused even inside");
 
-    for (path, why) in [("clip.txt", "html"), ("../outside.html", "leave your workspace"), ("missing.html", "doesn't exist")] {
+    for (path, why) in
+        [("clip.txt", "html"), ("../outside.html", "leave your workspace"), ("missing.html", "doesn't exist")]
+    {
         let error = html_path(&cwd, path).unwrap_err().to_string();
         assert!(error.contains(why), "{path}: {error}");
     }
