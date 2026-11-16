@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ARTIFACT_DEVICES, artifactSlides, type Artifact } from '@shared/artifacts'
+import { ARTIFACT_DEVICES, artifactProvenanceLine, artifactSlides, type Artifact } from '@shared/artifacts'
 import { DropdownMenu, Spinner } from '../../components/Controls'
 import { Icon } from '../../components/Icon'
 import { Dialog } from '../../components/Overlay'
@@ -163,6 +163,7 @@ function ArtifactTitle({ artifact, onError }: { artifact: Artifact; onError: (me
       />
     )
   }
+  const provenance = artifactProvenanceLine(artifact.provenance)
   return (
     <button className="title-pill" title={tr('Rename artifact')} onClick={() => setEditing(true)}>
       <HStack as="span" gap={7}>
@@ -170,6 +171,7 @@ function ArtifactTitle({ artifact, onError }: { artifact: Artifact; onError: (me
         <Text size="body" weight="medium" tone="text" truncate>{artifact.title}</Text>
         {artifact.pinned ? <Icon name="pin.fill" size={12} color="var(--secondary)" title={tr('Pinned')} /> : null}
       </HStack>
+      {provenance ? <Text as="span" size="caption2" tone="tertiary" truncate>{provenance}</Text> : null}
     </button>
   )
 }

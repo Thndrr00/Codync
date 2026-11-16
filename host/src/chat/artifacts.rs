@@ -6,7 +6,7 @@
 use crate::agent::bot::Cmd;
 use crate::chat::files;
 use crate::hub::Hub;
-use crate::store::{Store, now_ms};
+use crate::store::{BotConfig, Store, now_ms};
 use anyhow::{Context as _, Result, anyhow, bail, ensure};
 use base64::Engine as _;
 use serde::{Deserialize, Serialize};
@@ -21,12 +21,29 @@ use tokio::sync::oneshot;
 pub mod deck;
 pub use deck::{ArtifactKind, Slide};
 
-/// Largest artifact, in bytes (images ride along as data URLs).
-pub const MAX_ARTIFACT: u64 = 5 * 1024 * 1024;
 const MAX_TITLE: usize = 200;
 
 /// The `chat` server's artifact tools (when to use them: `outbox::INSTRUCTIONS`).
 pub const TOOLS: [&str; 2] = ["publish_artifact", "list_artifacts"];
+
+/// What an artifact follows, as it was when this version was published: its bot's design system and
+/// OpenDesign project, and the template it was started from. Additive: an artifact saved before it
+/// existed, or published by a bot with none of them, has no provenance.
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct Provenance {
+    /// The design system's name, as the user picked it (`Terminal`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub design_system: Option<String>,
+    /// The OpenDesign project id (`acme`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub design_project: Option<String>,
+    /// The render template's name (`Landing page`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template: Option<String>,
+    /// When this version was published (epoch ms).
+    pub at: i64,
+}
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -60,6 +77,9 @@ pub struct Artifact {
     /// Where it is in the user's review, and whether they approved the version they see.
     #[serde(default)]
     pub approval: Approval,
+    /// What it follows (a design system, an OpenDesign project, a template), when it follows any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provenance: Option<Provenance>,
     /// Not announced until the actor decides whether this turn is a private check-in.
     #[serde(default, skip_serializing_if = "announced")]
     publication: Publication,
@@ -150,13 +170,14 @@ pub fn tools() -> [Value; 2] {
     [
         json!({
             "name": "publish_artifact",
-            "description": "Publish an Artifact: one self-contained HTML file (up to 5 MiB) the user opens from a card in your chat and from its Library. Without artifact, it creates a new artifact (title required). With artifact (an id from an earlier publish or list_artifacts), it replaces that artifact's HTML, and its title when given. A deck is the same HTML with one element per slide (id=\"slide-<n>\" or data-slide=\"<n>\", numbered from 1) and a slides manifest the apps page through. Paths are absolute or relative to your working directory.",
+            "description": "Publish an Artifact: one self-contained HTML file (up to this computer's design quota, 5 MiB by default) the user opens from a card in your chat and from its Library. Without artifact, it creates a new artifact (title required). With artifact (an id from an earlier publish or list_artifacts), it replaces that artifact's HTML, and its title when given. A deck is the same HTML with one element per slide (id=\"slide-<n>\" or data-slide=\"<n>\", numbered from 1) and a slides manifest the apps page through. Paths are absolute or relative to your working directory.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "path": {"type": "string", "description": "The HTML file."},
                     "title": {"type": "string", "description": "The artifact's title, as the user should see it."},
                     "artifact": {"type": "string", "description": "The id of the artifact to update."},
+                    "template": {"type": "string", "description": "The render template id you started from (from designTemplates), so the artifact records what it follows."},
                     "kind": {"type": "string", "enum": ["page", "deck"], "description": "\"page\" (the default) or \"deck\"."},
                     "slides": {
                         "type": "array",
@@ -235,6 +256,8 @@ struct StagedUpdate {
     kind: ArtifactKind,
     #[serde(default)]
     slides: Vec<Slide>,
+    #[serde(default)]
+    provenance: Option<Provenance>,
 }
 
 fn staged_key(bot: &str, id: &str) -> String {
@@ -268,6 +291,7 @@ fn commit_staged(store: &Store, bot: &str, artifact: &mut Artifact) -> Result<bo
     artifact.updated_at = update.updated_at;
     artifact.kind = update.kind;
     artifact.slides = update.slides;
+    artifact.provenance = update.provenance;
     artifact.republished();
     store.kv_delete(&staged_key(bot, &artifact.id))?;
     Ok(true)
@@ -352,14 +376,42 @@ pub fn title(value: &str) -> Result<String> {
     Ok(value.to_owned())
 }
 
+/// What this publish follows: the bot's design system (by the name the user picked) and OpenDesign
+/// project, and the template it named. `None` when it follows none of them.
+fn provenance(store: &Store, cfg: &BotConfig, template: Option<&str>) -> Option<Provenance> {
+    let design_system = cfg.design_system.as_deref().map(str::trim).filter(|id| !id.is_empty()).map(|id| {
+        crate::design::get(id)
+            .map(|system| system.name.to_owned())
+            .or_else(|| crate::design::custom::get(store, id).map(|system| system.name))
+            .unwrap_or_else(|| id.to_owned())
+    });
+    let design_project =
+        cfg.design_project.as_deref().map(str::trim).filter(|id| !id.is_empty()).map(str::to_owned);
+    // An id this host doesn't have is simply not recorded; the template still shaped the work.
+    let template = template
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+        .and_then(|id| crate::design::TEMPLATES.iter().find(|template| template.id == id))
+        .map(|template| template.name.to_owned());
+    let follows = design_system.is_some() || design_project.is_some() || template.is_some();
+    follows.then(|| Provenance { design_system, design_project, template, at: now_ms() })
+}
+
 /// Blocking: copies the bot's HTML file over the artifact's own, whole or not at all. Returns its size, SHA-256
-/// and what the design lint found.
-fn write(dest: &Path, source: &Path) -> Result<Written> {
+/// and what the design lint found. `max` is the computer's artifact size quota (`design_quotas`).
+fn write(dest: &Path, source: &Path, max: u64) -> Result<Written> {
+    let max_mb = max / (1024 * 1024);
     let input = files::open_regular(source)?;
-    ensure!(input.metadata()?.len() <= MAX_ARTIFACT, "an artifact can be at most 5 MiB");
+    ensure!(
+        input.metadata()?.len() <= max,
+        "an artifact can be at most {max_mb} MiB (the design quota for artifacts)"
+    );
     let mut html = Vec::new();
-    input.take(MAX_ARTIFACT + 1).read_to_end(&mut html)?;
-    ensure!(u64::try_from(html.len())? <= MAX_ARTIFACT, "an artifact can be at most 5 MiB");
+    input.take(max + 1).read_to_end(&mut html)?;
+    ensure!(
+        u64::try_from(html.len())? <= max,
+        "an artifact can be at most {max_mb} MiB (the design quota for artifacts)"
+    );
     ensure!(!html.is_empty(), "the artifact is empty");
     let issues = crate::design::lint::check(&String::from_utf8_lossy(&html));
     std::fs::create_dir_all(dest.parent().context("artifact folder")?).context("creating the artifacts folder")?;
@@ -427,7 +479,9 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
     }
     let dest = if public { staged_path(bot, &id)? } else { html_path(bot, &id)? };
     let (dest, source) = (dest, Path::new(&row.config.cwd).join(source));
-    let written = tokio::task::spawn_blocking(move || write(&dest, &source)).await??;
+    let max = crate::design_quotas::artifact_bytes(&hub.store);
+    let follows = provenance(&hub.store, &row.config, args["template"].as_str());
+    let written = tokio::task::spawn_blocking(move || write(&dest, &source, max)).await??;
     let (size, sha256) = (written.size, written.sha256);
     let issues = written.issues;
     let now = now_ms();
@@ -437,7 +491,15 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
                 &hub.store,
                 bot,
                 &id,
-                &StagedUpdate { title: title.clone(), size, sha256, updated_at: now, kind, slides: slides.clone() },
+                &StagedUpdate {
+                    title: title.clone(),
+                    size,
+                    sha256,
+                    updated_at: now,
+                    kind,
+                    slides: slides.clone(),
+                    provenance: follows.clone(),
+                },
             )?;
             artifact
         }
@@ -449,6 +511,7 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
             artifact.updated_at = now;
             artifact.kind = kind;
             artifact.slides = slides.clone();
+            artifact.provenance = follows.clone();
             artifact.republished();
             put(hub, &mut artifact)?;
             artifact
@@ -469,6 +532,7 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
                 slides: slides.clone(),
                 path: None,
                 approval: Approval::Draft,
+                provenance: follows.clone(),
                 publication: Publication::Pending,
             };
             // Saved before its card goes out, so an app opening the card finds it.
@@ -524,7 +588,8 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
 
 /// The apps' artifact methods: `readArtifact {botId, artifactId, offset}`, `renameArtifact {botId, artifactId,
 /// title}`, `setArtifactApproval {botId, artifactId, approval}`, `artifactVersions {botId, artifactId}`,
-/// `restoreArtifact {botId, artifactId, at}`, `pinArtifact {botId, artifactId, pinned}` and `deleteArtifact
+/// `restoreArtifact {botId, artifactId, at}`, `pinArtifact {botId, artifactId, pinned}`, `exportArtifact
+/// {botId, artifactId}` (its whole HTML, counted against the day's export quota) and `deleteArtifact
 /// {botId, artifactId}`. The list is the chat's Library (`chat::library`).
 pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
     let bot = b["botId"].as_str().ok_or_else(|| anyhow!("`botId` is required"))?;
@@ -564,6 +629,21 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
             artifact.pinned = b["pinned"].as_bool().ok_or_else(|| anyhow!("`pinned` must be true or false"))?;
             put(hub, &mut artifact)?;
             Ok(json!({"artifact": artifact}))
+        }
+        "exportArtifact" => {
+            // One export a call, counted before the file is read: the day's quota is what it names.
+            crate::design_quotas::reserve_export(&hub.store)?;
+            let path = html_path(bot, id)?;
+            let size = artifact.size;
+            let sha256 = artifact.sha256.clone();
+            let data = tokio::task::spawn_blocking(move || std::fs::read(&path)).await??;
+            ensure!(u64::try_from(data.len())? == size, "the artifact is missing or damaged");
+            Ok(json!({
+                "data": base64::engine::general_purpose::STANDARD.encode(&data),
+                "size": size,
+                "sha256": sha256,
+                "artifact": artifact,
+            }))
         }
         "deleteArtifact" => {
             delete(hub, bot, &artifact)?;
@@ -783,7 +863,8 @@ mod tests {
         let (source, dest) = (dir.join("artifact.html"), dir.join("artifacts/p.html"));
         let html = "<h1>Hi</h1>".repeat(50_000);
         std::fs::write(&source, &html).unwrap();
-        let written = write(&dest, &source).unwrap();
+        let max = crate::design_quotas::DEFAULT_ARTIFACT_MB * 1024 * 1024;
+        let written = write(&dest, &source, max).unwrap();
         let (size, sha) = (written.size, written.sha256);
         assert_eq!(size, html.len() as u64);
         assert_eq!(sha, files::digest_hex(&Sha256::digest(html.as_bytes())));
@@ -794,9 +875,50 @@ mod tests {
         assert_eq!([first, rest].concat(), html.as_bytes());
         assert!(read(&dest, size, size + 1).is_err(), "past the end");
         std::fs::write(&source, "").unwrap();
-        assert!(write(&dest, &source).is_err(), "an empty artifact");
+        assert!(write(&dest, &source, max).is_err(), "an empty artifact");
+        // The design quota is what a publish writes; one MiB refuses this file and names the quota.
+        std::fs::write(&source, "<p>x</p>".repeat(200_000)).unwrap();
+        let refused = write(&dest, &source, 1024 * 1024).unwrap_err().to_string();
+        assert!(refused.contains("1 MiB (the design quota for artifacts)"), "{refused}");
         assert!(html_path("b", "../x").is_err(), "ids are UUIDs");
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn provenance_names_what_the_artifact_follows_and_an_older_record_has_none() {
+        let store = crate::store::tests::temp_store();
+        let cfg: BotConfig = serde_json::from_value(
+            json!({"id": "bot", "name": "Bot", "designSystem": "terminal", "designProject": "acme"}),
+        )
+        .unwrap();
+        let follows = provenance(&store, &cfg, Some("landing")).expect("a bot with a design system follows it");
+        assert_eq!(follows.design_system.as_deref(), Some("Terminal"));
+        assert_eq!(follows.design_project.as_deref(), Some("acme"));
+        assert_eq!(follows.template.as_deref(), Some("Landing page"));
+        assert!(follows.at > 0);
+        // Unknown ids are left out rather than refused.
+        let mut unknown: BotConfig = cfg.clone();
+        unknown.design_project = Some("  ".into());
+        let follows = provenance(&store, &unknown, Some("no-such-template")).unwrap();
+        assert_eq!(follows.design_project, None);
+        assert_eq!(follows.template, None);
+        // A bot with none of them, and metadata saved before provenance existed.
+        let plain: BotConfig = serde_json::from_value(json!({"id": "plain", "name": "Plain"})).unwrap();
+        assert_eq!(provenance(&store, &plain, None), None);
+        let saved = json!({"id": "a", "botId": "bot", "title": "Report", "size": 1, "sha256": "0".repeat(64),
+                           "createdAt": 1, "updatedAt": 1});
+        let artifact: Artifact = serde_json::from_value(saved.clone()).unwrap();
+        assert_eq!(artifact.provenance, None);
+        // The wire keeps it, and omits it when there is none.
+        let wire = serde_json::to_value(&follows).unwrap();
+        assert_eq!(wire["designSystem"], "Terminal");
+        let round: Provenance = serde_json::from_value(wire).unwrap();
+        assert_eq!(round, follows);
+        let mut newer = artifact.clone();
+        newer.provenance = Some(round);
+        let read: Artifact = serde_json::from_value(serde_json::to_value(&newer).unwrap()).unwrap();
+        assert_eq!(read.provenance, newer.provenance);
+        assert!(serde_json::to_value(&artifact).unwrap().get("provenance").is_none());
     }
 }
 

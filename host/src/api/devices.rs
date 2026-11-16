@@ -48,6 +48,8 @@ const LOCAL_ONLY: &[&str] = &[
     // An export file is a path on this computer.
     "previewImport",
     "importBots",
+    // A design package is a path on this computer too.
+    "importDesignPackage",
     "pairing",
     "computerCall",
     "computerTools",
@@ -100,6 +102,11 @@ const LOCAL_ONLY: &[&str] = &[
     "setImageProvider",
     // The OpenDesign token is handed to the desktop's main process to open the daemon's own UI; phones never see it.
     "designStudio",
+    // Which hosts a provider may reach on this computer's own network is a security decision made here.
+    "securityAllowlist",
+    "setSecurityAllowlist",
+    // A phone can read the quotas (and `usage`), but only the computer changes them.
+    "setDesignQuotas",
 ];
 const SCREEN: &[&str] =
     &["screenPrepare", "screenOffer", "screenClose", "screenTakeover", "screenCandidate", "screenCandidates"];

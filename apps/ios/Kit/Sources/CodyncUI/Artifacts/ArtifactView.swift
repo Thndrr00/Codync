@@ -100,13 +100,21 @@ struct ArtifactView: View {
             IconButton("Close artifact", systemImage: "xmark") { dismiss() }
         } title: {
             Button { renaming = artifact } label: {
-                HStack(spacing: 4) {
-                    Text(title)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(Palette.text)
-                        .lineLimit(1)
-                    if artifact?.pinned == true {
-                        Image(systemName: "pin.fill").font(.caption2).foregroundStyle(Palette.secondary)
+                VStack(spacing: 1) {
+                    HStack(spacing: 4) {
+                        Text(title)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Palette.text)
+                            .lineLimit(1)
+                        if artifact?.pinned == true {
+                            Image(systemName: "pin.fill").font(.caption2).foregroundStyle(Palette.secondary)
+                        }
+                    }
+                    if let line = artifact?.provenanceLine {
+                        Text(line)
+                            .font(.caption2)
+                            .foregroundStyle(Palette.tertiary)
+                            .lineLimit(1)
                     }
                 }
                 .padding(.horizontal, 84)

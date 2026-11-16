@@ -23,8 +23,13 @@ public struct Artifact: Codable, Hashable, Sendable, Identifiable {
     public var approval: ArtifactApproval = .approved
     /// Where the computer keeps its HTML; nil from an older host. Its bot reads it to implement the design.
     public var path: String?
+    /// What it follows; nil from an older host or a bot with no design system, project or template.
+    public var provenance: ArtifactProvenance?
 
     public var date: Date { Date(milliseconds: updatedAt) }
+
+    /// The line under its title in the viewer: "Follows Terminal · OpenDesign acme".
+    public var provenanceLine: String? { provenance?.line }
 
     /// Whether it is waiting for the user's look (a draft or in review).
     public var needsReview: Bool { approval != .approved }
@@ -65,6 +70,47 @@ extension Artifact {
         slides = try c.decodeIfPresent([ArtifactSlide].self, forKey: .slides) ?? []
         approval = try c.decodeIfPresent(ArtifactApproval.self, forKey: .approval) ?? .approved
         path = try c.decodeIfPresent(String.self, forKey: .path)
+        provenance = try c.decodeIfPresent(ArtifactProvenance.self, forKey: .provenance)
+    }
+}
+
+/// What an artifact follows (`host/src/chat/artifacts.rs`), recorded when that version was published:
+/// its bot's design system and OpenDesign project, and the template it was started from.
+public struct ArtifactProvenance: Codable, Hashable, Sendable {
+    /// The design system's name, as the user picked it ("Terminal").
+    public var designSystem: String?
+    /// The OpenDesign project id ("acme").
+    public var designProject: String?
+    /// The render template's name ("Landing page").
+    public var template: String?
+    /// When that version was published (epoch ms).
+    public var at: Int64
+
+    public init(designSystem: String? = nil, designProject: String? = nil, template: String? = nil, at: Int64 = 0) {
+        self.designSystem = designSystem
+        self.designProject = designProject
+        self.template = template
+        self.at = at
+    }
+
+    /// Lenient: a newer host may add fields this app doesn't know.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        designSystem = try c.decodeIfPresent(String.self, forKey: .designSystem)
+        designProject = try c.decodeIfPresent(String.self, forKey: .designProject)
+        template = try c.decodeIfPresent(String.self, forKey: .template)
+        at = try c.decodeIfPresent(Int64.self, forKey: .at) ?? 0
+    }
+
+    /// "Follows Terminal · OpenDesign acme"; nil when it follows none.
+    var line: String? {
+        var parts: [String] = []
+        if let designSystem { parts.append(designSystem) }
+        if let designProject { parts.append("OpenDesign \(designProject)") }
+        if let template { parts.append(template) }
+        guard !parts.isEmpty else { return nil }
+        let text = parts.joined(separator: " · ")
+        return designSystem == nil ? text : "Follows \(text)"
     }
 }
 

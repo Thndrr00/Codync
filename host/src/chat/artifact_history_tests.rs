@@ -31,6 +31,7 @@ fn stored(bot: &str, at: i64, html: &str) -> Artifact {
         slides: vec![],
         path: None,
         approval: Approval::Approved,
+        provenance: None,
         publication: Publication::Public,
     };
     replace(&mut artifact, html);
@@ -108,6 +109,20 @@ fn restoring_a_version_brings_back_its_html_and_saves_the_replaced_state() {
     let saved = crate::chat::artifact_versions::list(&hub.store, "bot", &artifact.id);
     assert_eq!(saved.len(), 2, "the replaced Q2 is saved too, so a restore is reversible");
     assert_eq!(saved[0]["at"], 2_000);
+}
+
+#[tokio::test]
+async fn exporting_an_artifact_counts_against_the_day_and_refuses_past_the_quota() {
+    let hub = fixture();
+    let artifact = published(&hub, "<h1>Report</h1>");
+    crate::design_quotas::call(&hub.store, "setDesignQuotas", &json!({"exportsPerDay": 1})).unwrap();
+    let body = json!({"botId": "bot", "artifactId": artifact.id.clone()});
+    let answer = api(&hub, "exportArtifact", &body).await.unwrap();
+    let data = base64::engine::general_purpose::STANDARD.decode(answer["data"].as_str().unwrap()).unwrap();
+    assert_eq!(String::from_utf8(data).unwrap(), "<h1>Report</h1>");
+    assert_eq!(answer["artifact"]["id"], artifact.id.as_str());
+    let refused = api(&hub, "exportArtifact", &body).await.unwrap_err().to_string();
+    assert!(refused.contains("design quota for artifact exports"), "{refused}");
 }
 
 #[tokio::test]

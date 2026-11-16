@@ -1,5 +1,5 @@
 //! Codync's own design skills, bundled with the host: critique, handoff, accessibility audit,
-//! deck outline, deck export and brand extract.
+//! deck outline, deck export, brand extract, export to code and refresh a codebase.
 //!
 //! The `openbot/` catalog is generated from another marketplace and installs from its archive,
 //! so these live here instead: plain `SKILL.md` files compiled into the host. Browsing and
@@ -27,6 +27,8 @@ const FILES: &[Bundled] = &[
     Bundled { id: "deck-outline", markdown: include_str!("design_skills/deck-outline/SKILL.md") },
     Bundled { id: "deck-export", markdown: include_str!("design_skills/deck-export/SKILL.md") },
     Bundled { id: "brand-extract", markdown: include_str!("design_skills/brand-extract/SKILL.md") },
+    Bundled { id: "export-code", markdown: include_str!("design_skills/export-code/SKILL.md") },
+    Bundled { id: "refresh-codebase", markdown: include_str!("design_skills/refresh-codebase/SKILL.md") },
 ];
 
 /// What a card shows, read from the front matter once.
@@ -105,7 +107,7 @@ mod tests {
 
     #[test]
     fn every_design_skill_has_a_name_a_description_and_a_body() {
-        assert_eq!(FILES.len(), 6, "the host ships six design skills");
+        assert_eq!(FILES.len(), 8, "the host ships eight design skills");
         let mut ids = std::collections::HashSet::new();
         for (file, details) in FILES.iter().zip(details()) {
             assert!(ids.insert(file.id), "duplicate skill id {}", file.id);
@@ -114,7 +116,16 @@ mod tests {
             assert!(!details.description.trim().is_empty(), "{} has no description", file.id);
             assert!(!super::super::skill_body(file.markdown).trim().is_empty(), "{} has no body", file.id);
         }
-        for id in ["critique", "handoff", "a11y-audit", "deck-outline", "deck-export", "brand-extract"] {
+        for id in [
+            "critique",
+            "handoff",
+            "a11y-audit",
+            "deck-outline",
+            "deck-export",
+            "brand-extract",
+            "export-code",
+            "refresh-codebase",
+        ] {
             assert!(ids.contains(id), "the {id} skill ships");
         }
     }

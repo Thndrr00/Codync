@@ -474,7 +474,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         // The artifacts waiting for the user's review, across bots (`botId` narrows it to one).
         "reviewItems" => crate::chat::artifacts::review_items(hub, b["botId"].as_str())?,
         "readArtifact" | "renameArtifact" | "setArtifactApproval" | "artifactVersions" | "restoreArtifact"
-        | "pinArtifact" => crate::chat::artifacts::api(hub, method, &b).await?,
+        | "pinArtifact" | "exportArtifact" => crate::chat::artifacts::api(hub, method, &b).await?,
         "deleteArtifact" => {
             let value = crate::chat::artifacts::api(hub, method, &b).await?;
             let (bot, artifact) = (str_arg(&b, "botId")?, str_arg(&b, "artifactId")?);

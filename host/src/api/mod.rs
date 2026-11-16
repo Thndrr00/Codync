@@ -93,11 +93,20 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     if crate::design::source::METHODS.contains(&method) {
         return crate::design::source::call(hub, method, &b).await;
     }
+    if crate::design::package::METHODS.contains(&method) {
+        return crate::design::package::call(hub, method, &b).await;
+    }
     if crate::design::references::METHODS.contains(&method) {
         return crate::design::references::call(hub, method, &b);
     }
     if crate::design::METHODS.contains(&method) {
         return crate::design::call(&hub.store, method, &b);
+    }
+    if crate::design_quotas::METHODS.contains(&method) {
+        return crate::design_quotas::call(&hub.store, method, &b);
+    }
+    if crate::security::METHODS.contains(&method) {
+        return crate::security::call(&hub.store, method, &b);
     }
     if method == "answerQuestions" {
         return crate::chat::questions::answer(hub, &b);

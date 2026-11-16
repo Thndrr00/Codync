@@ -98,7 +98,12 @@ pub fn restore(hub: &Arc<Hub>, bot: &str, id: &str, at: i64) -> Result<Artifact>
     let source = version_path(bot, id, at)?;
     let html = std::fs::read(&source).with_context(|| format!("the artifact version at {at} is missing"))?;
     ensure!(!html.is_empty(), "the artifact version is empty");
-    ensure!(u64::try_from(html.len())? <= artifacts::MAX_ARTIFACT, "an artifact can be at most 5 MiB");
+    let max = crate::design_quotas::artifact_bytes(&hub.store);
+    ensure!(
+        u64::try_from(html.len())? <= max,
+        "an artifact can be at most {} MiB (the design quota for artifacts)",
+        max / (1024 * 1024)
+    );
     remember(&hub.store, bot, &artifact)?;
     let dest = artifacts::html_path(bot, &artifact.id)?;
     std::fs::create_dir_all(artifacts::root(bot)).context("creating the artifacts folder")?;

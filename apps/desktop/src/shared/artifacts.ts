@@ -24,6 +24,33 @@ export interface Artifact {
   path?: string
   /** Where it is in the user's review; an older host leaves it out (approved). */
   approval?: ArtifactApproval
+  /** What it follows (its bot's design system, OpenDesign project or template); an older host leaves it out. */
+  provenance?: ArtifactProvenance
+}
+
+/** What an artifact follows (`host/src/chat/artifacts.rs`), recorded when that version was published. */
+export interface ArtifactProvenance {
+  /** The design system's name, as the user picked it ("Terminal"). */
+  designSystem?: string
+  /** The OpenDesign project id ("acme"). */
+  designProject?: string
+  /** The render template's name ("Landing page"). */
+  template?: string
+  /** When that version was published (epoch ms). */
+  at: number
+}
+
+/** The line under an artifact's title: "Follows Terminal · OpenDesign acme"; null when it follows none. */
+export function artifactProvenanceLine(provenance: ArtifactProvenance | undefined): string | null {
+  if (!provenance) return null
+  const parts = [
+    provenance.designSystem,
+    provenance.designProject ? `OpenDesign ${provenance.designProject}` : null,
+    provenance.template,
+  ].filter((part): part is string => !!part)
+  if (!parts.length) return null
+  const line = parts.join(' · ')
+  return provenance.designSystem ? `Follows ${line}` : line
 }
 
 /** The user's review of an artifact (`setArtifactApproval`); `in_review` asks for a look before approval. */

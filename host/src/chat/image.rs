@@ -162,7 +162,10 @@ pub async fn call(hub: &Arc<Hub>, bot: &str, name: &str, args: &Value) -> Result
         Some(model) => checked_model(model)?.to_owned(),
         None => provider.model.clone(),
     };
-    let bytes = fetch(&provider, &request(&model, prompt, requested_size)).await?;
+    // A generation counts against the bot's day before the provider is asked.
+    crate::design_quotas::reserve_image(&hub.store, bot)?;
+    let policy = crate::security::policy(&hub.store);
+    let bytes = fetch(&provider, policy, &request(&model, prompt, requested_size)).await?;
     ensure_cap(bytes.len())?;
     let size = bytes.len();
     let (width, height) = dimensions(&bytes);
@@ -193,9 +196,9 @@ fn request(model: &str, prompt: &str, size: Option<&str>) -> Value {
 }
 
 /// Asks the provider for one image and returns its bytes, from `b64_json` or from an https url.
-async fn fetch(provider: &Provider, body: &Value) -> Result<Vec<u8>> {
+async fn fetch(provider: &Provider, policy: Policy, body: &Value) -> Result<Vec<u8>> {
     let endpoint = format!("{}/images/generations", provider.url.trim_end_matches('/'));
-    let client = crate::egress::client(Policy::UserChosen, &endpoint).await?;
+    let client = crate::egress::client(policy, &endpoint).await?;
     let answer = client
         .post(&endpoint)
         .bearer_auth(&provider.key)

@@ -5,8 +5,10 @@
 //! [`client`]. It resolves the name, checks every address against a [`Policy`], and pins those
 //! addresses into the client, so a second lookup can't answer differently (DNS rebinding).
 //! Cloud metadata and link-local addresses are never reachable; loopback and LAN only under
-//! [`Policy::UserChosen`], and plain HTTP only to them. Redirects are followed within the same
-//! origin only. Fixed first-party URLs (relay, updates, analytics) keep using `crate::http()`.
+//! [`Policy::UserChosen`], and [under `Policy::Provider`](Policy::Provider) for the exact hosts the
+//! user allowlisted for provider endpoints. Plain HTTP only reaches them. Redirects are followed
+//! within the same origin only. Fixed first-party URLs (relay, updates, analytics) keep using
+//! `crate::http()`.
 //!
 //! Idea from rakazo's `packages/core/src/egress.ts` (Apache-2.0); no code copied.
 
@@ -36,6 +38,9 @@ pub enum Policy {
     UserChosen,
     /// Public HTTPS on exactly these hosts.
     Only(&'static [&'static str]),
+    /// A provider endpoint (`chat::image`): public addresses anywhere, and loopback or LAN only for
+    /// the exact hosts the user allowlisted (`security`), never for a download a provider names.
+    Provider(&'static [&'static str]),
 }
 
 /// What an address is, from most to least reachable.
@@ -137,18 +142,29 @@ async fn allowed(policy: Policy, url: &reqwest::Url) -> Result<Vec<SocketAddr>> 
     {
         bail!("{host} isn't one of the hosts this request may reach");
     }
+    let private_ok = match policy {
+        Policy::UserChosen => true,
+        // IPv6 entries keep their brackets in the allowlist; `host` here has none.
+        Policy::Provider(hosts) => hosts
+            .iter()
+            .any(|h| h.trim_start_matches('[').trim_end_matches(']').eq_ignore_ascii_case(host)),
+        Policy::Public | Policy::Only(_) => false,
+    };
     let addrs = resolve(url).await?;
     let reaches: Vec<Reach> = addrs.iter().map(|a| reach(a.ip())).collect();
     let worst = reaches.iter().max().copied().ok_or_else(|| anyhow!("{host} has no address"))?;
-    match (worst, policy) {
+    match (worst, private_ok) {
         (Reach::Forbidden, _) => bail!("{host} points at a link-local or reserved address, which is never reachable"),
-        (Reach::Private, Policy::Public | Policy::Only(_)) => {
+        (Reach::Private, false) if matches!(policy, Policy::Provider(_)) => {
+            bail!("{host} is on this computer or its local network; add it to the security allowlist to reach it")
+        }
+        (Reach::Private, false) => {
             bail!("{host} points at this computer or its local network, which this request may not reach")
         }
         _ => {}
     }
     let all_private = reaches.iter().all(|r| *r == Reach::Private);
-    if url.scheme() == "http" && !(policy == Policy::UserChosen && all_private) {
+    if url.scheme() == "http" && !(all_private && private_ok) {
         bail!("{host}: only https addresses can be reached");
     }
     Ok(addrs)
@@ -322,6 +338,22 @@ mod tests {
         const ONE_HOST: Policy = Policy::Only(&["1.1.1.1"]);
         assert!(check(ONE_HOST, "https://1.1.1.1/x").await.is_ok());
         assert!(check(ONE_HOST, "https://8.8.8.8/x").await.is_err());
+    }
+
+    #[tokio::test]
+    async fn a_provider_reaches_the_local_network_only_on_an_allowlisted_host() {
+        const NONE: Policy = Policy::Provider(&[]);
+        const LOOPBACK: Policy = Policy::Provider(&["127.0.0.1"]);
+        const METADATA: Policy = Policy::Provider(&["169.254.169.254"]);
+        // A provider endpoint is public like any other address…
+        assert!(check(NONE, "https://1.1.1.1/v1").await.is_ok());
+        // …but local only on its exact host, and no other local host rides along.
+        assert!(check(NONE, "https://127.0.0.1:11434/v1").await.is_err());
+        assert!(check(LOOPBACK, "http://127.0.0.1:11434/v1").await.is_ok());
+        assert!(check(LOOPBACK, "http://localhost:11434/v1").await.is_err());
+        assert!(check(LOOPBACK, "http://10.0.0.5:11434/v1").await.is_err());
+        // Cloud metadata stays out of reach even when its host is allowlisted.
+        assert!(check(METADATA, "http://169.254.169.254/latest/").await.is_err());
     }
 
     /// A loopback server: `/away` redirects to another origin, `/hop` to the same server under

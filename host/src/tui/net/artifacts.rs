@@ -3,8 +3,8 @@
 
 use super::Client;
 use super::files::{Download, Partial, decode_chunk, downloads, place};
-use crate::chat::artifacts::MAX_ARTIFACT;
 use crate::chat::files::digest_hex;
+use crate::design_quotas::MAX_ARTIFACT_MB;
 use crate::tui::app::Msg;
 use anyhow::{Result, anyhow, ensure};
 use serde_json::json;
@@ -92,7 +92,7 @@ async fn read(
         let response = client.call("readArtifact", &body).await.map_err(|e| anyhow!(e))?;
         let size = response["size"].as_u64().ok_or_else(|| anyhow!("invalid artifact"))?;
         let sha = response["artifact"]["sha256"].as_str().unwrap_or_default().to_owned();
-        ensure!(size <= MAX_ARTIFACT && sha.len() == 64, "invalid artifact");
+        ensure!(size <= MAX_ARTIFACT_MB * 1024 * 1024 && sha.len() == 64, "invalid artifact");
         let (want_size, want_sha) = version.get_or_insert_with(|| (size, sha.clone()));
         ensure!(*want_size == size && *want_sha == sha, "the artifact changed while loading; try again");
         html.extend_from_slice(&decode_chunk(&response, size, offset)?);

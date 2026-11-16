@@ -165,3 +165,24 @@ PowerPoint is an export of the approved slides, not a second source.
 
 Not yet: public links (Grok Bot's "Anyone with the link"), exporting a deck as one PDF, and PDF or PNG export on the
 phones (they have no renderer; a host-side export comes later).
+
+## Provenance and design quotas
+
+- **Provenance**: a version published by a bot that follows a design system or an OpenDesign project, or that names
+  the render template it started from (`publish_artifact {path, title?, template?}`), records
+  `provenance: {designSystem?, designProject?, template?, at}` in the artifact's details (kv
+  `artifact.<bot>.<id>`). `designSystem` and `template` are names as the user sees them (`Terminal`, `Landing page`),
+  `designProject` is the OpenDesign project id, and `at` is when that version was published. It is additive: an
+  artifact saved before it has none, and clients that don't know it ignore it. The apps show one line under the
+  viewer's title ("Follows Terminal · OpenDesign acme").
+- **`designQuotas {}`** → `{artifactMb, imagesPerDay, exportsPerDay}`, default `{5, 50, 50}`, stored in kv
+  `design.quotas`. **`setDesignQuotas {artifactMb?, imagesPerDay?, exportsPerDay?}`** (this computer only) changes the
+  fields it names; `artifactMb` is 1–100, the two daily caps are 0–1000.
+- `publish_artifact` and `restoreArtifact` write at most `artifactMb`; `generate_image` counts one generation per bot
+  per local day (kv `design.usage.images.<day>.<bot>`); `exportArtifact` counts one export per local day (kv
+  `design.usage.exports.<day>`). A refused call says the quota in one sentence.
+- **`exportArtifact {botId, artifactId}`** → `{data: <base64>, size, sha256, artifact}`: the artifact's whole HTML
+  for a client to save or share, counted against the day's exports. The desktop's Save as PDF/PNG still renders in
+  its main process and is not counted; phones and Android do not call it yet.
+- `usage` carries the counters and settings under `design` (`artifactMb`, `imagesPerDay`, `exportsPerDay`,
+  `imagesToday`, `exportsToday`); clients that don't know the field ignore it.

@@ -23,6 +23,7 @@ pub fn action(method: &str) -> Option<&'static str> {
         "networkRemove" => "A computer was removed from the network",
         "networkPromote" => "A recovery key was made",
         "setNetworkRules" => "Who may write to the bots changed",
+        "setSecurityAllowlist" => "The provider allowlist changed",
         "setApproval" => "The approval setting changed",
         "setAssistants" => "Cloud assistants were let in or out",
         "setEnterprise" | "disconnectEnterprise" => "The company sign-in changed",
@@ -50,6 +51,10 @@ pub fn detail(method: &str, body: &Value) -> String {
             format!("{} {}", if allowed { "allowed" } else { "refused" }, at("key"))
         }
         "setCloud" | "setCloudUrl" => at("url"),
+        "setSecurityAllowlist" => body["hosts"]
+            .as_array()
+            .map(|hosts| hosts.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", "))
+            .unwrap_or_default(),
         "setEnterprise" => at("issuer"),
         "disconnectEnterprise" | "rotateScim" | "removeMember" => String::new(),
         "addMember" => at("email"),
@@ -106,6 +111,7 @@ mod tests {
     fn only_security_methods_are_recorded() {
         assert_eq!(action("pair"), Some("A device paired"));
         assert_eq!(action("revokeDevice"), Some("A device was revoked"));
+        assert_eq!(action("setSecurityAllowlist"), Some("The provider allowlist changed"));
         assert_eq!(action("send"), None);
         assert_eq!(action("getBot"), None);
     }
@@ -116,5 +122,9 @@ mod tests {
         assert_eq!(detail("setApproval", &json!({"approval": "auto", "mode": "ask"})), "auto");
         assert_eq!(detail("networkRemove", &json!({"peer": "n2a_x"})), "n2a_x");
         assert_eq!(detail("setAssistants", &json!({"enabled": false})), "off");
+        assert_eq!(
+            detail("setSecurityAllowlist", &json!({"hosts": ["127.0.0.1", "nas.local"]})),
+            "127.0.0.1, nas.local"
+        );
     }
 }

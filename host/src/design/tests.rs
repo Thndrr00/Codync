@@ -217,7 +217,40 @@ fn templates_have_unique_ids_and_an_outline() {
         assert!(!template.outline.is_empty(), "{} has no outline", template.id);
         assert!(template.outline.iter().all(|section| !section.trim().is_empty()), "{} outline", template.id);
     }
-    assert_eq!(TEMPLATES.len(), 8, "the catalog ships eight templates");
+    assert_eq!(TEMPLATES.len(), 23, "the catalog ships eight templates and fifteen deck variants");
+}
+
+#[test]
+fn deck_variants_name_a_theme_and_keep_one_outline_per_style() {
+    let mut themes = std::collections::HashSet::new();
+    for theme in templates::THEMES {
+        assert!(themes.insert(theme.id), "duplicate theme id {}", theme.id);
+        assert!(!theme.name.trim().is_empty(), "{} has no name", theme.id);
+        for color in [theme.background, theme.text, theme.accent, theme.muted] {
+            assert!(color.starts_with('#') && color.len() == 7, "{} has a bad color {color}", theme.id);
+        }
+    }
+    assert_eq!(themes.len(), 12, "the catalog ships twelve themes");
+
+    let mut decks = 0;
+    for template in TEMPLATES.iter().filter(|t| t.id.starts_with("deck-")) {
+        decks += 1;
+        assert_eq!(template.mode, templates::Mode::Deck, "{}", template.id);
+        let rest = template.id.strip_prefix("deck-").expect("a deck prefix");
+        let theme = rest.split('-').next().expect("a theme");
+        assert!(themes.iter().any(|id| *id == theme), "{} names an unknown theme {theme}", template.id);
+        assert!(!rest.strip_prefix(theme).unwrap_or_default().is_empty(), "{} has no style", template.id);
+    }
+    assert_eq!(decks, 15, "the catalog ships fifteen deck variants");
+
+    let value = call(&store(), "designTemplates", &json!({})).unwrap();
+    assert_eq!(value["themes"].as_array().map(Vec::len), Some(templates::THEMES.len()));
+    let swiss = value["themes"]
+        .as_array()
+        .and_then(|themes| themes.iter().find(|theme| theme["id"] == "swiss"))
+        .expect("swiss");
+    assert_eq!(swiss["name"], "Swiss");
+    assert_eq!(swiss["background"], "#ffffff");
 }
 
 #[test]

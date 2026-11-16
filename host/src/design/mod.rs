@@ -11,6 +11,7 @@
 //! Besides Codync's built-ins, `design::custom` holds systems imported from a public site
 //! (`design::brand`); `designSystems` lists them after the built-ins and a bot may name one.
 //! `design::directions` are the five named looks a bot offers when the user hasn't picked one.
+//! `design::package` unpacks a local design package into a bot's workspace (`importDesignPackage`).
 
 use crate::store::{BotConfig, Store};
 use anyhow::{Result, bail};
@@ -21,12 +22,13 @@ pub mod catalog;
 pub mod custom;
 pub mod directions;
 pub mod lint;
+pub mod package;
 pub mod references;
 pub mod source;
 pub mod templates;
 pub mod tokens;
 pub use catalog::{SYSTEMS, System, get, is_known};
-pub use templates::TEMPLATES;
+pub use templates::{TEMPLATES, THEMES};
 
 /// Methods this module answers (see `api::dispatch`).
 pub const METHODS: &[&str] = &["designSystems", "designTemplates", "designDirections", "designTokens"];
@@ -106,9 +108,10 @@ pub fn tokens_css(store: &Store, id: &str) -> Result<(String, String)> {
 }
 
 /// `designSystems`: the catalog every client renders, from the host, built-ins first and then the
-/// systems imported from a site. `designTemplates`: the render templates a bot can start from.
-/// `designDirections`: the five named looks a bot offers. `designTokens`: a system's CSS (`tokens.css`),
-/// so a client can show it or copy it; the default system when `systemId` is left out.
+/// systems imported from a site. `designTemplates`: the render templates a bot can start from and
+/// the deck themes their ids name. `designDirections`: the five named looks a bot offers.
+/// `designTokens`: a system's CSS (`tokens.css`), so a client can show it or copy it; the default
+/// system when `systemId` is left out.
 pub fn call(store: &Store, method: &str, b: &Value) -> Result<Value> {
     match method {
         "designSystems" => {
@@ -121,7 +124,7 @@ pub fn call(store: &Store, method: &str, b: &Value) -> Result<Value> {
             }
             Ok(json!({"systems": systems}))
         }
-        "designTemplates" => Ok(json!({"templates": TEMPLATES})),
+        "designTemplates" => Ok(json!({"templates": TEMPLATES, "themes": THEMES})),
         "designDirections" => Ok(json!({"directions": directions::DIRECTIONS})),
         "designTokens" => {
             let requested = b["systemId"].as_str().map(str::trim).filter(|id| !id.is_empty());

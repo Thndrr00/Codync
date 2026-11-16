@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { artifactFrameURL, artifactImplementationPrompt, artifactQuote, artifactTweaks, followsUser, hasLibrary, isArtifactURL, isArtifactViewer, readArtifactHTML, type Artifact } from './artifacts.ts'
+import { artifactFrameURL, artifactImplementationPrompt, artifactProvenanceLine, artifactQuote, artifactTweaks, followsUser, hasLibrary, isArtifactURL, isArtifactViewer, readArtifactHTML, type Artifact } from './artifacts.ts'
 import { FILE_CHUNK_SIZE } from './files.ts'
 
 function version(text: string, updatedAt: number) {
@@ -45,6 +45,20 @@ test('the Library needs a host that has it, and only a card takes messages about
   const { artifact } = version('x', 1)
   assert.equal(artifactQuote(artifact), null, 'a routine published it')
   assert.deepEqual(artifactQuote({ ...artifact, entryId: 'e' }), { id: 'e', author: 'b', text: 'Artifact: Report', artifact: 'a' })
+})
+
+test('an artifact says what it follows in one line, and nothing from an older host', () => {
+  assert.equal(artifactProvenanceLine(undefined), null)
+  assert.equal(artifactProvenanceLine({ at: 1 }), null)
+  assert.equal(
+    artifactProvenanceLine({ designSystem: 'Terminal', designProject: 'acme', at: 1 }),
+    'Follows Terminal · OpenDesign acme',
+  )
+  assert.equal(artifactProvenanceLine({ designProject: 'acme', at: 1 }), 'OpenDesign acme')
+  assert.equal(
+    artifactProvenanceLine({ designSystem: 'Terminal', template: 'Landing page', at: 1 }),
+    'Follows Terminal · Landing page',
+  )
 })
 
 test('the implement message names the artifact, its file and what the bot should do', () => {

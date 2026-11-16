@@ -189,7 +189,10 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             if b["refresh"].as_bool().unwrap_or(false) {
                 usage::refresh(hub).await;
             }
-            serde_json::to_value(&*hub.usage.locked())?
+            let mut value = serde_json::to_value(&*hub.usage.locked())?;
+            // The design counters ride along; clients that don't know them ignore the field.
+            value["design"] = crate::design_quotas::usage(&hub.store);
+            value
         }
         "listDirs" => {
             let path = b["path"].as_str().map(std::path::PathBuf::from);

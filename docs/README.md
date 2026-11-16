@@ -48,6 +48,7 @@ Source review, a passing build, local integration tests and production acceptanc
 - [iOS Shortcuts](features/ios-shortcuts.md)
 - [File attachments](features/file-attachments.md)
 - [Artifacts and the Library](features/artifacts.md)
+- [Provider allowlist](features/provider-allowlist.md) (a local model or image provider reaches this computer's network only for the hosts the user listed)
 - [Remote screen](features/remote-screen.md) and [computer use](features/computer-use.md)
 - [Computer identity and list ordering](features/computer-order.md)
 - [Notch island (desktop)](features/notch-island.md)

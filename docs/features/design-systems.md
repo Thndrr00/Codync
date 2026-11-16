@@ -22,6 +22,38 @@ are bundled.
 `designSystems {}` returns `{systems: [{id, name, description, swatch: {background, surface, text, accent}}]}`.
 The brief itself stays on the host and is never sent to clients.
 
+## Templates and themes
+
+`designTemplates {}` returns `{templates, themes}`. A template names its `id`, `name`, `mode`
+(`page`, `deck` or `email`), its `scenario` and the `outline` a bot follows. The catalog ships the
+eight general templates plus fifteen deck variants named `deck-<theme>-<style>`: the theme picks
+the palette and the style picks the structure, so the same outline can be asked for in another
+look. A theme is `{id, name, background, text, accent, muted}`; the twelve themes are `swiss`,
+`editorial`, `midnight`, `terminal`, `bold`, `sage`, `ocean`, `citrus`, `rose`, `mono`, `cobalt`
+and `sand`. Both lists are static data in `host/src/design/templates.rs`; adding one is additive
+and older clients ignore the fields they don't know.
+
+## Bundled design skills
+
+Eight design skills ship with the host as plain `SKILL.md` files
+(`host/src/market/design_skills/`), browsable and installable with no network: `critique`,
+`handoff`, `a11y-audit`, `deck-outline`, `deck-export`, `brand-extract`, `export-code` and
+`refresh-codebase`. `export-code` turns an approved artifact into React, Next.js or Vue components
+with typed props and design-system tokens; `refresh-codebase` aligns an existing repository to its
+`DESIGN.md` in small, checked commits and opens a PR with the token mapping.
+
+## Importing a design package
+
+`importDesignPackage {path, botId}` reads a local `.zip` of HTML, SVG or a Penpot export and
+unpacks it into that bot's workspace under `design-imports/<name>/`, where `<name>` is the zip's
+file name as a slug. It accepts a zip of at most 20 MB on disk and 20 MB unpacked, with at most
+200 files, and refuses a package with no HTML, SVG or Penpot file (a Penpot export's
+`manifest.json` or its `pages/` files). Paths that leave the folder, links, hidden files,
+`node_modules` and nested archives are skipped and listed under `skipped`. The answer is
+`{name, path, count, bytes, files: [{path, bytes}], skipped}`; a second import with the same name
+lands in `<name>-2` instead of replacing the first. Like the bot export import, this method reads a
+path on the computer, so only the computer itself may call it.
+
 ## Picking one
 
 `updateBot {id, designSystem}` saves the id on the bot (`BotConfig::design_system`). `designSystem: null` clears it.
@@ -61,11 +93,13 @@ without Xcode or an emulator); their model decoding and draft plumbing are cover
 ## Compatibility
 
 Additive. `designSystems` is a new method; bots saved before it have no `designSystem` and behave exactly as before.
-No `minApp` change is needed.
+The `themes` key and the extra deck templates are additive: an older client lists the templates it knows and
+ignores the rest. No `minApp` change is needed.
 
 ## Not yet
 
 - Imported systems (a folder with `DESIGN.md` and `tokens.css`, OpenDesign style).
 - A system per workspace or group, inherited by its bots.
 - A per-artifact override ("this one in Terminal").
-- Export, decks and a lint that reads the system's tokens (the lint that ships checks the document, not the palette).
+- A lint that reads the system's tokens (the lint that ships checks the document, not the palette),
+  and a host-side deck renderer (the `deck-export` skill converts an approved deck with an agent).
