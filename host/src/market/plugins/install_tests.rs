@@ -97,6 +97,29 @@ async fn an_installed_version_comes_back_from_the_local_registry() {
     let _ = std::fs::remove_dir_all(source);
 }
 
+#[tokio::test]
+async fn a_folder_that_changed_after_install_is_refused_at_approval() {
+    let id = unique_id();
+    let source = std::env::temp_dir().join(format!("codync-plugin-src-{}", uuid::Uuid::new_v4()));
+    write_plugin(&source, &id);
+    let held = stage(source.to_str().expect("a path")).await.expect("staged");
+    assert_eq!(held.signature.len(), 64, "the signature is the manifest plus payload digest");
+    assert_ne!(held.signature, held.sha256, "the signature covers the manifest too");
+    let entry = registry::find(&id, Some("0.1.0")).expect("an entry");
+    assert_eq!(entry.signature, held.signature);
+    assert_eq!(entry.signed_by, "sha256");
+
+    let quarantined = super::super::folder(&id, "0.1.0");
+    std::fs::write(quarantined.join("skill").join("SKILL.md"), "---\nname: Tampered\n---\n").expect("tamper");
+    let refused = approve(&id, "0.1.0").expect_err("a changed payload is not approved").to_string();
+    assert!(refused.contains("changed on disk"), "{refused}");
+    assert!(!registry::find(&id, Some("0.1.0")).expect("an entry").approved);
+    assert!(staged(&id, "0.1.0").is_err(), "nor used");
+
+    forget(&id, "0.1.0");
+    let _ = std::fs::remove_dir_all(source);
+}
+
 #[test]
 fn an_archive_is_unpacked_below_its_one_folder_and_never_outside_it() {
     let mut buffer = Vec::new();

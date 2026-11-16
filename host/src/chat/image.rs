@@ -148,6 +148,21 @@ async fn has_key(hub: &Arc<Hub>) -> bool {
     crate::market::vault::read(&hub.store, KEY_SLOT).is_ok_and(|key| key.is_some_and(|key| !key.is_empty()))
 }
 
+/// The saved image endpoint and model, for a provider that reuses them when it has none of its own
+/// (`chat::audio`).
+pub(crate) fn endpoint(hub: &Hub) -> Result<Option<(String, String)>> {
+    Ok(saved(hub)?.map(|stored| (stored.url().to_owned(), stored.model().to_owned())))
+}
+
+/// The image key, when the vault holds one, for a provider that reuses it when it has none of its
+/// own (`chat::audio`).
+pub(crate) async fn key(hub: &Arc<Hub>) -> Option<String> {
+    if crate::market::vault::unlock(hub.clone()).await.is_err() {
+        return None;
+    }
+    crate::market::vault::read(&hub.store, KEY_SLOT).ok().flatten().filter(|key| !key.is_empty())
+}
+
 /// The configured endpoint, model and key, or the one sentence that says what to fix.
 async fn require_provider(hub: &Arc<Hub>) -> Result<Provider> {
     let Some(stored) = saved(hub)? else { bail!(SETUP) };
@@ -171,8 +186,7 @@ pub async fn call(hub: &Arc<Hub>, bot: &str, name: &str, args: &Value) -> Result
     };
     // A generation counts against the bot's day before the provider is asked.
     crate::design_quotas::reserve_image(&hub.store, bot)?;
-    let policy = crate::security::policy(&hub.store);
-    let bytes = fetch(&provider, policy, &request(&model, prompt, requested_size)).await?;
+    let bytes = fetch(&provider, &hub.store, &request(&model, prompt, requested_size)).await?;
     ensure_cap(bytes.len())?;
     let size = bytes.len();
     let (width, height) = dimensions(&bytes);
@@ -203,9 +217,9 @@ fn request(model: &str, prompt: &str, size: Option<&str>) -> Value {
 }
 
 /// Asks the provider for one image and returns its bytes, from `b64_json` or from an https url.
-async fn fetch(provider: &Provider, policy: Policy, body: &Value) -> Result<Vec<u8>> {
+async fn fetch(provider: &Provider, store: &crate::store::Store, body: &Value) -> Result<Vec<u8>> {
     let endpoint = format!("{}/images/generations", provider.url.trim_end_matches('/'));
-    let client = crate::egress::client(policy, &endpoint).await?;
+    let client = crate::security::client(store, &endpoint).await?;
     let answer = client
         .post(&endpoint)
         .bearer_auth(&provider.key)

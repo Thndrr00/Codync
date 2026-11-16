@@ -35,7 +35,11 @@ credential vault (`image.provider.key`). Settings reads and writes them with two
   given. An omitted or empty value keeps what was saved, so changing the model never asks for the
   key again. An empty `key` keeps the saved one.
 
-Defaults are `https://api.openai.com/v1` and `gpt-image-1`; Settings starts from them.
+Defaults are `https://api.openai.com/v1` and `gpt-image-1`; Settings starts from them. `providerPresets {}`
+lists the same starting points for the form (OpenAI, Atlas Cloud, Azure OpenAI, Google Gemini, Ollama,
+LM Studio and vLLM) as `{presets: [{id, name, url, models, notes?}]}`. `testProvider {url, key?}` GETs
+`{url}/models` for at most 8 seconds and answers `{ok, status, models?}`; it runs only on the
+computer, since it carries the key being typed.
 
 The address is checked before it is ever used with the key: an absolute `https` URL, or plain `http`
 only on this computer (a local image server). Credentials, a query and a fragment are refused. A
@@ -48,12 +52,12 @@ endpoint and model may be changed from a phone; only the secret stays home.
 
 ## Sending the picture
 
-The provider request goes out under the provider policy (`security::policy`), so a public endpoint is
-reachable normally while a loopback or LAN one is reachable only on the exact hosts the person
-allowlisted, and a download the provider names stays public-only. A refused request surfaces the
-provider's own message ("Incorrect API key provided…") in the bot's answer and in the turn's
-failure, so the person knows what to fix. With no provider saved the tool fails with one sentence
-that says to add one in Settings.
+The provider request goes out through `security::client` under the provider policy, so a public
+endpoint is reachable normally while a loopback or LAN one is reachable only on the exact hosts the
+person allowlisted, a redirect to another host is never followed, and a download the provider names
+stays public-only. A refused request surfaces the provider's own message ("Incorrect API key
+provided…") in the bot's answer and in the turn's failure, so the person knows what to fix. With no
+provider saved the tool fails with one sentence that says to add one in Settings.
 
 ## In the apps
 

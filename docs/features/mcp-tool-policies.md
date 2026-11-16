@@ -13,6 +13,13 @@ missing/false annotations default to Ask first. Caller arguments cannot supply
 those defaults. An annotation is a server trust choice, not proof of no effects;
 the owner may override it. Reset restores the observed server default.
 
+The design connector's read tools — `list_design_projects`, `read_design_file`,
+`list_artifacts`, `artifactComments` and the bot's `read_artifact_comments` — are
+read-only by name on that connector: they default to Allow whatever the server
+annotated, and a write-capable blanket policy can never reclassify them as
+writers. Another connector that happens to use one of those names keeps the
+normal catalog/annotation default.
+
 The host saves exact arguments, tool, bot, connector and a one-hour expiration.
 Limits are 128 KiB per request and 100 unexpired pending/approved requests per bot.
 An approval accepts only request ID and decision. The original waiting proxy

@@ -87,6 +87,42 @@ fn observed_read_only_default_never_overrides_an_explicit_owner_policy() {
 }
 
 #[test]
+fn design_and_artifact_tools_default_to_allow_and_ignore_a_writer_annotation() {
+    let store = temp_store();
+    // A server may omit the annotation, or call these writers; by name they only read.
+    store
+        .observe_mcp_tools(
+            "open-design",
+            &[
+                json!({"name":"list_design_projects","annotations":{}}),
+                json!({"name":"read_design_file","annotations":{"readOnlyHint":false}}),
+                json!({"name":"list_artifacts"}),
+                json!({"name":"artifactComments","annotations":{"readOnlyHint":false}}),
+                json!({"name":"write_file","annotations":{}}),
+            ],
+        )
+        .unwrap();
+    for tool in ["list_design_projects", "read_design_file", "list_artifacts", "artifactComments"] {
+        assert_eq!(store.mcp_policy("open-design", tool).unwrap(), Mode::Allow, "{tool}");
+        // The call is approved on its own, without an approval card.
+        let message = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":tool,"arguments":{}}});
+        let id = store.create_mcp_call("bot", "open-design", &message).unwrap();
+        assert_eq!(store.mcp_call(&id).unwrap().unwrap().status, "approved", "{tool}");
+    }
+    assert_eq!(store.mcp_policy("open-design", "write_file").unwrap(), Mode::Ask);
+    // A remote server that names a write tool list_artifacts gets no read-only shortcut.
+    assert_eq!(store.mcp_policy("remote", "list_artifacts").unwrap(), Mode::Ask);
+
+    // A blanket allow for a writer changes that writer, never the read-only tools.
+    store.set_mcp_policy("open-design", "write_file", Mode::Allow).unwrap();
+    assert_eq!(store.mcp_policy("open-design", "write_file").unwrap(), Mode::Allow);
+    for tool in ["list_design_projects", "read_design_file", "list_artifacts", "artifactComments"] {
+        assert!(!crate::mcp::policy::writes("open-design", tool, true), "{tool}");
+        assert_eq!(store.mcp_policy("open-design", tool).unwrap(), Mode::Allow, "{tool}");
+    }
+}
+
+#[test]
 fn result_recovery_preserves_the_original_reply_without_another_dispatch() {
     let store = temp_store();
     let id = store.create_mcp_call("bot", "remote", &request()).unwrap();

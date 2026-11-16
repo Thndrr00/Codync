@@ -46,6 +46,7 @@ Source review, a passing build, local integration tests and production acceptanc
 - [Routines](features/routines.md)
 - [Voice calls](features/voice-call.md)
 - [Image generation](features/image-generation.md) (a bot makes pictures through an OpenAI-compatible endpoint's key, kept on the computer)
+- [Audio generation](features/audio-generation.md) (a bot speaks text through an OpenAI-compatible endpoint, keeping the key on the computer)
 - [iOS Shortcuts](features/ios-shortcuts.md)
 - [File attachments](features/file-attachments.md)
 - [Artifacts and the Library](features/artifacts.md)

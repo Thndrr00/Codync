@@ -43,6 +43,7 @@ mod network_cli;
 mod opendesign;
 mod proactive;
 mod prompt;
+mod providers;
 mod remote;
 mod research;
 mod routines;

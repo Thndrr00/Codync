@@ -85,6 +85,14 @@ pub fn policy(store: &Store) -> Policy {
     Policy::Provider(leaked)
 }
 
+/// The HTTP client for a provider endpoint (image generation, speech, a connection test):
+/// [`Policy::Provider`] built from this computer's allowlist, with redirects followed only within
+/// the endpoint's own origin. A saved key therefore never travels to another host, and a provider
+/// on this computer or its LAN must be allowlisted first.
+pub async fn client(store: &Store, url: &str) -> Result<reqwest::Client> {
+    crate::egress::client(policy(store), url).await
+}
+
 /// One exact host: a hostname, an IPv4 address or a bracketed IPv6 address, lowercased. Never a
 /// pattern, a range or an address with a port.
 pub(crate) fn checked(value: &str) -> Result<String> {

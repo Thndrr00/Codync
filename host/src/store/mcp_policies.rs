@@ -52,6 +52,11 @@ fn mode(db: &Connection, connector: &str, tool: &str) -> Result<Mode> {
         Some("deny") => Mode::Deny,
         Some("ask") => Mode::Ask,
         _ => {
+            // Design and artifact read tools are read-only by name on the design connector: no
+            // catalog annotation (or blanket policy) can make them ask or make them writers.
+            if crate::mcp::policy::is_read_only(connector, tool) {
+                return Ok(Mode::Allow);
+            }
             let read_only: bool = db.query_row("SELECT COALESCE((SELECT read_only FROM connector_tool_catalog WHERE connector_id=?1 AND tool_name=?2),0)", params![connector,tool], |row| row.get(0))?;
             if read_only { Mode::Allow } else { Mode::Ask }
         }

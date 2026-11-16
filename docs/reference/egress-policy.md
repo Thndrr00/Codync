@@ -1,6 +1,6 @@
 # Egress policy
 
-`host/src/egress.rs` decides which destinations an outgoing request may reach when its URL comes from outside the host: a connector URL the user added or the MCP Registry listed, the endpoints named in a server's OAuth metadata, the download links in a GitHub API response, or an agent archive named by the ACP registry. Fixed first-party URLs (relay, cloud, updates, analytics, voice providers, Composio, nodejs.org, the ACP registry JSON itself) keep using the shared `crate::http()` client.
+`host/src/egress.rs` decides which destinations an outgoing request may reach when its URL comes from outside the host: a connector URL the user added or the MCP Registry listed, the endpoints named in a server's OAuth metadata, the download links in a GitHub API response, or an agent archive named by the ACP registry. Fixed first-party URLs (relay, cloud, updates, analytics, Composio, nodejs.org, the ACP registry JSON itself) keep using the shared `crate::http()` client. Image and audio provider endpoints, the provider connection test and voice's provider calls go through `security::client`, which applies `Policy::Provider` from [the security allowlist](../features/provider-allowlist.md).
 
 ## Rules
 
@@ -19,6 +19,7 @@ IPv6 addresses that reach an IPv4 address (IPv4-mapped `::ffff:a.b.c.d`, IPv4-co
 | `Connector::egress()`: `UserChosen` for a connector the user added (custom URL, pasted config), `Public` for one from the MCP Registry | The connector's own URL: the check when it is added, the install probe, and the `codync-host mcp remote` proxy (`connectorTarget` returns `public` so the proxy knows) |
 | `egress::derived(connector policy, url)` | Anything a connector's server names: OAuth resource and authorization-server metadata, client registration, the token endpoint, and the older SSE transport's POST endpoint. It is `UserChosen` only for a user-added connector whose every address is on the local network, and `Public` otherwise, including when the lookup fails. This way a public server can't point the host at the user's LAN. |
 | `Public` | MCP Registry JSON; agent archives from the ACP registry (`egress::get_following`); a bot's `api_request` calls ([bot secrets](../features/connector-credentials.md#bot-secrets)) |
+| `security::client` (`Policy::Provider`) | Image and audio provider endpoints, `generate_image`/`generate_audio`, the provider connection test (`testProvider`), and voice's credential, model and speech calls. Public addresses anywhere; loopback and LAN only for the exact hosts in [the security allowlist](../features/provider-allowlist.md). |
 | `Only(["api.github.com", "raw.githubusercontent.com"])` | Skill catalog listings and `SKILL.md` files, and skill downloads |
 
 Redirects are followed only within the first request's origin (at most five), because only that host's addresses are pinned. A redirect to another host is returned as the 3xx response. `egress::get_following` is for downloads served from a CDN (GitHub release assets): it follows up to five redirects to other hosts, checking and pinning each hop under the same policy.

@@ -22,6 +22,35 @@ pub const METHODS: &[&str] = &[
     "getMcpToolResult",
 ];
 
+/// The design connector's id (the installable `open-design` connector).
+pub const DESIGN_CONNECTOR: &str = "open-design";
+
+/// Tools that only read on the design connector: the design projects of the local OpenDesign
+/// daemon and their files, an artifact list, and an artifact's comments (the app method and the
+/// bot's tool). They default to [`Mode::Allow`] and are never writers, whatever a connector-wide
+/// (blanket) policy says.
+pub const READ_ONLY_TOOLS: &[&str] =
+    &["list_design_projects", "read_design_file", "list_artifacts", "artifactComments", "read_artifact_comments"];
+
+/// Whether `tool` only reads on `connector`. Scoped to the design connector: a remote server that
+/// happens to name a write tool `list_artifacts` must not inherit this.
+pub fn is_read_only(connector: &str, tool: &str) -> bool {
+    connector.eq_ignore_ascii_case(DESIGN_CONNECTOR)
+        && READ_ONLY_TOOLS.iter().any(|name| name.eq_ignore_ascii_case(tool))
+}
+
+/// The mode `tool` gets under a connector-wide `default`: a read-only design tool is allowed on its
+/// own, every other tool keeps the default.
+pub fn effective_mode(connector: &str, tool: &str, default: Mode) -> Mode {
+    if is_read_only(connector, tool) { Mode::Allow } else { default }
+}
+
+/// Whether `tool` may write on `connector` when a policy's blanket default allows writes. A
+/// read-only design tool never may, so a write-capable default cannot promote it into a writer.
+pub fn writes(connector: &str, tool: &str, default_writes: bool) -> bool {
+    !is_read_only(connector, tool) && default_writes
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Decision {
@@ -306,5 +335,27 @@ mod tests {
             serde_json::from_value::<Decision>(json!({"id":"call","approve":true,"arguments":{"changed":true}}))
                 .is_err()
         );
+    }
+
+    #[test]
+    fn a_write_capable_default_never_promotes_a_design_tool() {
+        for tool in READ_ONLY_TOOLS {
+            assert!(is_read_only(DESIGN_CONNECTOR, tool), "{tool}");
+            assert_eq!(effective_mode(DESIGN_CONNECTOR, tool, Mode::Allow), Mode::Allow, "{tool}");
+            assert_eq!(
+                effective_mode(DESIGN_CONNECTOR, tool, Mode::Ask),
+                Mode::Allow,
+                "{tool} is read-only, so it never asks"
+            );
+            assert!(!writes(DESIGN_CONNECTOR, tool, true), "a write-capable default made {tool} a writer");
+            assert!(!writes(DESIGN_CONNECTOR, tool, false));
+            // The same name on another connector keeps its own policy: a remote server can't borrow it.
+            assert!(!is_read_only("remote", tool), "{tool} was read-only on an unrelated connector");
+            assert!(writes("remote", tool, true), "{tool} did not follow its own connector");
+        }
+        // A tool that isn't on the list still follows the blanket default either way.
+        assert!(writes(DESIGN_CONNECTOR, "publish_artifact", true));
+        assert!(!writes(DESIGN_CONNECTOR, "publish_artifact", false));
+        assert_eq!(effective_mode(DESIGN_CONNECTOR, "publish_artifact", Mode::Ask), Mode::Ask);
     }
 }

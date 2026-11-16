@@ -33,14 +33,26 @@ look. A theme is `{id, name, background, text, accent, muted}`; the twelve theme
 and `sand`. Both lists are static data in `host/src/design/templates.rs`; adding one is additive
 and older clients ignore the fields they don't know.
 
+## Image prompts
+
+`designPrompts {}` returns `{prompts, categories}`: twenty-four attribution-free briefs in six
+categories (`editorial`, `cinematic`, `product`, `portrait`, `infographic`, `3d`), four per
+category. A prompt is `{id, name, category, aspect, prompt}`: `aspect` is the shape to request
+(`4:5`, `16:9`, `1:1`, …) and `prompt` is the brief itself, with bracketed placeholders for what
+the user replaces. The catalog is static data in `host/src/design/prompts.rs`; it names no
+photographer, studio or artist, and inserting a prompt only fills a composer: the host never calls
+an image provider by itself.
+
 ## Bundled design skills
 
-Eight design skills ship with the host as plain `SKILL.md` files
+Nine design skills ship with the host as plain `SKILL.md` files
 (`host/src/market/design_skills/`), browsable and installable with no network: `critique`,
-`handoff`, `a11y-audit`, `deck-outline`, `deck-export`, `brand-extract`, `export-code` and
-`refresh-codebase`. `export-code` turns an approved artifact into React, Next.js or Vue components
-with typed props and design-system tokens; `refresh-codebase` aligns an existing repository to its
-`DESIGN.md` in small, checked commits and opens a PR with the token mapping.
+`handoff`, `a11y-audit`, `deck-outline`, `deck-export`, `brand-extract`, `export-code`,
+`figma-to-code` and `refresh-codebase`. `export-code` turns an approved artifact into React,
+Next.js or Vue components with typed props and design-system tokens; `figma-to-code` turns an
+exported SVG or Figma export in the workspace into the same kinds of components, one per frame,
+with the layer names preserved and every value in a token; `refresh-codebase` aligns an existing
+repository to its `DESIGN.md` in small, checked commits and opens a PR with the token mapping.
 
 ## Importing a design package
 
@@ -127,7 +139,8 @@ Additive. `designSystems` is a new method; bots saved before it have no `designS
 doesn't know them ignores them, and a host without them leaves the studio card out. `designStudio` is new too and
 loopback only: a host without it leaves the window on its start page, which explains what is missing. The `themes` key
 and the extra deck templates are additive: an older client lists the templates it knows and ignores the rest. No
-`minApp` change is needed.
+`minApp` change is needed. `designPrompts` is additive too: a client that doesn't know it leaves
+the prompt gallery out, and a host without it answers an unknown method.
 
 ## Not yet
 

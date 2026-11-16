@@ -24,11 +24,16 @@ pub const MAX_TOTAL: u64 = 8 * 1024 * 1024;
 pub const MAX_DOWNLOAD: usize = 16 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_mins(2);
 
+/// What the registry names as the signature's maker: the host's own SHA-256, not an identity.
+const SIGNED_BY: &str = "sha256";
+
 /// A plugin sitting in quarantine, checked and hashed.
 pub struct Staged {
     pub dir: PathBuf,
     pub manifest: Manifest,
     pub sha256: String,
+    /// SHA-256 over the manifest and payload: integrity, not identity.
+    pub signature: String,
     pub approved: bool,
 }
 
@@ -38,6 +43,8 @@ impl Staged {
         let mut value = manifest::public(&self.manifest);
         if let Some(object) = value.as_object_mut() {
             object.insert("sha256".into(), json!(self.sha256));
+            object.insert("signature".into(), json!(self.signature));
+            object.insert("signedBy".into(), json!(SIGNED_BY));
             object.insert("path".into(), json!(self.dir.to_string_lossy()));
             object.insert("installed".into(), json!(true));
             object.insert("approved".into(), json!(self.approved));
@@ -71,18 +78,42 @@ pub fn staged(id: &str, version: &str) -> Result<Staged> {
     let plugin = manifest::load(&dir).context("the quarantined plugin no longer checks out")?;
     let sha256 = digest(&dir)?;
     ensure!(sha256 == entry.sha256, "{id} {version} changed on disk since it was installed: install it again");
-    Ok(Staged { dir, manifest: plugin, sha256, approved: entry.approved })
+    let signature = signature_of(&dir, &sha256)?;
+    ensure!(
+        entry.signature.is_empty() || signature == entry.signature,
+        "{id} {version} changed on disk since it was installed: install it again"
+    );
+    Ok(Staged { dir, manifest: plugin, sha256, signature, approved: entry.approved })
 }
 
-/// The owner's approval of a plugin they reviewed: what the client shows back.
+/// The owner's approval of a plugin they reviewed: what the client shows back. The folder is read
+/// again and must still hold the payload that was installed; approval records its computed digest
+/// and signature (integrity, not identity).
 pub fn approve(id: &str, version: &str) -> Result<Value> {
-    let entry = registry::update(|all| {
+    let held = registry::find(id, Some(version))?;
+    ensure!(held.installed, "{} isn't installed on this computer", held.id);
+    ensure!(!held.revoked, "{id} {version} was revoked");
+    let dir = held.folder();
+    let sha256 = digest(&dir).context("re-reading the plugin before approval")?;
+    ensure!(
+        !held.sha256.is_empty() && held.sha256 == sha256,
+        "{id} {version} changed on disk since it was installed: install it again"
+    );
+    let signature = signature_of(&dir, &sha256)?;
+    let entry = registry::update(move |all| {
         let Some(entry) = all.iter_mut().find(|entry| entry.id == id && entry.version == version) else {
             return Err(anyhow::anyhow!("this computer's registry has no plugin {id} {version}"));
         };
         ensure!(entry.installed, "{} isn't installed on this computer", entry.id);
         ensure!(!entry.revoked, "{id} {version} was revoked");
+        ensure!(
+            entry.sha256 == sha256,
+            "{id} {version} changed on disk since it was installed: install it again"
+        );
         entry.approved = true;
+        entry.sha256 = sha256.clone();
+        entry.signature = signature.clone();
+        entry.signed_by = SIGNED_BY.into();
         Ok(entry.clone())
     })?;
     Ok(entry.public())
@@ -143,18 +174,21 @@ fn restore(id: &str, version: Option<&str>) -> Result<Staged> {
 /// Lists a staged plugin as installed. A payload that arrived from outside always starts unapproved,
 /// even at a version that was approved before: an approval is about the files, not the name.
 fn record(plugin: &Manifest, dir: &Path, sha256: String, approved: bool) -> Result<Staged> {
+    let signature = signature_of(dir, &sha256)?;
     let entry = registry::Entry {
         id: plugin.name.clone(),
         version: plugin.version.clone(),
         title: manifest::title(plugin),
         kind: plugin.od.kind.as_str().to_owned(),
         sha256: sha256.clone(),
+        signature: signature.clone(),
+        signed_by: SIGNED_BY.to_owned(),
         installed: true,
         approved,
         revoked: false,
     };
     registry::put(&entry)?;
-    Ok(Staged { dir: dir.to_path_buf(), manifest: plugin.clone(), sha256, approved })
+    Ok(Staged { dir: dir.to_path_buf(), manifest: plugin.clone(), sha256, signature, approved })
 }
 
 fn parse_source(raw: &str) -> Result<Source> {
@@ -363,6 +397,19 @@ fn copy_dir(from: &Path, to: &Path, depth: u8, budget: &mut Budget) -> Result<us
         copied += 1;
     }
     Ok(copied)
+}
+
+/// SHA-256 over the manifest and the payload digest: the registry's `signature`. It proves the
+/// bytes are the ones that were reviewed, not who made them.
+fn signature_of(dir: &Path, payload: &str) -> Result<String> {
+    let file = dir.join(manifest::FILE);
+    let manifest = std::fs::read(&file).with_context(|| format!("reading {}", file.display()))?;
+    let mut hash = Sha256::new();
+    hash.update(b"codync-plugin-integrity-v1\0");
+    hash.update((manifest.len() as u64).to_le_bytes());
+    hash.update(&manifest);
+    hash.update(payload.as_bytes());
+    Ok(hex(&hash.finalize()))
 }
 
 /// SHA-256 over every file in `dir`, by path: the hash the registry keeps.

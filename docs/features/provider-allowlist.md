@@ -1,9 +1,10 @@
-# Provider allowlist (local model and image providers)
+# Provider allowlist (local model, image and audio providers)
 
-A provider endpoint the user points Codync at — today the image provider (`setImageProvider`) — may run on the
-computer itself or on its LAN (`http://127.0.0.1:11434/v1`, `http://192.168.1.20:8000/v1`). Reaching a private or
-loopback address is a narrower permission than reaching a public one, so it is granted per exact host, never for a
-whole range: `egress.allowlist` in this host's kv, set from Settings on the computer.
+A provider endpoint the user points Codync at — today the image provider (`setImageProvider`) and the audio
+provider (`setAudioProvider`) — may run on the computer itself or on its LAN (`http://127.0.0.1:11434/v1`,
+`http://192.168.1.20:8000/v1`). Reaching a private or loopback address is a narrower permission than reaching a
+public one, so it is granted per exact host, never for a whole range: `egress.allowlist` in this host's kv, set from
+Settings on the computer.
 
 `host/src/security.rs` owns the list, `host/src/egress.rs` enforces it with `Policy::Provider`:
 
@@ -19,6 +20,15 @@ whole range: `egress.allowlist` in this host's kv, set from Settings on the comp
 - `securityAllowlist {}` → `{hosts: [string], max: 50}`.
 - `setSecurityAllowlist {hosts: [string]}` → the same shape. Both are local-only: a paired phone can't widen what
   this computer reaches.
+- `providerPresets {}` → `{presets: [{id, name, url, models, notes?}]}`: the short list Settings offers (OpenAI,
+  Atlas Cloud, Azure OpenAI, Google Gemini, Ollama, LM Studio, vLLM). A preset is a filled-in form, not a
+  permission: reaching its host still follows this list.
+- `testProvider {url, key?}` → `{ok, status, models?, error?}`. It GETs `{url}/models` with the key the person just
+  typed, for at most 8 seconds, under `Policy::Provider`. It is local-only (a key is entered at the computer), and
+  a redirect to another host is never followed. `models` is omitted when the answer isn't JSON.
+
+The image and audio provider calls, voice's provider calls and `testProvider` all use `security::client`, so they share
+one policy and one redirect rule.
 
 Entries are exact hostnames or IP addresses: trimmed and lowercased, an IPv4 address in canonical form, an IPv6
 address in brackets (`[fd00::1]`). Wildcards, CIDR ranges, schemes, paths and ports are refused, as are spaces and

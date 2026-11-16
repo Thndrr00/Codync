@@ -105,6 +105,8 @@ const LOCAL_ONLY: &[&str] = &[
     // Which hosts a provider may reach on this computer's own network is a security decision made here.
     "securityAllowlist",
     "setSecurityAllowlist",
+    // A connection test sends the key the person just typed; only the computer runs it.
+    "testProvider",
     // A phone can read the quotas (and `usage`), but only the computer changes them.
     "setDesignQuotas",
 ];
@@ -299,6 +301,11 @@ mod tests {
         assert!(permit(&both, "networkView").is_ok(), "phones read the network");
         assert!(permit(&control, "imageProvider").is_ok(), "phones read the image provider");
         assert!(permit(&control, "setImageProvider").is_ok(), "phones change its endpoint and model");
+        assert!(permit(&control, "providerPresets").is_ok(), "phones read the provider presets");
+        assert!(permit(&Caller::Local, "testProvider").is_ok());
+        assert!(permit(&control, "testProvider").is_err(), "a key is tested only at the computer");
+        assert!(permit(&control, "audioProvider").is_ok(), "phones read the audio provider");
+        assert!(permit(&control, "setAudioProvider").is_ok(), "phones change its fields, never the key");
         assert!(permit(&both, "screenOffer").is_ok());
         assert!(permit(&both, "screenPrepare").is_ok());
         assert!(permit(&control, "screenPrepare").is_err());

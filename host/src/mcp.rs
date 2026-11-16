@@ -87,6 +87,7 @@ pub async fn serve(bot: String, port: u16, server: Server) -> Result<()> {
                 list.extend(crate::chat::design::tools());
                 list.extend(crate::chat::questions::tools());
                 list.extend(crate::chat::image::tools());
+                list.extend(crate::chat::audio::tools());
                 list.extend(crate::chat::video::tools());
                 list.extend(crate::chat::profile::tools());
                 list.extend(crate::chat::scratchpad::tools());
@@ -206,6 +207,8 @@ async fn call(port: u16, token: &str, bot: &str, params: &Value, server: Server)
         Server::Chat if params["name"] == "research_sources" => ("chatCall", Duration::from_secs(60)),
         // An image model can take a minute, then the file it wrote is copied into the chat.
         Server::Chat if params["name"] == "generate_image" => ("chatCall", Duration::from_mins(4)),
+        // Speech is quick to make, but the file still has to reach the chat.
+        Server::Chat if params["name"] == "generate_audio" => ("chatCall", Duration::from_mins(3)),
         // A render captures up to a minute of frames and encodes them; the host stops at ten minutes.
         Server::Chat if params["name"] == "render_video" => ("chatCall", Duration::from_secs(630)),
         Server::Chat => ("chatCall", Duration::from_secs(if params["name"] == "send_file" { 70 } else { 30 })),

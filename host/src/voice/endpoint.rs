@@ -50,13 +50,6 @@ pub(super) fn realtime_url(base: Option<&reqwest::Url>) -> Result<String> {
     Ok(openai_url(None, "/v1/realtime/client_secrets"))
 }
 
-// Never forward a saved bearer key through a custom server's redirect (even on the same host).
-pub(super) fn openai_http() -> Result<&'static reqwest::Client> {
-    static CLIENT: std::sync::LazyLock<std::result::Result<reqwest::Client, reqwest::Error>> =
-        std::sync::LazyLock::new(|| reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build());
-    CLIENT.as_ref().map_err(|_| anyhow!("Could not initialize the OpenAI speech client"))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -102,7 +95,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn speech_client_does_not_follow_credential_redirects() {
+    async fn the_provider_client_does_not_follow_credential_redirects() {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
@@ -112,9 +105,14 @@ mod tests {
             let _ = stream.read(&mut buffer).await.unwrap();
             stream.write_all(b"HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:9/collect\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await.unwrap();
         });
-        let response = openai_http()
+        let store = crate::store::tests::temp_store();
+        crate::security::call(&store, "setSecurityAllowlist", &serde_json::json!({"hosts": ["127.0.0.1"]}))
+            .unwrap();
+        let url = format!("http://{address}/v1/models");
+        let response = crate::security::client(&store, &url)
+            .await
             .unwrap()
-            .get(format!("http://{address}/v1/models"))
+            .get(url)
             .bearer_auth("test-only-key")
             .timeout(Duration::from_secs(3))
             .send()

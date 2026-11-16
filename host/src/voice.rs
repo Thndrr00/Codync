@@ -12,13 +12,16 @@ use crate::market::vault;
 use crate::store::Store;
 use anyhow::{Result, anyhow, bail};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use endpoint::{openai_base, openai_http, openai_url, realtime_url};
+use endpoint::{openai_base, openai_url, realtime_url};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::time::Duration;
 
 const SLOT: &str = "voice";
 const TIMEOUT: Duration = Duration::from_secs(15);
+/// Gemini endpoints (public HTTPS, reached through the provider egress policy like every provider).
+const GEMINI_AUTH_TOKENS: &str = "https://generativelanguage.googleapis.com/v1alpha/auth_tokens";
+const GEMINI_MODELS: &str = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000";
 /// Speech to text: keep the speaker's language and script, and coding terms as written.
 const TRANSCRIBE_HINT: &str = "Keep the speaker's language and script. Keep code, file and product names as written.";
 
@@ -164,7 +167,7 @@ async fn send(p: Provider, req: reqwest::RequestBuilder) -> Result<Value> {
 
 /// A credential for one call's audio session: an `OpenAI` client secret (10 minutes)
 /// or a one-use Gemini ephemeral token.
-async fn mint(p: Provider, key: &str, model: &str, voice: &str) -> Result<String> {
+async fn mint(store: &Store, p: Provider, key: &str, model: &str, voice: &str) -> Result<String> {
     let v = match p {
         Provider::OpenAi => {
             let body = json!({
@@ -172,7 +175,8 @@ async fn mint(p: Provider, key: &str, model: &str, voice: &str) -> Result<String
                 "session": {"type": "realtime", "model": model, "audio": {"output": {"voice": voice}}},
             });
             let url = realtime_url(openai_base()?.as_ref())?;
-            send(p, openai_http()?.post(url).bearer_auth(key).json(&body)).await?
+            let client = crate::security::client(store, &url).await?;
+            send(p, client.post(url).bearer_auth(key).json(&body)).await?
         }
         Provider::Gemini => {
             let now = chrono::Utc::now();
@@ -181,14 +185,8 @@ async fn mint(p: Provider, key: &str, model: &str, voice: &str) -> Result<String
                 "expireTime": (now + chrono::Duration::minutes(30)).to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
                 "newSessionExpireTime": (now + chrono::Duration::minutes(1)).to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
             });
-            send(
-                p,
-                crate::http()
-                    .post("https://generativelanguage.googleapis.com/v1alpha/auth_tokens")
-                    .header("x-goog-api-key", key)
-                    .json(&body),
-            )
-            .await?
+            let client = crate::security::client(store, GEMINI_AUTH_TOKENS).await?;
+            send(p, client.post(GEMINI_AUTH_TOKENS).header("x-goog-api-key", key).json(&body)).await?
         }
     };
     let field = match p {
@@ -227,9 +225,11 @@ pub async fn set_key(store: &Store, p: Provider, key: &str) -> Result<Value> {
             && let Some(base) = openai_base()?
         {
             // Compatible speech servers may not implement Realtime credential minting.
-            send(p, openai_http()?.get(openai_url(Some(&base), "/v1/models")).bearer_auth(key)).await?;
+            let url = openai_url(Some(&base), "/v1/models");
+            let client = crate::security::client(store, &url).await?;
+            send(p, client.get(url).bearer_auth(key)).await?;
         } else {
-            mint(p, key, &defaults(store, p).realtime, voice).await?;
+            mint(store, p, key, &defaults(store, p).realtime, voice).await?;
         }
     }
     {
@@ -248,7 +248,7 @@ pub async fn set_key(store: &Store, p: Provider, key: &str) -> Result<Value> {
 /// A credential for a call starting now.
 pub async fn session(store: &Store, p: Provider, model: &str, voice: &str) -> Result<Value> {
     let key = key(store, p)?;
-    Ok(json!({"credential": mint(p, &key, checked(model)?, checked(voice)?).await?}))
+    Ok(json!({"credential": mint(store, p, &key, checked(model)?, checked(voice)?).await?}))
 }
 
 /// Models the key can use, from the provider's own list: realtime (conversation),
@@ -258,7 +258,9 @@ pub async fn models(store: &Store, p: Provider) -> Result<Value> {
     let entries: Vec<Model> = match p {
         Provider::OpenAi => {
             let base = openai_base()?;
-            let v = send(p, openai_http()?.get(openai_url(base.as_ref(), "/v1/models")).bearer_auth(&key)).await?;
+            let url = openai_url(base.as_ref(), "/v1/models");
+            let client = crate::security::client(store, &url).await?;
+            let v = send(p, client.get(url).bearer_auth(&key)).await?;
             v["data"]
                 .as_array()
                 .into_iter()
@@ -275,9 +277,8 @@ pub async fn models(store: &Store, p: Provider) -> Result<Value> {
                 .collect()
         }
         Provider::Gemini => {
-            let req = crate::http()
-                .get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000")
-                .header("x-goog-api-key", &key);
+            let client = crate::security::client(store, GEMINI_MODELS).await?;
+            let req = client.get(GEMINI_MODELS).header("x-goog-api-key", &key);
             let v = send(p, req).await?;
             v["models"]
                 .as_array()
@@ -439,8 +440,10 @@ pub async fn transcribe(store: &Store, p: Provider, model: &str, audio: &str) ->
             );
             body.extend_from_slice(&wav);
             body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
-            let req = openai_http()?
-                .post(openai_url(openai_base()?.as_ref(), "/v1/audio/transcriptions"))
+            let url = openai_url(openai_base()?.as_ref(), "/v1/audio/transcriptions");
+            let client = crate::security::client(store, &url).await?;
+            let req = client
+                .post(url)
                 .bearer_auth(&key)
                 .header("Content-Type", format!("multipart/form-data; boundary={boundary}"))
                 .body(body);
@@ -451,7 +454,7 @@ pub async fn transcribe(store: &Store, p: Provider, model: &str, audio: &str) ->
                 {"text": format!("Transcribe this audio exactly as spoken. {TRANSCRIBE_HINT} {} Reply with the transcript only; reply with nothing if there is no speech.", names_hint(&names))},
                 {"inlineData": {"mimeType": "audio/wav", "data": audio}},
             ]}]});
-            let v = send(p, gemini_generate(&key, model).json(&body)).await?;
+            let v = send(p, gemini_generate(store, &key, model).await?.json(&body)).await?;
             v["candidates"][0]["content"]["parts"]
                 .as_array()
                 .into_iter()
@@ -476,8 +479,10 @@ pub async fn speak(store: &Store, p: Provider, model: &str, voice: &str, text: &
             let base = openai_base()?;
             let format = if base.is_some() { "wav" } else { "aac" };
             let body = json!({"model": model, "voice": voice, "input": text, "response_format": format});
-            let res = openai_http()?
-                .post(openai_url(base.as_ref(), "/v1/audio/speech"))
+            let url = openai_url(base.as_ref(), "/v1/audio/speech");
+            let client = crate::security::client(store, &url).await?;
+            let res = client
+                .post(url)
                 .bearer_auth(&key)
                 .json(&body)
                 .timeout(TIMEOUT * 4)
@@ -504,7 +509,7 @@ pub async fn speak(store: &Store, p: Provider, model: &str, voice: &str, text: &
                     "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
                 },
             });
-            let v = send(p, gemini_generate(&key, model).json(&body)).await?;
+            let v = send(p, gemini_generate(store, &key, model).await?.json(&body)).await?;
             let pcm = v["candidates"][0]["content"]["parts"]
                 .as_array()
                 .into_iter()
@@ -517,11 +522,10 @@ pub async fn speak(store: &Store, p: Provider, model: &str, voice: &str, text: &
     }
 }
 
-fn gemini_generate(key: &str, model: &str) -> reqwest::RequestBuilder {
-    crate::http()
-        .post(format!("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"))
-        .header("x-goog-api-key", key)
-        .timeout(TIMEOUT * 4)
+async fn gemini_generate(store: &Store, key: &str, model: &str) -> Result<reqwest::RequestBuilder> {
+    let url = format!("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent");
+    let client = crate::security::client(store, &url).await?;
+    Ok(client.post(url).header("x-goog-api-key", key).timeout(TIMEOUT * 4))
 }
 
 /// 16-bit mono PCM wrapped in a WAV header (Gemini speech is raw PCM).

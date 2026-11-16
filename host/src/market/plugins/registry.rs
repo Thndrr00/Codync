@@ -32,6 +32,13 @@ pub struct Entry {
     /// SHA-256 over the payload's files, as installed.
     #[serde(default)]
     pub sha256: String,
+    /// Integrity signature over the manifest and payload (SHA-256 today). It proves the bytes are
+    /// the ones that were reviewed, never who made them.
+    #[serde(default)]
+    pub signature: String,
+    /// What produced `signature`: `sha256`, the host's own digest, never an identity.
+    #[serde(default)]
+    pub signed_by: String,
     #[serde(default)]
     pub installed: bool,
     #[serde(default)]
@@ -53,6 +60,8 @@ impl Entry {
             "title": self.title,
             "kind": self.kind,
             "sha256": self.sha256,
+            "signature": self.signature,
+            "signedBy": self.signed_by,
             "installed": self.installed,
             "approved": self.approved,
             "revoked": self.revoked,

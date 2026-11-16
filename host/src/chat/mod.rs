@@ -5,6 +5,7 @@ pub mod apps;
 pub mod artifact_comments;
 pub mod artifact_versions;
 pub mod artifacts;
+pub mod audio;
 pub mod calls;
 pub mod context;
 pub mod decider;

@@ -50,17 +50,19 @@ folder the manifest sits in. Nothing in a plugin is executed at any point: files
 ## Methods
 
 - `plugins {}` → `{items, registry, folder}`. One item per entry: `{id, version, title, kind,
-  sha256, installed, approved, revoked, path}`. While its folder is there, the quarantined manifest
-  adds `specVersion`, `name`, `description`, `mode`, `capabilities`, `inputs` and `designSystem`, and
-  refines `title` and `kind`.
+  sha256, signature, signedBy, installed, approved, revoked, path}`. While its folder is there, the
+  quarantined manifest adds `specVersion`, `name`, `description`, `mode`, `capabilities`, `inputs`
+  and `designSystem`, and refines `title` and `kind`.
 - `installPlugin {source}` → `{plugin, requiresApproval: true}`. `source` is a local folder
   (`./my-plugin`, `~/plugins/my-plugin`), an `https://…` `.zip` or `.tar.gz`, or an id this
   computer's registry already has (`od-logo` or `od-logo@1.2.0`). A new payload always lands
   unapproved, even at a version that was approved before: an approval is about the files, and the
   registry keeps the `sha256` they hashed to.
 - `approvePlugin {id, version, backend?, model?}` → `{plugin, skills?}` or `{plugin, bot}`. The
-  owner reviewed the quarantined payload, so it may be used. All or nothing: a failure removes the
-  skills or bots this approval created and leaves the entry unapproved.
+  owner reviewed the quarantined payload, so it may be used. The folder is read again and must still
+  hash to the `sha256` recorded at install; a payload that changed on disk is refused with "install
+  it again". Approval records the computed `sha256` and `signature`. All or nothing: a failure
+  removes the skills or bots this approval created and leaves the entry unapproved.
 - `revokePlugin {id, version?}` → `{plugin}`. Approval taken back, and that version is never used or
   installed again. What an earlier approval already installed (skills, a bot, a team) stays: removing
   it is the user's call, not a silent delete.
@@ -85,11 +87,13 @@ is dropped. Entries that would leave the archive are dropped, not written.
 ## The local index
 
 `~/.codync/plugins/registry.json` is the whole registry: an array of
-`{id, version, title, kind, sha256, installed, approved, revoked}`. There is no cloud service and no
-signature yet: it is a local file the owner may read and edit, and `revokePlugin` writes the same
+`{id, version, title, kind, sha256, signature, signedBy, installed, approved, revoked}`. There is no
+cloud service: it is a local file the owner may read and edit, and `revokePlugin` writes the same
 field a person could. Reading it again always re-checks the payload: a `sha256` that no longer
-matches means the plugin changed on disk and is never treated as approved. The index is written
-beside itself and moved into place, so a crash never leaves half a registry.
+matches means the plugin changed on disk and is never treated as approved. `signature` is SHA-256
+over the manifest and that payload digest, and `signedBy` says `sha256`: it is evidence of integrity,
+not of who made the plugin, and no key management is involved. The index is written beside itself
+and moved into place, so a crash never leaves half a registry.
 
 ## Recipes (`scenario` and `bundle`)
 

@@ -12,6 +12,7 @@
 //! (`design::brand`); `designSystems` lists them after the built-ins and a bot may name one.
 //! `design::directions` are the five named looks a bot offers when the user hasn't picked one.
 //! `design::package` unpacks a local design package into a bot's workspace (`importDesignPackage`).
+//! `design::prompts` is the attribution-free image prompt catalog (`designPrompts`).
 
 use crate::store::{BotConfig, Store};
 use anyhow::{Result, bail};
@@ -23,6 +24,7 @@ pub mod custom;
 pub mod directions;
 pub mod lint;
 pub mod package;
+pub mod prompts;
 pub mod references;
 pub mod source;
 pub mod templates;
@@ -31,7 +33,7 @@ pub use catalog::{SYSTEMS, System, get, is_known};
 pub use templates::{TEMPLATES, THEMES};
 
 /// Methods this module answers (see `api::dispatch`).
-pub const METHODS: &[&str] = &["designSystems", "designTemplates", "designDirections", "designTokens"];
+pub const METHODS: &[&str] = &["designSystems", "designTemplates", "designDirections", "designTokens", "designPrompts"];
 
 /// A brief longer than this is a sign of a wrong file, not a design system.
 pub const MAX_BRIEF: usize = 8 * 1024;
@@ -111,7 +113,8 @@ pub fn tokens_css(store: &Store, id: &str) -> Result<(String, String)> {
 /// systems imported from a site. `designTemplates`: the render templates a bot can start from and
 /// the deck themes their ids name. `designDirections`: the five named looks a bot offers.
 /// `designTokens`: a system's CSS (`tokens.css`), so a client can show it or copy it; the default
-/// system when `systemId` is left out.
+/// system when `systemId` is left out. `designPrompts`: the image prompt catalog and the categories
+/// a client filters it by.
 pub fn call(store: &Store, method: &str, b: &Value) -> Result<Value> {
     match method {
         "designSystems" => {
@@ -126,6 +129,7 @@ pub fn call(store: &Store, method: &str, b: &Value) -> Result<Value> {
         }
         "designTemplates" => Ok(json!({"templates": TEMPLATES, "themes": THEMES})),
         "designDirections" => Ok(json!({"directions": directions::DIRECTIONS})),
+        "designPrompts" => Ok(json!({"prompts": prompts::PROMPTS, "categories": prompts::CATEGORIES})),
         "designTokens" => {
             let requested = b["systemId"].as_str().map(str::trim).filter(|id| !id.is_empty());
             // The default the picker starts on (`catalog::SYSTEMS` ships `neutral` first).
