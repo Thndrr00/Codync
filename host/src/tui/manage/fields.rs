@@ -66,6 +66,10 @@ impl App {
                 }
                 self.sheet("setAgentEnv", json!({"backend": backend, "vars": values}), Reply::FieldsSaved);
             }
+            Submit::ImageProvider => {
+                // An empty key keeps the saved one; the endpoint and model are always sent.
+                self.sheet("setImageProvider", Value::Object(values), Reply::FieldsSaved);
+            }
             Submit::Connector(item) => {
                 let option = item["options"][f.choice]["id"].clone();
                 self.sheet(
@@ -114,6 +118,59 @@ pub fn voice_decision_fields(bot: &str, receipt: &str) -> Fields {
         choices: vec![], choice: 0,
         inputs: vec![Input { name:"summary".into(),label:"Decisions".into(),secret:false,required:true,multiline:true,placeholder:String::new(),ed:Editor::default() }],
         cursor:0,error:None,saving:false,submit:Submit::VoiceDecisions{bot:bot.into(),receipt:receipt.into()},
+    }
+}
+
+/// The image provider: an OpenAI-compatible endpoint, its model, and the key this computer keeps.
+pub fn image_fields(status: &Value) -> Fields {
+    let text = |name: &str, fallback: &str| -> String {
+        status[name].as_str().map(str::trim).filter(|value| !value.is_empty()).unwrap_or(fallback).to_owned()
+    };
+    let configured = status["configured"].as_bool() == Some(true);
+    let key_label = if configured { "New key" } else { "Key" };
+    let note = if configured {
+        "An OpenAI-compatible endpoint. Leave the key empty to keep the one on this computer."
+    } else {
+        "An OpenAI-compatible endpoint. Its key is stored on this computer, never sent to a phone."
+    };
+    Fields {
+        title: "Image generation".into(),
+        note: note.into(),
+        choices: vec![],
+        choice: 0,
+        inputs: vec![
+            Input {
+                name: "url".into(),
+                label: "Endpoint".into(),
+                secret: false,
+                required: true,
+                multiline: false,
+                placeholder: "https://api.openai.com/v1".into(),
+                ed: Editor::with(&text("url", crate::chat::image::DEFAULT_URL)),
+            },
+            Input {
+                name: "model".into(),
+                label: "Model".into(),
+                secret: false,
+                required: true,
+                multiline: false,
+                placeholder: "gpt-image-1".into(),
+                ed: Editor::with(&text("model", crate::chat::image::DEFAULT_MODEL)),
+            },
+            Input {
+                name: "key".into(),
+                label: key_label.into(),
+                secret: true,
+                required: false,
+                multiline: false,
+                placeholder: "The key from your image provider".into(),
+                ed: Editor::default(),
+            },
+        ],
+        cursor: 0,
+        error: None,
+        saving: false,
+        submit: Submit::ImageProvider,
     }
 }
 

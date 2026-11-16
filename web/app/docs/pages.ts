@@ -113,6 +113,12 @@ export const docSections: { title: string; pages: DocPage[] }[] = [
         description:
           "Talk to a bot in a hands-free voice call, or dictate into the message box, with on-device speech or OpenAI and Gemini on your own API key.",
       },
+      {
+        slug: "image-generation",
+        title: "Image generation",
+        description:
+          "Connect an OpenAI-compatible image provider so bots can make pictures from a prompt, and set it up from the desktop, the phone or the terminal.",
+      },
     ],
   },
   {

@@ -112,7 +112,7 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
         return crate::chat::questions::answer(hub, &b);
     }
     if crate::chat::image::METHODS.contains(&method) {
-        return crate::chat::image::config(hub, method, &b).await;
+        return crate::chat::image::config(hub, caller, method, &b).await;
     }
     if crate::chat::video::METHODS.contains(&method) {
         return crate::chat::video::config(hub, method, &b);

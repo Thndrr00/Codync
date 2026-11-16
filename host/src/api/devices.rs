@@ -98,8 +98,6 @@ const LOCAL_ONLY: &[&str] = &[
     "networkRecover",
     // Who may write to this computer's bots is decided at the computer, like who is in.
     "setNetworkRules",
-    // An image provider's key is entered on the computer itself; phones only read the masked state.
-    "setImageProvider",
     // The binaries a render uses belong to this computer, so only it points at them.
     "setVideoTools",
     // The OpenDesign token is handed to the desktop's main process to open the daemon's own UI; phones never see it.
@@ -299,6 +297,8 @@ mod tests {
         }
         assert!(permit(&both, "send").is_ok());
         assert!(permit(&both, "networkView").is_ok(), "phones read the network");
+        assert!(permit(&control, "imageProvider").is_ok(), "phones read the image provider");
+        assert!(permit(&control, "setImageProvider").is_ok(), "phones change its endpoint and model");
         assert!(permit(&both, "screenOffer").is_ok());
         assert!(permit(&both, "screenPrepare").is_ok());
         assert!(permit(&control, "screenPrepare").is_err());

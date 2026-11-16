@@ -71,6 +71,8 @@ pub enum After {
     Connectors,
     Skills,
     Installed,
+    /// `imageProvider`: the endpoint and model the image generation sheet starts from.
+    ImageProvider,
     /// Memory, routines, marketplace, sign-in (`manage`).
     Sheet(Reply),
     /// The network sheet's calls.

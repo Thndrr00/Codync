@@ -6,6 +6,7 @@
 //! shared through the same path as `send_file`, so it shows in the chat as an image card.
 
 use crate::LockExt;
+use crate::api::devices::{Caller, Forbidden};
 use crate::egress::Policy;
 use crate::hub::Hub;
 use anyhow::{Context, Result, anyhow, bail, ensure};
@@ -25,8 +26,10 @@ pub const TOOLS: [&str; 1] = ["generate_image"];
 
 const KV: &str = "image.provider";
 const KEY_SLOT: &str = "image.provider.key";
-const DEFAULT_URL: &str = "https://api.openai.com/v1";
-const DEFAULT_MODEL: &str = "gpt-image-1";
+/// The endpoint the image generation form starts from.
+pub const DEFAULT_URL: &str = "https://api.openai.com/v1";
+/// The model the image generation form starts from.
+pub const DEFAULT_MODEL: &str = "gpt-image-1";
 
 /// The one sentence a bot gets when it couldn't ask for a picture: what to fix, and where.
 const SETUP: &str = "Image generation isn't set up: add an OpenAI-compatible image provider and its key in Settings.";
@@ -83,10 +86,10 @@ impl Stored {
 }
 
 /// `imageProvider`: what Settings shows; `setImageProvider`: what it saves. Never the key.
-pub async fn config(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
+pub async fn config(hub: &Arc<Hub>, caller: &Caller, method: &str, b: &Value) -> Result<Value> {
     match method {
         "imageProvider" => status(hub).await,
-        "setImageProvider" => set(hub, b).await,
+        "setImageProvider" => set(hub, caller, b).await,
         other => bail!("unknown image provider method {other}"),
     }
 }
@@ -99,8 +102,9 @@ async fn status(hub: &Arc<Hub>) -> Result<Value> {
 }
 
 /// Saves the endpoint and model, and the key when one is given (an empty or absent key keeps the
-/// saved one). The address is checked before it is ever used with the key.
-async fn set(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
+/// saved one). The address is checked before it is ever used with the key. Only the computer may
+/// send a key: a phone changes the endpoint and model, never the secret.
+async fn set(hub: &Arc<Hub>, caller: &Caller, b: &Value) -> Result<Value> {
     let previous = saved(hub)?;
     let url = match text(b, "url") {
         Some(url) => normalize(url)?,
@@ -111,6 +115,9 @@ async fn set(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
         None => previous.as_ref().map_or(DEFAULT_MODEL, Stored::model).to_owned(),
     };
     if let Some(key) = text(b, "key") {
+        if !matches!(caller, Caller::Local) {
+            return Err(Forbidden.into());
+        }
         checked_key(key)?;
         crate::market::vault::unlock(hub.clone()).await?;
         let _configuration = hub.store.connector_lock.locked();
@@ -407,6 +414,24 @@ mod tests {
         // Nothing was saved, so the masked state still offers the defaults.
         let status = status(&hub).await.unwrap();
         assert_eq!(status, json!({"configured": false, "url": DEFAULT_URL, "model": DEFAULT_MODEL}));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_phone_sets_the_endpoint_but_never_the_key() {
+        let (hub, dir) = hub("phone");
+        let phone = Caller::Device { key: "k".into(), scopes: vec![crate::store::Scope::Control] };
+        let saved =
+            set(&hub, &phone, &json!({"url": "https://images.example.com/v1", "model": "flux-1.1-pro"})).await.unwrap();
+        assert_eq!(
+            saved,
+            json!({"configured": false, "url": "https://images.example.com/v1", "model": "flux-1.1-pro"})
+        );
+
+        let error = set(&hub, &phone, &json!({"key": "sk-test"})).await.unwrap_err();
+        assert!(error.is::<Forbidden>(), "{error}");
+        // The endpoint from before is untouched, and still no key came from the phone.
+        assert_eq!(status(&hub).await.unwrap()["configured"], false);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

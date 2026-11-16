@@ -69,11 +69,12 @@ pub enum Action {
     AboutAnalytics,
     Language,
     ThinkingDetails,
+    ImageProvider,
     Keys,
     Appearance(super::super::appearance::Appearance),
 }
 
-pub const ACTIONS: [(&str, &str, Action); 26] = [
+pub const ACTIONS: [(&str, &str, Action); 27] = [
     ("New bot…", "n", Action::NewBot),
     ("New group chat…", "m", Action::NewGroup),
     ("Extensions: agents, connectors, skills…", "A", Action::Market),
@@ -98,6 +99,7 @@ pub const ACTIONS: [(&str, &str, Action); 26] = [
     ("Appearance: Light", "", Action::Appearance(super::super::appearance::Appearance::Light)),
     ("Appearance: Dark", "", Action::Appearance(super::super::appearance::Appearance::Dark)),
     ("App language…", "", Action::Language),
+    ("Image generation: endpoint, model and key…", "", Action::ImageProvider),
     ("Show thinking details", "", Action::ThinkingDetails),
     ("Keys", "?", Action::Keys),
 ];

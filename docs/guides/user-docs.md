@@ -31,6 +31,7 @@ the change.
 | `agent-fallbacks` | The fallback chain | [agent fallbacks](../features/agent-fallback.md) |
 | `computer-use` | Remote screen, computer use | [remote screen](../features/remote-screen.md), [computer use](../features/computer-use.md) |
 | `voice` | Calls, dictation, engines and keys | [voice calls](../features/voice-call.md) |
+| `image-generation` | Pictures from a prompt, connecting an OpenAI-compatible provider, where the key lives | [image generation](../features/image-generation.md) |
 | `remote-access` | Relay, direct routes, pairing, accounts, reverse proxy, SSH computers | [remote protocol](../reference/remote-relay.md), [accounts and SSH](accounts-and-ssh.md) |
 | `linux-servers` | Headless install, reaching it, firewall, approvals | [Linux servers](linux-servers.md) |
 | `updates` | App and host updates, version mismatch, uninstall | [updates](updates.md), [compatibility](../reference/compatibility.md) |

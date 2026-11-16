@@ -1,0 +1,42 @@
+## What it is
+
+A bot can make a picture from what you describe and put it straight in the chat. Ask for "a poster
+for the launch, deep green and cream" and it comes back as an image card you can open, plus a file
+in the bot's Library, like any other file it shares.
+
+Codync doesn't make the picture: it asks an image provider you connect. The provider is
+OpenAI-compatible, which means any service that answers the standard `images/generations` request
+works, such as OpenAI itself or a compatible gateway.
+
+## Connecting a provider
+
+You need an endpoint, a model and a key from your provider. The key is billed by them, so image
+generation is charged at your provider's rates.
+
+Set it up on the computer, in **Settings → Image generation** on the desktop. Paste the endpoint
+(`https://api.openai.com/v1` is the default), the model (`gpt-image-1` by default), and the key,
+then Save. The card shows **Configured** once the key is saved.
+
+On iPhone and Android, open **Computer management**, choose the computer, then **Image
+generation**. The endpoint and model can be changed there, and the sheet says whether a key is
+saved. The key itself is entered on the computer, where it is kept, and no app can read it back.
+
+In the terminal, open the go-to palette and choose **Image generation**; the key is shown masked
+while you type it.
+
+## Using it
+
+Ask the bot for a picture in the chat. It picks the model you saved; if your provider offers
+several sizes, you can name one ("square, 1024 by 1024") and the bot passes it along. The picture is
+saved in the bot's working folder and shared in the conversation.
+
+If nothing is set up, the bot says so instead of failing silently, with the one line that points
+back to Settings. If the provider refuses the key or the model, its own message comes back in the
+bot's answer.
+
+## Limits
+
+- One provider for each computer: all its bots use the same endpoint and key.
+- The endpoint must be OpenAI-compatible; the model name is typed in, not picked from a list.
+- A generated picture can be up to 10 MiB. Anything bigger is refused.
+- Image editing, reference images and choosing a provider from a catalog aren't available yet.

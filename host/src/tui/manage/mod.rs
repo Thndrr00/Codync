@@ -34,7 +34,7 @@ pub use analytics::AnalyticsSheet;
 pub use artifact_comments::{CommentField, Comments};
 pub use artifact_versions::Versions;
 pub use documents::{DocumentReply, DocumentSheet};
-pub use fields::{handoff_fields, protected_fill_fields, voice_decision_fields};
+pub use fields::{handoff_fields, image_fields, protected_fill_fields, voice_decision_fields};
 pub use flow::{FlowSheet, FlowStage, Target};
 pub use library::{ArtifactTitles, Deck, LibraryItem};
 pub use memory::{MemoryMode, MemorySheet, Scroll, Section};
@@ -262,6 +262,8 @@ pub struct Input {
 
 pub enum Submit {
     AgentEnv(String),
+    /// The image provider's endpoint, model and (computer-only) key.
+    ImageProvider,
     Connection(Box<super::connections::Connection>),
     Connector(Value),
     Import,

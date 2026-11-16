@@ -45,6 +45,7 @@ Source review, a passing build, local integration tests and production acceptanc
 - [Agent fallbacks](features/agent-fallback.md) (the next agent carries a turn on when the bot's own runs out of usage)
 - [Routines](features/routines.md)
 - [Voice calls](features/voice-call.md)
+- [Image generation](features/image-generation.md) (a bot makes pictures through an OpenAI-compatible endpoint's key, kept on the computer)
 - [iOS Shortcuts](features/ios-shortcuts.md)
 - [File attachments](features/file-attachments.md)
 - [Artifacts and the Library](features/artifacts.md)
