@@ -13,6 +13,8 @@
 //! `design::directions` are the five named looks a bot offers when the user hasn't picked one.
 //! `design::package` unpacks a local design package into a bot's workspace (`importDesignPackage`).
 //! `design::prompts` is the attribution-free image prompt catalog (`designPrompts`).
+//! `design::projects` shares a workspace folder with the account's team on this computer
+//! (`designProjectsShared`, `shareDesignProject`), and tells a member bot to read it.
 
 use crate::store::{BotConfig, Store};
 use anyhow::{Result, bail};
@@ -24,9 +26,11 @@ pub mod custom;
 pub mod directions;
 pub mod lint;
 pub mod package;
+pub mod projects;
 pub mod prompts;
 pub mod references;
 pub mod source;
+pub mod studio;
 pub mod templates;
 pub mod tokens;
 pub use catalog::{SYSTEMS, System, get, is_known};
@@ -39,8 +43,8 @@ pub const METHODS: &[&str] = &["designSystems", "designTemplates", "designDirect
 pub const MAX_BRIEF: usize = 8 * 1024;
 
 /// What the agent is told about design for this bot: its system's brief plus, when it named one, the
-/// OpenDesign project its visual work reads, and the files the user marked as references. `None`
-/// when it has none of them.
+/// OpenDesign project its visual work reads, the shared design projects it belongs to, and the files the
+/// user marked as references. `None` when it has none of them.
 pub fn bot_brief(store: &Store, cfg: &BotConfig) -> Option<String> {
     let mut parts: Vec<String> = Vec::new();
     if let Some(id) = cfg.design_system.as_deref().filter(|id| !id.trim().is_empty()) {
@@ -52,6 +56,9 @@ pub fn bot_brief(store: &Store, cfg: &BotConfig) -> Option<String> {
     }
     if let Some(project) = project_line(cfg) {
         parts.push(project);
+    }
+    if let Some(shared) = projects::line(store, &cfg.id) {
+        parts.push(shared);
     }
     if let Some(references) = references::line(store, &cfg.id) {
         parts.push(references);

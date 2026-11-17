@@ -29,6 +29,8 @@ import com.codync.android.design.*
             CardSection("Shape") {
                 row { TemplateFact("Renders as", DesignTemplate.modeLabel(template.mode)) }
                 row { TemplateFact("Scenario", DesignTemplate.scenarioLabel(template.scenario)) }
+                template.aspect?.let { aspect -> row { TemplateFact("Frame", aspect) } }
+                template.duration?.let { length -> row { TemplateFact("Length", "${length.min}–${length.max} ${tr("seconds")}") } }
             }
             CardSection("Outline", footer = "The sections the bot makes, in order.") {
                 row {

@@ -289,6 +289,14 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
             }
             Field::DesignProject => {
                 text_field(buf, &f.project, tr("an OpenDesign project id").as_ref(), y);
+                // The projects shared on this computer that this bot reads: named here, shared from the desktop app.
+                if !f.shared.is_empty() {
+                    let text = format!("{} · {}", tr("Shared"), f.shared.join(", "));
+                    let room = usize::from(vw).saturating_sub(w(&f.project.text) + 2);
+                    if room > 12 {
+                        rput(buf, inner.right(), y, &truncate(&text, room), t.dim.patch(base));
+                    }
+                }
             }
             Field::Saver => {
                 let s = match f.saver {

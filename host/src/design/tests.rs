@@ -217,7 +217,7 @@ fn templates_have_unique_ids_and_an_outline() {
         assert!(!template.outline.is_empty(), "{} has no outline", template.id);
         assert!(template.outline.iter().all(|section| !section.trim().is_empty()), "{} outline", template.id);
     }
-    assert_eq!(TEMPLATES.len(), 23, "the catalog ships eight templates and fifteen deck variants");
+    assert_eq!(TEMPLATES.len(), 31, "the catalog ships eight templates, fifteen deck variants and eight videos");
 }
 
 #[test]
@@ -264,9 +264,39 @@ fn the_api_lists_every_template_with_its_mode() {
     assert_eq!(landing["outline"].as_array().map(Vec::len), Some(landing_outline));
     let modes: Vec<&str> = listed.iter().filter_map(|t| t["mode"].as_str()).collect();
     assert_eq!(modes.len(), listed.len(), "every template has a mode");
-    assert!(modes.iter().all(|m| matches!(*m, "page" | "deck" | "email")), "{modes:?}");
+    assert!(modes.iter().all(|m| matches!(*m, "page" | "deck" | "email" | "video")), "{modes:?}");
     assert!(listed.iter().any(|t| t["mode"] == "deck") && listed.iter().any(|t| t["mode"] == "email"));
     let scenarios: Vec<&str> = listed.iter().filter_map(|t| t["scenario"].as_str()).collect();
     assert_eq!(scenarios.len(), listed.len(), "every template has a scenario");
     assert!(scenarios.iter().all(|s| templates::SCENARIOS.contains(s)), "{scenarios:?}");
+}
+
+#[test]
+fn video_templates_name_a_frame_and_how_long_the_clip_runs() {
+    let mut videos = 0;
+    for template in TEMPLATES.iter().filter(|t| t.mode == templates::Mode::Video) {
+        videos += 1;
+        let aspect = template.aspect.expect("a video names its frame");
+        assert!(aspect.split(':').all(|side| side.parse::<u16>().is_ok_and(|n| n > 0)), "{}: {aspect}", template.id);
+        let duration = template.duration.expect("a video names how long it runs");
+        assert!(
+            duration.min > 0 && duration.min <= duration.max,
+            "{}: {}–{}",
+            template.id,
+            duration.min,
+            duration.max
+        );
+    }
+    assert_eq!(videos, 8, "the catalog ships eight video templates");
+    let value = call(&store(), "designTemplates", &json!({})).unwrap();
+    let listed = value["templates"].as_array().expect("templates");
+    let promo = listed.iter().find(|t| t["id"] == "video-promo").expect("promo");
+    assert_eq!(promo["mode"], "video");
+    assert_eq!(promo["aspect"], "16:9");
+    assert_eq!(promo["duration"]["min"], 15);
+    assert_eq!(promo["duration"]["max"], 30);
+    assert!(promo["outline"].as_array().is_some_and(|outline| !outline.is_empty()));
+    // Only videos carry them: a page's shape stays what every client already knows.
+    let landing = listed.iter().find(|t| t["id"] == "landing").expect("landing");
+    assert!(landing.get("aspect").is_none() && landing.get("duration").is_none());
 }

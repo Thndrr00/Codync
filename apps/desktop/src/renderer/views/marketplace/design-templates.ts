@@ -5,7 +5,7 @@
 export interface DesignTemplate {
   id: string
   name: string
-  /** `page`, `deck` or `email`: how the result renders. */
+  /** `page`, `deck`, `email` or `video`: how the result renders. */
   mode: string
   /** `design`, `marketing`, `operation`, `engineering`, `product`, `finance`, `hr`, `sale` or `personal`. */
   scenario: string
@@ -13,6 +13,10 @@ export interface DesignTemplate {
   description: string
   /** The sections the bot should produce, in order. */
   outline: string[]
+  /** Video only: the frame it is shot for (`16:9`, `9:16`, `1:1`). */
+  aspect?: string
+  /** Video only: how long the clip runs, in seconds. */
+  duration?: { min: number; max: number }
 }
 
 /** The first host with `designTemplates`; an older one has no method, so Extensions leaves Templates out. */
@@ -33,7 +37,7 @@ const SCENARIO_LABELS: Record<string, string> = {
   personal: 'Personal',
 }
 
-const MODE_LABELS: Record<string, string> = { page: 'Page', deck: 'Deck', email: 'Email' }
+const MODE_LABELS: Record<string, string> = { page: 'Page', deck: 'Deck', email: 'Email', video: 'Video' }
 
 /** A scenario's name; one this app doesn't know shows as it came. */
 export const scenarioLabel = (scenario: string) =>

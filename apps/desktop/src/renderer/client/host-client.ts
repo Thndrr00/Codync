@@ -204,6 +204,8 @@ export function normalizeOpenDesign(raw: OpenDesignState | undefined): OpenDesig
     url: raw.url ?? null,
     port: raw.port ?? 7456,
     path: raw.path ?? null,
+    version: raw.version ?? null,
+    dataPath: raw.dataPath ?? null,
     logTail: raw.logTail ?? '',
     space: raw.space ?? 0,
   }
@@ -230,6 +232,11 @@ export class HostClient {
   /** Where the artifact is in the user's review (`setArtifactApproval`). */
   setArtifactApproval(botId: string, artifactId: string, approval: ArtifactApproval): Promise<{ artifact: Artifact }> {
     return this.call('setArtifactApproval', { botId, artifactId, approval })
+  }
+
+  /** One slide of a deck, by its position in `slides` (0-based); the deck's own approval follows (`setSlideApproval`). */
+  setSlideApproval(botId: string, artifactId: string, index: number, approval: ArtifactApproval): Promise<{ artifact: Artifact }> {
+    return this.call('setSlideApproval', { botId, artifactId, index, approval })
   }
 
   /** The artifacts waiting for the user's review (`reviewItems`), newest first; every bot unless `botId` is given. */

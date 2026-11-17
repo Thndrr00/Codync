@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 use super::super::app::{After, App, Confirm, ConfirmAct, Editor, Entry, Overlay};
 use super::super::net::artifacts::ArtifactTo;
 use super::{Fields, Input, Library, Page, Reply, Submit};
-use crate::chat::artifacts::Artifact;
+use crate::chat::artifacts::{Approval, Artifact};
 use crate::chat::files::SharedFile;
 use crate::tui::l10n::tr;
 
@@ -43,6 +43,15 @@ pub struct Deck {
     pub bot: String,
     pub artifact: Artifact,
     pub slide: usize,
+}
+
+impl Deck {
+    /// Whether the slide at `index` (0-based, as `slides` is) was approved.
+    pub fn approved(&self, index: usize) -> bool {
+        self.artifact.slide_approval.iter().any(|slide| {
+            usize::try_from(slide.index).is_ok_and(|at| at == index) && slide.status == Approval::Approved
+        })
+    }
 }
 
 impl LibraryItem {
@@ -228,14 +237,26 @@ impl App {
         });
     }
 
-    /// A deck's keys: `n`/`p` (or ↓↑, →←) move between slides, `↵`/`o` opens the deck at the slide, `f` saves it,
-    /// `i` sends it to its bot to implement.
+    /// A deck's keys: `n`/`p` (or ↓↑, →←) move between slides, `a` approves the slide shown, `↵`/`o` opens the deck
+    /// at the slide, `f` saves it, `i` sends it to its bot to implement.
     pub(in crate::tui) fn deck_key(&mut self, mut d: Deck, k: KeyEvent) -> Option<Overlay> {
         let last = d.artifact.slides.len().saturating_sub(1);
         match k.code {
             KeyCode::Esc | KeyCode::Char('q') => return None,
             KeyCode::Down | KeyCode::Right | KeyCode::Char('n' | 'j') => d.slide = (d.slide + 1).min(last),
             KeyCode::Up | KeyCode::Left | KeyCode::Char('p' | 'k') => d.slide = d.slide.saturating_sub(1),
+            KeyCode::Char('a') => {
+                // The deck is approved once every slide is; the host answers with the artifact as it stands now.
+                let body = json!({
+                    "botId": d.bot.clone(),
+                    "artifactId": d.artifact.id.clone(),
+                    "index": d.slide,
+                    "approval": "approved",
+                });
+                let reply = Reply::DeckApproval { bot: d.bot.clone(), artifact: d.artifact.id.clone() };
+                self.call("setSlideApproval", body, After::Sheet(reply));
+                self.flash(&format!("Slide {} approved", d.slide + 1));
+            }
             KeyCode::Enter | KeyCode::Char('o') => {
                 self.fetch_artifact_at(&d.bot, &d.artifact.id, ArtifactTo::Browser, Some(d.slide + 1));
                 return None;

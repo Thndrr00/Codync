@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { bytesText } from '@shared/health'
-import type { DesignSource, OpenDesignState } from '@shared/design'
-import { Button, CardForm, CardSection, Spinner, Switch, ValueRow } from '../../components/Controls'
+import type { DesignSource, OpenDesignState, OpenDesignUpdate } from '@shared/design'
+import { Button, CardForm, CardSection, DropdownMenu, Spinner, Switch, ValueRow } from '../../components/Controls'
 import { FolderPicker } from '../../components/FolderPicker'
 import { ModalHeader, Sheet, SheetPage } from '../../components/Overlay'
 import { HStack, VStack } from '../../components/Stack'
@@ -10,6 +10,7 @@ import { lastPathComponent } from '../../lib/path'
 import { useTr } from '../../lib/use-language'
 import { StoreContext, useApp, useStore } from '../../store/context'
 import { ErrorText, Field } from '../marketplace/pieces'
+import { DesignProjectsSection } from './DesignProjectsSection'
 import { errorText, thisMac } from './parts'
 
 /** The OpenDesign studio Codync runs, and another OpenDesign the person runs themselves. */
@@ -37,6 +38,7 @@ function OpenDesignSettingsBody() {
 
   // The store's copy comes from the events stream; a fresh status covers a missed event.
   const [live, setLive] = useState<OpenDesignState | null>(store.opendesign)
+  const [update, setUpdate] = useState<OpenDesignUpdate | null>(null)
   const [source, setSource] = useState<DesignSource | null>(null)
   const [address, setAddress] = useState('')
   const [token, setToken] = useState('')
@@ -60,6 +62,9 @@ function OpenDesignSettingsBody() {
         if (!active) return
         setLive(current)
         setPort(String(current.port))
+        // The installed version and any newer pinned build already on this computer.
+        const report = await (await store.ready()).call<OpenDesignUpdate>('openDesignUpdate', {})
+        if (active) setUpdate(report)
       } catch {
         // The events stream carries the state; a missing answer just leaves the card as it is.
       }
@@ -82,6 +87,25 @@ function OpenDesignSettingsBody() {
         const next = await client.call<OpenDesignState>('setOpenDesignService', body, 60_000)
         setLive(next)
         setPort(String(next.port))
+        const report = await client.call<OpenDesignUpdate>('openDesignUpdate', {})
+        setUpdate(report)
+      } catch (e) {
+        setServiceError(errorText(e))
+      } finally {
+        setBusy(false)
+      }
+    })
+
+  /** Update and Rollback: switch `current` to one of the pinned local builds and restart from it. */
+  const useVersion = (version: string) =>
+    store.ready().then(async (client) => {
+      setBusy(true)
+      setServiceError(null)
+      try {
+        const next = await client.call<OpenDesignState>('rollbackOpenDesign', { version }, 60_000)
+        setLive(next)
+        setPort(String(next.port))
+        setUpdate(await client.call<OpenDesignUpdate>('openDesignUpdate', {}))
       } catch (e) {
         setServiceError(errorText(e))
       } finally {
@@ -183,7 +207,7 @@ function OpenDesignSettingsBody() {
               disabled={busy || !online || !running}
               onClick={() => void act({ restart: true })}
             >
-              {tr('Update')}
+              {tr('Restart')}
             </Button>
             <Button kind="secondary" onClick={() => setLogs(true)}>
               {tr('Log')}
@@ -215,6 +239,37 @@ function OpenDesignSettingsBody() {
             <Button kind="secondary" disabled={busy || port === String(live?.port)} onClick={() => void act({ port: Number(port) })}>
               {tr('Save')}
             </Button>
+          </HStack>
+        </ValueRow>
+        <ValueRow label="Version" detail={update?.installed ?? live?.version ?? tr('Unknown')}>
+          <HStack gap={6}>
+            <Button
+              kind="secondary"
+              title={
+                update?.available
+                  ? tr(`Update to ${update.available}, already on this computer`)
+                  : tr('No newer version is on this computer')
+              }
+              disabled={busy || !online || !update?.available}
+              onClick={() => {
+                const next = update?.available
+                if (next) void useVersion(next)
+              }}
+            >
+              {tr('Update')}
+            </Button>
+            <DropdownMenu
+              title={tr('Go back to a version on this computer')}
+              items={() =>
+                (update?.versions ?? [])
+                  .filter((version) => !version.current)
+                  .map((version) => ({ title: version.version, action: () => void useVersion(version.version) }))
+              }
+            >
+              <Button kind="secondary" disabled={busy || !online || !(update?.versions ?? []).some((version) => !version.current)}>
+                {tr('Rollback')}
+              </Button>
+            </DropdownMenu>
           </HStack>
         </ValueRow>
         <ValueRow label="Space used" detail={bytesText(live?.space ?? 0)} />
@@ -273,6 +328,7 @@ function OpenDesignSettingsBody() {
           {sourceError ? <ErrorText text={sourceError} /> : null}
         </CardSection>
       )}
+      <DesignProjectsSection />
       <Sheet open={picking} onClose={() => setPicking(false)} width={460} height={520}>
         <FolderPicker
           start={live?.state === 'missing' ? store.hello?.home ?? null : live?.path ?? store.hello?.home ?? null}

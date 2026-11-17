@@ -23,6 +23,12 @@ struct TemplateSheet: View {
                     VStack(alignment: .leading, spacing: 10) {
                         ValueRow("Renders as", value: TemplateMode.label(template.mode))
                         ValueRow("Scenario", value: TemplateScenario.label(template.scenario))
+                        if let aspect = template.aspect {
+                            ValueRow("Frame", value: aspect)
+                        }
+                        if let duration = template.duration {
+                            ValueRow("Length", value: "\(duration.min)–\(duration.max) \(L10n.tr("seconds"))")
+                        }
                     }
                 }
                 CardSection("Outline", footer: "The sections the bot makes, in order.") {

@@ -70,6 +70,10 @@ pub struct Artifact {
     /// A deck's slides, in order; empty for a page.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub slides: Vec<Slide>,
+    /// A deck's review, slide by slide (`setSlideApproval`): the slides the user approved, by position in
+    /// `slides` (0-based). A deck with any slide not approved is in review.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub slide_approval: Vec<SlideApproval>,
     /// Where this computer keeps its HTML: the file a client names when it sends the artifact's bot a message to
     /// implement the design. Filled in as the details leave the host, not saved with them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -104,6 +108,23 @@ impl Approval {
         serde_json::from_value(Value::String(value.to_owned()))
             .map_err(|_| anyhow!("approval must be draft, in_review or approved"))
     }
+
+    /// What the apps call it.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Draft => "Draft",
+            Self::InReview => "In review",
+            Self::Approved => "Approved",
+        }
+    }
+}
+
+/// One slide's place in its deck's review (`setSlideApproval`), by position in `slides` (0-based).
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SlideApproval {
+    pub index: u32,
+    pub status: Approval,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
@@ -137,6 +158,24 @@ impl Artifact {
         if self.approval == Approval::Approved {
             self.approval = Approval::Draft;
         }
+    }
+
+    /// A new version's slides are reviewed anew, so its per-slide approvals go with the old ones.
+    fn slides_replaced(&mut self) {
+        self.slide_approval.clear();
+    }
+
+    /// Whether the slide at `index` (0-based, as `slides` is) was approved.
+    fn slide_approved(&self, index: usize) -> bool {
+        self.slide_approval.iter().any(|slide| {
+            usize::try_from(slide.index) == Ok(index) && slide.status == Approval::Approved
+        })
+    }
+
+    /// What a deck's slides add up to: approved only when every slide is, otherwise in review.
+    fn slide_verdict(&self) -> Approval {
+        let every = !self.slides.is_empty() && (0..self.slides.len()).all(|at| self.slide_approved(at));
+        if every { Approval::Approved } else { Approval::InReview }
     }
 
     /// An artifact card entry's data, as published: what the tests post as its card.
@@ -291,6 +330,7 @@ fn commit_staged(store: &Store, bot: &str, artifact: &mut Artifact) -> Result<bo
     artifact.updated_at = update.updated_at;
     artifact.kind = update.kind;
     artifact.slides = update.slides;
+    artifact.slides_replaced();
     artifact.provenance = update.provenance;
     artifact.republished();
     store.kv_delete(&staged_key(bot, &artifact.id))?;
@@ -511,6 +551,7 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
             artifact.updated_at = now;
             artifact.kind = kind;
             artifact.slides = slides.clone();
+            artifact.slides_replaced();
             artifact.provenance = follows.clone();
             artifact.republished();
             put(hub, &mut artifact)?;
@@ -530,6 +571,7 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
                 pinned: false,
                 kind,
                 slides: slides.clone(),
+                slide_approval: Vec::new(),
                 path: None,
                 approval: Approval::Draft,
                 provenance: follows.clone(),
@@ -587,10 +629,10 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
 }
 
 /// The apps' artifact methods: `readArtifact {botId, artifactId, offset}`, `renameArtifact {botId, artifactId,
-/// title}`, `setArtifactApproval {botId, artifactId, approval}`, `artifactVersions {botId, artifactId}`,
-/// `restoreArtifact {botId, artifactId, at}`, `pinArtifact {botId, artifactId, pinned}`, `exportArtifact
-/// {botId, artifactId}` (its whole HTML, counted against the day's export quota) and `deleteArtifact
-/// {botId, artifactId}`. The list is the chat's Library (`chat::library`).
+/// title}`, `setArtifactApproval {botId, artifactId, approval}`, `setSlideApproval {botId, artifactId, index,
+/// approval}`, `artifactVersions {botId, artifactId}`, `restoreArtifact {botId, artifactId, at}`, `pinArtifact
+/// {botId, artifactId, pinned}`, `exportArtifact {botId, artifactId}` (its whole HTML, counted against the day's
+/// export quota) and `deleteArtifact {botId, artifactId}`. The list is the chat's Library (`chat::library`).
 pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
     let bot = b["botId"].as_str().ok_or_else(|| anyhow!("`botId` is required"))?;
     ensure!(hub.store.bot(bot)?.is_some_and(|row| !row.deleted), "unknown bot");
@@ -615,6 +657,25 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
         }
         "setArtifactApproval" => {
             artifact.approval = Approval::parse(b["approval"].as_str())?;
+            put(hub, &mut artifact)?;
+            refresh_card(hub, &artifact);
+            Ok(json!({"artifact": artifact}))
+        }
+        // One slide of a deck, by its position in `slides` (0-based): the deck is approved once every slide is.
+        "setSlideApproval" => {
+            ensure!(artifact.kind == ArtifactKind::Deck, "only a deck has slides to approve");
+            let index = b["index"].as_u64().ok_or_else(|| anyhow!("`index` must be a nonnegative integer"))?;
+            let index = u32::try_from(index).context("`index` is too large")?;
+            ensure!(
+                usize::try_from(index).is_ok_and(|at| at < artifact.slides.len()),
+                "this deck has no slide {}",
+                index + 1
+            );
+            let status = Approval::parse(b["approval"].as_str())?;
+            artifact.slide_approval.retain(|slide| slide.index != index);
+            artifact.slide_approval.push(SlideApproval { index, status });
+            artifact.slide_approval.sort_by_key(|slide| slide.index);
+            artifact.approval = artifact.slide_verdict();
             put(hub, &mut artifact)?;
             refresh_card(hub, &artifact);
             Ok(json!({"artifact": artifact}))
@@ -808,6 +869,38 @@ mod tests {
         assert_eq!(Approval::parse(Some("draft")).unwrap(), Approval::Draft);
         assert!(Approval::parse(Some("published")).is_err());
         assert!(Approval::parse(None).is_err());
+    }
+
+    #[test]
+    fn a_deck_is_approved_only_when_every_slide_is() {
+        let mut deck: Artifact = serde_json::from_value(json!({
+            "id": "a", "botId": "bot", "title": "Deck", "size": 1, "sha256": "0".repeat(64),
+            "createdAt": 1, "updatedAt": 1, "kind": "deck", "slides": [{"title": "One"}, {"title": "Two"}]
+        }))
+        .unwrap();
+        assert!(deck.slide_approval.is_empty(), "an artifact saved before slide approvals has none");
+        assert_eq!(deck.slide_verdict(), Approval::InReview, "no slide approved yet");
+        deck.slide_approval = vec![SlideApproval { index: 0, status: Approval::Approved }];
+        assert_eq!(deck.slide_verdict(), Approval::InReview, "one slide is not the deck");
+        deck.slide_approval.push(SlideApproval { index: 1, status: Approval::Approved });
+        assert_eq!(deck.slide_verdict(), Approval::Approved);
+        deck.slide_approval[1].status = Approval::Draft;
+        assert_eq!(deck.slide_verdict(), Approval::InReview, "a slide sent back is not approved");
+        // The wire keeps each slide's verdict by its position, and a page carries none.
+        deck.slide_approval = vec![SlideApproval { index: 0, status: Approval::Approved }];
+        let wire = serde_json::to_value(&deck).unwrap();
+        assert_eq!(wire["slideApproval"][0]["index"], 0);
+        assert_eq!(wire["slideApproval"][0]["status"], "approved");
+        let page: Artifact = serde_json::from_value(json!({
+            "id": "a", "botId": "bot", "title": "Page", "size": 1, "sha256": "0".repeat(64),
+            "createdAt": 1, "updatedAt": 1
+        }))
+        .unwrap();
+        assert!(serde_json::to_value(&page).unwrap().get("slideApproval").is_none());
+        // A new version of the deck starts its review over.
+        deck.approval = Approval::Approved;
+        deck.slides_replaced();
+        assert!(deck.slide_approval.is_empty());
     }
 
     #[test]

@@ -33,6 +33,17 @@ private func artifactJSON(_ html: Data, id: String = "p1", updatedAt: Int64 = 5,
     #expect(try JSONDecoder().decode(Artifact.self, from: Data(pinned.utf8)).pinned)
 }
 
+@Test func aDeckSlideCarriesItsOwnApprovalAndAnOlderHostApprovesNone() throws {
+    let json = #"{"id":"p1","botId":"b1","title":"Deck","size":1,"sha256":"ab","createdAt":1,"updatedAt":5,"kind":"deck","slides":[{"title":"One"},{"title":"Two"}]}"#
+    let deck = try JSONDecoder().decode(Artifact.self, from: Data(json.utf8))
+    #expect(deck.slideApproval.isEmpty && !deck.isSlideApproved(0), "nothing looked at yet")
+    let approved = #"{"id":"p1","botId":"b1","title":"Deck","size":1,"sha256":"ab","createdAt":1,"updatedAt":5,"kind":"deck","slides":[{"title":"One"},{"title":"Two"}],"slideApproval":[{"index":0,"status":"approved"},{"index":1,"status":"in_review"}]}"#
+    let read = try JSONDecoder().decode(Artifact.self, from: Data(approved.utf8))
+    #expect(read.isSlideApproved(0))
+    #expect(!read.isSlideApproved(1), "in review is not approved")
+    #expect(!read.isSlideApproved(2), "a slide the deck does not have")
+}
+
 @Test func anArtifactNamesTheFileItsBotImplementsFrom() throws {
     let json = #"{"id":"p1","botId":"b1","title":"Pricing page","size":1,"sha256":"ab","createdAt":1,"updatedAt":5,"path":"/data/bots/b1/artifacts/p1.html"}"#
     let artifact = try JSONDecoder().decode(Artifact.self, from: Data(json.utf8))

@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 
 use super::super::app::{After, AgentModel, App, Entry, Overlay, Toggle};
 use super::{Market, MemoryMode, Reply, Shell, open_browser, s};
+use crate::chat::artifacts::Artifact;
 
 impl App {
     pub(in crate::tui) fn on_sheet_reply(&mut self, r: Reply, res: Result<Value, String>) {
@@ -108,6 +109,25 @@ impl App {
                     }
                 }
             }
+            Reply::SharedProjects(bot) => {
+                // The shared projects this bot reads, by name: a read-only line beside its OpenDesign project.
+                let names: Vec<String> = v["projects"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter(|project| {
+                        project["members"].as_array().is_some_and(|members| members.iter().any(|m| m["id"] == bot.as_str()))
+                    })
+                    .filter_map(|project| project["name"].as_str().map(str::to_owned))
+                    .collect();
+                for o in &mut self.overlays {
+                    if let Overlay::Form(f) = o
+                        && f.bot_id == bot
+                    {
+                        f.shared = names.clone();
+                    }
+                }
+            }
             Reply::ArtifactVersions { bot, artifact } => {
                 self.versions_loaded(&bot, &artifact, v["versions"].as_array().map_or(&[], Vec::as_slice));
             }
@@ -115,6 +135,23 @@ impl App {
                 self.comments_loaded(&bot, &artifact, v["comments"].as_array().map_or(&[], Vec::as_slice));
             }
             Reply::CommentAdded { bot, artifact } => self.comment_added(&bot, &artifact),
+            Reply::DeckApproval { bot, artifact } => {
+                // The host's artifact carries every slide's verdict and the approval they add up to.
+                let updated: Option<Artifact> = serde_json::from_value(v["artifact"].clone()).ok();
+                for o in &mut self.overlays {
+                    if let Overlay::Deck(d) = o
+                        && d.bot == bot
+                        && d.artifact.id == artifact
+                        && let Some(updated) = updated.clone()
+                    {
+                        d.artifact = updated;
+                    }
+                }
+                if let Some(updated) = updated {
+                    self.artifact_titles.titles.insert(updated.id.clone(), updated.title.clone());
+                    self.flash(&format!("Deck: {}", updated.approval.label()));
+                }
+            }
             Reply::RoutineSaved => {
                 if let Some(i) = self.overlays.iter().rposition(|o| matches!(o, Overlay::Routine(_))) {
                     self.overlays.truncate(i);
@@ -398,6 +435,10 @@ impl App {
                 self.comment_failed(bot, artifact, &e);
                 self.flash(&e);
             }
+            // An older host has no per-slide approval: the deck's own approval stays as it is.
+            Reply::DeckApproval { .. } => self.flash(&e),
+            // An older host has no shared design projects: the row stays empty.
+            Reply::SharedProjects(_) => {}
             Reply::Memory(_) | Reply::MemorySaved(_) | Reply::MemoryFile(_) | Reply::Routines(_) => {
                 for o in &mut self.overlays {
                     match o {

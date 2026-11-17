@@ -8,16 +8,27 @@
 //! Deck variants are named `deck-<theme>-<style>`, where the theme is one of [`THEMES`] and the
 //! style is the deck's structure. A theme carries only a palette, so a deck's shape and its look
 //! stay independent: the agent gets the outline from the template and the colors from the theme.
+//!
+//! Video templates (`Mode::Video`) are motion scripts: they name the frame and how long the clip
+//! runs, so a bot knows what to build and how long it should be.
 
 use serde::Serialize;
 
-/// How the result is rendered: a scrolling page, a slide deck or a single email.
+/// How the result is rendered: a scrolling page, a slide deck, a single email or a video.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Mode {
     Page,
     Deck,
     Email,
+    Video,
+}
+
+/// How long a video template's clip runs, in seconds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct Duration {
+    pub min: u32,
+    pub max: u32,
 }
 
 /// One template: what it is called, how it renders, which scenario it serves, and the sections to
@@ -35,6 +46,12 @@ pub struct Template {
     pub description: &'static str,
     /// The sections the bot should produce, in order.
     pub outline: &'static [&'static str],
+    /// Video only: the frame it is shot for (`16:9`, `9:16`, `1:1`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub aspect: Option<&'static str>,
+    /// Video only: how long the clip runs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration: Option<Duration>,
 }
 
 /// The templates this host ships.
@@ -56,6 +73,8 @@ pub const TEMPLATES: &[Template] = &[
             "Closing action, in the same words as the hero",
             "Footer: owner, links and legal",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "dashboard",
@@ -72,6 +91,8 @@ pub const TEMPLATES: &[Template] = &[
             "Empty, loading and error states for every panel",
             "Source and freshness of the data",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "deck",
@@ -90,6 +111,8 @@ pub const TEMPLATES: &[Template] = &[
             "Risks and how each is handled",
             "Next steps with dates",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "email",
@@ -105,6 +128,8 @@ pub const TEMPLATES: &[Template] = &[
             "Plain-text sign-off from a person",
             "Footer: who sent it and how to stop hearing from us",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "runbook",
@@ -122,6 +147,8 @@ pub const TEMPLATES: &[Template] = &[
             "Escalation: who to wake and how",
             "Follow-up: what to record afterwards",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "report",
@@ -138,6 +165,8 @@ pub const TEMPLATES: &[Template] = &[
             "Recommendations, each with an owner and a date",
             "Appendix: sources, definitions and raw figures",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "okr",
@@ -154,6 +183,8 @@ pub const TEMPLATES: &[Template] = &[
             "Risks and dependencies",
             "Scoring legend from 0 to 1",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "social",
@@ -169,6 +200,8 @@ pub const TEMPLATES: &[Template] = &[
             "Hashtags or mentions only where the platform needs them",
             "Publishing order and the link each post points to",
         ],
+        aspect: None,
+        duration: None,
     },
     // Deck variants: `deck-<theme>-<style>`. Each one is a complete outline; the theme only
     // supplies the palette, so the same structure can be asked for in another look.
@@ -186,6 +219,8 @@ pub const TEMPLATES: &[Template] = &[
             "The decision slide, with the options and the recommended one",
             "Next step, owner and date",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "deck-editorial-story",
@@ -201,6 +236,8 @@ pub const TEMPLATES: &[Template] = &[
             "The turn: what the evidence changes",
             "Recommendation, with what happens if nobody acts",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "deck-midnight-launch",
@@ -216,6 +253,8 @@ pub const TEMPLATES: &[Template] = &[
             "Proof: one metric, one customer or one quote",
             "Availability, price and the action",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "deck-terminal-review",
@@ -231,6 +270,8 @@ pub const TEMPLATES: &[Template] = &[
             "Debt and risks, each with a severity and an owner",
             "Next cycle: three goals, their checks and the review date",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "deck-bold-pitch",
@@ -247,6 +288,8 @@ pub const TEMPLATES: &[Template] = &[
             "Traction and team, one proof per slide",
             "The ask again, with the contact",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "deck-sage-workshop",
@@ -262,6 +305,8 @@ pub const TEMPLATES: &[Template] = &[
             "The group's output, captured on one slide",
             "Commitments: who does what by when",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "deck-ocean-strategy",
@@ -277,6 +322,8 @@ pub const TEMPLATES: &[Template] = &[
             "Milestones, owners and the check-in cadence",
             "What would make us change the plan",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "deck-citrus-roadmap",
@@ -292,6 +339,8 @@ pub const TEMPLATES: &[Template] = &[
             "Dependencies and risks, each with an owner",
             "Review dates and what changes the order",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "deck-rose-portfolio",
@@ -307,6 +356,8 @@ pub const TEMPLATES: &[Template] = &[
             "How you work: three principles, each with a practice",
             "Contact and what you want next",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "deck-mono-report",
@@ -322,6 +373,8 @@ pub const TEMPLATES: &[Template] = &[
             "Recommendation with the cost and the owner",
             "Appendix: definitions and the raw figures",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "deck-cobalt-product",
@@ -337,6 +390,8 @@ pub const TEMPLATES: &[Template] = &[
             "Success metrics, their baseline and their target",
             "Rollout, guardrails and the decision requested",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "deck-sand-onboarding",
@@ -352,6 +407,8 @@ pub const TEMPLATES: &[Template] = &[
             "People to meet, with what each one owns",
             "Where to ask, what to read and the check-in date",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "deck-swiss-data",
@@ -367,6 +424,8 @@ pub const TEMPLATES: &[Template] = &[
             "Caveat: what the data cannot say",
             "The decision the number supports",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "deck-editorial-proposal",
@@ -382,6 +441,8 @@ pub const TEMPLATES: &[Template] = &[
             "Price and what is included at each option",
             "Next step, with a date and a named person",
         ],
+        aspect: None,
+        duration: None,
     },
     Template {
         id: "deck-midnight-demo",
@@ -397,6 +458,138 @@ pub const TEMPLATES: &[Template] = &[
             "Known limits and the failure to recover from",
             "Follow-up: the build, the docs and the owner",
         ],
+        aspect: None,
+        duration: None,
+    },
+    // Video templates: a motion script. The outline is the shot list, `aspect` the frame and `duration`
+    // how long the clip runs, so the bot knows what to build and when to cut.
+    Template {
+        id: "video-promo",
+        name: "Promo video",
+        mode: Mode::Video,
+        scenario: "marketing",
+        description: "Sell one product in under half a minute: the problem, the demo moment and one action.",
+        outline: &[
+            "Hook: the product's promise in one line, over the interface in use",
+            "Problem: what the viewer does today, in three quick shots",
+            "Demo: the one screen that proves it, held long enough to read",
+            "Proof: one number or one customer, with its source",
+            "Action: the name, the price and where to get it",
+        ],
+        aspect: Some("16:9"),
+        duration: Some(Duration { min: 15, max: 30 }),
+    },
+    Template {
+        id: "video-sizzle",
+        name: "Sizzle reel",
+        mode: Mode::Video,
+        scenario: "marketing",
+        description: "A fast montage of what shipped this period: one beat per highlight, on a single music grid.",
+        outline: &[
+            "Cold open: the strongest single moment, no title",
+            "Title: the period and the one idea the reel carries",
+            "Five to eight highlights, each a short cut with a one-line label",
+            "The through-line: what these add up to for the viewer",
+            "End card: where to find it and what happens next",
+        ],
+        aspect: Some("16:9"),
+        duration: Some(Duration { min: 20, max: 40 }),
+    },
+    Template {
+        id: "video-logo-outro",
+        name: "Logo outro",
+        mode: Mode::Video,
+        scenario: "design",
+        description: "The last three seconds of a video: the mark resolving, the wordmark and one call to action.",
+        outline: &[
+            "The mark draws or resolves from the motion the brand already uses",
+            "Wordmark settles beside it, held still for a full beat",
+            "One line under it: the action or the address",
+            "Silence or the tail of the music, cut on the beat",
+        ],
+        aspect: Some("16:9"),
+        duration: Some(Duration { min: 3, max: 5 }),
+    },
+    Template {
+        id: "video-data-race",
+        name: "Data race",
+        mode: Mode::Video,
+        scenario: "finance",
+        description: "A bar chart race that ends on the one number the viewer should remember.",
+        outline: &[
+            "Title: the measure, the period and the source",
+            "Bars enter in ranked order, with the leader named",
+            "The race, a fixed clock per frame and the axis pinned",
+            "The crossover: the moment the ranking changes, slowed",
+            "Final frame: the ranking at rest, held, with the takeaway",
+        ],
+        aspect: Some("16:9"),
+        duration: Some(Duration { min: 15, max: 30 }),
+    },
+    Template {
+        id: "video-flight-map",
+        name: "Flight map",
+        mode: Mode::Video,
+        scenario: "operation",
+        description: "An animated map that traces one route or one rollout, city by city, with the distance counted.",
+        outline: &[
+            "Title: the route or rollout and the period it covers",
+            "The map at rest, with every stop marked before anything moves",
+            "The trace, stop by stop, each labeled as it lands",
+            "The counter: distance, days or installs, running beside it",
+            "The whole route at rest with the total",
+        ],
+        aspect: Some("16:9"),
+        duration: Some(Duration { min: 10, max: 20 }),
+    },
+    Template {
+        id: "video-karaoke",
+        name: "Karaoke captions",
+        mode: Mode::Video,
+        scenario: "personal",
+        description: "A vertical clip whose captions light up word by word, timed to the voice.",
+        outline: &[
+            "The hook line on screen before the first spoken word",
+            "Captions word by word, timed to the audio, one or two lines at a time",
+            "The key phrase picked out in the accent color at its moment",
+            "The speaker or the b-roll behind, darkened enough to read",
+            "The closing line, then the action or the handle",
+        ],
+        aspect: Some("9:16"),
+        duration: Some(Duration { min: 15, max: 60 }),
+    },
+    Template {
+        id: "video-money-counter",
+        name: "Money counter",
+        mode: Mode::Video,
+        scenario: "finance",
+        description: "A single number counting up to what something costs, earns or saves, then the comparison.",
+        outline: &[
+            "The question in one line, before any number",
+            "The counter runs to the number, with its unit and its period",
+            "The comparison: what that is against the alternative, side by side",
+            "The caveat: what the number leaves out",
+            "The action the number supports",
+        ],
+        aspect: Some("9:16"),
+        duration: Some(Duration { min: 10, max: 20 }),
+    },
+    Template {
+        id: "video-website-to-video",
+        name: "Website to video",
+        mode: Mode::Video,
+        scenario: "product",
+        description: "A tour that turns an existing page into a video: scroll, stop, say what matters.",
+        outline: &[
+            "Open on the page's hero, the promise legible in the first second",
+            "The scroll, stopping on each section long enough to read its heading",
+            "One feature held and shown in use, not described",
+            "The proof section: the numbers or the logos",
+            "The page's own action, clicked on screen",
+            "End card: the address and the action",
+        ],
+        aspect: Some("16:9"),
+        duration: Some(Duration { min: 20, max: 45 }),
     },
 ];
 

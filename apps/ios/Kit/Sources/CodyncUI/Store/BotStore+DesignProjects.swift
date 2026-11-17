@@ -7,4 +7,11 @@ extension BotStore {
         guard let client else { return [] }
         return (try? await client.designProjects()) ?? []
     }
+
+    /// The design projects shared with this computer's team (`designProjectsShared`); an older host has none, so the
+    /// read-only list stays out.
+    public func loadSharedDesignProjects() async -> [SharedDesignProject] {
+        guard let client else { return [] }
+        return (try? await client.designProjectsShared()) ?? []
+    }
 }

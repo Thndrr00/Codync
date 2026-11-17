@@ -1,5 +1,5 @@
 //! A deck, slide by slide: its slides' titles and the speaker notes of the one shown. `n`/`p` move between
-//! slides, and `↵` opens the deck in the browser at that slide.
+//! slides, `a` approves the one shown, and `↵` opens the deck in the browser at that slide.
 
 use super::{App, Buffer, Rect, centered, footer, frame_box, put, row, theme, u, window};
 use crate::tui::l10n::tr;
@@ -21,12 +21,12 @@ pub fn draw(buf: &mut Buffer, area: Rect, _app: &App, d: &Deck) {
     let mut y = inner.y + 2;
     for (i, slide) in d.artifact.slides.iter().enumerate().skip(window(at, room)).take(room) {
         let base = row(buf, inner, y, i == at);
-        let label = format!("{}. {}", i + 1, slide.title);
+        let label = format!("{} {}. {}", if d.approved(i) { "✓" } else { "·" }, i + 1, slide.title);
         put(buf, inner.x, y, inner.width, &truncate(&label, usize::from(inner.width)), t.text.patch(base));
         y += 1;
     }
     draw_notes(buf, inner, d, at);
-    footer(buf, inner, None, "n/p slides · ↵ open in browser · f save · i implement · c comments · esc");
+    footer(buf, inner, None, "n/p slides · a approve · ↵ open · f save · i implement · c comments · esc");
 }
 
 /// The speaker notes of the slide shown, wrapped at the bottom of the sheet.

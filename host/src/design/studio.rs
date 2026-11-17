@@ -1,0 +1,233 @@
+//! Shared artifacts between Codync and the OpenDesign studio Codync runs (`publishToStudio`,
+//! `importFromStudio`).
+//!
+//! A shared file is plain HTML on both sides: `artifact-<n>.html` inside one of the studio's project
+//! folders for the studio to open, and a normal published artifact for the Library. Only the studio
+//! whose data folder this computer owns is shared with; a daemon that keeps its projects elsewhere
+//! answers with one sentence instead of writing files nobody reads.
+
+use crate::chat::artifacts;
+use crate::hub::Hub;
+use anyhow::{Context, Result, bail, ensure};
+use base64::Engine as _;
+use serde_json::{Value, json};
+use std::path::{Component, Path};
+use std::sync::Arc;
+
+/// Where a studio file waits while it is published: beside the studio's own data, not the bot's workspace.
+const IMPORT_FOLDER: &str = "imports";
+
+pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
+    match method {
+        "publishToStudio" => publish(hub, b).await,
+        "importFromStudio" => import(hub, b).await,
+        other => bail!("unknown OpenDesign sharing method: {other}"),
+    }
+}
+
+/// `publishToStudio {botId, artifactId}`: the artifact's current HTML as the studio's next
+/// `artifact-<n>.html` in the bot's project (the only one when the studio has just one).
+async fn publish(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
+    let bot = bot_id(b)?;
+    let id = b["artifactId"].as_str().filter(|id| !id.is_empty()).context("`artifactId` is required")?;
+    let row = hub.store.bot(bot)?.filter(|row| !row.deleted).context("unknown bot")?;
+    let artifact = artifacts::get(&hub.store, bot, id).context("unknown artifact")?;
+    ensure!(artifact.is_public(), "artifact is not yet published");
+    let data = hub.opendesign.studio_data()?;
+    let projects = data.join("projects");
+    let project = project_for(&projects, row.config.design_project.as_deref())?;
+    let folder = projects.join(&project);
+    let source = artifacts::html_path(bot, id)?;
+    let html = tokio::task::spawn_blocking(move || std::fs::read(&source)).await??;
+    let bytes = u64::try_from(html.len())?;
+    let number = next_number(&folder)?;
+    let name = format!("artifact-{number}.html");
+    let dest = folder.join(&name);
+    let written = dest.clone();
+    tokio::task::spawn_blocking(move || write_atomic(&written, &html)).await??;
+    Ok(json!({
+        "projectId": project,
+        "path": dest.to_string_lossy(),
+        "name": name,
+        "bytes": bytes,
+    }))
+}
+
+/// `importFromStudio {botId, projectId, path}`: reads one HTML file from the studio and publishes it
+/// as an artifact in that bot's chat and Library. The title is the document's `<title>`, else the
+/// file name.
+async fn import(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
+    let bot = bot_id(b)?;
+    ensure!(hub.store.bot(bot)?.is_some_and(|row| !row.deleted), "unknown bot");
+    let project = b["projectId"].as_str().filter(|id| !id.is_empty()).context("`projectId` is required")?;
+    let path = b["path"].as_str().filter(|path| !path.is_empty()).context("`path` is required")?;
+    // The design source refuses anything larger, so a decoded file can't exceed it either.
+    let file = crate::design::source::call(hub, "readDesignFile", &json!({"projectId": project, "path": path})).await?;
+    let encoded = file["data"].as_str().context("OpenDesign returned no file data")?;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(encoded).context("decoding the studio file")?;
+    ensure!(!bytes.is_empty(), "that file is empty");
+    let title = title_for(&bytes, path);
+    let folder = hub.opendesign.data_folder().join(IMPORT_FOLDER);
+    let temp = folder.join(format!("{}.html", uuid::Uuid::new_v4()));
+    let written = temp.clone();
+    tokio::task::spawn_blocking(move || -> Result<()> {
+        std::fs::create_dir_all(&folder).with_context(|| format!("creating {}", folder.display()))?;
+        write_atomic(&written, &bytes)
+    })
+    .await??;
+    let source = temp.to_string_lossy().to_string();
+    let answer = artifacts::call(hub, bot, "publish_artifact", &json!({"path": source, "title": title})).await;
+    let _ = std::fs::remove_file(&temp);
+    let answer = answer?;
+    Ok(json!({
+        "artifact": answer["artifact"],
+        "title": title,
+        "projectId": project,
+        "path": path,
+    }))
+}
+
+fn bot_id(b: &Value) -> Result<&str> {
+    b["botId"].as_str().filter(|id| !id.is_empty()).context("`botId` is required")
+}
+
+/// The project a studio share uses: the bot's own, or the studio's only project when the bot follows
+/// none. One clear sentence when neither applies.
+fn project_for(projects: &Path, chosen: Option<&str>) -> Result<String> {
+    if let Some(id) = chosen.map(str::trim).filter(|id| !id.is_empty()) {
+        ensure!(single_component(id), "the OpenDesign project id can't be a path");
+        ensure!(
+            projects.join(id).is_dir(),
+            "The bot's OpenDesign project `{id}` isn't in the studio's folder; open it in the studio, then send again."
+        );
+        return Ok(id.to_owned());
+    }
+    let mut found: Vec<String> = std::fs::read_dir(projects)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .collect();
+    found.sort();
+    match found.as_slice() {
+        [only] => Ok(only.clone()),
+        _ => bail!("This bot follows no OpenDesign project; pick one in the bot's settings first."),
+    }
+}
+
+/// Whether `id` is one folder name, never a path.
+fn single_component(id: &str) -> bool {
+    let mut parts = Path::new(id).components();
+    matches!(parts.next(), Some(Component::Normal(_))) && parts.next().is_none()
+}
+
+/// The next `artifact-<n>.html` in `folder`, so a share never replaces an earlier one.
+fn next_number(folder: &Path) -> Result<u64> {
+    let mut highest = 0;
+    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let Some(name) = entry.file_name().to_str().map(str::to_owned) else { continue };
+        let Some(number) = name.strip_prefix("artifact-").and_then(|rest| rest.strip_suffix(".html")) else {
+            continue;
+        };
+        if let Ok(number) = number.parse::<u64>() {
+            highest = highest.max(number);
+        }
+    }
+    Ok(highest + 1)
+}
+
+/// Writes `bytes` whole: a partial file and one rename, so the studio never reads half an artifact.
+fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).with_context(|| format!("creating {}", parent.display()))?;
+    }
+    let partial = path.with_extension("partial");
+    std::fs::write(&partial, bytes)?;
+    std::fs::rename(&partial, path)?;
+    Ok(())
+}
+
+/// The document's `<title>`, else its file name. Both are shortened to what an artifact title allows.
+fn title_for(bytes: &[u8], path: &str) -> String {
+    let text = String::from_utf8_lossy(bytes);
+    if let Some(title) = html_title(&text) {
+        return title;
+    }
+    let stem = Path::new(path).file_stem().and_then(|stem| stem.to_str()).unwrap_or_default();
+    let fallback = stem.split(['-', '_']).filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ");
+    let title = if fallback.trim().is_empty() { "OpenDesign import".to_owned() } else { fallback };
+    clamp_title(&title).unwrap_or_else(|| "OpenDesign import".to_owned())
+}
+
+fn html_title(html: &str) -> Option<String> {
+    // `<title>` is ASCII, so a byte-for-byte lowercase keeps every index in place.
+    let lower = html.to_ascii_lowercase();
+    let start = lower.find("<title")? + "<title".len();
+    let open = lower[start..].find('>')? + start;
+    let end = lower[open..].find("</title>")? + open;
+    clamp_title(&html[open + 1..end])
+}
+
+/// A title the artifact publisher accepts: no control characters, at most 200 bytes.
+fn clamp_title(raw: &str) -> Option<String> {
+    let text = raw.split_whitespace().collect::<Vec<_>>().join(" ").trim().to_owned();
+    if text.is_empty() {
+        return None;
+    }
+    let mut kept = String::new();
+    for character in text.chars() {
+        if character.is_control() {
+            continue;
+        }
+        if kept.len() + character.len_utf8() > 200 {
+            break;
+        }
+        kept.push(character);
+    }
+    (!kept.is_empty()).then_some(kept)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_import_takes_its_title_from_the_document_or_the_file() {
+        assert_eq!(title_for(b"<!doctype html><title>  Q1\n report </title>", "acme/home.html"), "Q1 report");
+        assert_eq!(title_for(b"<h1>No title</h1>", "weekly-report_v2.html"), "weekly report v2");
+        assert_eq!(title_for(b"<h1>No title</h1>", "page.html"), "page");
+        assert_eq!(title_for(b"", ""), "OpenDesign import");
+        // A document title longer than an artifact title is shortened, not refused.
+        let long = format!("<title>{}</title>", "x".repeat(300));
+        assert_eq!(title_for(long.as_bytes(), "a.html").len(), 200);
+        assert!(clamp_title("\n\t ").is_none());
+    }
+
+    #[test]
+    fn a_share_numbers_itself_beside_the_earlier_ones() {
+        let dir = std::env::temp_dir().join(format!("codync-studio-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(next_number(&dir).unwrap(), 1);
+        std::fs::write(dir.join("artifact-2.html"), "").unwrap();
+        std::fs::write(dir.join("notes.html"), "").unwrap();
+        assert_eq!(next_number(&dir).unwrap(), 3);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_project_is_one_folder_name_and_a_single_project_needs_no_choice() {
+        assert!(single_component("acme"));
+        assert!(!single_component("../acme"));
+        assert!(!single_component("a/b"));
+        let dir = std::env::temp_dir().join(format!("codync-studio-projects-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(dir.join("acme")).unwrap();
+        assert_eq!(project_for(&dir, None).unwrap(), "acme");
+        assert_eq!(project_for(&dir, Some("acme")).unwrap(), "acme");
+        assert!(project_for(&dir, None).is_ok());
+        std::fs::create_dir_all(dir.join("beta")).unwrap();
+        assert!(project_for(&dir, None).unwrap_err().to_string().contains("pick one"));
+        assert!(project_for(&dir, Some("nope")).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

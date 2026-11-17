@@ -25,6 +25,7 @@ fn pending() -> Artifact {
         pinned: false,
         kind: ArtifactKind::Page,
         slides: vec![],
+        slide_approval: vec![],
         path: None,
         approval: Approval::Draft,
         provenance: None,

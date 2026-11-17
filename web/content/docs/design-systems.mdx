@@ -38,11 +38,21 @@ If OpenDesign runs on the same computer, connect it in **Settings → OpenDesign
 
 Then each bot's settings get **OpenDesign project**. Pick one and the bot reads that project's `DESIGN.md`, `tokens.css` and components before making anything visual, so its artifacts follow the live project instead of a copy. Phones show the same picker once the computer is connected; the terminal takes the project id.
 
+## Sharing a design project
+
+On the desktop, **Settings → OpenDesign → Design projects** shares a workspace folder with the account's team: give it a name, choose the folder and pick the bots that read it. Each member bot is told the folder's name and how many artifacts its bots published there, and looks at its `DESIGN.md`, `tokens.css` and artifacts before making anything visual for it, so two bots on the same folder don't invent two looks.
+
+The iPhone, Android and terminal apps list, in a bot's design settings, the projects that bot reads. Sharing is done on the desktop, and it stays on that computer: nothing here syncs to your other computers or to the cloud yet.
+
 ## The OpenDesign window
 
 On the desktop, **Open** in **Settings → OpenDesign** and the **OpenDesign** button in the sidebar open OpenDesign's own studio in a Codync window, already signed in: you never see a login. Codync doesn't draw the studio itself; the window shows the OpenDesign that runs on this computer, and links inside it open in your browser.
 
 When OpenDesign isn't running, the window says so and links back to **Settings → OpenDesign**, where you start it or connect another one. Phones and the terminal don't run a studio: they keep the design-system and project pickers.
+
+To move work between the two, **Send to OpenDesign** in an artifact's share menu writes its HTML into the bot's project folder as `artifact-<n>.html`; right-click inside the studio window (or use its **OpenDesign** menu on Windows and Linux) and pick **Import to Codync** to publish one of the studio's HTML files as an artifact in the bot you have selected. The studio's agent is separate from your bots; Codync only handles the files.
+
+**Settings → OpenDesign** shows the studio's version. **Update** uses a newer pinned build already on this computer and **Rollback** goes back to an older one; neither downloads anything.
 
 ## Limits
 

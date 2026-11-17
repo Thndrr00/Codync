@@ -28,12 +28,22 @@ survives an app update.
 | Log | The last 16 KiB of stdout and stderr, shown in Settings → OpenDesign → Log |
 | Space | Bytes under `userData/opendesign`, measured at most every 30 seconds |
 
-`openDesignStatus {}` returns `{enabled, state, error, url, port, path, logTail, space}`;
+`openDesignStatus {}` returns `{enabled, state, error, url, port, path, version, dataPath,
+logTail, space}`;
 `setOpenDesignService {enabled?, path?, port?, restart?}` applies the change and returns the same
 shape. `restart` is the Update button: the daemon stops and starts again from the files on disk,
 which is what an app update needs. The service starts with the host when it is on.
 
 States: `stopped`, `starting`, `running`, `missing`, `error`.
+
+Sharing and versions: `publishToStudio {botId, artifactId}` writes one artifact into the studio's
+project folder (one sentence when the daemon doesn't keep a shareable data folder);
+`importFromStudio {botId, projectId, path}` reads a studio HTML file and publishes it as an
+artifact; `openDesignUpdate {}` lists the local pinned builds in
+`~/.codync/opendesign/versions` and `rollbackOpenDesign {version}` switches `current` to one and
+restarts. The running daemon's HTTP MCP endpoint (`/api/mcp`, else `/mcp`) becomes the `open-design`
+connector when it answers a JSON-RPC `initialize`; otherwise the design source is the only bridge.
+Details and the unverified endpoint contract: [design systems](../features/design-systems.md#the-bridge-shared-artifacts-and-local-versions).
 
 ## The window and the other connection
 

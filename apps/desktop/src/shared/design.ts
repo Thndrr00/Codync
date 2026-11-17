@@ -37,16 +37,80 @@ export interface OpenDesignState {
   port: number
   /** The install folder the host runs, or the one it expects. */
   path: string | null
+  /** The version in that folder's `package.json`; null when there is none. */
+  version?: string | null
+  /** The data folder (`OD_DATA_DIR`) whose projects the host can share; null on an older host. */
+  dataPath?: string | null
   /** The end of the daemon's output, for Settings → OpenDesign → Log. */
   logTail: string
   /** Bytes under the daemon's data folder. */
   space: number
 }
 
+/** One pinned local build of the studio (`~/.codync/opendesign/versions/<version>`). */
+export interface OpenDesignVersion {
+  version: string
+  path: string
+  /** The build the host is running now. */
+  current: boolean
+}
+
+/** `openDesignUpdate`: the installed version and the newer build already on this computer. */
+export interface OpenDesignUpdate {
+  installed: string | null
+  /** The newest local build ahead of `installed`; null when there is none. */
+  available: string | null
+  versions: OpenDesignVersion[]
+}
+
 /** One of OpenDesign's own projects (`designProjects`), as the bot's project picker lists it. */
 export interface DesignProject {
   id: string
   name: string
+}
+
+/**
+ * A design project shared with this computer's team (`designProjectsShared`): a bot workspace folder, the
+ * artifacts its bots published and the design system they follow. Local to this computer: nothing syncs
+ * to your other computers or the cloud.
+ */
+export interface SharedDesignProject {
+  id: string
+  name: string
+  /** The workspace folder the project's bots read. */
+  path: string
+  /** The bots that read it, as the user sees them. */
+  members: Array<{ id: string; name: string }>
+  /** The artifacts its member bots published. */
+  artifactCount: number
+}
+
+/** The projects in a `designProjectsShared` answer; an older host has no method, so there are none. */
+export function sharedDesignProjectsOf(raw: unknown): SharedDesignProject[] {
+  const list = isRecord(raw) && Array.isArray(raw.projects) ? raw.projects : []
+  return list.flatMap((item) => {
+    if (!isRecord(item) || typeof item.id !== 'string' || !item.id || typeof item.path !== 'string') return []
+    const name = typeof item.name === 'string' && item.name.trim() ? item.name.trim() : item.id
+    const members = Array.isArray(item.members)
+      ? item.members.flatMap((member) => {
+          if (!isRecord(member) || typeof member.id !== 'string' || !member.id) return []
+          return [{ id: member.id, name: typeof member.name === 'string' ? member.name : member.id }]
+        })
+      : []
+    const count = typeof item.artifactCount === 'number' && Number.isFinite(item.artifactCount) ? item.artifactCount : 0
+    return [{ id: item.id, name, path: item.path, members, artifactCount: count }]
+  })
+}
+
+/** Who reads a project, as its row says it: "Mika, Owen" or "Shared with nobody yet". */
+export function sharedDesignProjectMembers(project: SharedDesignProject): string {
+  if (!project.members.length) return 'Shared with nobody yet'
+  return project.members.map((member) => member.name).join(', ')
+}
+
+/** What a project's row counts: "1 artifact" or "4 artifacts". */
+export function sharedDesignProjectArtifacts(project: SharedDesignProject): string {
+  return project.artifactCount === 1 ? '1 artifact' : `${project.artifactCount} artifacts`
 }
 
 /** A file the user marked as a bot's design reference (`designReferences`). */

@@ -95,6 +95,13 @@ export function artifactShareItems(
         ]
       : []),
     { title: 'Open in browser', icon: 'safari', action: run(() => store.artifacts.openInBrowser(store.client, artifact)) },
+    {
+      title: 'Send to OpenDesign',
+      icon: 'pencil',
+      action: run(async () => {
+        await window.codync.opendesign.sendToStudio({ botId: artifact.botId, artifactId: artifact.id })
+      }),
+    },
   ]
 }
 

@@ -102,6 +102,11 @@ const LOCAL_ONLY: &[&str] = &[
     "setVideoTools",
     // The OpenDesign token is handed to the desktop's main process to open the daemon's own UI; phones never see it.
     "designStudio",
+    // Sharing with the studio reads and writes this computer's folders, so only it shares.
+    "publishToStudio",
+    "importFromStudio",
+    // Switching the pinned studio build and restarting it is a desktop action.
+    "rollbackOpenDesign",
     // Which hosts a provider may reach on this computer's own network is a security decision made here.
     "securityAllowlist",
     "setSecurityAllowlist",

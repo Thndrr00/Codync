@@ -3,6 +3,7 @@ package com.codync.android
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -16,18 +17,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.codync.android.core.ArtifactSlide
-import com.codync.android.design.Palette
-import com.codync.android.design.Type
-import com.codync.android.design.plainButton
+import com.codync.android.design.*
 import com.kyant.shapes.RoundedRectangle
 
-/** A deck's slides across the top of its viewer: a thumbnail each, the one shown marked. Tapping one shows it. */
-@Composable internal fun ArtifactDeckRail(slides: List<ArtifactSlide>, index: Int, select: (Int) -> Unit) {
+/**
+ * A deck's slides across the top of its viewer: a thumbnail each, the one shown marked, and a check on the slides the
+ * user approved (`setSlideApproval`). Tapping one shows it.
+ */
+@Composable internal fun ArtifactDeckRail(slides: List<ArtifactSlide>, index: Int, approved: (Int) -> Boolean = { false }, select: (Int) -> Unit) {
     val state = rememberLazyListState()
     LaunchedEffect(index) { if (slides.isNotEmpty()) state.scrollToItem(index.coerceIn(0, slides.lastIndex)) }
     LazyRow(
@@ -37,6 +40,7 @@ import com.kyant.shapes.RoundedRectangle
     ) {
         itemsIndexed(slides) { at, slide ->
             val current = at == index
+            val checked = approved(at)
             Column(
                 Modifier.width(116.dp).height(64.dp).clip(RoundedRectangle(10.dp))
                     .background(if (current) Palette.bubbleAgent else Palette.surface)
@@ -44,7 +48,10 @@ import com.kyant.shapes.RoundedRectangle
                     .padding(8.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("${at + 1}", style = Type.caption2.semibold, color = if (current) Palette.text else Palette.secondary)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("${at + 1}", style = Type.caption2.semibold, color = if (current) Palette.text else Palette.secondary)
+                    if (checked) Symbol("checkmark", size = 9.dp, tint = Palette.text)
+                }
                 Text(
                     slide.title,
                     style = Type.caption2,
@@ -54,6 +61,26 @@ import com.kyant.shapes.RoundedRectangle
                 )
             }
         }
+    }
+}
+
+/**
+ * The slide shown's place in its deck's review: approving it is `setSlideApproval`, and the deck is approved once every
+ * slide is.
+ */
+@Composable internal fun ArtifactDeckApproval(approved: Boolean, busy: Boolean, approve: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(Palette.surface).padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            if (approved) tr("This slide is approved.") else tr("This slide still needs your look."),
+            style = Type.caption,
+            color = if (approved) Palette.secondary else Palette.text,
+            modifier = Modifier.weight(1f),
+        )
+        SecondaryButton(if (approved) tr("Approved") else if (busy) tr("Approving…") else tr("Approve slide"), enabled = !approved && !busy) { approve() }
     }
 }
 

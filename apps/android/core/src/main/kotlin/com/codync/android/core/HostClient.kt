@@ -169,6 +169,10 @@ object HostClient {
     suspend fun designProjects(channel: EncryptedChannel): List<DesignProject> =
         DesignProject.list(channel.call("designProjects"))
 
+    /** The design projects shared with this computer's team; an older host has none, so the read-only list stays out. */
+    suspend fun designProjectsShared(channel: EncryptedChannel): List<SharedDesignProject> =
+        SharedDesignProject.list(channel.call("designProjectsShared"))
+
     /** The files the user marked as a bot's design reference (`designReferences`). */
     suspend fun designReferences(channel: EncryptedChannel, botId: String): List<DesignReference> =
         json.decodeFromJsonElement(channel.call("designReferences", buildJsonObject { put("botId", botId) }).jsonObject.getValue("references"))

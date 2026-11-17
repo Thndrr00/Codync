@@ -362,6 +362,9 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             hub.opendesign.configure(hub, &b).await?;
             hub.opendesign.state()
         }
+        "openDesignUpdate" => hub.opendesign.update_info(),
+        "rollbackOpenDesign" => hub.opendesign.rollback(hub, str_arg(&b, "version")?).await?,
+        "publishToStudio" | "importFromStudio" => crate::design::studio::call(hub, method, &b).await?,
         "computerTools" => crate::screen::computer_tools(hub).await,
         "computerCall" => {
             let args = b.get("arguments").filter(|a| a.is_object()).cloned().unwrap_or_else(|| json!({}));

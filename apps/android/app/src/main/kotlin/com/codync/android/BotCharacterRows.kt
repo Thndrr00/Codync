@@ -51,6 +51,11 @@ internal fun CardRows.characterRows(state: AppState, store: AppStore, draft: Bot
             ChoicePicker(chosen, choices, { change(draft.copy(designProject = it.takeIf { id -> id.isNotEmpty() })) }, label = "OpenDesign project")
         }
     }
+    // The projects shared on this computer that this bot reads: named here, shared from the desktop app.
+    val shared = state.sharedDesignProjects.filter { project -> draft.id?.let(project::hasMember) == true }
+    for (project in shared) row {
+        ValueRow("Shared design project", project.name, detail = "${project.path} · ${project.artifactsLine} · ${project.membersLine}")
+    }
     row {
         // The agent's own models; a model that is set but not listed (another agent, an older host) stays pickable.
         var models by remember(state.computers.firstOrNull()?.id, draft.backend, draft.account) { mutableStateOf<AgentModels?>(null) }

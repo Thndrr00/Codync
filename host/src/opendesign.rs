@@ -14,6 +14,7 @@ use crate::service;
 use crate::store::Store;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -36,6 +37,16 @@ const KV_PORT: &str = "opendesign.port";
 const KV_ENABLED: &str = "opendesign.enabled";
 /// The daemon's bearer token (`OD_API_TOKEN`), kept in the credential vault.
 const KV_TOKEN: &str = "opendesign.token";
+
+/// The connector a running studio offers the bots when its daemon speaks MCP over HTTP.
+const CONNECTOR_ID: &str = "open-design";
+/// Where the pinned local builds live. No download ever happens here: a build is put there by hand
+/// (or by a future installer) and `current` is the one the host runs.
+const VERSIONS_PATH: &str = ".codync/opendesign/versions";
+const CURRENT_PATH: &str = ".codync/opendesign/current";
+
+/// One sentence for a studio whose data folder this computer can't share.
+const NO_DATA_FOLDER: &str = "The OpenDesign studio doesn't expose a data folder this computer owns, so its projects can't be shared; use OpenDesign's own export instead.";
 
 /// The documented entry first, then the names an OpenDesign build may use.
 const ENTRIES: [&str; 4] = ["dist/cli.js", "dist/daemon.js", "dist/server.js", "dist/index.js"];
@@ -114,6 +125,7 @@ impl OpenDesign {
         let state = self.state.locked();
         let url = matches!(*state, State::Running).then(|| format!("http://127.0.0.1:{}", settings.port));
         let path = install_dir(&settings).unwrap_or_else(|| target_dir(&settings));
+        let data = data_folder();
         json!({
             "enabled": settings.enabled,
             "state": state.name(),
@@ -125,6 +137,8 @@ impl OpenDesign {
             "url": url,
             "port": settings.port,
             "path": path.to_string_lossy(),
+            "version": package_version(&path),
+            "dataPath": data.to_string_lossy(),
             "logTail": self.log_tail(),
             "space": self.space_used(),
         })
@@ -141,6 +155,49 @@ impl OpenDesign {
             return None;
         }
         self.live.locked().clone()
+    }
+
+    /// The data folder Codync hands the studio (`OD_DATA_DIR`). It always names the folder; whether
+    /// the daemon actually keeps its projects there is what [`studio_data`](Self::studio_data) checks.
+    pub fn data_folder(&self) -> PathBuf {
+        data_folder()
+    }
+
+    /// The studio's data folder, only when the running daemon exposes one this computer can share
+    /// (`<data>/projects` exists). One clear sentence otherwise.
+    pub fn studio_data(&self) -> Result<PathBuf> {
+        let state = self.state.locked().clone();
+        ensure!(
+            state == State::Running,
+            "The OpenDesign studio isn't running; start it in Settings → OpenDesign first."
+        );
+        owned_data_folder(&data_folder())
+    }
+
+    /// The installed version, every pinned local build and whether a newer one is ready
+    /// (`openDesignUpdate`). No network: only the folders in `~/.codync/opendesign/versions`.
+    pub fn update_info(&self) -> Value {
+        let settings = self.settings.locked().clone();
+        update_report(install_dir(&settings).as_deref(), &versions_root())
+    }
+
+    /// Switches `current` to a pinned local build and restarts the studio from it
+    /// (`rollbackOpenDesign`). The switch itself renames over the old link, so a half-written link
+    /// is never what the next start reads.
+    pub async fn rollback(self: &Arc<Self>, hub: &Arc<Hub>, version: &str) -> Result<Value> {
+        let target = version_dir(&versions_root(), version)?;
+        ensure!(entry_point(&target).is_some(), "that version isn't an OpenDesign install");
+        switch_current(&current_link(), &target)?;
+        {
+            let mut settings = self.settings.locked();
+            settings.path = Some(current_link());
+            settings.enabled = true;
+        }
+        self.persist(&hub.store)?;
+        self.stop(&hub.store).await;
+        self.start(hub);
+        self.broadcast();
+        Ok(self.state())
     }
 
     fn set_state(&self, state: State) {
@@ -193,11 +250,15 @@ impl OpenDesign {
         tokio::spawn(self.clone().run(generation, hub.clone()));
     }
 
-    /// Stops the daemon (the service stays on for the next host start).
-    pub async fn stop(&self) {
+    /// Stops the daemon (the service stays on for the next host start) and takes its connector out of
+    /// the bots: a stopped studio has no MCP server to reach.
+    pub async fn stop(&self, store: &Store) {
         self.generation.fetch_add(1, Ordering::SeqCst);
         self.stop_process().await;
         *self.live.locked() = None;
+        if let Err(e) = crate::market::remove_connector(store, CONNECTOR_ID) {
+            tracing::warn!(error = format!("{e:#}"), "removing the OpenDesign connector");
+        }
         self.idle();
     }
 
@@ -236,12 +297,12 @@ impl OpenDesign {
             self.persist(&hub.store)?;
         }
         if changed && self.active() {
-            self.stop().await;
+            self.stop(&hub.store).await;
         }
         if self.enabled() {
             self.start(hub);
         } else if self.active() {
-            self.stop().await;
+            self.stop(&hub.store).await;
         }
         if !self.active() {
             self.idle();
@@ -260,12 +321,15 @@ impl OpenDesign {
     /// The start's whole life: launch, wait for readiness, then watch for a crash.
     async fn run(self: Arc<Self>, generation: u64, hub: Arc<Hub>) {
         match self.launch(generation, &hub).await {
-            Ok(()) if self.generation.load(Ordering::SeqCst) == generation => self.watch_exit(generation),
+            Ok(()) if self.generation.load(Ordering::SeqCst) == generation => self.watch_exit(generation, hub.clone()),
             Ok(()) => {}
             Err(e) if self.generation.load(Ordering::SeqCst) == generation => {
                 // A failed start must not leave the half-started daemon behind.
                 self.stop_process().await;
                 *self.live.locked() = None;
+                if let Err(e) = crate::market::remove_connector(&hub.store, CONNECTOR_ID) {
+                    tracing::warn!(error = format!("{e:#}"), "removing the OpenDesign connector");
+                }
                 let tail = self.log_hint();
                 self.set_state(State::Error(with_tail(format!("{e:#}"), &tail)));
             }
@@ -283,7 +347,7 @@ impl OpenDesign {
         // The token is the daemon's bearer token; the vault holds it, never the database in clear.
         crate::market::vault::unlock(hub.clone()).await.context("unlocking credential storage for OpenDesign")?;
         let token = token(&hub.store)?;
-        let data = service::data_dir().join("opendesign");
+        let data = data_folder();
         tokio::fs::create_dir_all(&data).await.context("preparing the OpenDesign data folder")?;
 
         // The preferred port when it's free, else whichever the system hands out.
@@ -335,14 +399,29 @@ impl OpenDesign {
             }
             tokio::time::sleep(Duration::from_millis(500)).await;
         }
-        *self.live.locked() = Some((format!("http://127.0.0.1:{port}"), token));
+        *self.live.locked() = Some((format!("http://127.0.0.1:{port}"), token.clone()));
         self.set_state(State::Running);
+        // The studio's own agent is separate from the bots. When its daemon speaks MCP over HTTP,
+        // register that endpoint so a bot can drive the studio's projects; otherwise the design
+        // source (`designProjects`, `read_design_file`) stays the only way in, and the window is
+        // where the person keeps working. Nothing here depends on the endpoint existing.
+        match mcp_endpoint(&format!("http://127.0.0.1:{port}"), &token).await {
+            Some(endpoint) if self.generation.load(Ordering::SeqCst) == generation => {
+                if let Err(e) = connect_bots(&hub.store, &endpoint, &token) {
+                    tracing::warn!(error = format!("{e:#}"), "registering the OpenDesign connector");
+                }
+            }
+            Some(_) => {}
+            None => {
+                tracing::info!("OpenDesign exposes no HTTP MCP endpoint; its studio stays a design source");
+            }
+        }
         self.broadcast();
         Ok(())
     }
 
     /// A watchdog: the daemon died on its own, so the state says what it last printed.
-    fn watch_exit(self: Arc<Self>, generation: u64) {
+    fn watch_exit(self: Arc<Self>, generation: u64, hub: Arc<Hub>) {
         tokio::spawn(async move {
             loop {
                 match self.exited().await {
@@ -354,6 +433,9 @@ impl OpenDesign {
             // A stop already set the state; only a crash needs a message.
             if self.generation.load(Ordering::SeqCst) == generation && *self.state.locked() == State::Running {
                 *self.live.locked() = None;
+                if let Err(e) = crate::market::remove_connector(&hub.store, CONNECTOR_ID) {
+                    tracing::warn!(error = format!("{e:#}"), "removing the OpenDesign connector");
+                }
                 self.set_state(State::Error(format!("OpenDesign stopped unexpectedly{}", tail_hint(&self.log_hint()))));
             }
         });
@@ -443,6 +525,237 @@ fn missing_message(settings: &Settings) -> String {
         "OpenDesign isn't installed at {}. Put the studio there, then start it again.",
         target_dir(settings).display()
     )
+}
+
+/// The data folder every managed studio is given (`OD_DATA_DIR`): its projects, uploads and database
+/// live here, next to Codync's own data, and survive an app update.
+fn data_folder() -> PathBuf {
+    service::data_dir().join("opendesign")
+}
+
+/// The data folder only when the daemon actually keeps projects in it. A daemon that ignores
+/// `OD_DATA_DIR` leaves no `projects` folder, and sharing with it would write files nobody reads.
+fn owned_data_folder(data: &Path) -> Result<PathBuf> {
+    ensure!(data.join("projects").is_dir(), NO_DATA_FOLDER);
+    Ok(data.to_path_buf())
+}
+
+/// `version` from an install's `package.json`, when it has one.
+fn package_version(install: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(install.join("package.json")).ok()?;
+    let value: Value = serde_json::from_str(&text).ok()?;
+    Some(value["version"].as_str()?.trim().to_owned()).filter(|version| !version.is_empty())
+}
+
+/// `~/.codync/opendesign/versions`: the pinned builds this computer already has.
+fn versions_root() -> PathBuf {
+    dirs::home_dir().unwrap_or_default().join(VERSIONS_PATH)
+}
+
+/// `~/.codync/opendesign/current`: the pinned build the host runs after a rollback.
+fn current_link() -> PathBuf {
+    dirs::home_dir().unwrap_or_default().join(CURRENT_PATH)
+}
+
+/// A pinned build by its version; the name is a plain component, never a path.
+fn version_dir(root: &Path, version: &str) -> Result<PathBuf> {
+    let version = version.trim();
+    ensure!(!version.is_empty(), "`version` is required");
+    ensure!(version != "." && version != "..", "that isn't a version name");
+    ensure!(
+        version.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '+')),
+        "that isn't a version name"
+    );
+    Ok(root.join(version))
+}
+
+/// The installed version, every local build, and the newest build ahead of what is installed.
+/// Only local folders are read: nothing is downloaded or unpacked here.
+fn update_report(installed_dir: Option<&Path>, root: &Path) -> Value {
+    let installed = installed_dir.and_then(package_version);
+    let mut versions: Vec<(String, PathBuf)> = std::fs::read_dir(root)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+        .filter_map(|entry| {
+            let path = entry.path();
+            if entry_point(&path).is_none() {
+                return None;
+            }
+            Some((package_version(&path)?, path))
+        })
+        .collect();
+    versions.sort_by(|a, b| version_compare(&a.0, &b.0));
+    let available = installed.as_deref().and_then(|current| {
+        versions
+            .iter()
+            .filter(|(version, _)| version_compare(version, current) == std::cmp::Ordering::Greater)
+            .map(|(version, _)| version.clone())
+            .next_back()
+    });
+    let listed: Vec<Value> = versions
+        .iter()
+        .map(|(version, path)| {
+            json!({
+                "version": version,
+                "path": path.to_string_lossy(),
+                "current": installed.as_deref() == Some(version.as_str()),
+            })
+        })
+        .collect();
+    json!({"installed": installed, "available": available, "versions": listed})
+}
+
+/// Compares two dotted versions numerically, falling back to text for a suffix (`0.13.0-rc.1`).
+fn version_compare(a: &str, b: &str) -> std::cmp::Ordering {
+    let parts = |value: &str| -> Vec<String> {
+        value.trim_start_matches('v').split(['.', '-', '+']).map(str::to_owned).collect()
+    };
+    let (a, b) = (parts(a), parts(b));
+    for index in 0..a.len().max(b.len()) {
+        let left = a.get(index).map(String::as_str).unwrap_or("0");
+        let right = b.get(index).map(String::as_str).unwrap_or("0");
+        let ordering = match (left.parse::<u64>(), right.parse::<u64>()) {
+            (Ok(left), Ok(right)) => left.cmp(&right),
+            _ => left.cmp(right),
+        };
+        if ordering != std::cmp::Ordering::Equal {
+            return ordering;
+        }
+    }
+    std::cmp::Ordering::Equal
+}
+
+/// Points `link` at `target` through a fresh link, then renames it over the old one: a reader sees
+/// the old build or the new one, never a half-created link. Windows can't rename over a directory,
+/// so there the old link is removed first.
+fn switch_current(link: &Path, target: &Path) -> Result<()> {
+    let parent = link.parent().context("the current link has no folder")?;
+    std::fs::create_dir_all(parent).with_context(|| format!("creating {}", parent.display()))?;
+    let staged = parent.join("current.tmp");
+    remove_path(&staged)?;
+    create_dir_link(target, &staged)
+        .with_context(|| format!("linking {} to {}", staged.display(), target.display()))?;
+    match std::fs::rename(&staged, link) {
+        Ok(()) => Ok(()),
+        Err(_) => {
+            // Windows: the old junction still occupies the name.
+            remove_path(link)?;
+            std::fs::rename(&staged, link)
+                .with_context(|| format!("switching {} to {}", link.display(), target.display()))
+        }
+    }
+}
+
+#[cfg(unix)]
+fn create_dir_link(target: &Path, link: &Path) -> Result<()> {
+    std::os::unix::fs::symlink(target, link).context("creating the current link")
+}
+
+#[cfg(windows)]
+fn create_dir_link(target: &Path, link: &Path) -> Result<()> {
+    if std::os::windows::fs::symlink_dir(target, link).is_ok() {
+        return Ok(());
+    }
+    // A junction needs no privilege; `mklink /J` is how the shell makes one.
+    let status = std::process::Command::new("cmd")
+        .args(["/C", "mklink", "/J"])
+        .arg(link)
+        .arg(target)
+        .output()
+        .context("creating the current junction")?;
+    ensure!(status.status.success(), "couldn't create the current junction");
+    Ok(())
+}
+
+/// Removes a link or folder if it is there.
+fn remove_path(path: &Path) -> Result<()> {
+    match std::fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_file() && !meta.file_type().is_symlink() => {
+            std::fs::remove_file(path).with_context(|| format!("removing {}", path.display()))
+        }
+        // A folder, a directory link or a junction: `remove_dir` handles the link without touching
+        // its target; a real folder with contents falls through to `remove_dir_all`.
+        Ok(_) => match std::fs::remove_dir(path) {
+            Ok(()) => Ok(()),
+            Err(_) => match std::fs::remove_file(path) {
+                Ok(()) => Ok(()),
+                Err(_) => std::fs::remove_dir_all(path).with_context(|| format!("removing {}", path.display())),
+            },
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e).with_context(|| format!("reading {}", path.display())),
+    }
+}
+
+/// The daemon's HTTP MCP endpoint, when it has one: a JSON-RPC `initialize` answers with a server
+/// identity. Both paths are tried because the documented one isn't pinned by a release yet.
+async fn mcp_endpoint(base: &str, token: &str) -> Option<String> {
+    for path in ["/api/mcp", "/mcp"] {
+        let url = format!("{base}{path}");
+        if mcp_answers(&url, token).await {
+            return Some(url);
+        }
+    }
+    None
+}
+
+/// One MCP handshake. Anything but a JSON-RPC result (including a plain 404) means "not an MCP server".
+async fn mcp_answers(url: &str, token: &str) -> bool {
+    let body = json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+            "protocolVersion": "2025-06-18",
+            "capabilities": {},
+            "clientInfo": {"name": "codync", "version": env!("CARGO_PKG_VERSION")},
+        },
+    });
+    let Ok(answer) = crate::http()
+        .post(url)
+        .bearer_auth(token)
+        .header("accept", "application/json, text/event-stream")
+        .json(&body)
+        .timeout(Duration::from_secs(3))
+        .send()
+        .await
+    else {
+        return false;
+    };
+    if !answer.status().is_success() {
+        return false;
+    }
+    let Ok(text) = answer.text().await else { return false };
+    text.contains("\"serverInfo\"") || text.contains("\"protocolVersion\"")
+}
+
+/// Registers the running studio as a connector named `open-design` (once; later starts refresh its
+/// address and token). Its own agent stays separate: this is the studio's project surface only.
+fn connect_bots(store: &Store, url: &str, token: &str) -> Result<()> {
+    let mut headers = BTreeMap::new();
+    headers.insert("Authorization".to_owned(), format!("Bearer {token}"));
+    let connector = crate::market::Connector {
+        id: CONNECTOR_ID.to_owned(),
+        name: CONNECTOR_ID.to_owned(),
+        description: "The OpenDesign studio on this computer".to_owned(),
+        registry_name: None,
+        catalog: None,
+        command: None,
+        args: vec![],
+        env: BTreeMap::new(),
+        url: Some(url.to_owned()),
+        headers,
+        oauth: None,
+    };
+    crate::market::update_connectors(store, |all| {
+        match all.iter_mut().find(|c| c.id == CONNECTOR_ID) {
+            Some(existing) => *existing = connector.clone(),
+            None => all.push(connector.clone()),
+        }
+        Ok(())
+    })
 }
 
 /// The folders a bundle can sit in: beside the host (`Resources/opendesign` once packaged),
@@ -595,6 +908,76 @@ mod tests {
         assert!(message.starts_with("OpenDesign isn't installed at "));
         assert!(message.contains(&path.to_string_lossy().to_string()));
         assert!(message.ends_with('.'));
+    }
+
+    #[test]
+    fn a_studio_without_a_data_folder_says_so_in_one_sentence() {
+        let data = std::env::temp_dir().join(format!("opendesign-data-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&data).unwrap();
+        let refused = owned_data_folder(&data).unwrap_err().to_string();
+        assert_eq!(refused, NO_DATA_FOLDER);
+        assert_eq!(refused.matches('.').count(), 1, "one sentence");
+        // A daemon that keeps its projects there is one this computer can share with.
+        std::fs::create_dir_all(data.join("projects")).unwrap();
+        assert_eq!(owned_data_folder(&data).unwrap(), data);
+        let _ = std::fs::remove_dir_all(&data);
+    }
+
+    /// A pinned build: an install folder with its `package.json` version and an entry point.
+    fn version_install(root: &Path, version: &str) -> PathBuf {
+        let dir = root.join(version);
+        std::fs::create_dir_all(dir.join("dist")).unwrap();
+        std::fs::write(dir.join("dist/cli.js"), "").unwrap();
+        std::fs::write(dir.join("package.json"), json!({"version": version}).to_string()).unwrap();
+        dir
+    }
+
+    #[test]
+    fn the_version_listing_finds_a_newer_pinned_build() {
+        let root = std::env::temp_dir().join(format!("opendesign-versions-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let older = version_install(&root, "0.12.0");
+        version_install(&root, "0.13.0");
+        // A folder without an entry point isn't a build the host could run.
+        std::fs::create_dir_all(root.join("0.14.0")).unwrap();
+        std::fs::write(root.join("0.14.0/package.json"), json!({"version": "0.14.0"}).to_string()).unwrap();
+        let update = update_report(Some(&older), &root);
+        assert_eq!(update["installed"], "0.12.0");
+        assert_eq!(update["available"], "0.13.0", "the newest build ahead of the installed one");
+        assert_eq!(update["versions"].as_array().unwrap().len(), 2);
+        // Already on the newest: nothing to update to.
+        let newest = root.join("0.13.0");
+        assert!(update_report(Some(&newest), &root)["available"].is_null());
+        // No install at all: the listing still names the builds.
+        let none = update_report(None, &root);
+        assert!(none["installed"].is_null());
+        assert!(none["available"].is_null());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_rollback_switches_current_to_the_chosen_build() {
+        let root = std::env::temp_dir().join(format!("opendesign-current-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let first = version_install(&root, "0.12.0");
+        let second = version_install(&root, "0.13.0");
+        let link = root.join("current");
+        switch_current(&link, &first).unwrap();
+        assert_eq!(std::fs::canonicalize(&link).unwrap(), std::fs::canonicalize(&first).unwrap());
+        switch_current(&link, &second).unwrap();
+        assert_eq!(std::fs::canonicalize(&link).unwrap(), std::fs::canonicalize(&second).unwrap());
+        // The switch replaces the link, not the builds.
+        assert!(entry_point(&first).is_some() && entry_point(&second).is_some());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_version_name_can_not_leave_the_versions_folder() {
+        let root = std::env::temp_dir();
+        assert!(version_dir(&root, "0.13.0").is_ok());
+        assert!(version_dir(&root, "../elsewhere").is_err());
+        assert!(version_dir(&root, "a/b").is_err());
+        assert!(version_dir(&root, "").is_err());
     }
 
     #[test]

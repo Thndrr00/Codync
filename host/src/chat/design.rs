@@ -9,8 +9,14 @@ use std::io::Write as _;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
-pub const TOOLS: [&str; 5] =
-    ["list_design_projects", "read_design_file", "extract_brand", "set_design_direction", "write_design_tokens"];
+pub const TOOLS: [&str; 6] = [
+    "list_design_projects",
+    "read_design_file",
+    "extract_brand",
+    "set_design_direction",
+    "write_design_tokens",
+    "open_studio",
+];
 
 /// The design source refuses anything larger, so a decoded file can't exceed it either.
 const MAX_FILE: usize = 512 * 1024;
@@ -18,7 +24,7 @@ const MAX_FILE: usize = 512 * 1024;
 /// Where `write_design_tokens` writes when the bot names no path: a repository's usual place for its tokens.
 const DEFAULT_TOKENS_PATH: &str = "design/tokens.css";
 
-pub fn tools() -> [Value; 5] {
+pub fn tools() -> [Value; 6] {
     [
         json!({
             "name": "list_design_projects",
@@ -76,6 +82,12 @@ pub fn tools() -> [Value; 5] {
             },
             "annotations": {"readOnlyHint": false, "idempotentHint": false}
         }),
+        json!({
+            "name": "open_studio",
+            "description": "Where the OpenDesign studio on this computer is: its local URL, with no token, so you can tell the user where to continue by hand. Use it when the user wants to open the studio or edit there. The studio's own agent is separate from you; your design tools read its projects instead.",
+            "inputSchema": {"type": "object", "properties": {}},
+            "annotations": {"readOnlyHint": true}
+        }),
     ]
 }
 
@@ -91,8 +103,28 @@ pub async fn call(hub: &Arc<Hub>, bot: &str, name: &str, args: &Value) -> Result
         "extract_brand" => extract_brand(hub, bot, args).await,
         "set_design_direction" => set_direction(hub, bot, args).await,
         "write_design_tokens" => write_tokens(hub, bot, args).await,
+        "open_studio" => open_studio(hub),
         other => bail!("unknown design tool: {other}"),
     }
+}
+
+/// `open_studio {}`: the managed studio's local address, so a bot can tell the person where to keep
+/// working. The token never leaves the host; the studio's own agent is a separate process.
+fn open_studio(hub: &Arc<Hub>) -> Result<Value> {
+    if let Some((url, _)) = hub.opendesign.studio() {
+        return Ok(json!({
+            "running": true,
+            "url": url,
+            "hint": "Tell the user the OpenDesign studio is open at this address; they can continue there. Its agent is separate from you.",
+        }));
+    }
+    let state = hub.opendesign.state();
+    Ok(json!({
+        "running": false,
+        "url": Value::Null,
+        "state": state["state"],
+        "hint": "The OpenDesign studio isn't running. Tell the user to turn it on in Settings → OpenDesign (desktop app), then ask again for its address.",
+    }))
 }
 
 /// The design source answers `{data: base64, size}`; the agent gets the decoded text, so it never
@@ -248,6 +280,10 @@ mod tests {
         assert_eq!(tools[4]["inputSchema"]["properties"]["path"]["type"], "string");
         assert_eq!(tools[4]["inputSchema"]["properties"]["overwrite"]["type"], "boolean");
         assert!(tools[4]["inputSchema"].get("required").is_none());
+        // The studio's address needs nothing and never carries its token.
+        assert_eq!(tools[5]["name"], "open_studio");
+        assert!(tools[5]["inputSchema"]["properties"].as_object().is_some_and(|properties| properties.is_empty()));
+        assert!(tools[5]["inputSchema"].get("required").is_none());
     }
 
     #[tokio::test]

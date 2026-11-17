@@ -135,6 +135,23 @@ class ArtifactTest {
         assertEquals("", host(artifact(bytes = empty) to empty).first.readArtifact("bot", "p").second)
     }
 
+    @Test fun `a deck slide carries its own approval, and an older host approves none`() {
+        val deck = artifact().copy(kind = ArtifactKind.Deck, slides = listOf(ArtifactSlide("One"), ArtifactSlide("Two")))
+        assertFalse(deck.isSlideApproved(0))
+        val approved = deck.copy(slideApproval = listOf(
+            ArtifactSlideApproval(0, ArtifactApproval.Approved),
+            ArtifactSlideApproval(1, ArtifactApproval.InReview),
+        ))
+        assertTrue(approved.isSlideApproved(0))
+        assertFalse(approved.isSlideApproved(1), "in review is not approved")
+        assertFalse(approved.isSlideApproved(2), "a slide the deck does not have")
+        // The wire keeps each slide's verdict by its position; a deck with nothing approved keeps an empty list.
+        val wire = json(approved).jsonObject.getValue("slideApproval").jsonArray[0].jsonObject
+        assertEquals(0, wire.getValue("index").jsonPrimitive.int)
+        assertEquals("approved", wire.getValue("status").jsonPrimitive.content)
+        assertEquals(0, json(deck).jsonObject.getValue("slideApproval").jsonArray.size)
+    }
+
     @Test fun `an artifact published again while it is read is read again`() = runBlocking {
         val one = "a".repeat(HostFiles.CHUNK_BYTES + 1).toByteArray()
         val two = "b".repeat(HostFiles.CHUNK_BYTES + 5).toByteArray()

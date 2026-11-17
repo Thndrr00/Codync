@@ -28,3 +28,27 @@ import Testing
     #expect(DesignProject.list(in: wrapped) == [DesignProject(id: "acme", name: "Acme")])
     #expect(DesignProject.list(in: Data(#"{"projects":"soon"}"#.utf8)).isEmpty, "a shape this app doesn't know is none")
 }
+
+@Test func aSharedDesignProjectNamesItsFolderItsReadersAndWhatItHolds() throws {
+    let answer = Data(#"""
+    {"projects":[{"id":"acme-1a2b3c4d","name":"Acme site","path":"/Users/me/acme",
+                  "members":[{"id":"b1","name":"Mika"}],"artifactCount":4}]}
+    """#.utf8)
+    let project = try #require(SharedDesignProject.list(in: answer).first)
+    #expect(project.name == "Acme site")
+    #expect(project.path == "/Users/me/acme")
+    #expect(project.hasMember("b1"))
+    #expect(!project.hasMember("b2"))
+    #expect(project.membersLine == "Mika")
+    #expect(project.artifactsLine == "4 artifacts")
+}
+
+@Test func aProjectSharedWithNobodyOrFromAnOlderHostIsEmpty() throws {
+    #expect(SharedDesignProject.list(in: Data(#"{"projects":"soon"}"#.utf8)).isEmpty)
+    #expect(SharedDesignProject.list(in: Data("[]".utf8)).isEmpty, "a bare list is not this answer")
+    let bare = try #require(SharedDesignProject.list(in: Data(#"{"projects":[{"id":"p1"}]}"#.utf8)).first)
+    #expect(bare.name == "p1")
+    #expect(bare.path.isEmpty)
+    #expect(bare.membersLine == "Shared with nobody yet")
+    #expect(bare.artifactsLine == "0 artifacts")
+}

@@ -68,6 +68,16 @@ extension BotStore {
         artifactReviews.removeAll { $0.botId == updated.botId && $0.artifactId == updated.id }
     }
 
+    /// One slide of a deck, by its position in `slides` (0-based). The deck is approved once every slide is
+    /// (`setSlideApproval`).
+    func setSlideApproval(_ artifact: Artifact, index: Int, approval: ArtifactApproval = .approved) async throws {
+        let updated = try await withLink {
+            try await $0.setSlideApproval(botId: artifact.botId, artifactId: artifact.id, index: index, approval: approval)
+        }
+        artifacts.upsert(updated)
+        artifactReviews.removeAll { $0.botId == updated.botId && $0.artifactId == updated.id }
+    }
+
     /// The artifacts waiting for the user's review, newest first (`reviewItems`); one bot's, or every bot of this
     /// computer when `botId` is left out.
     func loadArtifactReviews(botId: String? = nil) async throws {

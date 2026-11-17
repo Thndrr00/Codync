@@ -157,6 +157,7 @@ impl App {
             shape: SHAPES.iter().position(|s| *s == b.shape).unwrap_or(0),
             design: crate::design::SYSTEMS.iter().position(|s| s.id == b.design_system).map_or(0, |i| i + 1),
             project: Editor::with(b.design_project.as_str()),
+            shared: Vec::new(),
             connectors: b.connectors.iter().map(|id| Toggle { id: id.clone(), name: id.clone(), on: true }).collect(),
             skills: b.skills.iter().map(|id| Toggle { id: id.clone(), name: id.clone(), on: true }).collect(),
             field: 0,
@@ -173,6 +174,12 @@ impl App {
         self.overlays.push(Overlay::Form(Box::new(f)));
         self.call("connectors", json!({}), After::Connectors);
         self.call("skills", json!({}), After::Skills);
+        // The projects shared on this computer that this bot reads, named under its OpenDesign project.
+        self.call(
+            "designProjectsShared",
+            json!({}),
+            After::Sheet(crate::tui::manage::Reply::SharedProjects(b.id.clone())),
+        );
     }
 
     pub(super) fn form_key(&mut self, mut f: Box<Form>, k: KeyEvent) -> Option<Overlay> {

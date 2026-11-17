@@ -3,13 +3,13 @@ package com.codync.android.core
 import kotlinx.serialization.Serializable
 
 /**
- * One render template (`designTemplates`): the shape a bot starts from when it makes a page, a deck or an email.
- * Picking one only sets the message a chat begins with.
+ * One render template (`designTemplates`): the shape a bot starts from when it makes a page, a deck, an email or a
+ * video. Picking one only sets the message a chat begins with.
  */
 @Serializable data class DesignTemplate(
     val id: String,
     val name: String,
-    /** `page`, `deck` or `email`: how the result renders. */
+    /** `page`, `deck`, `email` or `video`: how the result renders. */
     val mode: String,
     /** `design`, `marketing`, `operation`, `engineering`, `product`, `finance`, `hr`, `sale` or `personal`. */
     val scenario: String,
@@ -17,6 +17,10 @@ import kotlinx.serialization.Serializable
     val description: String,
     /** The sections the bot should produce, in order. */
     val outline: List<String> = emptyList(),
+    /** Video templates only: the frame it is shot for (`16:9`, `9:16`, `1:1`). */
+    val aspect: String? = null,
+    /** Video templates only: how long the clip runs. */
+    val duration: DesignTemplateDuration? = null,
 ) {
     /** The message the template puts in the bot's composer. */
     val prompt: String get() {
@@ -46,15 +50,19 @@ import kotlinx.serialization.Serializable
             else -> id.replaceFirstChar { it.uppercase() }
         }
 
-        /** How a template renders: a page, a deck or an email. */
+        /** How a template renders: a page, a deck, an email or a video. */
         fun modeLabel(mode: String): String = when (mode) {
             "page" -> "Page"
             "deck" -> "Deck"
             "email" -> "Email"
+            "video" -> "Video"
             else -> mode
         }
     }
 }
+
+/** How long a video template's clip runs, in seconds. */
+@Serializable data class DesignTemplateDuration(val min: Int = 0, val max: Int = 0)
 
 /** Whether the computer's host lists render templates; an older one has no `designTemplates` method. */
 fun hasDesignTemplates(hostVersion: String?): Boolean = hostVersion != null && !AppVersion.isBelow(hostVersion, DesignTemplate.FIRST_HOST)

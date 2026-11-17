@@ -291,6 +291,9 @@ pub struct Form {
     pub design: usize,
     /// The OpenDesign project its visual work reads (empty: none).
     pub project: Editor,
+    /// The design projects shared on this computer that this bot reads, by name (`designProjectsShared`).
+    /// Read-only: the desktop app shares them; the form names them beside its OpenDesign project.
+    pub shared: Vec<String>,
     pub connectors: Vec<Toggle>,
     pub skills: Vec<Toggle>,
     pub field: usize,

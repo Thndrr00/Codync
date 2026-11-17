@@ -249,7 +249,7 @@ impl Hub {
             tracing::warn!("some bots didn't stop within 5 s");
         }
         self.n8n.stop(&self.store).await;
-        self.opendesign.stop().await;
+        self.opendesign.stop(&self.store).await;
         self.keep_awake.locked().set(false);
     }
 

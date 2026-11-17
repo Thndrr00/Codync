@@ -1,12 +1,12 @@
 import Foundation
 
 // A render template as codync-host sends it (`designTemplates`): the shape a bot starts from when
-// it makes a page, a deck or an email. Picking one only sets the message a chat begins with.
+// it makes a page, a deck, an email or a video. Picking one only sets the message a chat begins with.
 
 public struct DesignTemplate: Decodable, Sendable, Identifiable {
     public var id: String
     public var name: String
-    /// `page`, `deck` or `email`: how the result renders.
+    /// `page`, `deck`, `email` or `video`: how the result renders.
     public var mode: String
     /// `design`, `marketing`, `operation`, `engineering`, `product`, `finance`, `hr`, `sale` or `personal`.
     public var scenario: String
@@ -14,6 +14,10 @@ public struct DesignTemplate: Decodable, Sendable, Identifiable {
     public var description: String
     /// The sections the bot should produce, in order.
     public var outline: [String]
+    /// Video templates only: the frame it is shot for (`16:9`, `9:16`, `1:1`).
+    public var aspect: String?
+    /// Video templates only: how long the clip runs.
+    public var duration: DesignTemplateDuration?
 
     /// The first host with `designTemplates`; an older one has no method, so Extensions leaves Templates out.
     public static let firstHost = "2.39.0"
@@ -23,6 +27,17 @@ public struct DesignTemplate: Decodable, Sendable, Identifiable {
         let sentence = description.trimmingCharacters(in: .whitespacesAndNewlines)
         let end = sentence.hasSuffix(".") || sentence.hasSuffix("!") || sentence.hasSuffix("?") ? "" : "."
         return "Use the \(name) template (\(id)) and make \(sentence)\(end)"
+    }
+}
+
+/// How long a video template's clip runs, in seconds.
+public struct DesignTemplateDuration: Decodable, Sendable, Hashable {
+    public var min: Int
+    public var max: Int
+
+    public init(min: Int, max: Int) {
+        self.min = min
+        self.max = max
     }
 }
 
@@ -54,6 +69,7 @@ public enum TemplateMode {
         case "page": "Page"
         case "deck": "Deck"
         case "email": "Email"
+        case "video": "Video"
         default: mode
         }
     }

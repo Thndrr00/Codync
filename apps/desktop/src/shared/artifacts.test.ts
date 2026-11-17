@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { artifactFrameURL, artifactImplementationPrompt, artifactProvenanceLine, artifactQuote, artifactTweaks, followsUser, hasLibrary, isArtifactURL, isArtifactViewer, readArtifactHTML, type Artifact } from './artifacts.ts'
+import { artifactFrameURL, artifactImplementationPrompt, artifactProvenanceLine, artifactQuote, artifactSlideApproval, artifactSlideApproved, artifactTweaks, followsUser, hasLibrary, isArtifactURL, isArtifactViewer, readArtifactHTML, type Artifact } from './artifacts.ts'
 import { FILE_CHUNK_SIZE } from './files.ts'
 
 function version(text: string, updatedAt: number) {
@@ -59,6 +59,20 @@ test('an artifact says what it follows in one line, and nothing from an older ho
     artifactProvenanceLine({ designSystem: 'Terminal', template: 'Landing page', at: 1 }),
     'Follows Terminal · Landing page',
   )
+})
+
+test('a deck slide is approved on its own, and an older host approves none', () => {
+  const deck: Artifact = {
+    id: 'a', botId: 'b', title: 'Deck', size: 1, sha256: '0'.repeat(64), createdAt: 0, updatedAt: 1,
+    kind: 'deck', slides: [{ title: 'One' }, { title: 'Two' }],
+  }
+  assert.equal(artifactSlideApproval(deck, 0), undefined, 'nothing looked at yet')
+  assert.equal(artifactSlideApproved(deck, 0), false)
+  const approved: Artifact = { ...deck, slideApproval: [{ index: 0, status: 'approved' }, { index: 1, status: 'in_review' }] }
+  assert.equal(artifactSlideApproval(approved, 0), 'approved')
+  assert.equal(artifactSlideApproved(approved, 0), true)
+  assert.equal(artifactSlideApproved(approved, 1), false, 'in review is not approved')
+  assert.equal(artifactSlideApproved(approved, 2), false, 'a slide the deck does not have')
 })
 
 test('the implement message names the artifact, its file and what the bot should do', () => {

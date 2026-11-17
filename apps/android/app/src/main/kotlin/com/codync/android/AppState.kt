@@ -65,6 +65,8 @@ data class AppState(
     val designSystems: List<DesignSystem> = emptyList(),
     /** The OpenDesign projects the bot editor picks from; empty without a design source or from an older host. */
     val designProjects: List<DesignProject> = emptyList(),
+    /** The design projects shared with this computer's team (`designProjectsShared`); empty from an older host. */
+    val sharedDesignProjects: List<SharedDesignProject> = emptyList(),
     val voice: VoiceCallViewState? = null,
     /** The computer's remote screen (`null`: the host predates it). */
     val screen: ScreenState? = null,

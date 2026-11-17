@@ -1,6 +1,7 @@
-import { BrowserWindow, ipcMain, nativeTheme, session, shell, type Session } from 'electron'
-import { join } from 'node:path'
-import type { DesignStudio, DesignStudioStatus } from '../shared/design'
+import { BrowserWindow, Menu, dialog, ipcMain, nativeTheme, session, shell, type Session } from 'electron'
+import { isAbsolute, join, relative, sep } from 'node:path'
+import type { DesignStudio, DesignStudioStatus, OpenDesignState } from '../shared/design'
+import type { WindowCommand } from '../shared/ipc'
 import type { HostController } from './host-controller'
 
 /**
@@ -43,6 +44,66 @@ export function registerOpenDesign(
     } catch {
       return null
     }
+  }
+
+  /** The managed studio's state: its data folder is what Import to Codync picks files from. */
+  async function studioState(): Promise<OpenDesignState | null> {
+    if (!host.local) return null
+    try {
+      return await host.call<OpenDesignState>('openDesignStatus')
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * "Import to Codync" in the studio window: picks one HTML file inside a project and asks the chat
+   * window to publish it as an artifact in the bot it has selected. The studio's own UI is another
+   * origin, so this is the window's menu, not a page control.
+   */
+  async function importToCodync(win: BrowserWindow) {
+    const state = await studioState()
+    if (!state || state.state !== 'running' || !state.dataPath) {
+      void dialog.showMessageBox(win, {
+        message: "The OpenDesign studio Codync runs isn't ready.",
+        detail: 'Start it in Settings → OpenDesign, then try Import to Codync again.',
+      })
+      return
+    }
+    const projects = join(state.dataPath, 'projects')
+    const picked = await dialog.showOpenDialog(win, {
+      defaultPath: projects,
+      properties: ['openFile'],
+      filters: [{ name: 'HTML', extensions: ['html', 'htm'] }],
+    })
+    if (picked.canceled || !picked.filePaths[0]) return
+    const file = picked.filePaths[0]
+    const inside = relative(projects, file)
+    const parts = inside.split(sep)
+    if (isAbsolute(inside) || inside.startsWith('..') || parts.length < 2) {
+      void dialog.showMessageBox(win, {
+        message: 'Pick a file inside one of the studio’s project folders.',
+        detail: `Projects live in ${projects}.`,
+      })
+      return
+    }
+    const projectId = parts[0]
+    if (!projectId) return
+    const chat = chatWindow()
+    if (!chat || chat.isDestroyed()) {
+      void dialog.showMessageBox(win, { message: 'Open the Codync window first, so the file has a bot to land in.' })
+      return
+    }
+    const command = {
+      kind: 'importFromOpenDesign',
+      projectId,
+      path: parts.slice(1).join('/'),
+    } satisfies WindowCommand
+    // A chat window still loading would drop a command sent now.
+    if (chat.webContents.isLoading()) chat.webContents.once('did-finish-load', () => chat.webContents.send('app:command', command))
+    else chat.webContents.send('app:command', command)
+    chat.show()
+    chat.focus()
   }
 
   /** What the start page shows: the connection, with the token left in this process. */
@@ -101,6 +162,19 @@ export function registerOpenDesign(
       studioToken = null
     })
     window.webContents.setIgnoreMenuShortcuts(true)
+    // The studio is another origin, so "Import to Codync" is a menu of this window, not a page
+    // control: the menu bar on Windows and Linux, a context menu on macOS (the app menu is shared).
+    const importItem = { label: 'Import to Codync…', click: () => void importToCodync(window!) }
+    if (process.platform !== 'darwin') {
+      window.setMenu(Menu.buildFromTemplate([{ label: 'OpenDesign', submenu: [importItem] }]))
+    }
+    window.webContents.on('context-menu', (_event, params) => {
+      const template: Electron.MenuItemConstructorOptions[] = []
+      if (params.isEditable) template.push({ role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { type: 'separator' })
+      else if (params.selectionText) template.push({ role: 'copy' }, { type: 'separator' })
+      template.push(importItem)
+      Menu.buildFromTemplate(template).popup({ window: window! })
+    })
     // Links inside the UI (its docs, its GitHub) go to the system browser.
     window.webContents.setWindowOpenHandler(({ url }) => {
       if (/^https?:/i.test(url)) void shell.openExternal(url)
@@ -204,5 +278,21 @@ export function registerOpenDesign(
       return
     }
     openSettings()
+  })
+
+  // The artifact viewer's "Send to OpenDesign": only the chat window's own page may ask, and only
+  // for ids it names. The studio opens so the person sees where the file went.
+  ipcMain.handle('opendesign:sendToStudio', async (event, request: { botId?: unknown; artifactId?: unknown }) => {
+    const chat = chatWindow()
+    if (!chat || chat.isDestroyed() || event.sender !== chat.webContents ||
+        event.senderFrame !== chat.webContents.mainFrame || new URL(event.senderFrame.url).href !== chatLocation.href) {
+      throw new Error('This window cannot send to OpenDesign.')
+    }
+    const botId = typeof request?.botId === 'string' ? request.botId : ''
+    const artifactId = typeof request?.artifactId === 'string' ? request.artifactId : ''
+    if (!botId || !artifactId) throw new Error('Send to OpenDesign needs an artifact.')
+    const answer = await host.call<{ projectId: string; path: string }>('publishToStudio', { botId, artifactId }, 30_000)
+    void open()
+    return answer
   })
 }

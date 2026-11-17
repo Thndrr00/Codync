@@ -505,6 +505,13 @@ public extension HostClient {
         return DesignProject.list(in: data)
     }
 
+    /// The design projects shared with this computer's team (`designProjectsShared`): the folders member bots read
+    /// as a reference. None from an older host, so the list stays out.
+    func designProjectsShared() async throws -> [SharedDesignProject] {
+        let data = try await transport.call("designProjectsShared", body: try Self.encoder.encode(Empty()), timeout: 20)
+        return SharedDesignProject.list(in: data)
+    }
+
     /// The render templates this host offers, for Extensions > Templates.
     func designTemplates() async throws -> [DesignTemplate] {
         struct Res: Decodable { var templates: [DesignTemplate] }

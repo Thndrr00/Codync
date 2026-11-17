@@ -178,6 +178,7 @@ const bridge: CodyncBridge = {
     open: () => ipcRenderer.invoke('opendesign:open'),
     status: () => ipcRenderer.invoke('opendesign:status'),
     gotoStudio: () => ipcRenderer.invoke('opendesign:gotoStudio'),
+    sendToStudio: (request) => ipcRenderer.invoke('opendesign:sendToStudio', request),
     openSettings: () => ipcRenderer.send('opendesign:openSettings'),
   },
 }

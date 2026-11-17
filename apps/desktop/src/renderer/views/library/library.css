@@ -138,6 +138,11 @@
   font-size: var(--text-caption);
   font-weight: 600;
 }
+/* A slide the user approved (`setSlideApproval`), beside its number. */
+.artifact-slide-approved {
+  margin-left: 4px;
+  color: var(--text);
+}
 .artifact-slide-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -157,6 +162,15 @@
   font-size: var(--text-caption);
   line-height: 1.4;
   white-space: pre-wrap;
+}
+/* One slide's place in the deck's review, under its notes (`setSlideApproval`). */
+.artifact-deck-approval {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 8px 18px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
 }
 
 /* The "View in" frame around an artifact: its page at full size inside a phone or desktop screen. */

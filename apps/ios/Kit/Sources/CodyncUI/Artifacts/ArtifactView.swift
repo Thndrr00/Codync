@@ -49,6 +49,7 @@ struct ArtifactView: View {
     @State private var tweaks: [ArtifactTweak] = []
     @State private var deleting: Artifact?
     @State private var slideIndex = 0
+    @State private var approvingSlide = false
     @AppStorage(ArtifactDevice.storageKey) private var deviceRaw = ArtifactDevice.none.rawValue
 
     private var botId: String { target.botId }
@@ -160,7 +161,7 @@ struct ArtifactView: View {
         let html = model.artifacts.html[target.id]
         VStack(spacing: 0) {
             if !slides.isEmpty {
-                ArtifactDeckRail(slides: slides, index: $slideIndex)
+                ArtifactDeckRail(slides: slides, index: $slideIndex, approved: { artifact?.isSlideApproved($0) })
             }
             stage(html)
             if !tweaks.isEmpty {
@@ -172,6 +173,9 @@ struct ArtifactView: View {
             }
             if !slides.isEmpty {
                 ArtifactDeckNotes(slide: slides.indices.contains(slideIndex) ? slides[slideIndex] : nil)
+                ArtifactDeckApproval(approved: artifact?.isSlideApproved(slideIndex) ?? false, busy: approvingSlide) {
+                    approveSlide()
+                }
             }
         }
         .animation(Motion.reduced(Motion.fade, reduceMotion), value: html?.updatedAt)
@@ -222,6 +226,20 @@ struct ArtifactView: View {
         Task {
             do {
                 try await model.pinArtifact(artifact, pinned: !artifact.pinned)
+            } catch {
+                shareError = error.localizedDescription
+            }
+        }
+    }
+
+    /// Approves the slide shown (`setSlideApproval`); the deck is approved once every slide is.
+    private func approveSlide() {
+        guard let artifact, slides.indices.contains(slideIndex) else { return }
+        approvingSlide = true
+        Task {
+            defer { approvingSlide = false }
+            do {
+                try await model.setSlideApproval(artifact, index: slideIndex)
             } catch {
                 shareError = error.localizedDescription
             }

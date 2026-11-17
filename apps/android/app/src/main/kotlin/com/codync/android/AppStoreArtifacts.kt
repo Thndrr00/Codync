@@ -98,6 +98,24 @@ fun AppStore.setArtifactApproval(botId: String, id: String, approval: ArtifactAp
     }
 }
 
+/**
+ * One slide of a deck, by its position in its slides (0-based): the deck is approved once every slide is
+ * (`setSlideApproval`), and approving it takes it off the review list.
+ */
+fun AppStore.setSlideApproval(botId: String, id: String, index: Int) = action("slide-approval:$id:$index") {
+    val owner = artifactOwner(id, botId)
+    val response = ready().call("setSlideApproval", buildJsonObject {
+        put("botId", owner); put("artifactId", id); put("index", index); put("approval", ArtifactApproval.Approved.wire)
+    }).jsonObject
+    val updated = Artifact.decode(response.getValue("artifact"))
+    mutableState.update { state ->
+        state.copy(
+            artifacts = state.artifacts.upsert(updated),
+            artifactReviews = state.artifactReviews.filterNot { it.botId == updated.botId && it.artifactId == updated.id },
+        )
+    }
+}
+
 /** The artifacts waiting for the user's review, newest first (`reviewItems`); `botId` limits it to one bot. */
 fun AppStore.loadArtifactReviews(botId: String) = action("artifact-reviews:$botId") {
     val response = ready().call("reviewItems", buildJsonObject { put("botId", botId) })

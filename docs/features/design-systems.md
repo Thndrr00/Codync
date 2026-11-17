@@ -25,13 +25,41 @@ The brief itself stays on the host and is never sent to clients.
 ## Templates and themes
 
 `designTemplates {}` returns `{templates, themes}`. A template names its `id`, `name`, `mode`
-(`page`, `deck` or `email`), its `scenario` and the `outline` a bot follows. The catalog ships the
-eight general templates plus fifteen deck variants named `deck-<theme>-<style>`: the theme picks
-the palette and the style picks the structure, so the same outline can be asked for in another
-look. A theme is `{id, name, background, text, accent, muted}`; the twelve themes are `swiss`,
-`editorial`, `midnight`, `terminal`, `bold`, `sage`, `ocean`, `citrus`, `rose`, `mono`, `cobalt`
-and `sand`. Both lists are static data in `host/src/design/templates.rs`; adding one is additive
-and older clients ignore the fields they don't know.
+(`page`, `deck`, `email` or `video`), its `scenario` and the `outline` a bot follows. The catalog ships the
+eight general templates, fifteen deck variants named `deck-<theme>-<style>` and eight video templates.
+For a deck, the theme picks the palette and the style picks the structure, so the same outline can be
+asked for in another look; a video template adds its `aspect` (`16:9`, `9:16` or `1:1`) and how long the
+clip runs (`duration: {min, max}`, in seconds). A theme is `{id, name, background, text, accent, muted}`;
+the twelve themes are `swiss`, `editorial`, `midnight`, `terminal`, `bold`, `sage`, `ocean`, `citrus`,
+`rose`, `mono`, `cobalt` and `sand`. Both lists are static data in `host/src/design/templates.rs`; adding
+one is additive and older clients ignore the fields they don't know.
+
+The video templates are `video-promo`, `video-sizzle`, `video-logo-outro`, `video-data-race`,
+`video-flight-map`, `video-karaoke`, `video-money-counter` and `video-website-to-video`. Their outlines are
+shot lists: what each beat shows, in order, so the bot builds the motion rather than a page.
+
+## Shared design projects
+
+A design project is a bot workspace folder plus the artifacts its bots published and the design system they
+follow, shared with the account's team on that computer. `designProjectsShared {}` lists them
+(`{projects: [{id, name, path, members: [{id, name}], artifactCount, at}]}`, newest first) and
+`shareDesignProject {path, name, addBotIds?, removeBotIds?}` creates or updates one, answering
+`{project}`. The `id` is a slug of the name and a short hash of the folder, so sharing the same pair again
+keeps its members; the folder must be an absolute path that exists, and every bot id must be one on this
+computer.
+
+Membership lives in the host's kv store as `design.project.<id>`, and only on that computer: nothing syncs
+to another computer or to the cloud. Every member bot is told one line in its profile (`chat::context::render`
+through `design::bot_brief`):
+
+```
+Shared design projects: Acme site (/Users/me/acme; 4 artifacts). Before making anything visual for one,
+read its DESIGN.md, tokens.css and existing artifacts from its folder: …
+```
+
+The desktop app shares a folder (the `OpenDesign` page of Settings lists the projects, their members and
+artifact count, and offers "Share a workspace folder"); the iPhone, Android and terminal apps only list, under
+the bot's design settings, the projects that bot reads.
 
 ## Image prompts
 
@@ -90,6 +118,42 @@ Space used.
 
 When no OpenDesign answers (or none is connected), the window shows its own start page instead:
 it polls the host, says what is missing, and links back to Settings → OpenDesign.
+
+### The bridge, shared artifacts and local versions
+
+The studio's own agent stays separate from Codync's bots. Codync reaches the studio in two ways,
+and neither turns the studio into a second agent runtime:
+
+- **MCP, when the daemon has it.** After the daemon answers `/api/health`, the host sends a JSON-RPC
+  `initialize` to `/api/mcp` and then `/mcp`. Whichever answers with a server identity is registered
+  as the connector `open-design` (URL and bearer token refreshed on every start, removed when the
+  studio stops, listed in Extensions for the user to add to a bot). If neither answers, nothing is
+  registered: the design source below remains the bridge. The daemon's endpoint path is not pinned
+  by a release yet; this is the one contract the host cannot verify offline, and an older daemon
+  simply takes the fallback.
+- **The design source.** `designProjects`, `designProjectFiles`, `readDesignFile` and the bot tools
+  `list_design_projects` / `read_design_file` read the running studio's live projects, and
+  `open_studio {}` answers its local URL with no token so a bot can tell the person where to
+  continue by hand.
+
+`publishToStudio {botId, artifactId}` writes the artifact's HTML as
+`<data>/projects/<id>/artifact-<n>.html` in the bot's OpenDesign project (or the studio's only
+project), numbered so an earlier share is never replaced; the artifact viewer's **Send to
+OpenDesign** row calls it. `importFromStudio {botId, projectId, path}` reads one HTML file through
+the design source and publishes it as an artifact in that bot, with the document's `<title>` or the
+file name as its title; the studio window's **Import to Codync** menu pick calls it. **Send to
+OpenDesign** requires the studio data folder Codync owns: if the daemon doesn't keep a `projects`
+folder there, it answers one sentence instead of writing files the studio ignores. **Import to
+Codync** reads through the design source instead, so it works with any connected studio; the menu
+starts from the managed studio's own project folders. The studio must be told to rescan a project
+folder after a share; Codync does not watch it.
+
+Versions never come from the network. `openDesignUpdate {}` reports the version in the installed
+`package.json` and lists the pinned builds already under `~/.codync/opendesign/versions`, naming the
+newest one ahead of the installed version as `available`. `rollbackOpenDesign {version}` points the
+`~/.codync/opendesign/current` link at that build (a symlink, or a junction on Windows), stores it as
+the install folder, and restarts the studio from it. Settings shows the version with **Update** (when
+`available` is set) and **Rollback** (any other local build).
 
 Bundles are built in CI and declared as `extraResources` (`build/native/opendesign` →
 `resources/opendesign`, `build/native/node` → `resources/node`); the repository holds none.

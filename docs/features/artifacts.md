@@ -45,7 +45,8 @@ a reply to an artifact's card.
 
 - Storage: `~/.codync/bots/<bot>/artifacts/<id>.html` holds the newest HTML (replaced whole: written to `.partial`,
   then renamed). The details live in kv as `artifact.<bot>.<id>`:
-  `{id, botId, title, size, sha256, createdAt, updatedAt, entryId?, rev, approval}`, where `entryId` is the newest card,
+  `{id, botId, title, size, sha256, createdAt, updatedAt, entryId?, rev, approval, slides?, slideApproval?}`, where
+  `entryId` is the newest card,
   `rev` the sync rev of the last change and `approval` the user's review (`draft`, `in_review` or `approved`; older
   records are approved). Deleting the bot deletes both.
 - API (Control access, like the chat):
@@ -64,6 +65,11 @@ a reply to an artifact's card.
     `approved` (the artifact's `approval` on the wire; an artifact saved before approvals is `approved`). A new
     artifact starts as a draft, and publishing a new version of an approved one sends it back to `draft`; the newest
     card takes the new state too. Approving is what a future public link and handoff will require.
+  - `setSlideApproval {botId, artifactId, index, approval}` → `{artifact}`. A deck only: `index` is the slide's
+    position in `slides` (0-based) and `approval` is `approved`, `in_review` or `draft`. The artifact's
+    `slideApproval` (`[{index, status}]`) keeps one entry per slide looked at; its own `approval` is `approved` only
+    when every slide is, otherwise `in_review`. A new version of the deck starts the review over, so the slides
+    approved for the old one don't carry to the new one.
   - `reviewItems {botId?}` → `{items}`, newest first: every artifact of that bot (every bot without `botId`) waiting
     for the user's look (`draft` or `in_review`), each
     `{botId, artifactId, title, approval, author, at, age}`, where `age` is how long ago it was published (ms) and

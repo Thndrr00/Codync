@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ARTIFACT_DEVICES, artifactProvenanceLine, artifactSlides, type Artifact } from '@shared/artifacts'
+import { ARTIFACT_DEVICES, artifactProvenanceLine, artifactSlideApproved, artifactSlides, type Artifact } from '@shared/artifacts'
 import { DropdownMenu, Spinner } from '../../components/Controls'
 import { Icon } from '../../components/Icon'
 import { Dialog } from '../../components/Overlay'
@@ -10,7 +10,7 @@ import { useScreenViewed } from '../../store/analytics'
 import { useStore } from '../../store/context'
 import { Composer } from '../thread/Composer'
 import { MacChatButton } from '../thread/MacChatButton'
-import { ArtifactDeckNotes, ArtifactDeckRail } from './ArtifactDeck'
+import { ArtifactDeckApproval, ArtifactDeckNotes, ArtifactDeckRail } from './ArtifactDeck'
 import { ArtifactCommentsSheet } from './ArtifactCommentsSheet'
 import { ArtifactFrame, artifactManageItems, artifactShareItems, deleteArtifact, implementArtifact, renameArtifact, TitleField } from './ArtifactParts'
 import { ArtifactTweaksPanel, useArtifactTweaks } from './ArtifactTweaks'
@@ -32,6 +32,7 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
   const [comments, setComments] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [slide, setSlide] = useState(1)
+  const [approving, setApproving] = useState(false)
   const [device, setDevice] = useArtifactDevice()
   const artifact = store.artifacts.byId.get(artifactId)
   const html = store.artifacts.html.get(artifactId)
@@ -106,9 +107,22 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
       <div className="artifact-body">
         {deck.length ? (
           <div className="artifact-deck">
-            <ArtifactDeckRail slides={deck} index={index - 1} onSelect={(at) => setSlide(at + 1)} />
+            <ArtifactDeckRail slides={deck} index={index - 1} onSelect={(at) => setSlide(at + 1)} approved={(at) => artifactSlideApproved(artifact, at)} />
             <div className="artifact-deck-stage">{stage}</div>
             <ArtifactDeckNotes slide={deck[index - 1]} />
+            <ArtifactDeckApproval
+              approved={artifactSlideApproved(artifact, index - 1)}
+              busy={approving}
+              onApprove={() => {
+                if (!artifact) return
+                setApproving(true)
+                setError(null)
+                store.artifacts
+                  .approveSlide(store.client, artifact.botId, artifact.id, index - 1)
+                  .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+                  .finally(() => setApproving(false))
+              }}
+            />
           </div>
         ) : (
           stage

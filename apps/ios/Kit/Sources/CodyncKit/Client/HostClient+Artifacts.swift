@@ -35,6 +35,15 @@ public extension HostClient {
         return res.artifact
     }
 
+    /// One slide of a deck, by its position in `slides` (0-based); the deck's own approval follows (`setSlideApproval`).
+    func setSlideApproval(botId: String, artifactId: String, index: Int, approval: ArtifactApproval) async throws -> Artifact {
+        struct Body: Encodable { let botId: String; let artifactId: String; let index: Int; let approval: String }
+        struct Res: Decodable { var artifact: Artifact }
+        let res: Res = try await call("setSlideApproval",
+                                      Body(botId: botId, artifactId: artifactId, index: index, approval: approval.rawValue))
+        return res.artifact
+    }
+
     /// The artifacts waiting for the user's review, newest first (`reviewItems`); every bot unless `botId` is given.
     func reviewItems(botId: String? = nil) async throws -> [ArtifactReviewItem] {
         struct Res: Decodable { var items: [ArtifactReviewItem] }

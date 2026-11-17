@@ -128,6 +128,8 @@ export type WindowCommand =
   | { kind: 'openN8nSettings' }
   /** The OpenDesign window's start page asks for Settings → OpenDesign. */
   | { kind: 'openOpenDesignSettings' }
+  /** The studio window's Import to Codync asks for a file to become an artifact in the selected bot. */
+  | { kind: 'importFromOpenDesign'; projectId: string; path: string }
 
 /** The app's own updates (electron-updater, release builds only). */
 export interface UpdateState {
@@ -340,6 +342,8 @@ export interface CodyncBridge {
     status(): Promise<DesignStudioStatus | null>
     /** The start page calls it once the daemon answers: the window then loads its UI. */
     gotoStudio(): Promise<void>
+    /** The artifact viewer's "Send to OpenDesign": its HTML as the studio's next shared file. */
+    sendToStudio(request: { botId: string; artifactId: string }): Promise<{ projectId: string; path: string }>
     /** The start page's "Open settings": the chat window shows Settings → OpenDesign. */
     openSettings(): void
   }

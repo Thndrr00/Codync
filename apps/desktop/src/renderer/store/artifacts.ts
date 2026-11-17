@@ -64,6 +64,17 @@ export class Artifacts {
     this.changed()
   }
 
+  /**
+   * One slide of a deck, by its position in `slides` (0-based). The deck's own approval follows its slides
+   * (`setSlideApproval`): approved only when every slide is.
+   */
+  async approveSlide(client: HostClient | null, botId: string, id: string, index: number, approval: ArtifactApproval = 'approved') {
+    if (!client) throw new Error('Connect to this computer to approve the slide')
+    this.upsert((await client.setSlideApproval(botId, id, index, approval)).artifact)
+    this.review.splice(0, this.review.length, ...(await client.reviewItems()).items)
+    this.changed()
+  }
+
   /** Reads the artifacts waiting for the user's review, across this computer's bots (`reviewItems`). */
   async loadReview(client: HostClient | null) {
     if (!client) return

@@ -29,6 +29,7 @@ fn stored(bot: &str, at: i64, html: &str) -> Artifact {
         pinned: false,
         kind: ArtifactKind::Page,
         slides: vec![],
+        slide_approval: vec![],
         path: None,
         approval: Approval::Approved,
         provenance: None,

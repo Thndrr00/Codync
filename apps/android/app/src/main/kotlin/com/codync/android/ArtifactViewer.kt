@@ -121,7 +121,7 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
                 }
             }
         })
-        if (slides.isNotEmpty()) ArtifactDeckRail(slides, index) { slide = it }
+        if (slides.isNotEmpty()) ArtifactDeckRail(slides, index, approved = { artifact?.isSlideApproved(it) == true }) { slide = it }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val html = artifacts.html[open.id]?.text
             val failure = artifacts.failures[open.id]
@@ -146,7 +146,13 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
                 }, Modifier.align(Alignment.BottomEnd).padding(16.dp))
             }
         }
-        if (slides.isNotEmpty()) ArtifactDeckNotes(slides.getOrNull(index))
+        if (slides.isNotEmpty()) {
+            ArtifactDeckNotes(slides.getOrNull(index))
+            ArtifactDeckApproval(
+                approved = artifact?.isSlideApproved(index) == true,
+                busy = "slide-approval:${open.id}:$index" in state.busy,
+            ) { store.setSlideApproval(bot.id, open.id, index) }
+        }
         // No card (a routine run published it): nothing a message could reply to.
         val quote = (artifact?.entryId ?: open.entryId)?.let { artifactQuote(it, bot.id, open.id, title) }
         if (quote != null) MessageComposer(bot, state, store, onCall = null, replyTo = quote, about = title, draftKey = artifactDraftKey(bot.id, open.id))

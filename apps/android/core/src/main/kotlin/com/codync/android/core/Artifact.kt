@@ -26,6 +26,9 @@ import kotlinx.serialization.json.decodeFromJsonElement
     val kind: ArtifactKind = ArtifactKind.Page,
     /** A deck's slides in order; empty for a page. */
     val slides: List<ArtifactSlide> = emptyList(),
+    /** A deck's review, slide by slide (`setSlideApproval`), by position in [slides] (0-based). The artifact is
+     *  approved only when every slide is; empty from an older host. */
+    val slideApproval: List<ArtifactSlideApproval> = emptyList(),
     /** Where it is in the user's review. An older host leaves it out (approved). */
     val approval: ArtifactApproval = ArtifactApproval.Approved,
     /** Where the computer keeps its HTML; null from an older host. Its bot reads it to implement the design. */
@@ -36,6 +39,9 @@ import kotlinx.serialization.json.decodeFromJsonElement
 
     /** Whether it is waiting for the user's look (a draft or in review). */
     val needsReview: Boolean get() = approval != ArtifactApproval.Approved
+
+    /** Whether the slide at [index] (0-based, as [slides] is) is approved; the deck is approved once all are. */
+    fun isSlideApproved(index: Int): Boolean = slideApproval.any { it.index == index && it.status == ArtifactApproval.Approved }
 
     /**
      * The message its bot gets when the user asks to implement the design: which artifact it is, where its HTML is, and
@@ -103,6 +109,9 @@ import kotlinx.serialization.json.decodeFromJsonElement
 
 /** One slide of a deck: the title its viewers list, and the speaker notes shown under it. */
 @Serializable data class ArtifactSlide(val title: String = "", val notes: String? = null)
+
+/** One slide's place in its deck's review (`setSlideApproval`), by its position in the deck's slides (0-based). */
+@Serializable data class ArtifactSlideApproval(val index: Int = 0, val status: ArtifactApproval = ArtifactApproval.InReview)
 
 /** How a message about artifact `artifactId` quotes its card (`entryId`) until the computer's own quote arrives. */
 fun artifactQuote(entryId: String, botId: String, artifactId: String, title: String) = ReplyQuote(entryId, botId, "Artifact: $title", artifactId)

@@ -81,6 +81,8 @@ struct BotSettingsForm: View {
     @State private var designSystems: [DesignSystem] = []
     /// The computer's OpenDesign projects; none without a design source, so the picker stays out.
     @State private var designProjects: [DesignProject] = []
+    /// The design projects shared with this computer's team; the read-only list stays out without any.
+    @State private var sharedProjects: [SharedDesignProject] = []
 
     /// The saved bot, as the host has it now.
     private var bot: Bot? { draft.id.flatMap { model.bots[$0] } }
@@ -101,6 +103,7 @@ struct BotSettingsForm: View {
         .task(id: model.computer.id) {
             designSystems = await model.loadDesignSystems()
             designProjects = await model.loadDesignProjects()
+            sharedProjects = await model.loadSharedDesignProjects()
         }
         // A different agent starts on its default account and model (the picker clears its own model too).
         .onChange(of: draft.backend) { _, _ in
@@ -185,6 +188,14 @@ struct BotSettingsForm: View {
                 // Empty is sent as null so a previous project can be cleared.
                 ChoicePicker(selection: Binding(get: { draft.designProject ?? "" }, set: { draft.designProject = $0 }),
                              options: [("", "None")] + designProjects.map { ($0.id, $0.name) })
+            }
+        }
+        // The projects shared on the computer that this bot reads: named here, shared from the desktop app.
+        if let botId = draft.id {
+            ForEach(sharedProjects.filter { $0.hasMember(botId) }) { project in
+                ValueRow("Shared design project",
+                         detail: "\(project.path) · \(project.artifactsLine) · \(project.membersLine)",
+                         value: project.name)
             }
         }
     }

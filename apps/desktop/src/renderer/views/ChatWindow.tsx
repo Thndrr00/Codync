@@ -5,6 +5,7 @@ import { draftOf, type Bot, type BotDraft } from '@shared/models'
 import { CharacterAvatar } from '../components/Avatar'
 import { Button, IconButton, ResizeHandle } from '../components/Controls'
 import { AnchoredMenu, Dialog, ModalHeader, Sheet, type MenuItem } from '../components/Overlay'
+import { ToastContainer, useToasts } from '../components/ToastContainer'
 import { HStack, Spacer, VStack } from '../components/Stack'
 import { Text } from '../components/Text'
 import { useModels } from '../lib/observable'
@@ -72,6 +73,7 @@ export function ChatWindow() {
   const [showAccess, setShowAccess] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
   const [upToDate, setUpToDate] = useState(false)
+  const { toasts, push: pushToast, dismiss: dismissToast } = useToasts()
   useSSHAttachments(app)
   const ssh = useSSH()
   const showsChat = shouldShowChat(app.host.state.kind, app.computers.length, ssh.state)
@@ -97,6 +99,25 @@ export function ChatWindow() {
             return setSettings('n8n')
           case 'openOpenDesignSettings':
             return setSettings('opendesign')
+          case 'importFromOpenDesign': {
+            const ref = app.selection
+            const local = app.local
+            // The studio is this computer's, so the artifact lands in one of its bots.
+            if (!ref || !local || ref.computerId !== local.computer.id) {
+              pushToast('Select a bot on this computer first, then import from OpenDesign.', 'danger')
+              return
+            }
+            void local.client
+              .call('importFromStudio', { botId: ref.botId, projectId: c.projectId, path: c.path }, 30_000)
+              .then(
+                () => {
+                  pushToast('Imported from OpenDesign.', 'success')
+                  void app.refresh()
+                },
+                (e: unknown) => pushToast(e instanceof Error ? e.message : String(e), 'danger'),
+              )
+            return
+          }
           case 'setTextSize':
             return prefs.textSize.set(c.size)
           case 'stepTextSize':
@@ -143,7 +164,7 @@ export function ChatWindow() {
           }
         }
       }),
-    [app],
+    [app, pushToast],
   )
 
   const approval = app.currentApproval
@@ -632,6 +653,7 @@ function ChatSplitView() {
       />
       <SectionNameDialog naming={naming} onClose={() => setNaming(null)} />
       <Dialog open={errorMessage !== null} title={tr('Something went wrong')} message={errorMessage} actions={[]} cancel="OK" onClose={() => app.clearErrors()} />
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       <SignInCodeDialog />
     </div>
   )

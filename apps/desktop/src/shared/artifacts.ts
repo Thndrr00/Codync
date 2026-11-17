@@ -20,6 +20,11 @@ export interface Artifact {
   kind?: ArtifactKind
   /** A deck's slides in order; empty for a page. */
   slides?: ArtifactSlide[]
+  /**
+   * A deck's review, slide by slide (`setSlideApproval`): each approved slide by its position in `slides`
+   * (0-based). The artifact is approved only when every slide is; an older host leaves it out.
+   */
+  slideApproval?: ArtifactSlideApproval[]
   /** Where the computer keeps its HTML; an older host leaves it out. A bot reads it to implement the design. */
   path?: string
   /** Where it is in the user's review; an older host leaves it out (approved). */
@@ -99,6 +104,22 @@ export interface ArtifactSlide {
 /** A deck's slides; a page (or an artifact from an older host) has none. */
 export function artifactSlides(artifact: Artifact | undefined): ArtifactSlide[] {
   return artifact?.kind === 'deck' ? (artifact.slides ?? []) : []
+}
+
+/** One slide's place in its deck's review, by position in `slides` (0-based). */
+export interface ArtifactSlideApproval {
+  index: number
+  status: ArtifactApproval
+}
+
+/** What the slide at `index` (0-based) was given (`setSlideApproval`), if it was looked at yet. */
+export function artifactSlideApproval(artifact: Artifact | undefined, index: number): ArtifactApproval | undefined {
+  return artifact?.slideApproval?.find((slide) => slide.index === index)?.status
+}
+
+/** Whether the slide at `index` (0-based) is approved. */
+export function artifactSlideApproved(artifact: Artifact | undefined, index: number): boolean {
+  return artifactSlideApproval(artifact, index) === 'approved'
 }
 
 /** How the viewer shows an artifact: as it is, or inside a phone or desktop frame. */

@@ -30,6 +30,8 @@ export class FakeHost {
     url: null,
     port: 7456,
     path: 'Resources/opendesign',
+    version: '0.13.0',
+    dataPath: null,
     logTail: '',
     space: 0,
   }
@@ -363,6 +365,13 @@ export class FakeHost {
         return this.n8n
       }
       case 'openDesignStatus':
+        return this.opendesign
+      // The demo shares no design project: the section says so instead of failing.
+      case 'designProjectsShared':
+        return { projects: [] }
+      case 'openDesignUpdate':
+        return { installed: this.opendesign.version ?? null, available: null, versions: [] }
+      case 'rollbackOpenDesign':
         return this.opendesign
       case 'setOpenDesignService': {
         const path = typeof b.path === 'string' ? b.path.trim() : null

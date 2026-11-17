@@ -19,6 +19,9 @@ public struct Artifact: Codable, Hashable, Sendable, Identifiable {
     public var kind: ArtifactKind = .page
     /// A deck's slides in order; empty for a page.
     public var slides: [ArtifactSlide] = []
+    /// A deck's review, slide by slide (`setSlideApproval`), by position in `slides` (0-based). The artifact is
+    /// approved only when every slide is; empty from an older host.
+    public var slideApproval: [ArtifactSlideApproval] = []
     /// Where it is in the user's review. `.approved` from an older host.
     public var approval: ArtifactApproval = .approved
     /// Where the computer keeps its HTML; nil from an older host. Its bot reads it to implement the design.
@@ -68,6 +71,7 @@ extension Artifact {
         pinned = try c.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
         kind = try c.decodeIfPresent(ArtifactKind.self, forKey: .kind) ?? .page
         slides = try c.decodeIfPresent([ArtifactSlide].self, forKey: .slides) ?? []
+        slideApproval = try c.decodeIfPresent([ArtifactSlideApproval].self, forKey: .slideApproval) ?? []
         approval = try c.decodeIfPresent(ArtifactApproval.self, forKey: .approval) ?? .approved
         path = try c.decodeIfPresent(String.self, forKey: .path)
         provenance = try c.decodeIfPresent(ArtifactProvenance.self, forKey: .provenance)
@@ -169,6 +173,24 @@ public struct ArtifactSlide: Codable, Hashable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
         notes = try c.decodeIfPresent(String.self, forKey: .notes)
+    }
+}
+
+/// One slide's place in its deck's review (`setSlideApproval`), by its position in `slides` (0-based).
+public struct ArtifactSlideApproval: Codable, Hashable, Sendable {
+    public var index: Int
+    public var status: ArtifactApproval
+
+    public init(index: Int, status: ArtifactApproval) {
+        self.index = index
+        self.status = status
+    }
+}
+
+public extension Artifact {
+    /// Whether the slide at `index` (0-based, as `slides` is) is approved; the deck is approved once all are.
+    func isSlideApproved(_ index: Int) -> Bool {
+        slideApproval.contains { $0.index == index && $0.status == .approved }
     }
 }
 

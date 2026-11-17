@@ -86,6 +86,14 @@ pub enum Reply {
         bot: String,
         artifact: String,
     },
+    /// A deck slide's verdict (`setSlideApproval`): the deck's own approval follows its slides.
+    DeckApproval {
+        bot: String,
+        artifact: String,
+    },
+    /// The design projects shared on this computer (`designProjectsShared`), for a bot's settings. Only the ones
+    /// `bot` reads are shown.
+    SharedProjects(String),
     /// A comment was stored (`addArtifactComment`): its box empties and the list reads again.
     CommentAdded {
         bot: String,

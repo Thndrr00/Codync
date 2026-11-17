@@ -27,6 +27,18 @@ export function TemplateSheet({ template, onUse }: { template: DesignTemplate; o
             <dd><Text>{tr(modeLabel(template.mode))}</Text></dd>
             <dt>{tr('Scenario')}</dt>
             <dd><Text>{tr(scenarioLabel(template.scenario))}</Text></dd>
+            {template.aspect ? (
+              <>
+                <dt>{tr('Frame')}</dt>
+                <dd><Text>{template.aspect}</Text></dd>
+              </>
+            ) : null}
+            {template.duration ? (
+              <>
+                <dt>{tr('Length')}</dt>
+                <dd><Text>{`${template.duration.min}–${template.duration.max} ${tr('seconds')}`}</Text></dd>
+              </>
+            ) : null}
           </dl>
         </CardSection>
         <CardSection title={tr('Outline')} footer={tr('The sections the bot makes, in order.')}>
