@@ -44,11 +44,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.codync.android.core.AgentBackend
+import com.codync.android.core.DesignPlugin
 import com.codync.android.core.DesignTemplate
 import com.codync.android.core.MarketAgent
 import com.codync.android.core.MarketApp
 import com.codync.android.core.MarketConnector
 import com.codync.android.core.MarketSkill
+import com.codync.android.core.hasDesignPlugins
 import com.codync.android.core.hasDesignTemplates
 import com.codync.android.design.*
 import com.kyant.shapes.Capsule
@@ -124,6 +126,10 @@ import kotlinx.coroutines.launch
     var viewingSkill by remember { mutableStateOf<SkillRef?>(null) }
     var templates by remember { mutableStateOf<List<DesignTemplate>?>(null) }
     var viewingTemplate by remember { mutableStateOf<DesignTemplate?>(null) }
+    var designPlugins by remember { mutableStateOf<List<DesignPlugin>?>(null) }
+    var viewingPlugin by remember { mutableStateOf<DesignPlugin?>(null) }
+    var installingPlugin by remember { mutableStateOf(false) }
+    var scaffoldingPlugin by remember { mutableStateOf(false) }
     var agent by remember { mutableStateOf<AgentBackend?>(null) }
     var addingNode by remember { mutableStateOf(false) }
     var showCredentials by remember { mutableStateOf(false) }
@@ -165,6 +171,10 @@ import kotlinx.coroutines.launch
         if (!canLoad || !hasDesignTemplates(hostVersion)) return@LaunchedEffect
         templates = store.designTemplates()
     }
+    LaunchedEffect(canLoad, state.contextId, hostVersion) {
+        if (!canLoad || !hasDesignPlugins(hostVersion)) return@LaunchedEffect
+        designPlugins = runCatching { store.designPlugins() }.getOrNull()
+    }
     LaunchedEffect(canLoad, state.contextId, section) {
         if (!canLoad || section != ExtensionSection.Channels) return@LaunchedEffect
         telegramBots = runCatching { store.telegramBots() }.getOrNull() ?: telegramBots
@@ -183,8 +193,14 @@ import kotlinx.coroutines.launch
     val shownTemplates = templates.orEmpty().let { all ->
         if (query.isEmpty()) all else all.filter { it.name.contains(query, true) || it.description.contains(query, true) || it.scenario.contains(query, true) }
     }
-    // Templates only where the computer lists them; an older host never sees the section.
-    val sections = if (templates == null) ExtensionSection.entries.filter { it != ExtensionSection.Templates } else ExtensionSection.entries
+    // Templates and plugins only where the computer lists them; an older host never sees the sections.
+    val sections = ExtensionSection.entries.filter { section ->
+        when (section) {
+            ExtensionSection.Templates -> templates != null
+            ExtensionSection.Plugins -> designPlugins != null
+            else -> true
+        }
+    }
     val side = if (inModal) 44.dp else 24.dp
     val inset = Modifier.padding(horizontal = side)
     val needsNode = backends.any { it.needsNode }
@@ -315,6 +331,34 @@ import kotlinx.coroutines.launch
                     }
                 }
             }
+            ExtensionSection.Plugins -> {
+                val listed = designPlugins.orEmpty()
+                val shownPlugins = if (query.isEmpty()) listed else listed.filter {
+                    it.title.contains(query, true) || it.id.contains(query, true) || it.kind.contains(query, true)
+                }
+                item(key = "plugin:install") {
+                    MarketRow("Install a plugin", "A folder, an https archive, or an id this computer has", added = false,
+                        addLabel = "Install", icon = { TileIcon("shippingbox") }) { installingPlugin = true }
+                }
+                item(key = "plugin:scaffold") {
+                    MarketRow("Create a plugin", "Writes a minimal skill plugin you can edit", added = false,
+                        addLabel = "New", icon = { TileIcon("square.and.pencil") }) { scaffoldingPlugin = true }
+                }
+                if (shownPlugins.isEmpty()) item {
+                    Text(if (query.isEmpty()) tr("No plugins yet. Install one, or create one to write.")
+                        else tr("No plugins match “{query}”.").replace("{query}", query), style = Type.body, color = Palette.secondary)
+                } else {
+                    item(key = "plugins:title") { MarketSection("On this computer") {} }
+                    items(shownPlugins, key = { it.identity }) { plugin ->
+                        MarketRow(plugin.title.ifEmpty { plugin.id }, "${plugin.id} · ${plugin.version} · ${plugin.kind} · ${tr(plugin.stateLabel)}",
+                            added = plugin.usable, addLabel = if (plugin.installed && !plugin.revoked) "Review" else "Details",
+                            open = { viewingPlugin = plugin },
+                            icon = { TileIcon(if (plugin.usable) "checkmark.seal" else "shippingbox") }) {
+                            viewingPlugin = plugin
+                        }
+                    }
+                }
+            }
         }
     }
     @Composable fun SourceLine() {
@@ -384,6 +428,18 @@ import kotlinx.coroutines.launch
             store.useTemplate(template)
             dismiss()
             viewingTemplate = null
+        }
+    }
+    CodyncSheet(installingPlugin, { installingPlugin = false }) {
+        InstallPluginSheet(store) {
+            scope.launch { designPlugins = runCatching { store.designPlugins() }.getOrNull() }
+        }
+    }
+    CodyncSheet(scaffoldingPlugin, { scaffoldingPlugin = false }) { ScaffoldPluginSheet(store) }
+    CodyncSheet(viewingPlugin, { viewingPlugin = null }) { plugin ->
+        DesignPluginSheet(plugin, store) { next ->
+            viewingPlugin = next
+            scope.launch { designPlugins = runCatching { store.designPlugins() }.getOrNull() }
         }
     }
     CodyncSheet(writingSkill, { writingSkill = false }) { NewSkillSheet(store) }

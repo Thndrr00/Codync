@@ -32,6 +32,11 @@ public struct MarketplaceView: View {
     /// The computer's render templates; `nil` until it answers, and on a host that predates them.
     @State var templates: [DesignTemplate]?
     @State var viewingTemplate: DesignTemplate?
+    /// This computer's plugins; `nil` until it answers, and on a host that predates them.
+    @State var designPlugins: [DesignPlugin]?
+    @State var openPlugin: OpenDesignPlugin?
+    @State var installingPlugin = false
+    @State var scaffoldingPlugin = false
     /// The bot whose chat is open on this computer, so a template starts there first.
     let currentBotId: String?
     /// Opens `botId`'s chat with the draft a template set; the app closes Extensions.
@@ -66,9 +71,15 @@ public struct MarketplaceView: View {
 
     private var installedCount: Int { model.installedConnectors.count + model.installedSkills.count }
 
-    /// Extensions' sections on this computer: Templates only where the host lists them.
+    /// Extensions' sections on this computer: Templates and Plugins only where the host lists them.
     var sections: [ExtensionSection] {
-        templates == nil ? ExtensionSection.allCases.filter { $0 != .templates } : ExtensionSection.allCases
+        ExtensionSection.allCases.filter { section in
+            switch section {
+            case .templates: return templates != nil
+            case .plugins: return designPlugins != nil
+            default: return true
+            }
+        }
     }
 
     public var body: some View {
@@ -92,6 +103,11 @@ public struct MarketplaceView: View {
             // Templates came with 2.39.0; an older computer has no method, so the section stays out.
             guard let version = model.hostVersion?.version, !AppVersion.isBelow(version, DesignTemplate.firstHost) else { return }
             templates = try? await model.designTemplates()
+        }
+        .task(id: model.hostVersion?.version) {
+            // Plugins came with the same release; an older computer has no method.
+            guard let version = model.hostVersion?.version, !AppVersion.isBelow(version, DesignPlugin.firstHost) else { return }
+            designPlugins = try? await model.designPlugins()
         }
         .task {
             loadingSkills = true
@@ -122,6 +138,20 @@ public struct MarketplaceView: View {
         .codyncSheet(item: $viewingSkill) { SkillSheet(skill: $0) }
         .codyncSheet(item: $viewingTemplate) { template in
             TemplateSheet(template: template) { use(template) }
+        }
+        .codyncSheet(isPresented: $installingPlugin) {
+            InstallPluginSheet { _ in
+                Task { designPlugins = try? await model.designPlugins() }
+            }
+        }
+        .codyncSheet(isPresented: $scaffoldingPlugin) {
+            ScaffoldPluginSheet()
+        }
+        .codyncSheet(item: $openPlugin) { item in
+            DesignPluginSheet(plugin: item.plugin) { next in
+                openPlugin = OpenDesignPlugin(plugin: next)
+                Task { designPlugins = try? await model.designPlugins() }
+            }
         }
         .codyncSheet(isPresented: $writingSkill) { NewSkillSheet() }
         .codyncSheet(item: $agent) { b in AgentSheet(initial: b) }
@@ -265,8 +295,7 @@ public struct MarketplaceView: View {
     }
 }
 
-enum ExtensionSection: String, CaseIterable, Identifiable {
-    case apps, agents, skills, templates
+enum ExtensionSection: String, CaseIterable, Identifiable {    case apps, agents, skills, templates, plugins
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -274,6 +303,7 @@ enum ExtensionSection: String, CaseIterable, Identifiable {
         case .agents: "Agents"
         case .skills: "Skills"
         case .templates: "Templates"
+        case .plugins: "Plugins"
         }
     }
     var icon: String {
@@ -282,6 +312,7 @@ enum ExtensionSection: String, CaseIterable, Identifiable {
         case .agents: "terminal"
         case .skills: "book.pages"
         case .templates: "square.on.square"
+        case .plugins: "shippingbox"
         }
     }
     var source: String {
@@ -290,6 +321,13 @@ enum ExtensionSection: String, CaseIterable, Identifiable {
         case .agents: "Ready-made agents come with their instructions, skills and routines. Add one to {name}."
         case .skills: "Skills install on {name} and every bot can use them."
         case .templates: "Templates start a chat from a shape a bot knows: a page, a deck or an email."
+        case .plugins: "Plugins carry skills, bots, teams or prompt text. They wait in quarantine on {name} until you approve their files."
         }
     }
+}
+
+/// The plugin whose page is open: an `Identifiable` wrapper for `.codyncSheet(item:)`.
+struct OpenDesignPlugin: Identifiable {
+    let plugin: DesignPlugin
+    var id: String { plugin.identity }
 }

@@ -13,6 +13,8 @@ public struct ImageGenerationSettings: View {
     @State private var error: String?
     /// False against a host whose version has no `imageProvider`: there is nothing to set up here.
     @State private var available = true
+    /// The prompt gallery's sheet.
+    @State private var prompts = false
 
     public init() {}
 
@@ -27,6 +29,21 @@ public struct ImageGenerationSettings: View {
             CardForm {
                 if available {
                     form
+                    if supportsAudio {
+                        AudioGenerationSection()
+                    }
+                    if supportsPrompts {
+                        CardSection("Image prompts",
+                                    footer: "Briefs for a picture, grouped by category. Copy one and put your subject where [subject] is.") {
+                            HStack(spacing: 10) {
+                                Text(L10n.tr("A gallery of ready-made briefs, with the aspect each one asks for."))
+                                    .foregroundStyle(Palette.secondary)
+                                Spacer(minLength: 8)
+                                Button(L10n.tr("Browse prompts")) { prompts = true }
+                                    .buttonStyle(SecondaryButtonStyle())
+                            }
+                        }
+                    }
                 } else {
                     CardSection(footer: "Update Codync on this computer to set up image generation from this iPhone.") {
                         Text(L10n.tr("This computer's Codync doesn't have image generation yet."))
@@ -37,6 +54,17 @@ public struct ImageGenerationSettings: View {
         }
         .background(Palette.background)
         .task { await load() }
+        .codyncSheet(isPresented: $prompts) { ImagePromptSheet() }
+    }
+
+    private var supportsAudio: Bool {
+        guard let version = store.hostVersion?.version else { return false }
+        return !AppVersion.isBelow(version, AudioProvider.firstHost)
+    }
+
+    private var supportsPrompts: Bool {
+        guard let version = store.hostVersion?.version else { return false }
+        return !AppVersion.isBelow(version, DesignPrompts.firstHost)
     }
 
     private var form: some View {

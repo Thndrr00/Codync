@@ -165,6 +165,10 @@ object HostClient {
     suspend fun designTemplates(channel: EncryptedChannel): List<DesignTemplate> =
         json.decodeFromJsonElement(channel.call("designTemplates").jsonObject.getValue("templates"))
 
+    /** The image prompt catalog and the categories a client groups it by (`designPrompts`). */
+    suspend fun designPrompts(channel: EncryptedChannel): DesignPromptCatalog =
+        json.decodeFromJsonElement(channel.call("designPrompts"))
+
     /** The projects the computer's OpenDesign design source lists; no source, or an answer this app doesn't know, yields none. */
     suspend fun designProjects(channel: EncryptedChannel): List<DesignProject> =
         DesignProject.list(channel.call("designProjects"))

@@ -187,6 +187,10 @@ impl App {
                     After::Beliefs | After::BeliefsChanged => self.flash(&format!("Memory: {e}")),
                     After::Proposals => self.flash(&format!("Skills: {e}")),
                     After::ImageProvider => self.flash(&format!("Image generation: {e}")),
+                    After::AudioProvider(image) => {
+                        // An older host has no audio provider: the image sheet still opens.
+                        self.overlays.push(Overlay::Fields(Box::new(crate::tui::manage::image_fields(&image, None))));
+                    }
                     After::Implemented => self.flash(&format!("Couldn't send it to the bot: {e}")),
                     After::RulesSaved => self.rules_saved(Err(e)),
                     After::Proposal(entry, option) => self.always_proposed(entry, option, Err(e)),
@@ -280,7 +284,11 @@ impl App {
             }
             After::Week => self.week = v,
             After::ImageProvider => {
-                self.overlays.push(Overlay::Fields(Box::new(crate::tui::manage::image_fields(&v))));
+                self.call("audioProvider", json!({}), After::AudioProvider(v));
+            }
+            After::AudioProvider(image) => {
+                let audio = (v["url"].is_string() || v["model"].is_string()).then_some(&v);
+                self.overlays.push(Overlay::Fields(Box::new(crate::tui::manage::image_fields(&image, audio))));
             }
             After::RuleTest => self.rules_tested(&v),
             After::Health => self.health = v,

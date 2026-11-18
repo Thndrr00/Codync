@@ -58,10 +58,16 @@ public endpoint is reachable normally while a loopback or LAN one is reachable o
 hosts the person allowlisted. A refused request surfaces the provider's own message ("Incorrect API
 key provided…") in the bot's answer and in the turn's failure, so the person knows what to fix.
 
+## Where Settings shows it
+
+The image settings screen of every client has an **Audio** group beside the image provider:
+**Image generation** in desktop Settings, the computer's image sheet on iPhone and Android, and the
+image provider sheet in the terminal (`Image and audio generation…`). It edits the URL, model and
+voice through `audioProvider` / `setAudioProvider`. Only the computer's own app may send a key:
+the phones show whether one is saved and never carry the secret, the same rule as image.
+
 ## What is partial
 
-- There is no Settings form in the apps yet: the methods and the tool are in the host, and the
-  terminal, desktop, iPhone and Android forms still have to be added.
 - No streaming playback, no voice cloning, no music, and no audio editing.
 - One provider per computer; every bot on it uses the same endpoint, key and default voice.
 

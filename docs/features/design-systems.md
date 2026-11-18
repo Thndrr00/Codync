@@ -71,6 +71,11 @@ the user replaces. The catalog is static data in `host/src/design/prompts.rs`; i
 photographer, studio or artist, and inserting a prompt only fills a composer: the host never calls
 an image provider by itself.
 
+Every client's image settings surface lists the catalog grouped by category, with the aspect and the
+whole brief: desktop Settings has **Browse prompts** (a **Copy** button on each row), iPhone and
+Android show a sheet where tapping a prompt copies it and closes, and the terminal's **Image
+prompts…** page copies the selected brief with `c`. Nothing generates an image from these screens.
+
 ## Bundled design skills
 
 Nine design skills ship with the host as plain `SKILL.md` files

@@ -25,6 +25,8 @@ mod new_bot;
 mod overlay;
 mod pair;
 mod permission;
+mod plugin;
+mod prompts;
 mod proposals;
 mod roster;
 mod roster_tools;

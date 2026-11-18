@@ -70,11 +70,12 @@ pub enum Action {
     Language,
     ThinkingDetails,
     ImageProvider,
+    ImagePrompts,
     Keys,
     Appearance(super::super::appearance::Appearance),
 }
 
-pub const ACTIONS: [(&str, &str, Action); 27] = [
+pub const ACTIONS: [(&str, &str, Action); 28] = [
     ("New bot…", "n", Action::NewBot),
     ("New group chat…", "m", Action::NewGroup),
     ("Extensions: agents, connectors, skills…", "A", Action::Market),
@@ -99,7 +100,8 @@ pub const ACTIONS: [(&str, &str, Action); 27] = [
     ("Appearance: Light", "", Action::Appearance(super::super::appearance::Appearance::Light)),
     ("Appearance: Dark", "", Action::Appearance(super::super::appearance::Appearance::Dark)),
     ("App language…", "", Action::Language),
-    ("Image generation: endpoint, model and key…", "", Action::ImageProvider),
+    ("Image and audio generation: endpoints, models and keys…", "", Action::ImageProvider),
+    ("Image prompts…", "", Action::ImagePrompts),
     ("Show thinking details", "", Action::ThinkingDetails),
     ("Keys", "?", Action::Keys),
 ];
@@ -438,6 +440,10 @@ pub enum Overlay {
     Agent(AgentSetup),
     Fields(Box<Fields>),
     Skill(SkillSheet),
+    /// A plugin's manifest and the owner's verdict.
+    Plugin(super::super::manage::PluginSheet),
+    /// The image prompt catalog (`designPrompts`).
+    Prompts(super::super::manage::Prompts),
     Analytics(AnalyticsSheet),
     Network(Box<NetworkSheet>),
     /// A bot's approval rules.

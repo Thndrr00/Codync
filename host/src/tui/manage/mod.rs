@@ -24,6 +24,8 @@ mod network;
 mod network_rules;
 mod network_setup;
 mod pages;
+mod plugin;
+mod prompts;
 mod replies;
 mod review;
 mod routines;
@@ -34,7 +36,10 @@ pub use analytics::AnalyticsSheet;
 pub use artifact_comments::{CommentField, Comments};
 pub use artifact_versions::Versions;
 pub use documents::{DocumentReply, DocumentSheet};
-pub use fields::{handoff_fields, image_fields, protected_fill_fields, voice_decision_fields};
+pub use fields::{
+    handoff_fields, image_fields, plugin_install_fields, plugin_scaffold_fields, protected_fill_fields,
+    voice_decision_fields,
+};
 pub use flow::{FlowSheet, FlowStage, Target};
 pub use library::{ArtifactTitles, Deck, LibraryItem};
 pub use memory::{MemoryMode, MemorySheet, Scroll, Section};
@@ -42,6 +47,8 @@ pub use network::{NetReply, NetworkSheet, Recovery, Step};
 pub use network_rules::{RuleField, RuleForm};
 pub use network_setup::{CONNECTORS, Setup, SetupField};
 pub use pages::Page;
+pub use plugin::PluginSheet;
+pub use prompts::Prompts;
 pub use review::Review;
 pub use skill::SkillSheet;
 pub use when::complete_zone;
@@ -121,6 +128,12 @@ pub enum Reply {
     SkillDetails(String),
     /// The computer's render templates (`designTemplates`).
     Templates,
+    /// This computer's plugins (`plugins`) and their approval state.
+    Plugins,
+    /// The image prompt catalog (`designPrompts`), for the prompts page.
+    Prompts,
+    /// `pluginScaffold` wrote a minimal plugin: its folder and files.
+    PluginScaffolded,
     Auth(String),
     Setup,
     FieldsSaved,
@@ -194,15 +207,17 @@ pub enum Tab {
     Connectors,
     Skills,
     Templates,
+    Plugins,
 }
 
-pub const TABS: [(Tab, &str); 6] = [
+pub const TABS: [(Tab, &str); 7] = [
     (Tab::Bots, "Bots"),
     (Tab::Teams, "Teams"),
     (Tab::Agents, "Agents"),
     (Tab::Connectors, "Connectors"),
     (Tab::Skills, "Skills"),
     (Tab::Templates, "Templates"),
+    (Tab::Plugins, "Plugins"),
 ];
 
 pub struct Market {
@@ -217,6 +232,8 @@ pub struct Market {
     pub catalog: Value,
     /// The render templates (`designTemplates`); `None` until the host lists them, and where it can't.
     pub templates: Option<Vec<Value>>,
+    /// This computer's plugins (`plugins`); `None` on a host without the method.
+    pub plugins: Option<Vec<Value>>,
     /// Catalog bots and teams added while this sheet is open.
     pub added: Vec<String>,
     pub loading: bool,
@@ -235,6 +252,8 @@ pub enum Row<'a> {
     Skill(&'a Value),
     /// A render template: ↵ starts a chat with it.
     Template(&'a Value),
+    /// A plugin in this computer's registry: ↵ opens its manifest.
+    Plugin(&'a Value),
     /// A ready-made bot from the catalog.
     Profile(&'a Value),
     /// A catalog team: a coordinator and the bots it hands work to.
@@ -272,6 +291,10 @@ pub enum Submit {
     AgentEnv(String),
     /// The image provider's endpoint, model and (computer-only) key.
     ImageProvider,
+    /// A plugin's source: a folder, an https archive or a registry id.
+    InstallPlugin,
+    /// A new plugin's id: writes a minimal skill plugin to edit.
+    ScaffoldPlugin,
     Connection(Box<super::connections::Connection>),
     Connector(Value),
     Import,

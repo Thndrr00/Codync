@@ -83,6 +83,7 @@ impl App {
                 self.flash(title.as_ref());
             }
             Action::ImageProvider => self.call("imageProvider", json!({}), After::ImageProvider),
+            Action::ImagePrompts => self.open_prompts(),
             Action::ThinkingDetails => self.flash(if super::super::details::toggle() {
                 "Thinking details on: > unfolds a working bot's steps"
             } else {
@@ -160,6 +161,8 @@ impl App {
             Overlay::Agent(a) => self.agent_key(a, k),
             Overlay::Fields(f) => self.fields_key(f, k),
             Overlay::Skill(s) => self.skill_key(s, k),
+            Overlay::Plugin(p) => self.plugin_key(p, k),
+            Overlay::Prompts(p) => self.prompts_key(p, k),
             Overlay::Analytics(s) => s.key(k),
             Overlay::Network(n) => self.network_key(n, k),
             Overlay::Rules(s) => self.approval_rules_key(s, k),

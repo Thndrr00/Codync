@@ -33,6 +33,7 @@ internal enum class ExtensionSection(val title: String, val icon: String, val so
     Clis("CLIs", "command", "The coding agents (ACPs) that run bots on {name}. Install one and sign in."),
     Skills("Skills", "book.pages", "Skills install on {name} and every bot can use them."),
     Templates("Templates", "square.on.square", "Templates start a chat from a shape a bot knows: a page, a deck or an email."),
+    Plugins("Plugins", "shippingbox", "Plugins carry skills, bots, teams or prompt text. They wait in quarantine on {name} until you approve their files."),
 }
 
 /** The marketplace categories, in tab order, with their names (iOS `MarketCategories`). */

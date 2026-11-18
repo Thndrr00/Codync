@@ -1,6 +1,11 @@
 import Foundation
 
 public extension HostClient {
+    /// The image prompt catalog and the categories a client groups it by.
+    func designPrompts() async throws -> DesignPromptCatalog {
+        try await call("designPrompts", timeout: 30)
+    }
+
     /// The files the user marked as `botId`'s design reference, oldest first; empty from an older host.
     func designReferences(botId: String) async throws -> [DesignReference] {
         struct Res: Decodable { var references: [DesignReference] }

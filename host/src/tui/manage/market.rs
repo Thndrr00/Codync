@@ -16,9 +16,17 @@ impl Market {
         self.searched.as_deref().unwrap_or_default() == search && self.next.as_deref() == cursor
     }
 
-    /// The tabs this host offers: Templates only once it listed them (an older host has no method).
+    /// The tabs this host offers: Templates and Plugins only once it listed them (an older host
+    /// has no method).
     pub fn tabs(&self) -> Vec<(Tab, &'static str)> {
-        TABS.iter().copied().filter(|(tab, _)| *tab != Tab::Templates || self.templates.is_some()).collect()
+        TABS.iter()
+            .copied()
+            .filter(|(tab, _)| match tab {
+                Tab::Templates => self.templates.is_some(),
+                Tab::Plugins => self.plugins.is_some(),
+                _ => true,
+            })
+            .collect()
     }
 }
 
@@ -29,6 +37,7 @@ impl App {
         self.call("skills", json!({}), After::Skills);
         self.sheet("marketSkills", json!({}), Reply::Skills);
         self.sheet("designTemplates", json!({}), Reply::Templates);
+        self.sheet("plugins", json!({}), Reply::Plugins);
         self.sheet("marketConnectors", json!({"search": ""}), Reply::Registry { search: String::new(), cursor: None });
         self.sheet("botCatalog", json!({}), Reply::Catalog);
         self.overlays.push(Overlay::Market(Box::new(Market {
@@ -40,6 +49,7 @@ impl App {
             skills: None,
             catalog: Value::Null,
             templates: None,
+            plugins: None,
             added: vec![],
             loading: true,
             cursor: 0,
@@ -120,6 +130,11 @@ impl App {
                 });
                 rows.into_iter().map(Row::Template).collect()
             }
+            Tab::Plugins => {
+                let mut rows = vec![Row::PluginInstall, Row::PluginScaffold];
+                rows.extend(m.plugins.iter().flatten().filter(|v| hit(v, &["title", "id", "kind"])).map(Row::Plugin));
+                rows
+            }
         }
     }
 
@@ -159,6 +174,7 @@ impl App {
                 self.call("skills", json!({}), After::Skills);
                 self.call("refreshBackends", json!({}), After::Backends);
                 self.sheet("designTemplates", json!({}), Reply::Templates);
+                self.sheet("plugins", json!({}), Reply::Plugins);
             }
             KeyCode::Enter if Self::market_stale(&m) => {
                 let search = m.query.text.trim().to_owned();
@@ -215,6 +231,9 @@ impl App {
             Install(Value),
             Skill(Value, bool),
             Template(Value),
+            Plugin(Value),
+            PluginInstall,
+            PluginScaffold,
             Catalog(Value, bool),
             None,
         }
@@ -227,6 +246,9 @@ impl App {
             Some(Row::Skill(v)) => Act::Skill((*v).clone(), true),
             Some(Row::OwnSkill(v)) => Act::Skill((*v).clone(), false),
             Some(Row::Template(v)) => Act::Template((*v).clone()),
+            Some(Row::Plugin(v)) => Act::Plugin((*v).clone()),
+            Some(Row::PluginInstall) => Act::PluginInstall,
+            Some(Row::PluginScaffold) => Act::PluginScaffold,
             Some(Row::Profile(v)) if !m.added.contains(&s(v, "id")) => Act::Catalog((*v).clone(), false),
             Some(Row::Team(v)) if !m.added.contains(&s(v, "id")) => Act::Catalog((*v).clone(), true),
             _ => Act::None,
@@ -320,6 +342,21 @@ impl App {
                     return Some(Overlay::Market(m));
                 };
                 self.start_draft(&bot, &template_prompt(&v));
+                return None;
+            }
+            Act::Plugin(v) => {
+                self.overlays.push(Overlay::Market(m));
+                self.open_plugin(&v);
+                return None;
+            }
+            Act::PluginInstall => {
+                self.overlays.push(Overlay::Market(m));
+                self.overlays.push(Overlay::Fields(Box::new(crate::tui::manage::plugin_install_fields())));
+                return None;
+            }
+            Act::PluginScaffold => {
+                self.overlays.push(Overlay::Market(m));
+                self.overlays.push(Overlay::Fields(Box::new(crate::tui::manage::plugin_scaffold_fields())));
                 return None;
             }
             Act::Catalog(item, team) => self.add_from_catalog(&item, team),

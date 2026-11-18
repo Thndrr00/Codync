@@ -37,6 +37,7 @@ extension MarketplaceView {
             case .agents: agentsTab
             case .skills: skillsTab
             case .templates: templatesTab
+            case .plugins: pluginsTab
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -195,9 +196,51 @@ extension MarketplaceView {
         }
     }
 
+    /// Plugins in quarantine and the ones already approved, then the rows that install and write
+    /// one. Nothing shows on a computer without the methods.
+    @ViewBuilder private var pluginsTab: some View {
+        if designPlugins == nil {
+            EmptyView()
+        } else {
+            MarketRow(title: "Install a plugin", subtitle: "A folder, an https archive, or an id this computer has",
+                      added: false, addLabel: "Install", open: { installingPlugin = true }) {
+                TileIcon(systemName: "shippingbox")
+            } add: {
+                installingPlugin = true
+            }
+            MarketRow(title: "Create a plugin", subtitle: "Writes a minimal skill plugin you can edit",
+                      added: false, addLabel: "New", open: { scaffoldingPlugin = true }) {
+                TileIcon(systemName: "square.and.pencil")
+            } add: {
+                scaffoldingPlugin = true
+            }
+            if pluginItems.isEmpty {
+                Text(L10n.tr("No plugins yet. Install one, or create one to write."))
+                    .foregroundStyle(Palette.secondary)
+            } else {
+                MarketSection(title: "On this computer") {
+                    ItemGrid {
+                        ForEach(pluginItems, id: \.identity) { plugin in
+                            MarketRow(title: plugin.title.isEmpty ? plugin.id : plugin.title,
+                                      subtitle: "\(plugin.id) · \(plugin.version) · \(plugin.kind) · \(L10n.tr(plugin.stateLabel))",
+                                      added: plugin.usable, addLabel: plugin.installed && !plugin.revoked ? "Review" : "Details",
+                                      open: { openPlugin = OpenDesignPlugin(plugin: plugin) }) {
+                                TileIcon(systemName: plugin.usable ? "checkmark.seal" : "shippingbox")
+                            } add: {
+                                openPlugin = OpenDesignPlugin(plugin: plugin)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The plugins the section lists; empty until the computer answers.
+    private var pluginItems: [DesignPlugin] { designPlugins ?? [] }
+
     /// Two tiles across on a phone. One flexible column stretches each icon into a full-width card.
-    private var agentColumns: [GridItem] {
-        sizeClass == .compact
+    private var agentColumns: [GridItem] {        sizeClass == .compact
             ? [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
             : [GridItem(.adaptive(minimum: 160), spacing: 10)]
     }

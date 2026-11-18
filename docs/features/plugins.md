@@ -10,8 +10,13 @@ work, accepted as Codync's own plugin format. It carries one of four payloads (`
 | `bundle` | A recipe of bots | Creates the bots and their group, like `installTeam` |
 | `atom` | Prompt text only | Nothing yet: approval records it, and no client renders it |
 
-The host owns all of it (`host/src/market/plugins/`), so every client would see the same plugins,
-approvals and refusals. There is no client UI for plugins yet: the methods below are host-only.
+The host owns all of it (`host/src/market/plugins/`), so every client sees the same plugins,
+approvals and refusals. Extensions has a **Plugins** section on desktop, iPhone, Android and the
+terminal: the registry with each entry's state, a detail page with the manifest summary and
+capabilities, **Install** (a local folder or an https archive; the desktop and terminal accept a
+pasted path), **Approve**, **Revoke**, and **Scaffold** (an id and a title write a minimal plugin;
+desktop and terminal only). A quarantined plugin says so everywhere and is never presented as
+approved. The section stays out on a host without the methods (`2.39.0`).
 
 ## The manifest
 
@@ -154,12 +159,12 @@ rule: a bot that can't be created removes the ones this approval already created
   text and no client inserts it into a chat yet.
 - `od.mode` and `od.inputs` are validated, listed and unused: a template or render mode still needs
   a client that renders it (C1/C2).
-- No client UI: no section in Extensions, no approval sheet, no terminal view. The methods work
-  today for a script or the local API; the desktop main process is untouched.
 - No MCP tool yet: a bot can't call `pluginScaffold`, `pluginValidate` or `installPlugin` from its
   own session, so authoring a plugin from chat waits for a `chat` tool.
 - The registry is local and unsigned: there is no community service, no publisher identity and no
   cloud revocation (C8 stays local).
+- The phones list and decide plugins but never scaffold one; `pluginScaffold` runs from the desktop
+  app and the terminal, where a path can be typed.
 - A plugin's own `DESIGN.md` isn't a design system yet: `od.designSystem` picks one of the host's.
 - Installs from a paired phone use the same Control scope as every other computer action; the
   approval is recorded per plugin, not per device, so a device that may control the computer may

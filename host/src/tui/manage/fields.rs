@@ -67,8 +67,44 @@ impl App {
                 self.sheet("setAgentEnv", json!({"backend": backend, "vars": values}), Reply::FieldsSaved);
             }
             Submit::ImageProvider => {
-                // An empty key keeps the saved one; the endpoint and model are always sent.
-                self.sheet("setImageProvider", Value::Object(values), Reply::FieldsSaved);
+                // An empty key keeps the saved one; the endpoint and model are always sent, and the
+                // audio fields go to their own method (anything left empty falls back to the image one).
+                self.sheet(
+                    "setImageProvider",
+                    json!({
+                        "url": values["url"],
+                        "model": values["model"],
+                        "key": values.get("key").cloned().unwrap_or(Value::Null),
+                    }),
+                    Reply::FieldsSaved,
+                );
+                let has_audio = ["audioUrl", "audioModel", "audioVoice", "audioKey"]
+                    .iter()
+                    .any(|name| values.get(*name).is_some_and(|v| !v.as_str().unwrap_or_default().is_empty()));
+                if has_audio {
+                    self.sheet(
+                        "setAudioProvider",
+                        json!({
+                            "url": values.get("audioUrl").cloned().unwrap_or(Value::Null),
+                            "model": values.get("audioModel").cloned().unwrap_or(Value::Null),
+                            "voice": values.get("audioVoice").cloned().unwrap_or(Value::Null),
+                            "key": values.get("audioKey").cloned().unwrap_or(Value::Null),
+                        }),
+                        Reply::Changed,
+                    );
+                }
+            }
+            Submit::InstallPlugin => {
+                self.flash("Installing the plugin…");
+                self.sheet("installPlugin", json!({"source": values["source"]}), Reply::Plugins);
+            }
+            Submit::ScaffoldPlugin => {
+                self.flash("Writing the plugin…");
+                self.sheet(
+                    "pluginScaffold",
+                    json!({"id": values["id"], "title": values.get("title").cloned().unwrap_or(Value::Null)}),
+                    Reply::PluginScaffolded,
+                );
             }
             Submit::Connector(item) => {
                 let option = item["options"][f.choice]["id"].clone();
@@ -122,8 +158,10 @@ pub fn voice_decision_fields(bot: &str, receipt: &str) -> Fields {
 }
 
 /// The image provider: an OpenAI-compatible endpoint, its model, and the key this computer keeps.
-pub fn image_fields(status: &Value) -> Fields {
-    let text = |name: &str, fallback: &str| -> String {
+/// The audio provider is the same form's second group: an endpoint, a model and a voice, with its
+/// own or the image provider's key behind it.
+pub fn image_fields(status: &Value, audio: Option<&Value>) -> Fields {
+    let text = |status: &Value, name: &str, fallback: &str| -> String {
         status[name].as_str().map(str::trim).filter(|value| !value.is_empty()).unwrap_or(fallback).to_owned()
     };
     let configured = status["configured"].as_bool() == Some(true);
@@ -133,44 +171,144 @@ pub fn image_fields(status: &Value) -> Fields {
     } else {
         "An OpenAI-compatible endpoint. Its key is stored on this computer, never sent to a phone."
     };
+    let audio_configured = audio.is_some_and(|a| a["configured"].as_bool() == Some(true));
+    let audio_key_label = if audio_configured { "New audio key" } else { "Audio key" };
+    let mut inputs = vec![
+        Input {
+            name: "url".into(),
+            label: "Endpoint".into(),
+            secret: false,
+            required: true,
+            multiline: false,
+            placeholder: "https://api.openai.com/v1".into(),
+            ed: Editor::with(&text(status, "url", crate::chat::image::DEFAULT_URL)),
+        },
+        Input {
+            name: "model".into(),
+            label: "Model".into(),
+            secret: false,
+            required: true,
+            multiline: false,
+            placeholder: "gpt-image-1".into(),
+            ed: Editor::with(&text(status, "model", crate::chat::image::DEFAULT_MODEL)),
+        },
+        Input {
+            name: "key".into(),
+            label: key_label.into(),
+            secret: true,
+            required: false,
+            multiline: false,
+            placeholder: "The key from your image provider".into(),
+            ed: Editor::default(),
+        },
+    ];
+    if let Some(audio) = audio {
+        inputs.extend([
+            Input {
+                name: "audioUrl".into(),
+                label: "Audio endpoint".into(),
+                secret: false,
+                required: false,
+                multiline: false,
+                placeholder: crate::chat::audio::DEFAULT_URL.into(),
+                ed: Editor::with(&text(audio, "url", crate::chat::audio::DEFAULT_URL)),
+            },
+            Input {
+                name: "audioModel".into(),
+                label: "Audio model".into(),
+                secret: false,
+                required: false,
+                multiline: false,
+                placeholder: crate::chat::audio::DEFAULT_MODEL.into(),
+                ed: Editor::with(&text(audio, "model", crate::chat::audio::DEFAULT_MODEL)),
+            },
+            Input {
+                name: "audioVoice".into(),
+                label: "Voice".into(),
+                secret: false,
+                required: false,
+                multiline: false,
+                placeholder: crate::chat::audio::DEFAULT_VOICE.into(),
+                ed: Editor::with(&text(audio, "voice", crate::chat::audio::DEFAULT_VOICE)),
+            },
+            Input {
+                name: "audioKey".into(),
+                label: audio_key_label.into(),
+                secret: true,
+                required: false,
+                multiline: false,
+                placeholder: "The key from your speech provider".into(),
+                ed: Editor::default(),
+            },
+        ]);
+    }
     Fields {
-        title: "Image generation".into(),
+        title: "Image and audio".into(),
         note: note.into(),
+        choices: vec![],
+        choice: 0,
+        inputs,
+        cursor: 0,
+        error: None,
+        saving: false,
+        submit: Submit::ImageProvider,
+    }
+}
+
+/// A plugin's source: a folder, an https archive, or an id this computer's registry has.
+pub fn plugin_install_fields() -> Fields {
+    Fields {
+        title: "Install a plugin".into(),
+        note: "A new payload always waits unapproved: an approval is about the files. Nothing is installed until you approve it.".into(),
+        choices: vec![],
+        choice: 0,
+        inputs: vec![Input {
+            name: "source".into(),
+            label: "Folder or URL".into(),
+            secret: false,
+            required: true,
+            multiline: false,
+            placeholder: "~/plugins/my-plugin or https://example.com/plugin.zip".into(),
+            ed: Editor::default(),
+        }],
+        cursor: 0,
+        error: None,
+        saving: false,
+        submit: Submit::InstallPlugin,
+    }
+}
+
+/// A new plugin's id and title: a minimal skill plugin is written to edit.
+pub fn plugin_scaffold_fields() -> Fields {
+    Fields {
+        title: "Create a plugin".into(),
+        note: "Writes open-design.json, skill/SKILL.md and README.md under this computer's plugins folder. A folder that isn't empty is never overwritten.".into(),
         choices: vec![],
         choice: 0,
         inputs: vec![
             Input {
-                name: "url".into(),
-                label: "Endpoint".into(),
+                name: "id".into(),
+                label: "Id".into(),
                 secret: false,
                 required: true,
                 multiline: false,
-                placeholder: "https://api.openai.com/v1".into(),
-                ed: Editor::with(&text("url", crate::chat::image::DEFAULT_URL)),
+                placeholder: "od-logo".into(),
+                ed: Editor::default(),
             },
             Input {
-                name: "model".into(),
-                label: "Model".into(),
+                name: "title".into(),
+                label: "Title".into(),
                 secret: false,
-                required: true,
-                multiline: false,
-                placeholder: "gpt-image-1".into(),
-                ed: Editor::with(&text("model", crate::chat::image::DEFAULT_MODEL)),
-            },
-            Input {
-                name: "key".into(),
-                label: key_label.into(),
-                secret: true,
                 required: false,
                 multiline: false,
-                placeholder: "The key from your image provider".into(),
+                placeholder: "Logo system".into(),
                 ed: Editor::default(),
             },
         ],
         cursor: 0,
         error: None,
         saving: false,
-        submit: Submit::ImageProvider,
+        submit: Submit::ScaffoldPlugin,
     }
 }
 

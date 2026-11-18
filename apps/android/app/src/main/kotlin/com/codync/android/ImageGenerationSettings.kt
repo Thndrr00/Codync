@@ -24,6 +24,8 @@ import com.codync.android.core.DEFAULT_IMAGE_URL
 import com.codync.android.core.HostError
 import com.codync.android.core.ImageProvider
 import com.codync.android.core.LinkState
+import com.codync.android.core.hasAudioProvider
+import com.codync.android.core.hasDesignPrompts
 import com.codync.android.design.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -42,6 +44,8 @@ import kotlinx.coroutines.launch
     var error by remember { mutableStateOf<String?>(null) }
     // False against a host whose version has no `imageProvider`: there is nothing to set up here.
     var available by remember { mutableStateOf(true) }
+    var prompts by remember { mutableStateOf(false) }
+    val hostVersion = state.hello?.text("version")
     val configured = provider?.configured == true
     val canSave = endpoint.isNotBlank() && model.isNotBlank()
 
@@ -139,6 +143,18 @@ import kotlinx.coroutines.launch
                     }
                 }
             }
+            if (available && hasDesignPrompts(hostVersion)) CardSection("Image prompts",
+                "Briefs for a picture, grouped by category. Copy one and put your subject where [subject] is.") {
+                row {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("A gallery of ready-made briefs, with the aspect each one asks for.", Modifier.weight(1f),
+                            style = Type.body, color = Palette.secondary)
+                        SecondaryButton("Browse prompts") { prompts = true }
+                    }
+                }
+            }
+            if (available && hasAudioProvider(hostVersion)) AudioGenerationSection(state, store)
         }
     }
+    CodyncSheet(prompts, { prompts = false }) { ImagePromptSheet(store) }
 }

@@ -35,6 +35,34 @@ extension BotStore {
         try await ready().designTemplates()
     }
 
+    /// This computer's plugins (`plugins`): what waits in quarantine and what was approved.
+    public func designPlugins() async throws -> [DesignPlugin] {
+        try await ready().designPlugins()
+    }
+
+    /// Stages a plugin from a folder, an https archive or a registry id; it lands unapproved.
+    @discardableResult
+    public func installDesignPlugin(source: String) async throws -> DesignPlugin {
+        try await ready().installPlugin(source: source)
+    }
+
+    /// Approves the files that are there now; that installs what the plugin carries.
+    @discardableResult
+    public func approveDesignPlugin(_ plugin: DesignPlugin) async throws -> DesignPlugin {
+        try await ready().approvePlugin(id: plugin.id, version: plugin.version)
+    }
+
+    /// Takes approval back; what it already installed stays.
+    @discardableResult
+    public func revokeDesignPlugin(_ plugin: DesignPlugin) async throws -> DesignPlugin {
+        try await ready().revokePlugin(id: plugin.id, version: plugin.version)
+    }
+
+    /// Writes a minimal skill plugin to edit.
+    public func scaffoldDesignPlugin(id: String, title: String) async throws -> PluginScaffold {
+        try await ready().pluginScaffold(id: id, title: title)
+    }
+
     /// Creates the agent's bot and selects it.
     @discardableResult
     public func installAgent(_ id: String) async throws -> Bot {

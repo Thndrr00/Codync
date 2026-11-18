@@ -73,6 +73,9 @@ pub enum After {
     Installed,
     /// `imageProvider`: the endpoint and model the image generation sheet starts from.
     ImageProvider,
+    /// `audioProvider`, read right after `imageProvider`; the image status it carries opens the one
+    /// sheet with both groups.
+    AudioProvider(Value),
     /// Memory, routines, marketplace, sign-in (`manage`).
     Sheet(Reply),
     /// The network sheet's calls.

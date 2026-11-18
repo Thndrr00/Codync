@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use super::super::app::{After, AgentModel, App, Entry, Overlay, Toggle};
-use super::{Market, MemoryMode, Reply, Shell, open_browser, s};
+use super::{Market, MemoryMode, Reply, Shell, Submit, open_browser, s};
 use crate::chat::artifacts::Artifact;
 
 impl App {
@@ -187,6 +187,33 @@ impl App {
                 m.error = None;
                 app.load_near_end(m);
             }),
+            Reply::Plugins => {
+                self.plugins_loaded(v["items"].as_array().map_or(&[], Vec::as_slice));
+                if let Some(Overlay::Fields(f)) = self.overlays.last()
+                    && matches!(&f.submit, Submit::InstallPlugin)
+                {
+                    self.overlays.pop();
+                    self.flash("Plugin installed: review it, then approve its files");
+                }
+            }
+            Reply::Prompts => {
+                let items = v["prompts"].as_array().cloned().unwrap_or_default();
+                for o in &mut self.overlays {
+                    if let Overlay::Prompts(p) = o {
+                        p.cursor = p.cursor.min(items.len().saturating_sub(1));
+                        p.items = Some(items.clone());
+                        p.error = None;
+                    }
+                }
+            }
+            Reply::PluginScaffolded => {
+                if let Some(i) = self.overlays.iter().rposition(|o| matches!(o, Overlay::Fields(_))) {
+                    self.overlays.truncate(i);
+                }
+                let path = v["path"].as_str().unwrap_or_default().to_owned();
+                self.flash(&format!("Plugin written to {path}"));
+                self.call("plugins", json!({}), After::Sheet(Reply::Plugins));
+            }
             Reply::Skills => {
                 if let Some(Overlay::Market(m)) =
                     self.overlays.iter_mut().rev().find(|o| matches!(o, Overlay::Market(_)))
@@ -319,6 +346,29 @@ impl App {
             Reply::Catalog => {}
             // An older host has no templates: the Templates tab stays out.
             Reply::Templates => {}
+            // An older host has no plugins: the Plugins tab stays out.
+            Reply::Plugins => match self.overlays.last_mut() {
+                Some(Overlay::Fields(f)) => {
+                    f.saving = false;
+                    f.error = Some(e);
+                }
+                _ => self.flash(&e),
+            },
+            // An older host has no prompt catalog: the page says so.
+            Reply::Prompts => {
+                for o in &mut self.overlays {
+                    if let Overlay::Prompts(p) = o {
+                        p.error = Some(e.clone());
+                    }
+                }
+            }
+            Reply::PluginScaffolded => match self.overlays.last_mut() {
+                Some(Overlay::Fields(f)) => {
+                    f.saving = false;
+                    f.error = Some(e);
+                }
+                _ => self.flash(&e),
+            },
             Reply::Accounts { scope, .. } => {
                 if let Some(Overlay::Form(f)) = self.overlays.last_mut()
                     && f.account_scope == *scope

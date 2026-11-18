@@ -28,6 +28,9 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, m: &Market) {
         Tab::Connectors => tr("Connectors come from the official MCP Registry and install on {name}."),
         Tab::Skills => tr("Skills come from Anthropic and install on {name}."),
         Tab::Templates => tr("Templates start a chat from a shape a bot knows: a page, a deck or an email."),
+        Tab::Plugins => tr(
+            "Plugins carry skills, bots, teams or prompt text. They wait in quarantine until you approve their files.",
+        ),
     };
     let source = source.replace("{name}", &app.host);
     put(buf, inner.x, inner.y + 1, inner.width, &truncate(&source, usize::from(inner.width)), t.dim.patch(t.panel));
@@ -86,6 +89,30 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, m: &Market) {
                 s(v, "description").into(),
                 format!("{} · {}", mode_name(&s(v, "mode")), scenario_name(&s(v, "scenario"))),
             ),
+            Row::PluginInstall => (
+                "+",
+                tr("Install a plugin").into_owned(),
+                tr("A folder, an https archive, or an id this computer has").into_owned(),
+                String::new(),
+            ),
+            Row::PluginScaffold => (
+                "+",
+                tr("Create a plugin").into_owned(),
+                tr("Writes a minimal skill plugin you can edit").into_owned(),
+                String::new(),
+            ),
+            Row::Plugin(v) => {
+                let state = match (v["revoked"].as_bool(), v["approved"].as_bool(), v["installed"].as_bool()) {
+                    (Some(true), _, _) => tr("Revoked"),
+                    (_, Some(true), _) => tr("Approved"),
+                    (_, _, Some(true)) => tr("Quarantined"),
+                    _ => tr("Not installed"),
+                };
+                let title =
+                    v["title"].as_str().filter(|t| !t.is_empty()).map(str::to_owned).unwrap_or_else(|| s(v, "id"));
+                let mark = if v["approved"] == true && v["revoked"] != true { "✓" } else { "↓" };
+                (mark, title, format!("{} · {} · {}", s(v, "id"), s(v, "version"), s(v, "kind")), state.into_owned())
+            }
             Row::Profile(v) | Row::Team(v) => {
                 let added = m.added.iter().any(|id| id == s(v, "id"));
                 let right = match v["members"].as_array() {
@@ -131,6 +158,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, m: &Market) {
         Tab::Connectors => tr("tab switch · ↵ add / sign in · ^x remove · ^r refresh · esc"),
         Tab::Skills => tr("tab switch · ↵ details · ^x remove · esc close"),
         Tab::Templates => tr("tab switch · ↵ start a chat · esc close"),
+        Tab::Plugins => tr("tab switch · ↵ details · esc close"),
     };
     let loading = m.loading && m.tab == Tab::Connectors && !rows.is_empty();
     let registry = tr("Loading the registry…");

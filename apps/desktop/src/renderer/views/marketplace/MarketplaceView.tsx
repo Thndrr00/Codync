@@ -29,6 +29,9 @@ import { errorText, EXTENSION_SECTIONS, market, needsSignIn, type ExtensionSecti
 import { AgentsPanel, AppsPanel, MarketAgentsPanel, MarketPanel, SkillsPanel, TemplatesPanel } from './MarketplacePanel'
 import { AppLogo, ExtensionTabs, FormSheet, ItemGrid, ItemRow, MarketSection, ScreenHeader, ServiceLogo, SkillGlyph, SlideStack } from './pieces'
 import { designTemplates, hasDesignTemplates, startFromTemplate } from './design-template-actions'
+import { designPlugins as fetchDesignPlugins, hasPlugins, type DesignPlugin } from './design-plugins'
+import { DesignPluginSheet, InstallPluginSheet, ScaffoldPluginSheet } from './DesignPluginSheet'
+import { DesignPluginsPanel } from './DesignPluginsPanel'
 import type { DesignTemplate } from './design-templates'
 import { TemplateSheet } from './TemplateSheet'
 import { usePlugins } from './plugins'
@@ -70,6 +73,10 @@ export function MarketplaceView({ initialSection = 'apps', initialAgent, onUseTe
   const [viewingSkill, setViewingSkill] = useState<SkillRef | null>(null)
   const [templates, setTemplates] = useState<DesignTemplate[] | null>(null)
   const [viewingTemplate, setViewingTemplate] = useState<DesignTemplate | null>(null)
+  const [designPlugins, setDesignPlugins] = useState<DesignPlugin[] | null>(null)
+  const [viewingPlugin, setViewingPlugin] = useState<DesignPlugin | null>(null)
+  const [installingPlugin, setInstallingPlugin] = useState(false)
+  const [scaffoldingPlugin, setScaffoldingPlugin] = useState(false)
   const [agent, setAgent] = useState<Backend | null>(null)
   const [addingNode, setAddingNode] = useState(false)
   const [section, setSection] = useState<ExtensionSection>(initialSection)
@@ -98,9 +105,10 @@ export function MarketplaceView({ initialSection = 'apps', initialAgent, onUseTe
   const shownApps = query ? apps.filter((a) => matches(a.name) || matches(a.tagline)) : apps
   const shownMarketAgents = query ? marketAgents.filter((a) => matches(a.name) || matches(a.title)) : marketAgents
   const shownTemplates = query && templates ? templates.filter((t) => matches(t.name) || matches(t.description) || matches(t.scenario)) : templates
-  // Templates are a section of their own only on a host that lists them; the version gate and the
-  // call itself both keep them out of an older one.
-  const sections = templates === null ? EXTENSION_SECTIONS.filter((section) => section.id !== 'templates') : EXTENSION_SECTIONS
+  // Templates and plugins are a section of their own only on a host that lists them; the version
+  // gate and the call itself both keep them out of an older one.
+  const sections = EXTENSION_SECTIONS.filter((section) =>
+    (section.id !== 'templates' || templates !== null) && (section.id !== 'plugins' || designPlugins !== null))
   const groupedAgents = agentGroup === 'all'
     ? shownMarketAgents
     : shownMarketAgents.filter((a) => (agentGroup === 'featured' ? a.featured : a.category === agentGroup))
@@ -159,6 +167,19 @@ export function MarketplaceView({ initialSection = 'apps', initialAgent, onUseTe
         setTemplates(null)
       }
     })()
+  }, [store, hostVersion])
+
+  // Plugins (`plugins`): their folders wait in quarantine until approved. Same version gate.
+  const loadDesignPlugins = async () => {
+    try {
+      setDesignPlugins((await fetchDesignPlugins(await store.ready())).items)
+    } catch {
+      setDesignPlugins(null)
+    }
+  }
+  useEffect(() => {
+    if (!hasPlugins(hostVersion)) return
+    void loadDesignPlugins()
   }, [store, hostVersion])
 
   // A copied `codync://marketplace/...` link opens that entry once its catalog has loaded.
@@ -323,6 +344,15 @@ export function MarketplaceView({ initialSection = 'apps', initialAgent, onUseTe
               onAddNode={() => setAddingNode(true)}
               onAgent={setAgent}
             />
+          ) : section === 'plugins' ? (
+            <DesignPluginsPanel
+              plugins={designPlugins ?? []}
+              loading={false}
+              query={query}
+              onInstall={() => setInstallingPlugin(true)}
+              onScaffold={() => setScaffoldingPlugin(true)}
+              onOpen={setViewingPlugin}
+            />
           ) : section === 'templates' ? (
             <TemplatesPanel
               templates={shownTemplates ?? []}
@@ -406,6 +436,32 @@ export function MarketplaceView({ initialSection = 'apps', initialAgent, onUseTe
       </FormSheet>
       <FormSheet open={viewingTemplate !== null} onClose={() => setViewingTemplate(null)} width={560}>
         {viewingTemplate ? <TemplateSheet key={viewingTemplate.id} template={viewingTemplate} onUse={() => useTemplate(viewingTemplate)} /> : null}
+      </FormSheet>
+      <FormSheet open={viewingPlugin !== null} onClose={() => setViewingPlugin(null)} width={560}>
+        {viewingPlugin ? (
+          <DesignPluginSheet
+            key={`${viewingPlugin.id}@${viewingPlugin.version}`}
+            plugin={viewingPlugin}
+            onChanged={(next) => {
+              setViewingPlugin(next)
+              void loadDesignPlugins()
+            }}
+          />
+        ) : null}
+      </FormSheet>
+      <FormSheet open={installingPlugin} onClose={() => setInstallingPlugin(false)} width={560}>
+        {installingPlugin ? (
+          <InstallPluginSheet
+            onInstalled={(plugin) => {
+              setInstallingPlugin(false)
+              setViewingPlugin(plugin)
+              void loadDesignPlugins()
+            }}
+          />
+        ) : null}
+      </FormSheet>
+      <FormSheet open={scaffoldingPlugin} onClose={() => setScaffoldingPlugin(false)} width={560}>
+        {scaffoldingPlugin ? <ScaffoldPluginSheet /> : null}
       </FormSheet>
       <FormSheet open={addingNode} onClose={() => setAddingNode(false)} width={560} height={560} fixed>
         {addingNode ? <SetupTerminalView backend={null} step="node" back={() => setAddingNode(false)} /> : null}
