@@ -62,6 +62,7 @@ pub fn tools() -> [Value; 1] {
 }
 
 /// The provider a bot's images go through: `{url, model}` from kv, the key from the vault.
+#[derive(Debug)]
 struct Provider {
     url: String,
     model: String,

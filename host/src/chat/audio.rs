@@ -65,6 +65,7 @@ pub fn tools() -> [Value; 1] {
 
 /// The provider one generation goes through: the audio settings, with the image provider behind
 /// them for anything the person didn't set.
+#[derive(Debug)]
 struct Provider {
     url: String,
     model: String,

@@ -461,6 +461,7 @@ fn write(dest: &Path, source: &Path, max: u64) -> Result<Written> {
     Ok(Written { size: u64::try_from(html.len())?, sha256: files::digest_hex(&Sha256::digest(&html)), issues })
 }
 
+#[derive(Debug)]
 struct Written {
     size: u64,
     sha256: String,

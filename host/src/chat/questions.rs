@@ -186,10 +186,10 @@ mod tests {
 
     #[test]
     fn a_card_holds_one_to_five_checked_questions() {
-        let checked = checked(&questions()).expect("valid");
-        assert_eq!(checked.len(), 2);
-        assert_eq!(checked[0]["options"], json!(["Editorial", "Bold"]));
-        assert_eq!(checked[1]["allowOther"], true);
+        let card = checked(&questions()).expect("valid");
+        assert_eq!(card.len(), 2);
+        assert_eq!(card[0]["options"], json!(["Editorial", "Bold"]));
+        assert_eq!(card[1]["allowOther"], true);
         assert!(checked(&json!({"questions": []})).is_err());
         let six: Vec<Value> =
             (0..6).map(|i| json!({"id": format!("q{i}"), "prompt": "p", "options": ["a", "b"]})).collect();

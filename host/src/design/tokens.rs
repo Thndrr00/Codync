@@ -160,7 +160,7 @@ mod tests {
             id: "brand-acme".into(),
             name: "Acme".into(),
             description: "Imported from acme.example.".into(),
-            swatch: Swatch {
+            swatch: crate::design::custom::Swatch {
                 background: "#faf7f2".into(),
                 surface: "#f1ece3".into(),
                 text: "#1d1a16".into(),

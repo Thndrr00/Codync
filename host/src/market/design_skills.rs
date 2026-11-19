@@ -141,7 +141,7 @@ mod tests {
         assert_eq!(critique["name"], "Design Critique");
         assert_eq!(critique["category"], "Design");
         assert_eq!(critique["installed"].as_bool(), Some(true));
-        let others = items.iter().filter(|s| s["source"] != "design/critique");
+        let mut others = items.iter().filter(|s| s["source"] != "design/critique");
         assert!(others.all(|s| s["installed"].as_bool() == Some(false)));
 
         let page = skill_details("design/critique").expect("details");
