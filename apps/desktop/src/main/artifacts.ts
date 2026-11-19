@@ -93,7 +93,12 @@ async function renderExport(id: string, format: ArtifactExport['format'], path: 
     show: false,
     backgroundColor: '#FFFFFF',
     // Hidden, but painted: printing and capturing read what the page drew.
-    webPreferences: { sandbox: true, contextIsolation: true, backgroundThrottling: false, paintWhenInitiallyHidden: true },
+    webPreferences: {
+      sandbox: true,
+      contextIsolation: true,
+      backgroundThrottling: false,
+      paintWhenInitiallyHidden: true,
+    } as Electron.WebPreferences,
   })
   try {
     const { webContents } = window

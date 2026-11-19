@@ -73,7 +73,7 @@ export function ChatWindow() {
   const [showAccess, setShowAccess] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
   const [upToDate, setUpToDate] = useState(false)
-  const { toasts, push: pushToast, dismiss: dismissToast } = useToasts()
+  const { push: pushToast } = useToasts()
   useSSHAttachments(app)
   const ssh = useSSH()
   const showsChat = shouldShowChat(app.host.state.kind, app.computers.length, ssh.state)
@@ -95,15 +95,11 @@ export function ChatWindow() {
             return setUpToDate(true)
           case 'reviewApprovals':
             return app.reviewApprovals()
-          case 'openN8nSettings':
-            return setSettings('n8n')
-          case 'openOpenDesignSettings':
-            return setSettings('opendesign')
           case 'importFromOpenDesign': {
             const ref = app.selection
             const local = app.local
             // The studio is this computer's, so the artifact lands in one of its bots.
-            if (!ref || !local || ref.computerId !== local.computer.id) {
+            if (!ref || !local || !local.client || ref.computerId !== local.computer.id) {
               pushToast('Select a bot on this computer first, then import from OpenDesign.', 'danger')
               return
             }
@@ -250,6 +246,7 @@ interface CreateTarget {
 }
 
 function ChatSplitView() {
+  const { toasts, dismiss: dismissToast } = useToasts()
   const tr = useTr()
   const app = useApp()
   const ssh = useSSH()
@@ -328,6 +325,8 @@ function ChatSplitView() {
         if (c.kind === 'newBot' && onlineStores.length) create('bot')
         if (c.kind === 'search') setSearching(true)
         if (c.kind === 'networkSettings') setSettings('network')
+        if (c.kind === 'openN8nSettings') setSettings('n8n')
+        if (c.kind === 'openOpenDesignSettings') setSettings('opendesign')
         if (c.kind === 'toggleSidebar') setCompact(!prefs.sidebarCompact.get())
         if (c.kind === 'openMarketplace') {
           const target = (selectedStore ?? onlineStores[0])?.computer.id
