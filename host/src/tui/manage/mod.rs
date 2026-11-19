@@ -254,6 +254,10 @@ pub enum Row<'a> {
     Template(&'a Value),
     /// A plugin in this computer's registry: ↵ opens its manifest.
     Plugin(&'a Value),
+    /// Starts installing a plugin.
+    PluginInstall,
+    /// Starts scaffolding a plugin.
+    PluginScaffold,
     /// A ready-made bot from the catalog.
     Profile(&'a Value),
     /// A catalog team: a coordinator and the bots it hands work to.

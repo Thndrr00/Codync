@@ -140,7 +140,7 @@ pub fn usage(store: &Store) -> Value {
         .kv_prefix(&format!("design.usage.images.{day}."))
         .iter()
         .filter_map(|key| store.kv_get(key))
-        .filter_map(|value| value.parse().ok())
+        .filter_map(|value| value.parse::<u64>().ok())
         .sum();
     json!({
         "artifactMb": quotas.artifact_mb,

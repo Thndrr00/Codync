@@ -10,6 +10,7 @@ use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 use std::collections::BTreeMap;
+use std::io::Read;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::time::Duration;

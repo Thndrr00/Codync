@@ -57,7 +57,10 @@ async fn deliver(
         }
         ArtifactTo::Browser => {
             // A deck opens at the slide the user picked: its copy scrolls there once it loads (`with_slide`).
-            let html = slide.map_or(html, |slide| with_slide(&html, slide));
+            let html = match slide {
+                Some(slide) => with_slide(&html, slide),
+                None => html,
+            };
             let temp = std::env::temp_dir().join("codync-artifacts");
             let id = id.to_owned();
             let (path, opened) = tokio::task::spawn_blocking(move || -> Result<(PathBuf, bool)> {

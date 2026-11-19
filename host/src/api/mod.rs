@@ -198,7 +198,10 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
         return documents::call(hub, method, b);
     }
     if crate::market::plugins::METHODS.contains(&method) {
-        return plugins::call(hub, method, b).await;
+        return match plugins::call(hub, method, b).await? {
+            ControlFlow::Break(value) => Ok(value),
+            ControlFlow::Continue(_) => Err(UnknownMethod.into()),
+        };
     }
     if matches!(method, "listComputerActivity" | "exportComputerActivity") {
         return computer_activity::read(hub, method, &b);

@@ -34,7 +34,7 @@ pub enum LibraryItem {
 /// The newest title of each artifact (artifact id → title), and the bots whose Library was read for them.
 #[derive(Default)]
 pub struct ArtifactTitles {
-    titles: HashMap<String, String>,
+    pub(crate) titles: HashMap<String, String>,
     asked: HashSet<String>,
 }
 

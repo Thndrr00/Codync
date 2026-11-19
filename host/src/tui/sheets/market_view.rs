@@ -109,7 +109,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, m: &Market) {
                     _ => tr("Not installed"),
                 };
                 let title =
-                    v["title"].as_str().filter(|t| !t.is_empty()).map(str::to_owned).unwrap_or_else(|| s(v, "id"));
+                    v["title"].as_str().filter(|t| !t.is_empty()).map(str::to_owned).unwrap_or_else(|| s(v, "id").to_owned());
                 let mark = if v["approved"] == true && v["revoked"] != true { "✓" } else { "↓" };
                 (mark, title, format!("{} · {} · {}", s(v, "id"), s(v, "version"), s(v, "kind")), state.into_owned())
             }
@@ -149,7 +149,9 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, m: &Market) {
                     put(buf, inner.x + 2, top + 1 + u(i), u(room), &truncate(&line, room), t.secondary.patch(t.panel));
                 }
             }
-            _ => put(buf, inner.x, top, inner.width, &tr("↵ starts a chat from the template"), t.dim.patch(t.panel)),
+            _ => {
+                put(buf, inner.x, top, inner.width, &tr("↵ starts a chat from the template"), t.dim.patch(t.panel));
+            }
         }
     }
     let keys = match m.tab {

@@ -47,7 +47,7 @@ pub fn css_imported(system: &Custom, base: &System) -> String {
         ("color-surface".to_owned(), swatch.surface.clone()),
         ("color-text".to_owned(), swatch.text.clone()),
         ("color-accent".to_owned(), swatch.accent.clone()),
-        ("color-on-accent".to_owned(), on_accent(swatch)),
+        ("color-on-accent".to_owned(), on_accent(&swatch.accent)),
     ];
     let sheet = Sheet {
         name: system.name.clone(),
@@ -65,8 +65,8 @@ pub fn css_imported(system: &Custom, base: &System) -> String {
 }
 
 /// `#ffffff` or `#000000`, whichever contrasts more on the accent.
-fn on_accent(swatch: &Swatch) -> String {
-    let Some(luminance) = relative_luminance(&swatch.accent) else { return "#ffffff".into() };
+fn on_accent(hex: &str) -> String {
+    let Some(luminance) = relative_luminance(hex) else { return "#ffffff".into() };
     // 0.179 is where white and black text contrast the same; above it, dark text reads better.
     if luminance > 0.179 { "#000000".into() } else { "#ffffff".into() }
 }

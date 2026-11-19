@@ -1,7 +1,7 @@
 //! The Review page: every artifact waiting for the user's look, newest first, with the bot that made it, its approval
 //! and its age. `↵` or `a` approves the one selected.
 
-use super::{App, Buffer, Rect, centered, footer, frame_box, page_tabs, put, row, rput, theme, window};
+use super::{App, Buffer, Rect, centered, footer, frame_box, page_tabs, put, row, rput, theme, u, window};
 use crate::tui::l10n::tr;
 use crate::tui::manage::Page;
 use crate::tui::md::truncate;
@@ -13,7 +13,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, _app: &App, r: &crate::tui::manage::Re
     let inner = frame_box(buf, rect, t.text, t.panel, Some((&tr("Review"), t.text)));
     let inner = page_tabs(buf, inner, Page::Review);
     if let Some(error) = &r.error {
-        put(buf, inner.x, inner.y, inner.width, error, t.danger.patch(t.panel));
+        put(buf, inner.x, inner.y, inner.width, error, t.red.patch(t.panel));
     }
     match r.items.as_deref() {
         None => {
