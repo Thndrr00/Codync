@@ -29,7 +29,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, _app: &App, d: &Deck) {
         y += 1;
     }
     draw_notes(buf, inner, d, at);
-    footer(buf, inner, None, "n/p slides · a approve · ↵ open · f save · i implement · c comments · esc");
+    footer(buf, inner, None, "n/p slides · a approve · ↵ open · f save · i implement · m comments · esc");
 }
 
 /// The speaker notes of the slide shown, wrapped at the bottom of the sheet.

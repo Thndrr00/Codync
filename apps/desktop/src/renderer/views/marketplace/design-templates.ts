@@ -17,6 +17,8 @@ export interface DesignTemplate {
   aspect?: string
   /** Video only: how long the clip runs, in seconds. */
   duration?: { min: number; max: number }
+  /** A small JSON shape the bot fills with the user's facts; an older host leaves it out. */
+  sample?: unknown
 }
 
 /** The first host with `designTemplates`; an older one has no method, so Extensions leaves Templates out. */
@@ -46,11 +48,13 @@ export const scenarioLabel = (scenario: string) =>
 /** How a template renders: a page, a deck or an email. */
 export const modeLabel = (mode: string) => MODE_LABELS[mode] ?? mode
 
-/** A template's first message: what to use it for, by name and id. */
+/** A template's first message: what to use it for, by name and id, with the sample it fills. */
 export function templatePrompt(template: DesignTemplate): string {
   const sentence = template.description.trim()
   const end = /[.!?]$/.test(sentence) ? '' : '.'
-  return `Use the ${template.name} template (${template.id}) and make ${sentence}${end}`
+  const asked = `Use the ${template.name} template (${template.id}) and make ${sentence}${end}`
+  if (template.sample === undefined) return asked
+  return `${asked} Fill this sample with the user's real facts, keeping its shape, and replace every placeholder:\n${JSON.stringify(template.sample, null, 2)}`
 }
 
 /** The draft once a template goes into it: after what was typed, with nothing lost. */

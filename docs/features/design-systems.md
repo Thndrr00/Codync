@@ -78,14 +78,17 @@ prompts…** page copies the selected brief with `c`. Nothing generates an image
 
 ## Bundled design skills
 
-Nine design skills ship with the host as plain `SKILL.md` files
+Twelve design skills ship with the host as plain `SKILL.md` files
 (`host/src/market/design_skills/`), browsable and installable with no network: `critique`,
-`handoff`, `a11y-audit`, `deck-outline`, `deck-export`, `brand-extract`, `export-code`,
-`figma-to-code` and `refresh-codebase`. `export-code` turns an approved artifact into React,
-Next.js or Vue components with typed props and design-system tokens; `figma-to-code` turns an
+`handoff`, `a11y-audit`, `a11y-report`, `deck-outline`, `deck-export`, `brand-extract`,
+`export-code`, `figma-to-code`, `refresh-codebase`, `storybook` and `handoff-checklist`.
+`export-code` turns an approved artifact into React, Next.js or Vue components with typed props,
+design-system tokens, one variant per state and a props table artifact; `figma-to-code` turns an
 exported SVG or Figma export in the workspace into the same kinds of components, one per frame,
 with the layer names preserved and every value in a token; `refresh-codebase` aligns an existing
-repository to its `DESIGN.md` in small, checked commits and opens a PR with the token mapping.
+repository to its `DESIGN.md` in small, checked commits and opens a PR with the token mapping;
+`storybook` builds `storybook/` from the components in `design-handoff/`; `handoff-checklist`
+reports what is left before the handoff ships.
 
 ## Importing a design package
 
@@ -153,6 +156,23 @@ Codync** reads through the design source instead, so it works with any connected
 starts from the managed studio's own project folders. The studio must be told to rescan a project
 folder after a share; Codync does not watch it.
 
+**Studio projects and the render queue.** `studioProjects {}` lists the folders inside the managed
+studio's `projects/` as `{id, name, path}` (one sentence when the studio isn't running or has no
+data folder of its own), and the desktop's **Open in OpenDesign** project rows open the window at
+`/projects/<id>`. `openInStudio {botId, artifactId}` is the same publish as above plus the route the
+window opens, so a deep link and a manual share write one file and land in the same project.
+`studioRenders {}` reads `renders.json` from the studio's data folder when the studio wrote one and
+answers `{renders: [...]}`; with no file it answers an empty list and one sentence instead of an
+error. The studio writes that file; Codync only reads it.
+
+**Offline and several daemons.** `studioOffline {on}` keeps the window useful while the daemon is
+down: the desktop's start page shows the last artifact it cached when `openInStudio` ran, with a
+line saying it is the cached copy, and the host state carries `offline` for the card's switch.
+`openDesignSources {}` lists the daemons this computer can open, the managed studio and the
+person's own saved connection, with `active` naming the one in use; Settings shows them in one
+picker. `storybook {botId}`, `exportDesign {botId, artifactId, format: "svg"|"penpot"}` and
+`handoffChecklist {botId, artifactId}` belong to the handoff itself.
+
 Versions never come from the network. `openDesignUpdate {}` reports the version in the installed
 `package.json` and lists the pinned builds already under `~/.codync/opendesign/versions`, naming the
 newest one ahead of the installed version as `available`. `rollbackOpenDesign {version}` points the
@@ -191,6 +211,47 @@ running therefore picks it up without a restart.
 Limits: a brief is at most 8 KiB (`design::MAX_BRIEF`). The ids are fixed by the host; an older host reading a bot
 saved by a newer one ignores an id it doesn't know instead of failing the turn.
 
+## Editing, themes and brand assets
+
+The catalog can be edited without leaving Codync, and every answer stays host-owned:
+
+- `designSystemDiff {a, b}` compares two ids (built-in or imported) and answers
+  `{a: {id, name, theme}, b: …, differences: {colors, type, shape, layout}, rules: {same, onlyA, onlyB}, same}`.
+  Each token that differs is `{token, a, b}` with `null` for a token only one side carries; `rules` compares the
+  briefs line by line.
+- `mergeDesignSystem {id, base, overrides}` resolves `base`, merges `overrides.colors`,
+  `overrides.type` (`typeScale`) and `overrides.shape`, and saves the result as the imported system `id`. The groups
+  are validated (`color-*` values are hex or `rgb()`, type names start with `font-`, `text-`, `weight-` or
+  `tracking-`, shape names with `radius-`, `shadow-` or `border-`); layout is refused because spacing is a document
+  decision. A `dark` group sets the palette `designTokens {theme: "dark"}` answers. A built-in id is refused: only
+  imported systems change.
+- Every save of an imported system keeps the state it replaced under `design.custom.<id>.versions`, newest first and
+  capped at ten. `systemVersions {id}` answers `{versions: [{at, id, name, description, swatch, overrides, dark}],
+  current, cap}` and `restoreSystem {id, at}` puts one back; the state the restore replaces is itself kept, so it can
+  be undone.
+- `workspaceDesignSystem {path, systemId}` pins a system to a folder (`systemId: null` clears it; leaving it out
+  reads the pin). Resolution is bot → workspace → none: a bot with its own `designSystem` keeps it, a bot without one
+  follows its folder's pin, and its profile says when the workspace supplied it.
+- `designTokens {theme: "light"|"dark"}` answers the sheet in the theme asked for. A built-in's dark palette is derived
+  from its own (ground and surface near black, text near white, accent unchanged); an imported system's `dark`
+  overrides win over that derivation. `designTokens {format: "style-dictionary"}` answers DTCG-shaped JSON instead of
+  CSS, with tokens nested by prefix (`color.textSecondary`, `font.heading`, `text.bodySize`).
+- `designSystems` now names each entry's default `theme` and carries `contrast`, a WCAG report for the pairs that
+  system actually has: `[{name, fg, bg, fgColor, bgColor, ratio, aa, aaa}]`, where `aa` is 4.5:1 and `aaa` 7:1.
+- `fontAvailable {family}` answers `{family, available, generic, fallback}`. Generic families (`serif`,
+  `ui-monospace`, …) need no file; the host scans this computer's font folders once and caches the result. A bot's
+  profile gains one fallback line per missing family (at most two, headings and body).
+- `extractBrandAssets {url}` reads a public page and lists the marks it advertises (`link rel=icon`,
+  `apple-touch-icon`, `mask-icon`, `og:image`, `twitter:image`) and the families its CSS and Google Fonts links name,
+  with each family's availability and fallback. It resolves relative addresses and never downloads a file.
+- `exportBrandKit {id}` writes `codync-brand-kit-<id>-<stamp>.zip` under Downloads with `tokens.css`, `tokens.json`
+  (Style Dictionary), `brief.md`, `logos.txt` (one `kind url` per line, or a note when the page names none),
+  `fonts.txt` and `LICENSE.txt`.
+
+Logos and fonts belong to their owners. `extractBrandAssets` lists addresses only, and every kit carries the warning
+that a logo may be a trademark and a font may be licensed per use; check the site's terms before shipping either.
+`exportBrandKit` writes a file on this computer, so only this computer may call it.
+
 ## Clients
 
 The picker belongs in every client: one row in the bot's settings with a swatch and the name, fetched with
@@ -209,14 +270,17 @@ doesn't know them ignores them, and a host without them leaves the studio card o
 loopback only: a host without it leaves the window on its start page, which explains what is missing. The `themes` key
 and the extra deck templates are additive: an older client lists the templates it knows and ignores the rest. No
 `minApp` change is needed. `designPrompts` is additive too: a client that doesn't know it leaves
-the prompt gallery out, and a host without it answers an unknown method.
+the prompt gallery out, and a host without it answers an unknown method. The editing methods are additive as well:
+an older host answers an unknown method, and the extra `theme`, `themes` and `contrast` keys in `designSystems` are
+ignored by a client that doesn't read them. No `minApp` change is needed.
 
 ## Not yet
 
 - The OpenDesign bundle itself: the repository declares the paths and the CI build in
   [the studio plan](../plans/opendesign-studio.md) but ships no binaries yet.
-- Imported systems (a folder with `DESIGN.md` and `tokens.css`, OpenDesign style).
-- A system per workspace or group, inherited by its bots.
+- Importing a whole folder as a system (a folder with `DESIGN.md` and `tokens.css`, OpenDesign style): a single
+  page can be read, merged and exported, but the folder import is not wired.
+- A system per group, inherited by its bots (a workspace pin ships).
 - A per-artifact override ("this one in Terminal").
 - A lint that reads the system's tokens (the lint that ships checks the document, not the palette),
   and a host-side deck renderer (the `deck-export` skill converts an approved deck with an agent).

@@ -11,6 +11,7 @@ import { useTr } from '../../lib/use-language'
 import { StoreContext, useApp, useStore } from '../../store/context'
 import { ErrorText, Field } from '../marketplace/pieces'
 import { DesignProjectsSection } from './DesignProjectsSection'
+import { OpenDesignWorkspaceSection } from './OpenDesignWorkspaceSection'
 import { errorText, thisMac } from './parts'
 
 /** The OpenDesign studio Codync runs, and another OpenDesign the person runs themselves. */
@@ -38,6 +39,7 @@ function OpenDesignSettingsBody() {
 
   // The store's copy comes from the events stream; a fresh status covers a missed event.
   const [live, setLive] = useState<OpenDesignState | null>(store.opendesign)
+  const [offline, setOffline] = useState(store.opendesign?.offline ?? false)
   const [update, setUpdate] = useState<OpenDesignUpdate | null>(null)
   const [source, setSource] = useState<DesignSource | null>(null)
   const [address, setAddress] = useState('')
@@ -52,6 +54,7 @@ function OpenDesignSettingsBody() {
 
   useEffect(() => {
     setLive(store.opendesign)
+    setOffline(store.opendesign?.offline ?? false)
   }, [store.opendesign])
 
   useEffect(() => {
@@ -112,6 +115,20 @@ function OpenDesignSettingsBody() {
         setBusy(false)
       }
     })
+
+  /** The offline switch: one host flag, so every client's card agrees. */
+  const toggleOffline = (on: boolean) => {
+    setOffline(on)
+    setServiceError(null)
+    void store
+      .ready()
+      .then((client) => client.call<{ on: boolean }>('studioOffline', { on }))
+      .then((answer) => setOffline(answer.on))
+      .catch((e: unknown) => {
+        setOffline(!on)
+        setServiceError(errorText(e))
+      })
+  }
 
   // The token never comes back, so the address is the only part to fill in again. While Codync's
   // own studio runs, `designSource` reports it and `managed` keeps the other connection out of the way.
@@ -179,6 +196,9 @@ function OpenDesignSettingsBody() {
           label="OpenDesign"
         >
           {tr('Run OpenDesign with this computer')}
+        </Switch>
+        <Switch on={offline} onChange={toggleOffline} disabled={!online} label="Offline copy">
+          {tr('Keep the last artifact in the window when OpenDesign is down')}
         </Switch>
         <div className="settings-row">
           <HStack gap={8} grow className="settings-stack">
@@ -328,6 +348,7 @@ function OpenDesignSettingsBody() {
           {sourceError ? <ErrorText text={sourceError} /> : null}
         </CardSection>
       )}
+      <OpenDesignWorkspaceSection running={running} />
       <DesignProjectsSection />
       <Sheet open={picking} onClose={() => setPicking(false)} width={460} height={520}>
         <FolderPicker

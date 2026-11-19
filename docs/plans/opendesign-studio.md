@@ -16,7 +16,7 @@ survives an app update.
 | Piece | How it works |
 | --- | --- |
 | Settings | `opendesign.path` (a chosen install; empty uses the bundle), `opendesign.port` (preferred, default 7456), `opendesign.enabled` |
-| Install | `resources/opendesign` beside the host (`Contents/Resources/opendesign` on macOS, `resources/opendesign` on Windows and Linux), a chosen folder, or the repository's `resources/opendesign` in development |
+| Install | `resources/opendesign` beside the host (`Contents/Resources/opendesign` on macOS, `resources/opendesign` on Windows and Linux) is checked first, then a chosen folder, then the repository's `resources/opendesign` in development |
 | Entry | `node dist/cli.js serve --port <free> --host 127.0.0.1` (the documented entry; `dist/daemon.js`, `dist/server.js` and `dist/index.js` are accepted as fallbacks) |
 | Runtime | `resources/node` first (`node`, `node.exe`, `node/bin/node`), then Node.js on PATH; Node 22 or newer |
 | Token | `OD_API_TOKEN` from the credential vault (`opendesign.token`), created on the first start and never written to the database in clear |
@@ -71,6 +71,14 @@ platform folders under `build/native/`:
    `dist/` entry and the built web UI included; tests, caches and source maps removed.
 2. `build/native/node`: the official Node.js 22+ runtime for the platform (or the archive layout
    with `bin/node`).
+
+The host resolves the studio bundled beside it before the folder chosen in Settings
+(`opendesign::pick_install`): a build shipped with the app is the one the release was tested with,
+and a chosen folder is only the fallback when no bundle is present. A rollback (`current`) is the
+one chosen folder that wins, because the person asked for that pinned build. A chosen folder still
+wins when it is the only install, so developing against a checkout keeps working. No binary is ever
+written into this repository: `resources/opendesign` and `resources/node` exist only in the packaged
+app.
 
 `apps/desktop/electron-builder.yml` then declares, per platform (not in the repository yet):
 

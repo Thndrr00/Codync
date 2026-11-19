@@ -28,6 +28,12 @@ async fn watching(hub: Arc<Hub>) {
             Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
             Err(tokio::sync::broadcast::error::RecvError::Closed) => return,
         };
+        if event["type"] == "artifact" {
+            if let Err(error) = super::review::card(&hub, &event["artifact"]).await {
+                tracing::warn!(error = format!("{error:#}"), "Discord artifact review card was not shown");
+            }
+            continue;
+        }
         if event["type"] != "entry" || event["entry"]["kind"] != "permission" {
             continue;
         }

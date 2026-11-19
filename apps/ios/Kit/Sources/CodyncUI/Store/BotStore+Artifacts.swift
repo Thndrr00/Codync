@@ -145,10 +145,32 @@ extension BotStore {
     }
 
     /// Stores a comment against one node of the artifact (a CSS selector) or its page.
-    func addArtifactComment(_ artifact: Artifact, selector: String, text: String) async throws -> ArtifactComment {
+    func addArtifactComment(_ artifact: Artifact, selector: String, text: String, shot: String? = nil) async throws -> ArtifactComment {
         try await withLink {
-            try await $0.addArtifactComment(botId: artifact.botId, artifactId: artifact.id, selector: selector, text: text)
+            try await $0.addArtifactComment(botId: artifact.botId, artifactId: artifact.id, selector: selector, text: text, shot: shot)
         }
+    }
+
+    /// Signs the version shown with this computer's identity (`signArtifact`).
+    func signArtifact(_ artifact: Artifact) async throws {
+        let signed = try await withLink {
+            try await $0.signArtifact(botId: artifact.botId, artifactId: artifact.id)
+        }
+        artifacts.upsert(signed)
+    }
+
+    /// Whether the version shown still matches its signature (`verifyArtifact`).
+    func verifyArtifact(_ artifact: Artifact) async throws -> ArtifactVerification {
+        let answer = try await withLink {
+            try await $0.verifyArtifact(botId: artifact.botId, artifactId: artifact.id)
+        }
+        artifacts.upsert(answer.artifact)
+        return answer
+    }
+
+    /// A URL an artifact asked for, fetched by the host under its egress policy (`artifactFetch`).
+    func artifactFetch(botId: String, url: String, method: String?, body: JSONSample?) async throws -> ArtifactFetchAnswer {
+        try await withLink { try await $0.artifactFetch(botId: botId, url: url, method: method, body: body) }
     }
 
     /// Makes an earlier version current again (the state it replaces is saved first), and reads its HTML here.

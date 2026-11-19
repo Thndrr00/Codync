@@ -49,10 +49,7 @@ pub(super) fn cues(value: Option<&Value>) -> Result<Vec<Cue>> {
             (0.0..=MAX_SECONDS).contains(&to) && to > from,
             "subtitle {number}: to must be after from, within {MAX_SECONDS} seconds"
         );
-        ensure!(
-            text.chars().count() <= MAX_CUE_CHARS,
-            "subtitle {number} says at most {MAX_CUE_CHARS} characters"
-        );
+        ensure!(text.chars().count() <= MAX_CUE_CHARS, "subtitle {number} says at most {MAX_CUE_CHARS} characters");
         cues.push(Cue { from, to, text });
     }
     Ok(cues)
@@ -70,13 +67,7 @@ pub(super) fn write(scratch: &Path, cues: &[Cue]) -> Result<PathBuf> {
 pub(super) fn srt(cues: &[Cue]) -> String {
     let mut text = String::new();
     for (index, cue) in cues.iter().enumerate() {
-        text.push_str(&format!(
-            "{}\n{} --> {}\n{}\n\n",
-            index + 1,
-            timestamp(cue.from),
-            timestamp(cue.to),
-            cue.text
-        ));
+        text.push_str(&format!("{}\n{} --> {}\n{}\n\n", index + 1, timestamp(cue.from), timestamp(cue.to), cue.text));
     }
     text
 }
@@ -147,7 +138,8 @@ mod tests {
         let long = json!([{"from": 0, "to": 1, "text": "x".repeat(MAX_CUE_CHARS + 1)}]);
         assert!(cues(Some(&long)).unwrap_err().to_string().contains(&MAX_CUE_CHARS.to_string()));
 
-        let many: Vec<Value> = (0..=MAX_CUES).map(|index| json!({"from": index, "to": index + 1, "text": "x"})).collect();
+        let many: Vec<Value> =
+            (0..=MAX_CUES).map(|index| json!({"from": index, "to": index + 1, "text": "x"})).collect();
         let error = cues(Some(&json!(many))).unwrap_err().to_string();
         assert!(error.contains(&MAX_CUES.to_string()), "{error}");
     }

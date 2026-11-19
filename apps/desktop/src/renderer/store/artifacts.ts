@@ -129,10 +129,24 @@ export class Artifacts {
     return (await client.artifactComments(botId, id)).comments
   }
 
-  /** Stores a comment against one node of the artifact and returns it. */
-  async addComment(client: HostClient | null, botId: string, id: string, selector: string, text: string) {
+  /** Stores a comment against one node of the artifact and returns it; `shot` is a base64 PNG crop. */
+  async addComment(client: HostClient | null, botId: string, id: string, selector: string, text: string, shot?: string) {
     if (!client) throw new Error('Connect to this computer to add a comment')
-    return (await client.addArtifactComment(botId, id, selector, text)).comment
+    return (await client.addArtifactComment(botId, id, selector, text, shot)).comment
+  }
+
+  /** Signs the version shown with this computer's identity (`signArtifact`). */
+  async sign(client: HostClient | null, botId: string, id: string) {
+    if (!client) throw new Error('Connect to this computer to sign the artifact')
+    this.upsert((await client.signArtifact(botId, id)).artifact)
+  }
+
+  /** Whether the version shown still matches its signature (`verifyArtifact`). */
+  async verify(client: HostClient | null, botId: string, id: string) {
+    if (!client) throw new Error('Connect to this computer to check the signature')
+    const answer = await client.verifyArtifact(botId, id)
+    this.upsert(answer.artifact)
+    return answer
   }
 
   /** Makes an earlier version current; it becomes a new version, so this one stays too. */

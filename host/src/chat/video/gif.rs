@@ -42,13 +42,13 @@ pub(super) async fn call(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Valu
         Ok::<_, anyhow::Error>(gif)
     })
     .await
-    .map_err(|_| anyhow!("rendering took longer than 10 minutes; try a shorter duration, lower fps or a smaller width"))??;
+    .map_err(|_| {
+        anyhow!("rendering took longer than 10 minutes; try a shorter duration, lower fps or a smaller width")
+    })??;
     let size = std::fs::metadata(&rendered).with_context(|| format!("reading {}", rendered.display()))?.len();
     ensure!(size <= MAX_GIF, "the GIF is larger than 50 MiB; try fewer seconds, a lower fps or a smaller width");
-    let path = tokio::task::spawn_blocking(move || {
-        crate::chat::media::copy_new(&cwd, &rendered, "gif", "gif")
-    })
-    .await??;
+    let path =
+        tokio::task::spawn_blocking(move || crate::chat::media::copy_new(&cwd, &rendered, "gif", "gif")).await??;
     let attachment =
         crate::chat::outbox::call(hub, bot, "send_file", &json!({"path": path.display().to_string()})).await;
     let mut answer = json!({
@@ -101,7 +101,13 @@ fn height_for(width: u32) -> u32 {
 }
 
 /// The frames as one looping GIF: one palette from the whole clip, then every frame mapped onto it.
-async fn encode(bins: &bins::Bins, frames: &std::path::Path, fps: u32, width: u32, output: &std::path::Path) -> Result<()> {
+async fn encode(
+    bins: &bins::Bins,
+    frames: &std::path::Path,
+    fps: u32,
+    width: u32,
+    output: &std::path::Path,
+) -> Result<()> {
     let pattern = frames.join("frame-%05d.png");
     let filter = format!(
         "scale={width}:-2:flags=lanczos,split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle"
@@ -167,7 +173,10 @@ mod tests {
     #[test]
     fn a_gif_duration_is_at_most_fifteen_seconds() {
         assert_eq!(super::super::checked_duration(&json!({}), DEFAULT_SECS, MAX_SECS).unwrap(), DEFAULT_SECS);
-        assert_eq!(super::super::checked_duration(&json!({"duration": MAX_SECS}), DEFAULT_SECS, MAX_SECS).unwrap(), MAX_SECS);
+        assert_eq!(
+            super::super::checked_duration(&json!({"duration": MAX_SECS}), DEFAULT_SECS, MAX_SECS).unwrap(),
+            MAX_SECS
+        );
         let error = super::super::checked_duration(&json!({"duration": 16}), DEFAULT_SECS, MAX_SECS).unwrap_err();
         assert!(error.to_string().contains("15"), "{error}");
     }

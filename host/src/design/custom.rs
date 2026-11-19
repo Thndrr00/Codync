@@ -1,12 +1,20 @@
-//! Design systems the user brought in from a public site (`design::brand`).
+//! Design systems the user brought in from a public site (`design::brand`) or built with
+//! `mergeDesignSystem`.
 //!
 //! They live in this host's kv store next to Codync's built-ins and are offered by
 //! `designSystems` after them, so a client's picker and every bot save see one catalog.
 //! The brief is a `DESIGN.md`-style contract the agent follows, never sent to clients.
+//!
+//! Every save keeps the previous state as a version (`design.custom.<id>.versions`, the newest
+//! ten), so `systemVersions` can show the history and `restoreSystem` can go back without the
+//! project losing the current edit.
 
-use crate::store::Store;
+use super::tokens::Patch;
+use crate::store::{Store, now_ms};
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::sync::Mutex;
 
 /// One imported system, stored under `design.custom.<id>`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -22,6 +30,12 @@ pub struct Custom {
     /// The page it was read from, when it came from one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_url: Option<String>,
+    /// Color, type and shape values merged over the base system (`mergeDesignSystem`).
+    #[serde(default, skip_serializing_if = "Patch::is_empty")]
+    pub overrides: Patch,
+    /// The palette `designTokens {theme: "dark"}` answers for this system.
+    #[serde(default, skip_serializing_if = "Patch::is_empty")]
+    pub dark: Patch,
 }
 
 /// The colors a client shows in the picker.
@@ -38,9 +52,28 @@ const PREFIX: &str = "design.custom.";
 
 /// Imported systems kept on this host: enough for a few sites, not a catalog.
 pub const MAX: usize = 40;
+/// Versions kept per system; the oldest falls off when an eleventh save lands.
+pub const MAX_VERSIONS: usize = 10;
+
+/// One saved state of an imported system.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Snapshot {
+    /// When the state was replaced, epoch ms; also the handle `restoreSystem` takes.
+    pub at: i64,
+    pub system: Value,
+}
+
+/// Versions are read, written and saved one id at a time; a lock keeps two saves from crossing
+/// their history. It is process-wide because the kv store is.
+static VERSIONS: Mutex<()> = Mutex::new(());
 
 pub fn key(id: &str) -> String {
     format!("{PREFIX}{id}")
+}
+
+fn versions_key(id: &str) -> String {
+    format!("{PREFIX}{id}.versions")
 }
 
 /// The system `id` names, if it was imported here.
@@ -48,11 +81,13 @@ pub fn get(store: &Store, id: &str) -> Option<Custom> {
     store.kv_get(&key(id)).and_then(|text| serde_json::from_str(&text).ok())
 }
 
-/// Every imported system, by name.
+/// Every imported system, by name. Version rows share the `design.custom.` prefix, so they are
+/// skipped by name instead of by parse failure.
 pub fn list(store: &Store) -> Vec<Custom> {
     let mut systems: Vec<Custom> = store
         .kv_prefix(PREFIX)
-        .iter()
+        .into_iter()
+        .filter(|k| !k.ends_with(".versions"))
         .filter_map(|k| store.kv_get(&k))
         .filter_map(|t| serde_json::from_str(&t).ok())
         .collect();
@@ -60,15 +95,74 @@ pub fn list(store: &Store) -> Vec<Custom> {
     systems
 }
 
-/// Saves `system`, replacing one with its id; refuses a full catalog.
+/// Saves `system`, replacing one with its id; refuses a full catalog. The state that was saved
+/// before becomes a version, so the current edit never erases the last good one.
 pub fn save(store: &Store, system: &Custom) -> Result<()> {
+    let _guard = VERSIONS.lock().unwrap_or_else(|error| error.into_inner());
     if get(store, &system.id).is_none() && list(store).len() >= MAX {
         bail!("this computer can hold at most {MAX} imported design systems");
     }
-    // The brief is kept here but never sent to a client (it skips serialization), so it's added back by hand.
+    if let Some(previous) = get(store, &system.id) {
+        record(store, &previous)?;
+    }
+    store.kv_set(&key(&system.id), &stored(system)?.to_string())
+}
+
+/// The system's full state, including the brief a client never sees.
+fn stored(system: &Custom) -> Result<Value> {
     let mut value = serde_json::to_value(system)?;
     value["brief"] = system.brief.clone().into();
-    store.kv_set(&key(&system.id), &value.to_string())
+    Ok(value)
+}
+
+/// Adds `system` to its history, newest first, dropping what is past the cap.
+fn record(store: &Store, system: &Custom) -> Result<()> {
+    let mut history = raw_versions(store, &system.id);
+    let at = history.iter().map(|snapshot| snapshot.at).max().unwrap_or(0).max(now_ms());
+    let at = if history.iter().any(|snapshot| snapshot.at == at) { at + 1 } else { at };
+    history.insert(0, Snapshot { at, system: stored(system)? });
+    history.truncate(MAX_VERSIONS);
+    store.kv_set(&versions_key(&system.id), &serde_json::to_string(&history)?)
+}
+
+/// The stored history as it is kept, newest first.
+fn raw_versions(store: &Store, id: &str) -> Vec<Snapshot> {
+    store
+        .kv_get(&versions_key(id))
+        .and_then(|text| serde_json::from_str::<Vec<Snapshot>>(&text).ok())
+        .unwrap_or_default()
+}
+
+/// The history `systemVersions` answers: newest first, with what a picker shows and no brief.
+pub fn versions(store: &Store, id: &str) -> Vec<Value> {
+    raw_versions(store, id)
+        .into_iter()
+        .filter_map(|snapshot| {
+            let system: Custom = serde_json::from_value(snapshot.system).ok()?;
+            Some(json!({
+                "at": snapshot.at,
+                "id": system.id,
+                "name": system.name,
+                "description": system.description,
+                "swatch": system.swatch,
+                "overrides": system.overrides,
+                "dark": system.dark,
+            }))
+        })
+        .collect()
+}
+
+/// Puts the version saved at `at` back, keeping the state it replaces in the history too.
+pub fn restore(store: &Store, id: &str, at: i64) -> Result<Custom> {
+    let snapshot = raw_versions(store, id)
+        .into_iter()
+        .find(|snapshot| snapshot.at == at)
+        .map(|snapshot| snapshot.system)
+        .ok_or_else(|| anyhow::anyhow!("{id} has no version saved at {at}"))?;
+    let system: Custom =
+        serde_json::from_value(snapshot).map_err(|error| anyhow::anyhow!("version {at} of {id}: {error}"))?;
+    save(store, &system)?;
+    Ok(system)
 }
 
 /// A short id from a site's name, unique enough to stand alone in `BotConfig::design_system`.
@@ -107,6 +201,8 @@ mod tests {
             },
             brief: "Design system: Example".into(),
             source_url: Some("https://example.com".into()),
+            overrides: Patch::default(),
+            dark: Patch::default(),
         }
     }
 
@@ -130,5 +226,37 @@ mod tests {
         assert!(id.starts_with("brand-acme-corp-"), "{id}");
         assert!(id.len() <= 32, "{id}");
         assert!(new_id("***").starts_with("brand-"));
+    }
+
+    #[test]
+    fn every_save_keeps_the_previous_state_and_the_cap_drops_the_oldest() {
+        let store = Store::open(std::path::Path::new(":memory:")).expect("store");
+        for step in 0..12 {
+            let mut next = system("brand-a", "Alfa");
+            next.description = format!("Step {step}");
+            save(&store, &next).expect("save");
+        }
+        let history = versions(&store, "brand-a");
+        assert_eq!(history.len(), MAX_VERSIONS);
+        assert_eq!(history[0]["description"], "Step 10", "the newest replaced state comes first");
+        assert_eq!(history[MAX_VERSIONS - 1]["description"], "Step 1");
+        assert_eq!(get(&store, "brand-a").expect("current").description, "Step 11");
+    }
+
+    #[test]
+    fn restoring_a_version_saves_it_as_the_current_one_and_keeps_the_one_it_replaced() {
+        let store = Store::open(std::path::Path::new(":memory:")).expect("store");
+        let mut first = system("brand-a", "Alfa");
+        first.description = "First".into();
+        save(&store, &first).expect("save");
+        let mut second = system("brand-a", "Alfa");
+        second.description = "Second".into();
+        save(&store, &second).expect("save");
+        let old = versions(&store, "brand-a")[0]["at"].as_i64().expect("an at");
+        let restored = restore(&store, "brand-a", old).expect("restore");
+        assert_eq!(restored.description, "First");
+        assert_eq!(get(&store, "brand-a").expect("current").description, "First");
+        let history = versions(&store, "brand-a");
+        assert!(history.iter().any(|snapshot| snapshot["description"] == "Second"), "the replaced state is kept");
     }
 }

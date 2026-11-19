@@ -14,9 +14,10 @@ use serde_json::{Value, json};
 use std::sync::Mutex;
 
 /// Methods this module answers (see `api::dispatch`).
-pub const METHODS: &[&str] = &["designQuotas", "setDesignQuotas", "noteExport"];
+pub const METHODS: &[&str] = &["designQuotas", "setDesignQuotas", "noteExport", "setProjectQuota", "projectQuota"];
 
 const KV: &str = "design.quotas";
+const PROJECT_PREFIX: &str = "design.quotas.project.";
 pub const DEFAULT_ARTIFACT_MB: u64 = 5;
 pub const DEFAULT_IMAGES_PER_DAY: u64 = 50;
 pub const DEFAULT_EXPORTS_PER_DAY: u64 = 50;
@@ -58,6 +59,53 @@ impl Quotas {
     }
 }
 
+/// One design project's own daily caps. A field left out means the project has no cap of its own
+/// there, and the computer's quota still applies.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ProjectQuota {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exports_per_day: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub images_per_day: Option<u64>,
+}
+
+fn project_key(project: &str) -> String {
+    format!("{PROJECT_PREFIX}{project}")
+}
+
+/// One project's caps, when it has any.
+pub fn project_quota(store: &Store, project: &str) -> Option<ProjectQuota> {
+    store.kv_get(&project_key(project)).and_then(|saved| serde_json::from_str(&saved).ok())
+}
+
+/// The project a bot publishes and exports for, when it names one.
+pub fn project_of(store: &Store, bot: &str) -> Option<String> {
+    store
+        .bot(bot)
+        .ok()
+        .flatten()
+        .and_then(|row| row.config.design_project)
+        .map(|project| project.trim().to_owned())
+        .filter(|project| !project.is_empty())
+}
+
+/// A project id an app may set a quota on: the same shape `designProjectRole` accepts.
+fn checked_project(project: &str) -> Result<String> {
+    let project = project.trim();
+    ensure!(!project.is_empty(), "`projectId` is required");
+    ensure!(project.chars().count() <= 128, "a project id is at most 128 characters");
+    ensure!(!project.chars().any(char::is_control), "a project id can't hold control characters");
+    Ok(project.to_owned())
+}
+
+/// A project's daily cap, refused when it is above what a hand-edited store could ask for.
+fn project_number(b: &Value, key: &str) -> Result<Option<u64>> {
+    let Some(value) = number(b, key)? else { return Ok(None) };
+    ensure!(value <= MAX_PER_DAY, "{key} must be 0 to {MAX_PER_DAY}");
+    Ok(Some(value))
+}
+
 /// `designQuotas` → the settings; `setDesignQuotas {artifactMb?, imagesPerDay?, exportsPerDay?}` →
 /// the settings after the change. A field left out keeps its value.
 pub fn call(store: &Store, method: &str, b: &Value) -> Result<Value> {
@@ -83,8 +131,32 @@ pub fn call(store: &Store, method: &str, b: &Value) -> Result<Value> {
         // An export a client renders itself (the desktop app prints PDFs and PNGs locally): counted
         // where the quota lives, so every client spends the same day's allowance.
         "noteExport" => {
-            reserve_export(store)?;
-            Ok(json!({"exportsToday": used(store, &format!("design.usage.exports.{}", today())), "exportsPerDay": quotas(store).exports_per_day}))
+            reserve_export(store, None)?;
+            Ok(
+                json!({"exportsToday": used(store, &format!("design.usage.exports.{}", today())), "exportsPerDay": quotas(store).exports_per_day}),
+            )
+        }
+        // A project's own caps are checked before the computer's: a busy project can be held back
+        // without spending everyone else's day.
+        "projectQuota" => {
+            let project = checked_project(b["projectId"].as_str().context("`projectId` is required")?)?;
+            Ok(json!({"projectId": project, "quota": project_quota(store, &project)}))
+        }
+        "setProjectQuota" => {
+            let project = checked_project(b["projectId"].as_str().context("`projectId` is required")?)?;
+            let mut quota = project_quota(store, &project).unwrap_or_default();
+            if b.get("exportsPerDay").is_some() {
+                quota.exports_per_day = project_number(b, "exportsPerDay")?;
+            }
+            if b.get("imagesPerDay").is_some() {
+                quota.images_per_day = project_number(b, "imagesPerDay")?;
+            }
+            ensure!(
+                quota.exports_per_day.is_some() || quota.images_per_day.is_some(),
+                "name exportsPerDay, imagesPerDay, or both"
+            );
+            store.kv_set(&project_key(&project), &serde_json::to_string(&quota)?)?;
+            Ok(json!({"projectId": project, "quota": quota, "quotas": quotas(store)}))
         }
         other => bail!("unknown design quota method {other}"),
     }
@@ -100,11 +172,7 @@ fn number(b: &Value, key: &str) -> Result<Option<u64>> {
 
 /// The saved quotas, with a corrupt value falling back to its default.
 pub fn quotas(store: &Store) -> Quotas {
-    store
-        .kv_get(KV)
-        .and_then(|text| serde_json::from_str::<Quotas>(&text).ok())
-        .unwrap_or_default()
-        .sane()
+    store.kv_get(KV).and_then(|text| serde_json::from_str::<Quotas>(&text).ok()).unwrap_or_default().sane()
 }
 
 /// Largest artifact a publish or a restore may write, in bytes.
@@ -113,29 +181,75 @@ pub fn artifact_bytes(store: &Store) -> u64 {
 }
 
 /// Counts one image generation for `bot` first, so a request the provider refuses still uses one.
+/// The bot's design project, when it names one and has a cap, is checked before the computer's.
 pub fn reserve_image(store: &Store, bot: &str) -> Result<()> {
     let _counters = COUNTERS.locked();
+    let day = today();
+    let project = project_of(store, bot);
+    if let Some(project) = project.as_deref()
+        && let Some(limit) = project_quota(store, project).and_then(|quota| quota.images_per_day)
+    {
+        let used = project_images_used(store, project, &day);
+        ensure!(
+            used < limit,
+            "The design project {project} has reached its quota for images (up to {limit} a day); it resets tomorrow."
+        );
+    }
     let limit = quotas(store).images_per_day;
-    let key = format!("design.usage.images.{}.{bot}", today());
+    let key = format!("design.usage.images.{day}.{bot}");
     let used = used(store, &key);
     ensure!(
         used < limit,
         "This bot has reached the design quota for images (up to {limit} a day); it resets tomorrow."
     );
-    record(store, &key)
+    let next = used + 1;
+    store.kv_set(&key, &next.to_string())?;
+    Ok(())
 }
 
-/// Counts one artifact export.
-pub fn reserve_export(store: &Store) -> Result<()> {
+/// Today's image generations across every bot that names `project`.
+fn project_images_used(store: &Store, project: &str, day: &str) -> u64 {
+    store
+        .bots()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|row| !row.deleted && row.config.design_project.as_deref().map(str::trim) == Some(project))
+        .map(|row| used(store, &format!("design.usage.images.{day}.{}", row.config.id)))
+        .sum()
+}
+
+/// Counts one artifact export. `project` is the project the artifact belongs to, when it names one:
+/// its own cap is checked before the computer's, and its counter is kept beside the global one.
+pub fn reserve_export(store: &Store, project: Option<&str>) -> Result<()> {
     let _counters = COUNTERS.locked();
+    let day = today();
+    let project = project.map(str::trim).filter(|project| !project.is_empty());
+    if let Some(project) = project
+        && let Some(limit) = project_quota(store, project).and_then(|quota| quota.exports_per_day)
+    {
+        let used = used(store, &project_exports_key("exports", &day, project));
+        ensure!(
+            used < limit,
+            "The design project {project} has reached its quota for artifact exports (up to {limit} a day); it resets tomorrow."
+        );
+    }
     let limit = quotas(store).exports_per_day;
-    let key = format!("design.usage.exports.{}", today());
+    let key = format!("design.usage.exports.{day}");
     let used = used(store, &key);
     ensure!(
         used < limit,
         "This computer has reached the design quota for artifact exports (up to {limit} a day); it resets tomorrow."
     );
-    record(store, &key)
+    record(store, &key)?;
+    if let Some(project) = project {
+        record(store, &project_exports_key("exports", &day, project))?;
+    }
+    Ok(())
+}
+
+/// A project counter's key: `design.usage.project.<what>.<day>.<project>`.
+fn project_exports_key(what: &str, day: &str, project: &str) -> String {
+    format!("design.usage.project.{what}.{day}.{project}")
 }
 
 /// What today's counters hold, for `usage` (the settings beside them).
@@ -200,10 +314,7 @@ mod tests {
         call(&store, "setDesignQuotas", &json!({"imagesPerDay": 1})).unwrap();
         reserve_image(&store, "bot-a").unwrap();
         let refused = reserve_image(&store, "bot-a").unwrap_err().to_string();
-        assert_eq!(
-            refused,
-            "This bot has reached the design quota for images (up to 1 a day); it resets tomorrow."
-        );
+        assert_eq!(refused, "This bot has reached the design quota for images (up to 1 a day); it resets tomorrow.");
         reserve_image(&store, "bot-b").expect("another bot has its own count");
         assert_eq!(usage(&store)["imagesToday"].as_u64(), Some(2));
         // A new day starts at zero: yesterday's count is another key.
@@ -216,9 +327,9 @@ mod tests {
     fn exports_are_counted_for_the_day_and_refused_past_the_quota() {
         let store = crate::store::tests::temp_store();
         call(&store, "setDesignQuotas", &json!({"exportsPerDay": 2})).unwrap();
-        reserve_export(&store).unwrap();
-        reserve_export(&store).unwrap();
-        let refused = reserve_export(&store).unwrap_err().to_string();
+        reserve_export(&store, None).unwrap();
+        reserve_export(&store, None).unwrap();
+        let refused = reserve_export(&store, None).unwrap_err().to_string();
         assert_eq!(
             refused,
             "This computer has reached the design quota for artifact exports (up to 2 a day); it resets tomorrow."
@@ -228,11 +339,55 @@ mod tests {
     }
 
     #[test]
+    fn a_projects_cap_is_checked_before_the_computers() {
+        let store = crate::store::tests::temp_store();
+        let cfg: crate::store::BotConfig =
+            serde_json::from_value(json!({"id": "b1", "name": "Mika", "cwd": "/tmp", "designProject": "acme"}))
+                .unwrap();
+        store.save_bot(&cfg).unwrap();
+        call(&store, "setDesignQuotas", &json!({"exportsPerDay": 50, "imagesPerDay": 50})).unwrap();
+        call(&store, "setProjectQuota", &json!({"projectId": "acme", "exportsPerDay": 1, "imagesPerDay": 1})).unwrap();
+
+        reserve_image(&store, "b1").unwrap();
+        let images = reserve_image(&store, "b1").unwrap_err().to_string();
+        assert_eq!(
+            images,
+            "The design project acme has reached its quota for images (up to 1 a day); it resets tomorrow."
+        );
+
+        reserve_export(&store, Some("acme")).unwrap();
+        let exports = reserve_export(&store, Some("acme")).unwrap_err().to_string();
+        assert_eq!(
+            exports,
+            "The design project acme has reached its quota for artifact exports (up to 1 a day); it resets tomorrow."
+        );
+        // Another project, and work with no project, still use the computer's allowance.
+        reserve_export(&store, Some("other")).unwrap();
+        reserve_export(&store, None).unwrap();
+        assert_eq!(usage(&store)["exportsToday"].as_u64(), Some(3));
+    }
+
+    #[test]
+    fn the_computers_cap_still_applies_when_the_projects_is_higher() {
+        let store = crate::store::tests::temp_store();
+        let cfg: crate::store::BotConfig =
+            serde_json::from_value(json!({"id": "b1", "name": "Mika", "cwd": "/tmp", "designProject": "acme"}))
+                .unwrap();
+        store.save_bot(&cfg).unwrap();
+        call(&store, "setDesignQuotas", &json!({"exportsPerDay": 1, "imagesPerDay": 1})).unwrap();
+        call(&store, "setProjectQuota", &json!({"projectId": "acme", "exportsPerDay": 9, "imagesPerDay": 9})).unwrap();
+        reserve_export(&store, Some("acme")).unwrap();
+        assert!(reserve_export(&store, Some("acme")).unwrap_err().to_string().contains("This computer"));
+        reserve_image(&store, "b1").unwrap();
+        assert!(reserve_image(&store, "b1").unwrap_err().to_string().contains("This bot"));
+    }
+
+    #[test]
     fn a_zero_quota_refuses_every_request_and_a_corrupt_store_can_not_unlock_it() {
         let store = crate::store::tests::temp_store();
         call(&store, "setDesignQuotas", &json!({"imagesPerDay": 0, "exportsPerDay": 0})).unwrap();
         assert!(reserve_image(&store, "bot").is_err());
-        assert!(reserve_export(&store).is_err());
+        assert!(reserve_export(&store, None).is_err());
         store.kv_set(KV, r#"{"artifactMb": 0, "imagesPerDay": 999999}"#).unwrap();
         let quotas = quotas(&store);
         assert_eq!((quotas.artifact_mb, quotas.images_per_day, quotas.exports_per_day), (1, MAX_PER_DAY, 50));

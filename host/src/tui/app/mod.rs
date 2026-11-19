@@ -26,7 +26,7 @@ mod ui;
 
 pub use always::AlwaysSheet;
 pub use beliefs::BeliefsSheet;
-pub use bot::{AgentModel, Bot, ModelOption, OwnMemory};
+pub use bot::{AgentModel, Bot, ModelOption, OwnMemory, Provider};
 pub use channels::ChannelsSheet;
 pub use editor::Editor;
 pub use exchange::{ConversationRow, Exchange, Item, Outcome, conversation, group, rows};
@@ -99,6 +99,8 @@ pub struct App {
     /// What was pasted into each draft, sent along so memory never takes it as the user's own words.
     pub pasted: HashMap<String, Vec<String>>,
     pub download: Option<super::net::files::Download>,
+    /// A Library export running, for its progress line in the Library.
+    pub exporting: Option<super::manage::BatchExport>,
     /// Each artifact's newest title, for its cards.
     pub artifact_titles: super::manage::ArtifactTitles,
     sends: HashMap<String, PendingSend>,
@@ -165,6 +167,7 @@ impl App {
         Self {
             roster_tools: roster_tools::RosterTools::default(),
             download: None,
+            exporting: None,
             artifact_titles: super::manage::ArtifactTitles::default(),
             client,
             tx,

@@ -93,6 +93,11 @@ impl App {
             }
             Reply::Flow(bot) => self.flow_loaded(&bot, &v),
             Reply::Library(bot) => self.library_loaded(&bot, v["items"].as_array().map_or(&[], Vec::as_slice)),
+            Reply::LibrarySearch { bot, query } => {
+                self.library_searched(&bot, &query, v["items"].as_array().map_or(&[], Vec::as_slice));
+            }
+            Reply::Collections(bot) => self.collections_changed(&bot, super::parse_collections(&v), false),
+            Reply::CollectionSaved { bot } => self.collections_changed(&bot, super::parse_collections(&v), true),
             Reply::Review => self.review_loaded(v["items"].as_array().map_or(&[], Vec::as_slice)),
             Reply::DesignReferences(bot) => {
                 let ids: std::collections::HashSet<String> = v["references"]
@@ -116,7 +121,9 @@ impl App {
                     .into_iter()
                     .flatten()
                     .filter(|project| {
-                        project["members"].as_array().is_some_and(|members| members.iter().any(|m| m["id"] == bot.as_str()))
+                        project["members"]
+                            .as_array()
+                            .is_some_and(|members| members.iter().any(|m| m["id"] == bot.as_str()))
                     })
                     .filter_map(|project| project["name"].as_str().map(str::to_owned))
                     .collect();
@@ -130,6 +137,9 @@ impl App {
             }
             Reply::ArtifactVersions { bot, artifact } => {
                 self.versions_loaded(&bot, &artifact, v["versions"].as_array().map_or(&[], Vec::as_slice));
+            }
+            Reply::VersionHtml { bot, artifact, at, other, second } => {
+                self.version_html(&bot, &artifact, at, other, second, &v);
             }
             Reply::ArtifactComments { bot, artifact } => {
                 self.comments_loaded(&bot, &artifact, v["comments"].as_array().map_or(&[], Vec::as_slice));
@@ -455,6 +465,20 @@ impl App {
                 }
                 self.flash(&e);
             }
+            Reply::LibrarySearch { bot, query } => {
+                self.library_searched(bot, query, &[]);
+                self.flash(&e);
+            }
+            // An older host has no collections: the section and the picker stay empty.
+            Reply::Collections(bot) => self.collections_unavailable(bot),
+            Reply::CollectionSaved { bot } => {
+                self.collection_failed(bot, &e);
+                self.flash(&e);
+            }
+            Reply::VersionHtml { bot, artifact, .. } => {
+                self.versions_failed(bot, artifact);
+                self.flash(&e);
+            }
             // An older host has no design references: the Library works without the marker.
             Reply::DesignReferences(_) => {}
             Reply::Review => self.review_failed(&e),
@@ -544,6 +568,11 @@ impl App {
                 }
                 Overlay::Library(l) => {
                     calls.push(("library", json!({"botId": l.bot}), After::Sheet(Reply::Library(l.bot.clone()))));
+                    calls.push((
+                        "collections",
+                        json!({"botId": l.bot}),
+                        After::Sheet(Reply::Collections(l.bot.clone())),
+                    ));
                 }
                 Overlay::Review(_) => {
                     calls.push(("reviewItems", json!({}), After::Sheet(Reply::Review)));

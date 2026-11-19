@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ARTIFACT_DEVICES, ARTIFACT_SCHEME, artifactProvenanceLine, artifactSlideApproved, artifactSlides, type Artifact } from '@shared/artifacts'
+import { ARTIFACT_DEVICES, ARTIFACT_SCHEME, artifactProvenanceLine, artifactQuote, artifactSlideApproved, artifactSlides, type Artifact } from '@shared/artifacts'
 import { DropdownMenu, Spinner } from '../../components/Controls'
 import { Icon } from '../../components/Icon'
 import { Dialog } from '../../components/Overlay'
@@ -48,23 +48,62 @@ export function ArtifactView({ botId, artifactId, close, openArtifact }: { botId
   const newest = artifact?.updatedAt
   useEffect(() => store.artifacts.load(store.client, botId, artifactId), [store, store.client, botId, artifactId, newest])
   useEffect(() => setSlide(1), [artifactId, newest])
-  // "Comment on an element": the frame answers the click with a stable selector, which fills the comment box.
+  // "Comment on an element": the frame answers the click with a stable selector, which fills the comment box. A form
+  // the artifact collects is sent as the user's message, and `codyncFetch` goes through the host (N19).
   useEffect(() => {
     const origin = `${ARTIFACT_SCHEME}://${artifactId}`
     const onMessage = (event: MessageEvent) => {
       // A custom scheme's page reports its own origin; a renderer that treats it as opaque reports `null`.
       if (event.origin !== origin && event.origin !== 'null') return
-      const data = event.data as { type?: string; selector?: unknown } | null
-      if (!data || data.type !== 'codync:pick') return
+      const data = event.data as {
+        type?: string; selector?: unknown; requestId?: unknown; url?: unknown; method?: unknown; body?: unknown; values?: unknown
+      } | null
+      if (!data) return
+      if (data.type === 'codync:fetch') {
+        void fetchForArtifact(event.source, String(data.url ?? ''), data.requestId, data.method, data.body)
+        return
+      }
+      if (data.type === 'codync:form') {
+        const owner = artifact?.botId ?? botId
+        const quote = artifact ? artifactQuote(artifact) : null
+        if (!quote) {
+          setError('This artifact has no card to answer')
+          return
+        }
+        if (!data.values || typeof data.values !== 'object' || Array.isArray(data.values)) {
+          setError('The form sent no values')
+          return
+        }
+        setError(null)
+        store.send('', owner, { replyTo: quote, form: data.values as Record<string, unknown> })
+        return
+      }
+      if (data.type !== 'codync:pick') return
       setPicking(false)
       if (typeof data.selector === 'string' && data.selector) {
         setCommentSelector(data.selector)
         setComments(true)
       }
     }
+    // The URL the artifact asked for, fetched by the host under its egress policy, then posted back into the frame.
+    const fetchForArtifact = async (source: MessageEventSource | null, url: string, requestId: unknown, method: unknown, body: unknown) => {
+      const reply = { type: 'codync:fetchResult', requestId }
+      const target = source as Window | null
+      try {
+        if (!store.client) throw new Error('Connect to this computer to load this page')
+        const answer = await store.client.artifactFetch(
+          artifact?.botId ?? botId,
+          url,
+          { ...(typeof method === 'string' && method ? { method } : {}), ...(body !== undefined ? { body } : {}) },
+        )
+        target?.postMessage({ ...reply, ...answer }, '*')
+      } catch (error) {
+        target?.postMessage({ ...reply, error: error instanceof Error ? error.message : String(error) }, '*')
+      }
+    }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [artifactId])
+  }, [artifactId, artifact, botId, store])
   // A `codync://artifact/<id>` link inside an artifact opens that artifact, whatever chat it belongs to.
   useEffect(() => window.codync.artifacts.onOpenLink((id) => {
     if (id === artifactId) return
@@ -136,6 +175,8 @@ export function ArtifactView({ botId, artifactId, close, openArtifact }: { botId
                   },
                   { title: 'Comments', icon: 'text.bubble', action: () => setComments(true) },
                   { title: 'Present', icon: 'play.rectangle', action: () => setPresenting(true) },
+                  { title: 'Sign artifact', icon: 'checkmark.seal', action: () => { setError(null); void store.artifacts.sign(store.client, artifact.botId, artifact.id).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e))) } },
+                  ...(artifact.signature ? [{ title: 'Check signature', icon: 'checkmark.shield', action: () => { setError(null); void store.artifacts.verify(store.client, artifact.botId, artifact.id).then((answer) => { if (!answer.valid) setError(answer.reason) }, (e: unknown) => setError(e instanceof Error ? e.message : String(e))) } }] : []),
                   ...artifactManageItems(store, artifact, setError, { versions: () => setVersions(true), remove: () => setDeleting(true) }),
                 ]}
               >
@@ -145,6 +186,11 @@ export function ArtifactView({ botId, artifactId, close, openArtifact }: { botId
           ) : null}
         </div>
         {artifact ? <ArtifactTitle artifact={artifact} onError={setError} /> : null}
+        {artifact?.signature ? (
+          <Text as="div" size="caption2" tone="tertiary">
+            {`Signed by this computer · ${artifact.signature.algorithm}`}
+          </Text>
+        ) : null}
       </div>
       {picking ? (
         <div className="artifact-pick-bar" role="status">

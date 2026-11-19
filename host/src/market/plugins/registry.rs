@@ -39,6 +39,15 @@ pub struct Entry {
     /// What produced `signature`: `sha256`, the host's own digest, never an identity.
     #[serde(default)]
     pub signed_by: String,
+    /// The owner's signature made when they approved this plugin (`signArtifact`'s key): an identity,
+    /// unlike `signature`'s integrity digest. Empty for one approved before owner signing existed.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub owner_signature: String,
+    /// The public key that verifies `owner_signature`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub owner_key_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_signed_at: Option<i64>,
     #[serde(default)]
     pub installed: bool,
     #[serde(default)]
@@ -62,6 +71,9 @@ impl Entry {
             "sha256": self.sha256,
             "signature": self.signature,
             "signedBy": self.signed_by,
+            "ownerSignature": self.owner_signature,
+            "ownerKeyId": self.owner_key_id,
+            "ownerSignedAt": self.owner_signed_at,
             "installed": self.installed,
             "approved": self.approved,
             "revoked": self.revoked,

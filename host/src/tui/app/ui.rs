@@ -5,10 +5,10 @@ use std::collections::BTreeMap;
 use std::time::Instant;
 
 use super::super::manage::{
-    AgentSetup, AnalyticsSheet, BotChatSheet, DocumentSheet, Fields, FlowSheet, Library, Market, MemorySheet,
-    NetworkSheet, RoutineForm, RoutineList, SkillSheet,
+    AgentSetup, AnalyticsSheet, BotChatSheet, CollectionPicker, DocumentSheet, Fields, FlowSheet, Library, Market,
+    MemorySheet, NetworkSheet, RoutineForm, RoutineList, SkillSheet,
 };
-use super::{Editor, Mark};
+use super::{Editor, Mark, cycle};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Focus {
@@ -199,6 +199,13 @@ pub enum Field {
     Saver,
     DesignSystem,
     DesignProject,
+    /// This bot's own image and audio endpoints (else the computer's).
+    Provider,
+    ImageUrl,
+    ImageModel,
+    AudioUrl,
+    AudioModel,
+    AudioVoice,
     Agent,
     Account,
     Model,
@@ -219,7 +226,7 @@ pub enum Field {
     Skills,
 }
 
-pub const FIELDS: [Field; 28] = [
+pub const FIELDS: [Field; 34] = [
     Field::Name,
     Field::Instructions,
     Field::Check,
@@ -230,6 +237,12 @@ pub const FIELDS: [Field; 28] = [
     Field::Saver,
     Field::DesignSystem,
     Field::DesignProject,
+    Field::Provider,
+    Field::ImageUrl,
+    Field::ImageModel,
+    Field::AudioUrl,
+    Field::AudioModel,
+    Field::AudioVoice,
     Field::Agent,
     Field::Account,
     Field::Model,
@@ -293,6 +306,16 @@ pub struct Form {
     pub design: usize,
     /// The OpenDesign project its visual work reads (empty: none).
     pub project: Editor,
+    /// This bot's own image and audio providers (else the computer's).
+    pub provider: bool,
+    /// Its image endpoint and model (see [`Field::ImageUrl`]).
+    pub image: [Editor; 2],
+    /// Its audio endpoint, model and voice (see [`Field::AudioUrl`]).
+    pub audio: [Editor; 3],
+    /// What the computer's providers hold, as placeholders: image URL and model, then audio URL, model and voice.
+    pub provider_defaults: [String; 5],
+    /// Names the form in the replies that fill the provider placeholders.
+    pub provider_scope: String,
     /// The design projects shared on this computer that this bot reads, by name (`designProjectsShared`).
     /// Read-only: the desktop app shares them; the form names them beside its OpenDesign project.
     pub shared: Vec<String>,
@@ -331,6 +354,28 @@ impl Form {
         FIELDS[self.field]
     }
 
+    /// Whether `field` shows with the settings as they are (a bot's own provider fields only when it has one).
+    pub fn visible(&self, field: Field) -> bool {
+        match field {
+            Field::ImageUrl | Field::ImageModel | Field::AudioUrl | Field::AudioModel | Field::AudioVoice => {
+                self.provider
+            }
+            _ => true,
+        }
+    }
+
+    /// The index of the field `d` fields away from this one, skipping what isn't shown.
+    pub fn step(&self, d: isize) -> usize {
+        let mut i = self.field;
+        for _ in 0..FIELDS.len() {
+            i = cycle(i, d, FIELDS.len());
+            if self.visible(FIELDS[i]) {
+                break;
+            }
+        }
+        i
+    }
+
     /// The text editor behind `field`, when it is one.
     pub fn editor_mut(&mut self, field: Field) -> Option<&mut Editor> {
         match field {
@@ -338,6 +383,11 @@ impl Form {
             Field::Instructions => Some(&mut self.instructions),
             Field::Model => Some(&mut self.model),
             Field::DesignProject => Some(&mut self.project),
+            Field::ImageUrl => Some(&mut self.image[0]),
+            Field::ImageModel => Some(&mut self.image[1]),
+            Field::AudioUrl => Some(&mut self.audio[0]),
+            Field::AudioModel => Some(&mut self.audio[1]),
+            Field::AudioVoice => Some(&mut self.audio[2]),
             other => other.slot().map(|slot| &mut self.character[slot]),
         }
     }
@@ -428,6 +478,8 @@ pub enum Overlay {
     Flow(Box<FlowSheet>),
     Routine(Box<RoutineForm>),
     Library(Library),
+    /// The collections an artifact belongs to, over its Library.
+    Collections(CollectionPicker),
     /// The review inbox: artifacts waiting for the user's look, over the bot's pages.
     Review(super::super::manage::Review),
     /// A deck, slide by slide, over its Library.

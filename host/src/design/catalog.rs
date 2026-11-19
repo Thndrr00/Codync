@@ -215,12 +215,7 @@ Rules: one saturated accent; type is the image, so no stock photos to fill space
                 ("shadow-sm", "0 1px 2px rgba(16,24,40,.06)"),
                 ("shadow-lg", "0 8px 24px rgba(16,24,40,.08)"),
             ],
-            layout: &[
-                ("space-base", "4px"),
-                ("columns", "8"),
-                ("space-inset", "24px"),
-                ("content-max", "1200px"),
-            ],
+            layout: &[("space-base", "4px"), ("columns", "8"), ("space-inset", "24px"), ("content-max", "1200px")],
         },
         brief: "Design system: Soft Product (product). Follow it for anything visual you make (HTML artifacts, slides, emails, image briefs) unless the user's own brand says otherwise.\n\
 Palette: background #ffffff; surface #f6f8fb; text #0f172a; secondary #5b6474; border #e3e8ef; accent #2563eb; on accent #ffffff.\n\

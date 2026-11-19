@@ -90,6 +90,12 @@ pub async fn dispatch(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -
 }
 
 async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Result<Value> {
+    if crate::chat::artifact_fetch::METHODS.contains(&method) {
+        return crate::chat::artifact_fetch::call(hub, method, &b).await;
+    }
+    if crate::design::assets::METHODS.contains(&method) {
+        return crate::design::assets::call(hub, method, &b).await;
+    }
     if crate::design::source::METHODS.contains(&method) {
         return crate::design::source::call(hub, method, &b).await;
     }
@@ -105,14 +111,45 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     if crate::design::activity::METHODS.contains(&method) {
         return crate::design::activity::call(&hub.store, method, &b);
     }
+    if crate::design_roles::METHODS.contains(&method) {
+        return crate::design_roles::call(&hub.store, method, &b);
+    }
+    if crate::design_presentation::METHODS.contains(&method) {
+        return crate::design_presentation::call(&hub.store, method, &b);
+    }
+    if method == "reviewerLink" {
+        // A guest link shares an artifact outside its chat: only a bot that may edit its project shares it.
+        if let Some(artifact) = b["botId"]
+            .as_str()
+            .zip(b["artifactId"].as_str())
+            .and_then(|(bot, id)| crate::chat::artifacts::get(&hub.store, bot, id))
+        {
+            crate::design_roles::check_artifact(
+                &hub.store,
+                &artifact.bot_id,
+                &artifact,
+                crate::design_roles::Action::Share,
+            )?;
+        }
+        return crate::design::review::call(hub, method, &b);
+    }
     if crate::design::review::METHODS.contains(&method) {
         return crate::design::review::call(hub, method, &b);
+    }
+    if method == "designTemplates" {
+        // The samples a bot fills live beside the catalog, never inside it.
+        let mut answer = crate::design::call(&hub.store, method, &b)?;
+        crate::design_samples::apply(&mut answer);
+        return Ok(answer);
     }
     if crate::design::METHODS.contains(&method) {
         return crate::design::call(&hub.store, method, &b);
     }
     if crate::design::library::METHODS.contains(&method) {
         return crate::design::library::call(hub, method, &b).await;
+    }
+    if crate::design::handoff::METHODS.contains(&method) {
+        return crate::design::handoff::call(hub, method, &b).await;
     }
     if crate::design_quotas::METHODS.contains(&method) {
         return crate::design_quotas::call(&hub.store, method, &b);

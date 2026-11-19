@@ -24,6 +24,11 @@ fn created_by(app: &App, id: &str) -> Option<String> {
     Some(format!("created by {creator} · {} {day}", MONTHS[month]))
 }
 
+/// A provider field's placeholder: the computer's value when it has one, else the provider's own default.
+fn provider_placeholder(fallback: &str, default: &str) -> String {
+    if fallback.is_empty() { default.to_owned() } else { format!("{default} · this computer: {fallback}") }
+}
+
 pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
     let t = theme();
     let r = centered(area, 88, 42);
@@ -45,6 +50,9 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
     let mut y = inner.y + 1;
     let agent_name = app.agent_name(&f.backend);
     for (i, field) in FIELDS.iter().enumerate() {
+        if !f.visible(*field) {
+            continue;
+        }
         let active = i == f.field;
         let base = if active { t.sel } else { t.panel };
         let lab = match field {
@@ -58,6 +66,12 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
             Field::Saver => "Saver",
             Field::DesignSystem => "Design system",
             Field::DesignProject => "OpenDesign project",
+            Field::Provider => "Provider",
+            Field::ImageUrl => "Image URL",
+            Field::ImageModel => "Image model",
+            Field::AudioUrl => "Audio URL",
+            Field::AudioModel => "Audio model",
+            Field::AudioVoice => "Voice",
             Field::Agent => "Agent",
             Field::Account => "Account",
             Field::Model => "Model",
@@ -298,6 +312,36 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
                     }
                 }
             }
+            Field::Provider => {
+                let value = if f.provider { "‹ This bot's own ›" } else { "‹ This computer's ›" };
+                put(buf, vx, y, vw, value, t.text.patch(base));
+                let note =
+                    if f.provider { "the key stays this computer's" } else { "set in Settings → Image and audio" };
+                let room = usize::from(vw).saturating_sub(w(value) + 2);
+                if room > 10 {
+                    rput(buf, inner.right(), y, &truncate(note, room), t.dim.patch(base));
+                }
+            }
+            Field::ImageUrl => {
+                let placeholder = provider_placeholder(&f.provider_defaults[0], crate::chat::image::DEFAULT_URL);
+                text_field(buf, &f.image[0], &placeholder, y);
+            }
+            Field::ImageModel => {
+                let placeholder = provider_placeholder(&f.provider_defaults[1], crate::chat::image::DEFAULT_MODEL);
+                text_field(buf, &f.image[1], &placeholder, y);
+            }
+            Field::AudioUrl => {
+                let placeholder = provider_placeholder(&f.provider_defaults[2], crate::chat::audio::DEFAULT_URL);
+                text_field(buf, &f.audio[0], &placeholder, y);
+            }
+            Field::AudioModel => {
+                let placeholder = provider_placeholder(&f.provider_defaults[3], crate::chat::audio::DEFAULT_MODEL);
+                text_field(buf, &f.audio[1], &placeholder, y);
+            }
+            Field::AudioVoice => {
+                let placeholder = provider_placeholder(&f.provider_defaults[4], crate::chat::audio::DEFAULT_VOICE);
+                text_field(buf, &f.audio[2], &placeholder, y);
+            }
             Field::Saver => {
                 let s = match f.saver {
                     Some(true) => "◉ On at 80% of the daily budget   ○ Off",
@@ -383,6 +427,11 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
         let line =
             tr("Reachable by cloud assistants: ChatGPT or Claude in your Codync account can see and message this bot.");
         put(buf, inner.x, by - 1, inner.width, &line, t.dim.patch(t.panel));
+    } else if f.current() == Field::Provider {
+        let line = tr(
+            "Where this bot's pictures and voices come from. Its key stays the one saved for this computer; empty fields use the computer's provider.",
+        );
+        put(buf, inner.x, by - 1, inner.width, &truncate(&line, usize::from(inner.width)), t.dim.patch(t.panel));
     }
     let save = if f.saving { " … Saving " } else { " ↵ Save " };
     let x = put(buf, inner.x, by, 14, save, t.btn_primary) + 1;
@@ -404,12 +453,21 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
         | Field::Notify
         | Field::Saver
         | Field::DesignSystem
+        | Field::Provider
         | Field::Computer
         | Field::Team
         | Field::Network
         | Field::Assistants => "←→ change · tab next field",
         Field::Instructions | Field::Soul | Field::Persona | Field::Heartbeat => "⇧↵ new line · tab next field",
-        Field::Name | Field::Check | Field::Background | Field::DesignProject => "tab next field · ^s save",
+        Field::Name
+        | Field::Check
+        | Field::Background
+        | Field::DesignProject
+        | Field::ImageUrl
+        | Field::ImageModel
+        | Field::AudioUrl
+        | Field::AudioModel
+        | Field::AudioVoice => "tab next field · ^s save",
     };
     rput(buf, inner.right(), by, hint, t.dim.patch(t.panel));
 }

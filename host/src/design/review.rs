@@ -268,18 +268,11 @@ mod tests {
             "createdAt": 1, "updatedAt": 1, "approval": approval
         }))
         .unwrap();
-        hub.store
-            .kv_set(&format!("artifact.b1.{id}"), &serde_json::to_string(&artifact).unwrap())
-            .expect("artifact");
+        hub.store.kv_set(&format!("artifact.b1.{id}"), &serde_json::to_string(&artifact).unwrap()).expect("artifact");
     }
 
     fn put_link(store: &Store, token: &str, id: &str, expires_at: i64) {
-        let link = ReviewLink {
-            bot_id: "b1".into(),
-            artifact_id: id.into(),
-            created_at: 0,
-            expires_at,
-        };
+        let link = ReviewLink { bot_id: "b1".into(), artifact_id: id.into(), created_at: 0, expires_at };
         store.kv_set(&key(token), &serde_json::to_string(&link).unwrap()).expect("link");
     }
 

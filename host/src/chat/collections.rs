@@ -35,10 +35,7 @@ fn key(bot: &str) -> String {
 
 /// The bot's collections, newest change first; an unreadable value is an empty list.
 pub fn list(store: &Store, bot: &str) -> Vec<Collection> {
-    store
-        .kv_get(&key(bot))
-        .and_then(|json| serde_json::from_str::<Vec<Collection>>(&json).ok())
-        .unwrap_or_default()
+    store.kv_get(&key(bot)).and_then(|json| serde_json::from_str::<Vec<Collection>>(&json).ok()).unwrap_or_default()
 }
 
 /// `collections {botId}` → `{collections: [{name, artifactIds, at}]}`; `setCollection {botId, name, artifactIds}` →
@@ -63,7 +60,8 @@ pub fn call(hub: &Hub, method: &str, b: &Value) -> Result<Value> {
                 ensure!(seen.insert(id.clone()), "a collection names each artifact once");
                 // A group's Library lists its members' artifacts: their owner keeps them, but the group may collect them.
                 if !group {
-                    let artifact = artifacts::get(&hub.store, bot, id).ok_or_else(|| anyhow::anyhow!("unknown artifact"))?;
+                    let artifact =
+                        artifacts::get(&hub.store, bot, id).ok_or_else(|| anyhow::anyhow!("unknown artifact"))?;
                     ensure!(artifact.is_public(), "artifact is not yet published");
                 }
             }

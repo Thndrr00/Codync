@@ -52,10 +52,8 @@ fn set(store: &Store, value: &Value) -> Result<Vec<String>> {
 
 /// The saved hosts, normalized again so a hand-edited store can't slip in a wildcard or a range.
 pub fn allowlist(store: &Store) -> Vec<String> {
-    let saved: Vec<String> = store
-        .kv_get(KV)
-        .and_then(|text| serde_json::from_str::<Vec<String>>(&text).ok())
-        .unwrap_or_default();
+    let saved: Vec<String> =
+        store.kv_get(KV).and_then(|text| serde_json::from_str::<Vec<String>>(&text).ok()).unwrap_or_default();
     let mut hosts: Vec<String> = Vec::new();
     for host in saved {
         if let Ok(host) = checked(&host)
@@ -172,12 +170,9 @@ mod tests {
     #[test]
     fn the_list_round_trips_without_duplicates_and_stays_capped() {
         let store = crate::store::tests::temp_store();
-        let saved = call(
-            &store,
-            "setSecurityAllowlist",
-            &json!({"hosts": ["Loopback", "127.0.0.1", "[::1]", "127.0.0.1"]}),
-        )
-        .unwrap();
+        let saved =
+            call(&store, "setSecurityAllowlist", &json!({"hosts": ["Loopback", "127.0.0.1", "[::1]", "127.0.0.1"]}))
+                .unwrap();
         assert_eq!(saved["hosts"], json!(["loopback", "127.0.0.1", "[::1]"]));
         assert_eq!(call(&store, "securityAllowlist", &json!({})).unwrap()["hosts"], saved["hosts"]);
         assert_eq!(call(&store, "securityAllowlist", &json!({})).unwrap()["max"], json!(MAX));

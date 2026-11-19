@@ -198,14 +198,9 @@ async fn set_system(hub: &Arc<Hub>, bot: &str, system: &str) -> Result<()> {
 async fn write_tokens(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
     let row = hub.store.bot(bot)?.filter(|row| !row.deleted).context("unknown bot")?;
     ensure!(!row.config.is_group(), "a group has no workspace to write tokens in");
-    let system = row
-        .config
-        .design_system
-        .as_deref()
-        .map(str::trim)
-        .filter(|id| !id.is_empty())
+    let system = crate::design::effective_system(&hub.store, &row.config)
         .context("this bot follows no design system yet; the user picks one first")?;
-    let (name, css) = crate::design::tokens_css(&hub.store, system)?;
+    let (name, css) = crate::design::tokens_css(&hub.store, &system)?;
     let path = tokens_path(&row.config.cwd, args["path"].as_str())?;
     let overwrite = args["overwrite"].as_bool().unwrap_or(false);
     let shown = path.display().to_string();
@@ -249,9 +244,9 @@ fn write_tokens_file(path: &Path, css: &str, overwrite: bool) -> Result<()> {
     } else {
         options.create_new(true);
     }
-    let mut file = options.open(path).with_context(|| {
-        format!("writing {} (an existing file stays unless overwrite is true)", path.display())
-    })?;
+    let mut file = options
+        .open(path)
+        .with_context(|| format!("writing {} (an existing file stays unless overwrite is true)", path.display()))?;
     file.write_all(css.as_bytes())?;
     file.sync_all()?;
     Ok(())
@@ -315,7 +310,8 @@ mod tests {
         assert!(std::path::PathBuf::from(nested["path"].as_str().unwrap()).is_file(), "folders are made");
 
         for (path, why) in [("../outside.css", "leave your workspace"), ("tokens.txt", "a .css file")] {
-            let refused = call(&hub, "b1", "write_design_tokens", &json!({"path": path})).await.unwrap_err().to_string();
+            let refused =
+                call(&hub, "b1", "write_design_tokens", &json!({"path": path})).await.unwrap_err().to_string();
             assert!(refused.contains(why), "{path}: {refused}");
         }
         std::fs::remove_dir_all(&dir).unwrap();

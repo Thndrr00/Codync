@@ -426,9 +426,11 @@ fn line(hub: &Hub, group: &BotConfig, e: &Entry, me: &BotConfig) -> String {
         let attachments = e.data["attachments"].as_array().map_or(&[][..], Vec::as_slice);
         let reply = crate::chat::replies::note(hub, &me.id, &e.data["replyTo"]).map(|n| format!("{n} "));
         let annotation = crate::chat::replies::annotation(&hub.store, &me.id, &e.data).map(|n| format!("{n} "));
+        let form = crate::chat::artifact_forms::prompt(&hub.store, &me.id, &e.data).map(|n| format!("{n} "));
         return format!(
-            "User: {}{}{}{reacted}",
+            "User: {}{}{}{}{reacted}",
             annotation.unwrap_or_default(),
+            form.unwrap_or_default(),
             reply.unwrap_or_default(),
             crate::chat::prompt::of_message(&hub.store, &me.skills, &root, text, attachments)
         );

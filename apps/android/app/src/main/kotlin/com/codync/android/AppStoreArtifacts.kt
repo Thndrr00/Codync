@@ -117,8 +117,12 @@ fun AppStore.setSlideApproval(botId: String, id: String, index: Int) = action("s
 }
 
 /** The artifacts waiting for the user's review, newest first (`reviewItems`); `botId` limits it to one bot. */
-fun AppStore.loadArtifactReviews(botId: String) = action("artifact-reviews:$botId") {
-    val response = ready().call("reviewItems", buildJsonObject { put("botId", botId) })
+fun AppStore.loadArtifactReviews(botId: String, projectId: String? = null, approval: ArtifactApproval? = null) = action("artifact-reviews:$botId") {
+    val response = ready().call("reviewItems", buildJsonObject {
+        put("botId", botId)
+        if (projectId != null) put("projectId", projectId)
+        if (approval != null) put("approval", approval.wire)
+    })
     val items = WireJson.decodeFromJsonElement<List<ArtifactReviewItem>>(response.getValue("items"))
     mutableState.update { it.copy(artifactReviews = items) }
 }
@@ -166,15 +170,52 @@ internal suspend fun AppStore.artifactComments(botId: String, id: String): List<
 }
 
 /** Stores a comment against one node of the artifact (a CSS selector) or its page. */
-internal suspend fun AppStore.addArtifactComment(botId: String, id: String, selector: String, text: String): ArtifactComment {
+internal suspend fun AppStore.addArtifactComment(botId: String, id: String, selector: String, text: String, shot: String? = null): ArtifactComment {
     val owner = artifactOwner(id, botId)
     val response = ready().call("addArtifactComment", buildJsonObject {
         put("botId", owner)
         put("artifactId", id)
         put("selector", selector)
         put("text", text)
+        if (shot != null) put("shot", shot)
     }).jsonObject
     return WireJson.decodeFromJsonElement<ArtifactComment>(response.getValue("comment"))
+}
+
+/** A comment's cropped screenshot, base64 PNG (`readArtifactCommentShot`). */
+internal suspend fun AppStore.readArtifactCommentShot(botId: String, id: String, commentId: String): ByteArray {
+    val owner = artifactOwner(id, botId)
+    val response = ready().call("readArtifactCommentShot", buildJsonObject {
+        put("botId", owner); put("artifactId", id); put("commentId", commentId)
+    }).jsonObject
+    return java.util.Base64.getDecoder().decode(response.getValue("data").jsonPrimitive.content)
+}
+
+/** Signs the version shown with this computer's identity (`signArtifact`). */
+fun AppStore.signArtifact(botId: String, id: String) = action("sign-artifact:$id") {
+    val owner = artifactOwner(id, botId)
+    val response = ready().call("signArtifact", buildJsonObject { put("botId", owner); put("artifactId", id) }).jsonObject
+    updateArtifacts { it.upsert(Artifact.decode(response.getValue("artifact"))) }
+}
+
+/** Whether the version shown still matches its signature (`verifyArtifact`). */
+internal suspend fun AppStore.verifyArtifact(botId: String, id: String): ArtifactVerification {
+    val owner = artifactOwner(id, botId)
+    val response = ready().call("verifyArtifact", buildJsonObject { put("botId", owner); put("artifactId", id) })
+    val answer = WireJson.decodeFromJsonElement<ArtifactVerification>(response)
+    updateArtifacts { it.upsert(answer.artifact) }
+    return answer
+}
+
+/** A URL an artifact asked for, fetched by the host under its egress policy (`artifactFetch`). */
+internal suspend fun AppStore.artifactFetch(botId: String, url: String, method: String? = null, body: JsonElement? = null): ArtifactFetchAnswer {
+    val answer = ready().call("artifactFetch", buildJsonObject {
+        put("botId", botId)
+        put("url", url)
+        if (method != null) put("method", method)
+        if (body != null) put("body", body)
+    })
+    return WireJson.decodeFromJsonElement(answer)
 }
 
 /** Makes an earlier version current again (the state it replaces is saved first), and reads its HTML here. */

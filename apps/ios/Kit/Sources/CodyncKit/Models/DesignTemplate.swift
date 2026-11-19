@@ -18,6 +18,8 @@ public struct DesignTemplate: Decodable, Sendable, Identifiable {
     public var aspect: String?
     /// Video templates only: how long the clip runs.
     public var duration: DesignTemplateDuration?
+    /// A small JSON shape the bot fills with the user's facts; nil from an older host.
+    public var sample: JSONSample?
 
     /// The first host with `designTemplates`; an older one has no method, so Extensions leaves Templates out.
     public static let firstHost = "2.39.0"
@@ -26,7 +28,9 @@ public struct DesignTemplate: Decodable, Sendable, Identifiable {
     public var prompt: String {
         let sentence = description.trimmingCharacters(in: .whitespacesAndNewlines)
         let end = sentence.hasSuffix(".") || sentence.hasSuffix("!") || sentence.hasSuffix("?") ? "" : "."
-        return "Use the \(name) template (\(id)) and make \(sentence)\(end)"
+        let asked = "Use the \(name) template (\(id)) and make \(sentence)\(end)"
+        guard let sample else { return asked }
+        return "\(asked) Fill this sample with the user's real facts, keeping its shape, and replace every placeholder:\n\(sample.jsonText)"
     }
 }
 

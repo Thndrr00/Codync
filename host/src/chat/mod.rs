@@ -3,7 +3,10 @@
 
 pub mod apps;
 pub mod artifact_comments;
+pub mod artifact_fetch;
+pub mod artifact_forms;
 pub mod artifact_search;
+pub mod artifact_signatures;
 pub mod artifact_versions;
 pub mod artifacts;
 pub mod assets;
@@ -30,6 +33,7 @@ pub mod naming;
 pub mod oneshot;
 pub mod open_items;
 pub mod outbox;
+pub mod pins;
 pub mod profile;
 pub mod prompt;
 pub mod questions;

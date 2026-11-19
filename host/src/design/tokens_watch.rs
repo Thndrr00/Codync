@@ -44,14 +44,9 @@ pub fn call(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     }
     let path = b["path"].as_str().map(str::trim).filter(|path| !path.is_empty()).context("`path` is required")?;
     let target = crate::chat::design::tokens_path(&row.config.cwd, Some(path))?;
-    let system = row
-        .config
-        .design_system
-        .as_deref()
-        .map(str::trim)
-        .filter(|id| !id.is_empty())
+    let system = crate::design::effective_system(&hub.store, &row.config)
         .context("this bot follows no design system yet; the user picks one first")?;
-    let (name, css) = tokens_css(&hub.store, system)?;
+    let (name, css) = tokens_css(&hub.store, &system)?;
     // A file that already holds this sheet is the state the watch starts from; a missing or stale
     // one makes the next publish write it, so the watch never starts by doing nothing.
     let matches = std::fs::read_to_string(&target).is_ok_and(|text| text == css);
@@ -72,8 +67,8 @@ pub fn call(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
 pub async fn after_publish(hub: &Arc<Hub>, bot: &str) -> Option<String> {
     let watch: Watch = serde_json::from_str(&hub.store.kv_get(&key(bot))?).ok()?;
     let row = hub.store.bot(bot).ok().flatten().filter(|row| !row.deleted)?;
-    let system = row.config.design_system.as_deref().map(str::trim).filter(|id| !id.is_empty())?;
-    let (name, css) = tokens_css(&hub.store, system).ok()?;
+    let system = crate::design::effective_system(&hub.store, &row.config)?;
+    let (name, css) = tokens_css(&hub.store, &system).ok()?;
     let sha256 = digest(&css);
     if sha256 == watch.sha256 {
         return None;

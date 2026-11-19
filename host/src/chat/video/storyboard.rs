@@ -1,6 +1,6 @@
 //! `render_storyboard`: several compositions, one after another, in one MP4.
 
-use super::{MAX_DURATION_SECS, MAX_SCENES, MAX_STORYBOARD_SECS, MAX_STORYBOARD_RENDER, bins, render};
+use super::{MAX_DURATION_SECS, MAX_SCENES, MAX_STORYBOARD_RENDER, MAX_STORYBOARD_SECS, bins, render};
 use crate::hub::Hub;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde_json::{Value, json};
@@ -55,10 +55,8 @@ pub(super) async fn call(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Valu
     })
     .await
     .map_err(|_| anyhow!("rendering took longer than 20 minutes; try fewer or shorter scenes"))??;
-    let path = tokio::task::spawn_blocking(move || {
-        crate::chat::media::copy_new(&cwd, &rendered, "storyboard", "mp4")
-    })
-    .await??;
+    let path = tokio::task::spawn_blocking(move || crate::chat::media::copy_new(&cwd, &rendered, "storyboard", "mp4"))
+        .await??;
     let size = std::fs::metadata(&path).with_context(|| format!("reading {}", path.display()))?.len();
     let attachment =
         crate::chat::outbox::call(hub, bot, "send_file", &json!({"path": path.display().to_string()})).await;

@@ -69,9 +69,9 @@ extension BotStore {
 
     @discardableResult
     func send(_ text: String, to botId: String, replyTo: ReplyQuote?, nonce: String, files: [OutgoingFile] = [],
-              pasted: [String] = [], call: String? = nil) -> Task<SendProgress, Never>? {
+              pasted: [String] = [], call: String? = nil, form: [String: JSONSample]? = nil) -> Task<SendProgress, Never>? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty || !files.isEmpty, !retired else { return nil }
+        guard !trimmed.isEmpty || !files.isEmpty || form?.isEmpty == false, !retired else { return nil }
         if call == nil { ReviewInvitation.shared.sent(nonce) }
         var data = EntryData(text: trimmed, status: "sending", clientNonce: nonce)
         data.call = call
@@ -89,14 +89,20 @@ extension BotStore {
         storage.lastComputerId = computer.id
         if let bot = bots[botId] { onSent?(bot, .sending) }
         // The relay mailbox holds text only: files, and the call a message was said in, wait for the computer.
-        if canQueue, files.isEmpty, call == nil, let remote = transport as? any RemoteTransport {
+        if canQueue, files.isEmpty, call == nil, form == nil, let remote = transport as? any RemoteTransport {
             return enqueue(remote, text: trimmed, botId: botId, replyTo: replyTo?.id, nonce: nonce)
         }
-        return deliver(trimmed, botId: botId, replyTo: replyTo?.id, nonce: nonce, pasted: pasted, call: call)
+        return deliver(trimmed, botId: botId, replyTo: replyTo?.id, nonce: nonce, pasted: pasted, call: call, form: form)
+    }
+
+    /// A filled-in form on an artifact: sent as the user's message, quoting the artifact's card.
+    func sendForm(_ values: [String: JSONSample], artifact: Artifact) {
+        guard let quote = artifact.replyQuote else { return }
+        send("", to: artifact.botId, replyTo: quote, nonce: UUID().uuidString, form: values)
     }
 
     private func deliver(_ text: String, botId: String, replyTo: String?, nonce: String, pasted: [String] = [],
-                         call: String? = nil) -> Task<SendProgress, Never> {
+                         call: String? = nil, form: [String: JSONSample]? = nil) -> Task<SendProgress, Never> {
         Task {
             do {
                 // Safe to repeat: the computer skips a nonce it already has.
@@ -114,7 +120,7 @@ extension BotStore {
                     }
                     try Task.checkCancellation()
                     return try await client.send(botId: botId, text: text, clientNonce: nonce, replyTo: replyTo, attachments: ids,
-                                                 pasted: pasted, call: call)
+                                                 pasted: pasted, call: call, form: form)
                 }
                 outgoingFiles[nonce] = nil
                 upsert(e)

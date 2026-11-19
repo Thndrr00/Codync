@@ -145,9 +145,9 @@ async fn allowed(policy: Policy, url: &reqwest::Url) -> Result<Vec<SocketAddr>> 
     let private_ok = match policy {
         Policy::UserChosen => true,
         // IPv6 entries keep their brackets in the allowlist; `host` here has none.
-        Policy::Provider(hosts) => hosts
-            .iter()
-            .any(|h| h.trim_start_matches('[').trim_end_matches(']').eq_ignore_ascii_case(host)),
+        Policy::Provider(hosts) => {
+            hosts.iter().any(|h| h.trim_start_matches('[').trim_end_matches(']').eq_ignore_ascii_case(host))
+        }
         Policy::Public | Policy::Only(_) => false,
     };
     let addrs = resolve(url).await?;

@@ -65,7 +65,8 @@ pub fn tool_call(hub: &Arc<Hub>, bot: &str, name: &str, args: &Value) -> Result<
 /// The workspace a bot's generated media lives in; a group has none.
 fn workspace(hub: &Hub, bot: &str) -> Result<(String, std::path::PathBuf)> {
     let cwd = crate::chat::media::workspace(hub, bot, "assets")?;
-    let dir = Path::new(&cwd).canonicalize().with_context(|| format!("your working directory ({cwd}) doesn't exist"))?;
+    let dir =
+        Path::new(&cwd).canonicalize().with_context(|| format!("your working directory ({cwd}) doesn't exist"))?;
     Ok((cwd, dir))
 }
 
@@ -94,9 +95,11 @@ fn list(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
     }
     // Newest first, then by name so one millisecond's worth of files still has a stable order.
     found.sort_by(|a, b| {
-        b["modified"].as_i64().unwrap_or(0).cmp(&a["modified"].as_i64().unwrap_or(0)).then_with(|| {
-            a["name"].as_str().unwrap_or_default().cmp(b["name"].as_str().unwrap_or_default())
-        })
+        b["modified"]
+            .as_i64()
+            .unwrap_or(0)
+            .cmp(&a["modified"].as_i64().unwrap_or(0))
+            .then_with(|| a["name"].as_str().unwrap_or_default().cmp(b["name"].as_str().unwrap_or_default()))
     });
     let total: u64 = found.iter().filter_map(|item| item["size"].as_u64()).sum();
     found.truncate(MAX_LISTED);
@@ -150,14 +153,14 @@ mod tests {
         assert!(error.contains("generated asset"), "{error}");
         assert!(dir.join("src.rs").is_file());
 
-        let error = call(&hub, "deleteAsset", &json!({"botId": "bot", "path": "../outside.png"})).unwrap_err().to_string();
+        let error =
+            call(&hub, "deleteAsset", &json!({"botId": "bot", "path": "../outside.png"})).unwrap_err().to_string();
         assert!(error.contains("leave your workspace"), "{error}");
 
         let error = call(&hub, "deleteAsset", &json!({"botId": "bot"})).unwrap_err().to_string();
         assert!(error.contains("path is required"), "{error}");
 
-        let deleted =
-            call(&hub, "deleteAsset", &json!({"botId": "bot", "path": image.to_string_lossy()})).unwrap();
+        let deleted = call(&hub, "deleteAsset", &json!({"botId": "bot", "path": image.to_string_lossy()})).unwrap();
         assert_eq!(deleted["name"], "image-1.png");
         assert!(!image.exists());
         std::fs::remove_dir_all(&dir).unwrap();

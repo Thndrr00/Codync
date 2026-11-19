@@ -29,6 +29,7 @@ fn pending() -> Artifact {
         path: None,
         approval: Approval::Draft,
         provenance: None,
+        signature: None,
         publication: Publication::Pending,
     }
 }
@@ -153,7 +154,7 @@ async fn artifacts_wait_in_review_as_drafts_until_the_user_approves_and_a_new_ve
     let hub = fixture();
     let (artifact, entry) = published(&hub);
     assert_eq!(artifact.approval, Approval::Draft, "a new artifact starts as a draft");
-    let review = review_items(&hub, None).unwrap();
+    let review = review_items(&hub, None, None, None).unwrap();
     let items = review["items"].as_array().unwrap();
     assert_eq!(items.len(), 1);
     assert_eq!(items[0]["artifactId"], artifact.id.as_str());
@@ -161,19 +162,24 @@ async fn artifacts_wait_in_review_as_drafts_until_the_user_approves_and_a_new_ve
     assert_eq!(items[0]["botId"], "bot");
     assert_eq!(items[0]["author"], "Bot");
     assert!(items[0]["age"].as_i64().is_some());
-    assert_eq!(review_items(&hub, Some("other")).unwrap_err().to_string(), "unknown bot");
+    assert_eq!(review_items(&hub, Some("other"), None, None).unwrap_err().to_string(), "unknown bot");
 
-    let approved = api(
-        &hub,
-        "setArtifactApproval",
-        &json!({"botId":"bot", "artifactId":artifact.id, "approval":"approved"}),
-    )
-    .await
-    .unwrap();
+    let approved =
+        api(&hub, "setArtifactApproval", &json!({"botId":"bot", "artifactId":artifact.id, "approval":"approved"}))
+            .await
+            .unwrap();
     assert_eq!(approved["artifact"]["approval"], "approved");
-    assert_eq!(review_items(&hub, None).unwrap()["items"].as_array().unwrap().len(), 0, "approved is off the list");
+    assert_eq!(
+        review_items(&hub, None, None, None).unwrap()["items"].as_array().unwrap().len(),
+        0,
+        "approved is off the list"
+    );
     assert_eq!(hub.store.entry(&entry).unwrap().data["artifact"]["approval"], "approved", "its card says so");
-    assert!(api(&hub, "setArtifactApproval", &json!({"botId":"bot", "artifactId":artifact.id, "approval":"done"})).await.is_err());
+    assert!(
+        api(&hub, "setArtifactApproval", &json!({"botId":"bot", "artifactId":artifact.id, "approval":"done"}))
+            .await
+            .is_err()
+    );
 
     // Publishing a new version sends an approved artifact back to draft: what the user approved changed.
     stage_replacement(&hub, &artifact);
@@ -181,7 +187,7 @@ async fn artifacts_wait_in_review_as_drafts_until_the_user_approves_and_a_new_ve
     let current = get(&hub.store, "bot", &artifact.id).unwrap();
     assert_eq!(current.title, "Quarterly report (Q2)");
     assert_eq!(current.approval, Approval::Draft);
-    assert_eq!(review_items(&hub, None).unwrap()["items"].as_array().unwrap().len(), 1);
+    assert_eq!(review_items(&hub, None, None, None).unwrap()["items"].as_array().unwrap().len(), 1);
 }
 
 #[test]

@@ -105,6 +105,14 @@ const LOCAL_ONLY: &[&str] = &[
     // Sharing with the studio reads and writes this computer's folders, so only it shares.
     "publishToStudio",
     "importFromStudio",
+    // The studio's project folders, its render queue and a deep link into its window belong to this computer.
+    "studioProjects",
+    "openInStudio",
+    "studioRenders",
+    "studioOffline",
+    // A Storybook or an export writes this computer's workspace.
+    "storybook",
+    "exportDesign",
     // Switching the pinned studio build and restarting it is a desktop action.
     "rollbackOpenDesign",
     // Which hosts a provider may reach on this computer's own network is a security decision made here.
@@ -114,6 +122,9 @@ const LOCAL_ONLY: &[&str] = &[
     "testProvider",
     // A phone can read the quotas (and `usage`), but only the computer changes them.
     "setDesignQuotas",
+    "setProjectQuota",
+    // A brand kit is a zip file on this computer.
+    "exportBrandKit",
 ];
 const SCREEN: &[&str] =
     &["screenPrepare", "screenOffer", "screenClose", "screenTakeover", "screenCandidate", "screenCandidates"];

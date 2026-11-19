@@ -25,6 +25,7 @@ export class FakeHost {
   private n8n: N8nState = { enabled: false, state: 'stopped', error: null, url: null, port: 5679, path: null, mcp: false, auth: null }
   private opendesign: OpenDesignState = {
     enabled: false,
+    offline: false,
     state: 'missing',
     error: "OpenDesign isn't installed at Resources/opendesign. Put the studio there, then start it again.",
     url: null,
@@ -366,6 +367,36 @@ export class FakeHost {
       }
       case 'openDesignStatus':
         return this.opendesign
+      case 'studioOffline': {
+        const on = b.on === true
+        this.opendesign = { ...this.opendesign, offline: on }
+        this.emit({ type: 'opendesign', opendesign: this.opendesign })
+        return { on }
+      }
+      case 'openDesignSources':
+        return {
+          sources: [
+            {
+              id: 'managed',
+              kind: 'managed',
+              name: "Codync's OpenDesign",
+              configured: false,
+              url: null,
+              healthy: false,
+              active: false,
+            },
+          ],
+          active: 'none',
+        }
+      case 'studioProjects':
+        return { projects: [], dataPath: null }
+      case 'studioRenders':
+        return {
+          renders: [],
+          message: "The studio hasn't written a render queue yet; render a project in OpenDesign first.",
+        }
+      case 'openInStudio':
+        return { projectId: 'demo', route: '/projects/demo', path: null, name: 'artifact-1.html', bytes: 0 }
       // The demo shares no design project: the section says so instead of failing.
       case 'designProjectsShared':
         return { projects: [] }

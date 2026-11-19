@@ -364,7 +364,13 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         }
         "openDesignUpdate" => hub.opendesign.update_info(),
         "rollbackOpenDesign" => hub.opendesign.rollback(hub, str_arg(&b, "version")?).await?,
-        "publishToStudio" | "importFromStudio" => crate::design::studio::call(hub, method, &b).await?,
+        "studioOffline" => {
+            let on = b["on"].as_bool().context("`on` must be a boolean")?;
+            hub.opendesign.set_offline(&hub.store, on)?
+        }
+        "publishToStudio" | "importFromStudio" | "openInStudio" | "studioProjects" | "studioRenders" => {
+            crate::design::studio::call(hub, method, &b).await?
+        }
         "computerTools" => crate::screen::computer_tools(hub).await,
         "computerCall" => {
             let args = b.get("arguments").filter(|a| a.is_object()).cloned().unwrap_or_else(|| json!({}));

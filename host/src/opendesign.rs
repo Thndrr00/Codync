@@ -35,6 +35,8 @@ const SPACE_TTL: Duration = Duration::from_secs(30);
 const KV_PATH: &str = "opendesign.path";
 const KV_PORT: &str = "opendesign.port";
 const KV_ENABLED: &str = "opendesign.enabled";
+/// Keep the last artifact page in the window while the daemon is down (`studioOffline`).
+const KV_OFFLINE: &str = "opendesign.offline";
 /// The daemon's bearer token (`OD_API_TOKEN`), kept in the credential vault.
 const KV_TOKEN: &str = "opendesign.token";
 
@@ -79,6 +81,8 @@ struct Settings {
     path: Option<PathBuf>,
     port: u16,
     enabled: bool,
+    /// Show the last artifact page in the window when the daemon isn't answering.
+    offline: bool,
 }
 
 /// The OpenDesign service: its settings, the child process, and the state clients display.
@@ -105,6 +109,7 @@ impl OpenDesign {
             path: kv(store, KV_PATH).map(PathBuf::from),
             port: kv(store, KV_PORT).and_then(|v| v.parse().ok()).unwrap_or(DEFAULT_PORT),
             enabled: kv(store, KV_ENABLED).as_deref() == Some("1"),
+            offline: kv(store, KV_OFFLINE).as_deref() == Some("1"),
         };
         let state = if install_dir(&settings).is_none() { State::Missing } else { State::Stopped };
         Self {
@@ -128,6 +133,7 @@ impl OpenDesign {
         let data = data_folder();
         json!({
             "enabled": settings.enabled,
+            "offline": settings.offline,
             "state": state.name(),
             "error": match &*state {
                 State::Error(e) => Some(e.clone()),
@@ -225,7 +231,17 @@ impl OpenDesign {
         }
         store.kv_set(KV_PORT, &settings.port.to_string())?;
         store.kv_set(KV_ENABLED, if settings.enabled { "1" } else { "0" })?;
+        store.kv_set(KV_OFFLINE, if settings.offline { "1" } else { "0" })?;
         Ok(())
+    }
+
+    /// `studioOffline {on}`: keep the last artifact page in the window while the daemon is down. The
+    /// desktop's start page reads it from `state()` and serves the cached page it holds.
+    pub fn set_offline(&self, store: &Store, on: bool) -> Result<Value> {
+        self.settings.locked().offline = on;
+        store.kv_set(KV_OFFLINE, if on { "1" } else { "0" })?;
+        self.broadcast();
+        Ok(json!({"on": on}))
     }
 
     /// The state with nothing running: `missing` without an install, else `stopped`.
@@ -504,12 +520,23 @@ fn kv(store: &Store, key: &str) -> Option<String> {
     store.kv_get(key)
 }
 
-/// The install folder the host runs: the person's own when chosen, else the bundle beside it.
+/// The install folder the host runs: the bundle beside the host first, else the person's own folder.
+/// A shipped build wins over a chosen one, so an app update always brings the studio it was tested
+/// with; the chosen folder is the fallback when no bundle is present. A rollback to `current` is the
+/// one chosen folder that wins, because the person asked for that pinned build.
 fn install_dir(settings: &Settings) -> Option<PathBuf> {
-    if let Some(path) = &settings.path {
-        return entry_point(path).map(|_| path.clone());
+    if let Some(path) = &settings.path
+        && path == &current_link()
+        && entry_point(path).is_some()
+    {
+        return Some(path.clone());
     }
-    bundled_install()
+    pick_install(bundled_install(), settings.path.as_deref())
+}
+
+/// The bundled install when there is one, else the chosen folder when it is a real install.
+fn pick_install(bundled: Option<PathBuf>, chosen: Option<&Path>) -> Option<PathBuf> {
+    bundled.or_else(|| chosen.filter(|path| entry_point(path).is_some()).map(Path::to_path_buf))
 }
 
 /// Where the studio belongs when there is none: the chosen folder, else the bundled one.
@@ -892,6 +919,7 @@ mod tests {
         let a = OpenDesign::new(&store, events);
         let s = a.state();
         assert_eq!(s["enabled"], false);
+        assert_eq!(s["offline"], false);
         assert_eq!(s["state"], "missing");
         assert_eq!(s["port"], DEFAULT_PORT);
         assert!(s["url"].is_null());
@@ -903,11 +931,21 @@ mod tests {
     #[test]
     fn a_missing_install_names_its_path_in_one_sentence() {
         let path = std::env::temp_dir().join(format!("opendesign-nowhere-{}", uuid::Uuid::new_v4()));
-        let settings = Settings { path: Some(path.clone()), port: DEFAULT_PORT, enabled: false };
+        let settings = Settings { path: Some(path.clone()), port: DEFAULT_PORT, enabled: false, offline: false };
         let message = missing_message(&settings);
         assert!(message.starts_with("OpenDesign isn't installed at "));
         assert!(message.contains(&path.to_string_lossy().to_string()));
         assert!(message.ends_with('.'));
+    }
+
+    #[test]
+    fn a_studio_that_is_not_running_says_so_in_one_sentence() {
+        let store = temp_store();
+        let (events, _) = broadcast::channel(8);
+        let a = OpenDesign::new(&store, events);
+        let message = a.studio_data().unwrap_err().to_string();
+        assert_eq!(message, "The OpenDesign studio isn't running; start it in Settings → OpenDesign first.");
+        assert_eq!(message.matches('.').count(), 1, "one sentence");
     }
 
     #[test]
@@ -978,6 +1016,18 @@ mod tests {
         assert!(version_dir(&root, "../elsewhere").is_err());
         assert!(version_dir(&root, "a/b").is_err());
         assert!(version_dir(&root, "").is_err());
+    }
+
+    #[test]
+    fn a_bundled_build_wins_over_a_chosen_folder() {
+        let bundled = fake_install("bundled");
+        let chosen = fake_install("chosen");
+        assert_eq!(pick_install(Some(bundled.clone()), Some(&chosen)).unwrap(), bundled);
+        assert_eq!(pick_install(None, Some(&chosen)).unwrap(), chosen);
+        // A chosen folder that isn't an install never wins.
+        assert!(pick_install(None, Some(Path::new("/nowhere/opendesign"))).is_none());
+        let _ = std::fs::remove_dir_all(&bundled);
+        let _ = std::fs::remove_dir_all(&chosen);
     }
 
     #[test]

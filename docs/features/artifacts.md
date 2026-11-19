@@ -234,6 +234,19 @@ no git host API and no browser service.
   the bot's own agent and hands it that prompt as a turn (`Cmd::Prompt`). With no remote, or no repository, the
   prompt asks for a patch under `design-handoff/` and nothing is pushed. The branch is
   `codync/<artifact-slug>-<stamp>`; the base never receives a commit.
+- **`storybook {botId}`** → `{path, index, components, count}`. Reads the components in
+  `design-handoff/` and writes `storybook/index.html` plus one page per component: an HTML page is
+  framed live, a React, Vue or Svelte source is shown as code. One sentence when the folder or its
+  components are missing.
+- **`exportDesign {botId, artifactId, format}`** → `{format, path, bytes, screenshot, artifactId}`.
+  `svg` writes the artifact's 1440×900 render (a vector board with its title when the host can't
+  capture it) and `penpot` writes a Penpot-compatible JSON skeleton with one page and board, both
+  under `design-exports/<slug>/` in the bot's workspace.
+- **`handoffChecklist {botId, artifactId}`** → `{artifactId, ready, items}`. Five items in order:
+  `tokens` (a design system/project or `tokens.css`), `states` (hover, focus, disabled and reduced
+  motion on pages with controls), `a11y` (the publish lint's errors and warnings), `tests` (a test
+  file or folder in the workspace) and `pr` (a git `origin`). Each item carries `label`, `ready` and
+  one sentence of evidence; a handoff with an item false says so instead of claiming it is done.
 - **`visual_test {botId, artifactId, baseline?}`** → `{changed, percent, baseline}`. It renders the artifact with the
   host's hidden renderer (headless Chromium, 1440×900, the same window and settle a video still uses), stores the
   first render at `artifacts/<id>/baseline.png`, and afterwards compares SHA-256 first and per-pixel difference
@@ -254,3 +267,59 @@ no git host API and no browser service.
   every entry into memory, checks the format, bot, paths, sizes and SHA-256 against the manifest, and only then
   writes files (metadata last; a failure removes the files it created). Bots and other artifacts are never touched.
 
+## Forms, live data and signatures
+
+- **Forms**: an artifact may post `{type: "codync:form", values}` to its viewer. The viewer sends it as the user's
+  message (`send {botId, replyTo, form}`), and the bot reads
+  `[Codync: form values from "<title>": {…}]` before the message (`chat::artifact_forms`). A form is one flat object
+  of text, numbers, booleans or null: at most 40 fields, 2,000 characters a field and 16 KB in all. It needs a reply
+  to the artifact's card, like an annotation.
+- **Live data**: an artifact asks `window.codyncFetch(url, {method, body})`; the viewer calls
+  **`artifactFetch {botId, url, method?, body?}`** and posts the answer back. The host makes the request under the
+  egress policy (public HTTPS only, this computer and its LAN never), GET by default, POST only with a body, returns
+  `{status, contentType, bytes, json? | text?}` and refuses an answer over 1 MB instead of cutting it. The desktop
+  viewer installs `window.codyncFetch` in the artifact's frame (`main/artifacts.ts`).
+- **Signatures**: **`signArtifact {botId, artifactId}`** signs the version's SHA-256 with this computer's Ed25519
+  identity (`remote::identity`, the key phones already trust) and saves `signature: {algorithm, keyId, sha256,
+  signature, signedAt}` in the artifact's details; **`verifyArtifact`** reads the file again and answers
+  `{valid, reason, artifact}`. A new version or a restore clears the signature. Without a signing key the fallback is
+  a tagged SHA-256 plus the computer id, never an identity; it is marked `algorithm: "sha256"`. The viewer shows
+  "Signed by this computer" and offers Sign artifact and Check signature.
+- **Plugins**: `approvePlugin` also signs the approved payload with the same identity, stored as
+  `ownerSignature` / `ownerKeyId` / `ownerSignedAt` in the plugin registry beside the integrity digest.
+
+## Comment crops, pins and review filters
+
+- **`addArtifactComment {botId, artifactId, selector, text, shot?}`**: `shot` is a base64 PNG crop (512 KB at most,
+  PNG magic checked, an optional `data:image/png;base64,` prefix accepted), written beside the HTML as
+  `artifacts/<artifactId>.<commentId>.png`. The comment carries `shot: true`; **`readArtifactCommentShot`** returns
+  `{data, size}`. Deleting the artifact removes its crops with its comments, and so does the 200-comment cap.
+- **`pinMessage {botId, entryId, on}`** pins a chat message (at most 50; only a user or agent message in the chat
+  itself) and answers `{pinned: [{entryId}]}`. The transcript payload (`history`) puts pinned entries first and marks
+  each `data.pinned: true` (`chat::pins`).
+- **`reviewItems {botId?, projectId?, approval?}`**: `projectId` keeps one design project (the version's
+  `provenance.designProject`, else its bot's project) and `approval` picks one state (`draft`, `in_review`,
+  `approved`); with none it keeps the inbox (a draft or in review). Each item carries `projectId` when it has one.
+
+## Project roles, quotas and presentation
+
+- **`designProjectRole {projectId, botId?, role?}`** sets `view`, `comment` or `edit` for one bot in a project this
+  computer knows (a shared design project or a bot's OpenDesign project); with neither bot nor role it lists them.
+  A bot with no role keeps `edit`, as before roles existed. `view` cannot comment, publish or share a guest review
+  link; `comment` can comment but not publish or share; `edit` can do all three (`host/src/design_roles.rs`). The
+  check runs before the work in `publish_artifact`, `addArtifactComment`/`addCommentReply` and `reviewerLink`.
+- **`setProjectQuota {projectId, exportsPerDay?, imagesPerDay?}`** stores a project's own daily caps (0–1000, `null`
+  clears one) and **`projectQuota {projectId}`** reads them. They are checked before the computer's: a project's
+  image count is today's generations by bots that name it, its exports have their own counter
+  (`design.usage.project.exports.<day>.<project>`), and the global quota still applies after (`design_quotas`).
+- **`setPresentationTimer {botId, minutes}`** and **`presentationTimer {botId}`**: the viewer's countdown setting
+  (0–180 minutes, 0 off), stored per bot in kv `design.presentation.<bot>`. The host runs no clock: each client
+  counts down while it presents.
+
+## Review cards in Slack and Discord
+
+A bound Slack or Discord channel posts an artifact waiting for review as a card with **Approve** and **Request
+changes** buttons, once per version (`channel.review.slack.<artifactId>`, `channel.review.discord.<artifactId>`). A
+press from someone on that channel's allowlist becomes `setArtifactApproval` and settles the card with the choice;
+someone else changes nothing. Slack reads the press from its `block_actions` payload (Socket Mode or the interactivity
+URL) and Discord from its component interaction.

@@ -46,6 +46,42 @@ pub(crate) async fn receive(State(hub): State<Arc<Hub>>, headers: HeaderMap, bod
     if body.len() > 256 * 1024 {
         return StatusCode::PAYLOAD_TOO_LARGE.into_response();
     }
+    // A button press comes as a form with one `payload` field, not as an event envelope.
+    let form = headers
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.starts_with("application/x-www-form-urlencoded"));
+    if form {
+        let prepared = (|| -> Result<Option<(Config, Value)>> {
+            let _configuration = hub.store.connector_lock.locked();
+            let Some(c) = load(&hub.store)? else { return Ok(None) };
+            if c.signing_secret.is_empty()
+                || !authorized(&c.signing_secret, &headers, &body, crate::store::now_ms() / 1000)
+            {
+                return Ok(None);
+            }
+            let text = std::str::from_utf8(&body).context("the form body isn't text")?;
+            let payload = url::form_urlencoded::parse(text.as_bytes())
+                .find(|(name, _)| name.as_ref() == "payload")
+                .map(|(_, value)| value.into_owned())
+                .context("Slack sent no payload")?;
+            Ok(Some((c, serde_json::from_str(&payload).context("the Slack payload isn't JSON")?)))
+        })();
+        return match prepared {
+            Ok(Some((c, payload))) => match super::review::action(&hub, &c, &payload).await {
+                Ok(()) => StatusCode::OK.into_response(),
+                Err(error) => {
+                    tracing::warn!(%error, "Slack button press could not be applied");
+                    StatusCode::SERVICE_UNAVAILABLE.into_response()
+                }
+            },
+            Ok(None) => StatusCode::UNAUTHORIZED.into_response(),
+            Err(error) => {
+                tracing::warn!(%error, "Slack button press could not be read");
+                StatusCode::BAD_REQUEST.into_response()
+            }
+        };
+    }
     let result = (|| -> Result<Response> {
         let _configuration = hub.store.connector_lock.locked();
         let Some(c) = load(&hub.store)? else { return Ok(StatusCode::UNAUTHORIZED.into_response()) };

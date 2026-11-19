@@ -5,8 +5,8 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 use super::{
-    After, App, Bot, COLORS, Editor, FIELDS, Field, Form, GroupField, GroupForm, Overlay, PairCode, SHAPES, Toggle,
-    cycle, merge_toggles,
+    After, App, Bot, COLORS, Editor, Field, Form, GroupField, GroupForm, Overlay, PairCode, SHAPES, Toggle, cycle,
+    merge_toggles,
 };
 use crate::tui::manage::Page;
 
@@ -157,6 +157,18 @@ impl App {
             shape: SHAPES.iter().position(|s| *s == b.shape).unwrap_or(0),
             design: crate::design::SYSTEMS.iter().position(|s| s.id == b.design_system).map_or(0, |i| i + 1),
             project: Editor::with(b.design_project.as_str()),
+            provider: b.image_provider.is_some() || b.audio_provider.is_some(),
+            image: [
+                Editor::with(b.image_provider.as_ref().map_or("", |p| p.url.as_str())),
+                Editor::with(b.image_provider.as_ref().map_or("", |p| p.model.as_str())),
+            ],
+            audio: [
+                Editor::with(b.audio_provider.as_ref().map_or("", |p| p.url.as_str())),
+                Editor::with(b.audio_provider.as_ref().map_or("", |p| p.model.as_str())),
+                Editor::with(b.audio_provider.as_ref().map_or("", |p| p.voice.as_str())),
+            ],
+            provider_defaults: Default::default(),
+            provider_scope: uuid::Uuid::new_v4().to_string(),
             shared: Vec::new(),
             connectors: b.connectors.iter().map(|id| Toggle { id: id.clone(), name: id.clone(), on: true }).collect(),
             skills: b.skills.iter().map(|id| Toggle { id: id.clone(), name: id.clone(), on: true }).collect(),
@@ -174,6 +186,14 @@ impl App {
         self.overlays.push(Overlay::Form(Box::new(f)));
         self.call("connectors", json!({}), After::Connectors);
         self.call("skills", json!({}), After::Skills);
+        // The computer's providers, shown as placeholders under this bot's own.
+        let scope = match self.overlays.last() {
+            Some(Overlay::Form(f)) => f.provider_scope.clone(),
+            _ => String::new(),
+        };
+        if !scope.is_empty() {
+            self.call("imageProvider", json!({}), After::FormImageProvider(scope));
+        }
         // The projects shared on this computer that this bot reads, named under its OpenDesign project.
         self.call(
             "designProjectsShared",
@@ -202,11 +222,11 @@ impl App {
                 self.save_form(&mut f);
             }
             KeyCode::Tab | KeyCode::Down => {
-                f.field = (f.field + 1) % FIELDS.len();
+                f.field = f.step(1);
                 f.sub = 0;
             }
             KeyCode::BackTab | KeyCode::Up => {
-                f.field = (f.field + FIELDS.len() - 1) % FIELDS.len();
+                f.field = f.step(-1);
                 f.sub = 0;
             }
             KeyCode::Enter if field.multiline() && k.modifiers.intersects(KeyModifiers::SHIFT | KeyModifiers::ALT) => {
@@ -272,6 +292,7 @@ impl App {
                         | Field::Notify
                         | Field::Saver
                         | Field::DesignSystem
+                        | Field::Provider
                         | Field::Computer
                         | Field::Team
                         | Field::Network
@@ -301,6 +322,7 @@ impl App {
                     }
                     Field::Fast => f.fast = !f.fast,
                     Field::SelfFallbacks => f.self_fallbacks = !f.self_fallbacks,
+                    Field::Provider => f.provider = !f.provider,
                     Field::Approvals => f.auto = !f.auto,
                     Field::Notify => f.notify = !f.notify,
                     Field::Saver => f.saver = f.saver.map(|on| !on),
@@ -389,6 +411,16 @@ impl Form {
     /// The bot as this form would save it.
     fn body(&self) -> Value {
         let model = self.model.text.trim();
+        let own = |values: &[(&str, &Editor)]| {
+            let mut map = serde_json::Map::new();
+            for (key, editor) in values {
+                let text = editor.text.trim();
+                if !text.is_empty() {
+                    map.insert((*key).to_owned(), text.into());
+                }
+            }
+            Value::Object(map)
+        };
         json!({
             "name": self.name.text.trim(),
             "description": self.instructions.text.trim(),
@@ -400,6 +432,16 @@ impl Form {
                 Value::Null
             } else {
                 self.project.text.trim().into()
+            },
+            "imageProvider": if self.provider {
+                own(&[("url", &self.image[0]), ("model", &self.image[1])])
+            } else {
+                Value::Null
+            },
+            "audioProvider": if self.provider {
+                own(&[("url", &self.audio[0]), ("model", &self.audio[1]), ("voice", &self.audio[2])])
+            } else {
+                Value::Null
             },
             "personality": {
                 "soul": self.character[1].text.trim(),
@@ -445,7 +487,7 @@ impl Form {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{AgentModel, test_app};
+    use super::super::{AgentModel, FIELDS, test_app};
     use super::*;
 
     #[tokio::test]

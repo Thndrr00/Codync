@@ -1,6 +1,7 @@
-import { BrowserWindow, Menu, dialog, ipcMain, nativeTheme, session, shell, type Session } from 'electron'
+import { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, session, shell, type Session } from 'electron'
+import { readFile, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, relative, sep } from 'node:path'
-import type { DesignStudio, DesignStudioStatus, OpenDesignState } from '../shared/design'
+import type { DesignStudio, DesignStudioStatus, OfflineArtifactPage, OpenDesignState } from '../shared/design'
 import type { WindowCommand } from '../shared/ipc'
 import type { HostController } from './host-controller'
 
@@ -17,6 +18,8 @@ let studioOrigin: string | null = null
 let studioToken: string | null = null
 /** This window's own session, so its cookies and requests never mix with the chat window's. */
 let studioSession: Session | null = null
+/** The last artifact page opened in the studio window, for `studioOffline`. */
+let cachedPage: OfflineArtifactPage | null = null
 
 /** Whether `url` belongs to `origin`, a loopback daemon's. */
 function sameOrigin(url: string, origin: string): boolean {
@@ -54,6 +57,42 @@ export function registerOpenDesign(
     } catch {
       return null
     }
+  }
+
+  /** Where the cached page lives across a restart of the app. */
+  const offlineFile = () => join(app.getPath('userData'), 'opendesign-offline.json')
+
+  /**
+   * Keeps the artifact a deep link opened, so the start page can show it when the daemon goes away.
+   * The host owns the artifact's HTML; this process only needs its bytes for the cached page.
+   */
+  async function cacheArtifact(botId: string, artifactId: string) {
+    try {
+      const answer = await host.call<{ data?: string; artifact?: { title?: string } }>(
+        'readArtifact',
+        { botId, artifactId },
+        30_000,
+      )
+      if (typeof answer?.data !== 'string' || !answer.data) return
+      const html = Buffer.from(answer.data, 'base64').toString('utf8')
+      if (!html) return
+      cachedPage = { title: answer.artifact?.title ?? 'Last artifact', html }
+      await writeFile(offlineFile(), JSON.stringify(cachedPage), 'utf8').catch(() => {})
+    } catch {
+      // No cached copy is better than a wrong one; the start page keeps its normal message.
+    }
+  }
+
+  async function offlinePage(): Promise<OfflineArtifactPage | null> {
+    if (cachedPage) return cachedPage
+    try {
+      const saved = JSON.parse(await readFile(offlineFile(), 'utf8')) as OfflineArtifactPage
+      if (saved && typeof saved.title === 'string' && typeof saved.html === 'string') {
+        cachedPage = saved
+        return saved
+      }
+    } catch {}
+    return null
   }
 
   /**
@@ -237,6 +276,19 @@ export function registerOpenDesign(
     }
   }
 
+  /** Opens (or focuses) the window at one of the studio's own routes. */
+  async function openAt(route: string) {
+    await open()
+    const s = await connection()
+    const win = window
+    if (!win || win.isDestroyed() || !s || !s.configured || !s.healthy || !s.url) return
+    try {
+      await loadStudio(win, s, new URL(route, s.url).href)
+    } catch {
+      if (!win.isDestroyed()) await startPage(win).catch(() => {})
+    }
+  }
+
   ipcMain.handle('opendesign:open', (event) => {
     const chat = chatWindow()
     if (!chat || chat.isDestroyed() || event.sender !== chat.webContents ||
@@ -254,7 +306,14 @@ export function registerOpenDesign(
         new URL(event.senderFrame.url).href !== pageLocation.href) {
       return null
     }
-    return publicStatus(await connection())
+    const state = await studioState()
+    const page = await offlinePage()
+    const base = publicStatus(await connection()) ?? { configured: false, healthy: false }
+    return {
+      ...base,
+      offline: state?.offline === true,
+      cachedTitle: page?.title ?? null,
+    } satisfies DesignStudioStatus
   })
 
   // The start page calls it once the daemon answers.
@@ -292,7 +351,63 @@ export function registerOpenDesign(
     const artifactId = typeof request?.artifactId === 'string' ? request.artifactId : ''
     if (!botId || !artifactId) throw new Error('Send to OpenDesign needs an artifact.')
     const answer = await host.call<{ projectId: string; path: string }>('publishToStudio', { botId, artifactId }, 30_000)
+    await cacheArtifact(botId, artifactId)
     void open()
     return answer
+  })
+
+  // The artifact viewer's "Open in OpenDesign": share exactly as Send to OpenDesign does, remember the
+  // page for the offline start page, and land the window in the project the file went to.
+  ipcMain.handle('opendesign:openInStudio', async (event, request: { botId?: unknown; artifactId?: unknown }) => {
+    const chat = chatWindow()
+    if (!chat || chat.isDestroyed() || event.sender !== chat.webContents ||
+        event.senderFrame !== chat.webContents.mainFrame || new URL(event.senderFrame.url).href !== chatLocation.href) {
+      throw new Error('This window cannot open OpenDesign.')
+    }
+    const botId = typeof request?.botId === 'string' ? request.botId : ''
+    const artifactId = typeof request?.artifactId === 'string' ? request.artifactId : ''
+    if (!botId || !artifactId) throw new Error('Open in OpenDesign needs an artifact.')
+    const answer = await host.call<{ projectId: string; route: string }>('openInStudio', { botId, artifactId }, 30_000)
+    await cacheArtifact(botId, artifactId)
+    await openAt(answer.route || `/projects/${encodeURIComponent(answer.projectId)}`)
+    return answer
+  })
+
+  // A project row: the studio's own project folder, in the same window it always uses.
+  ipcMain.handle('opendesign:openStudioProject', async (event, projectId: unknown) => {
+    const chat = chatWindow()
+    if (!chat || chat.isDestroyed() || event.sender !== chat.webContents ||
+        event.senderFrame !== chat.webContents.mainFrame || new URL(event.senderFrame.url).href !== chatLocation.href) {
+      throw new Error('This window cannot open OpenDesign.')
+    }
+    if (typeof projectId !== 'string' || !projectId || projectId === '.' || projectId === '..' ||
+        /[\\/]/.test(projectId) || /[\u0000-\u001f]/.test(projectId)) {
+      throw new Error('That is not an OpenDesign project.')
+    }
+    await openAt(`/projects/${encodeURIComponent(projectId)}`)
+  })
+
+  // Settings' offline switch: the flag lives in the host, so every client shows the same choice.
+  ipcMain.handle('opendesign:setOffline', async (event, on: unknown) => {
+    const chat = chatWindow()
+    if (!chat || chat.isDestroyed() || event.sender !== chat.webContents ||
+        event.senderFrame !== chat.webContents.mainFrame || new URL(event.senderFrame.url).href !== chatLocation.href) {
+      throw new Error('This window cannot change OpenDesign.')
+    }
+    if (typeof on !== 'boolean') throw new Error('OpenDesign offline needs a boolean.')
+    return host.call<{ on: boolean }>('studioOffline', { on })
+  })
+
+  // The start page's cached artifact, only while the host says offline is on.
+  ipcMain.handle('opendesign:offlinePage', async (event) => {
+    const win = window
+    if (!win || win.isDestroyed() || event.sender !== win.webContents ||
+        event.senderFrame !== win.webContents.mainFrame ||
+        new URL(event.senderFrame.url).href !== pageLocation.href) {
+      return null
+    }
+    const state = await studioState()
+    if (state?.offline !== true) return null
+    return offlinePage()
   })
 }

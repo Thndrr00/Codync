@@ -146,8 +146,13 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             let bot = str_arg(&b, "botId")?;
             let before = b["beforeSeq"].as_i64().unwrap_or(i64::MAX);
             let limit = b["limit"].as_i64().unwrap_or(100).clamp(1, 500);
-            json!({"entries": hub.store.history(bot, before, limit)?})
+            let mut entries = hub.store.history(bot, before, limit)?;
+            // The messages the user pinned come first in the transcript payload (`chat::pins`).
+            crate::chat::pins::order(&hub.store, bot, &mut entries);
+            json!({"entries": entries, "pinned": crate::chat::pins::list(&hub.store, bot)})
         }
+        // The messages the user keeps at the top of this chat.
+        "pinMessage" => crate::chat::pins::call(hub, method, &b)?,
         // A side conversation (a document's `doc:<id>`, a routine's thread, a Slack thread's `slack-…`);
         // the chat itself has none.
         "thread" => {
@@ -322,7 +327,9 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             let text = b["text"].as_str().unwrap_or_default().trim();
             let uploads: Vec<&str> =
                 b["attachments"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
-            if text.is_empty() && uploads.is_empty() {
+            // A form the artifact filled in is a message on its own, even with no text typed.
+            let form = crate::chat::artifact_forms::parse(b.get("form"))?;
+            if text.is_empty() && uploads.is_empty() && form.is_none() {
                 bail!("empty message");
             }
             let nonce = b["clientNonce"].as_str().unwrap_or_default();
@@ -390,6 +397,11 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                     "an annotation needs a reply to an artifact's card"
                 );
                 data["annotation"] = serde_json::to_value(annotation)?;
+            }
+            // `form`: the values an artifact's own form collected; the bot reads them as a tagged line.
+            if let Some(form) = form {
+                ensure!(data["replyTo"]["artifact"].as_str().is_some(), "a form needs a reply to an artifact's card");
+                data["form"] = form;
             }
             // Said on a voice call (on-device or speech to text): the apps show it in the call's conversation.
             if let Some(call) = b["call"].as_str() {
@@ -477,12 +489,24 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             crate::chat::memory::import_agent_memory(hub, str_arg(&b, "botId")?, &b["facts"]).await?
         }
         "library" => crate::chat::library::list(hub, str_arg(&b, "botId")?)?,
-        // The artifacts waiting for the user's review, across bots (`botId` narrows it to one).
-        "reviewItems" => crate::chat::artifacts::review_items(hub, b["botId"].as_str())?,
-        "readArtifact" | "readArtifactVersion" | "renameArtifact" | "setArtifactApproval" | "setSlideApproval"
-        | "artifactVersions" | "restoreArtifact" | "pinArtifact" | "exportArtifact" => {
-            crate::chat::artifacts::api(hub, method, &b).await?
-        }
+        // The artifacts waiting for the user's review (`botId`, `projectId` and `approval` narrow it).
+        "reviewItems" => crate::chat::artifacts::review_items(
+            hub,
+            b["botId"].as_str(),
+            b["projectId"].as_str(),
+            b["approval"].as_str(),
+        )?,
+        "readArtifact"
+        | "readArtifactVersion"
+        | "renameArtifact"
+        | "setArtifactApproval"
+        | "setSlideApproval"
+        | "artifactVersions"
+        | "restoreArtifact"
+        | "pinArtifact"
+        | "exportArtifact" => crate::chat::artifacts::api(hub, method, &b).await?,
+        "signArtifact" => crate::chat::artifact_signatures::sign(hub, method, &b).await?,
+        "verifyArtifact" => crate::chat::artifact_signatures::verify(hub, method, &b).await?,
         "resolveArtifact" => crate::chat::artifacts::resolve(hub, &b)?,
         "searchArtifacts" => crate::chat::artifact_search::search(hub, &b)?,
         "collections" | "setCollection" => crate::chat::collections::call(hub, method, &b)?,
@@ -497,9 +521,11 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             }
             value
         }
-        "artifactComments" | "addArtifactComment" | "commentReplies" | "addCommentReply" => {
-            crate::chat::artifact_comments::api(hub, method, &b)?
-        }
+        "artifactComments"
+        | "addArtifactComment"
+        | "commentReplies"
+        | "addCommentReply"
+        | "readArtifactCommentShot" => crate::chat::artifact_comments::api(hub, method, &b)?,
         "editHandoff" | "keepConversation" => crate::chat::handoff::call(hub, method, &b)?,
         "react" => {
             let e = hub.react(str_arg(&b, "entryId")?, str_arg(&b, "emoji")?)?;

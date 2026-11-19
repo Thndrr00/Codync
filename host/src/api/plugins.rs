@@ -60,7 +60,19 @@ async fn approve(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
         }
     };
     match plugins::approve(id, version) {
-        Ok(plugin) => {
+        Ok(mut plugin) => {
+            // The owner's approval is signed with this computer's identity, so a plugin shows who
+            // approved it and that its payload is the one they reviewed (N20's key, reused).
+            let digest = plugin["sha256"].as_str().unwrap_or_default();
+            let input = crate::signing::plugin_input(id, version, digest);
+            let signature = crate::signing::sign(Some(&hub.identity), &input, digest);
+            match plugins::sign_owner(id, version, &signature) {
+                Ok(signed) => plugin = signed,
+                Err(e) => {
+                    drop_skills(hub, &created);
+                    return Err(e);
+                }
+            }
             value["plugin"] = plugin;
             Ok(value)
         }

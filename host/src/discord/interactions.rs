@@ -47,6 +47,13 @@ pub(super) async fn accept(hub: &Arc<Hub>, c: &Config, interaction: &Value, ep: 
     let (Some("p"), Some(card_id), Some(option), Some(print)) =
         (parts.next(), parts.next(), parts.next(), parts.next())
     else {
+        let custom = interaction["data"]["custom_id"].as_str().unwrap_or_default();
+        if custom.starts_with("a|") {
+            // An artifact's review card: the same allowlist answers it, and setArtifactApproval runs.
+            let note = super::review::pressed(hub, c, user, channel, custom).await?;
+            client::interaction(ep, token, id, 4, note.as_deref()).await?;
+            return Ok(());
+        }
         client::interaction(ep, token, id, 4, Some("That button is not for this.")).await?;
         return Ok(());
     };

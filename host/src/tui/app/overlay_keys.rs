@@ -153,6 +153,7 @@ impl App {
             Overlay::Routine(f) => self.routine_key(f, k),
             Overlay::Flow(f) => self.flow_key(f, k),
             Overlay::Library(l) => self.library_key(l, k),
+            Overlay::Collections(c) => self.collections_key(c, k),
             Overlay::Review(r) => self.review_key(r, k),
             Overlay::Deck(d) => self.deck_key(d, k),
             Overlay::Versions(v) => self.versions_key(v, k),

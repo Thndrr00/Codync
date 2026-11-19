@@ -104,8 +104,9 @@ fn an_edit_reads_its_image_and_mask_inside_the_workspace_only() {
 
     let error = edit::request(&cwd, &json!({"path": "../shot.png", "prompt": "blue"})).unwrap_err().to_string();
     assert!(error.contains("leave your workspace"), "{error}");
-    let error =
-        edit::request(&cwd, &json!({"path": "shot.png", "prompt": "blue", "maskPath": "gone.png"})).unwrap_err().to_string();
+    let error = edit::request(&cwd, &json!({"path": "shot.png", "prompt": "blue", "maskPath": "gone.png"}))
+        .unwrap_err()
+        .to_string();
     assert!(error.contains("doesn't exist"), "{error}");
     std::fs::remove_dir_all(&dir).unwrap();
 }
@@ -138,9 +139,10 @@ async fn a_bot_uses_its_own_endpoint_and_model_over_the_computers() {
         Some(("https://images.example.com/v1".to_owned(), "flux-1.1-pro".to_owned()))
     );
     // A bad address in the bot's settings is refused when it would be used, with a sentence.
-    let bad: BotConfig =
-        serde_json::from_value(json!({"id": "bot", "name": "Bot", "imageProvider": {"url": "http://evil.example.com"}}))
-            .unwrap();
+    let bad: BotConfig = serde_json::from_value(
+        json!({"id": "bot", "name": "Bot", "imageProvider": {"url": "http://evil.example.com"}}),
+    )
+    .unwrap();
     assert!(bot_endpoint(&hub, &bad).is_err());
     std::fs::remove_dir_all(&dir).unwrap();
 }

@@ -107,14 +107,27 @@ pub fn approve(id: &str, version: &str) -> Result<Value> {
         };
         ensure!(entry.installed, "{} isn't installed on this computer", entry.id);
         ensure!(!entry.revoked, "{id} {version} was revoked");
-        ensure!(
-            entry.sha256 == sha256,
-            "{id} {version} changed on disk since it was installed: install it again"
-        );
+        ensure!(entry.sha256 == sha256, "{id} {version} changed on disk since it was installed: install it again");
         entry.approved = true;
         entry.sha256 = sha256.clone();
         entry.signature = signature.clone();
         entry.signed_by = SIGNED_BY.into();
+        Ok(entry.clone())
+    })?;
+    Ok(entry.public())
+}
+
+/// Records the owner's identity signature, made with this computer's key when they approved the
+/// plugin. Approval itself is already recorded; this only adds who (which computer) approved.
+pub fn sign_owner(id: &str, version: &str, signature: &crate::signing::Signature) -> Result<Value> {
+    let entry = registry::update(|all| {
+        let Some(entry) = all.iter_mut().find(|entry| entry.id == id && entry.version == version) else {
+            return Err(anyhow::anyhow!("this computer's registry has no plugin {id} {version}"));
+        };
+        ensure!(entry.approved, "{id} {version} is not approved");
+        entry.owner_signature = signature.signature.clone();
+        entry.owner_key_id = signature.key_id.clone();
+        entry.owner_signed_at = Some(signature.signed_at);
         Ok(entry.clone())
     })?;
     Ok(entry.public())

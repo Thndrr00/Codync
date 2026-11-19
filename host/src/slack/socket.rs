@@ -49,11 +49,13 @@ impl Endpoint {
 }
 
 /// What one frame from Slack asks of the connection.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq)]
 pub(super) enum Frame {
     Hello,
     /// The event was queued: tell Slack, with this envelope id.
     Ack(String),
+    /// A button on an artifact's review card: answer the envelope after the approval is applied.
+    Interaction(String, Value),
     /// Slack is moving the connection, or the configuration it was opened for is gone.
     Reconnect,
     Ignore,
@@ -93,6 +95,10 @@ async fn serve(hub: &Arc<Hub>, ep: &Endpoint, wait: &mut Duration) -> Result<boo
             Message::Text(text) => match handle(hub, &c.generation, &text)? {
                 Frame::Hello => *wait = ep.first_wait,
                 Frame::Ack(id) => ws.send(Message::text(json!({"envelope_id": id}).to_string())).await?,
+                Frame::Interaction(id, payload) => {
+                    super::review::action(hub, &c, &payload).await?;
+                    ws.send(Message::text(json!({"envelope_id": id}).to_string())).await?;
+                }
                 Frame::Reconnect => return Ok(true),
                 Frame::Ignore => {}
             },
@@ -127,6 +133,15 @@ pub(super) fn handle(hub: &Hub, generation: &str, text: &str) -> Result<Frame> {
             let Some(c) = load(&hub.store)?.filter(|c| c.generation == generation) else { return Ok(Frame::Reconnect) };
             ingress::accept(hub, &c, &frame["payload"])?;
             Frame::Ack(id.to_owned())
+        }
+        Some("interactive") => {
+            let id = frame["envelope_id"].as_str().filter(|s| !s.is_empty() && s.len() <= 100);
+            let id = id.context("An interaction came without an envelope id")?;
+            let _configuration = hub.store.connector_lock.locked();
+            let Some(_) = load(&hub.store)?.filter(|c| c.generation == generation) else {
+                return Ok(Frame::Reconnect);
+            };
+            Frame::Interaction(id.to_owned(), frame["payload"].clone())
         }
         _ => Frame::Ignore,
     })

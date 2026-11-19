@@ -174,7 +174,8 @@ async fn settings(hub: &Arc<Hub>, cfg: Option<&BotConfig>) -> Result<Settings> {
         None => None,
     };
     let image = crate::chat::image::endpoint(hub)?;
-    let image_url = bot_image.as_ref().map(|(url, _)| url.clone()).or_else(|| image.as_ref().map(|(url, _)| url.clone()));
+    let image_url =
+        bot_image.as_ref().map(|(url, _)| url.clone()).or_else(|| image.as_ref().map(|(url, _)| url.clone()));
     let image_model =
         bot_image.as_ref().map(|(_, model)| model.clone()).or_else(|| image.as_ref().map(|(_, model)| model.clone()));
     let bot_url = match own.and_then(|own| own.url.as_deref()).map(str::trim).filter(|url| !url.is_empty()) {

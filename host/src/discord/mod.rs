@@ -6,6 +6,7 @@ mod client;
 mod gateway;
 mod ingress;
 mod interactions;
+mod review;
 mod worker;
 
 pub use gateway::Endpoint;

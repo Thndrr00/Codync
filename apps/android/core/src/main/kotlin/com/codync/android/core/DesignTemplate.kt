@@ -1,6 +1,7 @@
 package com.codync.android.core
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /**
  * One render template (`designTemplates`): the shape a bot starts from when it makes a page, a deck, an email or a
@@ -21,12 +22,16 @@ import kotlinx.serialization.Serializable
     val aspect: String? = null,
     /** Video templates only: how long the clip runs. */
     val duration: DesignTemplateDuration? = null,
+    /** A small JSON shape the bot fills with the user's facts; null from an older host. */
+    val sample: JsonElement? = null,
 ) {
     /** The message the template puts in the bot's composer. */
     val prompt: String get() {
         val sentence = description.trim()
         val end = if (sentence.endsWith(".") || sentence.endsWith("!") || sentence.endsWith("?")) "" else "."
-        return "Use the $name template ($id) and make $sentence$end"
+        val asked = "Use the $name template ($id) and make $sentence$end"
+        val sample = sample ?: return asked
+        return "$asked Fill this sample with the user's real facts, keeping its shape, and replace every placeholder:\n$sample"
     }
 
     companion object {

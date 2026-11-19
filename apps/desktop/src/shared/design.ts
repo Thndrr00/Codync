@@ -20,7 +20,54 @@ export interface DesignStudio extends DesignSource {
 }
 
 /** What the OpenDesign window's start page shows: the same state, without the token. */
-export type DesignStudioStatus = DesignSource
+export type DesignStudioStatus = DesignSource & {
+  /** `studioOffline` is on: keep the cached artifact page while the daemon is down. */
+  offline?: boolean
+  /** The cached page's title, when there is one. */
+  cachedTitle?: string | null
+}
+
+/**
+ * One daemon `openDesignSources` lists: the studio Codync runs and the person's own saved connection.
+ * No token crosses this type; only the main process reads `designStudio`.
+ */
+export interface OpenDesignSource {
+  id: 'managed' | 'user'
+  kind: 'managed' | 'user'
+  name: string
+  configured: boolean
+  url?: string | null
+  healthy: boolean
+  /** The daemon the host reads projects from right now. */
+  active: boolean
+}
+
+/** `openDesignSources`: every daemon the Settings picker offers. */
+export interface OpenDesignSources {
+  sources: OpenDesignSource[]
+  /** `managed`, `user`, or `none` when neither is connected. */
+  active: string
+}
+
+/** One folder in the managed studio's `projects/` (`studioProjects`). */
+export interface StudioProject {
+  id: string
+  name: string
+  path?: string
+}
+
+/** `studioRenders`: the queue the studio wrote, or an empty list and one sentence. */
+export interface StudioRenders {
+  renders: unknown[]
+  path?: string
+  message?: string
+}
+
+/** The cached artifact page the start page shows while the daemon is down (`studioOffline`). */
+export interface OfflineArtifactPage {
+  title: string
+  html: string
+}
 
 /**
  * The OpenDesign studio Codync runs on this computer (`openDesignStatus`): where it is, whether it
@@ -29,6 +76,8 @@ export type DesignStudioStatus = DesignSource
 export interface OpenDesignState {
   /** It starts with the host from now on. */
   enabled: boolean
+  /** Keep the last artifact page in the window while the daemon is down (`studioOffline`). */
+  offline?: boolean
   state: 'stopped' | 'starting' | 'running' | 'missing' | 'error'
   /** Why it isn't running; `missing` carries the one-sentence install path. */
   error: string | null

@@ -12,11 +12,16 @@ mod artifact_comments;
 mod artifact_versions;
 mod bot_chat;
 mod catalog;
+mod collections;
 pub(in crate::tui) mod computer;
+mod diff;
 pub(in crate::tui) mod documents;
 mod fields;
 mod flow;
 mod library;
+mod library_export;
+mod library_items;
+mod library_search;
 mod market;
 pub(in crate::tui) mod mcp_tools;
 mod memory;
@@ -35,13 +40,15 @@ mod when;
 pub use analytics::AnalyticsSheet;
 pub use artifact_comments::{CommentField, Comments};
 pub use artifact_versions::Versions;
+pub use collections::{Collection, CollectionPicker, parse_collections};
+pub use diff::{Diff, DiffKind, DiffRow, counts as diff_counts, line_diff};
 pub use documents::{DocumentReply, DocumentSheet};
 pub use fields::{
     handoff_fields, image_fields, plugin_install_fields, plugin_scaffold_fields, protected_fill_fields,
     voice_decision_fields,
 };
 pub use flow::{FlowSheet, FlowStage, Target};
-pub use library::{ArtifactTitles, Deck, LibraryItem};
+pub use library_items::{ArtifactTitles, BatchExport, Deck, LibraryItem, Row as LibraryRow, SearchHit};
 pub use memory::{MemoryMode, MemorySheet, Scroll, Section};
 pub use network::{NetReply, NetworkSheet, Recovery, Step};
 pub use network_rules::{RuleField, RuleForm};
@@ -79,6 +86,17 @@ pub enum Reply {
     RoutineSaved,
     /// A bot's Library (`library {botId}`).
     Library(String),
+    /// A Library search's hits (`searchArtifacts`), for the Library open on `bot` with `query`.
+    LibrarySearch {
+        bot: String,
+        query: String,
+    },
+    /// A chat's collections (`collections`).
+    Collections(String),
+    /// A collection was saved (`setCollection`): the list after the change.
+    CollectionSaved {
+        bot: String,
+    },
     /// The review inbox (`reviewItems`).
     Review,
     /// The upload ids marked as a bot's design reference (`designReferences`).
@@ -87,6 +105,15 @@ pub enum Reply {
     ArtifactVersions {
         bot: String,
         artifact: String,
+    },
+    /// One saved version's HTML (`readArtifactVersion`), for the versions sheet's comparison. `second` reads the
+    /// other marked version, and `at`/`other` pair the two.
+    VersionHtml {
+        bot: String,
+        artifact: String,
+        at: i64,
+        other: i64,
+        second: bool,
     },
     /// An artifact's anchored comments (`artifactComments`).
     ArtifactComments {
@@ -165,9 +192,22 @@ pub struct BotChatSheet {
 pub struct Library {
     pub bot: String,
     pub items: Option<Vec<LibraryItem>>,
+    /// The row under the cursor, in the list `rows()` returns.
     pub cursor: usize,
     /// Upload ids the user marked as this bot's design references (`designReferences`).
     pub references: std::collections::HashSet<String>,
+    /// The search field: `/` focuses it, Esc clears it.
+    pub query: Editor,
+    /// Whether keys go to the search field.
+    pub searching: bool,
+    /// The search's hits (`None` while its first read runs).
+    pub results: Option<Vec<SearchHit>>,
+    /// The query `results` answer: a slower reply for an older one is ignored.
+    pub searched: String,
+    /// The collection shown (`None`: everything).
+    pub collection: Option<String>,
+    /// The chat's collections (`collections`), newest change first.
+    pub collections: Vec<Collection>,
 }
 
 pub struct RoutineList {

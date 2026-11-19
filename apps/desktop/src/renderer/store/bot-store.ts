@@ -56,6 +56,8 @@ export interface SendOptions {
   thread?: string | null
   /** The voice call it was said in. */
   call?: string | null
+  /** The values an artifact's own form collected (its `codync:form` message). */
+  form?: Record<string, unknown> | null
 }
 
 /** Anything larger is refused by the computer. */
@@ -91,12 +93,13 @@ export class BotStore extends BotSync {
   /** How much of a file the computer has, by the file's own id (shown in the composer while it uploads). */
   readonly uploadPercents = new Map<string, number>()
 
-  send(text: string, botId: string, { files = [], nonce = crypto.randomUUID(), pasted = [], replyTo = null, thread = null, call = null }: SendOptions = {}) {
+  send(text: string, botId: string, { files = [], nonce = crypto.randomUUID(), pasted = [], replyTo = null, thread = null, call = null, form = null }: SendOptions = {}) {
     const trimmed = text.trim()
-    if ((!trimmed && !files.length) || this.retired) return
+    if ((!trimmed && !files.length && !form) || this.retired) return
     const data: Entry['data'] = { text: trimmed, status: 'sending', clientNonce: nonce }
     if (call) data.call = call
     if (replyTo) data.replyTo = replyTo
+    if (form) data.form = form
     if (files.length) {
       data.attachments = files.map((f) => ({ id: f.id, name: f.name, size: f.data.length }))
       this.outgoingFiles.set(nonce, files)
@@ -126,7 +129,7 @@ export class BotStore extends BotSync {
               ids.push(id)
             }
           }
-          return client.send(botId, trimmed, nonce, ids, pasted, replyTo?.id ?? null, thread, call)
+          return client.send(botId, trimmed, nonce, ids, pasted, replyTo?.id ?? null, thread, call, form)
         }, true)
         this.outgoingFiles.delete(nonce)
         this.upsert(e)

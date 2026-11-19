@@ -15,6 +15,7 @@ use std::sync::Arc;
 pub const METHODS: &[&str] = &[
     "designSource",
     "designStudio",
+    "openDesignSources",
     "setDesignSource",
     "clearDesignSource",
     "designProjects",
@@ -35,6 +36,7 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
     match method {
         "designSource" => status(hub).await,
         "designStudio" => studio(hub).await,
+        "openDesignSources" => sources(hub).await,
         "setDesignSource" => set(hub, b).await,
         "clearDesignSource" => clear(hub),
         "designProjects" => get(hub, "/api/projects").await,
@@ -66,6 +68,42 @@ async fn studio(hub: &Hub) -> Result<Value> {
     let Some(source) = saved(hub)? else { return Ok(json!({"configured": false, "healthy": false})) };
     let healthy = health(&source).await;
     Ok(json!({"configured": true, "url": source.url, "token": source.token, "healthy": healthy}))
+}
+
+/// `openDesignSources {}`: every studio this computer can open, for the Settings picker: the one
+/// Codync runs (active while it runs) and the person's own saved connection. No token is included.
+async fn sources(hub: &Hub) -> Result<Value> {
+    let state = hub.opendesign.state();
+    let running = state["state"] == "running";
+    let mut list = vec![json!({
+        "id": "managed",
+        "kind": "managed",
+        "name": "Codync's OpenDesign",
+        "configured": state["state"] != "missing",
+        "url": state["url"],
+        "healthy": running,
+        "active": running,
+    })];
+    let saved = saved(hub)?;
+    if let Some(source) = &saved {
+        list.push(json!({
+            "id": "user",
+            "kind": "user",
+            "name": source.url.clone(),
+            "configured": true,
+            "url": source.url.clone(),
+            "healthy": health(source).await,
+            "active": !running,
+        }));
+    }
+    let active = if running {
+        "managed"
+    } else if saved.is_some() {
+        "user"
+    } else {
+        "none"
+    };
+    Ok(json!({"sources": list, "active": active}))
 }
 
 /// The daemon the bot tools talk to: the OpenDesign Codync runs while it runs, else the person's own.

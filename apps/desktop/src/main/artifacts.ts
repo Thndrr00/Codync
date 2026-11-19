@@ -21,7 +21,7 @@ export function registerArtifacts() {
   protocol.handle(ARTIFACT_SCHEME, (request) => {
     const html = shown.get(new URL(request.url).hostname)
     if (html === undefined) return new Response('', { status: 404 })
-    return new Response(html as Uint8Array<ArrayBuffer>, { headers: { 'content-type': 'text/html; charset=utf-8' } })
+    return new Response(withBridge(html), { headers: { 'content-type': 'text/html; charset=utf-8' } })
   })
   ipcMain.handle('artifacts:show', (_e, id: string, html: Uint8Array) => {
     check(id, html)
@@ -279,6 +279,49 @@ async function capture(window: BrowserWindow): Promise<Buffer> {
 
 function check(id: string, html: Uint8Array) {
   if (!/^[0-9a-f-]{36}$/.test(id) || !(html instanceof Uint8Array)) throw new Error('Invalid artifact')
+}
+
+/**
+ * Gives the artifact `window.codyncFetch`: it asks its viewer (the app's own page) for a URL, which asks the host
+ * (`artifactFetch`), so the artifact never reaches the network itself and the host's egress policy decides. A page
+ * that already defines one keeps it. Cards get it too; a card has no parent listening, so its call never settles.
+ */
+const BRIDGE = `<script>(function () {
+  if (window.codyncFetch) return;
+  var next = 0, waiting = {};
+  window.codyncFetch = function (url, options) {
+    options = options || {};
+    var id = String(++next) + '-' + Math.random().toString(36).slice(2);
+    return new Promise(function (resolve, reject) {
+      waiting[id] = { resolve: resolve, reject: reject };
+      window.parent.postMessage({ type: 'codync:fetch', requestId: id, url: String(url),
+        method: options.method || 'GET', body: options.body }, '*');
+      setTimeout(function () {
+        if (!waiting[id]) return;
+        delete waiting[id];
+        reject(new Error('The request took too long'));
+      }, 30000);
+    });
+  };
+  window.addEventListener('message', function (event) {
+    var data = event.data;
+    if (!data || data.type !== 'codync:fetchResult') return;
+    var pending = waiting[data.requestId];
+    if (!pending) return;
+    delete waiting[data.requestId];
+    if (data.error) pending.reject(new Error(String(data.error)));
+    else pending.resolve(data.json !== undefined ? data.json : data.text);
+  });
+})();</script>`
+
+function withBridge(html: Uint8Array): Uint8Array<ArrayBuffer> {
+  const text = new TextDecoder().decode(html)
+  if (text.includes('codyncFetch')) return html as Uint8Array<ArrayBuffer>
+  const head = /<head[^>]*>/i.exec(text)
+  const doctype = /<!doctype[^>]*>/i.exec(text)
+  const at = head ? (head.index ?? 0) + head[0].length : doctype ? (doctype.index ?? 0) + doctype[0].length : 0
+  const bridged = text.slice(0, at) + BRIDGE + text.slice(at)
+  return new TextEncoder().encode(bridged) as Uint8Array<ArrayBuffer>
 }
 
 /**

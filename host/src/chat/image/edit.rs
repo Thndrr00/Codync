@@ -23,9 +23,7 @@ pub(super) async fn call(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Valu
     let provider = require_provider(hub, &config).await?;
     // An edit counts against the bot's day before the provider is asked.
     crate::design_quotas::reserve_image(&hub.store, bot)?;
-    let mut form = reqwest::multipart::Form::new()
-        .text("model", provider.model.clone())
-        .text("prompt", request.prompt);
+    let mut form = reqwest::multipart::Form::new().text("model", provider.model.clone()).text("prompt", request.prompt);
     form = form.part("image", image_part(&request.source).await?);
     if let Some(mask) = request.mask {
         form = form.part("mask", image_part(&mask).await?);

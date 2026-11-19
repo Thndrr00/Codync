@@ -20,14 +20,9 @@ const MAX_EXTRA: usize = 40;
 pub fn call(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     let bot = bot_id(b)?;
     let row = bot_row(hub, bot)?;
-    let system_id = row
-        .config
-        .design_system
-        .as_deref()
-        .map(str::trim)
-        .filter(|id| !id.is_empty())
+    let system_id = crate::design::effective_system(&hub.store, &row.config)
         .context("this bot follows no design system yet; the user picks one first")?;
-    let (system, tokens) = palette(&hub.store, system_id)?;
+    let (system, tokens) = palette(&hub.store, &system_id)?;
     let Some(artifact) = artifacts::list(&hub.store, bot).into_iter().find(|artifact| artifact.is_public()) else {
         return Ok(json!({
             "missing": [],

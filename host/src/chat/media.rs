@@ -143,8 +143,7 @@ mod tests {
             dir.join("shot.png").canonicalize().unwrap()
         );
         assert!(workspace_file(&cwd, &dir.join("shot.png").to_string_lossy(), "the image").is_ok());
-        for (path, why) in
-            [("../shot.png", "leave your workspace"), ("missing.png", "doesn't exist"), ("", "required")]
+        for (path, why) in [("../shot.png", "leave your workspace"), ("missing.png", "doesn't exist"), ("", "required")]
         {
             let error = workspace_file(&cwd, path, "the image").unwrap_err().to_string();
             assert!(error.contains(why), "{path}: {error}");

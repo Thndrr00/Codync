@@ -28,6 +28,8 @@ public struct Artifact: Codable, Hashable, Sendable, Identifiable {
     public var path: String?
     /// What it follows; nil from an older host or a bot with no design system, project or template.
     public var provenance: ArtifactProvenance?
+    /// This computer's signature over the version shown (`signArtifact`); nil from an older host or an unsigned one.
+    public var signature: ArtifactSignature?
 
     public var date: Date { Date(milliseconds: updatedAt) }
 
@@ -75,6 +77,93 @@ extension Artifact {
         approval = try c.decodeIfPresent(ArtifactApproval.self, forKey: .approval) ?? .approved
         path = try c.decodeIfPresent(String.self, forKey: .path)
         provenance = try c.decodeIfPresent(ArtifactProvenance.self, forKey: .provenance)
+        signature = try c.decodeIfPresent(ArtifactSignature.self, forKey: .signature)
+    }
+}
+
+/// A signature made with this computer's identity (`signArtifact`) over one artifact version.
+public struct ArtifactSignature: Codable, Hashable, Sendable {
+    /// `ed25519`, or `sha256` where this computer had no signing key.
+    public var algorithm: String
+    /// The public key that verifies it, or the computer id for the fallback.
+    public var keyId: String
+    public var sha256: String
+    public var signature: String
+    public var signedAt: Int64
+}
+
+/// JSON of any shape, as a host answer or a template's sample carries it.
+public enum JSONSample: Codable, Hashable, Sendable {
+    case string(String)
+    case int(Int)
+    case double(Double)
+    case bool(Bool)
+    case null
+    indirect case array([JSONSample])
+    indirect case object([String: JSONSample])
+
+    public init(from decoder: Decoder) throws {
+        let value = try decoder.singleValueContainer()
+        if value.decodeNil() { self = .null; return }
+        if let flag = try? value.decode(Bool.self) { self = .bool(flag); return }
+        if let whole = try? value.decode(Int.self) { self = .int(whole); return }
+        if let number = try? value.decode(Double.self) { self = .double(number); return }
+        if let text = try? value.decode(String.self) { self = .string(text); return }
+        if let list = try? value.decode([JSONSample].self) { self = .array(list); return }
+        if let fields = try? value.decode([String: JSONSample].self) { self = .object(fields); return }
+        throw DecodingError.dataCorruptedError(in: value, debugDescription: "Unsupported JSON value")
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var value = encoder.singleValueContainer()
+        switch self {
+        case .string(let text): try value.encode(text)
+        case .int(let number): try value.encode(number)
+        case .double(let number): try value.encode(number)
+        case .bool(let flag): try value.encode(flag)
+        case .null: try value.encodeNil()
+        case .array(let list): try value.encode(list)
+        case .object(let fields): try value.encode(fields)
+        }
+    }
+
+    /// The value as Foundation writes it, for a script message or a template prompt.
+    public var json: Any {
+        switch self {
+        case .string(let text): text
+        case .int(let number): number
+        case .double(let number): number
+        case .bool(let flag): flag
+        case .null: NSNull()
+        case .array(let list): list.map(\.json)
+        case .object(let fields): fields.mapValues(\.json)
+        }
+    }
+
+    /// The value as compact JSON text.
+    public var jsonText: String {
+        guard let data = try? JSONSerialization.data(withJSONObject: json, options: [.sortedKeys]),
+              let text = String(data: data, encoding: .utf8) else { return "{}" }
+        return text
+    }
+
+    /// A JavaScript value as this app keeps it; nil for what a form may not carry.
+    public init?(any value: Any) {
+        switch value {
+        case let text as String: self = .string(text)
+        case let flag as Bool: self = .bool(flag)
+        case let number as Int: self = .int(number)
+        case let number as Double: self = .double(number)
+        case is NSNull: self = .null
+        case let fields as [String: Any]:
+            var kept: [String: JSONSample] = [:]
+            for (name, field) in fields {
+                guard let field = JSONSample(any: field) else { return nil }
+                kept[name] = field
+            }
+            self = .object(kept)
+        default: return nil
+        }
     }
 }
 
@@ -141,6 +230,8 @@ public struct ArtifactReviewItem: Codable, Hashable, Sendable, Identifiable {
     public var artifactId: String
     public var title: String
     public var approval: ArtifactApproval
+    /// The design project its version belongs to, when it names one.
+    public var projectId: String?
     /// The bot that made it, as the user sees it.
     public var author: String
     /// When it was last published (epoch ms).

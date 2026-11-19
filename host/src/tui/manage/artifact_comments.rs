@@ -47,7 +47,7 @@ pub struct Comments {
 }
 
 impl App {
-    /// `c` on an artifact: its comments, over its Library.
+    /// `m` on an artifact: its comments, over its Library.
     pub(in crate::tui) fn open_comments(&mut self, bot: String, artifact: String, title: String) {
         self.sheet(
             "artifactComments",

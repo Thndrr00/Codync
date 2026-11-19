@@ -12,7 +12,7 @@ import {
   type ScreenState,
   type Usage,
 } from '@shared/models'
-import type { Artifact, ArtifactApproval, ArtifactChunk, ArtifactCollection, ArtifactComment, ArtifactReviewItem, ArtifactSearchItem, ArtifactVersion, LibraryItem } from '@shared/artifacts'
+import type { Artifact, ArtifactApproval, ArtifactChunk, ArtifactCollection, ArtifactComment, ArtifactFetchResult, ArtifactReviewItem, ArtifactSearchItem, ArtifactVersion, LibraryItem } from '@shared/artifacts'
 import type { OpenDesignState } from '@shared/design'
 import { parseCallCue, type CallCue } from '@shared/calls'
 import type { NetworkView } from '@shared/network'
@@ -199,6 +199,7 @@ export function normalizeOpenDesign(raw: OpenDesignState | undefined): OpenDesig
   if (!raw || typeof raw.state !== 'string' || !['stopped', 'starting', 'running', 'missing', 'error'].includes(raw.state)) return null
   return {
     enabled: raw.enabled ?? false,
+    offline: raw.offline ?? false,
     state: raw.state,
     error: raw.error ?? null,
     url: raw.url ?? null,
@@ -240,8 +241,27 @@ export class HostClient {
   }
 
   /** The artifacts waiting for the user's review (`reviewItems`), newest first; every bot unless `botId` is given. */
-  reviewItems(botId?: string): Promise<{ items: ArtifactReviewItem[] }> {
-    return this.call('reviewItems', botId ? { botId } : {})
+  reviewItems(botId?: string, projectId?: string, approval?: ArtifactApproval): Promise<{ items: ArtifactReviewItem[] }> {
+    return this.call('reviewItems', {
+      ...(botId ? { botId } : {}),
+      ...(projectId ? { projectId } : {}),
+      ...(approval ? { approval } : {}),
+    })
+  }
+
+  /** This computer's signature over the artifact's current version (`signArtifact`). */
+  signArtifact(botId: string, artifactId: string): Promise<{ artifact: Artifact }> {
+    return this.call('signArtifact', { botId, artifactId })
+  }
+
+  /** Whether the version shown still matches its signature (`verifyArtifact`). */
+  verifyArtifact(botId: string, artifactId: string): Promise<{ valid: boolean; reason: string; artifact: Artifact }> {
+    return this.call('verifyArtifact', { botId, artifactId })
+  }
+
+  /** A URL an artifact asked for, fetched by the host under its egress policy (`artifactFetch`). */
+  artifactFetch(botId: string, url: string, options: { method?: string; body?: unknown } = {}): Promise<ArtifactFetchResult> {
+    return this.call('artifactFetch', { botId, url, ...(options.method ? { method: options.method } : {}), ...(options.body !== undefined ? { body: options.body } : {}) })
   }
 
   /** The artifact's saved versions, newest first (`artifactVersions`). */
@@ -298,9 +318,9 @@ export class HostClient {
     return this.call('artifactComments', { botId, artifactId })
   }
 
-  /** Stores a comment against one node of an artifact (`addArtifactComment`). */
-  addArtifactComment(botId: string, artifactId: string, selector: string, text: string): Promise<{ comment: ArtifactComment }> {
-    return this.call('addArtifactComment', { botId, artifactId, selector, text })
+  /** Stores a comment against one node of an artifact (`addArtifactComment`); `shot` is a base64 PNG crop. */
+  addArtifactComment(botId: string, artifactId: string, selector: string, text: string, shot?: string): Promise<{ comment: ArtifactComment }> {
+    return this.call('addArtifactComment', { botId, artifactId, selector, text, ...(shot ? { shot } : {}) })
   }
 
   /** Removes the artifact and its versions; its cards stay in the chat. */
@@ -341,9 +361,10 @@ export class HostClient {
   }
 
   /** `pasted`: what the user pasted rather than typed, which memory never takes as their own words. `replyTo`: the
-   * chat message this one replies to. `threadId`: a document's side conversation it goes to. */
-  async send(botId: string, text: string, clientNonce: string, attachments: string[] | null, pasted: string[] = [], replyTo: string | null = null, threadId: string | null = null, call: string | null = null) {
-    return (await this.call<{ entry: Entry }>('send', { botId, text, clientNonce, attachments, ...(pasted.length ? { pasted } : {}), ...(replyTo ? { replyTo } : {}), ...(threadId ? { threadId } : {}), ...(call ? { call } : {}) })).entry
+   * chat message this one replies to. `threadId`: a document's side conversation it goes to. `form`: the values an
+   * artifact's own form collected. */
+  async send(botId: string, text: string, clientNonce: string, attachments: string[] | null, pasted: string[] = [], replyTo: string | null = null, threadId: string | null = null, call: string | null = null, form: Record<string, unknown> | null = null) {
+    return (await this.call<{ entry: Entry }>('send', { botId, text, clientNonce, attachments, ...(pasted.length ? { pasted } : {}), ...(replyTo ? { replyTo } : {}), ...(threadId ? { threadId } : {}), ...(call ? { call } : {}), ...(form ? { form } : {}) })).entry
   }
 
   /** Bytes per `upload` call: base64 of it stays well under the channel's 1 MiB message. */

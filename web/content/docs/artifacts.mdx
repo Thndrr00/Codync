@@ -36,6 +36,14 @@ You can also reply to the artifact's card in the chat; it reaches the bot the sa
 
 An artifact a bot made during a routine run has no card in the chat, so there's no box: ask about it in the chat.
 
+## Forms, live data and signatures
+
+An artifact can hold a form (a survey, a checkout, a sign-up): fill it in and send, and the answers reach its bot as a message about the artifact, so it can act on them.
+
+An artifact can also read live data with `window.codyncFetch(url)`. The request goes through Codync on your computer, never from the page itself, and it only reaches public HTTPS addresses; an answer larger than 1 MB is refused. What it may reach follows the same network rules as the rest of Codync.
+
+**Sign artifact** in the More actions menu signs the version you see with this computer's own key, and **Check signature** reads the page again to confirm it hasn't changed since. The viewer shows when a version is signed. Any new version is unsigned until you sign it.
+
 ## The Library
 
 Each bot's **Library** holds what was made or shared in its chat, newest first under **Today**, **Yesterday**, **This week** and **Earlier**:

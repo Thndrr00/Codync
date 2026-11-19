@@ -479,6 +479,12 @@ export interface EntryData {
   author?: string
   /** user: the message this one replies to. */
   replyTo?: ReplyQuote
+  /** user: the values an artifact's own form collected (`send` with `form`). */
+  form?: Record<string, unknown>
+  /** user: the node of an artifact this reply annotates, and what to change there. */
+  annotation?: { selector: string; note: string }
+  /** The user pinned this message (`pinMessage`): the transcript payload marks it. */
+  pinned?: boolean
   reactions?: string[]
   /** The bots' reactions, one per bot, oldest first. */
   botReactions?: BotReaction[]

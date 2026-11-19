@@ -33,6 +33,7 @@ fn stored(bot: &str, at: i64, html: &str) -> Artifact {
         path: None,
         approval: Approval::Approved,
         provenance: None,
+        signature: None,
         publication: Publication::Public,
     };
     replace(&mut artifact, html);

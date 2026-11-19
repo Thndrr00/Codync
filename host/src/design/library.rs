@@ -69,11 +69,11 @@ fn design_lint(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     let html = read_html(&artifact)?;
     let mut issues = lint::check(&html);
     let mut branded = false;
-    if let Some(id) = row.config.design_system.as_deref().map(str::trim).filter(|id| !id.is_empty()) {
-        if let Some(system) = crate::design::get(id) {
+    if let Some(id) = crate::design::effective_system(&hub.store, &row.config) {
+        if let Some(system) = crate::design::get(&id) {
             issues.extend(lint::check_brand(&html, system));
             branded = true;
-        } else if let (Some(imported), Some(base)) = (custom::get(&hub.store, id), crate::design::SYSTEMS.first()) {
+        } else if let (Some(imported), Some(base)) = (custom::get(&hub.store, &id), crate::design::SYSTEMS.first()) {
             issues.extend(lint::brand_issues(&html, &lint::Brand::of_imported(base, &imported.name, &imported.swatch)));
             branded = true;
         }

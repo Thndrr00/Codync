@@ -1,5 +1,5 @@
 import type { ScreenView, ScreenWindowTarget } from './screen-viewer'
-import type { DesignStudioStatus } from './design'
+import type { DesignStudioStatus, OfflineArtifactPage } from './design'
 import type { SignInFailure, SignInProvider } from './analytics'
 import type { SharedFile } from './models'
 import type { ArtifactExport } from './artifacts'
@@ -350,6 +350,14 @@ export interface CodyncBridge {
     gotoStudio(): Promise<void>
     /** The artifact viewer's "Send to OpenDesign": its HTML as the studio's next shared file. */
     sendToStudio(request: { botId: string; artifactId: string }): Promise<{ projectId: string; path: string }>
+    /** The artifact viewer's "Open in OpenDesign": the same share, then the window opens in that project. */
+    openInStudio(request: { botId: string; artifactId: string }): Promise<{ projectId: string; route: string }>
+    /** Opens (or focuses) the window at one of the managed studio's projects. */
+    openStudioProject(projectId: string): Promise<void>
+    /** `studioOffline`: keeps the last artifact page in the window while the daemon is down. */
+    setOffline(on: boolean): Promise<{ on: boolean }>
+    /** The cached page the start page shows while offline; null until one is shared. */
+    offlinePage(): Promise<OfflineArtifactPage | null>
     /** The start page's "Open settings": the chat window shows Settings → OpenDesign. */
     openSettings(): void
   }

@@ -73,14 +73,15 @@ mod tests {
         store.kv_set(&format!("artifact.b.{id}"), &artifact.to_string()).unwrap();
         let data = json!({"annotation": {"selector": "#price", "note": "make it 2 columns"},
                           "replyTo": {"artifact": id}});
-        assert_eq!(
-            annotation(&store, "b", &data).unwrap(),
-            "[Codync: about \"Prices\" at #price: make it 2 columns]"
-        );
+        assert_eq!(annotation(&store, "b", &data).unwrap(), "[Codync: about \"Prices\" at #price: make it 2 columns]");
         assert!(annotation(&store, "b", &json!({"text": "hi"})).is_none(), "an ordinary reply");
         assert!(
-            annotation(&store, "b", &json!({"annotation": {"selector": "#a", "note": "x"},
-                                            "replyTo": {"artifact": "0f0e6c4e-6b1f-4b6a-9a11-2a3b4c5d6e70"}}))
+            annotation(
+                &store,
+                "b",
+                &json!({"annotation": {"selector": "#a", "note": "x"},
+                                            "replyTo": {"artifact": "0f0e6c4e-6b1f-4b6a-9a11-2a3b4c5d6e70"}})
+            )
             .is_none(),
             "an artifact this bot doesn't own"
         );

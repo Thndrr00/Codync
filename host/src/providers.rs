@@ -54,7 +54,9 @@ pub const PRESETS: &[Preset] = &[
         name: "Atlas Cloud",
         url: "https://api.atlascloud.ai/v1",
         models: &["black-forest-labs/flux-1.1-pro"],
-        notes: Some("Model ids depend on your Atlas Cloud account; test the connection to list the ones your key can use."),
+        notes: Some(
+            "Model ids depend on your Atlas Cloud account; test the connection to list the ones your key can use.",
+        ),
     },
     Preset {
         id: "azure-openai",
@@ -82,7 +84,9 @@ pub const PRESETS: &[Preset] = &[
         name: "LM Studio",
         url: "http://127.0.0.1:1234/v1",
         models: &[],
-        notes: Some("Runs on this computer: add 127.0.0.1 to the security allowlist first, and use the model's id from LM Studio."),
+        notes: Some(
+            "Runs on this computer: add 127.0.0.1 to the security allowlist first, and use the model's id from LM Studio.",
+        ),
     },
     Preset {
         id: "vllm",
@@ -117,10 +121,8 @@ async fn test(store: &Store, b: &Value) -> Result<Value> {
     if let Some(key) = key {
         request = if azure { request.header("api-key", key) } else { request.bearer_auth(key) };
     }
-    let response = request
-        .send()
-        .await
-        .map_err(|error| anyhow!("Can't reach the provider: {}", error.without_url()))?;
+    let response =
+        request.send().await.map_err(|error| anyhow!("Can't reach the provider: {}", error.without_url()))?;
     let status = response.status();
     let said = crate::egress::body(response, MAX_ANSWER).await?;
     let parsed: Value = serde_json::from_slice(&said).unwrap_or(Value::Null);

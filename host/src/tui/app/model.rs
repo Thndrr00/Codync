@@ -16,6 +16,14 @@ pub enum Msg {
         status: Result<String, String>,
         done: bool,
     },
+    /// A Library export's progress (`result` None), then its folder or why it stopped.
+    Export {
+        bot: String,
+        done: usize,
+        total: usize,
+        title: String,
+        result: Option<Result<String, String>>,
+    },
     Event(Value),
     Reply(After, Result<Value, String>),
     /// The stream is starting over from rev 0: drop what we have.
@@ -76,6 +84,10 @@ pub enum After {
     /// `audioProvider`, read right after `imageProvider`; the image status it carries opens the one
     /// sheet with both groups.
     AudioProvider(Value),
+    /// `imageProvider` for the bot form's placeholders, for the form opened with this scope.
+    FormImageProvider(String),
+    /// `audioProvider` for the bot form's placeholders, read after the image one.
+    FormAudioProvider(String),
     /// Memory, routines, marketplace, sign-in (`manage`).
     Sheet(Reply),
     /// The network sheet's calls.

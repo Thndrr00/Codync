@@ -25,11 +25,15 @@ pub fn of_entry(hub: &Hub, bot: &BotConfig, data: &Value) -> String {
         Some(author) => format!("{}{asked}", crate::chat::forward::note(author)),
         None => asked,
     };
-    // What the user pointed at in the artifact (a selector and a note), then what the answered message was.
-    let notes: Vec<String> =
-        [replies::annotation(&hub.store, &bot.id, data), replies::note(hub, &bot.id, &data["replyTo"])]
-            .into_iter()
-            .flatten()
-            .collect();
+    // What the user pointed at in the artifact (a selector and a note), the form they filled in, then
+    // what the answered message was.
+    let notes: Vec<String> = [
+        replies::annotation(&hub.store, &bot.id, data),
+        crate::chat::artifact_forms::prompt(&hub.store, &bot.id, data),
+        replies::note(hub, &bot.id, &data["replyTo"]),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
     if notes.is_empty() { asked } else { format!("{}\n{asked}", notes.join("\n")) }
 }

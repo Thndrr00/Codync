@@ -185,10 +185,8 @@ async fn render_video(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> 
     let rendered = tokio::time::timeout(MAX_RENDER, render::render(job, &output)).await.map_err(|_| {
         anyhow!("rendering took longer than 10 minutes; try a shorter duration, lower fps or a smaller size")
     })??;
-    let path = tokio::task::spawn_blocking(move || {
-        crate::chat::media::copy_new(&cwd, &rendered, "video", "mp4")
-    })
-    .await??;
+    let path =
+        tokio::task::spawn_blocking(move || crate::chat::media::copy_new(&cwd, &rendered, "video", "mp4")).await??;
     let size = std::fs::metadata(&path).with_context(|| format!("reading {}", path.display()))?.len();
     let attachment =
         crate::chat::outbox::call(hub, bot, "send_file", &json!({"path": path.display().to_string()})).await;
@@ -220,7 +218,8 @@ struct Narration {
 fn narration(args: &Value) -> Result<Option<Narration>> {
     let Some(value) = args.get("narration").filter(|value| !value.is_null()) else { return Ok(None) };
     ensure!(value.is_object(), "narration must be an object with text and an optional voice");
-    let text = value["text"].as_str().map(str::trim).filter(|text| !text.is_empty()).context("narration.text is required")?;
+    let text =
+        value["text"].as_str().map(str::trim).filter(|text| !text.is_empty()).context("narration.text is required")?;
     let voice = match value.get("voice") {
         None | Some(Value::Null) => None,
         Some(Value::String(voice)) if voice.trim().is_empty() => None,

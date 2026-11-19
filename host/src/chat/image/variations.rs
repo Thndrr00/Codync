@@ -1,8 +1,6 @@
 //! `image_variations`: one to four alternatives of an image already in the bot's workspace.
 
-use super::{
-    MAX_VARIATIONS, checked_source, image_part, post_form, require_provider, share, workspace,
-};
+use super::{MAX_VARIATIONS, checked_source, image_part, post_form, require_provider, share, workspace};
 use crate::hub::Hub;
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};

@@ -52,7 +52,7 @@ pub fn parse(url: &str, html: &str) -> Custom {
         (0.80..0.98).contains(&l)
     })
     .unwrap_or_else(|| background.clone());
-    let fonts = font_families(html);
+    let fonts = font_families(html, MAX_FONTS);
     let tokens = css_variables(html);
     let title = page_title(html).unwrap_or_else(|| host.clone());
     let name = title.trim().chars().take(60).collect::<String>();
@@ -88,6 +88,8 @@ pub fn parse(url: &str, html: &str) -> Custom {
         swatch: Swatch { background, surface, text, accent },
         brief,
         source_url: Some(url.to_owned()),
+        overrides: super::tokens::Patch::default(),
+        dark: super::tokens::Patch::default(),
     }
 }
 
@@ -166,8 +168,8 @@ fn page_title(html: &str) -> Option<String> {
     (!title.is_empty()).then_some(title)
 }
 
-/// `font-family` declarations, first family of each, deduplicated.
-fn font_families(html: &str) -> Vec<String> {
+/// `font-family` declarations, first family of each, deduplicated; at most `limit` of them.
+pub(crate) fn font_families(html: &str, limit: usize) -> Vec<String> {
     let lower = html.to_ascii_lowercase();
     let mut fonts: Vec<String> = Vec::new();
     let mut from = 0;
@@ -188,11 +190,11 @@ fn font_families(html: &str) -> Vec<String> {
             if !family.is_empty() && !fonts.iter().any(|f| f.eq_ignore_ascii_case(family)) {
                 fonts.push(family.to_owned());
             }
-            if fonts.len() >= MAX_FONTS {
+            if fonts.len() >= limit {
                 break;
             }
         }
-        if fonts.len() >= MAX_FONTS {
+        if fonts.len() >= limit {
             break;
         }
         from = i + end;

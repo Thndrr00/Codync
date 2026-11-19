@@ -1,5 +1,6 @@
 //! Shared artifacts between Codync and the OpenDesign studio Codync runs (`publishToStudio`,
-//! `importFromStudio`).
+//! `importFromStudio`, `openInStudio`), plus the studio's project folders (`studioProjects`) and the
+//! render queue it writes (`studioRenders`).
 //!
 //! A shared file is plain HTML on both sides: `artifact-<n>.html` inside one of the studio's project
 //! folders for the studio to open, and a normal published artifact for the Library. Only the studio
@@ -21,6 +22,9 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
     match method {
         "publishToStudio" => publish(hub, b).await,
         "importFromStudio" => import(hub, b).await,
+        "openInStudio" => open_in(hub, b).await,
+        "studioProjects" => projects(hub),
+        "studioRenders" => renders(hub),
         other => bail!("unknown OpenDesign sharing method: {other}"),
     }
 }
@@ -85,6 +89,80 @@ async fn import(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
         "projectId": project,
         "path": path,
     }))
+}
+
+/// `openInStudio {botId, artifactId}`: publishes the artifact exactly as `publishToStudio` does and
+/// answers with the route the desktop's window opens, so a deep link and a manual share write one file.
+async fn open_in(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
+    let shared = publish(hub, b).await?;
+    let project = shared["projectId"].as_str().context("the studio share has no project")?;
+    Ok(json!({
+        "projectId": project,
+        "route": format!("/projects/{project}"),
+        "path": shared["path"],
+        "name": shared["name"],
+        "bytes": shared["bytes"],
+    }))
+}
+
+/// `studioProjects {}`: the project folders the running studio keeps in the data folder Codync owns.
+/// Each project is `{id, name, path}`; the answer also names the folder they live in.
+fn projects(hub: &Hub) -> Result<Value> {
+    let data = hub.opendesign.studio_data()?;
+    projects_at(&data.join("projects"), &data)
+}
+
+/// The projects under `projects`, sorted by name; one sentence when the studio has made none yet.
+fn projects_at(projects: &Path, data: &Path) -> Result<Value> {
+    ensure!(projects.is_dir(), "The studio has no project folders yet; make one in OpenDesign, then try again.");
+    let mut list: Vec<Value> = std::fs::read_dir(projects)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .map(|id| {
+            let path = projects.join(&id).to_string_lossy().to_string();
+            json!({"id": id.clone(), "name": id, "path": path})
+        })
+        .collect();
+    list.sort_by(|a, b| {
+        a["name"]
+            .as_str()
+            .unwrap_or_default()
+            .to_ascii_lowercase()
+            .cmp(&b["name"].as_str().unwrap_or_default().to_ascii_lowercase())
+    });
+    Ok(json!({"projects": list, "dataPath": data.to_string_lossy()}))
+}
+
+/// `studioRenders {}`: the queue the studio writes to `renders.json` in its data folder. A studio that
+/// hasn't written one answers with an empty list and one sentence, never an error.
+fn renders(hub: &Hub) -> Result<Value> {
+    Ok(renders_at(&hub.opendesign.data_folder().join("renders.json")))
+}
+
+/// Reads a `renders.json`: a list, or an object with a `renders` list. Anything else is one sentence.
+fn renders_at(path: &Path) -> Value {
+    if !path.is_file() {
+        return json!({
+            "renders": [],
+            "path": path.to_string_lossy(),
+            "message": "The studio hasn't written a render queue yet; render a project in OpenDesign first.",
+        });
+    }
+    let parsed = std::fs::read_to_string(path).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok());
+    match parsed {
+        Some(Value::Array(list)) => json!({"renders": list, "path": path.to_string_lossy()}),
+        Some(value) if value["renders"].is_array() => {
+            json!({"renders": value["renders"], "path": path.to_string_lossy()})
+        }
+        _ => json!({
+            "renders": [],
+            "path": path.to_string_lossy(),
+            "message": "The studio's renders.json isn't a list of renders; render the project again.",
+        }),
+    }
 }
 
 fn bot_id(b: &Value) -> Result<&str> {
@@ -191,6 +269,7 @@ fn clamp_title(raw: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn an_import_takes_its_title_from_the_document_or_the_file() {
@@ -228,6 +307,44 @@ mod tests {
         std::fs::create_dir_all(dir.join("beta")).unwrap();
         assert!(project_for(&dir, None).unwrap_err().to_string().contains("pick one"));
         assert!(project_for(&dir, Some("nope")).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn studio_projects_and_renders_explain_an_empty_studio_in_one_sentence() {
+        let dir = std::env::temp_dir().join(format!("codync-studio-empty-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let missing = projects_at(&dir.join("projects"), &dir).unwrap_err().to_string();
+        assert_eq!(missing, "The studio has no project folders yet; make one in OpenDesign, then try again.");
+
+        let empty = renders_at(&dir.join("renders.json"));
+        assert_eq!(empty["renders"].as_array().unwrap().len(), 0);
+        assert!(empty["message"].as_str().is_some_and(|text| text.ends_with('.')));
+
+        std::fs::create_dir_all(dir.join("projects/acme")).unwrap();
+        let listed = projects_at(&dir.join("projects"), &dir).unwrap();
+        assert_eq!(listed["projects"][0]["id"], "acme");
+        assert!(listed["projects"][0]["path"].as_str().is_some_and(|path| path.ends_with("acme")));
+
+        std::fs::write(dir.join("renders.json"), json!([{"id": 1, "state": "queued"}]).to_string()).unwrap();
+        let queue = renders_at(&dir.join("renders.json"));
+        assert_eq!(queue["renders"][0]["state"], "queued");
+
+        std::fs::write(dir.join("renders.json"), "not json").unwrap();
+        let broken = renders_at(&dir.join("renders.json"));
+        assert!(broken["message"].as_str().is_some_and(|text| text.ends_with('.')));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_project_list_is_sorted_by_name() {
+        let dir = std::env::temp_dir().join(format!("codync-studio-sorted-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(dir.join("projects/Zebra")).unwrap();
+        std::fs::create_dir_all(dir.join("projects/apple")).unwrap();
+        let listed = projects_at(&dir.join("projects"), &dir).unwrap();
+        let names: Vec<&str> =
+            listed["projects"].as_array().unwrap().iter().map(|p| p["name"].as_str().unwrap()).collect();
+        assert_eq!(names, vec!["apple", "Zebra"]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

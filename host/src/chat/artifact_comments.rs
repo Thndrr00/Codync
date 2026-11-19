@@ -20,6 +20,8 @@ const MAX_SELECTOR: usize = 500;
 const MAX_COMMENTS: usize = 200;
 /// Replies one artifact keeps; the oldest are dropped first.
 const MAX_REPLIES: usize = 500;
+/// The largest screenshot a comment may carry, decoded (512 KiB).
+pub const MAX_SHOT: usize = 512 * 1024;
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -31,8 +33,17 @@ pub struct Comment {
     /// The ids of the bots `@name` mentioned in the text names.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub mentions: Vec<String>,
+    /// Whether a cropped screenshot of the node is stored beside the artifact's HTML
+    /// (`readArtifactCommentShot` reads it back).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub shot: bool,
     /// When it was written (epoch ms).
     pub at: i64,
+}
+
+/// Serde's predicate: a comment without a screenshot leaves the flag out.
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 /// A reply to one anchored comment: `@name` mentions resolve to bot ids just as a comment's do.
@@ -117,22 +128,36 @@ fn stored_replies(hub: &Hub, bot: &str, id: &str) -> Vec<Reply> {
     hub.store.kv_get(&replies_key(bot, id)).and_then(|saved| serde_json::from_str(&saved).ok()).unwrap_or_default()
 }
 
-/// Stores a comment against a node of a published artifact and returns it.
-pub fn add(hub: &Hub, bot: &str, id: &str, selector: &str, text: &str) -> Result<Comment> {
+/// Stores a comment against a node of a published artifact and returns it. `shot` is an optional
+/// base64 PNG crop of the node, kept beside the HTML (at most [`MAX_SHOT`] decoded).
+pub fn add(hub: &Hub, bot: &str, id: &str, selector: &str, text: &str, shot: Option<&str>) -> Result<Comment> {
     let artifact = artifact(hub, bot, id)?;
     ensure!(artifact.is_public(), "artifact is not yet published");
+    crate::design_roles::check_artifact(&hub.store, bot, &artifact, crate::design_roles::Action::Comment)?;
     let selector = checked(selector, MAX_SELECTOR, "selector")?;
     let text = checked(text, MAX_TEXT, "text")?;
+    let png = shot.map(decode_shot).transpose()?;
     let mentions = mentions(&hub.store, &text)?;
     let mut comments: Vec<Comment> =
         hub.store.kv_get(&key(bot, id)).and_then(|saved| serde_json::from_str(&saved).ok()).unwrap_or_default();
-    let comment =
-        Comment { id: uuid::Uuid::new_v4().to_string(), selector, text, mentions, at: crate::store::now_ms() };
+    let comment = Comment {
+        id: uuid::Uuid::new_v4().to_string(),
+        selector,
+        text,
+        mentions,
+        shot: png.is_some(),
+        at: crate::store::now_ms(),
+    };
+    if let Some(png) = png {
+        write_shot(bot, id, &comment.id, &png)?;
+    }
     comments.push(comment.clone());
-    // The oldest are dropped first once there are too many.
+    // The oldest are dropped first once there are too many; their screenshots go with them.
     if comments.len() > MAX_COMMENTS {
         let excess = comments.len() - MAX_COMMENTS;
-        comments.drain(0..excess);
+        for dropped in comments.drain(0..excess) {
+            forget_shot(bot, id, &dropped.id);
+        }
     }
     hub.store.kv_set(&key(bot, id), &serde_json::to_string(&comments)?)?;
     record(hub, crate::design::activity::Kind::Comment, &artifact, "You");
@@ -143,6 +168,7 @@ pub fn add(hub: &Hub, bot: &str, id: &str, selector: &str, text: &str) -> Result
 pub fn add_reply(hub: &Hub, bot: &str, id: &str, comment: &str, text: &str) -> Result<Reply> {
     let artifact = artifact(hub, bot, id)?;
     ensure!(artifact.is_public(), "artifact is not yet published");
+    crate::design_roles::check_artifact(&hub.store, bot, &artifact, crate::design_roles::Action::Comment)?;
     ensure!(list(hub, bot, id)?.iter().any(|item| item.id == comment), "unknown comment");
     let text = checked(text, MAX_TEXT, "text")?;
     let mentions = mentions(&hub.store, &text)?;
@@ -224,8 +250,71 @@ fn record(hub: &Hub, kind: crate::design::activity::Kind, artifact: &artifacts::
     }
 }
 
+/// Where one comment's screenshot lives: beside the artifact's HTML, named after both.
+fn shot_path(bot: &str, id: &str, comment: &str) -> Result<std::path::PathBuf> {
+    let artifact = uuid::Uuid::parse_str(id).context("invalid artifact id")?;
+    let comment = uuid::Uuid::parse_str(comment).context("invalid comment id")?;
+    Ok(artifacts::root(bot).join(format!("{artifact}.{comment}.png")))
+}
+
+/// Decodes a comment's `shot`: base64 PNG, with or without the data-URL prefix an app may keep.
+fn decode_shot(shot: &str) -> Result<Vec<u8>> {
+    let encoded = shot.trim();
+    let encoded = encoded.strip_prefix("data:image/png;base64,").unwrap_or(encoded);
+    ensure!(
+        encoded.len() <= MAX_SHOT / 3 * 4 + 64,
+        "a comment's screenshot is at most {} KB",
+        MAX_SHOT / 1024
+    );
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(encoded)
+        .context("a comment's screenshot must be base64 PNG")?;
+    ensure!(!bytes.is_empty(), "a comment's screenshot is empty");
+    ensure!(bytes.len() <= MAX_SHOT, "a comment's screenshot is at most {} KB", MAX_SHOT / 1024);
+    ensure!(
+        bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]),
+        "a comment's screenshot must be a PNG"
+    );
+    Ok(bytes)
+}
+
+/// Blocking: writes one crop whole, so a failed write never leaves half a PNG.
+fn write_shot(bot: &str, id: &str, comment: &str, bytes: &[u8]) -> Result<()> {
+    let path = shot_path(bot, id, comment)?;
+    std::fs::create_dir_all(artifacts::root(bot)).context("creating the artifacts folder")?;
+    let partial = path.with_extension("png.partial");
+    std::fs::write(&partial, bytes)?;
+    std::fs::rename(&partial, &path)?;
+    Ok(())
+}
+
+/// Removes one comment's crop; a missing file is nothing to report.
+fn forget_shot(bot: &str, id: &str, comment: &str) {
+    let Ok(path) = shot_path(bot, id, comment) else { return };
+    match std::fs::remove_file(&path) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => tracing::warn!(path = %path.display(), %error, "couldn't remove a comment's screenshot"),
+    }
+}
+
+/// `readArtifactCommentShot {botId, artifactId, commentId}`: the crop as base64 PNG.
+pub fn shot(hub: &Hub, bot: &str, id: &str, comment: &str) -> Result<Value> {
+    artifact(hub, bot, id)?;
+    ensure!(list(hub, bot, id)?.iter().any(|item| item.id == comment && item.shot), "unknown screenshot");
+    let path = shot_path(bot, id, comment)?;
+    let bytes = std::fs::read(&path).context("the screenshot is missing")?;
+    ensure!(bytes.len() <= MAX_SHOT, "the screenshot is larger than its limit");
+    Ok(json!({"data": base64::engine::general_purpose::STANDARD.encode(&bytes), "size": bytes.len()}))
+}
+
 /// Forgets an artifact's comments and replies: the artifact is going (its cards stay, but nothing can open them).
 pub fn forget(hub: &Hub, bot: &str, id: &str) -> Result<()> {
+    let comments: Vec<Comment> =
+        hub.store.kv_get(&key(bot, id)).and_then(|saved| serde_json::from_str(&saved).ok()).unwrap_or_default();
+    for comment in comments.into_iter().filter(|comment| comment.shot) {
+        forget_shot(bot, id, &comment.id);
+    }
     hub.store.kv_delete(&key(bot, id))?;
     hub.store.kv_delete(&replies_key(bot, id))
 }
@@ -239,8 +328,12 @@ pub fn api(hub: &Hub, method: &str, b: &Value) -> Result<Value> {
         "addArtifactComment" => {
             let selector = b["selector"].as_str().unwrap_or_default();
             let text = b["text"].as_str().unwrap_or_default();
-            let comment = add(hub, bot, id, selector, text)?;
+            let comment = add(hub, bot, id, selector, text, b["shot"].as_str())?;
             Ok(json!({"comment": comment}))
+        }
+        "readArtifactCommentShot" => {
+            let comment = b["commentId"].as_str().context("`commentId` is required")?;
+            shot(hub, bot, id, comment)
         }
         "commentReplies" => {
             let comment = b["commentId"].as_str().context("`commentId` is required")?;
@@ -282,6 +375,18 @@ mod tests {
         assert!(checked(&"x".repeat(MAX_SELECTOR + 1), MAX_SELECTOR, "selector").is_err(), "too long");
         assert!(checked("Change the price", MAX_TEXT, "text").is_ok());
         assert!(checked(&"x".repeat(MAX_TEXT + 1), MAX_TEXT, "text").is_err());
+    }
+
+    #[test]
+    fn a_comment_keeps_a_png_crop_beside_the_artifact_and_refuses_a_large_one() {
+        assert!(decode_shot("not base64").is_err());
+        let png = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0, 0];
+        let encoded = base64::engine::general_purpose::STANDARD.encode(png);
+        assert_eq!(decode_shot(&encoded).unwrap(), png);
+        assert_eq!(decode_shot(&format!("data:image/png;base64,{encoded}")).unwrap(), png);
+        assert!(decode_shot(&base64::engine::general_purpose::STANDARD.encode(b"GIF89a")).is_err());
+        let large = base64::engine::general_purpose::STANDARD.encode(vec![0u8; MAX_SHOT + 1]);
+        assert!(decode_shot(&large).is_err());
     }
 
     #[test]

@@ -7,6 +7,7 @@ html[data-window='opendesign'] #root {
 
 /* The start page: a centered status while OpenDesign's own UI isn't shown yet. */
 .opendesign-window {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -57,4 +58,34 @@ html[data-window='opendesign'] #root {
   display: flex;
   gap: 8px;
   margin-top: 6px;
+}
+
+/* The cached artifact while the daemon is down: the start page, with the last page in it. */
+.opendesign-offline {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+}
+
+.opendesign-offline-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+}
+
+.opendesign-offline-head .opendesign-detail {
+  flex: 1;
+  text-align: left;
+}
+
+.opendesign-offline iframe {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #fff;
 }

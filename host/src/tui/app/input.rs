@@ -60,6 +60,8 @@ impl App {
                 super::super::manage::CommentField::Text => &mut c.text,
                 super::super::manage::CommentField::Selector => &mut c.selector,
             }),
+            Overlay::Library(l) if l.searching => Some(&mut l.query),
+            Overlay::Collections(c) if c.editing => Some(&mut c.name),
             Overlay::Routine(f) => Some(match f.field {
                 super::super::manage::RoutineField::Name => &mut f.name,
                 super::super::manage::RoutineField::Instruction => &mut f.instruction,

@@ -77,9 +77,7 @@ fn plain(html: &str) -> String {
         let tag = lower[start..tag_end].trim_start_matches('<').trim_start();
         let skip = ["script", "style", "svg"].iter().find(|name| tag.starts_with(**name));
         at = match skip {
-            Some(name) => lower[tag_end..]
-                .find(&format!("</{name}"))
-                .map_or(lower.len(), |end| tag_end + end),
+            Some(name) => lower[tag_end..].find(&format!("</{name}")).map_or(lower.len(), |end| tag_end + end),
             None => tag_end,
         };
         out.push(' ');

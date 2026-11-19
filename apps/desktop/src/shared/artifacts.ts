@@ -31,6 +31,19 @@ export interface Artifact {
   approval?: ArtifactApproval
   /** What it follows (its bot's design system, OpenDesign project or template); an older host leaves it out. */
   provenance?: ArtifactProvenance
+  /** This computer's signature over the version shown (`signArtifact`); an older host leaves it out. */
+  signature?: ArtifactSignature
+}
+
+/** A signature made with this computer's identity (`signArtifact`) over one artifact version. */
+export interface ArtifactSignature {
+  /** `ed25519`, or `sha256` where this computer had no signing key. */
+  algorithm: string
+  /** The public key that verifies it, or the computer id for the fallback. */
+  keyId: string
+  sha256: string
+  signature: string
+  signedAt: number
 }
 
 /** What an artifact follows (`host/src/chat/artifacts.rs`), recorded when that version was published. */
@@ -84,6 +97,8 @@ export interface ArtifactReviewItem {
   artifactId: string
   title: string
   approval: ArtifactApproval
+  /** The design project its version belongs to, when it names one. */
+  projectId?: string
   /** The bot that made it, as the user sees it. */
   author: string
   /** When it was last published (epoch ms). */
@@ -161,8 +176,21 @@ export interface ArtifactComment {
   id: string
   selector: string
   text: string
+  /** A cropped PNG of the node is stored beside the artifact's HTML (`readArtifactCommentShot`). */
+  shot?: boolean
   /** When it was written (epoch ms). */
   at: number
+}
+
+/** What an artifact's `window.codyncFetch` gets back from the host (`artifactFetch`). */
+export interface ArtifactFetchResult {
+  status: number
+  contentType: string
+  bytes: number
+  /** The parsed answer when it was JSON. */
+  json?: unknown
+  /** The answer as text otherwise. */
+  text?: string
 }
 
 /**

@@ -3,86 +3,12 @@
 
 use crossterm::event::{KeyCode, KeyEvent};
 use serde_json::{Value, json};
-use std::collections::{HashMap, HashSet};
 
 use super::super::app::{After, App, Confirm, ConfirmAct, Editor, Entry, Overlay};
 use super::super::net::artifacts::ArtifactTo;
-use super::{Fields, Input, Library, Page, Reply, Submit};
-use crate::chat::artifacts::{Approval, Artifact};
-use crate::chat::files::SharedFile;
+use super::{Deck, Fields, Input, Library, LibraryItem, LibraryRow as Row, Page, Reply, Submit};
+use crate::chat::artifacts::Artifact;
 use crate::tui::l10n::tr;
-
-/// One row of a Library (`library {botId}`).
-#[derive(Clone, Debug)]
-pub enum LibraryItem {
-    Artifact(Artifact),
-    /// A file the bot shared (`readFile`).
-    File {
-        entry: String,
-        file: SharedFile,
-        at: i64,
-    },
-    /// A file the user attached (`readUpload`).
-    Attachment {
-        id: String,
-        name: String,
-        size: u64,
-        at: i64,
-    },
-}
-
-/// The newest title of each artifact (artifact id → title), and the bots whose Library was read for them.
-#[derive(Default)]
-pub struct ArtifactTitles {
-    pub(crate) titles: HashMap<String, String>,
-    asked: HashSet<String>,
-}
-
-/// A deck, slide by slide, over its Library: its slides' titles and the notes of the one shown.
-pub struct Deck {
-    pub bot: String,
-    pub artifact: Artifact,
-    pub slide: usize,
-}
-
-impl Deck {
-    /// Whether the slide at `index` (0-based, as `slides` is) was approved.
-    pub fn approved(&self, index: usize) -> bool {
-        self.artifact.slide_approval.iter().any(|slide| {
-            usize::try_from(slide.index).is_ok_and(|at| at == index) && slide.status == Approval::Approved
-        })
-    }
-}
-
-impl LibraryItem {
-    fn parse(v: &Value) -> Option<Self> {
-        let at = v["at"].as_i64().unwrap_or_default();
-        let file = &v["file"];
-        match v["kind"].as_str()? {
-            "artifact" => serde_json::from_value(v["artifact"].clone()).ok().map(Self::Artifact),
-            "file" => Some(Self::File {
-                entry: v["entryId"].as_str()?.to_owned(),
-                file: serde_json::from_value(file.clone()).ok()?,
-                at,
-            }),
-            "attachment" => Some(Self::Attachment {
-                id: file["id"].as_str()?.to_owned(),
-                name: file["name"].as_str()?.to_owned(),
-                size: file["size"].as_u64().unwrap_or_default(),
-                at,
-            }),
-            _ => None,
-        }
-    }
-
-    /// When it was published or shared (epoch ms): the list's order.
-    pub fn at(&self) -> i64 {
-        match self {
-            Self::Artifact(a) => a.updated_at,
-            Self::File { at, .. } | Self::Attachment { at, .. } => *at,
-        }
-    }
-}
 
 impl App {
     pub fn open_library(&mut self) {
@@ -93,11 +19,18 @@ impl App {
         let bot = b.id.clone();
         self.sheet("library", json!({"botId": bot}), Reply::Library(bot.clone()));
         self.sheet("designReferences", json!({"botId": bot}), Reply::DesignReferences(bot.clone()));
+        self.sheet("collections", json!({"botId": bot}), Reply::Collections(bot.clone()));
         self.overlays.push(Overlay::Library(Library {
             bot,
             items: None,
             cursor: 0,
             references: std::collections::HashSet::new(),
+            query: Editor::default(),
+            searching: false,
+            results: None,
+            searched: String::new(),
+            collection: None,
+            collections: Vec::new(),
         }));
     }
 
@@ -106,31 +39,71 @@ impl App {
             self.open_page(page);
             return None;
         }
-        let n = l.items.as_ref().map_or(0, Vec::len);
-        let current = l.items.as_ref().and_then(|v| v.get(l.cursor)).cloned();
+        if l.searching {
+            return self.library_search_key(l, k);
+        }
+        // Esc clears what narrows the list first, then closes.
+        if matches!(k.code, KeyCode::Esc | KeyCode::Char('q' | 'L')) {
+            if !l.query.text.trim().is_empty() {
+                l.query.clear();
+                l.results = None;
+                l.searched.clear();
+                l.cursor = 0;
+                return Some(Overlay::Library(l));
+            }
+            if l.collection.take().is_some() {
+                l.cursor = 0;
+                return Some(Overlay::Library(l));
+            }
+            return None;
+        }
+        let rows = l.rows();
+        let row = rows.get(l.cursor).copied();
+        let current = match row {
+            Some(Row::Item(i)) => l.items.as_ref().and_then(|v| v.get(i)).cloned(),
+            _ => None,
+        };
         let bot = l.bot.clone();
-        match (k.code, current) {
-            (KeyCode::Esc | KeyCode::Char('q' | 'L'), _) => return None,
-            (KeyCode::Down | KeyCode::Char('j'), _) => l.cursor = (l.cursor + 1).min(n.saturating_sub(1)),
-            (KeyCode::Up | KeyCode::Char('k'), _) => l.cursor = l.cursor.saturating_sub(1),
-            (KeyCode::Enter | KeyCode::Char('o'), Some(LibraryItem::Artifact(a))) if !a.slides.is_empty() => {
+        match (k.code, row, current) {
+            (KeyCode::Char('/'), _, _) => {
+                l.searching = true;
+                l.cursor = 0;
+            }
+            (KeyCode::Down | KeyCode::Char('j'), _, _) => {
+                l.cursor = (l.cursor + 1).min(rows.len().saturating_sub(1));
+            }
+            (KeyCode::Up | KeyCode::Char('k'), _, _) => l.cursor = l.cursor.saturating_sub(1),
+            (KeyCode::Enter | KeyCode::Char('o'), Some(Row::Collection(i)), _) => {
+                if let Some(c) = l.collections.get(i) {
+                    let name = c.name.clone();
+                    l.collection = if l.collection.as_deref() == Some(name.as_str()) { None } else { Some(name) };
+                    l.cursor = 0;
+                }
+            }
+            (KeyCode::Enter | KeyCode::Char('o'), Some(Row::Hit(i)), _) => {
+                if let Some(hit) = l.results.as_ref().and_then(|v| v.get(i)).cloned() {
+                    let owner = if hit.bot_id.is_empty() { l.bot.clone() } else { hit.bot_id };
+                    self.fetch_artifact(&owner, &hit.artifact_id, ArtifactTo::Browser);
+                }
+            }
+            (KeyCode::Enter | KeyCode::Char('o'), _, Some(LibraryItem::Artifact(a))) if !a.slides.is_empty() => {
                 self.overlays.push(Overlay::Library(l));
                 self.overlays.push(Overlay::Deck(Deck { bot: a.bot_id.clone(), artifact: a, slide: 0 }));
                 return None;
             }
-            (KeyCode::Enter | KeyCode::Char('o'), Some(LibraryItem::Artifact(a))) => {
+            (KeyCode::Enter | KeyCode::Char('o'), _, Some(LibraryItem::Artifact(a))) => {
                 self.fetch_artifact(&a.bot_id, &a.id, ArtifactTo::Browser);
             }
-            (KeyCode::Enter | KeyCode::Char('o'), Some(_)) => self.flash("f saves it to Downloads"),
-            (KeyCode::Char('f'), Some(item)) => self.save_item(&bot, item),
-            (KeyCode::Char('r'), Some(LibraryItem::Artifact(a))) => {
+            (KeyCode::Enter | KeyCode::Char('o'), _, Some(_)) => self.flash("f saves it to Downloads"),
+            (KeyCode::Char('f'), _, Some(item)) => self.save_item(&bot, item),
+            (KeyCode::Char('r'), _, Some(LibraryItem::Artifact(a))) => {
                 let owner = a.bot_id.clone();
                 self.overlays.push(Overlay::Library(l));
                 self.overlays.push(Overlay::Fields(Box::new(rename_fields(owner, a.id, &a.title))));
                 return None;
             }
-            (KeyCode::Char('r'), Some(_)) => self.flash("Only artifacts can be renamed"),
-            (KeyCode::Char('p'), Some(LibraryItem::Artifact(a))) => {
+            (KeyCode::Char('r'), _, Some(_)) => self.flash("Only artifacts can be renamed"),
+            (KeyCode::Char('p'), _, Some(LibraryItem::Artifact(a))) => {
                 let pinned = !a.pinned;
                 self.call(
                     "pinArtifact",
@@ -139,27 +112,41 @@ impl App {
                 );
                 self.flash(if pinned { "Pinned" } else { "Unpinned" });
             }
-            (KeyCode::Char('p'), Some(_)) => self.flash("Only artifacts can be pinned"),
-            (KeyCode::Char('v'), Some(LibraryItem::Artifact(a))) => {
+            (KeyCode::Char('p'), _, Some(_)) => self.flash("Only artifacts can be pinned"),
+            (KeyCode::Char('v'), _, Some(LibraryItem::Artifact(a))) => {
                 let owner = a.bot_id.clone();
                 self.overlays.push(Overlay::Library(l));
                 self.open_versions(owner, a.id, a.title);
                 return None;
             }
-            (KeyCode::Char('v'), Some(_)) => self.flash("Only artifacts have versions"),
-            (KeyCode::Char('c'), Some(LibraryItem::Artifact(a))) => {
+            (KeyCode::Char('v'), _, Some(_)) => self.flash("Only artifacts have versions"),
+            (KeyCode::Char('c'), _, Some(LibraryItem::Artifact(a))) => {
+                let (owner, id, title) = (l.bot.clone(), a.id.clone(), a.title.clone());
+                self.overlays.push(Overlay::Library(l));
+                self.open_collections(owner, id, title, false);
+                return None;
+            }
+            (KeyCode::Char('m'), _, Some(LibraryItem::Artifact(a))) => {
                 let (owner, id, title) = (a.bot_id.clone(), a.id.clone(), a.title.clone());
                 self.overlays.push(Overlay::Library(l));
                 self.open_comments(owner, id, title);
                 return None;
             }
-            (KeyCode::Char('c'), Some(_)) => self.flash("Only artifacts have comments"),
-            (KeyCode::Char('i'), Some(LibraryItem::Artifact(a))) => {
+            (KeyCode::Char('c' | 'm'), _, Some(_)) => self.flash("Only artifacts have collections or comments"),
+            (KeyCode::Char('n'), _, Some(LibraryItem::Artifact(a))) => {
+                let (owner, id, title) = (l.bot.clone(), a.id.clone(), a.title.clone());
+                self.overlays.push(Overlay::Library(l));
+                self.open_collections(owner, id, title, true);
+                return None;
+            }
+            (KeyCode::Char('n'), _, _) => self.flash("Pick an artifact to start a collection"),
+            (KeyCode::Char('E'), _, _) => self.export_library(&l),
+            (KeyCode::Char('i'), _, Some(LibraryItem::Artifact(a))) => {
                 let owner = a.bot_id.clone();
                 self.implement_artifact(&owner, &a);
             }
-            (KeyCode::Char('i'), Some(_)) => self.flash("Only artifacts can be implemented"),
-            (KeyCode::Char('x'), Some(LibraryItem::Attachment { id, name, .. })) => {
+            (KeyCode::Char('i'), _, Some(_)) => self.flash("Only artifacts can be implemented"),
+            (KeyCode::Char('x'), _, Some(LibraryItem::Attachment { id, name, .. })) => {
                 let on = !l.references.contains(&id);
                 self.call(
                     "markDesignReference",
@@ -174,8 +161,8 @@ impl App {
                     self.flash(&format!("{name}: no longer a design reference"));
                 }
             }
-            (KeyCode::Char('x'), Some(_)) => self.flash("Only attachments can be design references"),
-            (KeyCode::Char('d'), Some(LibraryItem::Artifact(a))) => {
+            (KeyCode::Char('x'), _, Some(_)) => self.flash("Only attachments can be design references"),
+            (KeyCode::Char('d'), _, Some(LibraryItem::Artifact(a))) => {
                 let c = Confirm {
                     title: tr("Delete {name}?").replace("{name}", &a.title),
                     detail: tr("Its cards stay in the chat.").into_owned(),
@@ -187,7 +174,7 @@ impl App {
                 self.overlays.push(Overlay::Confirm(c));
                 return None;
             }
-            (KeyCode::Char('d'), Some(_)) => self.flash("Only artifacts can be deleted"),
+            (KeyCode::Char('d'), _, Some(_)) => self.flash("Only artifacts can be deleted"),
             _ => {}
         }
         Some(Overlay::Library(l))
@@ -269,7 +256,7 @@ impl App {
                 self.implement_artifact(&d.bot, &d.artifact);
                 return None;
             }
-            KeyCode::Char('c') => {
+            KeyCode::Char('m') => {
                 let (bot, id, title) = (d.bot.clone(), d.artifact.id.clone(), d.artifact.title.clone());
                 self.overlays.push(Overlay::Deck(d));
                 self.open_comments(bot, id, title);
@@ -316,8 +303,8 @@ impl App {
             if let Overlay::Library(l) = o
                 && l.bot == bot
             {
-                l.cursor = l.cursor.min(items.len().saturating_sub(1));
                 l.items = Some(items.clone());
+                l.clamp_cursor();
             }
         }
     }
@@ -332,6 +319,7 @@ impl App {
             items.retain(|x| !matches!(x, LibraryItem::Artifact(a) if a.id == artifact.id));
             items.push(LibraryItem::Artifact(artifact.clone()));
             items.sort_by_key(|x| std::cmp::Reverse(x.at()));
+            l.clamp_cursor();
         }
     }
 }
@@ -436,6 +424,12 @@ mod tests {
             items: None,
             cursor: 0,
             references: Default::default(),
+            query: Editor::default(),
+            searching: false,
+            results: None,
+            searched: String::new(),
+            collection: None,
+            collections: Vec::new(),
         }));
         let file = json!({"id": "x", "name": "a.csv", "size": 9, "sha256": "0".repeat(64)});
         app.library_loaded(

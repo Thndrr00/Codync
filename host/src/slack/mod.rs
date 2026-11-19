@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::sync::Arc;
 pub(crate) mod ingress;
+mod review;
 mod socket;
 #[cfg(test)]
 #[path = "socket_tests.rs"]
@@ -12,9 +13,10 @@ mod socket_tests;
 mod worker;
 pub(crate) use worker::claim_prompt;
 
-/// Delivers replies and, when the app has an app-level token, listens over Socket Mode.
+/// Delivers replies, posts artifact review cards, and, when the app has an app-level token, listens
+/// over Socket Mode.
 pub(crate) async fn run(hub: Arc<Hub>) {
-    tokio::join!(worker::run(hub.clone()), socket::run(hub, socket::Endpoint::slack()));
+    tokio::join!(worker::run(hub.clone()), socket::run(hub.clone(), socket::Endpoint::slack()), review::watching(hub));
 }
 const SLOT: &str = "slack.channel";
 pub const METHODS: &[&str] =

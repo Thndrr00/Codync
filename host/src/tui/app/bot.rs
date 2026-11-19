@@ -60,6 +60,10 @@ pub struct Bot {
     pub design_system: String,
     /// The OpenDesign project its visual work reads (empty: none).
     pub design_project: String,
+    /// This bot's own image endpoint and model (`imageProvider`), else the computer's.
+    pub image_provider: Option<Provider>,
+    /// This bot's own audio endpoint, model and voice (`audioProvider`), else the computer's.
+    pub audio_provider: Option<Provider>,
     /// The user's approval rules, first match first, as the host sends them.
     pub approval_rules: Vec<Value>,
     /// The quick rules by kind of action (class → allow, ask or block), and whether they are enforced (`None`: an older
@@ -107,6 +111,26 @@ pub struct Rest {
     pub agent: String,
     pub until: i64,
     pub reason: Reason,
+}
+
+/// A bot's own image or audio provider: an endpoint and model, and a voice for audio. Anything empty keeps the
+/// computer's value; the key is never per bot.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Provider {
+    pub url: String,
+    pub model: String,
+    pub voice: String,
+}
+
+fn provider(v: &Value) -> Option<Provider> {
+    if !v.is_object() {
+        return None;
+    }
+    Some(Provider {
+        url: v["url"].as_str().unwrap_or_default().to_owned(),
+        model: v["model"].as_str().unwrap_or_default().to_owned(),
+        voice: v["voice"].as_str().unwrap_or_default().to_owned(),
+    })
 }
 
 fn strs(v: &Value) -> Vec<String> {
@@ -217,6 +241,8 @@ impl Bot {
             background_model: s("backgroundModel"),
             design_system: s("designSystem"),
             design_project: s("designProject"),
+            image_provider: provider(&v["imageProvider"]),
+            audio_provider: provider(&v["audioProvider"]),
             approval_rules: v["approvalRules"].as_array().cloned().unwrap_or_default(),
             action_rules: v["actionRules"].as_object().cloned().unwrap_or_default(),
             action_rules_on: v["actionRulesOn"].as_bool(),

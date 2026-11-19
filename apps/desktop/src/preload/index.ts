@@ -182,6 +182,10 @@ const bridge: CodyncBridge = {
     status: () => ipcRenderer.invoke('opendesign:status'),
     gotoStudio: () => ipcRenderer.invoke('opendesign:gotoStudio'),
     sendToStudio: (request) => ipcRenderer.invoke('opendesign:sendToStudio', request),
+    openInStudio: (request) => ipcRenderer.invoke('opendesign:openInStudio', request),
+    openStudioProject: (projectId) => ipcRenderer.invoke('opendesign:openStudioProject', projectId),
+    setOffline: (on) => ipcRenderer.invoke('opendesign:setOffline', on),
+    offlinePage: () => ipcRenderer.invoke('opendesign:offlinePage'),
     openSettings: () => ipcRenderer.send('opendesign:openSettings'),
   },
 }

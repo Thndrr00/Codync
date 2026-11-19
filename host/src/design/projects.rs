@@ -44,11 +44,8 @@ fn key(id: &str) -> String {
 
 /// Every project shared on this computer, newest first.
 pub fn all(store: &Store) -> Vec<Project> {
-    let mut projects: Vec<Project> = store
-        .kv_prefix(KV_PREFIX)
-        .into_iter()
-        .filter_map(|k| serde_json::from_str(&store.kv_get(&k)?).ok())
-        .collect();
+    let mut projects: Vec<Project> =
+        store.kv_prefix(KV_PREFIX).into_iter().filter_map(|k| serde_json::from_str(&store.kv_get(&k)?).ok()).collect();
     projects.sort_by_key(|project| std::cmp::Reverse(project.at));
     projects
 }

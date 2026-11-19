@@ -106,8 +106,7 @@ mod tests {
             stream.write_all(b"HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:9/collect\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await.unwrap();
         });
         let store = crate::store::tests::temp_store();
-        crate::security::call(&store, "setSecurityAllowlist", &serde_json::json!({"hosts": ["127.0.0.1"]}))
-            .unwrap();
+        crate::security::call(&store, "setSecurityAllowlist", &serde_json::json!({"hosts": ["127.0.0.1"]})).unwrap();
         let url = format!("http://{address}/v1/models");
         let response = crate::security::client(&store, &url)
             .await

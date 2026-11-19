@@ -102,6 +102,13 @@ export function artifactShareItems(
         await window.codync.opendesign.sendToStudio({ botId: artifact.botId, artifactId: artifact.id })
       }),
     },
+    {
+      title: 'Open in OpenDesign',
+      icon: 'arrow.up.right.square',
+      action: run(async () => {
+        await window.codync.opendesign.openInStudio({ botId: artifact.botId, artifactId: artifact.id })
+      }),
+    },
   ]
 }
 

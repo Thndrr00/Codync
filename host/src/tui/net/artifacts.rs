@@ -32,6 +32,64 @@ impl Client {
         let (client, progress) = (self.clone(), tx.clone());
         Download::spawn(tx, move |id| async move { deliver(&client, &bot, &artifact, to, slide, &id, &progress).await })
     }
+
+    /// Exports every artifact in `artifacts` (`(id, title)`) as one HTML file each in a new folder under Downloads
+    /// (`exportArtifact` per artifact), sending progress and then the folder as `Msg::Export`.
+    pub fn export_all(&self, bot: String, artifacts: Vec<(String, String)>, tx: UnboundedSender<Msg>) {
+        let (client, progress) = (self.clone(), tx.clone());
+        tokio::spawn(async move {
+            let total = artifacts.len();
+            let result = export(&client, &bot, &artifacts, &progress).await.map_err(|error| format!("{error:#}"));
+            let _ = tx.send(Msg::Export { bot, done: total, total, title: String::new(), result: Some(result) });
+        });
+    }
+}
+
+/// Saves each artifact's HTML as its own file in a new folder; the folder is the outcome.
+async fn export(
+    client: &Client,
+    bot: &str,
+    artifacts: &[(String, String)],
+    tx: &UnboundedSender<Msg>,
+) -> Result<String> {
+    use base64::Engine as _;
+    let dir = export_folder()?;
+    let total = artifacts.len();
+    for (done, (id, title)) in artifacts.iter().enumerate() {
+        let _ = tx.send(Msg::Export { bot: bot.to_owned(), done, total, title: title.clone(), result: None });
+        let response = client
+            .call("exportArtifact", &json!({"botId": bot, "artifactId": id}))
+            .await
+            .map_err(|error| anyhow!(error))?;
+        let size = response["size"].as_u64().ok_or_else(|| anyhow!("invalid artifact"))?;
+        let sha = response["sha256"].as_str().unwrap_or_default();
+        let data = response["data"].as_str().unwrap_or_default();
+        let bytes = base64::engine::general_purpose::STANDARD.decode(data)?;
+        ensure!(
+            u64::try_from(bytes.len())? == size && digest_hex(&Sha256::digest(&bytes)) == sha,
+            "\"{title}\" failed its integrity check"
+        );
+        let title = response["artifact"]["title"].as_str().unwrap_or(title.as_str());
+        let name = file_name(title);
+        let path = super::free_path(&dir, &name);
+        tokio::fs::write(&path, &bytes).await.map_err(|error| anyhow!("Can't save {name}: {error}"))?;
+    }
+    Ok(dir.to_string_lossy().into_owned())
+}
+
+/// A new folder for one export, beside any earlier ones.
+fn export_folder() -> Result<PathBuf> {
+    let base = super::files::downloads()?;
+    for n in 1..10_000 {
+        let name = if n == 1 { "Codync artifacts".to_owned() } else { format!("Codync artifacts ({n})") };
+        let path = base.join(name);
+        match std::fs::create_dir(&path) {
+            Ok(()) => return Ok(path),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Err(anyhow!("No available export folder in Downloads"))
 }
 
 async fn deliver(

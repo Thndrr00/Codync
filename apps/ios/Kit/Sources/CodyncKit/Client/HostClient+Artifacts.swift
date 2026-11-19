@@ -7,6 +7,23 @@ public struct ArtifactChunk: Decodable, Sendable {
     public let artifact: Artifact
 }
 
+/// What an artifact's `window.codyncFetch` asked the host for (`artifactFetch`): JSON when the answer said so, text
+/// otherwise, never more than 1 MB.
+public struct ArtifactFetchAnswer: Decodable, Sendable {
+    public let status: Int
+    public let contentType: String
+    public let bytes: Int
+    public let json: JSONSample?
+    public let text: String?
+}
+
+/// What `verifyArtifact` says about the version shown.
+public struct ArtifactVerification: Decodable, Sendable {
+    public let valid: Bool
+    public let reason: String
+    public let artifact: Artifact
+}
+
 public extension HostClient {
     /// The chat's Library, newest first. Kinds this app doesn't know are left out.
     func library(botId: String) async throws -> [ChatLibraryItem] {
@@ -44,13 +61,35 @@ public extension HostClient {
         return res.artifact
     }
 
-    /// The artifacts waiting for the user's review, newest first (`reviewItems`); every bot unless `botId` is given.
-    func reviewItems(botId: String? = nil) async throws -> [ArtifactReviewItem] {
+    /// The artifacts waiting for the user's review, newest first (`reviewItems`); every bot unless `botId` is given,
+    /// one design project with `projectId`, and one approval state with `approval`.
+    func reviewItems(botId: String? = nil, projectId: String? = nil, approval: ArtifactApproval? = nil) async throws -> [ArtifactReviewItem] {
         struct Res: Decodable { var items: [ArtifactReviewItem] }
         var body: [String: String] = [:]
         if let botId { body["botId"] = botId }
+        if let projectId { body["projectId"] = projectId }
+        if let approval { body["approval"] = approval.rawValue }
         let res: Res = try await call("reviewItems", body)
         return res.items
+    }
+
+    /// Signs the version shown with this computer's identity (`signArtifact`).
+    func signArtifact(botId: String, artifactId: String) async throws -> Artifact {
+        struct Res: Decodable { var artifact: Artifact }
+        let res: Res = try await call("signArtifact", ["botId": botId, "artifactId": artifactId])
+        return res.artifact
+    }
+
+    /// Whether the version shown still matches its signature (`verifyArtifact`).
+    func verifyArtifact(botId: String, artifactId: String) async throws -> ArtifactVerification {
+        try await call("verifyArtifact", ["botId": botId, "artifactId": artifactId])
+    }
+
+    /// A URL the artifact asked for, fetched by the host under its egress policy (`artifactFetch`): GET by default,
+    /// POST only with a body.
+    func artifactFetch(botId: String, url: String, method: String? = nil, body: JSONSample? = nil) async throws -> ArtifactFetchAnswer {
+        struct Body: Encodable { let botId: String; let url: String; let method: String?; let body: JSONSample? }
+        return try await call("artifactFetch", Body(botId: botId, url: url, method: method, body: body))
     }
 
     /// The artifact's saved versions, newest first (`artifactVersions`).
@@ -124,12 +163,22 @@ public extension HostClient {
         return res.comments
     }
 
-    /// Stores a comment against one node of an artifact (`addArtifactComment`).
-    func addArtifactComment(botId: String, artifactId: String, selector: String, text: String) async throws -> ArtifactComment {
+    /// Stores a comment against one node of an artifact (`addArtifactComment`); `shot` is a base64 PNG crop.
+    func addArtifactComment(botId: String, artifactId: String, selector: String, text: String, shot: String? = nil) async throws -> ArtifactComment {
+        struct Body: Encodable { let botId: String; let artifactId: String; let selector: String; let text: String; let shot: String? }
         struct Res: Decodable { var comment: ArtifactComment }
         let res: Res = try await call("addArtifactComment",
-                                      ["botId": botId, "artifactId": artifactId, "selector": selector, "text": text])
+                                      Body(botId: botId, artifactId: artifactId, selector: selector, text: text, shot: shot))
         return res.comment
+    }
+
+    /// A comment's cropped screenshot, base64 PNG (`readArtifactCommentShot`).
+    func readArtifactCommentShot(botId: String, artifactId: String, commentId: String) async throws -> Data {
+        struct Res: Decodable { var data: String }
+        let res: Res = try await call("readArtifactCommentShot",
+                                      ["botId": botId, "artifactId": artifactId, "commentId": commentId])
+        guard let bytes = Data(base64Encoded: res.data) else { throw FileDownloadError.invalidChunk }
+        return bytes
     }
 
     /// An artifact's whole HTML, chunk by chunk. Published again meanwhile, it reads the new version from its start.

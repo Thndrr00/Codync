@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { DesignStudioStatus } from '@shared/design'
+import type { DesignStudioStatus, OfflineArtifactPage } from '@shared/design'
 import type { HostSnapshot } from '@shared/ipc'
 import { Button, Spinner } from '../../components/Controls'
 import { Icon } from '../../components/Icon'
@@ -19,6 +19,8 @@ export function OpenDesignWindow() {
   const [checking, setChecking] = useState(true)
   const [opening, setOpening] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** The last artifact page, shown only while the daemon is down and offline is on. */
+  const [cached, setCached] = useState<OfflineArtifactPage | null>(null)
   /** The window was handed over to OpenDesign's UI once; a failure waits for the button. */
   const handedOver = useRef(false)
   const tr = useTr()
@@ -82,6 +84,21 @@ export function OpenDesignWindow() {
       .finally(() => setOpening(false))
   }, [ready])
 
+  // Offline: the cached artifact, when the host says the switch is on. Loaded once per status change.
+  useEffect(() => {
+    let alive = true
+    if (ready || status?.offline !== true) {
+      setCached(null)
+      return
+    }
+    void window.codync.opendesign.offlinePage().then((page) => {
+      if (alive) setCached(page)
+    })
+    return () => {
+      alive = false
+    }
+  }, [ready, status?.offline, status?.cachedTitle])
+
   const noHost = host === null || host.local === null
   const configured = status?.configured === true
   const openSettings = () => window.codync.opendesign.openSettings()
@@ -103,6 +120,18 @@ export function OpenDesignWindow() {
             <Spinner size={20} />
             <p className="opendesign-detail">{tr('Checking OpenDesign…')}</p>
           </>
+        ) : !ready && status?.offline === true && cached ? (
+          <div className="opendesign-offline">
+            <div className="opendesign-offline-head">
+              <p className="opendesign-detail">
+                {tr('OpenDesign is offline. Showing the cached copy of {title}.').replace('{title}', cached.title)}
+              </p>
+              <Button kind="secondary" onClick={openStudio} disabled={opening}>
+                {opening ? tr('Opening…') : tr('Try again')}
+              </Button>
+            </div>
+            <iframe title={cached.title} srcDoc={cached.html} sandbox="allow-scripts" />
+          </div>
         ) : !configured ? (
           <>
             <p className="opendesign-detail">

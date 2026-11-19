@@ -9,28 +9,39 @@
 //! client starts from, never what a saved bot means.
 //!
 //! Besides Codync's built-ins, `design::custom` holds systems imported from a public site
-//! (`design::brand`); `designSystems` lists them after the built-ins and a bot may name one.
-//! `design::directions` are the five named looks a bot offers when the user hasn't picked one.
-//! `design::package` unpacks a local design package into a bot's workspace (`importDesignPackage`).
-//! `design::prompts` is the attribution-free image prompt catalog (`designPrompts`).
-//! `design::projects` shares a workspace folder with the account's team on this computer
-//! (`designProjectsShared`, `shareDesignProject`), and tells a member bot to read it.
+//! (`design::brand`) or merged from a base with overrides (`design::manage`); `designSystems` lists
+//! them after the built-ins and a bot may name one. `design::workspace` pins a system to a folder,
+//! inherited by bots that name none. `design::directions` are the five named looks a bot offers
+//! when the user hasn't picked one. `design::package` unpacks a local design package into a bot's
+//! workspace (`importDesignPackage`). `design::prompts` is the attribution-free image prompt catalog
+//! (`designPrompts`). `design::projects` shares a workspace folder with the account's team on this
+//! computer (`designProjectsShared`, `shareDesignProject`), and tells a member bot to read it.
 //! `design::library` covers what happens after a publish: a handoff pull request, visual baselines,
 //! token drift and brand lint, retention, and a Library backup.
+//! `design::handoff` writes the handoff deliverables themselves: a Storybook, a Figma/Penpot
+//! export and the checklist a handoff must pass.
 //! `design::activity` keeps those projects' recent history (`designActivity`), and `design::review` makes a
-//! local, account-free review link for one artifact (`reviewerLink`).
+//! local, account-free review link for one artifact (`reviewerLink`). `design::contrast` measures
+//! the palette, `design::font` checks this computer's fonts, and `design::assets` previews a site's
+//! marks and writes a brand kit.
 
 use crate::store::{BotConfig, Store};
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
+use tokens::Theme;
 
 pub mod activity;
+pub mod assets;
 pub mod brand;
 pub mod catalog;
+pub mod contrast;
 pub mod custom;
 pub mod directions;
-pub mod lint;
+pub mod font;
+pub mod handoff;
 pub mod library;
+pub mod lint;
+pub mod manage;
 pub mod package;
 pub mod projects;
 pub mod prompts;
@@ -40,11 +51,24 @@ pub mod source;
 pub mod studio;
 pub mod templates;
 pub mod tokens;
+pub mod workspace;
 pub use catalog::{SYSTEMS, System, get, is_known};
 pub use templates::{TEMPLATES, THEMES};
 
 /// Methods this module answers (see `api::dispatch`).
-pub const METHODS: &[&str] = &["designSystems", "designTemplates", "designDirections", "designTokens", "designPrompts"];
+pub const METHODS: &[&str] = &[
+    "designSystems",
+    "designTemplates",
+    "designDirections",
+    "designTokens",
+    "designPrompts",
+    "designSystemDiff",
+    "mergeDesignSystem",
+    "systemVersions",
+    "restoreSystem",
+    "workspaceDesignSystem",
+    "fontAvailable",
+];
 
 /// A brief longer than this is a sign of a wrong file, not a design system.
 pub const MAX_BRIEF: usize = 8 * 1024;
@@ -54,11 +78,19 @@ pub const MAX_BRIEF: usize = 8 * 1024;
 /// user marked as references. `None` when it has none of them.
 pub fn bot_brief(store: &Store, cfg: &BotConfig) -> Option<String> {
     let mut parts: Vec<String> = Vec::new();
-    if let Some(id) = cfg.design_system.as_deref().filter(|id| !id.trim().is_empty()) {
-        if let Some(system) = get(id) {
+    if let Some((id, source)) = workspace::resolve(store, cfg) {
+        if let Some(system) = get(&id) {
             parts.push(system.brief.to_owned());
-        } else if let Some(imported) = custom::get(store, id) {
+        } else if let Some(imported) = custom::get(store, &id) {
             parts.push(imported.brief);
+        }
+        if let Ok((_, resolved)) = resolved(store, &id) {
+            parts.extend(font::brief_lines(&resolved, 2));
+            if source == workspace::Source::Workspace {
+                if let Some(note) = workspace::note(store, cfg, &id) {
+                    parts.push(note);
+                }
+            }
         }
     }
     if let Some(project) = project_line(cfg) {
@@ -110,36 +142,73 @@ pub fn validate_project(cfg: &BotConfig) -> Result<()> {
     Ok(())
 }
 
-/// The CSS `id` names as `tokens.css`: a built-in system's own values, or an imported brand's swatch over the
-/// default system's type, shape and layout. `Ok((name, css))`, refused for an id this host doesn't have.
-pub fn tokens_css(store: &Store, id: &str) -> Result<(String, String)> {
+/// The name of a built-in or imported system, when this host has it.
+pub fn name_of(store: &Store, id: &str) -> Option<String> {
     if let Some(system) = get(id) {
-        return Ok((system.name.to_owned(), tokens::css(system)));
+        return Some(system.name.to_owned());
+    }
+    custom::get(store, id).map(|system| system.name)
+}
+
+/// The brief a system teaches, whichever kind it is.
+pub fn brief_of(store: &Store, id: &str) -> Option<String> {
+    if let Some(system) = get(id) {
+        return Some(system.brief.to_owned());
+    }
+    custom::get(store, id).map(|system| system.brief)
+}
+
+/// A system's tokens with every group owned, for a diff, a sheet or a theme.
+pub fn resolved(store: &Store, id: &str) -> Result<(String, tokens::Resolved)> {
+    if let Some(system) = get(id) {
+        return Ok((system.name.to_owned(), tokens::Resolved::of(system)));
     }
     if let Some(imported) = custom::get(store, id) {
-        let Some(base) = SYSTEMS.first() else { bail!("this host has no default design system") };
-        return Ok((imported.name.clone(), tokens::css_imported(&imported, base)));
+        let base = SYSTEMS.first().context("this host has no default design system")?;
+        return Ok((imported.name.clone(), tokens::Resolved::of_imported(&imported, base)));
     }
     bail!("unknown design system {id}")
 }
 
+/// The id a bot follows once resolution is applied: its own system, then its workspace's pin.
+pub fn effective_system(store: &Store, cfg: &BotConfig) -> Option<String> {
+    workspace::resolve(store, cfg).map(|(id, _)| id)
+}
+
+/// The CSS `id` names as `tokens.css`: a built-in system's own values, or an imported brand's swatch over the
+/// default system's type, shape and layout. `Ok((name, css))`, refused for an id this host doesn't have.
+pub fn tokens_css(store: &Store, id: &str) -> Result<(String, String)> {
+    let (name, resolved_tokens) = resolved(store, id)?;
+    let css = tokens::css_resolved(&name, id, &resolved_tokens);
+    Ok((name, css))
+}
+
 /// `designSystems`: the catalog every client renders, from the host, built-ins first and then the
-/// systems imported from a site. `designTemplates`: the render templates a bot can start from and
-/// the deck themes their ids name. `designDirections`: the five named looks a bot offers.
-/// `designTokens`: a system's CSS (`tokens.css`), so a client can show it or copy it; the default
-/// system when `systemId` is left out. `designPrompts`: the image prompt catalog and the categories
-/// a client filters it by.
+/// systems imported from a site or merged. Each entry names its `theme` and carries its `contrast`
+/// report. `designTemplates`: the render templates a bot can start from and the deck themes their
+/// ids name. `designDirections`: the five named looks a bot offers. `designTokens`: a system's CSS
+/// (`tokens.css`) or Style Dictionary JSON, in the system's own theme or the one asked for; the
+/// default system when `systemId` is left out. `designPrompts`: the image prompt catalog and the
+/// categories a client filters it by. The rest is `design::manage`.
 pub fn call(store: &Store, method: &str, b: &Value) -> Result<Value> {
+    if manage::METHODS.contains(&method) {
+        return manage::call(store, method, b);
+    }
     match method {
         "designSystems" => {
             let mut systems: Vec<Value> = Vec::with_capacity(SYSTEMS.len());
             for system in SYSTEMS {
-                systems.push(serde_json::to_value(system)?);
+                let mut value = serde_json::to_value(system)?;
+                decorate(&mut value, &tokens::Resolved::of(system))?;
+                systems.push(value);
             }
+            let base = SYSTEMS.first().context("this host has no default design system")?;
             for system in custom::list(store) {
-                systems.push(serde_json::to_value(&system)?);
+                let mut value = serde_json::to_value(&system)?;
+                decorate(&mut value, &tokens::Resolved::of_imported(&system, base))?;
+                systems.push(value);
             }
-            Ok(json!({"systems": systems}))
+            Ok(json!({"systems": systems, "themes": [Theme::Light.name(), Theme::Dark.name()]}))
         }
         "designTemplates" => Ok(json!({"templates": TEMPLATES, "themes": THEMES})),
         "designDirections" => Ok(json!({"directions": directions::DIRECTIONS})),
@@ -148,11 +217,41 @@ pub fn call(store: &Store, method: &str, b: &Value) -> Result<Value> {
             let requested = b["systemId"].as_str().map(str::trim).filter(|id| !id.is_empty());
             // The default the picker starts on (`catalog::SYSTEMS` ships `neutral` first).
             let id = requested.unwrap_or("neutral");
-            let (name, css) = tokens_css(store, id)?;
-            Ok(json!({"systemId": id, "name": name, "css": css}))
+            let (name, resolved_tokens) = resolved(store, id)?;
+            let theme = match b["theme"].as_str().map(str::trim).filter(|theme| !theme.is_empty()) {
+                Some(text) => Theme::parse(text).with_context(|| format!("unknown theme {text}: use light or dark"))?,
+                None => Theme::parse(&resolved_tokens.scheme).unwrap_or(Theme::Light),
+            };
+            let themed = resolved_tokens.themed(theme);
+            let format = b["format"].as_str().map(str::trim).filter(|format| !format.is_empty()).unwrap_or("css");
+            match format {
+                "css" => Ok(json!({
+                    "systemId": id,
+                    "name": name,
+                    "theme": theme.name(),
+                    "css": tokens::css_resolved(&name, id, &themed),
+                })),
+                "style-dictionary" | "json" | "dtcg" => Ok(json!({
+                    "systemId": id,
+                    "name": name,
+                    "theme": theme.name(),
+                    "format": "style-dictionary",
+                    "tokens": tokens::style_dictionary(&themed),
+                })),
+                other => bail!("unknown token format {other}: use css or style-dictionary"),
+            }
         }
         other => bail!("unknown design method {other}"),
     }
+}
+
+/// Adds the keys a client reads beside a serialized system: its default theme and measured pairs.
+fn decorate(value: &mut Value, resolved: &tokens::Resolved) -> Result<()> {
+    let object = value.as_object_mut().context("a design system serializes to an object")?;
+    object.insert("theme".into(), json!(resolved.scheme));
+    object.insert("themes".into(), json!([Theme::Light.name(), Theme::Dark.name()]));
+    object.insert("contrast".into(), contrast::report(resolved));
+    Ok(())
 }
 
 #[cfg(test)]

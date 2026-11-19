@@ -55,19 +55,32 @@ workspace. It never redesigns the artifact and never invents a feature the artif
      them. Add `'use client'` only to a component that needs state or browser APIs.
    - **Vue:** single-file components with `<script setup lang="ts">`, `defineProps` with types and
      scoped styles that use the tokens.
-8. **README.** Write `README.md` in the export folder with: what it exports, how to run it in the
-   destination project, the token file it expects, a table of each component and its props, and
-   what is still static (images, links, copy the user must replace).
-9. **Check it.** Read every file once for a missed hardcoded value, an untyped prop, a missing
-   state or a broken import. When the destination has the toolchain already installed, run its
-   formatter and type check; report the exact command and its result. Never install dependencies
-   or scaffold a project silently.
+8. **Variants, one per state.** A component with more than one look gets either a `variant` prop
+   (`"primary" | "secondary" | "ghost"`) or one exported wrapper per variant, following the
+   artifact's own names. Cover the states the artifact shows (hover, focus, disabled, loading,
+   empty, error) and the longest content, so the props table and the Storybook can name them.
+   Never duplicate a component to fake a variant the artifact doesn't show.
+9. **README.** Write `README.md` in the export folder with: what it exports, how to run it in the
+   destination project, the token file it expects, a table of each component and its props, every
+   variant and the state it represents, and what is still static (images, links, copy the user must
+   replace).
+10. **The props table artifact.** Write `props-table.html`: a self-contained page (inline CSS, the
+    design system's tokens) listing one row per component and prop: name, type, default, allowed
+    values or variants, and a one-line description. Publish it as an artifact with
+    `publish_artifact` (`title: "<Design> props"`), so the engineer can open it beside the design
+    instead of reading the source. Also keep `PROPS.md` with the same table in the export folder.
+11. **Check it.** Read every file once for a missed hardcoded value, an untyped prop, a missing
+    state or a broken import. When the destination has the toolchain already installed, run its
+    formatter and type check; report the exact command and its result. Never install dependencies
+    or scaffold a project silently.
 
 ## Output
 
 ```
 design-exports/<artifact-slug>/
   README.md
+  PROPS.md
+  props-table.html
   tokens.css
   components/…
   app/page.tsx        # Next.js only

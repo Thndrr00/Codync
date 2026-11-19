@@ -48,6 +48,19 @@ impl App {
                     }
                 }
             }
+            Msg::Export { bot, done, total, title, result } => match result {
+                None => {
+                    self.exporting = Some(super::super::manage::BatchExport { bot, done, total, title });
+                }
+                Some(Ok(dir)) => {
+                    self.exporting = None;
+                    self.flash(&format!("Exported {total} artifacts to {dir}"));
+                }
+                Some(Err(error)) => {
+                    self.exporting = None;
+                    self.flash(&format!("Export failed: {error}"));
+                }
+            },
             Msg::Term(id, v) => self.on_term(&id, &v),
         }
     }
@@ -187,6 +200,7 @@ impl App {
                     After::Beliefs | After::BeliefsChanged => self.flash(&format!("Memory: {e}")),
                     After::Proposals => self.flash(&format!("Skills: {e}")),
                     After::ImageProvider => self.flash(&format!("Image generation: {e}")),
+                    After::FormImageProvider(_) | After::FormAudioProvider(_) => {}
                     After::AudioProvider(image) => {
                         // An older host has no audio provider: the image sheet still opens.
                         self.overlays.push(Overlay::Fields(Box::new(crate::tui::manage::image_fields(&image, None))));
@@ -290,6 +304,12 @@ impl App {
                 let audio = (v["url"].is_string() || v["model"].is_string()).then_some(&v);
                 self.overlays.push(Overlay::Fields(Box::new(crate::tui::manage::image_fields(&image, audio))));
             }
+            After::FormImageProvider(scope) => {
+                self.form_provider_defaults(&scope, &v, 0..2);
+                // The audio provider falls back to the image one, so it comes next, for its own row.
+                self.call("audioProvider", json!({}), After::FormAudioProvider(scope));
+            }
+            After::FormAudioProvider(scope) => self.form_provider_defaults(&scope, &v, 2..5),
             After::RuleTest => self.rules_tested(&v),
             After::Health => self.health = v,
             After::Profiles => self.profiles = v["profiles"].as_array().cloned().unwrap_or_default(),
@@ -370,6 +390,20 @@ impl App {
                     }
                 }
             }
+        }
+    }
+
+    /// Fills the bot form's provider placeholders from `imageProvider` or `audioProvider`, for the form opened with
+    /// `scope` (a stale reply for a closed form is ignored).
+    fn form_provider_defaults(&mut self, scope: &str, v: &Value, slots: std::ops::Range<usize>) {
+        let keys = ["url", "model", "voice"];
+        let Some(Overlay::Form(f)) =
+            self.overlays.iter_mut().rev().find(|o| matches!(o, Overlay::Form(form) if form.provider_scope == scope))
+        else {
+            return;
+        };
+        for (offset, slot) in slots.enumerate() {
+            f.provider_defaults[slot] = v[keys[offset.min(keys.len() - 1)]].as_str().unwrap_or_default().to_owned();
         }
     }
 

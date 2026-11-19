@@ -334,20 +334,15 @@ async fn image_part(path: &Path) -> Result<reqwest::multipart::Part> {
     ensure_cap(usize::try_from(meta.len()).unwrap_or(usize::MAX))?;
     let bytes = tokio::fs::read(path).await.with_context(|| format!("reading {}", path.display()))?;
     ensure_cap(bytes.len())?;
-    let name = path
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "image.png".to_owned());
+    let name =
+        path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_else(|| "image.png".to_owned());
     let mime = match path.extension().and_then(|extension| extension.to_str()).map(str::to_ascii_lowercase) {
         Some(extension) if extension == "jpg" || extension == "jpeg" => "image/jpeg",
         Some(extension) if extension == "webp" => "image/webp",
         Some(extension) if extension == "gif" => "image/gif",
         _ => "image/png",
     };
-    reqwest::multipart::Part::bytes(bytes)
-        .file_name(name)
-        .mime_str(mime)
-        .context("naming the image's type")
+    reqwest::multipart::Part::bytes(bytes).file_name(name).mime_str(mime).context("naming the image's type")
 }
 
 /// Refuses a provider's error with its own words, and parses a good answer.

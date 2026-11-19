@@ -105,6 +105,10 @@ pub struct Artifact {
     /// What it follows (a design system, an OpenDesign project, a template), when it follows any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provenance: Option<Provenance>,
+    /// This computer's signature over the version it shows (`signArtifact`), when the user signed it.
+    /// A new version clears it: the bytes it covered are gone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature: Option<crate::signing::Signature>,
     /// Not announced until the actor decides whether this turn is a private check-in.
     #[serde(default, skip_serializing_if = "announced")]
     publication: Publication,
@@ -176,6 +180,8 @@ impl Artifact {
 
     /// A new version of an approved artifact needs the user's approval again.
     fn republished(&mut self) {
+        // A signature covers the version it was made for; these bytes are gone.
+        self.signature = None;
         if self.approval == Approval::Approved {
             self.approval = Approval::Draft;
         }
@@ -509,6 +515,13 @@ pub async fn call(hub: &Arc<Hub>, bot: &str, name: &str, args: &Value) -> Result
 
 async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
     let row = hub.store.bot(bot)?.filter(|r| !r.deleted).ok_or_else(|| anyhow!("unknown bot"))?;
+    // A bot with `view` in its design project reads it but never publishes into it.
+    crate::design_roles::check(
+        &hub.store,
+        bot,
+        row.config.design_project.as_deref(),
+        crate::design_roles::Action::Publish,
+    )?;
     // Old versions go before a new one is written, so a full history never outlives the setting.
     if let Err(error) = crate::chat::artifact_versions::prune(
         &hub.store,
@@ -525,6 +538,9 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
         }
         None => None,
     };
+    if let Some(artifact) = &existing {
+        crate::design_roles::check_artifact(&hub.store, bot, artifact, crate::design_roles::Action::Publish)?;
+    }
     let title = match (args["title"].as_str(), &existing) {
         (Some(value), _) => title(value)?,
         (None, Some(artifact)) => artifact.title.clone(),
@@ -606,6 +622,7 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
                 path: None,
                 approval: Approval::Draft,
                 provenance: follows.clone(),
+                signature: None,
                 publication: Publication::Pending,
             };
             // Saved before its card goes out, so an app opening the card finds it.
@@ -758,8 +775,10 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
             Ok(json!({"artifact": artifact}))
         }
         "exportArtifact" => {
-            // One export a call, counted before the file is read: the day's quota is what it names.
-            crate::design_quotas::reserve_export(&hub.store)?;
+            // One export a call, counted before the file is read: the day's quota is what it names,
+            // and a project's own cap comes first.
+            let project = crate::design_quotas::project_of(&hub.store, bot);
+            crate::design_quotas::reserve_export(&hub.store, project.as_deref())?;
             let path = html_path(bot, id)?;
             let size = artifact.size;
             let sha256 = artifact.sha256.clone();
@@ -793,10 +812,11 @@ pub fn resolve(hub: &Hub, b: &Value) -> Result<Value> {
     bail!("unknown artifact")
 }
 
-/// `reviewItems {botId?}` → `{items}`: the artifacts waiting for the user to look at them (a draft or in review),
-/// newest first, across every bot when `botId` is left out. Each names its bot (for `setArtifactApproval`), its title,
-/// how old it is, its approval and its author.
-pub fn review_items(hub: &Hub, bot: Option<&str>) -> Result<Value> {
+/// `reviewItems {botId?, projectId?, approval?}` → `{items}`: the artifacts waiting for the user to look at
+/// them (a draft or in review by default, or the state `approval` names), newest first. `botId` narrows to one
+/// bot and `projectId` to one design project. Each names its bot (for `setArtifactApproval`), its title, how old
+/// it is, its approval and its author.
+pub fn review_items(hub: &Hub, bot: Option<&str>, project: Option<&str>, approval: Option<&str>) -> Result<Value> {
     let bots: Vec<String> = match bot.filter(|b| !b.is_empty()) {
         Some(bot) => {
             ensure!(hub.store.bot(bot)?.is_some_and(|row| !row.deleted), "unknown bot");
@@ -804,11 +824,18 @@ pub fn review_items(hub: &Hub, bot: Option<&str>) -> Result<Value> {
         }
         None => hub.store.bots()?.into_iter().filter(|row| !row.deleted).map(|row| row.config.id).collect(),
     };
+    let wanted = approval.map(|approval| Approval::parse(Some(approval))).transpose()?;
+    let project = project.map(str::trim).filter(|project| !project.is_empty());
     let now = now_ms();
     let mut items: Vec<Value> = bots
         .iter()
         .flat_map(|owner| list(&hub.store, owner))
-        .filter(|artifact| artifact.is_public() && artifact.approval != Approval::Approved)
+        .filter(|artifact| artifact.is_public())
+        .filter(|artifact| match wanted {
+            Some(wanted) => artifact.approval == wanted,
+            None => artifact.approval != Approval::Approved,
+        })
+        .filter(|artifact| project.is_none_or(|project| artifact_project(hub, artifact).as_deref() == Some(project)))
         .map(|artifact| {
             json!({
                 "botId": artifact.bot_id,
@@ -818,11 +845,21 @@ pub fn review_items(hub: &Hub, bot: Option<&str>) -> Result<Value> {
                 "author": hub.bot_name(&artifact.bot_id),
                 "at": artifact.updated_at,
                 "age": now.saturating_sub(artifact.updated_at),
+                "projectId": artifact_project(hub, &artifact),
             })
         })
         .collect();
     items.sort_by_key(|item| std::cmp::Reverse(item["at"].as_i64().unwrap_or_default()));
     Ok(json!({"items": items}))
+}
+
+/// The design project an artifact belongs to: the one its version recorded, else the bot's own.
+fn artifact_project(hub: &Hub, artifact: &Artifact) -> Option<String> {
+    artifact
+        .provenance
+        .as_ref()
+        .and_then(|provenance| provenance.design_project.clone())
+        .or_else(|| crate::design_quotas::project_of(&hub.store, &artifact.bot_id))
 }
 
 /// Longest annotation note, in characters.

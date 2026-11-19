@@ -35,6 +35,8 @@ import kotlinx.serialization.json.decodeFromJsonElement
     val path: String? = null,
     /** What it follows (a design system, an OpenDesign project, a template); null from an older host. */
     val provenance: ArtifactProvenance? = null,
+    /** This computer's signature over the version shown (`signArtifact`); null from an older host or an unsigned one. */
+    val signature: ArtifactSignature? = null,
 ) {
     /** A deck's slides; a page (or an artifact from an older host) has none. */
     val deckSlides: List<ArtifactSlide> get() = if (kind == ArtifactKind.Deck) slides else emptyList()
@@ -100,6 +102,8 @@ import kotlinx.serialization.json.decodeFromJsonElement
     val artifactId: String,
     val title: String,
     val approval: ArtifactApproval,
+    /** The design project its version belongs to, when it names one. */
+    val projectId: String? = null,
     /** The bot that made it, as the user sees it. */
     val author: String = "",
     /** When it was last published (epoch ms). */
@@ -107,6 +111,29 @@ import kotlinx.serialization.json.decodeFromJsonElement
     /** How long ago that was, in ms. */
     val age: Long = 0,
 )
+
+/** A signature made with this computer's identity (`signArtifact`) over one artifact version. */
+@Serializable data class ArtifactSignature(
+    /** `ed25519`, or `sha256` where this computer had no signing key. */
+    val algorithm: String = "",
+    /** The public key that verifies it, or the computer id for the fallback. */
+    val keyId: String = "",
+    val sha256: String = "",
+    val signature: String = "",
+    val signedAt: Long = 0,
+)
+
+/** A URL an artifact asked for (`artifactFetch`): JSON when the answer said so, text otherwise, at most 1 MB. */
+@Serializable data class ArtifactFetchAnswer(
+    val status: Int = 0,
+    val contentType: String = "",
+    val bytes: Int = 0,
+    val json: JsonElement? = null,
+    val text: String? = null,
+)
+
+/** What `verifyArtifact` says about the version shown. */
+@Serializable data class ArtifactVerification(val valid: Boolean = false, val reason: String = "", val artifact: Artifact)
 
 /** One slide of a deck: the title its viewers list, and the speaker notes shown under it. */
 @Serializable data class ArtifactSlide(val title: String = "", val notes: String? = null)
