@@ -12,7 +12,7 @@ import {
   type ScreenState,
   type Usage,
 } from '@shared/models'
-import type { Artifact, ArtifactApproval, ArtifactChunk, ArtifactComment, ArtifactReviewItem, ArtifactVersion, LibraryItem } from '@shared/artifacts'
+import type { Artifact, ArtifactApproval, ArtifactChunk, ArtifactCollection, ArtifactComment, ArtifactReviewItem, ArtifactSearchItem, ArtifactVersion, LibraryItem } from '@shared/artifacts'
 import type { OpenDesignState } from '@shared/design'
 import { parseCallCue, type CallCue } from '@shared/calls'
 import type { NetworkView } from '@shared/network'
@@ -249,9 +249,44 @@ export class HostClient {
     return this.call('artifactVersions', { botId, artifactId })
   }
 
+  /** One saved version's HTML (`readArtifactVersion`), for a diff. */
+  readArtifactVersion(botId: string, artifactId: string, at: number): Promise<{ data: string; size: number; at: number }> {
+    return this.call('readArtifactVersion', { botId, artifactId, at })
+  }
+
+  /** The artifacts in this chat's Library whose title or text has `query` (`searchArtifacts`). */
+  searchArtifacts(botId: string, query: string): Promise<{ items: ArtifactSearchItem[] }> {
+    return this.call('searchArtifacts', { botId, query })
+  }
+
+  /** The chat's artifact collections (`collections`), newest change first. */
+  collections(botId: string): Promise<{ collections: ArtifactCollection[] }> {
+    return this.call('collections', { botId })
+  }
+
+  /** Saves `name` with `artifactIds` (`setCollection`); an empty list removes it. */
+  setCollection(botId: string, name: string, artifactIds: string[]): Promise<{ collections: ArtifactCollection[] }> {
+    return this.call('setCollection', { botId, name, artifactIds })
+  }
+
+  /** The bot that owns an artifact, whatever chat it is in (`resolveArtifact`), for a link inside one. */
+  resolveArtifact(artifactId: string): Promise<{ botId: string; artifact: Artifact }> {
+    return this.call('resolveArtifact', { artifactId })
+  }
+
+  /** Counts one export this app renders itself (`noteExport`), so it spends the day's allowance. */
+  noteExport(): Promise<{ exportsToday: number; exportsPerDay: number }> {
+    return this.call('noteExport', {})
+  }
+
   /** Makes the version published at `at` current again (`restoreArtifact`). */
   restoreArtifact(botId: string, artifactId: string, at: number): Promise<{ artifact: Artifact }> {
     return this.call('restoreArtifact', { botId, artifactId, at })
+  }
+
+  /** An artifact's whole HTML (`exportArtifact`), counted against the day's export quota. */
+  exportArtifact(botId: string, artifactId: string): Promise<{ data: string; size: number; sha256: string; artifact: Artifact }> {
+    return this.call('exportArtifact', { botId, artifactId })
   }
 
   pinArtifact(botId: string, artifactId: string, pinned: boolean): Promise<{ artifact: Artifact }> {

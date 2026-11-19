@@ -177,7 +177,7 @@ import com.kyant.shapes.RoundedRectangle
         if (shown != null) BotDetailsView(shown, request, state, store) { viewing = it }
     }
     ArtifactLayer(viewing) { open ->
-        state.bots.firstOrNull { it.id == open.botId }?.let { owner -> ArtifactViewer(open, owner, state, store) { viewing = null } }
+        state.bots.firstOrNull { it.id == open.botId }?.let { owner -> ArtifactViewer(open, owner, state, store, { viewing = null }, { viewing = it }) }
     }
     CodyncSheet(peer, { peer = null }) { BotConversationView(bot, it, state, store) }
     CodyncSheet(callLine, { callLine = null }) { CallConversationView(bot.id, it, state, store) }

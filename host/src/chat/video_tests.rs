@@ -9,9 +9,10 @@ fn scratch_dir(name: &str) -> PathBuf {
 
 #[test]
 fn arguments_are_checked_before_anything_runs() {
-    assert_eq!(checked_duration(&json!({})).unwrap(), DEFAULT_DURATION_SECS);
-    assert_eq!(checked_duration(&json!({"duration": 1})).unwrap(), 1.0);
-    assert_eq!(checked_duration(&json!({"duration": 60})).unwrap(), 60.0);
+    let most = f64::from(MAX_DURATION_SECS);
+    assert_eq!(checked_duration(&json!({}), DEFAULT_DURATION_SECS, most).unwrap(), DEFAULT_DURATION_SECS);
+    assert_eq!(checked_duration(&json!({"duration": 1}), DEFAULT_DURATION_SECS, most).unwrap(), 1.0);
+    assert_eq!(checked_duration(&json!({"duration": 60}), DEFAULT_DURATION_SECS, most).unwrap(), 60.0);
     for bad in [
         json!({"duration": 0.5}),
         json!({"duration": 61}),
@@ -19,7 +20,7 @@ fn arguments_are_checked_before_anything_runs() {
         json!({"duration": "10"}),
         json!({"duration": true}),
     ] {
-        assert!(checked_duration(&bad).is_err(), "accepted {bad}");
+        assert!(checked_duration(&bad, DEFAULT_DURATION_SECS, most).is_err(), "accepted {bad}");
     }
 
     assert_eq!(checked_fps(&json!({})).unwrap(), DEFAULT_FPS);
@@ -40,6 +41,29 @@ fn arguments_are_checked_before_anything_runs() {
     assert_eq!(frame_count(10.0, 30), 300);
     assert_eq!(frame_count(1.0, 24), 24);
     assert_eq!(frame_count(60.0, 60), 3600);
+}
+
+#[test]
+fn a_narration_needs_words_and_an_optional_voice() {
+    assert!(narration(&json!({})).unwrap().is_none());
+    assert!(narration(&json!({"narration": null})).unwrap().is_none());
+
+    let words = narration(&json!({"narration": {"text": "  A short welcome.  "}})).unwrap().unwrap();
+    assert_eq!(words.text, "A short welcome.");
+    assert!(words.voice.is_none());
+
+    let voiced = narration(&json!({"narration": {"text": "Hi", "voice": "nova"}})).unwrap().unwrap();
+    assert_eq!(voiced.voice.as_deref(), Some("nova"));
+
+    for (bad, why) in [
+        (json!({"narration": "hello"}), "must be an object"),
+        (json!({"narration": {}}), "narration.text is required"),
+        (json!({"narration": {"text": "   "}}), "narration.text is required"),
+        (json!({"narration": {"text": "Hi", "voice": 3}}), "voice must be a string"),
+    ] {
+        let error = narration(&bad).unwrap_err().to_string();
+        assert!(error.contains(why), "{bad}: {error}");
+    }
 }
 
 #[test]

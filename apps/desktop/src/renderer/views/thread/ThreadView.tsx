@@ -259,7 +259,7 @@ export const ThreadView = memo(function ThreadView({ botId }: { botId: string })
                 ))}
               </div>
             ) : null}
-            <ArtifactView key={activeArtifact} botId={botId} artifactId={activeArtifact} close={() => closeArtifact(activeArtifact)} />
+            <ArtifactView key={activeArtifact} botId={botId} artifactId={activeArtifact} openArtifact={openArtifact} close={() => closeArtifact(activeArtifact)} />
           </div>
         ) : null}
       </div>

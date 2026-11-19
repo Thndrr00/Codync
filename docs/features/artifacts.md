@@ -151,15 +151,46 @@ read again once it is done.
 A comment names a node of a published artifact and what to change there, so the bot edits that part instead of
 rewriting the whole page:
 
-- `addArtifactComment {botId, artifactId, selector, text}` → `{comment: {id, selector, text, at}}`. `selector` is a CSS
-  selector into the artifact's HTML (for example `#pricing .card:nth-child(2)`), trimmed, 1–500 characters, no control
-  characters; `text` is trimmed, 1–4000 characters. The artifact must be published. Each artifact keeps its newest 200
-  comments (the oldest are dropped first), under kv `artifact.<botId>.<id>.comments`; they are not artifacts, so the
-  Library and the sync events never list them. `deleteArtifact` removes them with the artifact.
+- `addArtifactComment {botId, artifactId, selector, text}` → `{comment: {id, selector, text, mentions, at}}`. `selector`
+  is a CSS selector into the artifact's HTML (for example `#pricing .card:nth-child(2)`), trimmed, 1–500 characters, no
+  control characters; `text` is trimmed, 1–4000 characters. The artifact must be published. Each artifact keeps its
+  newest 200 comments (the oldest are dropped first), under kv `artifact.<botId>.<id>.comments`; they are not artifacts,
+  so the Library and the sync events never list them. `deleteArtifact` removes them with the artifact.
+- `mentions` is every `@name` in the text that names a bot on this computer, resolved to its bot id (case-insensitive,
+  longest name first, at a word start; an email's `a@b` is not one).
 - `artifactComments {botId, artifactId}` → `{comments}`, newest first.
-- The bot reads them with `read_artifact_comments {artifact}` (`host/src/chat/artifact_comments.rs`), and every bot's
-  instructions say to change just what each asks and publish the whole artifact again. The viewer that posts them is
-  not built yet.
+- `addCommentReply {botId, artifactId, commentId, text}` → `{reply: {id, commentId, text, mentions, at}}` and
+  `commentReplies {botId, artifactId, commentId}` → `{replies}`, newest first. Each artifact keeps its newest 500
+  replies across its comments under kv `artifact.<botId>.<id>.replies`.
+- The bot reads comments and their replies with `read_artifact_comments {artifact}`
+  (`host/src/chat/artifact_comments.rs`), and every bot's instructions say to change just what each asks and publish the
+  whole artifact again.
+
+## Design activity
+
+`designActivity {projectId?, limit?}` → `{activity}`, newest first and limited to 50 by default (at most 200). Each entry
+is `{kind, actor, botId?, artifactId?, title?, projectId?, at}`, where `kind` is `share`, `publish`, `approval`,
+`comment` or `restore`, `actor` is the bot's name or `You`, and `at` is epoch milliseconds. It reads a bounded ring of
+the newest 200 entries in kv `design.activity`; `shareDesignProject`, `publish_artifact`, an approval, a comment or
+reply and `restoreArtifact` write to it. It is read-only and never reaches the cloud or another computer.
+
+## Guest review links
+
+`reviewerLink {botId, artifactId}` → `{url, token, expiresAt}` makes a local, account-free review page for one published
+artifact. The token is 16 random bytes (base64url) kept in kv `review.link.<token>` for seven days; `url` is
+`http://127.0.0.1:<port>/review/<token>`. The page shows the artifact read-only with **Approve** and **Request
+changes**, which `POST /review/<token>/decide` (`decision=approve|changes`) turns into `setArtifactApproval` (approved
+or in review). The artifact's HTML is framed under `sandbox allow-scripts` with no origin of its own.
+
+The limitation is deliberate: there are no accounts, no public internet link and no cloud relay. The URL names
+`127.0.0.1`, so it works only while this host runs and only from this computer; anyone sitting at the machine with the
+URL can decide. `deleteArtifact` forgets the artifact's links.
+
+## Approvals and notices
+
+`setArtifactApproval` (and a deck's `setSlideApproval` that changes the deck's verdict) emits an `artifactApproval`
+event and, when the artifact's bot has notifications on (`notify` is not `false`), leaves a notice in the bot's chat:
+`Artifact approved: <title>`, `Artifact rejected: <title>` or `Artifact sent back to draft: <title>`.
 
 ## Exporting a deck as PowerPoint
 
@@ -192,3 +223,34 @@ phones (they have no renderer; a host-side export comes later).
   its main process and is not counted; phones and Android do not call it yet.
 - `usage` carries the counters and settings under `design` (`artifactMb`, `imagesPerDay`, `exportsPerDay`,
   `imagesToday`, `exportsToday`); clients that don't know the field ignore it.
+
+## Design library: handoff, baselines, retention and backup
+
+The design methods live in `design::library` (`host/src/design/library.rs`) and read what the host already stores:
+no git host API and no browser service.
+
+- **`open_handoff_pr {botId, artifactId, repo?, base?}`** → `{prompt, path, repo, branch, base, remote, asked}`. It
+  reads the workspace's git configuration locally (remote `origin`, the base branch), composes the exact prompt for
+  the bot's own agent and hands it that prompt as a turn (`Cmd::Prompt`). With no remote, or no repository, the
+  prompt asks for a patch under `design-handoff/` and nothing is pushed. The branch is
+  `codync/<artifact-slug>-<stamp>`; the base never receives a commit.
+- **`visual_test {botId, artifactId, baseline?}`** → `{changed, percent, baseline}`. It renders the artifact with the
+  host's hidden renderer (headless Chromium, 1440×900, the same window and settle a video still uses), stores the
+  first render at `artifacts/<id>/baseline.png`, and afterwards compares SHA-256 first and per-pixel difference
+  second (`image`, tolerance 2 per channel). `baseline: true` stores a new baseline on purpose.
+- **`designLint {botId, artifactId}`** → `{issues, system}`. The publish lint plus, when the bot follows a design
+  system, `design/lint::check_brand`: hex colors outside the palette and font families outside its stacks
+  (`off-palette-color`, `off-brand-font`).
+- **`designDrift {botId}`** → `{missing, extra, ok, systemId, system, artifactId}`. The bot's newest artifact
+  against the active system's `tokens.css`: `missing` names the palette tokens its HTML never uses, `extra` lists the
+  hex colors the palette doesn't carry, and `ok` is both empty. The check is textual and counts colors in copy too.
+- **`setArtifactRetention {days}`** → `{days, pruned}`. Days in kv `artifact.retention.days`, default 30; `0` keeps
+  every version the ten-version cap allows. Old versions are pruned on every publish and on host start.
+- **`watchDesignTokens {botId, path, on}`** stores the watch (`design.tokens.watch.<bot>`). After each publish of that
+  bot, if the active system's sheet changed since the last write, the host rewrites the file through
+  `write_design_tokens` (overwrite) and posts one line in the bot's chat.
+- **`backupLibrary {botId}`** writes `artifacts-backup-<stamp>.zip` in the bot's workspace: `library.json` (artifact
+  details and version lists) plus `artifacts/<id>.html` and each version. **`restoreLibrary {botId, path}`** reads
+  every entry into memory, checks the format, bot, paths, sizes and SHA-256 against the manifest, and only then
+  writes files (metadata last; a failure removes the files it created). Bots and other artifacts are never touched.
+

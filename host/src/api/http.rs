@@ -37,6 +37,9 @@ pub fn router(hub: Arc<Hub>) -> Router {
         .route("/ingest/hook", post(hook))
         .route("/channel", get(channel))
         .route("/oauth/callback", get(oauth_callback))
+        .route("/review/{token}", get(crate::design::review::page))
+        .route("/review/{token}/artifact", get(crate::design::review::artifact))
+        .route("/review/{token}/decide", post(crate::design::review::decide))
         .layer(axum::middleware::from_fn(super::rebinding::guard))
         .layer(axum::middleware::from_fn_with_state(hub.port, super::origin::guard));
     Router::new()

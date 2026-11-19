@@ -341,6 +341,10 @@ public struct BotDraft: Codable, Hashable, Sendable {
     public var designSystem: String?
     /// The OpenDesign project its visual work reads; nil means none.
     public var designProject: String?
+    /// This bot's own image endpoint and model; nil uses the computer's.
+    public var imageProvider: BotImageProvider?
+    /// This bot's own audio endpoint, model and voice; nil uses the computer's.
+    public var audioProvider: BotAudioProvider?
     public var saver: Bool?
     public var personality: Personality?
     /// Only sent when the user changes it: unset, the host picks by the bot's folder.
@@ -391,6 +395,8 @@ public struct BotDraft: Codable, Hashable, Sendable {
         backgroundModel = bot.backgroundModel
         designSystem = bot.designSystem
         designProject = bot.designProject
+        imageProvider = bot.imageProvider
+        audioProvider = bot.audioProvider
         saver = bot.saver
         personality = bot.personality
     }

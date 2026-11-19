@@ -199,6 +199,13 @@ impl Hub {
         // Approval cards and queued sends from a previous run can't be honored anymore.
         self.store.expire_pending()?;
         crate::chat::memory::import_old_memory(self);
+        // Artifact versions stay for as long as the person asked (`setArtifactRetention`).
+        if let Err(error) = crate::chat::artifact_versions::prune_all(
+            &self.store,
+            crate::chat::artifact_versions::retention_days(&self.store),
+        ) {
+            tracing::warn!(error = format!("{error:#}"), "pruning old artifact versions");
+        }
         self.routines.restore(&self.store)?;
         crate::routines::flow::recover(self)?;
         crate::market::turn_on_installed_once(&self.store)?;

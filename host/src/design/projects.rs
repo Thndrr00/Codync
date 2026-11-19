@@ -152,6 +152,13 @@ fn share(store: &Store, b: &Value) -> Result<Value> {
         project.members.retain(|id| id != &bot);
     }
     store.kv_set(&key(&id), &serde_json::to_string(&project)?)?;
+    if let Err(error) = crate::design::activity::record_share(store, "You", &project) {
+        tracing::warn!(
+            project = id.as_str(),
+            error = format!("{error:#}"),
+            "couldn't record the design project's share"
+        );
+    }
     Ok(json!({"project": listed(store).into_iter().find(|p| p["id"] == id.as_str()).unwrap_or_else(|| json!({}))}))
 }
 

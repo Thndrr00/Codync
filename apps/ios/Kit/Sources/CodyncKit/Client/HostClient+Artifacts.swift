@@ -60,6 +60,42 @@ public extension HostClient {
         return res.versions
     }
 
+    /// One saved version's HTML (`readArtifactVersion`), for a diff.
+    func readArtifactVersion(botId: String, artifactId: String, at: Int64) async throws -> ArtifactVersionHTML {
+        struct Body: Encodable { let botId: String; let artifactId: String; let at: Int64 }
+        return try await call("readArtifactVersion", Body(botId: botId, artifactId: artifactId, at: at))
+    }
+
+    /// The chat's artifacts whose title or text holds `query` (`searchArtifacts`).
+    func searchArtifacts(botId: String, query: String) async throws -> [ArtifactSearchItem] {
+        struct Res: Decodable { var items: [ArtifactSearchItem] }
+        let res: Res = try await call("searchArtifacts", ["botId": botId, "query": query])
+        return res.items
+    }
+
+    /// The chat's artifact collections (`collections`), newest change first.
+    func artifactCollections(botId: String) async throws -> [ArtifactCollection] {
+        struct Res: Decodable { var collections: [ArtifactCollection] }
+        let res: Res = try await call("collections", ["botId": botId])
+        return res.collections
+    }
+
+    /// Saves `name` with `artifactIds` (`setCollection`); an empty list removes it.
+    @discardableResult
+    func setArtifactCollection(botId: String, name: String, artifactIds: [String]) async throws -> [ArtifactCollection] {
+        struct Body: Encodable { let botId: String; let name: String; let artifactIds: [String] }
+        struct Res: Decodable { var collections: [ArtifactCollection] }
+        let res: Res = try await call("setCollection", Body(botId: botId, name: name, artifactIds: artifactIds))
+        return res.collections
+    }
+
+    /// The bot that owns an artifact, whatever chat it is in (`resolveArtifact`), for a link inside one.
+    func resolveArtifact(artifactId: String) async throws -> Artifact {
+        struct Res: Decodable { var botId: String; var artifact: Artifact }
+        let res: Res = try await call("resolveArtifact", ["artifactId": artifactId])
+        return res.artifact
+    }
+
     /// Makes the version published at `at` current again (`restoreArtifact`); the state it replaces is saved first.
     func restoreArtifact(botId: String, artifactId: String, at: Int64) async throws -> Artifact {
         struct Body: Encodable { let botId: String; let artifactId: String; let at: Int64 }

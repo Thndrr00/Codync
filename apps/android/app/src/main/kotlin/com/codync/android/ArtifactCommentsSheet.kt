@@ -80,7 +80,7 @@ import kotlinx.coroutines.launch
                     PlainTextField(text, { text = it }, Modifier.fillMaxWidth().heightIn(min = 56.dp), "What to change here", minLines = 2, maxLines = 5)
                 }
                 row {
-                    PlainTextField(selector, { selector = it }, Modifier.fillMaxWidth(), "Selector (optional), e.g. #pricing .card",
+                    PlainTextField(selector, { selector = it }, Modifier.fillMaxWidth(), "Paste selector (optional), e.g. #pricing .card",
                         singleLine = true, style = Type.body.copy(fontFamily = FontFamily.Monospace))
                 }
             }

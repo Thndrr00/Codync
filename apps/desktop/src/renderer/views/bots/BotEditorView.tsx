@@ -261,6 +261,48 @@ function BotSettingsForm({ draft, onChange, error, plugins, part = 'all' }: {
         </Field>
       ) : null,
       <DesignProjectField key="design-project" value={draft.designProject ?? null} onChange={(id) => set('designProject', id)} />,
+      <Field key="image-provider" label="Image provider" detail="Where this bot's pictures come from. Its key stays the one saved for this computer in Settings; only the endpoint and model change here.">
+        <VStack gap={6}>
+          <ChoicePicker
+            selection={draft.imageProvider ? 'own' : 'computer'}
+            options={[
+              { id: 'computer', label: 'This computer’s provider' },
+              { id: 'own', label: 'This bot’s own' },
+            ]}
+            onChange={(choice) => set('imageProvider', choice === 'own' ? (draft.imageProvider ?? { url: '', model: '' }) : null)}
+          />
+          {draft.imageProvider ? (
+            <>
+              <input className="field-box" value={draft.imageProvider.url ?? ''} placeholder="https://api.openai.com/v1" spellCheck={false} aria-label={tr('Image endpoint')}
+                onChange={(e) => set('imageProvider', { ...(draft.imageProvider ?? {}), url: e.target.value })} />
+              <input className="field-box" value={draft.imageProvider.model ?? ''} placeholder="gpt-image-1" spellCheck={false} aria-label={tr('Image model')}
+                onChange={(e) => set('imageProvider', { ...(draft.imageProvider ?? {}), model: e.target.value })} />
+            </>
+          ) : null}
+        </VStack>
+      </Field>,
+      <Field key="audio-provider" label="Audio provider" detail="Where this bot's voices come from. Its key stays the one saved for this computer; what you leave empty falls back to the audio provider, then the image provider.">
+        <VStack gap={6}>
+          <ChoicePicker
+            selection={draft.audioProvider ? 'own' : 'computer'}
+            options={[
+              { id: 'computer', label: 'This computer’s provider' },
+              { id: 'own', label: 'This bot’s own' },
+            ]}
+            onChange={(choice) => set('audioProvider', choice === 'own' ? (draft.audioProvider ?? { url: '', model: '', voice: '' }) : null)}
+          />
+          {draft.audioProvider ? (
+            <>
+              <input className="field-box" value={draft.audioProvider.url ?? ''} placeholder="https://api.openai.com/v1" spellCheck={false} aria-label={tr('Audio endpoint')}
+                onChange={(e) => set('audioProvider', { ...(draft.audioProvider ?? {}), url: e.target.value })} />
+              <input className="field-box" value={draft.audioProvider.model ?? ''} placeholder="gpt-4o-mini-tts" spellCheck={false} aria-label={tr('Audio model')}
+                onChange={(e) => set('audioProvider', { ...(draft.audioProvider ?? {}), model: e.target.value })} />
+              <input className="field-box" value={draft.audioProvider.voice ?? ''} placeholder="alloy" spellCheck={false} aria-label={tr('Audio voice')}
+                onChange={(e) => set('audioProvider', { ...(draft.audioProvider ?? {}), voice: e.target.value })} />
+            </>
+          ) : null}
+        </VStack>
+      </Field>,
       <Field key="background" label="Background model" detail="A cheaper model for routines and check-ins, where nobody is waiting.">
         <ChoicePicker
           selection={draft.backgroundModel ?? ''}

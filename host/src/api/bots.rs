@@ -103,6 +103,8 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 crate::chat::audio::call(hub, bot, name, &b["arguments"]).await?
             } else if crate::chat::video::TOOLS.contains(&name) {
                 crate::chat::video::call(hub, bot, name, &b["arguments"]).await?
+            } else if crate::chat::assets::TOOLS.contains(&name) {
+                crate::chat::assets::tool_call(hub, bot, name, &b["arguments"])?
             } else if name == crate::chat::skills::TOOL {
                 crate::chat::skills::call(hub, bot, &b["arguments"]).await?
             } else if crate::chat::fallbacks::TOOLS.contains(&name) {
@@ -477,17 +479,27 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         "library" => crate::chat::library::list(hub, str_arg(&b, "botId")?)?,
         // The artifacts waiting for the user's review, across bots (`botId` narrows it to one).
         "reviewItems" => crate::chat::artifacts::review_items(hub, b["botId"].as_str())?,
-        "readArtifact" | "renameArtifact" | "setArtifactApproval" | "setSlideApproval" | "artifactVersions"
-        | "restoreArtifact" | "pinArtifact" | "exportArtifact" => crate::chat::artifacts::api(hub, method, &b).await?,
+        "readArtifact" | "readArtifactVersion" | "renameArtifact" | "setArtifactApproval" | "setSlideApproval"
+        | "artifactVersions" | "restoreArtifact" | "pinArtifact" | "exportArtifact" => {
+            crate::chat::artifacts::api(hub, method, &b).await?
+        }
+        "resolveArtifact" => crate::chat::artifacts::resolve(hub, &b)?,
+        "searchArtifacts" => crate::chat::artifact_search::search(hub, &b)?,
+        "collections" | "setCollection" => crate::chat::collections::call(hub, method, &b)?,
         "deleteArtifact" => {
             let value = crate::chat::artifacts::api(hub, method, &b).await?;
             let (bot, artifact) = (str_arg(&b, "botId")?, str_arg(&b, "artifactId")?);
             if let Err(error) = crate::chat::artifact_comments::forget(hub, bot, artifact) {
                 tracing::warn!(artifact, error = format!("{error:#}"), "couldn't forget the artifact's comments");
             }
+            if let Err(error) = crate::design::review::forget(&hub.store, bot, artifact) {
+                tracing::warn!(artifact, error = format!("{error:#}"), "couldn't forget the artifact's review links");
+            }
             value
         }
-        "artifactComments" | "addArtifactComment" => crate::chat::artifact_comments::api(hub, method, &b)?,
+        "artifactComments" | "addArtifactComment" | "commentReplies" | "addCommentReply" => {
+            crate::chat::artifact_comments::api(hub, method, &b)?
+        }
         "editHandoff" | "keepConversation" => crate::chat::handoff::call(hub, method, &b)?,
         "react" => {
             let e = hub.react(str_arg(&b, "entryId")?, str_arg(&b, "emoji")?)?;

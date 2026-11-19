@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, protocol, shell, webFrameMain, type IpcMainInvokeEvent, type WebContents, type WebFrameMain } from 'electron'
-import { ARTIFACT_SCHEME, followsUser, isArtifactURL, isArtifactViewer, type ArtifactExport } from '../shared/artifacts'
+import { ARTIFACT_SCHEME, artifactLinkId, followsUser, isArtifactURL, isArtifactViewer, type ArtifactExport } from '../shared/artifacts'
 import { saveName } from '../shared/files'
 
 /**
@@ -48,7 +48,105 @@ export function registerArtifacts() {
     await renderExport(id, format, path)
     return path
   })
+  // "Comment on an element": the click handler runs inside the artifact's frame, which the app can't reach from its
+  // own page (`codync-artifact://<id>` is an origin apart), and answers with the node's selector.
+  ipcMain.handle('artifacts:pick', async (event, id: string) => {
+    if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error('Invalid artifact')
+    const target = frames(event.sender).find((frame) => {
+      try {
+        return isArtifactViewer(frame.url) && new URL(frame.url).hostname === id
+      } catch {
+        return false
+      }
+    })
+    if (!target) throw new Error('Open the artifact before commenting on it')
+    await target.executeJavaScript(PICK_SCRIPT, true)
+  })
+  ipcMain.handle('artifacts:pickCancel', async (event, id: string) => {
+    if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error('Invalid artifact')
+    const target = frames(event.sender).find((frame) => {
+      try {
+        return isArtifactViewer(frame.url) && new URL(frame.url).hostname === id
+      } catch {
+        return false
+      }
+    })
+    await target?.executeJavaScript('window.__codyncCancelPick && window.__codyncCancelPick()', true)
+  })
 }
+
+/** Every frame of a window, the window's own page and the frames inside it. */
+function frames(contents: WebContents): WebFrameMain[] {
+  const found: WebFrameMain[] = []
+  const walk = (frame: WebFrameMain) => {
+    found.push(frame)
+    for (const child of frame.frames) walk(child)
+  }
+  walk(contents.mainFrame)
+  return found
+}
+
+/**
+ * Runs in the artifact's frame while the user picks a node: a hover outline, a stable selector for the clicked node
+ * (its tag, then an id or up to two classes, and its ancestors until one has an id), and Escape to leave. The answer
+ * goes to the app's page as `{type: 'codync:pick', selector}`; `selector: null` means the user cancelled.
+ */
+const PICK_SCRIPT = `(() => {
+  if (window.__codyncCancelPick) window.__codyncCancelPick()
+  const style = document.createElement('style')
+  style.textContent = '.__codync-pick-hover { outline: 2px solid #0090ff !important; outline-offset: 2px !important; cursor: crosshair !important; }'
+  document.documentElement.appendChild(style)
+  let hovered = null
+  const escape = (value) => (window.CSS && CSS.escape ? CSS.escape(value) : value.replace(/[^a-zA-Z0-9_-]/g, '\\\\$&'))
+  const part = (el) => {
+    const tag = el.tagName.toLowerCase()
+    if (el.id) return tag + '#' + escape(el.id)
+    const classes = Array.from(el.classList).filter((name) => !name.startsWith('__codync')).slice(0, 2)
+    return tag + classes.map((name) => '.' + escape(name)).join('')
+  }
+  const selector = (el) => {
+    const path = []
+    let node = el
+    while (node && node.nodeType === 1 && node !== document.body && node !== document.documentElement && path.length < 6) {
+      path.unshift(part(node))
+      if (node.id) break
+      node = node.parentElement
+    }
+    return path.join(' > ').slice(0, 500) || 'body'
+  }
+  const done = (value) => {
+    cleanup()
+    window.parent.postMessage({ type: 'codync:pick', selector: value }, '*')
+  }
+  const move = (event) => {
+    if (hovered) hovered.classList.remove('__codync-pick-hover')
+    hovered = event.target
+    if (hovered && hovered.classList) hovered.classList.add('__codync-pick-hover')
+  }
+  const click = (event) => {
+    event.preventDefault()
+    event.stopPropagation()
+    done(selector(event.target))
+  }
+  const key = (event) => {
+    if (event.key !== 'Escape') return
+    event.preventDefault()
+    done(null)
+  }
+  const cleanup = () => {
+    document.removeEventListener('mousemove', move, true)
+    document.removeEventListener('click', click, true)
+    document.removeEventListener('keydown', key, true)
+    if (hovered) hovered.classList.remove('__codync-pick-hover')
+    hovered = null
+    style.remove()
+    window.__codyncCancelPick = null
+  }
+  window.__codyncCancelPick = cleanup
+  document.addEventListener('mousemove', move, true)
+  document.addEventListener('click', click, true)
+  document.addEventListener('keydown', key, true)
+})()`
 
 /** The window an export renders in, before it grows to a longer page. */
 const EXPORT_WINDOW = { width: 1440, height: 900 }
@@ -217,11 +315,19 @@ export function keepArtifactsInFrame(contents: WebContents) {
       return
     }
     event.preventDefault()
+    // A `codync://artifact/<id>` link inside an artifact moves the viewer to that artifact, in its own chat.
+    const linked = artifactLinkId(event.url)
+    if (linked) {
+      if (isViewer(frame)) contents.send('artifacts:openLink', linked)
+      return
+    }
     if (isViewer(frame)) follow(event.url)
   })
   // A new window: an artifact's target=_blank link or window.open (the app opens its own links through `app:openExternal`).
   contents.setWindowOpenHandler(({ url }) => {
-    follow(url)
+    const linked = artifactLinkId(url)
+    if (linked) contents.send('artifacts:openLink', linked)
+    else follow(url)
     return { action: 'deny' }
   })
 }

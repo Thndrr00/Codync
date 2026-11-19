@@ -97,6 +97,48 @@ extension BotStore {
         try await withLink { try await $0.artifactVersions(botId: artifact.botId, artifactId: artifact.id) }
     }
 
+    /// One saved version's HTML, for a diff against another.
+    func artifactVersionHTML(_ artifact: Artifact, at: Int64) async throws -> String {
+        let version = try await withLink {
+            try await $0.readArtifactVersion(botId: artifact.botId, artifactId: artifact.id, at: at)
+        }
+        return version.text ?? ""
+    }
+
+    /// The artifact's newest HTML as text, read when the viewer didn't hold it (a diff opened from the Library).
+    func artifactHTML(_ artifact: Artifact) async throws -> String {
+        if let held = artifacts.html[artifact.id] { return held.text }
+        let (fresh, data) = try await withLink {
+            try await $0.readArtifactHTML(botId: artifact.botId, artifactId: artifact.id)
+        }
+        let text = String(decoding: data, as: UTF8.self)
+        artifacts.store(fresh, html: text)
+        return text
+    }
+
+    /// The chat's artifacts whose title or text holds `query`.
+    func searchArtifacts(botId: String, query: String) async throws -> [ArtifactSearchItem] {
+        try await withLink { try await $0.searchArtifacts(botId: botId, query: query) }
+    }
+
+    /// The chat's artifact collections, newest change first.
+    func artifactCollections(botId: String) async throws -> [ArtifactCollection] {
+        try await withLink { try await $0.artifactCollections(botId: botId) }
+    }
+
+    /// Saves a collection; an empty list of artifacts removes it.
+    @discardableResult
+    func setArtifactCollection(botId: String, name: String, artifactIds: [String]) async throws -> [ArtifactCollection] {
+        try await withLink { try await $0.setArtifactCollection(botId: botId, name: name, artifactIds: artifactIds) }
+    }
+
+    /// The bot that owns an artifact, whatever chat it is in, for a link inside one.
+    func resolveArtifact(_ id: String) async throws -> Artifact {
+        let artifact = try await withLink { try await $0.resolveArtifact(artifactId: id) }
+        artifacts.upsert(artifact)
+        return artifact
+    }
+
     /// The artifact's anchored comments, newest first.
     func artifactComments(_ artifact: Artifact) async throws -> [ArtifactComment] {
         try await withLink { try await $0.artifactComments(botId: artifact.botId, artifactId: artifact.id) }

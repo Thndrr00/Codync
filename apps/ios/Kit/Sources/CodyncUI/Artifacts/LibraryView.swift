@@ -20,21 +20,56 @@ struct LibraryView: View {
     @State private var deleting: Artifact?
     /// A pin or a delete went through: the Library is read again.
     @State private var reload = 0
+    @State private var query = ""
+    @State private var searchResults: [ArtifactSearchItem] = []
+    @State private var collections: [ArtifactCollection] = []
+    @State private var collection: String?
+    @State private var collecting: Artifact?
 
     var body: some View {
-        let items = files + model.artifacts.artifacts(of: botId).map(ChatLibraryItem.init)
-        VStack(alignment: .leading, spacing: 28) {
+        let all = files + model.artifacts.artifacts(of: botId).map(ChatLibraryItem.init)
+        let found = Dictionary(uniqueKeysWithValues: searchResults.map { ($0.artifactId, $0) })
+        let snippetOf: (ChatLibraryItem) -> String? = { item in
+            if case .artifact(let artifact) = item.kind { return found[artifact.id]?.snippet }
+            return nil
+        }
+        let searching = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let active = collections.first { $0.name == collection }
+        let items = all.filter { item in
+            guard case .artifact(let artifact) = item.kind else { return !searching && active == nil }
+            if searching { return found[artifact.id] != nil }
+            if let active { return active.artifactIds.contains(artifact.id) }
+            return true
+        }
+        VStack(alignment: .leading, spacing: 20) {
+            SearchField("Search artifacts", text: $query)
             if let error {
                 Text(L10n.tr(error)).font(.caption).foregroundStyle(Palette.danger).textSelection(.enabled)
+            }
+            if !searching, !collections.isEmpty {
+                CardSection("Collections") {
+                    ForEach(collections) { entry in
+                        Button {
+                            collection = entry.name == collection ? nil : entry.name
+                        } label: {
+                            LibraryRow(title: entry.name, detail: "\(entry.artifactIds.count) \(L10n.tr("artifacts"))") {
+                                symbol(entry.name == collection ? "rectangle.stack.fill" : "rectangle.stack")
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
             }
             if !items.isEmpty {
                 ForEach(ChatLibraryItem.sections(items), id: \.period) { section in
                     CardSection(section.period.rawValue) {
-                        ForEach(section.items) { row($0) }
+                        ForEach(section.items) { item in
+                            row(item, snippet: snippetOf(item))
+                        }
                     }
                 }
             } else if loaded {
-                empty
+                empty(searching: searching, collection: active)
             } else {
                 Spinner(size: 20).frame(maxWidth: .infinity).padding(.top, 40)
             }
@@ -44,13 +79,28 @@ struct LibraryView: View {
         .task(id: "\(botId)/\(reload)") {
             do {
                 files = try await model.loadLibrary(botId)
+                collections = (try? await model.artifactCollections(botId: botId)) ?? []
             } catch {
                 self.error = error.localizedDescription
             }
             loaded = true
         }
+        // The search reads the artifacts' own words after a pause, so each keystroke doesn't read every file.
+        .task(id: "search/\(botId)/\(query)") {
+            let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else {
+                searchResults = []
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(220))
+            guard !Task.isCancelled else { return }
+            searchResults = (try? await model.searchArtifacts(botId: botId, query: text)) ?? []
+        }
         .codyncSheet(item: $renaming) { ArtifactRenameSheet(artifact: $0) }
         .codyncSheet(item: $versions) { ArtifactVersionsSheet(artifact: $0) { reload += 1 } }
+        .codyncSheet(item: $collecting) { artifact in
+            ArtifactCollectionSheet(artifact: artifact, botId: botId, collections: collections) { collections = $0 }
+        }
         .artifactShareSheet($sharing)
         .codyncSheet(item: $viewing) { AttachmentViewer(file: $0, botId: botId) }
         .fileExportSheet(model, botId: botId)
@@ -63,16 +113,19 @@ struct LibraryView: View {
         }
     }
 
-    @ViewBuilder private func row(_ item: ChatLibraryItem) -> some View {
+    @ViewBuilder private func row(_ item: ChatLibraryItem, snippet: String?) -> some View {
         switch item.kind {
         case .artifact(let artifact):
             Button { show(artifact) } label: {
-                LibraryRow(title: artifact.title, pinned: artifact.pinned) { symbol(ArtifactCard.symbol) }
+                LibraryRow(title: artifact.title,
+                           detail: snippet.map { "…\($0)…" } ?? artifact.provenanceLine ?? (artifact.kind == .deck ? L10n.tr("Deck") : L10n.tr("Artifact")),
+                           pinned: artifact.pinned) { symbol(ArtifactCard.symbol) }
             }
             .buttonStyle(.plain)
             .contextActions {
                 [MenuItem("Open", icon: "arrow.up.forward.square") { show(artifact) },
                  MenuItem("Rename artifact", icon: "pencil") { renaming = artifact },
+                 MenuItem("Add to collection", icon: "rectangle.stack.badge.plus") { collecting = artifact },
                  MenuItem("Share artifact", icon: "square.and.arrow.up") { share(artifact) },
                  MenuItem(artifact.pinned ? "Unpin" : "Pin", icon: "pin", divider: true) { pin(artifact) },
                  MenuItem("Versions", icon: "clock.arrow.circlepath") { versions = artifact },
@@ -106,12 +159,18 @@ struct LibraryView: View {
         Image(systemName: name).font(.system(size: 18)).foregroundStyle(Palette.secondary)
     }
 
-    private var empty: some View {
+    private func empty(searching: Bool, collection: ArtifactCollection?) -> some View {
         VStack(spacing: 8) {
-            Image(systemName: "books.vertical").font(.system(size: 34)).foregroundStyle(Palette.tertiary)
-            Text(L10n.tr("Library is empty")).font(.headline).foregroundStyle(Palette.text)
-            Text(L10n.tr("Artifacts {name} makes and files shared in this chat show here.")
-                .replacingOccurrences(of: "{name}", with: model.bots[botId]?.name ?? ""))
+            Image(systemName: searching ? "magnifyingglass" : "books.vertical").font(.system(size: 34)).foregroundStyle(Palette.tertiary)
+            Text(L10n.tr(searching ? "Nothing matches" : collection == nil ? "Library is empty" : "This collection is empty"))
+                .font(.headline)
+                .foregroundStyle(Palette.text)
+            Text(L10n.tr(searching
+                        ? "No artifact in this chat has those words in its title or text."
+                        : collection == nil
+                        ? "Artifacts {name} makes and files shared in this chat show here."
+                        : "Add artifacts to it from an artifact’s menu.")
+                 .replacingOccurrences(of: "{name}", with: model.bots[botId]?.name ?? ""))
                 .font(.subheadline)
                 .foregroundStyle(Palette.secondary)
         }

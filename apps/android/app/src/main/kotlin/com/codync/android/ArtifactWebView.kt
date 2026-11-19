@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.viewinterop.AndroidView
+import com.codync.android.core.artifactLinkId
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.json.JSONTokener
@@ -33,15 +34,17 @@ import org.json.JSONTokener
 @Composable internal fun ArtifactWebView(id: String, html: String, interactive: Boolean, gone: () -> Unit, modifier: Modifier = Modifier,
                                          slide: Int? = null, swipe: ((Int) -> Unit)? = null,
                                          tweaks: List<ArtifactTweak> = emptyList(),
-                                         onTweaks: (List<ArtifactTweak>) -> Unit = {}) {
+                                         onTweaks: (List<ArtifactTweak>) -> Unit = {},
+                                         onOpenArtifact: ((String) -> Unit)? = null) {
     val context = LocalContext.current
     val links = LocalUriHandler.current
     val onGone by rememberUpdatedState(gone)
     val onSwipe by rememberUpdatedState(swipe)
     val onManifest by rememberUpdatedState(onTweaks)
+    val onLink by rememberUpdatedState(onOpenArtifact)
     val view = remember(id) {
         ArtifactView(context, id, interactive, { url -> runCatching { links.openUri(url) } }, { onGone() },
-            { step -> onSwipe?.invoke(step) }, { list -> onManifest(list) })
+            { step -> onSwipe?.invoke(step) }, { list -> onManifest(list) }, { artifact -> onLink?.invoke(artifact) })
     }
     AndroidView({ view }, modifier, onRelease = ArtifactView::destroy, update = { it.show(html, slide, tweaks) })
 }
@@ -55,6 +58,7 @@ private class ArtifactView(
     gone: () -> Unit,
     private val onSwipe: (Int) -> Unit,
     private val onTweaks: (List<ArtifactTweak>) -> Unit,
+    private val onOpenArtifact: (String) -> Unit,
 ) : WebView(context) {
     private var shown: String? = null
     private var shownSlide: Int? = null
@@ -87,6 +91,11 @@ private class ArtifactView(
         webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url
+                // A link inside an artifact to another artifact moves the viewer to it, in its own chat.
+                artifactLinkId(url.toString())?.let { target ->
+                    if (interactive && request.hasGesture()) onOpenArtifact(target)
+                    return true
+                }
                 // In-artifact anchors stay; a tapped link leaves for the browser, an artifact sending itself elsewhere goes nowhere.
                 if (url.scheme == "about" || url.host == origin) return false
                 if (interactive && request.hasGesture() && url.scheme in LINK_SCHEMES) open(url.toString())

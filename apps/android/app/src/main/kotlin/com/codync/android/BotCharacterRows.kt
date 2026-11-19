@@ -6,7 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.codync.android.core.AgentModels
+import com.codync.android.core.BotAudioProvider
 import com.codync.android.core.BotDraft
+import com.codync.android.core.BotImageProvider
 import com.codync.android.core.Personality
 import com.codync.android.core.PersonalityLayer
 import com.codync.android.design.*
@@ -55,6 +57,53 @@ internal fun CardRows.characterRows(state: AppState, store: AppStore, draft: Bot
     val shared = state.sharedDesignProjects.filter { project -> draft.id?.let(project::hasMember) == true }
     for (project in shared) row {
         ValueRow("Shared design project", project.name, detail = "${project.path} · ${project.artifactsLine} · ${project.membersLine}")
+    }
+    row {
+        ValueRow("Image provider", detail = "Where this bot's pictures come from. Its key stays the one saved for this computer; only the endpoint and model change here.") {
+            ChoicePicker(if (draft.imageProvider == null) "computer" else "own",
+                listOf("computer" to "This computer’s provider", "own" to "This bot’s own"),
+                { change(draft.copy(imageProvider = if (it == "own") draft.imageProvider ?: BotImageProvider() else null)) },
+                label = "Image provider")
+        }
+    }
+    if (draft.imageProvider != null) row {
+        Field("Image endpoint") {
+            FieldBox(draft.imageProvider?.url.orEmpty(), { url ->
+                change(draft.copy(imageProvider = (draft.imageProvider ?: BotImageProvider()).copy(url = url.takeIf(String::isNotEmpty))))
+            }, "https://api.openai.com/v1", 1, 1)
+        }
+    }
+    if (draft.imageProvider != null) row {
+        Field("Image model") {
+            FieldBox(draft.imageProvider?.model.orEmpty(), { model ->
+                change(draft.copy(imageProvider = (draft.imageProvider ?: BotImageProvider()).copy(model = model.takeIf(String::isNotEmpty))))
+            }, "e.g. gpt-image-1", 1, 1)
+        }
+    }
+    row {
+        ValueRow("Audio provider", detail = "Where this bot's voices come from. Its key stays the one saved for this computer; what you leave empty falls back to the audio provider, then the image provider.") {
+            ChoicePicker(if (draft.audioProvider == null) "computer" else "own",
+                listOf("computer" to "This computer’s provider", "own" to "This bot’s own"),
+                { change(draft.copy(audioProvider = if (it == "own") draft.audioProvider ?: BotAudioProvider() else null)) },
+                label = "Audio provider")
+        }
+    }
+    if (draft.audioProvider != null) row {
+        Field("Audio endpoint") {
+            FieldBox(draft.audioProvider?.url.orEmpty(), { url ->
+                change(draft.copy(audioProvider = (draft.audioProvider ?: BotAudioProvider()).copy(url = url.takeIf(String::isNotEmpty))))
+            }, "https://api.openai.com/v1", 1, 1)
+        }
+    }
+    if (draft.audioProvider != null) row {
+        Field("Audio model and voice") {
+            FieldBox(draft.audioProvider?.model.orEmpty(), { model ->
+                change(draft.copy(audioProvider = (draft.audioProvider ?: BotAudioProvider()).copy(model = model.takeIf(String::isNotEmpty))))
+            }, "e.g. gpt-4o-mini-tts", 1, 1)
+            FieldBox(draft.audioProvider?.voice.orEmpty(), { voice ->
+                change(draft.copy(audioProvider = (draft.audioProvider ?: BotAudioProvider()).copy(voice = voice.takeIf(String::isNotEmpty))))
+            }, "e.g. alloy", 1, 1)
+        }
     }
     row {
         // The agent's own models; a model that is set but not listed (another agent, an older host) stays pickable.

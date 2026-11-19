@@ -102,8 +102,17 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     if crate::design::projects::METHODS.contains(&method) {
         return crate::design::projects::call(&hub.store, method, &b);
     }
+    if crate::design::activity::METHODS.contains(&method) {
+        return crate::design::activity::call(&hub.store, method, &b);
+    }
+    if crate::design::review::METHODS.contains(&method) {
+        return crate::design::review::call(hub, method, &b);
+    }
     if crate::design::METHODS.contains(&method) {
         return crate::design::call(&hub.store, method, &b);
+    }
+    if crate::design::library::METHODS.contains(&method) {
+        return crate::design::library::call(hub, method, &b).await;
     }
     if crate::design_quotas::METHODS.contains(&method) {
         return crate::design_quotas::call(&hub.store, method, &b);
@@ -125,6 +134,9 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     }
     if crate::chat::video::METHODS.contains(&method) {
         return crate::chat::video::config(hub, method, &b);
+    }
+    if crate::chat::assets::METHODS.contains(&method) {
+        return crate::chat::assets::call(hub, method, &b);
     }
     if matches!(method, "savedSearches" | "saveSearch" | "deleteSavedSearch") {
         return saved_searches::call(hub, caller, method, &b);

@@ -18,6 +18,8 @@ struct ArtifactWebView: UIViewRepresentable {
     var tweaks: [ArtifactTweak] = []
     /// The manifest an artifact announced (`window.codyncTweaks`), once it is ready.
     var onTweaks: (([ArtifactTweak]) -> Void)? = nil
+    /// A `codync://artifact/<id>` link inside the artifact was followed: that artifact opens in the viewer.
+    var onOpenArtifact: ((String) -> Void)? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -44,6 +46,7 @@ struct ArtifactWebView: UIViewRepresentable {
         coordinator.onSwipe = interactive ? onSwipe : nil
         coordinator.tweaks = tweaks
         coordinator.onTweaks = onTweaks
+        coordinator.onOpenArtifact = interactive ? onOpenArtifact : nil
         view.isUserInteractionEnabled = interactive
         let origin = Self.origin(artifactId)
         let shown = "\(artifactId)@\(html.updatedAt)"
@@ -83,6 +86,7 @@ struct ArtifactWebView: UIViewRepresentable {
         var onSwipe: ((Int) -> Void)?
         var tweaks: [ArtifactTweak] = []
         var onTweaks: (([ArtifactTweak]) -> Void)?
+        var onOpenArtifact: ((String) -> Void)?
         /// What each tweak's value was when it last went into the artifact, so unchanged ones aren't sent again.
         private var applied: [String: String] = [:]
         private var scrolled: Int?
@@ -178,6 +182,11 @@ struct ArtifactWebView: UIViewRepresentable {
         /// goes to the browser instead, and the artifact sending itself elsewhere goes nowhere.
         private func policy(for action: WKNavigationAction) -> WKNavigationActionPolicy {
             guard let url = action.request.url else { return .cancel }
+            // A link inside an artifact to another artifact moves the viewer to it, in its own chat.
+            if action.navigationType == .linkActivated, let id = artifactLinkId(url) {
+                onOpenArtifact?(id)
+                return .cancel
+            }
             if (origin != nil && url.host == origin) || url.scheme == "about" { return .allow }
             let followed = action.navigationType == .linkActivated
             if action.targetFrame?.isMainFrame == false, !followed { return .allow }
@@ -188,7 +197,9 @@ struct ArtifactWebView: UIViewRepresentable {
         /// `target="_blank"` and `window.open` (WebKit lets a script open one only from a tap).
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                      for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-            if let url = action.request.url { leave(to: url) }
+            if let url = action.request.url {
+                if let id = artifactLinkId(url) { onOpenArtifact?(id) } else { leave(to: url) }
+            }
             return nil
         }
 

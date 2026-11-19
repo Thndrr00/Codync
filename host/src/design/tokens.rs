@@ -65,7 +65,7 @@ pub fn css_imported(system: &Custom, base: &System) -> String {
 }
 
 /// `#ffffff` or `#000000`, whichever contrasts more on the accent.
-fn on_accent(hex: &str) -> String {
+pub(super) fn on_accent(hex: &str) -> String {
     let Some(luminance) = relative_luminance(hex) else { return "#ffffff".into() };
     // 0.179 is where white and black text contrast the same; above it, dark text reads better.
     if luminance > 0.179 { "#000000".into() } else { "#ffffff".into() }

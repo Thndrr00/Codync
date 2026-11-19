@@ -25,12 +25,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.codync.android.core.Attachment
 import com.codync.android.core.Bot
+import com.codync.android.core.Artifact
+import com.codync.android.core.ArtifactCollection
+import com.codync.android.core.ArtifactSearchItem
 import com.codync.android.core.LibraryItem
 import com.codync.android.core.LibraryPeriod
 import com.codync.android.core.LinkState
-import com.codync.android.core.Artifact
 import com.codync.android.design.*
 import com.kyant.shapes.RoundedRectangle
+import kotlinx.coroutines.delay
 
 /**
  * A chat's Library, on its bot's details (docs/features/artifacts.md): the artifacts its bot published and the files shared
@@ -39,13 +42,52 @@ import com.kyant.shapes.RoundedRectangle
 @Composable internal fun LibraryView(bot: Bot, state: AppState, store: AppStore, open: (OpenArtifact) -> Unit) {
     val online = state.actualConnection is LinkState.Ready
     AnalyticsOnAppear(AnalyticsEvent.ScreenViewed(AnalyticsScreen.Library))
-    LaunchedEffect(bot.id, online) { if (online) store.loadLibrary(bot.id) }
-    val items = state.artifacts.chatLibrary(bot, state.library[bot.id].orEmpty())
+    LaunchedEffect(bot.id, online, reload) { if (online) store.loadLibrary(bot.id) }
+    val all = state.artifacts.chatLibrary(bot, state.library[bot.id].orEmpty())
     var renaming by remember { mutableStateOf<Artifact?>(null) }
     var image by remember { mutableStateOf<Attachment?>(null) }
     var versions by remember { mutableStateOf<Artifact?>(null) }
     var deleting by remember { mutableStateOf<Artifact?>(null) }
-    Column(Modifier.fillMaxWidth()) {
+    var collecting by remember { mutableStateOf<Artifact?>(null) }
+    var collections by remember(bot.id) { mutableStateOf<List<ArtifactCollection>>(emptyList()) }
+    var collection by remember(bot.id) { mutableStateOf<String?>(null) }
+    var query by remember(bot.id) { mutableStateOf("") }
+    var results by remember(bot.id) { mutableStateOf<List<ArtifactSearchItem>?>(null) }
+    var reload by remember { mutableStateOf(0) }
+    LaunchedEffect(bot.id, online, reload) {
+        if (online) collections = runCatching { store.artifactCollections(bot.id) }.getOrDefault(emptyList())
+    }
+    LaunchedEffect(bot.id, query) {
+        val text = query.trim()
+        if (text.isEmpty()) {
+            results = null
+            return@LaunchedEffect
+        }
+        delay(220)
+        results = runCatching { store.searchArtifacts(bot.id, text) }.getOrDefault(emptyList())
+    }
+    val found = results.orEmpty().associateBy { it.artifactId }
+    val active = collections.firstOrNull { it.name == collection }
+    val searching = query.isNotBlank()
+    val items = all.filter { item ->
+        if (searching) return@filter item is LibraryItem.ArtifactItem && found.containsKey(item.artifact.id)
+        if (active != null) return@filter item is LibraryItem.ArtifactItem && item.artifact.id in active.artifactIds
+        true
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SearchField(query, { query = it }, prompt = "Search artifacts")
+        if (!searching && collections.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionHeading("Collections", Modifier.padding(start = 2.dp))
+            Column(Modifier.fillMaxWidth().cardGroup()) {
+                for ((index, entry) in collections.withIndex()) {
+                    if (index > 0) Hairline(Modifier.padding(horizontal = 16.dp))
+                    LibraryRow(Modifier.plainButton { collection = if (entry.name == collection) null else entry.name },
+                        { Symbol(if (entry.name == collection) "rectangle.stack.fill" else "rectangle.stack", size = 22.dp, tint = Palette.secondary) }) {
+                        NameAndDetail(entry.name, "${entry.artifactIds.size} ${tr("artifacts")}")
+                    }
+                }
+            }
+        }
         when {
             items.isNotEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 for ((period, members) in LibraryPeriod.sections(items)) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -54,7 +96,7 @@ import com.kyant.shapes.RoundedRectangle
                         for ((index, item) in members.withIndex()) {
                             if (index > 0) Hairline(Modifier.padding(horizontal = 16.dp))
                             when (item) {
-                                is LibraryItem.ArtifactItem -> ArtifactRow(item.artifact, {
+                                is LibraryItem.ArtifactItem -> ArtifactRow(item.artifact, found[item.artifact.id]?.snippet, {
                                     open(OpenArtifact(bot.id, item.artifact.id, item.artifact.title, item.artifact.entryId))
                                 }, menu = {
                                     val artifact = item.artifact
@@ -63,6 +105,7 @@ import com.kyant.shapes.RoundedRectangle
                                             open(OpenArtifact(bot.id, artifact.id, artifact.title, artifact.entryId))
                                         },
                                         MenuItem("Rename artifact", icon = "pencil") { renaming = artifact },
+                                        MenuItem("Add to collection", icon = "rectangle.stack.badge.plus") { collecting = artifact },
                                         MenuItem("Share artifact", icon = "square.and.arrow.up") { store.shareArtifact(bot.id, artifact.id, artifact.title) },
                                         MenuItem(if (artifact.pinned) "Unpin" else "Pin", icon = "pin", divider = true) {
                                             store.pinArtifact(bot.id, artifact.id, !artifact.pinned)
@@ -87,6 +130,7 @@ import com.kyant.shapes.RoundedRectangle
     RenameArtifactDialog(target?.title, { renaming = null }) { title -> target?.let { store.renameArtifact(bot.id, it.id, title) } }
     AttachmentImageSheet(image, bot.id, state, store) { image = null }
     ArtifactVersionsSheet(versions, bot.id, store) { versions = null }
+    ArtifactCollectionSheet(collecting, collections, bot.id, store) { collecting = null; reload++ }
     // The artifact as composed: Delete closes the dialog before the Library is read again.
     val doomed = deleting
     CodyncDialog("Delete artifact?", doomed != null, { deleting = null },
@@ -105,10 +149,14 @@ import com.kyant.shapes.RoundedRectangle
 }
 
 /** An artifact: tapping opens it, holding opens its menu; a pin marks one kept at the top of the Library. */
-@Composable private fun ArtifactRow(artifact: Artifact, open: () -> Unit, menu: () -> List<MenuItem>) {
+@Composable private fun ArtifactRow(artifact: Artifact, snippet: String? = null, open: () -> Unit, menu: () -> List<MenuItem>) {
     LibraryRow(Modifier.contextActions(onClick = open) { menu() }, { Symbol("chart.bar.doc.horizontal", size = 22.dp, tint = Palette.secondary) }) {
         if (artifact.pinned) Symbol("pin.fill", size = 12.dp, tint = Palette.secondary)
-        Text(artifact.title, Modifier.weight(1f), style = Type.system(13f), color = Palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(artifact.title, style = Type.system(13f), color = Palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val detail = snippet?.let { "…$it…" } ?: artifact.provenance?.line
+            if (detail != null) Text(detail, style = Type.caption2, color = Palette.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

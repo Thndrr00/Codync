@@ -190,6 +190,39 @@ struct BotSettingsForm: View {
                              options: [("", "None")] + designProjects.map { ($0.id, $0.name) })
             }
         }
+        Field("Image provider", detail: "Where this bot's pictures come from. Its key stays the one saved for this computer; only the endpoint and model change here.") {
+            VStack(spacing: 8) {
+                ChoicePicker(selection: Binding(get: { draft.imageProvider == nil ? "computer" : "own" },
+                                                set: { draft.imageProvider = $0 == "own" ? (draft.imageProvider ?? BotImageProvider()) : nil }),
+                             options: [("computer", "This computer’s provider"), ("own", "This bot’s own")])
+                if draft.imageProvider != nil {
+                    TextField("https://api.openai.com/v1", text: Binding(get: { draft.imageProvider?.url ?? "" },
+                                                                       set: { draft.imageProvider?.url = $0.isEmpty ? nil : $0 }))
+                        .textFieldStyle(.plain).fieldBox().autocorrectionDisabled().textInputAutocapitalization(.never)
+                    TextField("Model, e.g. gpt-image-1", text: Binding(get: { draft.imageProvider?.model ?? "" },
+                                                                      set: { draft.imageProvider?.model = $0.isEmpty ? nil : $0 }))
+                        .textFieldStyle(.plain).fieldBox().autocorrectionDisabled().textInputAutocapitalization(.never)
+                }
+            }
+        }
+        Field("Audio provider", detail: "Where this bot's voices come from. Its key stays the one saved for this computer; what you leave empty falls back to the audio provider, then the image provider.") {
+            VStack(spacing: 8) {
+                ChoicePicker(selection: Binding(get: { draft.audioProvider == nil ? "computer" : "own" },
+                                                set: { draft.audioProvider = $0 == "own" ? (draft.audioProvider ?? BotAudioProvider()) : nil }),
+                             options: [("computer", "This computer’s provider"), ("own", "This bot’s own")])
+                if draft.audioProvider != nil {
+                    TextField("https://api.openai.com/v1", text: Binding(get: { draft.audioProvider?.url ?? "" },
+                                                                       set: { draft.audioProvider?.url = $0.isEmpty ? nil : $0 }))
+                        .textFieldStyle(.plain).fieldBox().autocorrectionDisabled().textInputAutocapitalization(.never)
+                    TextField("Model, e.g. gpt-4o-mini-tts", text: Binding(get: { draft.audioProvider?.model ?? "" },
+                                                                          set: { draft.audioProvider?.model = $0.isEmpty ? nil : $0 }))
+                        .textFieldStyle(.plain).fieldBox().autocorrectionDisabled().textInputAutocapitalization(.never)
+                    TextField("Voice, e.g. alloy", text: Binding(get: { draft.audioProvider?.voice ?? "" },
+                                                                 set: { draft.audioProvider?.voice = $0.isEmpty ? nil : $0 }))
+                        .textFieldStyle(.plain).fieldBox().autocorrectionDisabled().textInputAutocapitalization(.never)
+                }
+            }
+        }
         // The projects shared on the computer that this bot reads: named here, shared from the desktop app.
         if let botId = draft.id {
             ForEach(sharedProjects.filter { $0.hasMember(botId) }) { project in

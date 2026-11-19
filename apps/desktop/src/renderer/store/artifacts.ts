@@ -1,5 +1,6 @@
-import { readArtifactHTML, type Artifact, type ArtifactApproval, type ArtifactExport, type ArtifactReviewItem, type LibraryItem } from '@shared/artifacts'
-import { FILE_CHUNK_SIZE } from '../../shared/files.ts'
+import { readArtifactHTML, type Artifact, type ArtifactApproval, type ArtifactCollection, type ArtifactExport, type ArtifactReviewItem, type ArtifactSearchItem, type LibraryItem } from '@shared/artifacts'
+import { FILE_CHUNK_SIZE, sha256Hex } from '../../shared/files.ts'
+import { zipArchive, zipName, type ZipEntry } from '../../shared/zip.ts'
 import type { HostClient } from '../client/host-client'
 
 /** An artifact's HTML as last read; `updatedAt` and `sha256` name the version it is. */
@@ -89,6 +90,39 @@ export class Artifacts {
     return (await client.artifactVersions(botId, id)).versions
   }
 
+  /** One saved version's HTML, for a diff against another. */
+  async versionHTML(client: HostClient | null, botId: string, id: string, at: number): Promise<string> {
+    if (!client) throw new Error('Connect to this computer to see its versions')
+    const { data } = await client.readArtifactVersion(botId, id, at)
+    return new TextDecoder().decode(Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0)))
+  }
+
+  /** The chat's artifacts whose title or text holds `query` (`searchArtifacts`). */
+  async search(client: HostClient | null, botId: string, query: string): Promise<ArtifactSearchItem[]> {
+    if (!client) throw new Error('Connect to this computer to search its library')
+    return (await client.searchArtifacts(botId, query)).items
+  }
+
+  /** The chat's artifact collections (`collections`). */
+  async collections(client: HostClient | null, botId: string): Promise<ArtifactCollection[]> {
+    if (!client) throw new Error('Connect to this computer to see its collections')
+    return (await client.collections(botId)).collections
+  }
+
+  /** Saves a collection (`setCollection`); an empty list of artifacts removes it. */
+  async setCollection(client: HostClient | null, botId: string, name: string, artifactIds: string[]): Promise<ArtifactCollection[]> {
+    if (!client) throw new Error('Connect to this computer to change its collections')
+    return (await client.setCollection(botId, name, artifactIds)).collections
+  }
+
+  /** The bot that owns an artifact, whatever chat it is in (`resolveArtifact`), for a link inside one. */
+  async resolve(client: HostClient | null, artifactId: string): Promise<Artifact> {
+    if (!client) throw new Error('Connect to this computer to open the artifact')
+    const { artifact } = await client.resolveArtifact(artifactId)
+    this.upsert(artifact)
+    return artifact
+  }
+
   /** The artifact's anchored comments, newest first. */
   async comments(client: HostClient | null, botId: string, id: string) {
     if (!client) throw new Error('Connect to this computer to see its comments')
@@ -144,8 +178,50 @@ export class Artifacts {
     const html = await this.newest(client, artifact)
     // The main process prints the bytes the viewer shows, so it gets them through `show` first.
     await window.codync.artifacts.show(artifact.id, html.bytes)
+    // A local print spends the same day's quota as one rendered by the host (`noteExport`).
+    if (!client) throw new Error('Connect to this computer to export the artifact')
+    await client.noteExport()
     const title = this.byId.get(artifact.id)?.title ?? artifact.title
     return window.codync.artifacts.exportArtifact({ id: artifact.id, title, format })
+  }
+
+  /**
+   * Every artifact as HTML in one ZIP (`exportArtifact` for each, so each spends one of the day's exports), saved
+   * where the user picks. `onProgress` gets the artifact finished and the total, for a bar and a title.
+   */
+  async exportArchive(client: HostClient | null, artifacts: Artifact[], onProgress?: (done: number, total: number, title: string) => void): Promise<boolean> {
+    if (!client) throw new Error('Connect to this computer to export the library')
+    const entries: ZipEntry[] = []
+    const used = new Set<string>()
+    for (const [index, artifact] of artifacts.entries()) {
+      onProgress?.(index, artifacts.length, artifact.title)
+      const { data, size, sha256 } = await client.exportArtifact(artifact.botId, artifact.id)
+      const bytes = Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0))
+      if (bytes.length !== size || (await sha256Hex(bytes)) !== sha256) throw new Error(`"${artifact.title}" failed its integrity check`)
+      let name = zipName(this.byId.get(artifact.id)?.title ?? artifact.title)
+      if (used.has(name)) name = `${name} ${index + 1}`
+      used.add(name)
+      entries.push({ name: `${name}.html`, bytes })
+    }
+    onProgress?.(artifacts.length, artifacts.length, '')
+    const archive = zipArchive(entries)
+    const handle = await window.codync.files.begin({ id: `archive-${Date.now()}`, name: 'Artifacts.zip', size: archive.length, sha256: await sha256Hex(archive) })
+    if (!handle) return false
+    try {
+      for (let offset = 0; offset < archive.length; offset += FILE_CHUNK_SIZE) {
+        await window.codync.files.write(handle, offset, archive.subarray(offset, offset + FILE_CHUNK_SIZE))
+      }
+      await window.codync.files.finish(handle)
+      return true
+    } finally {
+      await window.codync.files.cancel(handle).catch(console.error)
+    }
+  }
+
+  /** The artifact's newest HTML as text, read when it isn't here yet (a diff of the version shown). */
+  async newestHTML(client: HostClient | null, artifact: Artifact): Promise<string> {
+    const html = await this.newest(client, artifact)
+    return new TextDecoder().decode(html.bytes)
   }
 
   /** The artifact's newest HTML, read when it isn't here yet. */

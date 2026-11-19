@@ -61,14 +61,19 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, l: &Library) {
 /// a file marked as a design reference carries `◆`.
 fn label(item: &LibraryItem, references: &std::collections::HashSet<String>) -> String {
     match item {
-        LibraryItem::Artifact(a) if a.slides.is_empty() => format!("▤ {}", a.title),
-        LibraryItem::Artifact(a) => format!("▤ {} · {} {}", a.title, a.slides.len(), tr("slides")),
+        LibraryItem::Artifact(a) if a.slides.is_empty() => format!("▤ {}{}", a.title, follows(a)),
+        LibraryItem::Artifact(a) => format!("▤ {} · {} {}{}", a.title, a.slides.len(), tr("slides"), follows(a)),
         LibraryItem::File { file, .. } => format!("▤ {} · {}", file.name, file_size(file.size)),
         LibraryItem::Attachment { id, name, size, .. } => {
             let mark = if references.contains(id) { "◆ " } else { "" };
             format!("▤ {mark}{name} · {}", file_size(*size))
         }
     }
+}
+
+/// The artifact's provenance, after its name: " · Follows Terminal · OpenDesign acme".
+fn follows(artifact: &Artifact) -> String {
+    artifact.provenance.as_ref().and_then(crate::chat::artifacts::Provenance::line).map_or_else(String::new, |line| format!(" · {line}"))
 }
 
 /// Today / Yesterday / This week / Earlier: the local day it was published or shared, from `now`.

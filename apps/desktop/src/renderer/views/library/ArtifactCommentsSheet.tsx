@@ -13,12 +13,12 @@ import '../bots/bots.css'
  * An artifact's anchored comments (newest first): what to change at one node (a CSS selector) or on the page, and a box
  * to add one. The bot reads them as surgical edits (`read_artifact_comments`).
  */
-export function ArtifactCommentsSheet({ artifact, onClose }: { artifact: Artifact; onClose: () => void }) {
+export function ArtifactCommentsSheet({ artifact, onClose, initialSelector = '' }: { artifact: Artifact; onClose: () => void; initialSelector?: string }) {
   const tr = useTr()
   const store = useStore()
   const [comments, setComments] = useState<ArtifactComment[] | null>(null)
   const [text, setText] = useState('')
-  const [selector, setSelector] = useState('')
+  const [selector, setSelector] = useState(initialSelector)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)

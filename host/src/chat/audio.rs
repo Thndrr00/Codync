@@ -11,11 +11,11 @@
 use crate::LockExt;
 use crate::api::devices::{Caller, Forbidden};
 use crate::hub::Hub;
+use crate::store::BotConfig;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::io::Write as _;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -113,7 +113,7 @@ pub async fn config(hub: &Arc<Hub>, caller: &Caller, method: &str, b: &Value) ->
 }
 
 async fn status(hub: &Arc<Hub>) -> Result<Value> {
-    let settings = settings(hub).await?;
+    let settings = settings(hub, None).await?;
     Ok(json!({
         "configured": settings.key.is_some(),
         "url": settings.url,
@@ -164,27 +164,42 @@ fn saved(hub: &Hub) -> Result<Option<Stored>> {
 }
 
 /// The audio fields with the image provider's endpoint and model behind them, and a key from
-/// either vault slot.
-async fn settings(hub: &Arc<Hub>) -> Result<Settings> {
+/// either vault slot. A bot's own audio provider comes first; its own image provider (or the
+/// computer's) fills the endpoint and model it leaves out.
+async fn settings(hub: &Arc<Hub>, cfg: Option<&BotConfig>) -> Result<Settings> {
     let stored = saved(hub)?;
-    let image = crate::chat::image::endpoint(hub)?;
-    let (image_url, image_model) = match image {
-        Some((url, model)) => (Some(url), Some(model)),
-        None => (None, None),
+    let own = cfg.and_then(|cfg| cfg.audio_provider.as_ref());
+    let bot_image = match cfg {
+        Some(cfg) => crate::chat::image::bot_endpoint(hub, cfg)?,
+        None => None,
     };
-    let url = stored
-        .as_ref()
-        .and_then(Stored::url)
-        .map(str::to_owned)
+    let image = crate::chat::image::endpoint(hub)?;
+    let image_url = bot_image.as_ref().map(|(url, _)| url.clone()).or_else(|| image.as_ref().map(|(url, _)| url.clone()));
+    let image_model =
+        bot_image.as_ref().map(|(_, model)| model.clone()).or_else(|| image.as_ref().map(|(_, model)| model.clone()));
+    let bot_url = match own.and_then(|own| own.url.as_deref()).map(str::trim).filter(|url| !url.is_empty()) {
+        Some(url) => Some(normalize(url)?),
+        None => None,
+    };
+    let bot_model = match own.and_then(|own| own.model.as_deref()).map(str::trim).filter(|model| !model.is_empty()) {
+        Some(model) => Some(checked_model(model)?.to_owned()),
+        None => None,
+    };
+    let bot_voice = match own.and_then(|own| own.voice.as_deref()).map(str::trim).filter(|voice| !voice.is_empty()) {
+        Some(voice) => Some(checked_voice(voice)?.to_owned()),
+        None => None,
+    };
+    let url = bot_url
+        .or_else(|| stored.as_ref().and_then(Stored::url).map(str::to_owned))
         .or(image_url)
         .unwrap_or_else(|| DEFAULT_URL.to_owned());
-    let model = stored
-        .as_ref()
-        .and_then(Stored::model)
-        .map(str::to_owned)
+    let model = bot_model
+        .or_else(|| stored.as_ref().and_then(Stored::model).map(str::to_owned))
         .or(image_model)
         .unwrap_or_else(|| DEFAULT_MODEL.to_owned());
-    let voice = stored.as_ref().and_then(Stored::voice).map(str::to_owned).unwrap_or_else(|| DEFAULT_VOICE.to_owned());
+    let voice = bot_voice
+        .or_else(|| stored.as_ref().and_then(Stored::voice).map(str::to_owned))
+        .unwrap_or_else(|| DEFAULT_VOICE.to_owned());
     let key = own_key(hub).await.or(crate::chat::image::key(hub).await);
     Ok(Settings { url, model, voice, key })
 }
@@ -198,8 +213,8 @@ async fn own_key(hub: &Arc<Hub>) -> Option<String> {
 }
 
 /// The configured endpoint, model, voice and key, or the one sentence that says what to fix.
-async fn require_provider(hub: &Arc<Hub>) -> Result<Provider> {
-    let settings = settings(hub).await?;
+async fn require_provider(hub: &Arc<Hub>, cfg: Option<&BotConfig>) -> Result<Provider> {
+    let settings = settings(hub, cfg).await?;
     let Some(key) = settings.key else { bail!(SETUP) };
     Ok(Provider { url: settings.url, model: settings.model, voice: settings.voice, key })
 }
@@ -215,6 +230,25 @@ fn nonempty(value: &str) -> Option<&str> {
     (!value.is_empty()).then_some(value)
 }
 
+/// Speech for another tool: the bytes of one spoken file, using the same provider, voice rules and
+/// caps as `generate_audio`, without writing or sharing anything (`chat::video`'s narration).
+pub(crate) async fn synthesize(
+    hub: &Arc<Hub>,
+    cfg: Option<&BotConfig>,
+    text: &str,
+    voice: Option<&str>,
+) -> Result<Vec<u8>> {
+    checked_text(text)?;
+    let provider = require_provider(hub, cfg).await?;
+    let voice = match voice {
+        Some(voice) => checked_voice(voice)?,
+        None => provider.voice.as_str(),
+    };
+    let bytes = fetch(&provider, &hub.store, &request(&provider.model, text, voice, DEFAULT_FORMAT)).await?;
+    ensure_cap(bytes.len())?;
+    Ok(bytes)
+}
+
 /// `generate_audio {text, voice?, format?}`: one file, saved under the bot's working directory and
 /// shared in its chat.
 pub async fn call(hub: &Arc<Hub>, bot: &str, name: &str, args: &Value) -> Result<Value> {
@@ -227,7 +261,7 @@ pub async fn call(hub: &Arc<Hub>, bot: &str, name: &str, args: &Value) -> Result
         Some(format) => checked_format(format)?,
         None => DEFAULT_FORMAT,
     };
-    let provider = require_provider(hub).await?;
+    let provider = require_provider(hub, Some(&row.config)).await?;
     let voice = match text(args, "voice") {
         Some(voice) => checked_voice(voice)?,
         None => provider.voice.as_str(),
@@ -291,24 +325,7 @@ fn ensure_cap(len: usize) -> Result<()> {
 
 /// Writes `bytes` beside the bot's work as `audio-<timestamp>.<format>`, never over another file.
 fn write(cwd: &str, bytes: &[u8], format: &str) -> Result<PathBuf> {
-    let dir = Path::new(cwd);
-    ensure!(dir.is_dir(), "your working directory ({cwd}) doesn't exist");
-    let stamp = crate::store::now_ms();
-    for attempt in 0..8u32 {
-        let name =
-            if attempt == 0 { format!("audio-{stamp}.{format}") } else { format!("audio-{stamp}-{attempt}.{format}") };
-        let path = dir.join(name);
-        match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
-            Ok(mut file) => {
-                file.write_all(bytes)?;
-                file.sync_all()?;
-                return Ok(path);
-            }
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(error) => return Err(error).with_context(|| format!("writing {}", path.display())),
-        }
-    }
-    bail!("couldn't find a free audio name in {cwd}")
+    crate::chat::media::write_new(cwd, bytes, "audio", format)
 }
 
 /// HTTPS everywhere, except plain HTTP on this computer where a local audio server lives.
@@ -464,7 +481,7 @@ mod tests {
     #[tokio::test]
     async fn a_missing_provider_says_where_to_set_it_up() {
         let (hub, dir) = hub("missing");
-        let error = require_provider(&hub).await.unwrap_err();
+        let error = require_provider(&hub, None).await.unwrap_err();
         assert!(error.to_string().contains("Settings"), "{error}");
         let status = status(&hub).await.unwrap();
         assert_eq!(

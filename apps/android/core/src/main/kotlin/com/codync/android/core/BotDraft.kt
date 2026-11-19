@@ -9,8 +9,7 @@ import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 
 @Serializable
-data class BotDraft(
-    val id: String? = null,
+data class BotDraft(    val id: String? = null,
     val name: String = "",
     val description: String = "",
     val avatarColor: String = AVATAR_COLORS.random(),
@@ -65,6 +64,8 @@ data class BotDraft(
     val actionRulesOn: Boolean? = null,
     /** The profile picked in the form; null when none, so nothing is sent. */
     val securityProfile: String? = null,
+    val imageProvider: BotImageProvider? = null,
+    val audioProvider: BotAudioProvider? = null,
 ) {
     /** A saved bot keeps a name; only a new one goes without (the host names it after its first conversations). */
     val isValid: Boolean get() = name.isNotBlank()
@@ -110,6 +111,15 @@ data class BotDraft(
             bot.backend, bot.command, if (bot.managedWorkspace) "" else bot.cwd, bot.permission, bot.mode, bot.customIcon, bot.model,
             bot.modelOptions, bot.fastMode, bot.pinned, bot.hidden, bot.notify, bot.connectors, bot.skills, bot.computer, bot.account,
             bot.manageTeam ?: false, bot.isChief, bot.chiefBotId, bot.computerPermissions, bot.fallbacks, bot.selfFallbacks,
-            bot.verifyCommand, bot.backgroundModel, bot.designSystem, bot.designProject, bot.browserProfile, bot.chatColor, bot.saver, bot.personality, bot.offeredToNetwork, bot.reachableByAssistants, bot.approvalRules, bot.actionRulesOn, bot.securityProfile)
+            bot.verifyCommand, bot.backgroundModel, bot.designSystem, bot.designProject, bot.browserProfile, bot.chatColor, bot.saver, bot.personality, bot.offeredToNetwork, bot.reachableByAssistants, bot.approvalRules, bot.actionRulesOn, bot.securityProfile,
+            bot.imageProvider, bot.audioProvider)
     }
 }
+
+/** A bot's own image endpoint and model (`imageProvider` in `updateBot`). The key stays the computer's. */
+@Serializable
+data class BotImageProvider(val url: String? = null, val model: String? = null)
+
+/** A bot's own audio endpoint, model and voice; anything left out falls back to the computer's providers. */
+@Serializable
+data class BotAudioProvider(val url: String? = null, val model: String? = null, val voice: String? = null)

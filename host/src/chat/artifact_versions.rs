@@ -15,18 +15,24 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// How many versions of an artifact are kept; the oldest file goes when a new one pushes past this.
-const MAX_VERSIONS: usize = 10;
+pub(crate) const MAX_VERSIONS: usize = 10;
 const KEY_PREFIX: &str = "artifact.versions.";
+/// How long versions are kept by default, in days; `0` keeps every version until the ten-version cap.
+pub const DEFAULT_RETENTION_DAYS: u64 = 30;
+/// A retention longer than this is a hand-edited store, not a setting.
+const MAX_RETENTION_DAYS: u64 = 3650;
+const RETENTION_KEY: &str = "artifact.retention.days";
+const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 
 /// One saved version of an artifact's HTML.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
-struct Version {
+pub(crate) struct Version {
     /// When it was published: the artifact's `updated_at` before it was replaced. Also names its file.
-    at: i64,
-    size: u64,
-    sha256: String,
-    title: String,
+    pub(crate) at: i64,
+    pub(crate) size: u64,
+    pub(crate) sha256: String,
+    pub(crate) title: String,
 }
 
 fn key(bot: &str, id: &str) -> String {
@@ -34,7 +40,7 @@ fn key(bot: &str, id: &str) -> String {
 }
 
 /// Where a version's HTML lives: `<id>.<at>.html`, sorted beside the published `<id>.html`.
-fn version_path(bot: &str, id: &str, at: i64) -> Result<PathBuf> {
+pub(crate) fn version_path(bot: &str, id: &str, at: i64) -> Result<PathBuf> {
     let id = uuid::Uuid::parse_str(id).context("invalid artifact id")?;
     Ok(artifacts::root(bot).join(format!("{id}.{at}.html")))
 }
@@ -42,6 +48,68 @@ fn version_path(bot: &str, id: &str, at: i64) -> Result<PathBuf> {
 /// The saved versions, newest first (an empty list when none were saved or the record is unreadable).
 fn versions(store: &Store, bot: &str, id: &str) -> Vec<Version> {
     store.kv_get(&key(bot, id)).and_then(|json| serde_json::from_str(&json).ok()).unwrap_or_default()
+}
+
+/// The versions a backup writes and a restore reads back.
+pub(crate) fn saved_versions(store: &Store, bot: &str, id: &str) -> Vec<Version> {
+    versions(store, bot, id)
+}
+
+/// Replaces an artifact's version list, as a restore does; files stay the caller's.
+pub(crate) fn replace_versions(store: &Store, bot: &str, id: &str, mut saved: Vec<Version>) -> Result<()> {
+    saved.sort_by_key(|version| std::cmp::Reverse(version.at));
+    saved.truncate(MAX_VERSIONS);
+    store.kv_set(&key(bot, id), &serde_json::to_string(&saved)?)
+}
+
+/// How long versions are kept (`setArtifactRetention`): days, `0` for every version the cap allows.
+pub fn retention_days(store: &Store) -> u64 {
+    store.kv_get(RETENTION_KEY).and_then(|value| value.parse().ok()).unwrap_or(DEFAULT_RETENTION_DAYS)
+}
+
+/// `setArtifactRetention {days}`: the setting, kept for the next publish and the next host start.
+pub fn set_retention(store: &Store, days: u64) -> Result<u64> {
+    ensure!(days <= MAX_RETENTION_DAYS, "retention must be at most {MAX_RETENTION_DAYS} days");
+    store.kv_set(RETENTION_KEY, &days.to_string())?;
+    Ok(days)
+}
+
+/// Drops the versions published more than `days` ago, files first removed after their entry (the
+/// other order would leave an entry with no file). `0` keeps every version the cap allows.
+pub fn prune(store: &Store, bot: &str, days: u64, now: i64) -> Result<usize> {
+    if days == 0 {
+        return Ok(0);
+    }
+    let cutoff = now.saturating_sub(i64::try_from(days.saturating_mul(DAY_MS))?);
+    let mut removed = 0;
+    let prefix = format!("{KEY_PREFIX}{bot}.");
+    for key in store.kv_prefix(&prefix) {
+        let Some(id) = key.rsplit('.').next().filter(|id| uuid::Uuid::parse_str(id).is_ok()) else { continue };
+        let saved = versions(store, bot, id);
+        let (kept, old): (Vec<Version>, Vec<Version>) = saved.into_iter().partition(|version| version.at >= cutoff);
+        if old.is_empty() {
+            continue;
+        }
+        store.kv_set(&key, &serde_json::to_string(&kept)?)?;
+        for version in old {
+            remove_version(bot, id, version.at)?;
+            removed += 1;
+        }
+    }
+    Ok(removed)
+}
+
+/// [`prune`] for every bot on this host, as a host start does.
+pub fn prune_all(store: &Store, days: u64) -> Result<usize> {
+    if days == 0 {
+        return Ok(0);
+    }
+    let now = now_ms();
+    let mut removed = 0;
+    for row in store.bots()? {
+        removed += prune(store, &row.config.id, days, now)?;
+    }
+    Ok(removed)
 }
 
 /// Saves the artifact's current HTML as a version. Call it before anything replaces that HTML: a publish, a restored
@@ -89,6 +157,14 @@ pub fn list(store: &Store, bot: &str, id: &str) -> Vec<Value> {
         .collect()
 }
 
+/// `readArtifactVersion {botId, artifactId, at}` → the HTML of one saved version, for a diff or a
+/// look at what it held. Refused for a version this artifact doesn't keep.
+pub fn read(store: &Store, bot: &str, id: &str, at: i64) -> Result<Vec<u8>> {
+    ensure!(versions(store, bot, id).iter().any(|version| version.at == at), "this artifact has no version then");
+    let path = version_path(bot, id, at)?;
+    std::fs::read(&path).with_context(|| format!("the artifact version at {at} is missing"))
+}
+
 /// Makes the version published at `at` the artifact's current HTML again. The state it replaces is saved first, so a
 /// restore can itself be undone.
 pub fn restore(hub: &Arc<Hub>, bot: &str, id: &str, at: i64) -> Result<Artifact> {
@@ -114,6 +190,16 @@ pub fn restore(hub: &Arc<Hub>, bot: &str, id: &str, at: i64) -> Result<Artifact>
     artifact.sha256 = files::digest_hex(&Sha256::digest(&html));
     artifact.updated_at = now_ms();
     artifacts::put(hub, &mut artifact)?;
+    if let Err(error) = crate::design::activity::record_artifact(
+        &hub.store,
+        crate::design::activity::Kind::Restore,
+        "You",
+        bot,
+        &artifact.id,
+        &artifact.title,
+    ) {
+        tracing::warn!(artifact = artifact.id.as_str(), error = format!("{error:#}"), "couldn't record the restore");
+    }
     Ok(artifact)
 }
 
@@ -131,6 +217,11 @@ pub fn forget(store: &Store, bot: &str, id: &str) -> Result<()> {
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => return Err(e).with_context(|| format!("reading {}", artifacts::root(bot).display())),
+    }
+    // A visual baseline lives in the artifact's own folder (`design::library::visual_test`).
+    let extra = artifacts::root(bot).join(artifact.to_string());
+    if extra.is_dir() {
+        let _ = std::fs::remove_dir_all(&extra);
     }
     store.kv_delete(&key(bot, id))
 }

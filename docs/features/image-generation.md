@@ -24,6 +24,20 @@ says why.
 Every client shows the same result: an image card in the conversation, and the file in the bot's
 Library. The terminal shows the attachment line and opens it like any other file.
 
+## Editing and variations
+
+Two more tools share the same provider, caps, quota and errors:
+
+- `edit_image {path, prompt, maskPath?}` posts the image, the words and (when given) the mask to
+  `<url>/images/edits` as multipart form data. The provider writes a new picture, saved as
+  `image-<timestamp>.png` and attached like a generation; the original is untouched. Both paths are
+  checked inside the bot's workspace.
+- `image_variations {path, n?}` posts the image and `n` (1 to 4, one by default) to
+  `<url>/images/variations`, counts each variation against the day's image quota, saves and attaches
+  every picture the provider answers with, and lists their `paths` in the answer.
+
+Both answer with the same `path`/`size`/`width`/`height`/`attached` fields as `generate_image`.
+
 ## The provider
 
 The endpoint and model live in the host's key-value store (`image.provider`); the key lives in the
@@ -72,6 +86,17 @@ provider saved the tool fails with one sentence that says to add one in Settings
 ## Limits
 
 - One provider per computer; every bot on it uses the same endpoint and key.
-- The endpoint must be OpenAI-compatible (`POST <url>/images/generations`).
+- The endpoint must be OpenAI-compatible (`POST <url>/images/generations`, `/images/edits` and
+  `/images/variations`).
 - The picture is generated once; asking again is a new request and a new charge from the provider.
-- No image editing, no reference image input, and no provider catalog: the model is typed in.
+- `edit_image` and `image_variations` depend on what the model offers: a provider that doesn't
+  support them answers with its own error, which is shown as is.
+- No provider catalog: the model is typed in.
+
+## The asset library
+
+`assets {botId}` lists the bot's generated media — the images, audio files, videos, storyboards and
+GIFs the media tools wrote beside its work — newest first, with each one's path, name, kind, byte
+size and modification time (`{assets, totalSize}`). `deleteAsset {botId, path}` removes one after
+checking it is inside the workspace and carries a generated name, so it can never reach the bot's
+source files. The bot reaches the same list with its `list_assets` and `delete_asset` tools.

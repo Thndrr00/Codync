@@ -83,6 +83,10 @@ export interface Bot {
   designSystem: string | null
   /** The live OpenDesign project its visual work reads (`designProjects`); null when none (or an older host). */
   designProject?: string | null
+  /** This bot's own image endpoint and model; null uses the computer's provider (its key is always the computer's). */
+  imageProvider?: ImageProviderOverride | null
+  /** This bot's own audio endpoint, model and voice; null uses the computer's. */
+  audioProvider?: AudioProviderOverride | null
   /** The bot can see and operate the computer's desktop. */
   computer: boolean
   /** The bot can create bots (which can too) and change its own setup and the bots it created (the built-in `manage` tools); null from an older host. */
@@ -174,6 +178,8 @@ export function normalizeBot(raw: Partial<Bot> & { id: string }): Bot {
     skills: raw.skills ?? [],
     designSystem: raw.designSystem ?? null,
     designProject: raw.designProject ?? null,
+    imageProvider: raw.imageProvider ?? null,
+    audioProvider: raw.audioProvider ?? null,
     computer: raw.computer ?? false,
     manageTeam: raw.manageTeam ?? null,
     verifyCommand: raw.verifyCommand ?? null,
@@ -791,9 +797,21 @@ export interface Computer {
   color?: string | null
 }
 
+/** A bot's own image provider: an OpenAI-compatible endpoint and model; the key is the computer's. */
+export interface ImageProviderOverride {
+  url?: string | null
+  model?: string | null
+}
+
+/** A bot's own audio provider endpoint, model and voice; the key is the computer's. */
+export interface AudioProviderOverride {
+  url?: string | null
+  model?: string | null
+  voice?: string | null
+}
+
 /** Create / update payload for a bot. */
-export interface BotDraft {
-  id?: string
+export interface BotDraft {  id?: string
   name: string
   description: string
   avatarColor: string
@@ -822,6 +840,8 @@ export interface BotDraft {
   skills?: string[]
   designSystem?: string | null
   designProject?: string | null
+  imageProvider?: ImageProviderOverride | null
+  audioProvider?: AudioProviderOverride | null
   computer?: boolean
   manageTeam?: boolean
   verifyCommand?: string | null
@@ -872,6 +892,8 @@ export function draftOf(bot: Bot): BotDraft {
     skills: bot.skills,
     designSystem: bot.designSystem ?? null,
     designProject: bot.designProject ?? null,
+    imageProvider: bot.imageProvider ?? null,
+    audioProvider: bot.audioProvider ?? null,
     computer: bot.computer,
     manageTeam: bot.manageTeam ?? undefined,
     verifyCommand: bot.verifyCommand,

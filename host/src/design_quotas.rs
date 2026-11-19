@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use std::sync::Mutex;
 
 /// Methods this module answers (see `api::dispatch`).
-pub const METHODS: &[&str] = &["designQuotas", "setDesignQuotas"];
+pub const METHODS: &[&str] = &["designQuotas", "setDesignQuotas", "noteExport"];
 
 const KV: &str = "design.quotas";
 pub const DEFAULT_ARTIFACT_MB: u64 = 5;
@@ -79,6 +79,12 @@ pub fn call(store: &Store, method: &str, b: &Value) -> Result<Value> {
             }
             store.kv_set(KV, &serde_json::to_string(&next)?)?;
             Ok(json!(next))
+        }
+        // An export a client renders itself (the desktop app prints PDFs and PNGs locally): counted
+        // where the quota lives, so every client spends the same day's allowance.
+        "noteExport" => {
+            reserve_export(store)?;
+            Ok(json!({"exportsToday": used(store, &format!("design.usage.exports.{}", today())), "exportsPerDay": quotas(store).exports_per_day}))
         }
         other => bail!("unknown design quota method {other}"),
     }

@@ -171,6 +171,16 @@ pub(super) fn require_available(stored: &Stored) -> Result<Bins> {
     require_bins(ffmpeg, chromium, stored)
 }
 
+/// The headless Chromium a still uses (`visual_test`): the same search and the same sentence a
+/// video's does, without needing ffmpeg.
+pub(crate) fn chromium_only(hub: &Hub) -> Result<PathBuf> {
+    let stored = saved(hub)?;
+    match chromium_bin(&stored) {
+        Some(chromium) => Ok(chromium),
+        None => bail!("{}", chromium_message(&stored)),
+    }
+}
+
 pub(super) fn require_bins(ffmpeg: Option<PathBuf>, chromium: Option<PathBuf>, stored: &Stored) -> Result<Bins> {
     match (ffmpeg, chromium) {
         (Some(ffmpeg), Some(chromium)) => Ok(Bins { ffmpeg, chromium }),

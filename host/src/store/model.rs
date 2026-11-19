@@ -209,6 +209,14 @@ pub struct BotConfig {
     /// The local OpenDesign project whose files its visual work reads (`design::source`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub design_project: Option<String>,
+    /// This bot's own image endpoint and model, when the user picks one; the computer's provider
+    /// (and always its key) stands for anything left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_provider: Option<ImageProviderOverride>,
+    /// This bot's own audio endpoint, model and voice; the audio provider, the image provider and
+    /// the computer's key stand behind anything left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_provider: Option<AudioProviderOverride>,
     /// The bot gets the built-in `computer` MCP server (see `screen`).
     #[serde(default)]
     pub computer: bool,
@@ -290,6 +298,30 @@ impl BotConfig {
     pub fn is_group(&self) -> bool {
         self.kind == BotKind::Group
     }
+}
+
+/// A bot's own image provider: an OpenAI-compatible endpoint and model, either one optional. The
+/// key is never per bot: one key in the vault serves every bot on this computer.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ImageProviderOverride {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+}
+
+/// A bot's own audio provider endpoint, model and voice; each left out falls back to the
+/// computer's audio provider, then its image provider.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AudioProviderOverride {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub voice: Option<String>,
 }
 
 /// One step of a bot's fallback chain: another agent and the model to use on it.

@@ -15,20 +15,27 @@
 //! `design::prompts` is the attribution-free image prompt catalog (`designPrompts`).
 //! `design::projects` shares a workspace folder with the account's team on this computer
 //! (`designProjectsShared`, `shareDesignProject`), and tells a member bot to read it.
+//! `design::library` covers what happens after a publish: a handoff pull request, visual baselines,
+//! token drift and brand lint, retention, and a Library backup.
+//! `design::activity` keeps those projects' recent history (`designActivity`), and `design::review` makes a
+//! local, account-free review link for one artifact (`reviewerLink`).
 
 use crate::store::{BotConfig, Store};
 use anyhow::{Result, bail};
 use serde_json::{Value, json};
 
+pub mod activity;
 pub mod brand;
 pub mod catalog;
 pub mod custom;
 pub mod directions;
 pub mod lint;
+pub mod library;
 pub mod package;
 pub mod projects;
 pub mod prompts;
 pub mod references;
+pub mod review;
 pub mod source;
 pub mod studio;
 pub mod templates;

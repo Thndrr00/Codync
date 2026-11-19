@@ -37,7 +37,7 @@ struct ArtifactCommentsSheet: View {
                 CardSection("Add a comment") {
                     TextField("What to change here", text: $text, axis: .vertical)
                         .lineLimit(2...5)
-                    TextField("Selector (optional), e.g. #pricing .card", text: $selector)
+                    TextField("Paste selector (optional), e.g. #pricing .card", text: $selector)
                         .font(.body.monospaced())
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()

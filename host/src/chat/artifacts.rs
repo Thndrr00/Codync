@@ -6,7 +6,7 @@
 use crate::agent::bot::Cmd;
 use crate::chat::files;
 use crate::hub::Hub;
-use crate::store::{BotConfig, Store, now_ms};
+use crate::store::{BotConfig, EntryKind, Lane, Store, now_ms};
 use anyhow::{Context as _, Result, anyhow, bail, ensure};
 use base64::Engine as _;
 use serde::{Deserialize, Serialize};
@@ -43,6 +43,27 @@ pub struct Provenance {
     pub template: Option<String>,
     /// When this version was published (epoch ms).
     pub at: i64,
+}
+
+impl Provenance {
+    /// The one line under an artifact's title: "Follows Terminal · OpenDesign acme"; None when it follows none.
+    pub fn line(&self) -> Option<String> {
+        let mut parts = Vec::new();
+        if let Some(system) = self.design_system.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            parts.push(system.to_owned());
+        }
+        if let Some(project) = self.design_project.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            parts.push(format!("OpenDesign {project}"));
+        }
+        if let Some(template) = self.template.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            parts.push(template.to_owned());
+        }
+        if parts.is_empty() {
+            return None;
+        }
+        let text = parts.join(" · ");
+        Some(if self.design_system.as_deref().is_some_and(|s| !s.trim().is_empty()) { format!("Follows {text}") } else { text })
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -488,6 +509,15 @@ pub async fn call(hub: &Arc<Hub>, bot: &str, name: &str, args: &Value) -> Result
 
 async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
     let row = hub.store.bot(bot)?.filter(|r| !r.deleted).ok_or_else(|| anyhow!("unknown bot"))?;
+    // Old versions go before a new one is written, so a full history never outlives the setting.
+    if let Err(error) = crate::chat::artifact_versions::prune(
+        &hub.store,
+        bot,
+        crate::chat::artifact_versions::retention_days(&hub.store),
+        now_ms(),
+    ) {
+        tracing::info!(error = format!("{error:#}"), "pruning old artifact versions");
+    }
     let source = args["path"].as_str().filter(|s| !s.is_empty()).ok_or_else(|| anyhow!("path is required"))?;
     let existing = match args["artifact"].as_str().filter(|s| !s.is_empty()) {
         Some(id) => {
@@ -626,14 +656,41 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
             answer["card"] = format!("not posted ({error:#}); mention the artifact in your reply").into();
         }
     }
+    if artifact.is_public() {
+        let actor = hub.bot_name(bot);
+        if let Err(error) = crate::design::activity::record_artifact(
+            &hub.store,
+            crate::design::activity::Kind::Publish,
+            &actor,
+            bot,
+            &artifact.id,
+            &artifact.title,
+        ) {
+            tracing::warn!(
+                artifact = artifact.id.as_str(),
+                error = format!("{error:#}"),
+                "couldn't record the publish"
+            );
+        }
+    }
+    // A watched token file follows the design system: rewrite it after the publish that used it,
+    // and say so in one line (`watchDesignTokens`).
+    if let Some(notice) = crate::design::library::tokens_watch::after_publish(hub, bot).await {
+        answer["tokenNotice"] = notice.clone().into();
+        if let Err(error) = crate::chat::outbox::call(hub, bot, "send_message", &json!({"text": notice})).await {
+            tracing::info!(error = format!("{error:#}"), "posting the design token notice");
+        }
+    }
     Ok(answer)
 }
 
-/// The apps' artifact methods: `readArtifact {botId, artifactId, offset}`, `renameArtifact {botId, artifactId,
-/// title}`, `setArtifactApproval {botId, artifactId, approval}`, `setSlideApproval {botId, artifactId, index,
-/// approval}`, `artifactVersions {botId, artifactId}`, `restoreArtifact {botId, artifactId, at}`, `pinArtifact
-/// {botId, artifactId, pinned}`, `exportArtifact {botId, artifactId}` (its whole HTML, counted against the day's
-/// export quota) and `deleteArtifact {botId, artifactId}`. The list is the chat's Library (`chat::library`).
+/// The apps' artifact methods: `readArtifact {botId, artifactId, offset}`, `readArtifactVersion {botId, artifactId,
+/// at}`, `renameArtifact {botId, artifactId, title}`, `setArtifactApproval {botId, artifactId, approval}`,
+/// `setSlideApproval {botId, artifactId, index, approval}`, `artifactVersions {botId, artifactId}`, `restoreArtifact
+/// {botId, artifactId, at}`, `pinArtifact {botId, artifactId, pinned}`, `exportArtifact {botId, artifactId}` (its
+/// whole HTML, counted against the day's export quota) and `deleteArtifact {botId, artifactId}`. The list is the
+/// chat's Library (`chat::library`); `searchArtifacts` finds in it, and `resolveArtifact` turns an id from a link
+/// inside one into its owner.
 pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
     let bot = b["botId"].as_str().ok_or_else(|| anyhow!("`botId` is required"))?;
     ensure!(hub.store.bot(bot)?.is_some_and(|row| !row.deleted), "unknown bot");
@@ -657,9 +714,8 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
             Ok(json!({"artifact": artifact}))
         }
         "setArtifactApproval" => {
-            artifact.approval = Approval::parse(b["approval"].as_str())?;
-            put(hub, &mut artifact)?;
-            refresh_card(hub, &artifact);
+            let approval = Approval::parse(b["approval"].as_str())?;
+            artifact = set_approval(hub, bot, id, approval, "You")?;
             Ok(json!({"artifact": artifact}))
         }
         // One slide of a deck, by its position in `slides` (0-based): the deck is approved once every slide is.
@@ -673,15 +729,24 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
                 index + 1
             );
             let status = Approval::parse(b["approval"].as_str())?;
+            let before = artifact.approval;
             artifact.slide_approval.retain(|slide| slide.index != index);
             artifact.slide_approval.push(SlideApproval { index, status });
             artifact.slide_approval.sort_by_key(|slide| slide.index);
             artifact.approval = artifact.slide_verdict();
             put(hub, &mut artifact)?;
             refresh_card(hub, &artifact);
+            if artifact.approval != before {
+                approval_changed(hub, &artifact, "You");
+            }
             Ok(json!({"artifact": artifact}))
         }
         "artifactVersions" => Ok(json!({"versions": crate::chat::artifact_versions::list(&hub.store, bot, id)})),
+        "readArtifactVersion" => {
+            let at = b["at"].as_i64().ok_or_else(|| anyhow!("`at` must be an integer"))?;
+            let data = crate::chat::artifact_versions::read(&hub.store, bot, id, at)?;
+            Ok(json!({"data": base64::engine::general_purpose::STANDARD.encode(&data), "size": data.len(), "at": at}))
+        }
         "restoreArtifact" => {
             let at = b["at"].as_i64().ok_or_else(|| anyhow!("`at` must be an integer"))?;
             let artifact = crate::chat::artifact_versions::restore(hub, bot, id, at)?;
@@ -713,6 +778,19 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
         }
         _ => bail!("unknown artifact method: {method}"),
     }
+}
+
+/// `resolveArtifact {artifactId}` → `{botId, artifact}`: the bot that owns a public artifact, so a
+/// `codync://artifact/<id>` link inside an artifact can open it whatever chat it belongs to.
+pub fn resolve(hub: &Hub, b: &Value) -> Result<Value> {
+    let id = b["artifactId"].as_str().ok_or_else(|| anyhow!("`artifactId` is required"))?;
+    for row in hub.store.bots()?.into_iter().filter(|row| !row.deleted) {
+        if let Some(artifact) = get(&hub.store, &row.config.id, id).filter(Artifact::is_public) {
+            let bot = artifact.bot_id.clone();
+            return Ok(json!({"botId": bot, "artifact": artifact}));
+        }
+    }
+    bail!("unknown artifact")
 }
 
 /// `reviewItems {botId?}` → `{items}`: the artifacts waiting for the user to look at them (a draft or in review),
@@ -816,6 +894,65 @@ fn refresh_card(hub: &Hub, artifact: &Artifact) {
     if let Err(e) = refreshed {
         tracing::info!(artifact = artifact.id, error = format!("{e:#}"), "couldn't update the artifact's card");
     }
+}
+
+/// Changes where the artifact is in the user's review: saves it, tells the apps and records it. Returns the
+/// artifact as it is now; asking for the state it already has changes nothing.
+pub fn set_approval(hub: &Arc<Hub>, bot: &str, id: &str, approval: Approval, actor: &str) -> Result<Artifact> {
+    let mut artifact = get(&hub.store, bot, id).context("unknown artifact")?;
+    ensure!(artifact.is_public(), "artifact is not yet published");
+    if artifact.approval == approval {
+        return Ok(artifact);
+    }
+    artifact.approval = approval;
+    put(hub, &mut artifact)?;
+    refresh_card(hub, &artifact);
+    approval_changed(hub, &artifact, actor);
+    Ok(artifact)
+}
+
+/// What follows an approval the user changed: its own event, a notice in the bot's chat when that bot has
+/// notifications on, and an entry in the project's activity.
+fn approval_changed(hub: &Hub, artifact: &Artifact, actor: &str) {
+    let _ = hub.events.send(json!({
+        "type": "artifactApproval",
+        "botId": artifact.bot_id.as_str(),
+        "artifactId": artifact.id.as_str(),
+        "title": artifact.title.as_str(),
+        "approval": artifact.approval,
+    }));
+    announce_approval(hub, artifact);
+    let recorded = crate::design::activity::record_artifact(
+        &hub.store,
+        crate::design::activity::Kind::Approval,
+        actor,
+        &artifact.bot_id,
+        &artifact.id,
+        &artifact.title,
+    );
+    if let Err(error) = recorded {
+        tracing::warn!(artifact = artifact.id.as_str(), error = format!("{error:#}"), "couldn't record the approval");
+    }
+}
+
+/// A line in the artifact's own chat, on the bot's settings: a bot told not to notify is left alone.
+fn announce_approval(hub: &Hub, artifact: &Artifact) {
+    let Ok(Some(row)) = hub.store.bot(&artifact.bot_id) else { return };
+    if row.deleted || row.config.notify == Some(false) {
+        return;
+    }
+    let verdict = match artifact.approval {
+        Approval::Approved => "approved",
+        Approval::InReview => "rejected",
+        Approval::Draft => "sent back to draft",
+    };
+    let text = format!("Artifact {verdict}: {}", artifact.title);
+    hub.add_entry(
+        &Lane::main(&artifact.bot_id),
+        EntryKind::Notice,
+        hub.store.max_turn(&artifact.bot_id),
+        &json!({"text": text}),
+    );
 }
 
 /// One chunk of an artifact's HTML, from `offset`.

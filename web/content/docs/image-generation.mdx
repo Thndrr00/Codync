@@ -34,9 +34,29 @@ If nothing is set up, the bot says so instead of failing silently, with the one 
 back to Settings. If the provider refuses the key or the model, its own message comes back in the
 bot's answer.
 
+## Editing and variations
+
+Once a picture is in the bot's folder you can ask it to change that picture instead of starting
+over: "make the poster's background black", "add a small logo to the corner". The bot sends the
+image and what to change, and your provider writes a new file beside the original, which stays as
+it was. When your provider supports masks, a transparent mask image marks the area to change.
+
+You can also ask for alternatives of one image ("give me three other versions of this"). The bot
+asks for up to four variations, saves each one and shares each in the chat, so you can pick the one
+you like.
+
+## Your generated media
+
+Everything a bot generates for you — pictures, spoken audio, videos, storyboards and GIFs — is
+listed with its size and time, newest first, so it's easy to find one again or delete the ones you
+don't need. Deleting removes only files the bot generated; the rest of its working folder is left
+alone.
+
 ## Limits
 
 - One provider for each computer: all its bots use the same endpoint and key.
 - The endpoint must be OpenAI-compatible; the model name is typed in, not picked from a list.
 - A generated picture can be up to 10 MiB. Anything bigger is refused.
-- Image editing, reference images and choosing a provider from a catalog aren't available yet.
+- Editing and variations depend on what your provider offers; when it doesn't support them, its own
+  message explains why.
+- Choosing a provider from a catalog isn't available yet.

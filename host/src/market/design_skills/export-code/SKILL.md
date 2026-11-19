@@ -76,6 +76,30 @@ design-exports/<artifact-slug>/
 Answer with the folder path, the component list and any token you had to add. Keep the artifact
 as it is: this skill copies it into code, it doesn't revise it.
 
+## A pull request from the export
+
+When the user asks to "open a PR", "put it on a branch" or "ship it", the export is the change:
+the components, the token file and the README land together, and the artifact's card is the
+review.
+
+1. **Codync starts it.** *Open handoff PR* (`open_handoff_pr`) reads the bot's repository, its
+   remote and its base branch, then hands you the exact prompt with the artifact's path. Follow that
+   prompt; it already names the branch (`codync/<artifact-slug>-<stamp>`), the base and the remote.
+   If the call says `asked: false`, the prompt is still in `prompt`: carry it out yourself.
+2. **One change per branch.** Never commit to the base branch. Keep the export folder and the
+   tokens file in one commit, with the message the prompt names; leave unrelated edits alone.
+3. **Use the repository's own git tooling.** `git` for the commit and push, and the repository's
+   CLI (`gh`, `glab`, or whatever its README names) for the pull request. Never call a git host's
+   API directly, and never paste a token into the chat or a file.
+4. **The pull request explains the design.** Title from the artifact; body lists the sections it
+   exports, the token file it expects, what is still static (images, links, copy the user must
+   replace) and a link to the artifact. A screenshot helps when the user's repository asks for one.
+5. **No remote, no push.** Without a remote the prompt asks for a diff instead: write
+   `design-handoff/<artifact-slug>.patch` in the workspace, leave the repository untouched, and
+   tell the user the patch's path and how to apply it.
+6. **Report only what happened.** Give the branch and the pull request's URL, or the exact command
+   that failed. Never say a pull request is open when only a patch was written.
+
 ## Limits
 
 - No new runtime dependency beyond the framework the user named. No UI kit, CSS-in-JS library or

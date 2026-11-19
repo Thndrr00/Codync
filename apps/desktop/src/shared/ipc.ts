@@ -266,6 +266,12 @@ export interface CodyncBridge {
      * have no renderer to print one from). Resolves with the file's path, or null when cancelled.
      */
     exportArtifact(request: ArtifactExport): Promise<string | null>
+    /** Puts the artifact's viewer in "Comment on an element" mode: the clicked node answers on the window's `message`. */
+    pick(id: string): Promise<void>
+    /** Leaves "Comment on an element" mode without a comment. */
+    cancelPick(id: string): Promise<void>
+    /** A `codync://artifact/<id>` link inside an artifact was followed; returns how to unsubscribe. */
+    onOpenLink(cb: (artifactId: string) => void): () => void
   }
   agentImport: {
     /** Asks for another agent's folder and reads the few files that matter; null when cancelled. */

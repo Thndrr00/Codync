@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ARTIFACT_DEVICES, artifactProvenanceLine, artifactSlideApproved, artifactSlides, type Artifact } from '@shared/artifacts'
+import { ARTIFACT_DEVICES, ARTIFACT_SCHEME, artifactProvenanceLine, artifactSlideApproved, artifactSlides, type Artifact } from '@shared/artifacts'
 import { DropdownMenu, Spinner } from '../../components/Controls'
 import { Icon } from '../../components/Icon'
 import { Dialog } from '../../components/Overlay'
@@ -22,7 +22,7 @@ import { useArtifactDevice } from './artifact-device'
  * message box for its bot at the bottom. It shows the newest version, so an artifact the bot changes reloads here. A deck
  * adds its slides across the top, with speaker notes and ←/→ to move between them.
  */
-export function ArtifactView({ botId, artifactId, close }: { botId: string; artifactId: string; close: () => void }) {
+export function ArtifactView({ botId, artifactId, close, openArtifact }: { botId: string; artifactId: string; close: () => void; openArtifact?: (artifactId: string) => void }) {
   const tr = useTr()
   const store = useStore()
   const [error, setError] = useState<string | null>(null)
@@ -30,6 +30,9 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
   const [loaded, setLoaded] = useState<string | null>(null)
   const [versions, setVersions] = useState(false)
   const [comments, setComments] = useState(false)
+  const [commentSelector, setCommentSelector] = useState('')
+  const [picking, setPicking] = useState(false)
+  const [presenting, setPresenting] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [slide, setSlide] = useState(1)
   const [approving, setApproving] = useState(false)
@@ -45,6 +48,31 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
   const newest = artifact?.updatedAt
   useEffect(() => store.artifacts.load(store.client, botId, artifactId), [store, store.client, botId, artifactId, newest])
   useEffect(() => setSlide(1), [artifactId, newest])
+  // "Comment on an element": the frame answers the click with a stable selector, which fills the comment box.
+  useEffect(() => {
+    const origin = `${ARTIFACT_SCHEME}://${artifactId}`
+    const onMessage = (event: MessageEvent) => {
+      // A custom scheme's page reports its own origin; a renderer that treats it as opaque reports `null`.
+      if (event.origin !== origin && event.origin !== 'null') return
+      const data = event.data as { type?: string; selector?: unknown } | null
+      if (!data || data.type !== 'codync:pick') return
+      setPicking(false)
+      if (typeof data.selector === 'string' && data.selector) {
+        setCommentSelector(data.selector)
+        setComments(true)
+      }
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [artifactId])
+  // A `codync://artifact/<id>` link inside an artifact opens that artifact, whatever chat it belongs to.
+  useEffect(() => window.codync.artifacts.onOpenLink((id) => {
+    if (id === artifactId) return
+    store.artifacts.resolve(store.client, id).then(
+      (artifact) => openArtifact?.(artifact.id),
+      (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
+    )
+  }), [store, store.client, artifactId, openArtifact])
   useEffect(() => {
     if (!deck.length) return
     const onKey = (event: KeyboardEvent) => {
@@ -57,9 +85,17 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [deck.length])
+  useEffect(() => {
+    if (!presenting) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPresenting(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [presenting])
   useScreenViewed('artifact', artifactId)
   const stage = html ? (
-    <ArtifactFrame id={artifactId} html={html} title={artifact?.title ?? ''} slide={deck.length ? index : 0} device={device} frameRef={tweaks.frame} onLoad={() => setLoaded(html.sha256)} />
+    <ArtifactFrame id={artifactId} html={html} title={artifact?.title ?? ''} slide={deck.length ? index : 0} device={presenting ? 'none' : device} frameRef={tweaks.frame} onLoad={() => setLoaded(html.sha256)} />
   ) : failed ? (
     <VStack gap={6} className="artifact-state">
       <Text size="body" weight="semibold">{tr("Couldn't open the artifact")}</Text>
@@ -71,7 +107,7 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
     </div>
   )
   return (
-    <div className="artifact-layer fade-in">
+    <div className={`artifact-layer${presenting ? ' presenting' : ''} fade-in`}>
       <div className="top-chrome">
         <div className="top-chrome-row">
           <MacChatButton className="ringed" title={tr('Close artifact')} icon="xmark" direction={[-1, 0]} onClick={close} />
@@ -93,7 +129,13 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
                 title={tr('More actions')}
                 items={() => [
                   { title: 'Implement this design', icon: 'wrench.and.screwdriver', action: () => implementArtifact(store, artifact, close) },
+                  {
+                    title: 'Comment on an element',
+                    icon: 'cursorarrow.rays',
+                    action: () => void window.codync.artifacts.pick(artifactId).then(() => setPicking(true), (e: unknown) => setError(e instanceof Error ? e.message : String(e))),
+                  },
                   { title: 'Comments', icon: 'text.bubble', action: () => setComments(true) },
+                  { title: 'Present', icon: 'play.rectangle', action: () => setPresenting(true) },
                   ...artifactManageItems(store, artifact, setError, { versions: () => setVersions(true), remove: () => setDeleting(true) }),
                 ]}
               >
@@ -104,6 +146,25 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
         </div>
         {artifact ? <ArtifactTitle artifact={artifact} onError={setError} /> : null}
       </div>
+      {picking ? (
+        <div className="artifact-pick-bar" role="status">
+          <Icon name="cursorarrow.rays" size={14} />
+          <Text size="caption" grow>{tr('Click the element to comment on')}</Text>
+          <button className="link-button" onClick={() => { setPicking(false); void window.codync.artifacts.cancelPick(artifactId) }}>{tr('Cancel')}</button>
+        </div>
+      ) : null}
+      {presenting ? (
+        <div className="artifact-present-controls">
+          <MacChatButton className="ringed" title={tr('Exit presentation')} icon="xmark" onClick={() => setPresenting(false)} />
+          {deck.length ? (
+            <>
+              <MacChatButton className="ringed" title={tr('Previous slide')} icon="chevron.left" onClick={() => setSlide((current) => Math.max(1, current - 1))} />
+              <Text size="caption" tone="secondary">{`${index} / ${deck.length}`}</Text>
+              <MacChatButton className="ringed" title={tr('Next slide')} icon="chevron.right" onClick={() => setSlide((current) => Math.min(deck.length, current + 1))} />
+            </>
+          ) : null}
+        </div>
+      ) : null}
       <div className="artifact-body">
         {deck.length ? (
           <div className="artifact-deck">
@@ -136,7 +197,7 @@ export function ArtifactView({ botId, artifactId, close }: { botId: string; arti
         {artifact?.entryId ? <Composer botId={botId} about={artifact} /> : null}
       </div>
       {artifact && versions ? <ArtifactVersionsSheet artifact={artifact} onClose={() => setVersions(false)} /> : null}
-      {artifact && comments ? <ArtifactCommentsSheet artifact={artifact} onClose={() => setComments(false)} /> : null}
+      {artifact && comments ? <ArtifactCommentsSheet artifact={artifact} initialSelector={commentSelector} onClose={() => { setComments(false); setCommentSelector('') }} /> : null}
       <Dialog
         open={deleting}
         title={tr('Delete artifact?')}

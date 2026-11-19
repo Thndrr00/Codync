@@ -33,6 +33,8 @@ import kotlinx.serialization.json.decodeFromJsonElement
     val approval: ArtifactApproval = ArtifactApproval.Approved,
     /** Where the computer keeps its HTML; null from an older host. Its bot reads it to implement the design. */
     val path: String? = null,
+    /** What it follows (a design system, an OpenDesign project, a template); null from an older host. */
+    val provenance: ArtifactProvenance? = null,
 ) {
     /** A deck's slides; a page (or an artifact from an older host) has none. */
     val deckSlides: List<ArtifactSlide> get() = if (kind == ArtifactKind.Deck) slides else emptyList()
@@ -65,8 +67,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 }
 
 /** What an artifact is: one page its viewer scrolls, or a deck it pages through slide by slide. */
-@Serializable enum class ArtifactKind {
-    @SerialName("page") Page,
+@Serializable enum class ArtifactKind {    @SerialName("page") Page,
     @SerialName("deck") Deck,
 }
 
@@ -110,6 +111,29 @@ import kotlinx.serialization.json.decodeFromJsonElement
 /** One slide of a deck: the title its viewers list, and the speaker notes shown under it. */
 @Serializable data class ArtifactSlide(val title: String = "", val notes: String? = null)
 
+/** What an artifact follows, recorded when that version was published (`host/src/chat/artifacts.rs`). */
+@Serializable data class ArtifactProvenance(
+    val designSystem: String? = null,
+    val designProject: String? = null,
+    val template: String? = null,
+    val at: Long = 0,
+) {
+    /** "Follows Terminal · OpenDesign acme"; null when it follows none. */
+    val line: String?
+        get() {
+            val parts = listOfNotNull(designSystem, designProject?.let { "OpenDesign $it" }, template)
+            if (parts.isEmpty()) return null
+            val text = parts.joinToString(" · ")
+            return if (designSystem == null) text else "Follows $text"
+        }
+}
+
+/** The artifact a `codync://artifact/<id>` link inside an artifact names, when it is one. */
+fun artifactLinkId(url: String): String? {
+    val match = Regex("""^codync://artifact/([0-9a-f-]{36})/?$""", RegexOption.IGNORE_CASE).matchEntire(url.trim()) ?: return null
+    return match.groupValues[1].lowercase()
+}
+
 /** One slide's place in its deck's review (`setSlideApproval`), by its position in the deck's slides (0-based). */
 @Serializable data class ArtifactSlideApproval(val index: Int = 0, val status: ArtifactApproval = ArtifactApproval.InReview)
 
@@ -139,6 +163,22 @@ fun hasLibrary(hostVersion: String?): Boolean = hostVersion != null && !AppVersi
 
 /** One saved version of an artifact's HTML (`artifactVersions`): the HTML a publish replaced, kept to go back to. */
 @Serializable data class ArtifactVersion(val at: Long, val size: Long = 0, val sha256: String = "", val title: String = "")
+
+/** One artifact a Library search found (`searchArtifacts`): where the words are, and a line around them. */
+@Serializable data class ArtifactSearchItem(
+    val artifactId: String,
+    val botId: String = "",
+    val title: String = "",
+    val snippet: String = "",
+    val at: Long = 0,
+)
+
+/** A named group of a bot's artifacts (`collections`), newest change first in the list. */
+@Serializable data class ArtifactCollection(
+    val name: String,
+    val artifactIds: List<String> = emptyList(),
+    val at: Long = 0,
+)
 
 /** An artifact's HTML as last read: `updatedAt` names the version it is. */
 data class ArtifactHtml(val updatedAt: Long, val text: String)

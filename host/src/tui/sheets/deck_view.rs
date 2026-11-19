@@ -10,7 +10,10 @@ use ratatui::text::Span;
 pub fn draw(buf: &mut Buffer, area: Rect, _app: &App, d: &Deck) {
     let t = theme();
     let r = centered(area, 84, 26);
-    let title = format!("{} · {} {}", tr("Deck"), d.artifact.slides.len(), tr("slides"));
+    let title = d.artifact.provenance.as_ref().and_then(crate::chat::artifacts::Provenance::line).map_or_else(
+        || format!("{} · {} {}", tr("Deck"), d.artifact.slides.len(), tr("slides")),
+        |line| format!("{} · {line}", d.artifact.title),
+    );
     let inner = frame_box(buf, r, t.text, t.panel, Some((&title, t.text)));
     let at = d.slide.min(d.artifact.slides.len().saturating_sub(1));
     let Some(current) = d.artifact.slides.get(at) else { return };

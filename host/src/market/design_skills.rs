@@ -1,5 +1,6 @@
-//! Codync's own design skills, bundled with the host: critique, handoff, accessibility audit,
-//! deck outline, deck export, brand extract, export to code, refresh a codebase and Figma to code.
+//! Codync's own design skills, bundled with the host: critique, handoff, accessibility audit and
+//! report, deck outline, deck export, brand extract, export to code, refresh a codebase and Figma
+//! to code.
 //!
 //! The `openbot/` catalog is generated from another marketplace and installs from its archive,
 //! so these live here instead: plain `SKILL.md` files compiled into the host. Browsing and
@@ -24,6 +25,7 @@ const FILES: &[Bundled] = &[
     Bundled { id: "critique", markdown: include_str!("design_skills/critique/SKILL.md") },
     Bundled { id: "handoff", markdown: include_str!("design_skills/handoff/SKILL.md") },
     Bundled { id: "a11y-audit", markdown: include_str!("design_skills/a11y-audit/SKILL.md") },
+    Bundled { id: "a11y-report", markdown: include_str!("design_skills/a11y-report/SKILL.md") },
     Bundled { id: "deck-outline", markdown: include_str!("design_skills/deck-outline/SKILL.md") },
     Bundled { id: "deck-export", markdown: include_str!("design_skills/deck-export/SKILL.md") },
     Bundled { id: "brand-extract", markdown: include_str!("design_skills/brand-extract/SKILL.md") },
@@ -108,7 +110,7 @@ mod tests {
 
     #[test]
     fn every_design_skill_has_a_name_a_description_and_a_body() {
-        assert_eq!(FILES.len(), 9, "the host ships nine design skills");
+        assert_eq!(FILES.len(), 10, "the host ships ten design skills");
         let mut ids = std::collections::HashSet::new();
         for (file, details) in FILES.iter().zip(details()) {
             assert!(ids.insert(file.id), "duplicate skill id {}", file.id);
@@ -121,6 +123,7 @@ mod tests {
             "critique",
             "handoff",
             "a11y-audit",
+            "a11y-report",
             "deck-outline",
             "deck-export",
             "brand-extract",

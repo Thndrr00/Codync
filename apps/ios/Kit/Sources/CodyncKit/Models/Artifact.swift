@@ -194,6 +194,44 @@ public extension Artifact {
     }
 }
 
+/// One saved version's HTML (`readArtifactVersion`), for a diff.
+public struct ArtifactVersionHTML: Decodable, Sendable {
+    public var data: String
+    public var size: Int64
+    public var at: Int64
+
+    /// The version's text.
+    public var text: String? { String(data: Data(base64Encoded: data) ?? Data(), encoding: .utf8) }
+}
+
+/// One artifact a Library search found (`searchArtifacts`): where the words are, and a line around them.
+public struct ArtifactSearchItem: Decodable, Hashable, Sendable, Identifiable {
+    public var artifactId: String
+    public var botId: String
+    public var title: String
+    /// Words around the match in the artifact's own text; empty when only its title matched.
+    public var snippet: String
+    public var at: Int64
+
+    public var id: String { artifactId }
+}
+
+/// A named group of a bot's artifacts (`collections`), newest change first in the list.
+public struct ArtifactCollection: Decodable, Hashable, Sendable, Identifiable {
+    public var name: String
+    public var artifactIds: [String]
+    public var at: Int64
+
+    public var id: String { name }
+}
+
+/// The artifact a `codync://artifact/<id>` link inside an artifact names, when it is one.
+public func artifactLinkId(_ url: URL) -> String? {
+    guard url.scheme?.lowercased() == "codync", url.host?.lowercased() == "artifact" else { return nil }
+    let id = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased()
+    return id.count == 36 ? id : nil
+}
+
 /// What an artifact card in the chat carries (`data.artifact`): the artifact and the version it announced.
 public struct ArtifactRef: Codable, Hashable, Sendable {
     public var id: String

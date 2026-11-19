@@ -67,6 +67,10 @@ public struct Bot: Codable, Identifiable, Hashable, Sendable {
     public var designSystem: String?
     /// The local OpenDesign project its visual work reads (`designProject`); nil tells it nothing extra. Nil from an older host.
     public var designProject: String?
+    /// This bot's own image endpoint and model; nil uses the computer's provider. Nil from an older host.
+    public var imageProvider: BotImageProvider?
+    /// This bot's own audio endpoint, model and voice; nil uses the computer's. Nil from an older host.
+    public var audioProvider: BotAudioProvider?
     /// Saver: at 80 percent of the daily token budget, new sessions start on `backgroundModel` until tomorrow. Nil from an older host.
     public var saver: Bool?
     /// Its soul, persona and heartbeat, written by the user. Nil from an older host.
@@ -157,6 +161,8 @@ extension Bot {
         backgroundModel = try c.decodeIfPresent(String.self, forKey: .backgroundModel)
         designSystem = try c.decodeIfPresent(String.self, forKey: .designSystem)
         designProject = try c.decodeIfPresent(String.self, forKey: .designProject)
+        imageProvider = try c.decodeIfPresent(BotImageProvider.self, forKey: .imageProvider)
+        audioProvider = try c.decodeIfPresent(BotAudioProvider.self, forKey: .audioProvider)
         saver = try c.decodeIfPresent(Bool.self, forKey: .saver)
         personality = try? c.decodeIfPresent(Personality.self, forKey: .personality)
         createdBy = try c.decodeIfPresent(String.self, forKey: .createdBy)

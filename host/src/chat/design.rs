@@ -221,7 +221,7 @@ async fn write_tokens(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> 
 }
 
 /// Where `path` (default `design/tokens.css`) lands: inside the bot's folder, never above it.
-fn tokens_path(cwd: &str, requested: Option<&str>) -> Result<PathBuf> {
+pub(crate) fn tokens_path(cwd: &str, requested: Option<&str>) -> Result<PathBuf> {
     ensure!(!cwd.trim().is_empty(), "this bot has no folder yet");
     let relative = requested.map(str::trim).filter(|path| !path.is_empty()).unwrap_or(DEFAULT_TOKENS_PATH);
     ensure!(relative.len() <= 512, "path must be at most 512 bytes");

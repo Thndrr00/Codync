@@ -417,3 +417,126 @@
 .artifact-comment-add {
   padding-top: 2px;
 }
+
+/* "Comment on an element": a bar over the artifact while a click picks the node. */
+.artifact-pick-bar {
+  position: absolute;
+  top: 60px;
+  left: 0;
+  right: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Presentation: the artifact alone, full screen, with a small way out over it. */
+.artifact-layer.presenting {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #000;
+}
+.artifact-layer.presenting .top-chrome,
+.artifact-layer.presenting .composer-dock,
+.artifact-layer.presenting .artifact-error,
+.artifact-layer.presenting .artifact-tweaks,
+.artifact-layer.presenting .artifact-deck-rail,
+.artifact-layer.presenting .artifact-deck-approval {
+  display: none;
+}
+.artifact-layer.presenting .artifact-body {
+  inset: 0;
+}
+.artifact-layer.presenting .artifact-frame {
+  background: #fff;
+}
+.artifact-layer.presenting .artifact-deck-notes {
+  max-height: 22vh;
+  font-size: var(--text-callout);
+}
+.artifact-present-controls {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 50%);
+  backdrop-filter: blur(12px);
+}
+
+/* Two versions of an artifact, side by side: each row has its line on either side. */
+.version-diff {
+  min-width: 0;
+}
+.version-diff-scroll {
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  font-family: var(--mono);
+  font-size: var(--text-caption);
+  line-height: 1.45;
+}
+.version-diff-note {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.version-diff-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px minmax(0, 1fr);
+  border-bottom: 1px solid var(--border);
+}
+.version-diff-row:last-child {
+  border-bottom: none;
+}
+.version-diff-number {
+  padding: 1px 6px;
+  text-align: right;
+  color: var(--tertiary);
+  background: var(--surface);
+  user-select: none;
+}
+.version-diff-text {
+  padding: 1px 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 1.45em;
+}
+.version-diff-row.remove > .version-diff-text:nth-child(2),
+.version-diff-row.change > .version-diff-text:nth-child(2) {
+  background: rgb(229 72 77 / 14%);
+}
+.version-diff-row.add > .version-diff-text:nth-child(4),
+.version-diff-row.change > .version-diff-text:nth-child(4) {
+  background: rgb(70 167 88 / 16%);
+}
+
+/* The Library's own search and export: a bar over the list, and how far a batch has gone. */
+.library-export {
+  padding: 8px 12px;
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+.library-export-bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border);
+}
+.library-export-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent-fill);
+  transition: width var(--hover);
+}
+.library-searching {
+  padding: 0 4px;
+}

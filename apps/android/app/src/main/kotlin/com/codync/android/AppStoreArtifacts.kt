@@ -130,6 +130,34 @@ internal suspend fun AppStore.artifactVersions(botId: String, id: String): List<
     return WireJson.decodeFromJsonElement(response.getValue("versions"))
 }
 
+/** The chat's artifacts whose title or text holds [query] (`searchArtifacts`). */
+internal suspend fun AppStore.searchArtifacts(botId: String, query: String): List<ArtifactSearchItem> {
+    val response = ready().call("searchArtifacts", buildJsonObject { put("botId", botId); put("query", query) }).jsonObject
+    return WireJson.decodeFromJsonElement(response.getValue("items"))
+}
+
+/** The chat's artifact collections (`collections`), newest change first. */
+internal suspend fun AppStore.artifactCollections(botId: String): List<ArtifactCollection> {
+    val response = ready().call("collections", buildJsonObject { put("botId", botId) }).jsonObject
+    return WireJson.decodeFromJsonElement(response.getValue("collections"))
+}
+
+/** Saves a collection (`setCollection`); an empty list of artifacts removes it. */
+internal suspend fun AppStore.setArtifactCollection(botId: String, name: String, artifactIds: List<String>): List<ArtifactCollection> {
+    val response = ready().call("setCollection", buildJsonObject {
+        put("botId", botId)
+        put("name", name)
+        put("artifactIds", buildJsonArray { artifactIds.forEach { add(it) } })
+    }).jsonObject
+    return WireJson.decodeFromJsonElement(response.getValue("collections"))
+}
+
+/** The bot that owns an artifact, whatever chat it is in (`resolveArtifact`), for a link inside one. */
+internal suspend fun AppStore.resolveArtifact(id: String): Artifact {
+    val response = ready().call("resolveArtifact", buildJsonObject { put("artifactId", id) }).jsonObject
+    return Artifact.decode(response.getValue("artifact")).also { updateArtifacts { cache -> cache.upsert(it) } }
+}
+
 /** The artifact's anchored comments, newest first. */
 internal suspend fun AppStore.artifactComments(botId: String, id: String): List<ArtifactComment> {
     val owner = artifactOwner(id, botId)

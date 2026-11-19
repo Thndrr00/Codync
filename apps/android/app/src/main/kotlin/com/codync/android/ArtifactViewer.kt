@@ -25,11 +25,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,6 +42,8 @@ import com.codync.android.core.artifactDraftKey
 import com.codync.android.core.artifactQuote
 import com.codync.android.design.*
 import com.kyant.shapes.Capsule
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /**
  * The artifact a viewer shows, with what's known before its details arrive: a title, and the card to reply to. `botId`: the
@@ -69,7 +73,8 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
  * An artifact full size (docs/features/artifacts.md): close, its title (tap to rename) and share on top, a message about it
  * at the bottom. It reads the artifact again when the bot publishes a newer version.
  */
-@Composable internal fun ArtifactViewer(open: OpenArtifact, bot: Bot, state: AppState, store: AppStore, close: () -> Unit) {
+@Composable internal fun ArtifactViewer(open: OpenArtifact, bot: Bot, state: AppState, store: AppStore, close: () -> Unit, openArtifact: (OpenArtifact) -> Unit = {}) {
+    val scope = rememberCoroutineScope()
     val artifacts = state.artifacts
     val artifact = artifacts.details[open.id]
     val title = artifact?.title ?: open.title
@@ -82,6 +87,7 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
     var versions by remember(open.id) { mutableStateOf<Artifact?>(null) }
     var comments by remember(open.id) { mutableStateOf(false) }
     var deleting by remember(open.id) { mutableStateOf(false) }
+    var presenting by remember(open.id) { mutableStateOf(false) }
     // A deck's slide (its manifest drives navigation; the HTML keeps its own #slide-<n> anchors).
     var slide by remember(open.id) { mutableStateOf(0) }
     val slides = artifact?.deckSlides.orEmpty()
@@ -90,13 +96,18 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
     AnalyticsOnAppear(AnalyticsEvent.ScreenViewed(AnalyticsScreen.Artifact))
     // The artifact crashed its renderer: this view is done; opening the artifact again starts a new one.
     var gone by remember(open.id) { mutableStateOf(false) }
-    BackHandler(onBack = close)
-    Column(Modifier.fillMaxSize().background(Palette.background).statusBarsPadding().navigationBarsPadding().imePadding()) {
-        ScreenHeader({ IconButton("Close artifact", "xmark", action = close) }, {
+    BackHandler { if (presenting) presenting = false else close() }
+    Column(Modifier.fillMaxSize().background(if (presenting) Color.Black else Palette.background).statusBarsPadding().navigationBarsPadding().imePadding()) {
+        if (!presenting) ScreenHeader({ IconButton("Close artifact", "xmark", action = close) }, {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.padding(horizontal = 56.dp).plainButton { renaming = true }) {
-                Text(title, style = Type.body.semibold, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (artifact?.pinned == true) Symbol("pin.fill", size = 12.dp, tint = Palette.secondary)
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(title, style = Type.body.semibold, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (artifact?.pinned == true) Symbol("pin.fill", size = 12.dp, tint = Palette.secondary)
+                    }
+                    artifact?.provenance?.line?.let { Text(it, style = Type.caption2, color = Palette.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
             }
         }, trailing = {
             DropdownMenu({ ArtifactDevice.values().map { choice ->
@@ -109,6 +120,7 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
                 DropdownMenu({ buildList {
                     add(MenuItem("Implement this design", icon = "wrench.and.screwdriver") { implement(artifact.botId, artifact, store, close) })
                     add(MenuItem("Comments", icon = "text.bubble") { comments = true })
+                    add(MenuItem("Present", icon = "play.rectangle") { presenting = true })
                     add(MenuItem(if (artifact.pinned) "Unpin" else "Pin", icon = "pin") {
                         store.pinArtifact(bot.id, open.id, !artifact.pinned)
                     })
@@ -121,41 +133,60 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
                 }
             }
         })
-        if (slides.isNotEmpty()) ArtifactDeckRail(slides, index, approved = { artifact?.isSlideApproved(it) == true }) { slide = it }
+        if (!presenting && slides.isNotEmpty()) ArtifactDeckRail(slides, index, approved = { artifact?.isSlideApproved(it) == true }) { slide = it }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val html = artifacts.html[open.id]?.text
             val failure = artifacts.failures[open.id]
             when {
                 gone -> ArtifactFailure(null)
                 // A newer version that couldn't be read leaves the one shown.
-                html != null -> ArtifactDeviceFrame(device) {
+                html != null -> ArtifactDeviceFrame(if (presenting) ArtifactDevice.None else device) {
                     ArtifactWebView(
                         open.id, html, interactive = true, gone = { gone = true }, modifier = Modifier.fillMaxSize(),
                         slide = if (slides.isEmpty()) null else index + 1,
                         swipe = if (slides.isEmpty()) null else { step -> slide = (index + step).coerceIn(0, slides.lastIndex) },
                         tweaks = tweaks,
                         onTweaks = { tweaks = it },
+                        onOpenArtifact = { id ->
+                            scope.launch {
+                                runCatching { store.resolveArtifact(id) }.getOrNull()?.let { found ->
+                                    openArtifact(OpenArtifact(found.botId, found.id, found.title, found.entryId))
+                                }
+                            }
+                        },
                     )
                 }
                 failure != null -> ArtifactFailure(failure)
                 else -> Spinner(20.dp)
             }
-            if (tweaks.isNotEmpty()) {
+            if (tweaks.isNotEmpty() && !presenting) {
                 ArtifactTweaksPanel(tweaks, { tweak, value ->
                     tweaks = tweaks.map { if (it.id == tweak.id) it.copy(value = value) else it }
                 }, Modifier.align(Alignment.BottomEnd).padding(16.dp))
             }
+            if (presenting) {
+                Row(Modifier.align(Alignment.TopEnd).padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (slides.isNotEmpty()) {
+                        IconButton("Previous slide", "chevron.left") { slide = (index - 1).coerceAtLeast(0) }
+                        Text("${index + 1} / ${slides.size}", style = Type.caption, color = Color.White)
+                        IconButton("Next slide", "chevron.right") { slide = (index + 1).coerceAtMost(slides.lastIndex) }
+                    }
+                    IconButton("Exit presentation", "xmark") { presenting = false }
+                }
+            }
         }
-        if (slides.isNotEmpty()) {
+        if (!presenting && slides.isNotEmpty()) {
             ArtifactDeckNotes(slides.getOrNull(index))
             ArtifactDeckApproval(
                 approved = artifact?.isSlideApproved(index) == true,
                 busy = "slide-approval:${open.id}:$index" in state.busy,
             ) { store.setSlideApproval(bot.id, open.id, index) }
         }
+        if (presenting && slides.isNotEmpty()) ArtifactDeckNotes(slides.getOrNull(index))
         // No card (a routine run published it): nothing a message could reply to.
         val quote = (artifact?.entryId ?: open.entryId)?.let { artifactQuote(it, bot.id, open.id, title) }
-        if (quote != null) MessageComposer(bot, state, store, onCall = null, replyTo = quote, about = title, draftKey = artifactDraftKey(bot.id, open.id))
+        if (!presenting && quote != null) MessageComposer(bot, state, store, onCall = null, replyTo = quote, about = title, draftKey = artifactDraftKey(bot.id, open.id))
     }
     RenameArtifactDialog(title.takeIf { renaming }, { renaming = false }) { store.renameArtifact(bot.id, open.id, it) }
     ArtifactVersionsSheet(versions, bot.id, store) { versions = null }

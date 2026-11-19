@@ -207,6 +207,29 @@ export interface ArtifactVersion {
   title: string
 }
 
+/** One artifact a Library search found (`searchArtifacts`): where the words are, and a line around them. */
+export interface ArtifactSearchItem {
+  artifactId: string
+  botId: string
+  title: string
+  /** Words around the match in the artifact's own text; empty when only its title matched. */
+  snippet: string
+  at: number
+}
+
+/** A named group of a bot's artifacts (`collections`), newest change first in the list. */
+export interface ArtifactCollection {
+  name: string
+  artifactIds: string[]
+  at: number
+}
+
+/** The artifact a `codync://artifact/<id>` link inside an artifact names, when it is one. */
+export function artifactLinkId(url: string): string | null {
+  const match = /^codync:\/\/artifact\/([0-9a-f-]{36})\/?$/i.exec(url.trim())
+  return match ? match[1].toLowerCase() : null
+}
+
 /**
  * An artifact saved as a PDF or a PNG (`main/artifacts.ts`): desktop only, while phones and Android have no renderer
  * to print one from.

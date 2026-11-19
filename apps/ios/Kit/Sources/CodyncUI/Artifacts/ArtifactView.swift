@@ -50,6 +50,9 @@ struct ArtifactView: View {
     @State private var deleting: Artifact?
     @State private var slideIndex = 0
     @State private var approvingSlide = false
+    @State private var presenting = false
+    /// Another artifact opened from a `codync://artifact/<id>` link inside this one.
+    @State private var linked: ArtifactTarget?
     @AppStorage(ArtifactDevice.storageKey) private var deviceRaw = ArtifactDevice.none.rawValue
 
     private var botId: String { target.botId }
@@ -60,17 +63,22 @@ struct ArtifactView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // The sheet's grabber takes taps in its top ~30 pt, so the centred title (tap to rename) sits below them.
-            header.padding(.top, 16)
+            if !presenting {
+                // The sheet's grabber takes taps in its top ~30 pt, so the centred title (tap to rename) sits below them.
+                header.padding(.top, 16)
+            }
             content
         }
         .safeAreaInset(edge: .bottom) {
             // An artifact published without a card (a routine run, another bot's request) has nothing to reply to.
-            if let artifact, artifact.entryId != nil {
+            if !presenting, let artifact, artifact.entryId != nil {
                 Composer(botId: botId, replyingTo: .constant(nil), artifact: artifact)
             }
         }
-        .background(Palette.background)
+        .background(presenting ? Color.black : Palette.background)
+        .overlay(alignment: .topTrailing) {
+            if presenting { presentControls.padding(12) }
+        }
         .onAppear { model.loadArtifact(target.id, botId: botId) }
         .onChange(of: model.artifacts.newest(target.id)) {
             model.loadArtifact(target.id, botId: botId)
@@ -82,6 +90,7 @@ struct ArtifactView: View {
         .codyncSheet(isPresented: $comments) {
             if let artifact { ArtifactCommentsSheet(artifact: artifact) }
         }
+        .codyncSheet(item: $linked) { ArtifactView(target: $0) }
         .artifactShareSheet($sharing)
         .tracked(.screenViewed(.artifact))
         .codyncDialog("Something went wrong",
@@ -142,6 +151,7 @@ struct ArtifactView: View {
                 DropdownMenu {
                     [MenuItem("Implement this design", icon: "wrench.and.screwdriver") { implement(artifact) },
                      MenuItem("Comments", icon: "text.bubble") { comments = true },
+                     MenuItem("Present", icon: "play.rectangle") { presenting = true },
                      MenuItem(artifact.pinned ? "Unpin" : "Pin", icon: "pin") { pin(artifact) },
                      MenuItem("Versions", icon: "clock.arrow.circlepath") { versions = artifact },
                      MenuItem("Delete artifact", icon: "trash", destructive: true) { deleting = artifact }]
@@ -160,7 +170,7 @@ struct ArtifactView: View {
     @ViewBuilder private var content: some View {
         let html = model.artifacts.html[target.id]
         VStack(spacing: 0) {
-            if !slides.isEmpty {
+            if !slides.isEmpty && !presenting {
                 ArtifactDeckRail(slides: slides, index: $slideIndex, approved: { artifact?.isSlideApproved($0) })
             }
             stage(html)
@@ -173,8 +183,10 @@ struct ArtifactView: View {
             }
             if !slides.isEmpty {
                 ArtifactDeckNotes(slide: slides.indices.contains(slideIndex) ? slides[slideIndex] : nil)
-                ArtifactDeckApproval(approved: artifact?.isSlideApproved(slideIndex) ?? false, busy: approvingSlide) {
-                    approveSlide()
+                if !presenting {
+                    ArtifactDeckApproval(approved: artifact?.isSlideApproved(slideIndex) ?? false, busy: approvingSlide) {
+                        approveSlide()
+                    }
                 }
             }
         }
@@ -184,12 +196,13 @@ struct ArtifactView: View {
     @ViewBuilder private func stage(_ html: ArtifactCache.HTML?) -> some View {
         ZStack {
             if let html {
-                ArtifactDeviceFrame(device: device) {
+                ArtifactDeviceFrame(device: presenting ? .none : device) {
                     ArtifactWebView(artifactId: target.id, html: html,
                                     slide: slides.isEmpty ? nil : slideIndex + 1,
                                     onSwipe: slides.isEmpty ? nil : moveSlide,
                                     tweaks: tweaks,
-                                    onTweaks: { tweaks = $0 })
+                                    onTweaks: { tweaks = $0 },
+                                    onOpenArtifact: { openLink($0) })
                 }
                 .transition(.opacity)
             } else if let failure = model.artifacts.failures[target.id] {
@@ -209,6 +222,34 @@ struct ArtifactView: View {
     /// One slide forward (`1`) or back (`-1`), from a swipe or a slide in the rail.
     private func moveSlide(_ step: Int) {
         slideIndex = min(max(slideIndex + step, 0), max(slides.count - 1, 0))
+    }
+
+    /// Presentation: the artifact alone, with a way out and the slides' arrows over it.
+    private var presentControls: some View {
+        HStack(spacing: 8) {
+            if !slides.isEmpty {
+                IconButton("Previous slide", systemImage: "chevron.left") { moveSlide(-1) }
+                Text("\(slideIndex + 1) / \(slides.count)")
+                    .font(.caption)
+                    .foregroundStyle(.white)
+                IconButton("Next slide", systemImage: "chevron.right") { moveSlide(1) }
+            }
+            IconButton("Exit presentation", systemImage: "xmark") { presenting = false }
+        }
+        .padding(6)
+        .background(.black.opacity(0.55), in: Capsule())
+    }
+
+    /// A `codync://artifact/<id>` link inside the artifact: that artifact opens, whatever chat it belongs to.
+    private func openLink(_ id: String) {
+        Task {
+            do {
+                let artifact = try await model.resolveArtifact(id)
+                linked = ArtifactTarget(botId: artifact.botId, id: artifact.id, title: artifact.title)
+            } catch {
+                shareError = error.localizedDescription
+            }
+        }
     }
 
     private func share() {

@@ -3,10 +3,13 @@
 
 pub mod apps;
 pub mod artifact_comments;
+pub mod artifact_search;
 pub mod artifact_versions;
 pub mod artifacts;
+pub mod assets;
 pub mod audio;
 pub mod calls;
+pub mod collections;
 pub mod context;
 pub mod decider;
 pub mod design;
@@ -20,6 +23,7 @@ pub mod instruction_history;
 pub mod lead;
 pub mod library;
 pub mod manage;
+pub mod media;
 pub mod memory;
 pub mod messages;
 pub mod naming;
