@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, protocol, shell, webFrameMain, type IpcMainInvokeEvent, type WebContents, type WebFrameMain } from 'electron'
-import { ARTIFACT_SCHEME, artifactLinkId, followsUser, isArtifactURL, isArtifactViewer, type ArtifactExport } from '../shared/artifacts'
+import { ARTIFACT_QUIET_PARAM, ARTIFACT_SCHEME, artifactDocument, artifactLinkId, artifactWatermark, artifactWatermarkDocument, followsUser, isArtifactURL, isArtifactViewer, REDUCED_MOTION_STYLE, type ArtifactExport } from '../shared/artifacts'
 import { saveName } from '../shared/files'
 
 /**
@@ -10,7 +10,12 @@ import { saveName } from '../shared/files'
  * security policy would block them in a `srcdoc` frame). The renderer hands over the HTML it read from the host.
  */
 const KEPT = 50
-const shown = new Map<string, Uint8Array>()
+/** The bytes a frame serves, and the watermark its viewer and exports carry (`watermarkArtifact`). */
+interface Shown {
+  html: Uint8Array
+  watermark: string | null
+}
+const shown = new Map<string, Shown>()
 
 /** Before the app is ready. */
 export function registerArtifactScheme() {
@@ -19,14 +24,20 @@ export function registerArtifactScheme() {
 
 export function registerArtifacts() {
   protocol.handle(ARTIFACT_SCHEME, (request) => {
-    const html = shown.get(new URL(request.url).hostname)
-    if (html === undefined) return new Response('', { status: 404 })
-    return new Response(withBridge(html), { headers: { 'content-type': 'text/html; charset=utf-8' } })
+    const url = new URL(request.url)
+    const entry = shown.get(url.hostname)
+    if (entry === undefined) return new Response('', { status: 404 })
+    const reducedMotion = url.searchParams.has(ARTIFACT_QUIET_PARAM)
+    // A card's preview shows the artifact alone; the watermark belongs to the viewer and to exports.
+    const watermark = url.searchParams.has('preview') ? null : entry.watermark
+    return new Response(withExtras(entry.html, reducedMotion, watermark), { headers: { 'content-type': 'text/html; charset=utf-8' } })
   })
-  ipcMain.handle('artifacts:show', (_e, id: string, html: Uint8Array) => {
+  ipcMain.handle('artifacts:show', (_e, id: string, html: Uint8Array, watermark?: string | null) => {
     check(id, html)
+    // A card's preview doesn't speak for the label: only the viewer and the exports set or clear it.
+    const label = watermark === undefined ? (shown.get(id)?.watermark ?? null) : checkWatermark(watermark)
     shown.delete(id)
-    shown.set(id, html)
+    shown.set(id, { html, watermark: label })
     // The least recently shown go first.
     for (const old of shown.keys()) if (shown.size > KEPT) shown.delete(old)
   })
@@ -35,7 +46,7 @@ export function registerArtifacts() {
     const folder = join(app.getPath('temp'), 'codync-artifacts')
     await mkdir(folder, { recursive: true })
     const path = join(folder, `${id}.html`)
-    await writeFile(path, html)
+    await writeFile(path, withExtras(html, false, shown.get(id)?.watermark ?? null))
     const failed = await shell.openPath(path)
     if (failed) throw new Error(failed)
   })
@@ -281,6 +292,16 @@ function check(id: string, html: Uint8Array) {
   if (!/^[0-9a-f-]{36}$/.test(id) || !(html instanceof Uint8Array)) throw new Error('Invalid artifact')
 }
 
+/** The watermark the renderer may hand over: one short line, or null for none. */
+function checkWatermark(value: unknown): string | null {
+  if (value === null || value === undefined) return null
+  if (typeof value !== 'string') throw new Error('Invalid watermark')
+  const text = value.trim()
+  if (!text) return null
+  if (text.length > 120 || /[\u0000-\u001f\u007f]/.test(text)) throw new Error('Invalid watermark')
+  return text
+}
+
 /**
  * Gives the artifact `window.codyncFetch`: it asks its viewer (the app's own page) for a URL, which asks the host
  * (`artifactFetch`), so the artifact never reaches the network itself and the host's egress policy decides. A page
@@ -314,14 +335,19 @@ const BRIDGE = `<script>(function () {
   });
 })();</script>`
 
-function withBridge(html: Uint8Array): Uint8Array<ArrayBuffer> {
+/**
+ * The bytes a frame serves: the fetch bridge (unless the page brings one) and, while the user stills motion, the style
+ * that stops the artifact's own animation and transitions (`viewerPreferences`). Both go in the same place, inside the
+ * document's head. A watermark goes just before its `</body>`, so the label draws over the page and into an export.
+ */
+function withExtras(html: Uint8Array, reducedMotion: boolean, watermark: string | null): Uint8Array<ArrayBuffer> {
   const text = new TextDecoder().decode(html)
-  if (text.includes('codyncFetch')) return html as Uint8Array<ArrayBuffer>
-  const head = /<head[^>]*>/i.exec(text)
-  const doctype = /<!doctype[^>]*>/i.exec(text)
-  const at = head ? (head.index ?? 0) + head[0].length : doctype ? (doctype.index ?? 0) + doctype[0].length : 0
-  const bridged = text.slice(0, at) + BRIDGE + text.slice(at)
-  return new TextEncoder().encode(bridged) as Uint8Array<ArrayBuffer>
+  const bridge = text.includes('codyncFetch') ? '' : BRIDGE
+  const extras = bridge + (reducedMotion ? REDUCED_MOTION_STYLE : '')
+  let output = extras ? artifactDocument(text, extras) : text
+  if (watermark) output = artifactWatermarkDocument(output, artifactWatermark(watermark))
+  if (output === text) return html as Uint8Array<ArrayBuffer>
+  return new TextEncoder().encode(output) as Uint8Array<ArrayBuffer>
 }
 
 /**

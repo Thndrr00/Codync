@@ -103,6 +103,10 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 crate::chat::audio::call(hub, bot, name, &b["arguments"]).await?
             } else if crate::chat::video::TOOLS.contains(&name) {
                 crate::chat::video::call(hub, bot, name, &b["arguments"]).await?
+            } else if crate::chat::optimize::TOOLS.contains(&name) {
+                crate::chat::optimize::call(hub, bot, name, &b["arguments"]).await?
+            } else if crate::chat::fonts::TOOLS.contains(&name) {
+                crate::chat::fonts::call(hub, bot, name, &b["arguments"]).await?
             } else if crate::chat::assets::TOOLS.contains(&name) {
                 crate::chat::assets::tool_call(hub, bot, name, &b["arguments"])?
             } else if name == crate::chat::skills::TOOL {
@@ -504,6 +508,8 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         | "artifactVersions"
         | "restoreArtifact"
         | "pinArtifact"
+        | "artifactQr"
+        | "watermarkArtifact"
         | "exportArtifact" => crate::chat::artifacts::api(hub, method, &b).await?,
         "signArtifact" => crate::chat::artifact_signatures::sign(hub, method, &b).await?,
         "verifyArtifact" => crate::chat::artifact_signatures::verify(hub, method, &b).await?,

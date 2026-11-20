@@ -30,6 +30,8 @@ public struct Artifact: Codable, Hashable, Sendable, Identifiable {
     public var provenance: ArtifactProvenance?
     /// This computer's signature over the version shown (`signArtifact`); nil from an older host or an unsigned one.
     public var signature: ArtifactSignature?
+    /// A corner label the viewer and PDF or PNG exports carry (`watermarkArtifact`); nil from an older host.
+    public var watermark: String?
 
     public var date: Date { Date(milliseconds: updatedAt) }
 

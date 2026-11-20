@@ -34,6 +34,7 @@ fn stored(bot: &str, at: i64, html: &str) -> Artifact {
         approval: Approval::Approved,
         provenance: None,
         signature: None,
+        watermark: None,
         publication: Publication::Public,
     };
     replace(&mut artifact, html);

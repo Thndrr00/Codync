@@ -81,3 +81,94 @@ fn style_dictionary_nests_tokens_by_their_prefix() {
     assert_eq!(tokens["text"]["bodyLeading"]["value"], 1.55);
     assert_eq!(tokens["radius"]["md"]["value"], "10px");
 }
+
+#[test]
+fn tailwind_config_carries_the_systems_palette_type_and_shape() {
+    let system = get("neutral").expect("the default system");
+    let tokens = Resolved::of(system);
+    let config = super::super::tokens_formats::tailwind(&tokens, system.name, system.id);
+    assert!(config.starts_with("/* Codync design tokens: Neutral Modern (neutral)."), "{config}");
+    assert!(config.contains("module.exports = {"), "{config}");
+    for group in ["colors", "fontFamily", "borderRadius", "boxShadow", "spacing"] {
+        assert!(config.contains(&format!("      {group}: {{")), "{group} is missing: {config}");
+    }
+    assert!(config.contains("background: '#ffffff',"), "{config}");
+    assert!(config.contains("'text-secondary': '#6b6b6b',"), "{config}");
+    assert!(config.contains("heading: ['ui-sans-serif', '-apple-system', 'Segoe UI'"), "{config}");
+    assert!(config.contains("sm: '6px',"), "{config}");
+    assert!(config.contains("lg: '0 8px 40px rgba(0,0,0,.25)',"), "{config}");
+    assert!(config.contains("base: '8px',"), "{config}");
+}
+
+#[test]
+fn every_system_writes_a_readable_tailwind_file() {
+    for system in SYSTEMS {
+        let config = super::super::tokens_formats::tailwind(&Resolved::of(system), system.name, system.id);
+        assert!(config.ends_with("};\n"), "{} isn't closed", system.id);
+        assert_eq!(config.matches("colors: {").count(), 1, "{}", system.id);
+        assert!(config.contains("fontFamily: {"), "{}", system.id);
+    }
+}
+
+#[test]
+fn swift_tokens_hold_colors_fonts_and_radii() {
+    let system = get("neutral").expect("the default system");
+    let tokens = Resolved::of(system);
+    let code = super::super::tokens_formats::swift(&tokens, system.name, system.id);
+    assert!(code.contains("enum DesignTokens {"), "{code}");
+    assert!(code.contains("static let colorBackground = Color(red: 1.000, green: 1.000, blue: 1.000)"), "{code}");
+    assert!(code.contains("static let colorTextSecondary = Color(red: 0.420, green: 0.420, blue: 0.420)"), "{code}");
+    assert!(code.contains("static let fontHeading = \"ui-sans-serif\""), "{code}");
+    assert!(code.contains("static let radiusSm: CGFloat = 6"), "{code}");
+    assert_eq!(code.matches("static let color").count(), tokens.colors.len(), "{code}");
+    assert_eq!(
+        code.matches("static let radius").count(),
+        tokens.shape.iter().filter(|(name, _)| name.starts_with("radius-")).count()
+    );
+}
+
+#[test]
+fn kotlin_tokens_hold_compose_colors_and_dp_radii() {
+    let system = get("neutral").expect("the default system");
+    let tokens = Resolved::of(system);
+    let code = super::super::tokens_formats::kotlin(&tokens, system.name, system.id);
+    assert!(code.contains("object DesignTokens {"), "{code}");
+    assert!(code.contains("val colorBackground = Color(0xFFFFFFFF)"), "{code}");
+    assert!(code.contains("val colorTextSecondary = Color(0xFF6B6B6B)"), "{code}");
+    assert!(code.contains("const val fontHeading = \"ui-sans-serif\""), "{code}");
+    assert!(code.contains("val radiusSm = 6.dp"), "{code}");
+    assert!(code.contains("import androidx.compose.ui.graphics.Color"), "{code}");
+    assert!(code.contains("import androidx.compose.ui.unit.dp"), "{code}");
+}
+
+#[test]
+fn figma_variables_name_colors_by_their_components_and_sizes_as_numbers() {
+    let system = get("neutral").expect("the default system");
+    let tokens = Resolved::of(system);
+    let answer = super::super::tokens_formats::figma_variables(&tokens, system.name, system.id);
+    assert_eq!(answer["collections"][0]["name"], "Neutral Modern");
+    assert_eq!(answer["collections"][0]["modes"][0]["name"], "Light");
+    let variables = answer["variables"].as_array().expect("variables");
+    let find = |name: &str| {
+        variables
+            .iter()
+            .find(|variable| variable["name"] == name)
+            .unwrap_or_else(|| panic!("{name}"))
+    };
+    let background = find("color/background");
+    assert_eq!(background["type"], "COLOR");
+    assert_eq!(background["resolvedType"], "COLOR");
+    assert_eq!(background["value"]["r"], 1.0);
+    assert_eq!(background["value"]["a"], 1.0);
+    let radius = find("radius/sm");
+    assert_eq!(radius["type"], "FLOAT");
+    assert_eq!(radius["value"], 6.0);
+    let size = find("text/body-size");
+    assert_eq!(size["type"], "FLOAT");
+    assert_eq!(size["value"], 15.0);
+    let font = find("font/heading");
+    assert_eq!(font["type"], "STRING");
+    assert!(font["value"].as_str().unwrap().contains("ui-sans-serif"));
+    let mode = answer["collections"][0]["defaultModeId"].as_str().expect("a mode id");
+    assert!(background["valuesByMode"][mode].is_object(), "{background}");
+}

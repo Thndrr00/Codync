@@ -109,6 +109,9 @@ pub struct Artifact {
     /// A new version clears it: the bytes it covered are gone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signature: Option<crate::signing::Signature>,
+    /// A label every viewer keeps in a corner and every PDF or PNG export carries (`watermarkArtifact`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub watermark: Option<String>,
     /// Not announced until the actor decides whether this turn is a private check-in.
     #[serde(default, skip_serializing_if = "announced")]
     publication: Publication,
@@ -443,6 +446,17 @@ pub fn title(value: &str) -> Result<String> {
     Ok(value.to_owned())
 }
 
+/// The longest watermark: a corner label, not a paragraph.
+const MAX_WATERMARK: usize = 120;
+
+/// A watermark from `watermarkArtifact`: trimmed, one line, or `None` to clear it.
+fn watermark(value: Option<&str>) -> Result<Option<String>> {
+    let Some(value) = value.map(str::trim).filter(|text| !text.is_empty()) else { return Ok(None) };
+    ensure!(value.len() <= MAX_WATERMARK, "the watermark must be at most {MAX_WATERMARK} bytes");
+    ensure!(!value.chars().any(char::is_control), "the watermark can't hold control characters");
+    Ok(Some(value.to_owned()))
+}
+
 /// What this publish follows: the bot's design system (by the name the user picked) and OpenDesign
 /// project, and the template it named. `None` when it follows none of them.
 fn provenance(store: &Store, cfg: &BotConfig, template: Option<&str>) -> Option<Provenance> {
@@ -623,6 +637,7 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
                 approval: Approval::Draft,
                 provenance: follows.clone(),
                 signature: None,
+                watermark: None,
                 publication: Publication::Pending,
             };
             // Saved before its card goes out, so an app opening the card finds it.
@@ -705,7 +720,9 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
 /// at}`, `renameArtifact {botId, artifactId, title}`, `setArtifactApproval {botId, artifactId, approval}`,
 /// `setSlideApproval {botId, artifactId, index, approval}`, `artifactVersions {botId, artifactId}`, `restoreArtifact
 /// {botId, artifactId, at}`, `pinArtifact {botId, artifactId, pinned}`, `exportArtifact {botId, artifactId}` (its
-/// whole HTML, counted against the day's export quota) and `deleteArtifact {botId, artifactId}`. The list is the
+/// whole HTML, counted against the day's export quota), `artifactQr {botId, artifactId}` (an SVG QR for its
+/// `codync://artifact/<id>` link), `watermarkArtifact {botId, artifactId, text}` (a corner label the viewers and
+/// exports carry, cleared with an empty text) and `deleteArtifact {botId, artifactId}`. The list is the
 /// chat's Library (`chat::library`); `searchArtifacts` finds in it, and `resolveArtifact` turns an id from a link
 /// inside one into its owner.
 pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
@@ -759,6 +776,19 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
             Ok(json!({"artifact": artifact}))
         }
         "artifactVersions" => Ok(json!({"versions": crate::chat::artifact_versions::list(&hub.store, bot, id)})),
+        // A QR for the artifact's `codync://artifact/<id>` link, as SVG (N87).
+        "artifactQr" => {
+            let payload = crate::chat::artifact_qr::link(&artifact.id);
+            let qr = crate::chat::artifact_qr::encode(&payload)?;
+            Ok(json!({"svg": qr.svg(), "payload": payload, "version": qr.version, "size": qr.size}))
+        }
+        // A corner label every viewer keeps and every PDF or PNG export carries (N88).
+        "watermarkArtifact" => {
+            let text = b["text"].as_str().context("`text` is required")?;
+            artifact.watermark = watermark(Some(text))?;
+            put(hub, &mut artifact)?;
+            Ok(json!({"artifact": artifact}))
+        }
         "readArtifactVersion" => {
             let at = b["at"].as_i64().ok_or_else(|| anyhow!("`at` must be an integer"))?;
             let data = crate::chat::artifact_versions::read(&hub.store, bot, id, at)?;
@@ -1102,6 +1132,45 @@ mod tests {
         assert!(title("   ").is_err());
         assert!(title(&"x".repeat(MAX_TITLE + 1)).is_err());
         assert!(title("a\nb").is_err());
+    }
+
+    #[test]
+    fn a_watermark_is_saved_with_the_artifact_and_cleared_by_an_empty_text() {
+        let store = crate::store::tests::temp_store();
+        let id = uuid::Uuid::new_v4().to_string();
+        let mut artifact: Artifact = serde_json::from_value(json!({
+            "id": id.clone(), "botId": "bot", "title": "Report", "size": 1, "sha256": "0".repeat(64),
+            "createdAt": 1, "updatedAt": 1
+        }))
+        .unwrap();
+        assert!(artifact.watermark.is_none(), "an artifact from before watermarks has none");
+        artifact.watermark = watermark(Some("  Draft for review  ")).unwrap();
+        save(&store, &artifact).unwrap();
+        let read = get(&store, "bot", &id).expect("the artifact");
+        assert_eq!(read.watermark.as_deref(), Some("Draft for review"));
+        assert_eq!(serde_json::to_value(&read).unwrap()["watermark"], "Draft for review");
+        // An empty text clears it, and the wire leaves the key out again.
+        artifact.watermark = watermark(Some("   ")).unwrap();
+        save(&store, &artifact).unwrap();
+        assert_eq!(get(&store, "bot", &id).unwrap().watermark, None);
+        let wire = serde_json::to_value(get(&store, "bot", &id).unwrap()).unwrap();
+        assert!(wire.get("watermark").is_none(), "{wire}");
+        // A corner label is one short line.
+        let long = "x".repeat(MAX_WATERMARK + 1);
+        assert!(watermark(Some(long.as_str())).is_err());
+        assert!(watermark(Some("a\nb")).is_err());
+    }
+
+    #[test]
+    fn a_watermark_keeps_the_latest_version() {
+        let mut artifact: Artifact = serde_json::from_value(json!({
+            "id": "a", "botId": "bot", "title": "Report", "size": 1, "sha256": "0".repeat(64),
+            "createdAt": 1, "updatedAt": 1, "watermark": "Draft"
+        }))
+        .unwrap();
+        artifact.republished();
+        assert_eq!(artifact.watermark.as_deref(), Some("Draft"), "a new version keeps the label");
+        assert_eq!(artifact.approval, Approval::Draft, "and sends an approved artifact back to draft");
     }
 
     #[test]

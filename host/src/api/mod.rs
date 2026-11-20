@@ -93,6 +93,12 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     if crate::chat::artifact_fetch::METHODS.contains(&method) {
         return crate::chat::artifact_fetch::call(hub, method, &b).await;
     }
+    if crate::design::links::METHODS.contains(&method) {
+        return crate::design::links::call(hub, method, &b).await;
+    }
+    if crate::chat::artifact_view::METHODS.contains(&method) {
+        return crate::chat::artifact_view::call(&hub.store, method, &b);
+    }
     if crate::design::assets::METHODS.contains(&method) {
         return crate::design::assets::call(hub, method, &b).await;
     }
@@ -150,6 +156,13 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     }
     if crate::design::handoff::METHODS.contains(&method) {
         return crate::design::handoff::call(hub, method, &b).await;
+    }
+    if crate::design::integrations::METHODS.contains(&method) {
+        // A key goes into this computer's vault only from its own apps, never from a paired phone.
+        if method == "setIntegrationKey" && !matches!(caller, Caller::Local) {
+            return Err(Forbidden.into());
+        }
+        return crate::design::integrations::call(hub, method, &b).await;
     }
     if crate::design_quotas::METHODS.contains(&method) {
         return crate::design_quotas::call(&hub.store, method, &b);

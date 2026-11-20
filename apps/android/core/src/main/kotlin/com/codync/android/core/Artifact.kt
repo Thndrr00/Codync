@@ -37,6 +37,8 @@ import kotlinx.serialization.json.decodeFromJsonElement
     val provenance: ArtifactProvenance? = null,
     /** This computer's signature over the version shown (`signArtifact`); null from an older host or an unsigned one. */
     val signature: ArtifactSignature? = null,
+    /** A corner label the viewer and PDF or PNG exports carry (`watermarkArtifact`); null from an older host. */
+    val watermark: String? = null,
 ) {
     /** A deck's slides; a page (or an artifact from an older host) has none. */
     val deckSlides: List<ArtifactSlide> get() = if (kind == ArtifactKind.Deck) slides else emptyList()

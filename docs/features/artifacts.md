@@ -221,6 +221,14 @@ phones (they have no renderer; a host-side export comes later).
 - **`exportArtifact {botId, artifactId}`** → `{data: <base64>, size, sha256, artifact}`: the artifact's whole HTML
   for a client to save or share, counted against the day's exports. The desktop's Save as PDF/PNG still renders in
   its main process and is not counted; phones and Android do not call it yet.
+- **`artifactQr {botId, artifactId}`** → `{svg, payload, version, size}`: an SVG QR for the artifact's
+  `codync://artifact/<id>` link, encoded here in byte mode at error correction M in the smallest version that fits
+  (1–10, capped at 120 bytes). The code has no dependency and reaches no network, so a client can show it for a
+  phone to scan into the artifact.
+- **`watermarkArtifact {botId, artifactId, text}`** → `{artifact}`: stores a corner label (trimmed, one line, at most
+  120 bytes; an empty text clears it) in the artifact's details, so every app and every later version shows the same
+  label. The desktop viewer draws it fixed in the bottom-right corner and its PDF, PNG and Open in browser wrappers
+  carry it; a card's preview leaves it out.
 - `usage` carries the counters and settings under `design` (`artifactMb`, `imagesPerDay`, `exportsPerDay`,
   `imagesToday`, `exportsToday`); clients that don't know the field ignore it.
 
@@ -287,6 +295,34 @@ no git host API and no browser service.
   "Signed by this computer" and offers Sign artifact and Check signature.
 - **Plugins**: `approvePlugin` also signs the approved payload with the same identity, stored as
   `ownerSignature` / `ownerKeyId` / `ownerSignedAt` in the plugin registry beside the integrity digest.
+
+## Inspecting an artifact
+
+Both methods read the published artifact's HTML on this computer without a browser; nothing renders it and nothing
+writes. Each needs a published artifact (`artifact is not yet published` otherwise); an older host answers an unknown
+method, which the app shows in the sheet.
+
+- **`pageOutline {botId, artifactId}`** → `{headings: [{level, text, id?}], landmarks: [{role, label}], images:
+  {total, missingAlt}}`, the page as a screen reader meets it (`design::outline`). Headings are `h1`–`h6` in document
+  order, with their text (tags, entities and whitespace resolved) and `id` when they have one; the contents of
+  `script`, `style` and `template` never count. Landmarks are elements with an explicit ARIA landmark `role` or the
+  semantic elements that map to one (`nav`, `main`, `header`, `footer`, `aside`, `form`, and a `section` that is
+  named); `label` is the accessible name from `aria-label` or `aria-labelledby`, empty when it has none. `images`
+  counts `<img>` elements, and `missingAlt` those with no `alt` attribute at all (`alt=""` is a deliberate
+  decorative image). The desktop viewer shows it in its **Accessibility outline** sheet.
+- **`checkLinks {botId, artifactId}`** → `{ok, broken: [{url, status}], checked, truncated}` (`design::links`). Every
+  absolute `http`/`https` `href` and `src` is collected in document order and deduplicated (a fragment is not part
+  of what a server serves), then each of the first 20 is probed through the egress policy with a 5-second timeout,
+  six at a time: HEAD, and GET when the server refuses HEAD (`405`/`501`). A link is broken when it answers 400 or
+  worse or doesn't answer; `status: 0` means refused by the policy, DNS, TLS or the timeout. `truncated` says the
+  page named more links than were checked. The desktop viewer shows the list in its **Check links** sheet.
+
+The viewer's motion choice is a setting of the computer, not of one artifact: **`viewerPreferences {}`** →
+`{reducedMotion}` and **`setViewerPreferences {reducedMotion}`**, kept in kv `viewer.preferences`
+(`chat::artifact_view`). While it is on, a viewer injects
+`*{animation:none!important;transition:none!important}` into the artifact's frame, so the artifact's own animation and
+transitions stop without the page cooperating. The desktop viewer's **Reduce motion** row toggles it and every frame
+follows; the iPhone and Android viewers do not offer the row yet.
 
 ## Comment crops, pins and review filters
 

@@ -33,6 +33,8 @@ export interface Artifact {
   provenance?: ArtifactProvenance
   /** This computer's signature over the version shown (`signArtifact`); an older host leaves it out. */
   signature?: ArtifactSignature
+  /** A corner label the viewer and PDF or PNG exports carry (`watermarkArtifact`); an older host leaves it out. */
+  watermark?: string
 }
 
 /** A signature made with this computer's identity (`signArtifact`) over one artifact version. */
@@ -193,6 +195,41 @@ export interface ArtifactFetchResult {
   text?: string
 }
 
+/** One heading in an artifact's outline (`pageOutline`): its depth, what a screen reader reads, and its id. */
+export interface ArtifactHeading {
+  level: number
+  text: string
+  id?: string
+}
+
+/** One landmark in an artifact's outline: the role a screen reader lists it under and its accessible label. */
+export interface ArtifactLandmark {
+  role: string
+  label: string
+}
+
+/** An artifact as a screen reader moves through it (`pageOutline`), read by the host from the HTML. */
+export interface ArtifactOutline {
+  headings: ArtifactHeading[]
+  landmarks: ArtifactLandmark[]
+  /** `missingAlt` counts images with no `alt` attribute; `alt=""` is a deliberate decorative image. */
+  images: { total: number; missingAlt: number }
+}
+
+/** One link of an artifact that didn't answer (`checkLinks`); a status of 0 means it never answered. */
+export interface BrokenArtifactLink {
+  url: string
+  status: number
+}
+
+/** How an artifact's links answer (`checkLinks`): the ones that failed, and whether the list was cut. */
+export interface ArtifactLinkCheck {
+  ok: boolean
+  broken: BrokenArtifactLink[]
+  checked: number
+  truncated: boolean
+}
+
 /**
  * The tweaks an artifact announced, kept to the shape the viewer draws: one entry per id, a known type and a value of
  * that type. Anything else in the manifest is left out.
@@ -271,9 +308,50 @@ export interface ArtifactExport {
 /** The desktop app loads each artifact from `codync-artifact://<id>/` (`main/artifacts.ts`), an origin of its own. */
 export const ARTIFACT_SCHEME = 'codync-artifact'
 
-/** An artifact frame's address; a card's preview is marked, so it opens nothing. */
-export const artifactFrameURL = (id: string, version: number, preview: boolean) =>
-  `${ARTIFACT_SCHEME}://${id}/?v=${version}${preview ? '&preview' : ''}`
+/** The query marker a frame carries while the user stills an artifact's motion (`viewerPreferences`). */
+export const ARTIFACT_QUIET_PARAM = 'quiet'
+
+/** An artifact frame's address; a card's preview is marked, so it opens nothing. `watermark` only forces a reload. */
+export const artifactFrameURL = (id: string, version: number, preview: boolean, reducedMotion = false, watermark?: string) =>
+  `${ARTIFACT_SCHEME}://${id}/?v=${version}${preview ? '&preview' : ''}${reducedMotion ? `&${ARTIFACT_QUIET_PARAM}` : ''}${watermark ? `&w=${encodeURIComponent(watermark)}` : ''}`
+
+/**
+ * What the viewers inject when the user stills an artifact's motion: its own animation and transitions stop, wherever
+ * they were declared. It goes inside the artifact's document (`main/artifacts.ts`), so no script in the page has to
+ * cooperate.
+ */
+export const REDUCED_MOTION_STYLE = '<style id="codync-reduce-motion">*{animation:none!important;transition:none!important}</style>'
+
+/**
+ * A document with `extras` (the fetch bridge, the reduced-motion style) placed just inside its `<head>`, or right after
+ * the doctype when it has none. Anything else in the file stays as it is; an empty `extras` returns it unchanged.
+ */
+export function artifactDocument(html: string, extras: string): string {
+  if (!extras) return html
+  const head = /<head[^>]*>/i.exec(html)
+  const doctype = /<!doctype[^>]*>/i.exec(html)
+  const at = head ? (head.index ?? 0) + head[0].length : doctype ? (doctype.index ?? 0) + doctype[0].length : 0
+  return html.slice(0, at) + extras + html.slice(at)
+}
+
+/** The class the watermark label carries, so a page's own CSS can address it like any other element. */
+export const WATERMARK_CLASS = 'codync-watermark'
+
+/**
+ * The fixed corner label an artifact with a watermark carries (`watermarkArtifact`): the viewer's frame and every
+ * PDF or PNG export get it, whatever the artifact's own styles do, and it takes no pointer events.
+ */
+export function artifactWatermark(text: string): string {
+  const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  const style = `.${WATERMARK_CLASS}{position:fixed;right:12px;bottom:12px;z-index:2147483647;pointer-events:none;font:500 11px/1.4 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:rgba(0,0,0,.55);background:rgba(255,255,255,.82);border-radius:999px;padding:3px 8px;box-shadow:0 1px 4px rgba(0,0,0,.12)}`
+  return `<style id="codync-watermark-style">${style}</style><div class="${WATERMARK_CLASS}" role="note">${escaped}</div>`
+}
+
+/** `markup` placed just before the document's `</body>`, or at its end when it has none. */
+export function artifactWatermarkDocument(html: string, markup: string): string {
+  const body = /<\/body\s*>/i.exec(html)
+  return body ? html.slice(0, body.index) + markup + html.slice(body.index) : html + markup
+}
 
 /** An artifact frame's address at one slide: its `#slide-<n>` anchor, a same-document jump once loaded. */
 export const artifactSlideURL = (url: string, slide: number) => (slide > 0 ? `${url}#slide-${slide}` : url)

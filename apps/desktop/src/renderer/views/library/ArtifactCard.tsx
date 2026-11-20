@@ -31,7 +31,7 @@ export function ArtifactCard({ botId, card, open }: { botId: string; card: Card;
   return (
     <button className="artifact-card" onClick={open} aria-label={`${title}, ${detail}${review ? `, ${review}` : ''}${frame ? `, ${frame}` : ''}`}>
       <div className={device === 'none' ? 'artifact-card-preview' : `artifact-card-preview framed ${device}`}>
-        {html ? <ArtifactFrame id={card.id} html={html} title={title} preview /> : null}
+        {html ? <ArtifactFrame id={card.id} html={html} title={title} preview reducedMotion={store.artifacts.reducedMotion} /> : null}
         <ArtifactCardFrame device={device} />
       </div>
       <HStack gap={12} className="artifact-card-footer">

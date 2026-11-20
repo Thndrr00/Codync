@@ -1,4 +1,4 @@
-import { readArtifactHTML, type Artifact, type ArtifactApproval, type ArtifactCollection, type ArtifactExport, type ArtifactReviewItem, type ArtifactSearchItem, type LibraryItem } from '@shared/artifacts'
+import { readArtifactHTML, type Artifact, type ArtifactApproval, type ArtifactCollection, type ArtifactExport, type ArtifactLinkCheck, type ArtifactOutline, type ArtifactReviewItem, type ArtifactSearchItem, type LibraryItem } from '@shared/artifacts'
 import { FILE_CHUNK_SIZE, sha256Hex } from '../../shared/files.ts'
 import { zipArchive, zipName, type ZipEntry } from '../../shared/zip.ts'
 import type { HostClient } from '../client/host-client'
@@ -18,6 +18,13 @@ export class Artifacts {
   private changed: () => void
   /** The artifacts waiting for the user's review (`reviewItems`), newest first. */
   readonly review: ArtifactReviewItem[] = []
+  /**
+   * Whether the viewers still an artifact's own motion (`viewerPreferences`), kept by this computer so every app that
+   * shows one follows the same choice. Read once, the first time a frame asks.
+   */
+  reducedMotion = false
+  private preferencesLoaded = false
+  private preferencesReading: Promise<void> | null = null
   constructor(changed: () => void) { this.changed = changed }
 
   upsert(artifact: Artifact) {
@@ -57,6 +64,12 @@ export class Artifacts {
     this.upsert((await client.pinArtifact(botId, id, pinned)).artifact)
   }
 
+  /** The artifact's corner label, or none when `text` is empty (`watermarkArtifact`). */
+  async watermark(client: HostClient | null, botId: string, id: string, text: string) {
+    if (!client) throw new Error('Connect to this computer to watermark the artifact')
+    this.upsert((await client.watermarkArtifact(botId, id, text)).artifact)
+  }
+
   /** Where the artifact is in the user's review (`setArtifactApproval`). */
   async approve(client: HostClient | null, botId: string, id: string, approval: ArtifactApproval = 'approved') {
     if (!client) throw new Error('Connect to this computer to approve the artifact')
@@ -74,6 +87,42 @@ export class Artifacts {
     this.upsert((await client.setSlideApproval(botId, id, index, approval)).artifact)
     this.review.splice(0, this.review.length, ...(await client.reviewItems()).items)
     this.changed()
+  }
+
+  /** Reads the computer's viewer settings once; every artifact frame follows `reducedMotion` afterwards. */
+  loadViewerPreferences(client: HostClient | null) {
+    if (!client || this.preferencesLoaded || this.preferencesReading) return
+    this.preferencesReading = client.viewerPreferences().then(
+      ({ reducedMotion }) => {
+        this.reducedMotion = reducedMotion
+        this.changed()
+      },
+      // An older host has no such setting: the viewers play motion as they always did.
+      () => {},
+    ).finally(() => {
+      this.preferencesLoaded = true
+      this.preferencesReading = null
+    })
+  }
+
+  /** Stills the viewers' motion, or lets it play; the choice stays on this computer for every app. */
+  async setReducedMotion(client: HostClient | null, reducedMotion: boolean) {
+    if (!client) throw new Error('Connect to this computer to change the viewer')
+    this.reducedMotion = (await client.setViewerPreferences(reducedMotion)).reducedMotion
+    this.preferencesLoaded = true
+    this.changed()
+  }
+
+  /** The artifact's headings, landmarks and images, read by the host for screen-reader inspection (`pageOutline`). */
+  async outline(client: HostClient | null, botId: string, id: string): Promise<ArtifactOutline> {
+    if (!client) throw new Error('Connect to this computer to inspect the artifact')
+    return client.pageOutline(botId, id)
+  }
+
+  /** Probes the artifact's http(s) links under the host's egress policy (`checkLinks`); it can take a few seconds. */
+  async links(client: HostClient | null, botId: string, id: string): Promise<ArtifactLinkCheck> {
+    if (!client) throw new Error('Connect to this computer to check the links')
+    return client.checkLinks(botId, id)
   }
 
   /** Reads the artifacts waiting for the user's review, across this computer's bots (`reviewItems`). */
@@ -184,14 +233,18 @@ export class Artifacts {
 
   /** Opens the artifact's newest HTML in this computer's browser. */
   async openInBrowser(client: HostClient | null, artifact: Artifact) {
-    await window.codync.artifacts.openInBrowser(artifact.id, (await this.newest(client, artifact)).bytes)
+    const html = await this.newest(client, artifact)
+    // The browser file carries the same corner label the viewer shows.
+    await window.codync.artifacts.show(artifact.id, html.bytes, artifact.watermark ?? null)
+    await window.codync.artifacts.openInBrowser(artifact.id, html.bytes)
   }
 
   /** Saves the artifact as a PDF or a PNG, rendered here (desktop only: phones have no renderer to print one). */
   async exportArtifact(client: HostClient | null, artifact: Artifact, format: ArtifactExport['format']): Promise<string | null> {
     const html = await this.newest(client, artifact)
     // The main process prints the bytes the viewer shows, so it gets them through `show` first.
-    await window.codync.artifacts.show(artifact.id, html.bytes)
+    const current = this.byId.get(artifact.id) ?? artifact
+    await window.codync.artifacts.show(artifact.id, html.bytes, current.watermark ?? null)
     // A local print spends the same day's quota as one rendered by the host (`noteExport`).
     if (!client) throw new Error('Connect to this computer to export the artifact')
     await client.noteExport()

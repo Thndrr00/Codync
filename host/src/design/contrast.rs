@@ -5,6 +5,7 @@
 //! accent isn't either, so the report stays about what a reader actually has to read.
 
 use super::tokens::{self, Resolved};
+use anyhow::{Result, bail};
 use serde_json::{Value, json};
 
 /// A pair the report measures: its name and the two color tokens.
@@ -23,13 +24,14 @@ const PAIRS: [(&str, &str, &str); 8] = [
 pub const AA: f64 = 4.5;
 pub const AAA: f64 = 7.0;
 
-/// Every pair this system actually carries, as `{name, fg, bg, fgColor, bgColor, ratio, aa, aaa}`.
+/// Every pair this system actually carries, as `{name, fg, bg, fgColor, bgColor, ratio, aa, aaa, fixed?}`.
+/// `fixed` is the nearest variant of the text color that reaches AA, present only when the pair fails.
 pub fn pairs(system: &Resolved) -> Vec<Value> {
     let mut report = Vec::new();
     for (name, fg, bg) in PAIRS {
         let (Some(fg_color), Some(bg_color)) = (system.color(fg), system.color(bg)) else { continue };
         let Some(ratio) = ratio(fg_color, bg_color) else { continue };
-        report.push(json!({
+        let mut pair = json!({
             "name": name,
             "fg": fg,
             "bg": bg,
@@ -38,9 +40,53 @@ pub fn pairs(system: &Resolved) -> Vec<Value> {
             "ratio": round(ratio),
             "aa": ratio >= AA,
             "aaa": ratio >= AAA,
-        }));
+        });
+        if ratio < AA && let Some(fixed) = fix(fg_color, bg_color) {
+            pair["fixed"] = json!(fixed);
+        }
+        report.push(pair);
     }
     report
+}
+
+/// The nearest darker or lighter variant of `fg` that reaches AA on `bg`, or `None` when `fg` already
+/// passes or no tint of it does. Walks toward whichever of black and white contrasts more on `bg`, so
+/// the proposal keeps the text color's hue and moves as little as it can.
+pub fn fix(fg: &str, bg: &str) -> Option<String> {
+    let fg = tokens::normalize_color(fg)?;
+    let bg = tokens::normalize_color(bg)?;
+    if ratio(&fg, &bg)? >= AA {
+        return None;
+    }
+    let target = if ratio("#000000", &bg)? >= ratio("#ffffff", &bg)? { "#000000" } else { "#ffffff" };
+    for step in 1..=100 {
+        let candidate = tokens::mix(&fg, target, step as f32 / 100.0)?;
+        if ratio(&candidate, &bg).is_some_and(|ratio| ratio >= AA) {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+/// `contrastFix {fg, bg}`: the colors as measured, and the nearest variant that reaches AA when the text
+/// color misses it. `fg` stays the color that was asked about; a client applies `fixed` when present.
+pub fn suggest_contrast(fg: &str, bg: &str) -> Result<Value> {
+    let (Some(fg_hex), Some(bg_hex)) = (tokens::normalize_color(fg), tokens::normalize_color(bg)) else {
+        bail!("fg and bg must be colors like #141414");
+    };
+    let measured = ratio(&fg_hex, &bg_hex).unwrap_or(1.0);
+    let mut answer = json!({
+        "fg": fg_hex,
+        "bg": bg_hex,
+        "ratio": round(measured),
+        "aa": measured >= AA,
+        "aaa": measured >= AAA,
+    });
+    if measured < AA && let Some(fixed) = fix(&fg_hex, &bg_hex) {
+        answer["fixed"] = json!(fixed);
+        answer["fixedRatio"] = json!(round(ratio(&fixed, &bg_hex).unwrap_or(AA)));
+    }
+    Ok(answer)
 }
 
 /// The WCAG 2 contrast ratio of two colors, 1 to 21, or `None` for a value that isn't a color.
@@ -103,5 +149,28 @@ mod tests {
         let secondary = pairs(&system).into_iter().find(|pair| pair["name"] == "secondary").expect("secondary");
         assert_eq!(secondary["aa"], false);
         assert_eq!(secondary["aaa"], false);
+        let fixed = secondary["fixed"].as_str().expect("a fix is proposed");
+        assert!(ratio(fixed, "#ffffff").is_some_and(|ratio| ratio >= AA), "{fixed} still fails");
+    }
+
+    #[test]
+    fn a_failing_pair_gets_the_nearest_variant_that_reaches_aa() {
+        let answer = suggest_contrast("#777777", "#ffffff").expect("a color pair");
+        assert_eq!(answer["fg"], "#777777");
+        assert_eq!(answer["aa"], false);
+        let fixed = answer["fixed"].as_str().expect("a fix");
+        let ratio = ratio(fixed, "#ffffff").expect("a ratio");
+        assert!(ratio >= AA, "{fixed} reads at {ratio}");
+        assert!(ratio < 5.0, "{fixed} moved further than it had to: {ratio}");
+        assert_eq!(answer["fixedRatio"].as_f64(), Some(round(ratio)));
+    }
+
+    #[test]
+    fn a_pair_that_already_passes_has_no_fix_and_a_non_color_is_refused() {
+        let answer = suggest_contrast("#141414", "#ffffff").expect("a color pair");
+        assert_eq!(answer["aa"], true);
+        assert!(answer.get("fixed").is_none());
+        assert!(suggest_contrast("not a color", "#ffffff").is_err());
+        assert!(suggest_contrast("#ffffff", "not a color").is_err());
     }
 }

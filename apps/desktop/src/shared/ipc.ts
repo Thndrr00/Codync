@@ -258,8 +258,8 @@ export interface CodyncBridge {
   }
   /** Artifacts shown in a frame of their own (`main/artifacts.ts`). */
   artifacts: {
-    /** Makes `codync-artifact://<id>` serve this HTML. */
-    show(id: string, html: Uint8Array): Promise<void>
+    /** Makes `codync-artifact://<id>` serve this HTML, with its watermark label (`watermarkArtifact`) when it has one. */
+    show(id: string, html: Uint8Array, watermark?: string | null): Promise<void>
     openInBrowser(id: string, html: Uint8Array): Promise<void>
     /**
      * Renders the artifact as a PDF or a PNG and saves it where the user picks (desktop only: phones and Android

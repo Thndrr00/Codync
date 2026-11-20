@@ -22,8 +22,17 @@
 //! export and the checklist a handoff must pass.
 //! `design::activity` keeps those projects' recent history (`designActivity`), and `design::review` makes a
 //! local, account-free review link for one artifact (`reviewerLink`). `design::contrast` measures
-//! the palette, `design::font` checks this computer's fonts, and `design::assets` previews a site's
-//! marks and writes a brand kit.
+//! the palette and proposes a fix (`contrastFix`); `design::font` checks this computer's fonts, and
+//! `design::assets` previews a site's marks and writes a brand kit. `design::insights` adds up the
+//! artifacts and counters (`designInsights`), and `design::charts` and `design::icons` are the static
+//! catalogs a bot starts a chart or an icon from (`chartPresets`, `iconCatalog`). `design::outline` reads
+//! a published artifact's headings, landmarks and images for screen-reader inspection (`pageOutline`),
+//! and `design::links` probes its links under the egress policy (`checkLinks`). `design::compare` turns
+//! one brief into a ready prompt for each of two systems (`compareSystems`), to send both and compare.
+//! `design::integrations` reads a GitHub issue, a Linear ticket or a Notion page as a design brief
+//! (`designFromIssue`, `designFromLinear`, `notionImport`), appends a finished design to a Notion page
+//! (`notionExport`), lists a Figma file's comments (`figmaComments`), and keeps those keys in the vault
+//! (`integrationKeys`, `setIntegrationKey`).
 
 use crate::store::{BotConfig, Store};
 use anyhow::{Context, Result, bail};
@@ -34,14 +43,22 @@ pub mod activity;
 pub mod assets;
 pub mod brand;
 pub mod catalog;
+pub mod charts;
+pub mod compare;
 pub mod contrast;
 pub mod custom;
 pub mod directions;
 pub mod font;
 pub mod handoff;
+pub mod html;
+pub mod icons;
+pub mod insights;
+pub mod integrations;
 pub mod library;
+pub mod links;
 pub mod lint;
 pub mod manage;
+pub mod outline;
 pub mod package;
 pub mod projects;
 pub mod prompts;
@@ -51,6 +68,7 @@ pub mod source;
 pub mod studio;
 pub mod templates;
 pub mod tokens;
+pub mod tokens_formats;
 pub mod workspace;
 pub use catalog::{SYSTEMS, System, get, is_known};
 pub use templates::{TEMPLATES, THEMES};
@@ -62,6 +80,12 @@ pub const METHODS: &[&str] = &[
     "designDirections",
     "designTokens",
     "designPrompts",
+    "designInsights",
+    "pageOutline",
+    "compareSystems",
+    "chartPresets",
+    "iconCatalog",
+    "contrastFix",
     "designSystemDiff",
     "mergeDesignSystem",
     "systemVersions",
@@ -185,14 +209,32 @@ pub fn tokens_css(store: &Store, id: &str) -> Result<(String, String)> {
 
 /// `designSystems`: the catalog every client renders, from the host, built-ins first and then the
 /// systems imported from a site or merged. Each entry names its `theme` and carries its `contrast`
-/// report. `designTemplates`: the render templates a bot can start from and the deck themes their
-/// ids name. `designDirections`: the five named looks a bot offers. `designTokens`: a system's CSS
-/// (`tokens.css`) or Style Dictionary JSON, in the system's own theme or the one asked for; the
-/// default system when `systemId` is left out. `designPrompts`: the image prompt catalog and the
-/// categories a client filters it by. The rest is `design::manage`.
+/// report, with a `fixed` color on a pair that misses AA. `designTemplates`: the render templates a
+/// bot can start from and the deck themes their ids name. `designDirections`: the five named looks a
+/// bot offers. `designTokens`: a system's CSS (`tokens.css`), Style Dictionary JSON, a
+/// `tailwind.config.js`, Swift `DesignTokens.swift`, Kotlin `DesignTokens.kt` or Figma variables JSON,
+/// in the system's own theme or the one asked for; the default system when `systemId` is left out.
+/// `designPrompts`: the image prompt catalog and the categories a client filters it by. The rest is
+/// `design::manage`, `design::insights`, `design::charts`, `design::icons`, `design::outline` and
+/// `design::compare` (`design::links` answers asynchronously through its own route).
 pub fn call(store: &Store, method: &str, b: &Value) -> Result<Value> {
     if manage::METHODS.contains(&method) {
         return manage::call(store, method, b);
+    }
+    if insights::METHODS.contains(&method) {
+        return insights::call(store, method, b);
+    }
+    if outline::METHODS.contains(&method) {
+        return outline::call(store, method, b);
+    }
+    if compare::METHODS.contains(&method) {
+        return compare::call(store, method, b);
+    }
+    if charts::METHODS.contains(&method) {
+        return charts::call(method, b);
+    }
+    if icons::METHODS.contains(&method) {
+        return icons::call(method, b);
     }
     match method {
         "designSystems" => {
@@ -213,6 +255,11 @@ pub fn call(store: &Store, method: &str, b: &Value) -> Result<Value> {
         "designTemplates" => Ok(json!({"templates": TEMPLATES, "themes": THEMES})),
         "designDirections" => Ok(json!({"directions": directions::DIRECTIONS})),
         "designPrompts" => Ok(json!({"prompts": prompts::PROMPTS, "categories": prompts::CATEGORIES})),
+        "contrastFix" => {
+            let fg = b["fg"].as_str().context("`fg` is required")?;
+            let bg = b["bg"].as_str().context("`bg` is required")?;
+            contrast::suggest_contrast(fg, bg)
+        }
         "designTokens" => {
             let requested = b["systemId"].as_str().map(str::trim).filter(|id| !id.is_empty());
             // The default the picker starts on (`catalog::SYSTEMS` ships `neutral` first).
@@ -238,7 +285,41 @@ pub fn call(store: &Store, method: &str, b: &Value) -> Result<Value> {
                     "format": "style-dictionary",
                     "tokens": tokens::style_dictionary(&themed),
                 })),
-                other => bail!("unknown token format {other}: use css or style-dictionary"),
+                "tailwind" => Ok(json!({
+                    "systemId": id,
+                    "name": name,
+                    "theme": theme.name(),
+                    "format": "tailwind",
+                    "css": tokens_formats::tailwind(&themed, &name, id),
+                    "filename": "tailwind.config.js",
+                })),
+                "swift" => Ok(json!({
+                    "systemId": id,
+                    "name": name,
+                    "theme": theme.name(),
+                    "format": "swift",
+                    "code": tokens_formats::swift(&themed, &name, id),
+                    "filename": "DesignTokens.swift",
+                })),
+                "kotlin" => Ok(json!({
+                    "systemId": id,
+                    "name": name,
+                    "theme": theme.name(),
+                    "format": "kotlin",
+                    "code": tokens_formats::kotlin(&themed, &name, id),
+                    "filename": "DesignTokens.kt",
+                })),
+                "figma-variables" | "figma" => Ok(json!({
+                    "systemId": id,
+                    "name": name,
+                    "theme": theme.name(),
+                    "format": "figma-variables",
+                    "variables": tokens_formats::figma_variables(&themed, &name, id),
+                    "filename": "figma-variables.json",
+                })),
+                other => bail!(
+                    "unknown token format {other}: use css, style-dictionary, tailwind, swift, kotlin or figma-variables"
+                ),
             }
         }
         other => bail!("unknown design method {other}"),

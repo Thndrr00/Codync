@@ -147,6 +147,8 @@ export class BotSync extends BotMirror {
       try {
         await this.refreshHello(client, loop)
         if (!alive()) return
+        // Once the computer answers, its viewers' choice (stilled motion) reaches every frame, cards included.
+        this.artifacts.loadViewerPreferences(client)
         if (this.mismatch) {
           this.finishRefresh?.()
           this.setConnection({ kind: 'online' })

@@ -12,7 +12,9 @@ import { Composer } from '../thread/Composer'
 import { MacChatButton } from '../thread/MacChatButton'
 import { ArtifactDeckApproval, ArtifactDeckNotes, ArtifactDeckRail } from './ArtifactDeck'
 import { ArtifactCommentsSheet } from './ArtifactCommentsSheet'
-import { ArtifactFrame, artifactManageItems, artifactShareItems, deleteArtifact, implementArtifact, renameArtifact, TitleField } from './ArtifactParts'
+import { ArtifactLinksSheet } from './ArtifactLinksSheet'
+import { ArtifactOutlineSheet } from './ArtifactOutlineSheet'
+import { ArtifactFrame, artifactManageItems, artifactShareItems, deleteArtifact, implementArtifact, renameArtifact, TitleField, WatermarkDialog } from './ArtifactParts'
 import { ArtifactTweaksPanel, useArtifactTweaks } from './ArtifactTweaks'
 import { ArtifactVersionsSheet } from './ArtifactVersionsSheet'
 import { useArtifactDevice } from './artifact-device'
@@ -30,10 +32,13 @@ export function ArtifactView({ botId, artifactId, close, openArtifact }: { botId
   const [loaded, setLoaded] = useState<string | null>(null)
   const [versions, setVersions] = useState(false)
   const [comments, setComments] = useState(false)
+  const [outline, setOutline] = useState(false)
+  const [links, setLinks] = useState(false)
   const [commentSelector, setCommentSelector] = useState('')
   const [picking, setPicking] = useState(false)
   const [presenting, setPresenting] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [watermarking, setWatermarking] = useState(false)
   const [slide, setSlide] = useState(1)
   const [approving, setApproving] = useState(false)
   const [device, setDevice] = useArtifactDevice()
@@ -47,6 +52,8 @@ export function ArtifactView({ botId, artifactId, close, openArtifact }: { botId
   const index = Math.min(Math.max(slide, 1), deck.length || 1)
   const newest = artifact?.updatedAt
   useEffect(() => store.artifacts.load(store.client, botId, artifactId), [store, store.client, botId, artifactId, newest])
+  // The viewers' motion choice lives on this computer (`viewerPreferences`), read once however many artifacts open.
+  useEffect(() => store.artifacts.loadViewerPreferences(store.client), [store, store.client])
   useEffect(() => setSlide(1), [artifactId, newest])
   // "Comment on an element": the frame answers the click with a stable selector, which fills the comment box. A form
   // the artifact collects is sent as the user's message, and `codyncFetch` goes through the host (N19).
@@ -134,7 +141,7 @@ export function ArtifactView({ botId, artifactId, close, openArtifact }: { botId
   }, [presenting])
   useScreenViewed('artifact', artifactId)
   const stage = html ? (
-    <ArtifactFrame id={artifactId} html={html} title={artifact?.title ?? ''} slide={deck.length ? index : 0} device={presenting ? 'none' : device} frameRef={tweaks.frame} onLoad={() => setLoaded(html.sha256)} />
+    <ArtifactFrame id={artifactId} html={html} title={artifact?.title ?? ''} slide={deck.length ? index : 0} device={presenting ? 'none' : device} reducedMotion={store.artifacts.reducedMotion} watermark={artifact?.watermark} frameRef={tweaks.frame} onLoad={() => setLoaded(html.sha256)} />
   ) : failed ? (
     <VStack gap={6} className="artifact-state">
       <Text size="body" weight="semibold">{tr("Couldn't open the artifact")}</Text>
@@ -174,7 +181,21 @@ export function ArtifactView({ botId, artifactId, close, openArtifact }: { botId
                     action: () => void window.codync.artifacts.pick(artifactId).then(() => setPicking(true), (e: unknown) => setError(e instanceof Error ? e.message : String(e))),
                   },
                   { title: 'Comments', icon: 'text.bubble', action: () => setComments(true) },
+                  { title: artifact.watermark ? 'Change watermark' : 'Watermark', icon: 'textformat.abc', action: () => setWatermarking(true) },
+                  { title: 'Accessibility outline', icon: 'list.bullet.rectangle', action: () => setOutline(true) },
+                  { title: 'Check links', icon: 'link', action: () => setLinks(true) },
                   { title: 'Present', icon: 'play.rectangle', action: () => setPresenting(true) },
+                  {
+                    title: 'Reduce motion',
+                    icon: 'cursorarrow.motionlines',
+                    selected: store.artifacts.reducedMotion,
+                    action: () => {
+                      setError(null)
+                      void store.artifacts
+                        .setReducedMotion(store.client, !store.artifacts.reducedMotion)
+                        .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+                    },
+                  },
                   { title: 'Sign artifact', icon: 'checkmark.seal', action: () => { setError(null); void store.artifacts.sign(store.client, artifact.botId, artifact.id).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e))) } },
                   ...(artifact.signature ? [{ title: 'Check signature', icon: 'checkmark.shield', action: () => { setError(null); void store.artifacts.verify(store.client, artifact.botId, artifact.id).then((answer) => { if (!answer.valid) setError(answer.reason) }, (e: unknown) => setError(e instanceof Error ? e.message : String(e))) } }] : []),
                   ...artifactManageItems(store, artifact, setError, { versions: () => setVersions(true), remove: () => setDeleting(true) }),
@@ -244,6 +265,9 @@ export function ArtifactView({ botId, artifactId, close, openArtifact }: { botId
       </div>
       {artifact && versions ? <ArtifactVersionsSheet artifact={artifact} onClose={() => setVersions(false)} /> : null}
       {artifact && comments ? <ArtifactCommentsSheet artifact={artifact} initialSelector={commentSelector} onClose={() => { setComments(false); setCommentSelector('') }} /> : null}
+      {artifact && outline ? <ArtifactOutlineSheet artifact={artifact} onClose={() => setOutline(false)} /> : null}
+      {artifact && links ? <ArtifactLinksSheet artifact={artifact} onClose={() => setLinks(false)} /> : null}
+      {artifact ? <WatermarkDialog store={store} artifact={artifact} open={watermarking} onClose={() => setWatermarking(false)} onError={setError} /> : null}
       <Dialog
         open={deleting}
         title={tr('Delete artifact?')}

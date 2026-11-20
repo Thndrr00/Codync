@@ -235,7 +235,7 @@ pub fn style_dictionary(tokens: &Resolved) -> Value {
 }
 
 /// `color-text-secondary` â†’ (`color`, `text-secondary`); a bare token lands under `layout`.
-fn split_token(token: &str) -> (&str, &str) {
+pub(super) fn split_token(token: &str) -> (&str, &str) {
     match token.find('-') {
         Some(at) if !token.starts_with("content-") => (&token[..at], &token[at + 1..]),
         Some(at) if token.starts_with("content-") => ("layout", &token[at + 1..]),
@@ -244,7 +244,7 @@ fn split_token(token: &str) -> (&str, &str) {
 }
 
 /// `text-secondary` â†’ `textSecondary`; keeps a leading number (`2xl`) as it is.
-fn camel(value: &str) -> String {
+pub(super) fn camel(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     let mut upper = false;
     for ch in value.chars() {
@@ -260,7 +260,7 @@ fn camel(value: &str) -> String {
     out
 }
 
-fn dtype(token: &str) -> &'static str {
+pub(super) fn dtype(token: &str) -> &'static str {
     if token.starts_with("color-") {
         "color"
     } else if token.starts_with("font-") {
@@ -331,7 +331,7 @@ pub fn normalize_color(value: &str) -> Option<String> {
 }
 
 /// The parts of a color, 0 to 1 per channel.
-fn rgb(value: &str) -> Option<(f32, f32, f32)> {
+pub(super) fn rgb(value: &str) -> Option<(f32, f32, f32)> {
     let value = value.trim();
     if let Some(inner) = value.strip_prefix("rgb(").and_then(|text| text.strip_suffix(')')) {
         let parts: Vec<f32> = inner
@@ -355,7 +355,7 @@ fn rgb(value: &str) -> Option<(f32, f32, f32)> {
 }
 
 /// `a` mixed toward `b` by `t` (0 keeps `a`, 1 gives `b`).
-fn mix(a: &str, b: &str, t: f32) -> Option<String> {
+pub(super) fn mix(a: &str, b: &str, t: f32) -> Option<String> {
     let (ar, ag, ab) = rgb(a)?;
     let (br, bg, bb) = rgb(b)?;
     let channel = |from: f32, to: f32| ((from * (1.0 - t) + to * t) * 255.0).round() as u8;

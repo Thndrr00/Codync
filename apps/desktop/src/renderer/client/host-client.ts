@@ -12,7 +12,7 @@ import {
   type ScreenState,
   type Usage,
 } from '@shared/models'
-import type { Artifact, ArtifactApproval, ArtifactChunk, ArtifactCollection, ArtifactComment, ArtifactFetchResult, ArtifactReviewItem, ArtifactSearchItem, ArtifactVersion, LibraryItem } from '@shared/artifacts'
+import type { Artifact, ArtifactApproval, ArtifactChunk, ArtifactCollection, ArtifactComment, ArtifactFetchResult, ArtifactLinkCheck, ArtifactOutline, ArtifactReviewItem, ArtifactSearchItem, ArtifactVersion, LibraryItem } from '@shared/artifacts'
 import type { OpenDesignState } from '@shared/design'
 import { parseCallCue, type CallCue } from '@shared/calls'
 import type { NetworkView } from '@shared/network'
@@ -264,6 +264,26 @@ export class HostClient {
     return this.call('artifactFetch', { botId, url, ...(options.method ? { method: options.method } : {}), ...(options.body !== undefined ? { body: options.body } : {}) })
   }
 
+  /** The artifact's headings, landmarks and images as a screen reader meets them (`pageOutline`). */
+  pageOutline(botId: string, artifactId: string): Promise<ArtifactOutline> {
+    return this.call('pageOutline', { botId, artifactId })
+  }
+
+  /** Probes the artifact's http(s) links under the host's egress policy (`checkLinks`); 20 links may take a while. */
+  checkLinks(botId: string, artifactId: string): Promise<ArtifactLinkCheck> {
+    return this.call('checkLinks', { botId, artifactId }, 60_000)
+  }
+
+  /** The artifact viewers' settings kept on this computer (`viewerPreferences`). */
+  viewerPreferences(): Promise<{ reducedMotion: boolean }> {
+    return this.call('viewerPreferences', {})
+  }
+
+  /** Stills the artifact viewers' motion, or lets it play again (`setViewerPreferences`). */
+  setViewerPreferences(reducedMotion: boolean): Promise<{ reducedMotion: boolean }> {
+    return this.call('setViewerPreferences', { reducedMotion })
+  }
+
   /** The artifact's saved versions, newest first (`artifactVersions`). */
   artifactVersions(botId: string, artifactId: string): Promise<{ versions: ArtifactVersion[] }> {
     return this.call('artifactVersions', { botId, artifactId })
@@ -311,6 +331,16 @@ export class HostClient {
 
   pinArtifact(botId: string, artifactId: string, pinned: boolean): Promise<{ artifact: Artifact }> {
     return this.call('pinArtifact', { botId, artifactId, pinned })
+  }
+
+  /** A QR for the artifact's `codync://artifact/<id>` link, as SVG (`artifactQr`). */
+  artifactQr(botId: string, artifactId: string): Promise<{ svg: string; payload: string; version: number; size: number }> {
+    return this.call('artifactQr', { botId, artifactId })
+  }
+
+  /** A corner label the viewers and PDF or PNG exports carry; an empty text clears it (`watermarkArtifact`). */
+  watermarkArtifact(botId: string, artifactId: string, text: string): Promise<{ artifact: Artifact }> {
+    return this.call('watermarkArtifact', { botId, artifactId, text })
   }
 
   /** An artifact's anchored comments, newest first (`artifactComments`). */

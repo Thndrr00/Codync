@@ -122,7 +122,7 @@ const bridge: CodyncBridge = {
     setAutoDownload: (on) => ipcRenderer.send('updates:autoDownload', on),
   },
   artifacts: {
-    show: (id, html) => ipcRenderer.invoke('artifacts:show', id, html),
+    show: (id, html, watermark) => ipcRenderer.invoke('artifacts:show', id, html, watermark),
     openInBrowser: (id, html) => ipcRenderer.invoke('artifacts:openInBrowser', id, html),
     exportArtifact: (request) => ipcRenderer.invoke('artifacts:export', request),
     pick: (id) => ipcRenderer.invoke('artifacts:pick', id),

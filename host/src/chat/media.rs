@@ -8,8 +8,12 @@
 use anyhow::{Context, Result, bail, ensure};
 use std::io::Write as _;
 use std::path::{Component, Path, PathBuf};
+use std::time::Duration;
 
 use crate::hub::Hub;
+
+/// A binary's own words are short; this keeps a bad one from streaming megabytes at us.
+const MAX_OUTPUT: usize = 256 * 1024;
 
 /// The bot's workspace and its own provider settings; a group has none.
 pub(crate) fn bot(hub: &Hub, bot: &str, what: &str) -> Result<(String, crate::store::BotConfig)> {
@@ -108,6 +112,108 @@ fn create_new(
         }
     }
     bail!("couldn't find a free {prefix} name in {cwd}")
+}
+
+/// A file the bot named, its size checked from the file itself before anything reads it: a file
+/// over `cap` bytes is refused, never cut.
+pub(crate) fn capped_file(cwd: &str, requested: &str, what: &str, cap: u64) -> Result<(PathBuf, u64)> {
+    let path = workspace_file(cwd, requested, what)?;
+    let meta = std::fs::metadata(&path).with_context(|| format!("reading {}", path.display()))?;
+    ensure!(meta.is_file(), "{} isn't a file", path.display());
+    ensure!(
+        meta.len() <= cap,
+        "{} is {} MiB, larger than the {} MiB this tool handles",
+        path.display(),
+        mebibytes(meta.len()),
+        cap / (1024 * 1024)
+    );
+    Ok((path, meta.len()))
+}
+
+/// A byte count in MiB with one decimal, for the sentences a person reads.
+fn mebibytes(bytes: u64) -> String {
+    let tenths = bytes.saturating_mul(10) / (1024 * 1024);
+    format!("{}.{}", tenths / 10, tenths % 10)
+}
+
+/// The path a derived file takes beside `source`: `<stem>-<suffix>.<extension>`, then `-2`, `-3`…
+/// while that name is taken. Never an existing file.
+pub(crate) fn beside_path(source: &Path, suffix: &str, extension: &str) -> Result<PathBuf> {
+    let dir = source.parent().with_context(|| format!("{} has no folder", source.display()))?;
+    let stem =
+        source.file_stem().with_context(|| format!("{} has no name", source.display()))?.to_string_lossy().into_owned();
+    // Optimizing an already optimized file keeps one suffix: `shot-optimized-optimized.png` is
+    // never a name a person wants.
+    let stem = stem.strip_suffix(&format!("-{suffix}")).filter(|rest| !rest.is_empty()).unwrap_or(&stem);
+    for attempt in 0..8u32 {
+        let name = if attempt == 0 {
+            format!("{stem}-{suffix}.{extension}")
+        } else {
+            format!("{stem}-{suffix}-{attempt}.{extension}")
+        };
+        let path = dir.join(name);
+        if !path.exists() {
+            return Ok(path);
+        }
+    }
+    bail!("couldn't find a free {stem}-{suffix} name in {}", dir.display())
+}
+
+/// Writes `bytes` at [`beside_path`], never over another file.
+pub(crate) fn write_beside(source: &Path, bytes: &[u8], suffix: &str, extension: &str) -> Result<PathBuf> {
+    let path = beside_path(source, suffix, extension)?;
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)
+        .with_context(|| format!("writing {}", path.display()))?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    Ok(path)
+}
+
+/// How much smaller `after` is than `before`, in percent with one decimal; negative when the
+/// result grew.
+// A file this host handles is a few MiB: far inside the range `f64` counts exactly.
+#[allow(clippy::cast_precision_loss)]
+pub(crate) fn saved_percent(before: u64, after: u64) -> f64 {
+    if before == 0 {
+        return 0.0;
+    }
+    let percent = (before as f64 - after as f64) / before as f64 * 100.0;
+    (percent * 10.0).round() / 10.0
+}
+
+/// Runs one binary to completion under the host's process-tree ownership, so stopping the tool
+/// stops it, with its own time limit and a capped output. Answers whether it succeeded and what it
+/// wrote to stderr.
+pub(crate) async fn run_command(
+    command: tokio::process::Command,
+    timeout: Duration,
+    what: &str,
+) -> Result<(bool, String)> {
+    let answer = tokio::time::timeout(timeout, crate::agent::process::output::run(command, MAX_OUTPUT))
+        .await
+        .with_context(|| format!("{what} didn't finish within {} seconds", timeout.as_secs()))?
+        .map_err(|error| error.context(format!("running {what}")))?;
+    Ok((answer["success"].as_bool().unwrap_or(false), answer["stderr"].as_str().unwrap_or_default().to_owned()))
+}
+
+/// A store with one bot whose workspace is a fresh folder, for the media tools' tests.
+#[cfg(test)]
+pub(crate) fn test_bot(name: &str) -> (std::sync::Arc<Hub>, PathBuf) {
+    use crate::remote::identity::Identity;
+    use crate::store::{BotConfig, Store};
+    let dir = std::env::temp_dir().join(format!("codync-media-{name}-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let store = Store::open(Path::new(":memory:")).unwrap();
+    let config: BotConfig = serde_json::from_value(serde_json::json!({
+        "id": "bot", "name": "bot", "cwd": dir.to_string_lossy()
+    }))
+    .unwrap();
+    store.save_bot(&config).unwrap();
+    let hub = Hub::new(store, "media-test".into(), Identity::load_or_create(&dir).unwrap(), "test".into(), 0);
+    (hub, dir)
 }
 
 #[cfg(test)]

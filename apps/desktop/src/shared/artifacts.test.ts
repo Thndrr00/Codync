@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { artifactFrameURL, artifactImplementationPrompt, artifactProvenanceLine, artifactQuote, artifactSlideApproval, artifactSlideApproved, artifactTweaks, followsUser, hasLibrary, isArtifactURL, isArtifactViewer, readArtifactHTML, type Artifact } from './artifacts.ts'
+import { ARTIFACT_QUIET_PARAM, artifactDocument, artifactFrameURL, artifactImplementationPrompt, artifactProvenanceLine, artifactQuote, artifactSlideApproval, artifactSlideApproved, artifactTweaks, artifactWatermark, artifactWatermarkDocument, followsUser, hasLibrary, isArtifactURL, isArtifactViewer, readArtifactHTML, REDUCED_MOTION_STYLE, type Artifact } from './artifacts.ts'
 import { FILE_CHUNK_SIZE } from './files.ts'
 
 function version(text: string, updatedAt: number) {
@@ -97,6 +97,33 @@ test('an artifact opens only what the user just followed in its viewer', () => {
   assert.equal(followsUser(900, 1_000, 1_100), false, 'a redirect on load right after the click that opened the viewer')
   assert.equal(followsUser(1_500, 1_000, 3_000), false, 'a script acting long after the last click')
   assert.equal(followsUser(0, 0, 10), false, 'no input yet')
+})
+
+test('stilled motion is a marker on the frame and a style inside its head', () => {
+  const quiet = artifactFrameURL('a1', 5, false, true)
+  assert.equal(quiet, 'codync-artifact://a1/?v=5&quiet')
+  assert.equal(new URL(quiet).searchParams.has(ARTIFACT_QUIET_PARAM), true)
+  assert.equal(isArtifactViewer(quiet), true, 'a quiet viewer is still a viewer')
+  assert.equal(artifactFrameURL('a1', 5, true, true), 'codync-artifact://a1/?v=5&preview&quiet')
+  assert.equal(artifactFrameURL('a1', 5, false), 'codync-artifact://a1/?v=5')
+
+  const html = '<!doctype html><html><head><title>T</title></head><body></body></html>'
+  const injected = artifactDocument(html, REDUCED_MOTION_STYLE)
+  assert.equal(injected, `<!doctype html><html><head>${REDUCED_MOTION_STYLE}<title>T</title></head><body></body></html>`)
+  assert.equal(artifactDocument('<p>Fragment</p>', REDUCED_MOTION_STYLE), `${REDUCED_MOTION_STYLE}<p>Fragment</p>`)
+  assert.equal(artifactDocument(html, ''), html, 'nothing to add leaves the document untouched')
+})
+
+test('a watermark is an escaped corner label just before the body ends', () => {
+  const html = '<!doctype html><html><head></head><body><p>Report</p></body></html>'
+  const markup = artifactWatermark('Draft <review>')
+  assert.match(markup, /position:fixed/)
+  assert.match(markup, /right:12px/)
+  assert.match(markup, /Draft &lt;review&gt;/)
+  const withLabel = artifactWatermarkDocument(html, markup)
+  assert.ok(withLabel.endsWith(`</body></html>`))
+  assert.ok(withLabel.includes(`${markup}</body>`), 'the label draws over the page, inside the body')
+  assert.equal(artifactWatermarkDocument('<p>Fragment</p>', markup), `<p>Fragment</p>${markup}`)
 })
 
 test('a tweaks manifest keeps only known controls, one per id', () => {

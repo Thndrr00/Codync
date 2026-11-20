@@ -30,6 +30,7 @@ fn pending() -> Artifact {
         approval: Approval::Draft,
         provenance: None,
         signature: None,
+        watermark: None,
         publication: Publication::Pending,
     }
 }

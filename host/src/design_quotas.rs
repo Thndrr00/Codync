@@ -271,6 +271,27 @@ pub fn usage(store: &Store) -> Value {
     })
 }
 
+/// Every image generation and artifact export this computer has counted, for `designInsights`: the
+/// per-day keys summed across days. `bot` narrows the images, whose keys end with the bot's id;
+/// exports name no bot, so they stay the computer's total. Returns `(images, exports)`.
+pub fn totals(store: &Store, bot: Option<&str>) -> (u64, u64) {
+    let suffix = bot.map(|bot| format!(".{bot}"));
+    let images = sum(store, "design.usage.images.", suffix.as_deref());
+    let exports = sum(store, "design.usage.exports.", None);
+    (images, exports)
+}
+
+/// Sums the counter keys under `prefix`, narrowed to keys ending with `suffix` when one is given.
+fn sum(store: &Store, prefix: &str, suffix: Option<&str>) -> u64 {
+    store
+        .kv_prefix(prefix)
+        .into_iter()
+        .filter(|key| suffix.is_none_or(|suffix| key.ends_with(suffix)))
+        .filter_map(|key| store.kv_get(&key))
+        .filter_map(|value| value.trim().parse::<u64>().ok())
+        .sum()
+}
+
 fn today() -> String {
     chrono::Local::now().format("%Y-%m-%d").to_string()
 }

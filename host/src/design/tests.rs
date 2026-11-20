@@ -427,6 +427,34 @@ fn design_tokens_can_answer_style_dictionary_json() {
 }
 
 #[test]
+fn design_tokens_can_answer_tailwind_swift_kotlin_and_figma_variables() {
+    let store = store();
+    let tailwind = call(&store, "designTokens", &json!({"format": "tailwind"})).unwrap();
+    assert_eq!(tailwind["format"], "tailwind");
+    assert_eq!(tailwind["filename"], "tailwind.config.js");
+    assert_eq!(tailwind["systemId"], "neutral");
+    assert!(tailwind["css"].as_str().is_some_and(|css| css.contains("module.exports = {")));
+
+    let swift = call(&store, "designTokens", &json!({"format": "swift", "theme": "dark"})).unwrap();
+    assert_eq!(swift["format"], "swift");
+    assert_eq!(swift["filename"], "DesignTokens.swift");
+    assert_eq!(swift["theme"], "dark");
+    assert!(swift["code"].as_str().is_some_and(|code| code.contains("enum DesignTokens {")));
+
+    let kotlin = call(&store, "designTokens", &json!({"format": "kotlin"})).unwrap();
+    assert_eq!(kotlin["format"], "kotlin");
+    assert_eq!(kotlin["filename"], "DesignTokens.kt");
+    assert!(kotlin["code"].as_str().is_some_and(|code| code.contains("object DesignTokens {")));
+
+    let figma = call(&store, "designTokens", &json!({"format": "figma-variables"})).unwrap();
+    assert_eq!(figma["format"], "figma-variables");
+    assert_eq!(figma["filename"], "figma-variables.json");
+    assert_eq!(figma["variables"]["collections"][0]["name"], "Neutral Modern");
+    assert!(figma["variables"]["variables"].as_array().is_some_and(|variables| !variables.is_empty()));
+    assert_eq!(call(&store, "designTokens", &json!({"format": "figma"})).unwrap()["format"], "figma-variables");
+}
+
+#[test]
 fn every_system_reports_its_theme_and_its_contrast_pairs() {
     let value = call(&store(), "designSystems", &json!({})).unwrap();
     assert_eq!(value["themes"], json!(["light", "dark"]));

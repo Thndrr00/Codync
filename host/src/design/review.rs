@@ -68,8 +68,20 @@ pub fn call(hub: &Hub, method: &str, b: &Value) -> Result<Value> {
         bail!("unknown reviewer method {method}");
     }
     let bot = b["botId"].as_str().context("`botId` is required")?;
-    ensure!(hub.store.bot(bot)?.is_some_and(|row| !row.deleted), "unknown bot");
     let id = b["artifactId"].as_str().context("`artifactId` is required")?;
+    let (url, token, expires_at) = create(hub, bot, id)?;
+    Ok(json!({"url": url, "token": token, "expiresAt": expires_at}))
+}
+
+/// The seven-day local review URL for a published artifact of `bot`, made now: what `notionExport`
+/// appends beside a design's summary.
+pub(super) fn share_url(hub: &Hub, bot: &str, id: &str) -> Result<String> {
+    Ok(create(hub, bot, id)?.0)
+}
+
+/// A new link for a published artifact: its URL, its token and when it stops working.
+fn create(hub: &Hub, bot: &str, id: &str) -> Result<(String, String, i64)> {
+    ensure!(hub.store.bot(bot)?.is_some_and(|row| !row.deleted), "unknown bot");
     let artifact = artifacts::get(&hub.store, bot, id).context("unknown artifact")?;
     ensure!(artifact.is_public(), "artifact is not yet published");
     let token = new_token()?;
@@ -81,11 +93,7 @@ pub fn call(hub: &Hub, method: &str, b: &Value) -> Result<Value> {
         expires_at: at.saturating_add(TTL_MS),
     };
     hub.store.kv_set(&key(&token), &serde_json::to_string(&link)?)?;
-    Ok(json!({
-        "url": format!("http://127.0.0.1:{}/review/{token}", hub.port),
-        "token": token,
-        "expiresAt": link.expires_at,
-    }))
+    Ok((format!("http://127.0.0.1:{}/review/{token}", hub.port), token, link.expires_at))
 }
 
 /// Forgets every link to an artifact that is going away.

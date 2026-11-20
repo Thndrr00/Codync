@@ -89,6 +89,8 @@ pub async fn serve(bot: String, port: u16, server: Server) -> Result<()> {
                 list.extend(crate::chat::image::tools());
                 list.extend(crate::chat::audio::tools());
                 list.extend(crate::chat::video::tools());
+                list.extend(crate::chat::optimize::tools());
+                list.extend(crate::chat::fonts::tools());
                 list.extend(crate::chat::assets::tools());
                 list.extend(crate::chat::profile::tools());
                 list.extend(crate::chat::scratchpad::tools());
@@ -218,6 +220,10 @@ async fn call(port: u16, token: &str, bot: &str, params: &Value, server: Server)
         Server::Chat if params["name"] == "render_storyboard" => ("chatCall", Duration::from_secs(1230)),
         // A GIF captures fewer, wider frames and runs ffmpeg's palette over them; the host stops at ten minutes.
         Server::Chat if params["name"] == "render_gif" => ("chatCall", Duration::from_secs(630)),
+        // Re-encoding decodes the picture and encodes it again, then writes it beside the original.
+        Server::Chat if params["name"] == "optimizeImage" => ("chatCall", Duration::from_mins(2)),
+        // pyftsubset reads one font and writes a smaller one; a big font can take a moment.
+        Server::Chat if params["name"] == "subsetFont" => ("chatCall", Duration::from_mins(1)),
         Server::Chat => ("chatCall", Duration::from_secs(if params["name"] == "send_file" { 70 } else { 30 })),
         Server::Team => ("teamCall", Duration::from_secs(30)),
         Server::Manage => ("manageCall", crate::chat::manage::APPROVAL_TIMEOUT + Duration::from_secs(30)),

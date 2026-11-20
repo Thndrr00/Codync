@@ -76,6 +76,47 @@ whole brief: desktop Settings has **Browse prompts** (a **Copy** button on each 
 Android show a sheet where tapping a prompt copies it and closes, and the terminal's **Image
 prompts…** page copies the selected brief with `c`. Nothing generates an image from these screens.
 
+## Design insights, charts and icons
+
+`designInsights {botId?}` returns the totals this computer's visual work adds up to, read from the
+artifacts' saved metadata and the design quota counters — no table of its own:
+`{artifacts, decks, exports, images, reviewsWaiting, mostUsedSystems: [{id, count}],
+mostUsedTemplates: [{id, count}], lastPublishedAt, averageHoursToFirstArtifact}`. `botId` narrows
+the artifact counts, the waiting reviews, the images, the systems/templates and the average to one bot;
+`exports` stays the computer's day counters, which name no bot, and `lastPublishedAt` is `null` before
+anything was published. `mostUsedSystems` and `mostUsedTemplates` name a catalog id, most used first.
+`averageHoursToFirstArtifact` is how long the typical bot took from its creation (`BotConfig.createdAt`)
+to its first artifact (the earliest `createdAt` among its published ones), averaged over the bots that
+published one and rounded to a tenth of an hour; it is `null` until one has. A bot created after its
+first artifact (a restored or imported bot) is left out rather than counted as a negative wait.
+
+`chartPresets {}` returns `{presets}`: eight static presets (`bar`, `line`, `area`, `donut`, `kpi`,
+`sparkline`, `heatmap`, `table`), each `{id, name, use, outline, tokens}`. `use` is when it fits,
+`outline` is what the artifact should contain, and `tokens` is the hint a bot colors it with
+(`series`, `seriesAlt`, `surface`, `grid`, `label`, `maxSeries`), naming tokens rather than colors
+so it follows the bot's design system.
+
+`iconCatalog {query?}` returns `{categories, groups: [{category, icons}], count}`: sixty icon names
+in five groups (`navigation`, `actions`, `media`, `status`, `files`), each `{name, category,
+description}`. A name is what a bot writes with any icon library the artifact loads, never SVG
+bytes. `query` matches a name or a description, case-insensitively, and groups left empty are
+dropped.
+
+`compareSystems {brief, a, b}` returns `{brief, a: {systemId, name, prompt}, b: {systemId, name,
+prompt}}`, where both prompts carry the same brief and then that system's own brief (`Follow the
+<name> design system:` followed by it). Nothing is rendered or generated: the user sends both prompts
+to compare what two systems make of one brief. Like `designTokens`, either id may be a built-in or an
+imported system; an unknown one is refused.
+
+## Contrast fixes
+
+`designSystems` adds `fixed` to a `contrast` pair that misses AA: the nearest darker or lighter
+variant of that text color that reaches 4.5:1, along whichever of black and white contrasts more on
+the ground, so it keeps the hue and moves as little as it can. `contrastFix {fg, bg}` answers the
+same for an arbitrary pair: `{fg, bg, ratio, aa, aaa, fixed?, fixedRatio?}`, where `fg` stays the
+color asked about and `fixed` is present only when it was needed. A non-color is refused. An older
+host without `contrastFix` simply answers an unknown method, and an app leaves the fix out.
+
 ## Bundled design skills
 
 Twelve design skills ship with the host as plain `SKILL.md` files
@@ -236,6 +277,13 @@ The catalog can be edited without leaving Codync, and every answer stays host-ow
   from its own (ground and surface near black, text near white, accent unchanged); an imported system's `dark`
   overrides win over that derivation. `designTokens {format: "style-dictionary"}` answers DTCG-shaped JSON instead of
   CSS, with tokens nested by prefix (`color.textSecondary`, `font.heading`, `text.bodySize`).
+- `designTokens {format}` also writes the same tokens for other tools: `tailwind` answers `{css, filename:
+  "tailwind.config.js"}` with `theme.extend.colors`, `fontFamily`, `borderRadius`, `boxShadow` and `spacing`;
+  `swift` answers `{code, filename: "DesignTokens.swift"}`, an `enum DesignTokens` of SwiftUI `Color`, font names
+  and `CGFloat` radii; `kotlin` answers `{code, filename: "DesignTokens.kt"}`, an `object DesignTokens` of
+  `Color(0xAARRGGBB)` and `Dp` values; and `figma-variables` answers `{variables, filename:
+  "figma-variables.json"}` with `collections` (one, in the active theme) and `variables` (`name`, `type` of
+  `COLOR`/`FLOAT`/`STRING`, `value`, and the same in `valuesByMode`) the Figma variables API imports.
 - `designSystems` now names each entry's default `theme` and carries `contrast`, a WCAG report for the pairs that
   system actually has: `[{name, fg, bg, fgColor, bgColor, ratio, aa, aaa}]`, where `aa` is 4.5:1 and `aaa` 7:1.
 - `fontAvailable {family}` answers `{family, available, generic, fallback}`. Generic families (`serif`,
