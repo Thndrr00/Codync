@@ -91,7 +91,7 @@ fn digest_prompt(summary: &str) -> String {
 fn published_digest(store: &crate::store::Store, bot: &str) -> Option<String> {
     artifacts::list(store, bot)
         .into_iter()
-        .find(|artifact| artifact.is_public() && artifact.title == DIGEST_TITLE)
+        .find(|artifact| artifact.is_public() && artifact.title.starts_with(DIGEST_TITLE))
         .map(|artifact| artifact.id)
 }
 
@@ -120,6 +120,39 @@ fn bot_id(b: &Value) -> Result<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::remote::identity::Identity;
+    use crate::store::{BotConfig, Store};
+    use std::path::{Path, PathBuf};
+
+    fn hub() -> (Arc<Hub>, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("codync-briefs-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let store = Store::open(Path::new(":memory:")).expect("store");
+        let hub = Hub::new(
+            store,
+            "briefs-test".into(),
+            Identity::load_or_create(&dir).expect("identity"),
+            "token".into(),
+            19224,
+        );
+        let cfg: BotConfig = serde_json::from_value(json!({"id": "b1", "name": "Mika", "cwd": "/tmp"})).expect("a bot");
+        hub.store.save_bot(&cfg).expect("saved bot");
+        (hub, dir)
+    }
+
+    fn digest_artifact(hub: &Hub, id: &str) {
+        let artifact = json!({
+            "id": id,
+            "botId": "b1",
+            "title": "Design digest",
+            "size": 1,
+            "sha256": "0".repeat(64),
+            "createdAt": 1,
+            "updatedAt": 2,
+            "approval": "draft",
+        });
+        hub.store.kv_set(&format!("artifact.b1.{id}"), &artifact.to_string()).expect("artifact");
+    }
 
     #[test]
     fn a_brief_names_its_routine_from_its_first_line_without_control_characters() {
@@ -134,5 +167,34 @@ mod tests {
         assert!(prompt.contains("Design digest"));
         assert!(prompt.contains(r#""artifacts":2"#));
         assert!(prompt.contains("new version"), "a later run updates the same artifact");
+    }
+
+    #[test]
+    fn a_brief_saves_one_weekly_routine_and_reports_its_id() {
+        let (hub, dir) = hub();
+        let answer = call(&hub, "createBriefRoutine", &json!({"botId": "b1", "brief": "Weekly pricing page"}))
+            .expect("a routine");
+        let id = answer["routineId"].as_str().expect("an id");
+        assert_eq!(answer["cron"], WEEKLY_CRON);
+        let listed = hub.routines.list("b1", |_| false);
+        let routine = &listed["routines"][0];
+        assert_eq!(routine["id"], id);
+        assert_eq!(routine["name"], "Brief: Weekly pricing page");
+        assert_eq!(routine["triggers"][0]["type"], "cron");
+        assert!(call(&hub, "createBriefRoutine", &json!({"botId": "b1", "brief": "  "})).is_err());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_weekly_digest_carries_the_summary_and_the_published_id() {
+        let (hub, dir) = hub();
+        let id = uuid::Uuid::new_v4().to_string();
+        digest_artifact(&hub, &id);
+        let answer = call(&hub, "weeklyDigest", &json!({"botId": "b1"})).expect("a digest");
+        let prompt = answer["prompt"].as_str().expect("a prompt");
+        assert!(prompt.contains(r#""artifacts":1"#), "{prompt}");
+        assert_eq!(answer["summary"]["artifacts"], 1);
+        assert_eq!(answer["artifactId"], id.as_str());
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

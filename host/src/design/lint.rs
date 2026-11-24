@@ -369,10 +369,19 @@ fn css_rules(css: &str) -> Vec<(&str, &str)> {
     rules
 }
 
-/// The element tag a selector styles, when it is one of the tappable ones. `.button` and `#a` are classes
-/// and ids, not tags.
+/// The element tag a selector styles, when it is one of the tappable ones. The subject of each
+/// comma-separated selector is the last compound (`button svg` styles the svg, not the button), and
+/// `.button` or `#a` are classes and ids, not tags.
 fn tapped_tag(selector: &str) -> Option<&'static str> {
-    let lower = selector.to_ascii_lowercase();
+    selector.split(',').find_map(|part| {
+        let subject = part.rsplit(|c: char| c.is_whitespace() || matches!(c, '>' | '+' | '~')).next().unwrap_or(part);
+        tagged(subject)
+    })
+}
+
+/// The tappable tag in one compound selector, if any.
+fn tagged(subject: &str) -> Option<&'static str> {
+    let lower = subject.to_ascii_lowercase();
     for tag in ["button", "input", "a"] {
         let mut from = 0;
         while let Some(found) = lower[from..].find(tag) {
@@ -499,6 +508,7 @@ mod tests {
         let html = r##"<!doctype html><html lang="en"><head><title>t</title>
             <meta name="viewport" content="width=device-width"><style>
             button { height: 24px; padding: 0 }
+            button svg { width: 20px; height: 20px }
             input { height: 32px; padding: 8px 12px }
             .pill { height: 20px }
             </style></head><body><button>Go</button><a href="/more">More</a><input></body></html>"##;

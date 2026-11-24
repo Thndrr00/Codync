@@ -44,6 +44,7 @@ curl -s http://127.0.0.1:19222/api/openapi.json \
 | `designDirections` | `{}` | `{directions}`: the five named looks a bot offers when the user hasn't picked one |
 | `designTokens` | `{systemId?, theme?: "light" or "dark", format?: "css" or "style-dictionary"}` | `{systemId, name, theme, css}` or `{systemId, name, theme, format, tokens}` |
 | `designInsights` | `{botId?}` | The totals this computer's visual work adds up to |
+| `snippets` | `{query?}` | `{snippets: [{id, name, description, html}], query, count}`: the reusable HTML fragments matching `query` |
 
 A system's `swatch` is `{background, surface, text, accent}`. Its `contrast` is a WCAG report over
 the pairs it actually has: `[{name, fg, bg, fgColor, bgColor, ratio, aa, aaa, fixed?, fixedRatio?}]`,
@@ -90,13 +91,16 @@ is the chat's list of artifacts and shared files.
 | `readArtifact` | `{botId, artifactId, offset}` | `{data, size, artifact}`: one base64 chunk from `offset`, with the whole size so a caller can page |
 | `exportArtifact` | `{botId, artifactId}` | `{data, size, sha256, artifact}`: the whole HTML, base64; counts against the day's export quota |
 | `artifactVersions` | `{botId, artifactId}` | `{versions}`: the versions the retention setting still keeps |
-| `reviewItems` | `{botId?, projectId?, approval?}` | `{items}`: artifacts waiting for review, newest first |
+| `reviewItems` | `{botId?, projectId?, approval?}` | `{items, slaHours}`: artifacts waiting for review, newest first; each carries `ageHours` and `overdue` |
+| `reviewSla` | `{hours?}` | `{hours}`: reports the review deadline, or sets it when `hours` is given (`0` is off) |
+| `setArtifactExpiry` | `{botId, artifactId, at}` | `{artifact}`: sets the sharing expiry in epoch milliseconds, or clears it with `null` |
 
 An artifact carries `{id, botId, title, size, sha256, createdAt, updatedAt, entryId?, rev, pinned,
-kind, slides?, slideApproval?, path?, approval, provenance?, signature?, watermark?}`. `kind` is
+kind, slides?, slideApproval?, path?, approval, provenance?, signature?, watermark?, expiresAt?}`. `kind` is
 `page` or `deck`; `approval` is `draft`, `in_review` or `approved`; `path` is where this computer
-keeps the current HTML. Only public artifacts answer; one still waiting for its turn's decision
-answers `artifact is not yet published`.
+keeps the current HTML; `expiresAt` is when it stops being shareable. Only public artifacts answer;
+one still waiting for its turn's decision answers `artifact is not yet published`, and a share of an
+expired one is refused with one sentence.
 
 ### Publishing
 
@@ -130,9 +134,22 @@ takes `slides: [{title, notes?}]`. The answer is:
 }
 ```
 
-`lint.issues` names the accessibility problems the publish found (`level`, `rule`, `message`).
+`lint.issues` names the accessibility problems the publish found (`level`, `rule`, `message`), including
+`touch-target` when a button, link or input's CSS box is under 44px on a side even with its padding.
 `chatCall` with `name: "list_artifacts"` answers `{artifacts: [{id, title, updatedAt, kind, path}]}`,
 newest first.
+
+## Briefs and the digest
+
+| Method | Body | Answer |
+| --- | --- | --- |
+| `createBriefRoutine` | `{botId, brief, cron?}` | `{routineId, routine, cron}`: a routine that produces the brief's deliverable, weekly unless `cron` says otherwise |
+| `weeklyDigest` | `{botId}` | `{prompt, summary, asked, artifactId}`: the digest prompt, the `designInsights` summary, whether its turn started, and the published digest's id when there is one |
+
+`createBriefRoutine` saves through the ordinary routines API (`saveRoutine`), so the routine appears
+in `routines` and can be paused or changed like any other. `cron` is a five-field expression and
+defaults to Monday 09:00 in this computer's zone. `weeklyDigest` asks the bot to publish the summary
+as the `Design digest` artifact; `artifactId` is `null` until that artifact exists.
 
 ## Plugins
 

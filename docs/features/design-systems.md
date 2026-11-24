@@ -78,7 +78,7 @@ whole brief: desktop Settings has **Browse prompts** (a **Copy** button on each 
 Android show a sheet where tapping a prompt copies it and closes, and the terminal's **Image
 prompts…** page copies the selected brief with `c`. Nothing generates an image from these screens.
 
-## Design insights, charts and icons
+## Design insights, snippets, briefs and review deadlines
 
 `designInsights {botId?}` returns the totals this computer's visual work adds up to, read from the
 artifacts' saved metadata and the design quota counters — no table of its own:

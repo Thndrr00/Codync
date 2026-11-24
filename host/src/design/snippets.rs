@@ -466,9 +466,9 @@ mod tests {
             hero["snippets"].as_array().expect("a list").iter().filter_map(|s| s["id"].as_str()).collect();
         assert!(ids.contains(&"hero") && ids.contains(&"hero-split"), "{ids:?}");
 
-        let pricing = call("snippets", &json!({"query": "PRICING"})).expect("pricing");
-        assert_eq!(pricing["count"], 1);
-        assert_eq!(pricing["snippets"][0]["id"], "pricing");
+        let kpi = call("snippets", &json!({"query": "KPI"})).expect("kpi");
+        assert_eq!(kpi["count"], 1);
+        assert_eq!(kpi["snippets"][0]["id"], "kpi-row");
 
         let empty = call("snippets", &json!({"query": "quarterly-zebra"})).expect("nothing");
         assert_eq!(empty["snippets"], json!([]));
