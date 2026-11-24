@@ -59,8 +59,8 @@ pub fn fix(fg: &str, bg: &str) -> Option<String> {
         return None;
     }
     let target = if ratio("#000000", &bg)? >= ratio("#ffffff", &bg)? { "#000000" } else { "#ffffff" };
-    for step in 1..=100 {
-        let candidate = tokens::mix(&fg, target, step as f32 / 100.0)?;
+    for step in 1..=100u16 {
+        let candidate = tokens::mix(&fg, target, f32::from(step) / 100.0)?;
         if ratio(&candidate, &bg).is_some_and(|ratio| ratio >= AA) {
             return Some(candidate);
         }

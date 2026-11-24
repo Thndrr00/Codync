@@ -88,6 +88,7 @@ pub fn call(store: &Store, method: &str, b: &Value) -> Result<Value> {
 /// The mean hours from a bot's creation to its first artifact, over the bots created after the epoch
 /// whose first artifact came after them (a bot renamed or imported keeps its creation time; a clock that
 /// went backwards is left out rather than counted as a negative wait). `None` before any artifact exists.
+#[allow(clippy::cast_precision_loss, reason = "hours are read by a person, not summed at exact precision")]
 fn average_wait(owners: &[(String, i64)], first: &HashMap<String, i64>) -> Option<f64> {
     let mut waits: Vec<f64> = Vec::new();
     for (owner, created) in owners {
