@@ -31,6 +31,7 @@ pub fn start(hub: &Arc<Hub>) {
     tokio::spawn(crate::proactive::run(hub.clone()));
     tokio::spawn(update::automatic_loop(hub.clone()));
     tokio::spawn(update::release_watch());
+    tokio::spawn(crate::opendesign::update::automatic_loop(hub.clone()));
     tokio::spawn(screen::serve_helpers(hub.screen.clone()));
     tokio::spawn(relay::run(hub.clone()));
     #[cfg(target_os = "linux")]

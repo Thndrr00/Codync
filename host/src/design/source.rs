@@ -27,9 +27,9 @@ const KV: &str = "design.source";
 const MAX_FILE: usize = 512 * 1024;
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-struct Source {
-    url: String,
-    token: String,
+pub(crate) struct Source {
+    pub(crate) url: String,
+    pub(crate) token: String,
 }
 
 pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
@@ -39,12 +39,19 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
         "openDesignSources" => sources(hub).await,
         "setDesignSource" => set(hub, b).await,
         "clearDesignSource" => clear(hub),
-        "designProjects" => get(hub, "/api/projects").await,
-        "designProjectFiles" => {
-            let id = id(b)?;
-            get(hub, &format!("/api/projects/{id}/files")).await
+        "designProjects" => {
+            super::capabilities::require(super::capabilities::of(hub, "projects").await, "a project list")?;
+            get(hub, "/api/projects").await
         }
-        "readDesignFile" => read(hub, b).await,
+        "designProjectFiles" => {
+            super::capabilities::require(super::capabilities::of(hub, "files").await, "its project files")?;
+            let id = id(b)?;
+            get(hub, &format!("/api/projects/{}/files", urlencode(id))).await
+        }
+        "readDesignFile" => {
+            super::capabilities::require(super::capabilities::of(hub, "files").await, "its project files")?;
+            read(hub, b).await
+        }
         other => bail!("unknown design source method {other}"),
     }
 }
@@ -107,7 +114,7 @@ async fn sources(hub: &Hub) -> Result<Value> {
 }
 
 /// The daemon the bot tools talk to: the OpenDesign Codync runs while it runs, else the person's own.
-fn active_source(hub: &Hub) -> Result<Option<Source>> {
+pub(crate) fn active(hub: &Hub) -> Result<Option<Source>> {
     if let Some((url, token)) = hub.opendesign.studio() {
         return Ok(Some(Source { url, token }));
     }
@@ -121,12 +128,14 @@ async fn set(hub: &Hub, b: &Value) -> Result<Value> {
     let source = Source { url, token: token.to_owned() };
     ensure!(health(&source).await, "OpenDesign didn't answer /api/health at {}", source.url);
     hub.store.kv_set(KV, &serde_json::to_string(&source)?)?;
+    super::capabilities::forget();
     Ok(json!({"configured": true, "url": source.url, "healthy": true}))
 }
 
 /// Forgets the address and token; the bot tools then say to connect OpenDesign again.
 fn clear(hub: &Hub) -> Result<Value> {
     hub.store.kv_set(KV, "")?;
+    super::capabilities::forget();
     Ok(json!({"configured": false, "healthy": false}))
 }
 
@@ -148,7 +157,7 @@ async fn health(source: &Source) -> bool {
 }
 
 async fn get(hub: &Hub, path: &str) -> Result<Value> {
-    let source = active_source(hub)?.context("connect OpenDesign first")?;
+    let source = active(hub)?.context("connect OpenDesign first")?;
     let answer = client()?
         .get(format!("{}{path}", source.url))
         .bearer_auth(&source.token)
@@ -160,21 +169,35 @@ async fn get(hub: &Hub, path: &str) -> Result<Value> {
 }
 
 async fn read(hub: &Hub, b: &Value) -> Result<Value> {
-    let source = active_source(hub)?.context("connect OpenDesign first")?;
     let project = id(b)?;
     let path = b["path"].as_str().filter(|p| !p.is_empty()).context("path is required")?;
+    let bytes = read_file(hub, project, path).await?;
+    Ok(json!({"data": base64::engine::general_purpose::STANDARD.encode(&bytes), "size": bytes.len()}))
+}
+
+/// One file of a studio project, refusing anything that leaves it or is larger than [`MAX_FILE`].
+pub(crate) async fn read_file(hub: &Hub, project: &str, path: &str) -> Result<Vec<u8>> {
+    read_file_opt(hub, project, path).await?.with_context(|| format!("the studio has no file {path}"))
+}
+
+/// The file's bytes, or `None` when the studio answered 404: a caller may try another layout.
+pub(crate) async fn read_file_opt(hub: &Hub, project: &str, path: &str) -> Result<Option<Vec<u8>>> {
+    let source = active(hub)?.context("connect OpenDesign first")?;
     ensure!(!path.split('/').any(|part| part == ".."), "path can't leave the project");
     let encoded: Vec<String> = path.split('/').map(|part| urlencode(part)).collect();
     let answer = client()?
-        .get(format!("{}/api/projects/{project}/files/{}", source.url, encoded.join("/")))
+        .get(format!("{}/api/projects/{}/files/{}", source.url, urlencode(project), encoded.join("/")))
         .bearer_auth(&source.token)
         .send()
         .await
         .context("talking to OpenDesign")?;
+    if answer.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(None);
+    }
     ensure!(answer.status().is_success(), "OpenDesign answered {}", answer.status());
     let bytes = answer.bytes().await.context("reading the file")?;
     ensure!(bytes.len() <= MAX_FILE, "a design file can be at most 512 KiB");
-    Ok(json!({"data": base64::engine::general_purpose::STANDARD.encode(&bytes), "size": bytes.len()}))
+    Ok(Some(bytes.to_vec()))
 }
 
 fn id(b: &Value) -> Result<&str> {
@@ -204,7 +227,7 @@ fn normalize(value: &str) -> Result<String> {
     Ok(value.to_owned())
 }
 
-fn urlencode(part: &str) -> String {
+pub(crate) fn urlencode(part: &str) -> String {
     part.bytes()
         .map(|b| match b {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),

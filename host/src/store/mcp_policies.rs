@@ -57,6 +57,11 @@ fn mode(db: &Connection, connector: &str, tool: &str) -> Result<Mode> {
             if crate::mcp::policy::is_read_only(connector, tool) {
                 return Ok(Mode::Allow);
             }
+            // The studio's writers are named, never inferred: a server that annotates one
+            // `readOnlyHint: true` still waits for the owner's approval on every call.
+            if crate::mcp::policy::is_write(connector, tool) {
+                return Ok(Mode::Ask);
+            }
             let read_only: bool = db.query_row("SELECT COALESCE((SELECT read_only FROM connector_tool_catalog WHERE connector_id=?1 AND tool_name=?2),0)", params![connector,tool], |row| row.get(0))?;
             if read_only { Mode::Allow } else { Mode::Ask }
         }

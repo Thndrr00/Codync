@@ -13,7 +13,7 @@ import {
   type Usage,
 } from '@shared/models'
 import type { Artifact, ArtifactApproval, ArtifactChunk, ArtifactCollection, ArtifactComment, ArtifactFetchResult, ArtifactLinkCheck, ArtifactOutline, ArtifactReviewItem, ArtifactSearchItem, ArtifactVersion, LibraryItem } from '@shared/artifacts'
-import type { OpenDesignState } from '@shared/design'
+import type { OpenDesignState, OpenDesignUpdateState } from '@shared/design'
 import { parseCallCue, type CallCue } from '@shared/calls'
 import type { NetworkView } from '@shared/network'
 
@@ -81,7 +81,7 @@ export type HostEvent =
   | { type: 'artifact'; artifact: Artifact }
   | { type: 'screen'; screen: ScreenState }
   | { type: 'n8n'; n8n: N8nState }
-  | { type: 'opendesign'; opendesign: OpenDesignState }
+  | { type: 'opendesign'; opendesign: OpenDesignState; update?: OpenDesignUpdateState }
   | { type: 'accessRequests'; requests: AccessRequest[] }
   | { type: 'pairingRequests'; requests: PairingRequest[] }
   | { type: 'cloud'; cloud: CloudStatus }
@@ -133,7 +133,11 @@ export function parseEvent(line: string): HostEvent | null {
     }
     case 'opendesign': {
       const opendesign = normalizeOpenDesign(raw.opendesign as OpenDesignState | undefined)
-      return opendesign ? { type, opendesign } : null
+      if (!opendesign) return null
+      // The host repeats the updater at the top level of the event, so a client that only reads
+      // events sees it; the payload carries the same object for a status call.
+      const update = normalizeOpenDesignUpdate(raw.update as OpenDesignUpdateState | undefined) ?? opendesign.update ?? null
+      return { type, opendesign: { ...opendesign, update } }
     }
     case 'entryDeleted':
       return typeof raw.id === 'string' && typeof raw.rev === 'number' ? { type, id: raw.id, rev: raw.rev } : { type: 'undecodable', kind: 'entryDeleted' }
@@ -209,6 +213,47 @@ export function normalizeOpenDesign(raw: OpenDesignState | undefined): OpenDesig
     dataPath: raw.dataPath ?? null,
     logTail: raw.logTail ?? '',
     space: raw.space ?? 0,
+    update: normalizeOpenDesignUpdate(raw.update as OpenDesignUpdateState | undefined) ?? null,
+  }
+}
+
+const UPDATE_PHASES: readonly string[] = [
+  'idle',
+  'checking',
+  'downloading',
+  'verifying',
+  'unpacking',
+  'testing',
+  'switching',
+  'done',
+  'failed',
+]
+
+/** The managed engine's updater as the host reports it; null on a host that predates it. */
+export function normalizeOpenDesignUpdate(raw: OpenDesignUpdateState | undefined): OpenDesignUpdateState | null {
+  if (!raw || typeof raw.channel !== 'string') return null
+  const channel = raw.channel === 'prerelease' ? 'prerelease' : 'stable'
+  const phase = typeof raw.phase === 'string' && UPDATE_PHASES.includes(raw.phase) ? (raw.phase as OpenDesignUpdateState['phase']) : 'idle'
+  const asset = raw.asset && typeof raw.asset.name === 'string' && typeof raw.asset.url === 'string'
+    ? {
+        name: raw.asset.name,
+        url: raw.asset.url,
+        size: typeof raw.asset.size === 'number' ? raw.asset.size : 0,
+        checksum: raw.asset.checksum === true,
+      }
+    : null
+  return {
+    channel,
+    minorPin: typeof raw.minorPin === 'string' && raw.minorPin ? raw.minorPin : null,
+    auto: raw.auto === true,
+    installed: typeof raw.installed === 'string' ? raw.installed : null,
+    latest: typeof raw.latest === 'string' ? raw.latest : null,
+    available: raw.available === true,
+    notes: typeof raw.notes === 'string' ? raw.notes : null,
+    asset,
+    phase,
+    error: typeof raw.error === 'string' ? raw.error : null,
+    checkedAt: typeof raw.checkedAt === 'number' ? raw.checkedAt : null,
   }
 }
 

@@ -32,7 +32,9 @@
 //! `design::integrations` reads a GitHub issue, a Linear ticket or a Notion page as a design brief
 //! (`designFromIssue`, `designFromLinear`, `notionImport`), appends a finished design to a Notion page
 //! (`notionExport`), lists a Figma file's comments (`figmaComments`), and keeps those keys in the vault
-//! (`integrationKeys`, `setIntegrationKey`).
+//! (`integrationKeys`, `setIntegrationKey`). `design::capabilities` reports what the running studio
+//! can answer (`studioCapabilities`), and `design::manifests` imports one of its design systems
+//! (`importStudioSystem`).
 
 use crate::store::{BotConfig, Store};
 use anyhow::{Context, Result, bail};
@@ -42,6 +44,7 @@ use tokens::Theme;
 pub mod activity;
 pub mod assets;
 pub mod brand;
+pub mod capabilities;
 pub mod catalog;
 pub mod charts;
 pub mod compare;
@@ -58,6 +61,7 @@ pub mod library;
 pub mod links;
 pub mod lint;
 pub mod manage;
+pub mod manifests;
 pub mod outline;
 pub mod package;
 pub mod projects;
@@ -335,5 +339,8 @@ fn decorate(value: &mut Value, resolved: &tokens::Resolved) -> Result<()> {
     Ok(())
 }
 
+#[cfg(test)]
+#[path = "contract_tests.rs"]
+mod contract_tests;
 #[cfg(test)]
 mod tests;

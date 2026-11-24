@@ -145,11 +145,12 @@ path on the computer, so only the computer itself may call it.
 
 ## The OpenDesign studio Codync runs
 
-The desktop app can run an OpenDesign studio of its own (`host/src/opendesign.rs`, the n8n
-pattern): the bundle beside the host (`resources/opendesign`) or a folder the person chooses,
-started on a free port with `OD_API_TOKEN` from the credential vault, and stopped without
-orphans. Its data lives in `userData/opendesign`. When no install is present the state is
-`missing`, with one sentence and the folder the studio belongs in.
+The desktop app can run an OpenDesign studio of its own (`host/src/opendesign/mod.rs` for the
+service and `host/src/opendesign/update.rs` for the managed engine update, the n8n pattern): the
+bundle beside the host (`resources/opendesign`) or a folder the person chooses, started on a free
+port with `OD_API_TOKEN` from the credential vault, and stopped without orphans. Its data lives in
+`userData/opendesign`. When no install is present the state is `missing`, with one sentence and the
+folder the studio belongs in.
 
 `openDesignStatus {}` returns `{enabled, state, error, url, port, path, logTail, space}`, and
 `setOpenDesignService {enabled?, path?, port?, restart?}` manages it. `restart` is Update: the
@@ -179,11 +180,23 @@ and neither turns the studio into a second agent runtime:
   studio stops, listed in Extensions for the user to add to a bot). If neither answers, nothing is
   registered: the design source below remains the bridge. The daemon's endpoint path is not pinned
   by a release yet; this is the one contract the host cannot verify offline, and an older daemon
-  simply takes the fallback.
+  simply takes the fallback. When the endpoint answers, the host also reads its `tools/list` and
+  records the file writers the daemon really lists (`write_file`, `delete_file`, `delete_project`
+  in the build we pin). Each waits for an approval by default; a server annotation, or a blanket
+  policy, never approves one automatically.
 - **The design source.** `designProjects`, `designProjectFiles`, `readDesignFile` and the bot tools
   `list_design_projects` / `read_design_file` read the running studio's live projects, and
   `open_studio {}` answers its local URL with no token so a bot can tell the person where to
   continue by hand.
+
+**What the studio can do.** `studioCapabilities {}` asks the running daemon before an adapter uses a
+route: `{configured, url, version, health, skills, templates, designSystems, plugins, projects,
+files, mcp: {path, initialized}, comments, writeFiles}`, each `true`, `false` or `"unknown"`. The
+probes run side by side, five seconds each, to the configured loopback address, and the answer is
+cached for a minute. A `false` degrades the adapter in one sentence; `"unknown"` (studio off, or an
+answer the host can't read) does not block the call. `designProjects` needs `projects`;
+`readDesignFile` and `importFromStudio` need `files`; `importStudioSystem` needs `designSystems`
+and `files`.
 
 `publishToStudio {botId, artifactId}` writes the artifact's HTML as
 `<data>/projects/<id>/artifact-<n>.html` in the bot's OpenDesign project (or the studio's only
@@ -206,6 +219,24 @@ window opens, so a deep link and a manual share write one file and land in the s
 answers `{renders: [...]}`; with no file it answers an empty list and one sentence instead of an
 error. The studio writes that file; Codync only reads it.
 
+**Importing a studio design system.** `importStudioSystem {projectId, id}` reads the design-system
+pair from the studio (`design-systems/<id>/manifest.json` and the `tokens.css` beside it; the older
+`design_systems/` layout and a project that keeps `<id>/manifest.json` are accepted too) and saves it
+as one of Codync's imported systems. The manifest's `colors`, `typography`, `shape` and `rules`
+become the swatch, overrides and brief; a color the manifest leaves out is read from the sheet.
+Fields this host doesn't know are ignored, and a missing name or swatch color is refused with one
+sentence. The imported id is `studio-<id>`, so importing the same system again updates it and keeps
+the previous state under `systemVersions` / `restoreSystem`.
+
+### Keeping the studio current
+
+A bundled studio comes from CI at a pinned upstream tag; the managed engine update (below) and
+**Rollback** move it without a Codync release, and a build that fails verification, unpacking, its
+smoke test or the switch never replaces the one that was running. `studioCapabilities` and the
+recorded answers in `host/src/design/contract_tests.rs` are what an adapter checks before it trusts
+a route. Channels, pins, the capability table and the contract matrix are in [the updates
+plan](../plans/opendesign-updates.md).
+
 **Offline and several daemons.** `studioOffline {on}` keeps the window useful while the daemon is
 down: the desktop's start page shows the last artifact it cached when `openInStudio` ran, with a
 line saying it is the cached copy, and the host state carries `offline` for the card's switch.
@@ -214,12 +245,38 @@ person's own saved connection, with `active` naming the one in use; Settings sho
 picker. `storybook {botId}`, `exportDesign {botId, artifactId, format: "svg"|"penpot"}` and
 `handoffChecklist {botId, artifactId}` belong to the handoff itself.
 
-Versions never come from the network. `openDesignUpdate {}` reports the version in the installed
-`package.json` and lists the pinned builds already under `~/.codync/opendesign/versions`, naming the
-newest one ahead of the installed version as `available`. `rollbackOpenDesign {version}` points the
-`~/.codync/opendesign/current` link at that build (a symlink, or a junction on Windows), stores it as
-the install folder, and restarts the studio from it. Settings shows the version with **Update** (when
-`available` is set) and **Rollback** (any other local build).
+**The managed engine update.** The studio updates itself from OpenDesign's GitHub releases
+(`OD_RELEASE_API`, default `https://api.github.com/repos/nexu-io/open-design/releases`).
+`openDesignUpdatePolicy {}` returns
+`{channel, minorPin, auto, installed, latest, available, notes, asset, phase, error, checkedAt}`,
+and `setOpenDesignUpdatePolicy {channel?, minorPin?, auto?}` changes only the keys it is given and
+saves them in kv `opendesign.update` (defaults: `stable`, no pin, automatic on). `channel` is
+`stable` (finals only) or `prerelease` (finals and pre-releases); `minorPin` is a `major.minor`
+such as `0.13`, and an empty or absent pin follows the channel. `openDesignUpdateCheck {}` reads
+the release list (10 s, `Policy::Public`, a `codync-host/<version>` user agent), picks the newest
+non-draft release the channel and pin accept, and returns the same shape plus its notes and the
+asset it would download (`asset: {name, url, size, checksum}`). Every `opendesign` event repeats
+the updater as `update`, and the host keeps it in `openDesignStatus`'s `update` key too.
+
+`openDesignUpdateApply {version}` downloads that asset into
+`~/.codync/opendesign/downloads/<version>/`, verifies its SHA-256 (a release with no checksum is
+refused), unpacks it into `versions/<version>` with the plugin rules (no links, no `..`, no
+absolute paths, size caps), then starts it on a free port with the vault token and probes
+`/api/health` and the version in its `package.json`. Only then does it switch `current` and restart
+from it; the previous build stays in `versions/`. Any failure leaves `current` where it was and
+answers one sentence, which the card also keeps as `update.error`. Automatic updates run a minute
+after the host starts and once a day while `auto` is on: a patch or minor step on the installed
+major, inside the pin, never a major. Channels, caps, smoke-test steps and what one upstream
+release adopts are in [the updates plan](../plans/opendesign-updates.md).
+
+Local pinned builds, unchanged: `openDesignUpdate {}` reports the version in the installed
+`package.json` and lists the builds already under `~/.codync/opendesign/versions`, naming the
+newest one ahead of the installed version as `available`, and `rollbackOpenDesign {version}` points
+the `current` link at that build (a symlink, or a junction on Windows), stores it as the install
+folder, and restarts the studio from it. Settings shows the version with **Update** (when a local
+build is ahead) and **Rollback** (any other local build), and the **Updates** card shows the
+channel, the pin, the automatic switch, **Check now**, **Update to X**, the progress of an install
+and the last error.
 
 Bundles are built in CI and declared as `extraResources` (`build/native/opendesign` →
 `resources/opendesign`, `build/native/node` → `resources/node`); the repository holds none.
@@ -315,19 +372,26 @@ without Xcode or an emulator); their model decoding and draft plumbing are cover
 Additive. `designSystems` is a new method; bots saved before it have no `designSystem` and behave exactly as before.
 `openDesignStatus` and `setOpenDesignService` are new methods, and `opendesign` is a new `hello` field: a client that
 doesn't know them ignores them, and a host without them leaves the studio card out. `designStudio` is new too and
-loopback only: a host without it leaves the window on its start page, which explains what is missing. The `themes` key
+loopback only: a host without it leaves the window on its start page, which explains what is missing. The managed
+engine's methods (`openDesignUpdatePolicy`, `setOpenDesignUpdatePolicy`, `openDesignUpdateCheck`,
+`openDesignUpdateApply`) and the `update` key in `opendesign` are additive in the same way: an older host has no
+updater and the **Updates** card stays out, and an older client ignores the key. The `themes` key
 and the extra deck templates are additive: an older client lists the templates it knows and ignores the rest. No
 `minApp` change is needed. `designPrompts` is additive too: a client that doesn't know it leaves
 the prompt gallery out, and a host without it answers an unknown method. The editing methods are additive as well:
 an older host answers an unknown method, and the extra `theme`, `themes` and `contrast` keys in `designSystems` are
-ignored by a client that doesn't read them. No `minApp` change is needed.
+ignored by a client that doesn't read them. No `minApp` change is needed. `studioCapabilities`
+and `importStudioSystem` are additive in the same way: a client hides the rows an older host can't
+answer, and a host without them leaves the studio card as it was. MCP write tools are classified by
+this host, not by the daemon, so an older studio needs no change.
 
 ## Not yet
 
 - The OpenDesign bundle itself: the repository declares the paths and the CI build in
   [the studio plan](../plans/opendesign-studio.md) but ships no binaries yet.
-- Importing a whole folder as a system (a folder with `DESIGN.md` and `tokens.css`, OpenDesign style): a single
-  page can be read, merged and exported, but the folder import is not wired.
+- Importing a folder from this computer as a system (a folder with `DESIGN.md` and `tokens.css`): a
+  studio project's system imports with `importStudioSystem`, and a single page can be read, merged
+  and exported, but a local folder isn't a source yet.
 - A system per group, inherited by its bots (a workspace pin ships).
 - A per-artifact override ("this one in Terminal").
 - A lint that reads the system's tokens (the lint that ships checks the document, not the palette),

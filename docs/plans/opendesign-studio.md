@@ -8,7 +8,7 @@ Goal: Codync installs, starts and opens its own OpenDesign studio with no accoun
 no settings: one process, one free port, data in the user's folder, and the window opens already
 signed in. A person who already runs OpenDesign can still connect that daemon instead.
 
-## The service (`host/src/opendesign.rs`)
+## The service (`host/src/opendesign/mod.rs`, update in `update.rs`)
 
 Mirrors `host/src/n8n.rs`: settings, one child process, a state clients display, and a start that
 survives an app update.
@@ -41,9 +41,16 @@ project folder (one sentence when the daemon doesn't keep a shareable data folde
 `importFromStudio {botId, projectId, path}` reads a studio HTML file and publishes it as an
 artifact; `openDesignUpdate {}` lists the local pinned builds in
 `~/.codync/opendesign/versions` and `rollbackOpenDesign {version}` switches `current` to one and
-restarts. The running daemon's HTTP MCP endpoint (`/api/mcp`, else `/mcp`) becomes the `open-design`
-connector when it answers a JSON-RPC `initialize`; otherwise the design source is the only bridge.
-Details and the unverified endpoint contract: [design systems](../features/design-systems.md#the-bridge-shared-artifacts-and-local-versions).
+restarts. The managed engine update (`openDesignUpdatePolicy`, `setOpenDesignUpdatePolicy`,
+`openDesignUpdateCheck`, `openDesignUpdateApply`) downloads a release from OpenDesign's GitHub
+releases, verifies its SHA-256, unpacks and smoke-tests it before switching `current`; a failure
+keeps the running build. The running daemon's HTTP MCP endpoint (`/api/mcp`, else `/mcp`) becomes
+the `open-design` connector when it answers a JSON-RPC `initialize`; otherwise the design source is
+the only bridge. Its `tools/list` is read too, so the studio's file writers wait for an approval
+([MCP policies](../features/mcp-tool-policies.md)). Details and the unverified endpoint contract:
+[design systems](../features/design-systems.md#the-bridge-shared-artifacts-and-local-versions).
+Keeping the build current — channels, the pin, check/apply/smoke/rollback, capability detection and
+the contract tests — is [the updates plan](opendesign-updates.md).
 
 ## The window and the other connection
 

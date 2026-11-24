@@ -115,6 +115,11 @@ const LOCAL_ONLY: &[&str] = &[
     "exportDesign",
     // Switching the pinned studio build and restarting it is a desktop action.
     "rollbackOpenDesign",
+    // Checking OpenDesign's releases, choosing a channel and installing a build are the computer's.
+    "openDesignUpdatePolicy",
+    "setOpenDesignUpdatePolicy",
+    "openDesignUpdateCheck",
+    "openDesignUpdateApply",
     // Which hosts a provider may reach on this computer's own network is a security decision made here.
     "securityAllowlist",
     "setSecurityAllowlist",

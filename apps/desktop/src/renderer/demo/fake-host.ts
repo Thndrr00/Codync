@@ -35,6 +35,19 @@ export class FakeHost {
     dataPath: null,
     logTail: '',
     space: 0,
+    update: {
+      channel: 'stable',
+      minorPin: null,
+      auto: true,
+      installed: '0.13.0',
+      latest: '0.13.1',
+      available: true,
+      notes: 'Faster canvas, fewer redraws.',
+      asset: { name: 'opendesign-daemon-macos-arm64.tar.gz', url: 'https://example.com/opendesign-daemon-macos-arm64.tar.gz', size: 0, checksum: true },
+      phase: 'idle',
+      error: null,
+      checkedAt: null,
+    },
   }
 
   constructor(
@@ -402,6 +415,44 @@ export class FakeHost {
         return { projects: [] }
       case 'openDesignUpdate':
         return { installed: this.opendesign.version ?? null, available: null, versions: [] }
+      case 'openDesignUpdatePolicy':
+        return this.opendesign.update ?? null
+      case 'setOpenDesignUpdatePolicy': {
+        const update = this.opendesign.update
+        if (!update) throw fail(DEMO_UNAVAILABLE)
+        const next = {
+          ...update,
+          channel: b.channel === 'prerelease' ? 'prerelease' as const : b.channel === 'stable' ? 'stable' as const : update.channel,
+          minorPin: b.minorPin === null ? null : typeof b.minorPin === 'string' ? b.minorPin : update.minorPin,
+          auto: typeof b.auto === 'boolean' ? b.auto : update.auto,
+        }
+        this.opendesign = { ...this.opendesign, update: next }
+        this.emit({ type: 'opendesign', opendesign: this.opendesign, update: next })
+        return next
+      }
+      case 'openDesignUpdateCheck': {
+        const update = this.opendesign.update
+        if (!update) throw fail(DEMO_UNAVAILABLE)
+        const next = { ...update, phase: 'idle' as const, error: null, checkedAt: Date.now() }
+        this.opendesign = { ...this.opendesign, update: next }
+        this.emit({ type: 'opendesign', opendesign: this.opendesign, update: next })
+        return next
+      }
+      case 'openDesignUpdateApply': {
+        const update = this.opendesign.update
+        if (!update) throw fail(DEMO_UNAVAILABLE)
+        const version = typeof b.version === 'string' ? b.version : update.latest
+        const next = {
+          ...update,
+          installed: version,
+          available: false,
+          phase: 'done' as const,
+          error: null,
+        }
+        this.opendesign = { ...this.opendesign, version, update: next }
+        this.emit({ type: 'opendesign', opendesign: this.opendesign, update: next })
+        return this.opendesign
+      }
       case 'rollbackOpenDesign':
         return this.opendesign
       case 'setOpenDesignService': {

@@ -20,6 +20,18 @@ annotated, and a write-capable blanket policy can never reclassify them as
 writers. Another connector that happens to use one of those names keeps the
 normal catalog/annotation default.
 
+The studio's file writers are the mirror image. When the running studio's MCP
+endpoint answers a handshake, the host reads its `tools/list` and records the
+writers it really advertises (the pinned build names them `write_file`,
+`delete_file` and `delete_project`). Each defaults to Ask, a `readOnlyHint`
+annotation can never auto-approve one, and a blanket write-capable policy does
+not promote one either: until the owner explicitly allows that tool, every call
+waits for an approval card. A build that renames one shows the renamed tool
+under Tools & requests with the same Ask default; the host never guesses at a
+name it wasn't given. Details and the recorded contract:
+[the updates plan](../plans/opendesign-updates.md) and
+[design systems](design-systems.md#the-opendesign-studio-codync-runs).
+
 The host saves exact arguments, tool, bot, connector and a one-hour expiration.
 Limits are 128 KiB per request and 100 unexpired pending/approved requests per bot.
 An approval accepts only request ID and decision. The original waiting proxy

@@ -69,8 +69,50 @@ export interface OfflineArtifactPage {
   html: string
 }
 
+/** The channel the managed engine follows (`openDesignUpdatePolicy`). */
+export type OpenDesignChannel = 'stable' | 'prerelease'
+
+/** Where an install is, as the host reports it while the card shows progress. */
+export type OpenDesignUpdatePhase =
+  | 'idle'
+  | 'checking'
+  | 'downloading'
+  | 'verifying'
+  | 'unpacking'
+  | 'testing'
+  | 'switching'
+  | 'done'
+  | 'failed'
+
 /**
- * The OpenDesign studio Codync runs on this computer (`openDesignStatus`): where it is, whether it
+ * The managed engine's updater (`openDesignUpdatePolicy`, `openDesignUpdateCheck`,
+ * `openDesignUpdateApply`): the channel and pin the person chose, what the last check found and
+ * where the last install got to.
+ */
+export interface OpenDesignUpdateState {
+  channel: OpenDesignChannel
+  /** `major.minor` the updater stays on; null follows the channel wherever it goes. */
+  minorPin: string | null
+  /** Check and install by itself once a day. */
+  auto: boolean
+  /** The version the host runs; null when no install is present. */
+  installed: string | null
+  /** The newest release this channel and pin accept; null before the first check. */
+  latest: string | null
+  /** `latest` is ahead of `installed`. */
+  available: boolean
+  /** The release's notes, for the card. */
+  notes: string | null
+  /** The archive an install downloads; `checksum` says the release carries one. */
+  asset: { name: string; url: string; size: number; checksum?: boolean } | null
+  phase: OpenDesignUpdatePhase
+  /** One sentence from the last failed check or install. */
+  error: string | null
+  /** When the last check finished (ms); null before the first one. */
+  checkedAt: number | null
+}
+
+/** The OpenDesign studio Codync runs on this computer (`openDesignStatus`): where it is, whether it
  * answers, the end of its output and the space its data folder uses.
  */
 export interface OpenDesignState {
@@ -94,6 +136,8 @@ export interface OpenDesignState {
   logTail: string
   /** Bytes under the daemon's data folder. */
   space: number
+  /** The managed engine's updater; null on a host that predates it. */
+  update?: OpenDesignUpdateState | null
 }
 
 /** One pinned local build of the studio (`~/.codync/opendesign/versions/<version>`). */

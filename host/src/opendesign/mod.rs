@@ -5,6 +5,12 @@
 //! the folder the person chose. The host starts its daemon on a free port with the token from the
 //! credential vault, waits for `/api/health`, and stops the whole process tree when the service
 //! goes away. The bundled Node.js (`resources/node`) is preferred over the one on PATH.
+//!
+//! A managed install updates itself from OpenDesign's GitHub releases ([`update`]): the person picks
+//! a channel and a minor pin, the host downloads, verifies, unpacks and smoke-tests a build before
+//! it switches `current`, and restores the build that was running when anything fails.
+
+pub(crate) mod update;
 
 use crate::LockExt;
 use crate::agent::backends;
@@ -101,6 +107,11 @@ pub struct OpenDesign {
     live: Mutex<Option<(String, String)>>,
     /// Data-folder bytes and when they were measured.
     space: Mutex<(u64, Instant)>,
+    /// The managed-engine updater: the channel and pin the person chose, and what the last check,
+    /// download and switch found (`openDesignUpdatePolicy`, `openDesignUpdateCheck`).
+    pub(crate) update: Mutex<update::Updater>,
+    /// One download-and-switch at a time; a second apply waits instead of unpacking over the first.
+    pub(crate) updating: tokio::sync::Mutex<()>,
 }
 
 impl OpenDesign {
@@ -121,6 +132,8 @@ impl OpenDesign {
             events,
             live: Mutex::default(),
             space: Mutex::new((0, Instant::now() - SPACE_TTL)),
+            update: Mutex::new(update::Updater::load(store)),
+            updating: tokio::sync::Mutex::default(),
         }
     }
 
@@ -147,6 +160,7 @@ impl OpenDesign {
             "dataPath": data.to_string_lossy(),
             "logTail": self.log_tail(),
             "space": self.space_used(),
+            "update": self.update_view(),
         })
     }
 
@@ -214,9 +228,12 @@ impl OpenDesign {
         self.broadcast();
     }
 
-    /// The clients' view of the service.
+    /// The clients' view of the service. The update is repeated at the top level, so a client that
+    /// only reads events sees `{installed, latest, available}` without the whole service payload.
     fn broadcast(&self) {
-        let _ = self.events.send(json!({ "type": "opendesign", "opendesign": self.state() }));
+        let state = self.state();
+        let update = state["update"].clone();
+        let _ = self.events.send(json!({ "type": "opendesign", "opendesign": state, "update": update }));
     }
 
     fn active(&self) -> bool {
@@ -272,6 +289,7 @@ impl OpenDesign {
         self.generation.fetch_add(1, Ordering::SeqCst);
         self.stop_process().await;
         *self.live.locked() = None;
+        crate::design::capabilities::forget();
         if let Err(e) = crate::market::remove_connector(store, CONNECTOR_ID) {
             tracing::warn!(error = format!("{e:#}"), "removing the OpenDesign connector");
         }
@@ -417,19 +435,36 @@ impl OpenDesign {
         }
         *self.live.locked() = Some((format!("http://127.0.0.1:{port}"), token.clone()));
         self.set_state(State::Running);
+        // A new daemon answers with new capabilities; the next adapter probe asks it again.
+        crate::design::capabilities::forget();
         // The studio's own agent is separate from the bots. When its daemon speaks MCP over HTTP,
-        // register that endpoint so a bot can drive the studio's projects; otherwise the design
-        // source (`designProjects`, `read_design_file`) stays the only way in, and the window is
-        // where the person keeps working. Nothing here depends on the endpoint existing.
-        match mcp_endpoint(&format!("http://127.0.0.1:{port}"), &token).await {
-            Some(endpoint) if self.generation.load(Ordering::SeqCst) == generation => {
+        // register that endpoint so a bot can drive the studio's projects, and read the tools it
+        // really lists so its file writers are known: each waits for the owner's approval. Without
+        // an endpoint the design source (`designProjects`, `read_design_file`) stays the only way
+        // in, and the window is where the person keeps working.
+        let base = format!("http://127.0.0.1:{port}");
+        match crate::mcp::studio::surface(&base, &token).await {
+            Ok(Some(surface)) if self.generation.load(Ordering::SeqCst) == generation => {
+                let endpoint = format!("{base}{}", surface.path);
                 if let Err(e) = connect_bots(&hub.store, &endpoint, &token) {
                     tracing::warn!(error = format!("{e:#}"), "registering the OpenDesign connector");
                 }
+                match crate::mcp::studio::request_writes(&hub.store, &surface) {
+                    Ok(names) if names.is_empty() => {
+                        tracing::info!("OpenDesign lists no write tools; its studio stays read-only over MCP");
+                    }
+                    Ok(_) => {}
+                    Err(e) => {
+                        tracing::warn!(error = format!("{e:#}"), "requesting the OpenDesign write tools");
+                    }
+                }
             }
-            Some(_) => {}
-            None => {
+            Ok(Some(_)) => {}
+            Ok(None) => {
                 tracing::info!("OpenDesign exposes no HTTP MCP endpoint; its studio stays a design source");
+            }
+            Err(e) => {
+                tracing::warn!(error = format!("{e:#}"), "asking OpenDesign for its MCP endpoint");
             }
         }
         self.broadcast();
@@ -605,6 +640,7 @@ fn update_report(installed_dir: Option<&Path>, root: &Path) -> Value {
         .flatten()
         .flatten()
         .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+        .filter(|entry| !entry.file_name().to_string_lossy().starts_with('.'))
         .filter_map(|entry| {
             let path = entry.path();
             if entry_point(&path).is_none() {
@@ -714,48 +750,6 @@ fn remove_path(path: &Path) -> Result<()> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(e) => Err(e).with_context(|| format!("reading {}", path.display())),
     }
-}
-
-/// The daemon's HTTP MCP endpoint, when it has one: a JSON-RPC `initialize` answers with a server
-/// identity. Both paths are tried because the documented one isn't pinned by a release yet.
-async fn mcp_endpoint(base: &str, token: &str) -> Option<String> {
-    for path in ["/api/mcp", "/mcp"] {
-        let url = format!("{base}{path}");
-        if mcp_answers(&url, token).await {
-            return Some(url);
-        }
-    }
-    None
-}
-
-/// One MCP handshake. Anything but a JSON-RPC result (including a plain 404) means "not an MCP server".
-async fn mcp_answers(url: &str, token: &str) -> bool {
-    let body = json!({
-        "jsonrpc": "2.0",
-        "id": 1,
-        "method": "initialize",
-        "params": {
-            "protocolVersion": "2025-06-18",
-            "capabilities": {},
-            "clientInfo": {"name": "codync", "version": env!("CARGO_PKG_VERSION")},
-        },
-    });
-    let Ok(answer) = crate::http()
-        .post(url)
-        .bearer_auth(token)
-        .header("accept", "application/json, text/event-stream")
-        .json(&body)
-        .timeout(Duration::from_secs(3))
-        .send()
-        .await
-    else {
-        return false;
-    };
-    if !answer.status().is_success() {
-        return false;
-    }
-    let Ok(text) = answer.text().await else { return false };
-    text.contains("\"serverInfo\"") || text.contains("\"protocolVersion\"")
 }
 
 /// Registers the running studio as a connector named `open-design` (once; later starts refresh its

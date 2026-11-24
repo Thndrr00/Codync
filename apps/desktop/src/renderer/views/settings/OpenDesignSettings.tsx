@@ -11,6 +11,7 @@ import { useTr } from '../../lib/use-language'
 import { StoreContext, useApp, useStore } from '../../store/context'
 import { ErrorText, Field } from '../marketplace/pieces'
 import { DesignProjectsSection } from './DesignProjectsSection'
+import { OpenDesignUpdateSection } from './OpenDesignUpdateSection'
 import { OpenDesignWorkspaceSection } from './OpenDesignWorkspaceSection'
 import { errorText, thisMac } from './parts'
 
@@ -294,6 +295,14 @@ function OpenDesignSettingsBody() {
         </ValueRow>
         <ValueRow label="Space used" detail={bytesText(live?.space ?? 0)} />
       </CardSection>
+      <OpenDesignUpdateSection
+        live={live}
+        online={online}
+        onState={(next) => {
+          setLive(next)
+          setPort(String(next.port))
+        }}
+      />
       {starting ? (
         <CardSection>
           <HStack gap={8}>

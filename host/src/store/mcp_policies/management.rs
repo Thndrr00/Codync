@@ -43,16 +43,20 @@ impl Store {
             LEFT JOIN connector_tool_policies p ON p.connector_id=?1 AND p.tool_name=names.tool_name
             LEFT JOIN connector_tool_catalog c ON c.connector_id=?1 AND c.tool_name=names.tool_name ORDER BY names.tool_name")?;
         let rows = query.query_map([connector], |row| {
-            let mode: String = row.get(1)?;
-            Ok(ToolPolicy {
-                tool: row.get(0)?,
-                mode: match mode.as_str() {
-                    "allow" => Mode::Allow,
-                    "deny" => Mode::Deny,
-                    _ => Mode::Ask,
-                },
-                explicit: row.get(2)?,
-            })
+            let tool: String = row.get(0)?;
+            let stored: String = row.get(1)?;
+            let explicit: bool = row.get(2)?;
+            let mut mode = match stored.as_str() {
+                "allow" => Mode::Allow,
+                "deny" => Mode::Deny,
+                _ => Mode::Ask,
+            };
+            // The studio's writers are named, never inferred: a server that annotated one
+            // read-only is still listed as Ask until the owner sets it.
+            if !explicit && crate::mcp::policy::is_write(connector, &tool) {
+                mode = Mode::Ask;
+            }
+            Ok(ToolPolicy { tool, mode, explicit })
         })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }

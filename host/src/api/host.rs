@@ -363,6 +363,10 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             hub.opendesign.state()
         }
         "openDesignUpdate" => hub.opendesign.update_info(),
+        "openDesignUpdatePolicy" => hub.opendesign.update_policy(),
+        "setOpenDesignUpdatePolicy" => hub.opendesign.set_update_policy(&hub.store, &b)?,
+        "openDesignUpdateCheck" => hub.opendesign.update_check(hub).await?,
+        "openDesignUpdateApply" => hub.opendesign.update_apply(hub, str_arg(&b, "version")?).await?,
         "rollbackOpenDesign" => hub.opendesign.rollback(hub, str_arg(&b, "version")?).await?,
         "studioOffline" => {
             let on = b["on"].as_bool().context("`on` must be a boolean")?;

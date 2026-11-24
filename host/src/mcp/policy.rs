@@ -32,6 +32,12 @@ pub const DESIGN_CONNECTOR: &str = "open-design";
 pub const READ_ONLY_TOOLS: &[&str] =
     &["list_design_projects", "read_design_file", "list_artifacts", "artifactComments", "read_artifact_comments"];
 
+/// The studio's file writers, as the daemon's `tools/list` names them in the pinned build. The host
+/// never assumes a name: [`super::studio::surface`] reads the list and records only the ones the
+/// running daemon advertises, so a build that renames one still shows it under Tools & requests
+/// with its own name.
+pub const WRITE_TOOLS: &[&str] = &["write_file", "delete_file", "delete_project"];
+
 /// Whether `tool` only reads on `connector`. Scoped to the design connector: a remote server that
 /// happens to name a write tool `list_artifacts` must not inherit this.
 pub fn is_read_only(connector: &str, tool: &str) -> bool {
@@ -39,16 +45,30 @@ pub fn is_read_only(connector: &str, tool: &str) -> bool {
         && READ_ONLY_TOOLS.iter().any(|name| name.eq_ignore_ascii_case(tool))
 }
 
+/// Whether `tool` writes on the design connector's studio. A writer is recognized by name, so a
+/// server annotation (`readOnlyHint`) can never auto-approve it; the owner may still allow it
+/// explicitly with `setMcpToolPolicy`.
+pub fn is_write(connector: &str, tool: &str) -> bool {
+    connector.eq_ignore_ascii_case(DESIGN_CONNECTOR) && WRITE_TOOLS.iter().any(|name| name.eq_ignore_ascii_case(tool))
+}
+
 /// The mode `tool` gets under a connector-wide `default`: a read-only design tool is allowed on its
-/// own, every other tool keeps the default.
+/// own, a studio writer never rises above Ask, and every other tool keeps the default.
 pub fn effective_mode(connector: &str, tool: &str, default: Mode) -> Mode {
-    if is_read_only(connector, tool) { Mode::Allow } else { default }
+    if is_read_only(connector, tool) {
+        Mode::Allow
+    } else if is_write(connector, tool) {
+        Mode::Ask
+    } else {
+        default
+    }
 }
 
 /// Whether `tool` may write on `connector` when a policy's blanket default allows writes. A
-/// read-only design tool never may, so a write-capable default cannot promote it into a writer.
+/// read-only design tool never may, and neither may a studio writer: the writers wait for an
+/// explicit per-tool allow, so a blanket default can't auto-approve them.
 pub fn writes(connector: &str, tool: &str, default_writes: bool) -> bool {
-    !is_read_only(connector, tool) && default_writes
+    !is_read_only(connector, tool) && !is_write(connector, tool) && default_writes
 }
 
 #[derive(Deserialize)]
@@ -357,5 +377,19 @@ mod tests {
         assert!(writes(DESIGN_CONNECTOR, "publish_artifact", true));
         assert!(!writes(DESIGN_CONNECTOR, "publish_artifact", false));
         assert_eq!(effective_mode(DESIGN_CONNECTOR, "publish_artifact", Mode::Ask), Mode::Ask);
+    }
+
+    #[test]
+    fn a_studio_writer_never_rides_a_blanket_default() {
+        for tool in WRITE_TOOLS {
+            assert!(is_write(DESIGN_CONNECTOR, tool), "{tool}");
+            assert!(!is_read_only(DESIGN_CONNECTOR, tool), "{tool}");
+            assert_eq!(effective_mode(DESIGN_CONNECTOR, tool, Mode::Allow), Mode::Ask, "{tool}");
+            assert!(!writes(DESIGN_CONNECTOR, tool, true), "{tool} was auto-approved");
+            assert!(!writes(DESIGN_CONNECTOR, tool, false));
+            // The same name on another connector follows that connector's own policy.
+            assert!(!is_write("remote", tool), "{tool}");
+            assert!(writes("remote", tool, true), "{tool}");
+        }
     }
 }

@@ -113,6 +113,32 @@ fn design_and_artifact_tools_default_to_allow_and_ignore_a_writer_annotation() {
     // A remote server that names a write tool list_artifacts gets no read-only shortcut.
     assert_eq!(store.mcp_policy("remote", "list_artifacts").unwrap(), Mode::Ask);
 
+    // A studio writer the server annotated as read-only still waits for an approval, and a
+    // blanket write-capable default never promotes it.
+    store
+        .observe_mcp_tools(
+            "open-design",
+            &[
+                json!({"name":"write_file","annotations":{"readOnlyHint":true}}),
+                json!({"name":"delete_file","annotations":{}}),
+                json!({"name":"delete_project"}),
+            ],
+        )
+        .unwrap();
+    for tool in ["write_file", "delete_file", "delete_project"] {
+        assert_eq!(store.mcp_policy("open-design", tool).unwrap(), Mode::Ask, "{tool}");
+        assert!(!crate::mcp::policy::writes("open-design", tool, true), "{tool} was auto-approved");
+        let message = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":tool,"arguments":{}}});
+        let id = store.create_mcp_call("bot", "open-design", &message).unwrap();
+        assert_eq!(store.mcp_call(&id).unwrap().unwrap().status, "pending", "{tool} skipped approval");
+    }
+    // The tool sheet shows the same default the dispatch path uses, even for the one the
+    // catalog annotated read-only.
+    let settings = serde_json::to_value(store.mcp_tool_settings("open-design").unwrap()).unwrap();
+    let write = settings.as_array().unwrap().iter().find(|row| row["tool"] == "write_file").unwrap();
+    assert_eq!(write["mode"], "ask");
+    assert_eq!(write["explicit"], false);
+
     // A blanket allow for a writer changes that writer, never the read-only tools.
     store.set_mcp_policy("open-design", "write_file", Mode::Allow).unwrap();
     assert_eq!(store.mcp_policy("open-design", "write_file").unwrap(), Mode::Allow);
