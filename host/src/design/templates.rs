@@ -203,6 +203,23 @@ pub const TEMPLATES: &[Template] = &[
         aspect: None,
         duration: None,
     },
+    Template {
+        id: "retro",
+        name: "Retrospective",
+        mode: Mode::Page,
+        scenario: "product",
+        description: "Close a sprint or a project honestly: what went well, what didn't, and the few actions that change the next one.",
+        outline: &[
+            "What we set out to do, in one sentence, with the dates it covers",
+            "Went well: what worked, with the evidence that shows it and what to keep",
+            "Didn't: what slowed the work down, named without blaming a person",
+            "What we learned that changes how we work",
+            "Actions: each with an owner, a due date and how its effect is checked",
+            "What we will try next and when we meet again",
+        ],
+        aspect: None,
+        duration: None,
+    },
     // Deck variants: `deck-<theme>-<style>`. Each one is a complete outline; the theme only
     // supplies the palette, so the same structure can be asked for in another look.
     Template {

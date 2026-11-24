@@ -4,6 +4,10 @@
 //! A link is 16 random bytes in this host's kv store, valid for seven days. It is local only: the URL names
 //! `127.0.0.1`, so it works while this host runs and only from this computer. Nothing is uploaded, no account
 //! is made and the cloud never sees it — share the page's URL with someone sitting at this machine.
+//!
+//! `reviewSla {hours}` sets how long an artifact may wait for the user's look before `reviewItems` marks it
+//! overdue (`0` turns the deadline off). The deadline is a preference, not a schedule: nothing is hidden or
+//! refused because of it.
 
 use crate::chat::artifacts::{self, Approval};
 use crate::hub::Hub;
@@ -18,11 +22,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
-pub const METHODS: &[&str] = &["reviewerLink"];
+pub const METHODS: &[&str] = &["reviewerLink", "reviewSla"];
 
 /// How long a link works: seven days.
 const TTL_MS: i64 = 7 * 24 * 60 * 60 * 1000;
 const KEY_PREFIX: &str = "review.link.";
+/// The kv key holding the review deadline, in hours (`0` is off).
+const SLA_KEY: &str = "review.sla.hours";
+/// The deadline an artifact waits for a review: two days.
+pub const DEFAULT_SLA_HOURS: i64 = 48;
+/// The longest deadline worth setting: a year.
+const MAX_SLA_HOURS: i64 = 24 * 365;
 
 /// The artifact's page, framed and made inert enough to review without changing anything: scripts may run so
 /// the design renders as it does in the app, but the frame has no origin of its own and no forms.
@@ -63,14 +73,35 @@ fn new_token() -> Result<String> {
 }
 
 /// `reviewerLink {botId, artifactId}`: creates a seven-day local review link and returns its URL.
+/// `reviewSla {hours?}`: reports the review deadline, and sets it when `hours` is given (`0` is off).
 pub fn call(hub: &Hub, method: &str, b: &Value) -> Result<Value> {
-    if method != "reviewerLink" {
-        bail!("unknown reviewer method {method}");
+    match method {
+        "reviewSla" => {
+            if let Some(requested) = b.get("hours").filter(|value| !value.is_null()) {
+                let hours = requested.as_i64().context("`hours` must be a whole number of hours")?;
+                ensure!((0..=MAX_SLA_HOURS).contains(&hours), "hours must be between 0 and {MAX_SLA_HOURS}");
+                hub.store.kv_set(SLA_KEY, &hours.to_string())?;
+            }
+            Ok(json!({"hours": sla_hours(&hub.store)}))
+        }
+        "reviewerLink" => {
+            let bot = b["botId"].as_str().context("`botId` is required")?;
+            let id = b["artifactId"].as_str().context("`artifactId` is required")?;
+            let (url, token, expires_at) = create(hub, bot, id)?;
+            Ok(json!({"url": url, "token": token, "expiresAt": expires_at}))
+        }
+        other => bail!("unknown reviewer method {other}"),
     }
-    let bot = b["botId"].as_str().context("`botId` is required")?;
-    let id = b["artifactId"].as_str().context("`artifactId` is required")?;
-    let (url, token, expires_at) = create(hub, bot, id)?;
-    Ok(json!({"url": url, "token": token, "expiresAt": expires_at}))
+}
+
+/// How long an artifact may wait for the user's look before `reviewItems` marks it overdue, in hours;
+/// `0` when the deadline is off. A saved value this host doesn't understand falls back to the default.
+pub fn sla_hours(store: &Store) -> i64 {
+    store
+        .kv_get(SLA_KEY)
+        .and_then(|saved| saved.trim().parse::<i64>().ok())
+        .filter(|hours| (0..=MAX_SLA_HOURS).contains(hours))
+        .unwrap_or(DEFAULT_SLA_HOURS)
 }
 
 /// The seven-day local review URL for a published artifact of `bot`, made now: what `notionExport`
@@ -84,6 +115,7 @@ fn create(hub: &Hub, bot: &str, id: &str) -> Result<(String, String, i64)> {
     ensure!(hub.store.bot(bot)?.is_some_and(|row| !row.deleted), "unknown bot");
     let artifact = artifacts::get(&hub.store, bot, id).context("unknown artifact")?;
     ensure!(artifact.is_public(), "artifact is not yet published");
+    ensure!(!artifact.is_expired(), "{}", artifacts::EXPIRED_SENTENCE);
     let token = new_token()?;
     let at = now_ms();
     let link = ReviewLink {
@@ -120,6 +152,9 @@ pub async fn page(State(hub): State<Arc<Hub>>, Path(token): Path<String>) -> Res
     else {
         return html(StatusCode::NOT_FOUND, error_page("This artifact is gone."));
     };
+    if artifact.is_expired() {
+        return html(StatusCode::NOT_FOUND, error_page(artifacts::EXPIRED_SENTENCE));
+    }
     html(StatusCode::OK, review_page(&token, &artifact))
 }
 
@@ -128,6 +163,15 @@ pub async fn artifact(State(hub): State<Arc<Hub>>, Path(token): Path<String>) ->
     let Some(link) = active_at(&hub.store, &token, now_ms()) else {
         return (StatusCode::NOT_FOUND, "This review link is unknown or has expired.").into_response();
     };
+    let Ok(artifact) = artifacts::get(&hub.store, &link.bot_id, &link.artifact_id)
+        .filter(artifacts::Artifact::is_public)
+        .context("this artifact is gone")
+    else {
+        return (StatusCode::NOT_FOUND, "This artifact is gone.").into_response();
+    };
+    if artifact.is_expired() {
+        return (StatusCode::NOT_FOUND, artifacts::EXPIRED_SENTENCE).into_response();
+    }
     let Ok(path) = artifacts::html_path(&link.bot_id, &link.artifact_id) else {
         return (StatusCode::NOT_FOUND, "This artifact is gone.").into_response();
     };
@@ -152,6 +196,9 @@ pub async fn decide(State(hub): State<Arc<Hub>>, Path(token): Path<String>, body
     let Some(link) = active_at(&hub.store, &token, now_ms()) else {
         return html(StatusCode::NOT_FOUND, error_page("This review link is unknown or has expired."));
     };
+    if artifacts::get(&hub.store, &link.bot_id, &link.artifact_id).is_some_and(|artifact| artifact.is_expired()) {
+        return html(StatusCode::NOT_FOUND, error_page(artifacts::EXPIRED_SENTENCE));
+    }
     match artifacts::set_approval(&hub, &link.bot_id, &link.artifact_id, decision, "Guest reviewer") {
         Ok(artifact) => {
             let verdict = match artifact.approval {
@@ -341,5 +388,63 @@ mod tests {
         assert!(decision(b"decision=reject").is_err());
         assert!(decision(b"x=1").is_err());
         assert!(decision(b"\xff").is_err());
+    }
+
+    fn rewrite(hub: &Hub, id: &str, change: impl FnOnce(&mut artifacts::Artifact)) {
+        let mut artifact = artifacts::get(&hub.store, "b1", id).expect("the artifact");
+        change(&mut artifact);
+        hub.store.kv_set(&format!("artifact.b1.{id}"), &serde_json::to_string(&artifact).unwrap()).expect("artifact");
+    }
+
+    #[test]
+    fn review_items_age_in_hours_and_follow_the_deadline() {
+        let (hub, dir) = hub();
+        let id = uuid::Uuid::new_v4().to_string();
+        seed(&hub, &id, "draft");
+        let at = now_ms() - 72 * 3_600_000;
+        rewrite(&hub, &id, |artifact| artifact.updated_at = at);
+
+        let listed = crate::chat::artifacts::review_items(&hub, Some("b1"), None, None).expect("items");
+        assert_eq!(listed["slaHours"], DEFAULT_SLA_HOURS);
+        let item = &listed["items"][0];
+        assert_eq!(item["ageHours"], 72);
+        assert_eq!(item["overdue"], json!(true));
+
+        assert_eq!(call(&hub, "reviewSla", &json!({})).expect("the deadline")["hours"], DEFAULT_SLA_HOURS);
+        let off = call(&hub, "reviewSla", &json!({"hours": 0})).expect("off");
+        assert_eq!(off["hours"], 0);
+        assert_eq!(
+            crate::chat::artifacts::review_items(&hub, Some("b1"), None, None).expect("items")["items"][0]["overdue"],
+            json!(false),
+            "zero turns the deadline off"
+        );
+
+        call(&hub, "reviewSla", &json!({"hours": 96})).expect("a longer deadline");
+        assert_eq!(
+            crate::chat::artifacts::review_items(&hub, Some("b1"), None, None).expect("items")["items"][0]["overdue"],
+            json!(false),
+            "72 hours is under a four-day deadline"
+        );
+        assert!(call(&hub, "reviewSla", &json!({"hours": -1})).is_err());
+        assert!(call(&hub, "reviewSla", &json!({"hours": 48.5})).is_err());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_share_refuses_an_artifact_whose_expiry_has_passed() {
+        let (hub, dir) = hub();
+        let id = uuid::Uuid::new_v4().to_string();
+        seed(&hub, &id, "draft");
+        rewrite(&hub, &id, |artifact| artifact.expires_at = Some(now_ms() - 1));
+
+        let error = call(&hub, "reviewerLink", &json!({"botId": "b1", "artifactId": id})).unwrap_err().to_string();
+        assert_eq!(error, artifacts::EXPIRED_SENTENCE);
+        assert_eq!(share_url(&hub, "b1", &id).unwrap_err().to_string(), artifacts::EXPIRED_SENTENCE);
+
+        rewrite(&hub, &id, |artifact| artifact.expires_at = Some(now_ms() + 60_000));
+        assert!(call(&hub, "reviewerLink", &json!({"botId": "b1", "artifactId": id})).is_ok());
+        rewrite(&hub, &id, |artifact| artifact.expires_at = None);
+        assert!(share_url(&hub, "b1", &id).is_ok(), "clearing the expiry makes it shareable again");
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

@@ -9,7 +9,7 @@ use crate::{market, usage};
 use axum::body::Bytes;
 use axum::extract::ws::WebSocketUpgrade;
 use axum::extract::{ConnectInfo, Path, Query, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -30,6 +30,7 @@ pub fn router(hub: Arc<Hub>) -> Router {
         .route("/events", get(events))
         .route("/scim/v2/Users", get(scim_users).post(scim_create))
         .route("/scim/v2/Users/{id}", axum::routing::delete(scim_delete))
+        .route("/api/openapi.json", get(openapi))
         .route("/api/{method}", post(command))
         .route("/api/setIcon", post(icon_command).layer(axum::extract::DefaultBodyLimit::max(8 * 1024 * 1024)))
         .route("/term/{id}", get(term_stream))
@@ -200,6 +201,19 @@ async fn hook(
     let body = serde_json::from_slice::<Value>(&body)
         .map_err(|e| ApiError(StatusCode::BAD_REQUEST, format!("invalid JSON: {e}")))?;
     Ok(Json(crate::external::ingest(&hub, &body).await))
+}
+
+/// `GET /api/openapi.json`: the design, artifact and plugin methods, for this computer's own
+/// editors and scripts. Loopback and bearer token, like every other route.
+async fn openapi(
+    State(hub): State<Arc<Hub>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    if !authorized(&hub, &headers, peer) {
+        return Err(unauthorized());
+    }
+    Ok(([(header::CONTENT_TYPE, "application/json")], super::openapi::OPENAPI).into_response())
 }
 
 async fn command(

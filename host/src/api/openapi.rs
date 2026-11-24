@@ -1,0 +1,913 @@
+//! `GET /api/openapi.json`: the design, artifact and plugin methods this computer's own
+//! apps and helpers call, as an OpenAPI 3.1 document.
+//!
+//! The document is static: the host keeps it here so an editor, a script or the desktop app
+//! can read the contract without a client-side copy. Only loopback callers with this
+//! computer's bearer token may fetch it, like every other route.
+
+/// The OpenAPI document, checked in as JSON and parsed by [`tests`].
+pub const OPENAPI: &str = r##"{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Codync local design and artifact API",
+    "version": "1.0.0",
+    "summary": "Design catalogs, OpenDesign projects, artifacts and plugins on this computer.",
+    "description": "Every call is `POST /api/<method>` with a JSON body (`{}` when the method takes none) and `Authorization: Bearer <token>`, where the token is the one in this computer's data folder (`~/.codync/token`). Only loopback callers are accepted: a paired phone uses the end-to-end channel instead. A failed call answers `{\"error\": \"...\"}` with 400 (a refused argument), 401 (invalid token), 403 (a method only this computer may call), 404 (unknown method) or 409 (a conflict). Methods not named here share the same endpoint and keep their own shapes."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:19222",
+      "description": "This computer's default host port. Development builds use their own."
+    }
+  ],
+  "security": [{ "bearer": [] }],
+  "paths": {
+    "/api/openapi.json": {
+      "get": {
+        "summary": "This document",
+        "description": "Loopback and bearer token, like every other route.",
+        "responses": {
+          "200": {
+            "description": "The OpenAPI document.",
+            "content": {
+              "application/json": {
+                "schema": { "type": "object", "additionalProperties": true }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/{method}": {
+      "post": {
+        "summary": "Run one host method",
+        "description": "The method names the operation and the body carries its arguments. The method table below maps each documented method to its request and answer schema.\n\n| Method | Request | Answer |\n| --- | --- | --- |\n| `designSystems` | `EmptyRequest` | `DesignSystemsResponse` |\n| `designTemplates` | `EmptyRequest` | `DesignTemplatesResponse` |\n| `designPrompts` | `EmptyRequest` | `DesignPromptsResponse` |\n| `designProjects` | `EmptyRequest` | `DesignProjectsResponse` |\n| `designProjectFiles` | `StudioProjectRequest` | `DesignProjectFilesResponse` |\n| `readDesignFile` | `ReadDesignFileRequest` | `ReadDesignFileResponse` |\n| `designSource`, `designStudio` | `EmptyRequest` | `DesignSourceStatus` |\n| `designProjectsShared` | `EmptyRequest` | `DesignProjectsSharedResponse` |\n| `shareDesignProject` | `ShareDesignProjectRequest` | `ShareDesignProjectResponse` |\n| `library` | `LibraryRequest` | `LibraryResponse` |\n| `readArtifact` | `ReadArtifactRequest` | `ReadArtifactResponse` |\n| `exportArtifact` | `ArtifactRequest` | `ExportArtifactResponse` |\n| `artifactVersions` | `ArtifactRequest` | `ArtifactVersionsResponse` |\n| `reviewItems` | `ReviewItemsRequest` | `ReviewItemsResponse` |\n| `chatCall` | `ChatCallRequest` | `PublishArtifactResponse` or `ListArtifactsResponse` |\n| `plugins` | `EmptyRequest` | `PluginsResponse` |\n| `installPlugin` | `InstallPluginRequest` | `InstallPluginResponse` |\n| `approvePlugin` | `ApprovePluginRequest` | `ApprovePluginResponse` |\n| `revokePlugin` | `RevokePluginRequest` | `RevokePluginResponse` |\n| `pluginScaffold` | `PluginScaffoldRequest` | `PluginCheckResponse` |\n| `pluginValidate` | `PluginValidateRequest` | `PluginCheckResponse` |",
+        "parameters": [
+          {
+            "name": "method",
+            "in": "path",
+            "required": true,
+            "description": "The method to run.",
+            "schema": { "$ref": "#/components/schemas/Method" }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  { "$ref": "#/components/schemas/EmptyRequest" },
+                  { "$ref": "#/components/schemas/StudioProjectRequest" },
+                  { "$ref": "#/components/schemas/ReadDesignFileRequest" },
+                  { "$ref": "#/components/schemas/ShareDesignProjectRequest" },
+                  { "$ref": "#/components/schemas/LibraryRequest" },
+                  { "$ref": "#/components/schemas/ReadArtifactRequest" },
+                  { "$ref": "#/components/schemas/ArtifactRequest" },
+                  { "$ref": "#/components/schemas/ReviewItemsRequest" },
+                  { "$ref": "#/components/schemas/ChatCallRequest" },
+                  { "$ref": "#/components/schemas/InstallPluginRequest" },
+                  { "$ref": "#/components/schemas/ApprovePluginRequest" },
+                  { "$ref": "#/components/schemas/RevokePluginRequest" },
+                  { "$ref": "#/components/schemas/PluginScaffoldRequest" },
+                  { "$ref": "#/components/schemas/PluginValidateRequest" }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The method's answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/DesignSystemsResponse" },
+                    { "$ref": "#/components/schemas/DesignTemplatesResponse" },
+                    { "$ref": "#/components/schemas/DesignPromptsResponse" },
+                    { "$ref": "#/components/schemas/DesignProjectsResponse" },
+                    { "$ref": "#/components/schemas/DesignProjectFilesResponse" },
+                    { "$ref": "#/components/schemas/ReadDesignFileResponse" },
+                    { "$ref": "#/components/schemas/DesignSourceStatus" },
+                    { "$ref": "#/components/schemas/DesignProjectsSharedResponse" },
+                    { "$ref": "#/components/schemas/ShareDesignProjectResponse" },
+                    { "$ref": "#/components/schemas/LibraryResponse" },
+                    { "$ref": "#/components/schemas/ReadArtifactResponse" },
+                    { "$ref": "#/components/schemas/ExportArtifactResponse" },
+                    { "$ref": "#/components/schemas/ArtifactVersionsResponse" },
+                    { "$ref": "#/components/schemas/ReviewItemsResponse" },
+                    { "$ref": "#/components/schemas/PublishArtifactResponse" },
+                    { "$ref": "#/components/schemas/ListArtifactsResponse" },
+                    { "$ref": "#/components/schemas/PluginsResponse" },
+                    { "$ref": "#/components/schemas/InstallPluginResponse" },
+                    { "$ref": "#/components/schemas/ApprovePluginResponse" },
+                    { "$ref": "#/components/schemas/RevokePluginResponse" },
+                    { "$ref": "#/components/schemas/PluginCheckResponse" },
+                    { "$ref": "#/components/schemas/Answer" }
+                  ]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/UnknownMethod" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "This computer's local API token: the contents of `~/.codync/token`, sent only from loopback."
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "A refused argument, an unknown id or an invalid body.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Unauthorized": {
+        "description": "A missing or wrong bearer token, or a caller that is not this computer.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Forbidden": {
+        "description": "A method only this computer may call.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "UnknownMethod": {
+        "description": "This host doesn't know that method.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": { "error": { "type": "string" } },
+        "additionalProperties": false
+      },
+      "Method": {
+        "type": "string",
+        "description": "The documented methods. Other methods answer on the same endpoint with their own shapes.",
+        "enum": [
+          "designSystems",
+          "designTemplates",
+          "designPrompts",
+          "designDirections",
+          "designTokens",
+          "designInsights",
+          "designProjects",
+          "designProjectFiles",
+          "readDesignFile",
+          "designSource",
+          "designStudio",
+          "designProjectsShared",
+          "shareDesignProject",
+          "library",
+          "readArtifact",
+          "exportArtifact",
+          "artifactVersions",
+          "reviewItems",
+          "chatCall",
+          "plugins",
+          "installPlugin",
+          "approvePlugin",
+          "revokePlugin",
+          "pluginScaffold",
+          "pluginValidate"
+        ]
+      },
+      "EmptyRequest": {
+        "type": "object",
+        "description": "No arguments; send `{}`.",
+        "additionalProperties": false
+      },
+      "Answer": {
+        "type": "object",
+        "description": "A method-specific answer; see the method table.",
+        "additionalProperties": true
+      },
+      "Swatch": {
+        "type": "object",
+        "required": ["background", "surface", "text", "accent"],
+        "properties": {
+          "background": { "type": "string", "examples": ["#ffffff"] },
+          "surface": { "type": "string", "examples": ["#f4f4f4"] },
+          "text": { "type": "string", "examples": ["#141414"] },
+          "accent": { "type": "string", "examples": ["#000000"] }
+        },
+        "additionalProperties": false
+      },
+      "ContrastPair": {
+        "type": "object",
+        "required": ["name", "fg", "bg", "fgColor", "bgColor", "ratio", "aa", "aaa"],
+        "properties": {
+          "name": { "type": "string", "description": "The pair's role, such as `body text on background`." },
+          "fg": { "type": "string", "description": "The foreground token." },
+          "bg": { "type": "string", "description": "The background token." },
+          "fgColor": { "type": "string" },
+          "bgColor": { "type": "string" },
+          "ratio": { "type": "number" },
+          "aa": { "type": "boolean", "description": "Reaches 4.5:1." },
+          "aaa": { "type": "boolean", "description": "Reaches 7:1." },
+          "fixed": { "type": "string", "description": "A nearby foreground color that reaches AA, when this pair misses it." },
+          "fixedRatio": { "type": "number" }
+        },
+        "additionalProperties": false
+      },
+      "DesignSystem": {
+        "type": "object",
+        "required": ["id", "name", "description", "swatch"],
+        "properties": {
+          "id": { "type": "string", "examples": ["neutral"] },
+          "name": { "type": "string", "examples": ["Neutral Modern"] },
+          "description": { "type": "string" },
+          "swatch": { "$ref": "#/components/schemas/Swatch" },
+          "theme": { "type": "string", "enum": ["light", "dark"] },
+          "themes": { "type": "array", "items": { "type": "string", "enum": ["light", "dark"] } },
+          "contrast": { "type": "array", "items": { "$ref": "#/components/schemas/ContrastPair" } },
+          "overrides": {
+            "type": "object",
+            "description": "An imported system's own token groups (colors, type, shape, dark).",
+            "additionalProperties": true
+          },
+          "dark": { "type": "object", "description": "An imported system's dark palette." }
+        },
+        "additionalProperties": true
+      },
+      "DesignSystemsResponse": {
+        "type": "object",
+        "required": ["systems", "themes"],
+        "properties": {
+          "systems": { "type": "array", "items": { "$ref": "#/components/schemas/DesignSystem" } },
+          "themes": { "type": "array", "items": { "type": "string", "enum": ["light", "dark"] } }
+        },
+        "additionalProperties": false
+      },
+      "TemplateDuration": {
+        "type": "object",
+        "required": ["min", "max"],
+        "properties": {
+          "min": { "type": "integer", "minimum": 1, "description": "Seconds." },
+          "max": { "type": "integer", "minimum": 1, "description": "Seconds." }
+        },
+        "additionalProperties": false
+      },
+      "DesignTemplate": {
+        "type": "object",
+        "required": ["id", "name", "mode", "scenario", "description", "outline"],
+        "properties": {
+          "id": { "type": "string", "examples": ["landing"] },
+          "name": { "type": "string" },
+          "mode": { "type": "string", "enum": ["page", "deck", "email", "video"] },
+          "scenario": {
+            "type": "string",
+            "enum": ["design", "marketing", "operation", "engineering", "product", "finance", "hr", "sale", "personal"]
+          },
+          "description": { "type": "string" },
+          "outline": { "type": "array", "items": { "type": "string" } },
+          "aspect": { "type": "string", "description": "Video only: `16:9`, `9:16` or `1:1`." },
+          "duration": { "$ref": "#/components/schemas/TemplateDuration" }
+        },
+        "additionalProperties": false
+      },
+      "DeckTheme": {
+        "type": "object",
+        "required": ["id", "name", "background", "text", "accent", "muted"],
+        "properties": {
+          "id": { "type": "string", "examples": ["swiss"] },
+          "name": { "type": "string" },
+          "background": { "type": "string" },
+          "text": { "type": "string" },
+          "accent": { "type": "string" },
+          "muted": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "DesignTemplatesResponse": {
+        "type": "object",
+        "required": ["templates", "themes"],
+        "properties": {
+          "templates": { "type": "array", "items": { "$ref": "#/components/schemas/DesignTemplate" } },
+          "themes": { "type": "array", "items": { "$ref": "#/components/schemas/DeckTheme" } }
+        },
+        "additionalProperties": false
+      },
+      "DesignPrompt": {
+        "type": "object",
+        "required": ["id", "name", "category", "aspect", "prompt"],
+        "properties": {
+          "id": { "type": "string", "examples": ["editorial-cover"] },
+          "name": { "type": "string" },
+          "category": {
+            "type": "string",
+            "enum": ["editorial", "cinematic", "product", "portrait", "infographic", "3d"]
+          },
+          "aspect": { "type": "string", "examples": ["4:5", "16:9", "1:1"] },
+          "prompt": { "type": "string", "description": "The brief; `[subject]` is the part the user replaces." }
+        },
+        "additionalProperties": false
+      },
+      "DesignPromptsResponse": {
+        "type": "object",
+        "required": ["prompts", "categories"],
+        "properties": {
+          "prompts": { "type": "array", "items": { "$ref": "#/components/schemas/DesignPrompt" } },
+          "categories": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      },
+      "StudioProjectRequest": {
+        "type": "object",
+        "description": "`designProjectFiles` names a project; `designProjects` takes nothing.",
+        "properties": { "projectId": { "type": "string" } },
+        "additionalProperties": false
+      },
+      "StudioProject": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "path": { "type": "string" }
+        },
+        "additionalProperties": true
+      },
+      "DesignProjectsResponse": {
+        "type": "object",
+        "description": "The connected OpenDesign studio's own answer, passed through. Its `projects` are the studio's live projects.",
+        "required": ["projects"],
+        "properties": {
+          "projects": { "type": "array", "items": { "$ref": "#/components/schemas/StudioProject" } }
+        },
+        "additionalProperties": true
+      },
+      "DesignProjectFilesResponse": {
+        "type": "object",
+        "description": "The studio's own file list for one project, passed through.",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": { "type": "object", "additionalProperties": true }
+          }
+        },
+        "additionalProperties": true
+      },
+      "ReadDesignFileRequest": {
+        "type": "object",
+        "required": ["projectId", "path"],
+        "properties": {
+          "projectId": { "type": "string" },
+          "path": { "type": "string", "description": "A file inside the project; `..` is refused." }
+        },
+        "additionalProperties": false
+      },
+      "ReadDesignFileResponse": {
+        "type": "object",
+        "required": ["data", "size"],
+        "properties": {
+          "data": { "type": "string", "contentEncoding": "base64" },
+          "size": { "type": "integer" }
+        },
+        "additionalProperties": false
+      },
+      "DesignSourceStatus": {
+        "type": "object",
+        "required": ["configured", "healthy"],
+        "properties": {
+          "configured": { "type": "boolean" },
+          "healthy": { "type": "boolean" },
+          "url": { "type": "string" },
+          "managed": { "type": "boolean", "description": "The studio Codync runs, rather than the person's own connection." },
+          "token": { "type": "string", "description": "`designStudio` only: loopback callers open the daemon signed in." }
+        },
+        "additionalProperties": false
+      },
+      "SharedProjectMember": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string", "description": "A bot id." },
+          "name": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "SharedProject": {
+        "type": "object",
+        "required": ["id", "name", "path", "members", "artifactCount", "at"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "path": { "type": "string" },
+          "members": { "type": "array", "items": { "$ref": "#/components/schemas/SharedProjectMember" } },
+          "artifactCount": { "type": "integer" },
+          "at": { "type": "integer", "description": "When it was shared (epoch ms)." }
+        },
+        "additionalProperties": false
+      },
+      "DesignProjectsSharedResponse": {
+        "type": "object",
+        "required": ["projects"],
+        "properties": {
+          "projects": { "type": "array", "items": { "$ref": "#/components/schemas/SharedProject" } }
+        },
+        "additionalProperties": false
+      },
+      "ShareDesignProjectRequest": {
+        "type": "object",
+        "required": ["path", "name"],
+        "properties": {
+          "path": { "type": "string", "description": "An absolute folder that exists." },
+          "name": { "type": "string", "maxLength": 80 },
+          "addBotIds": { "type": "array", "items": { "type": "string" } },
+          "removeBotIds": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      },
+      "ShareDesignProjectResponse": {
+        "type": "object",
+        "required": ["project"],
+        "properties": { "project": { "$ref": "#/components/schemas/SharedProject" } },
+        "additionalProperties": false
+      },
+      "LibraryRequest": {
+        "type": "object",
+        "required": ["botId"],
+        "properties": { "botId": { "type": "string" } },
+        "additionalProperties": false
+      },
+      "ArtifactKind": {
+        "type": "string",
+        "enum": ["page", "deck"]
+      },
+      "Approval": {
+        "type": "string",
+        "enum": ["draft", "in_review", "approved"]
+      },
+      "Slide": {
+        "type": "object",
+        "required": ["title"],
+        "properties": {
+          "title": { "type": "string", "maxLength": 200 },
+          "notes": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "SlideApproval": {
+        "type": "object",
+        "required": ["index", "status"],
+        "properties": {
+          "index": { "type": "integer", "minimum": 0, "description": "The slide's position in `slides`, 0-based." },
+          "status": { "$ref": "#/components/schemas/Approval" }
+        },
+        "additionalProperties": false
+      },
+      "Provenance": {
+        "type": "object",
+        "description": "What the artifact followed when this version was published.",
+        "properties": {
+          "designSystem": { "type": "string" },
+          "designProject": { "type": "string" },
+          "template": { "type": "string" },
+          "at": { "type": "integer" }
+        },
+        "additionalProperties": false
+      },
+      "Artifact": {
+        "type": "object",
+        "required": ["id", "botId", "title", "size", "sha256", "createdAt", "updatedAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "botId": { "type": "string" },
+          "title": { "type": "string" },
+          "size": { "type": "integer", "description": "Bytes." },
+          "sha256": { "type": "string" },
+          "createdAt": { "type": "integer", "description": "Epoch ms." },
+          "updatedAt": { "type": "integer", "description": "Epoch ms." },
+          "entryId": { "type": "string", "description": "Its newest card in the chat." },
+          "rev": { "type": "integer" },
+          "pinned": { "type": "boolean" },
+          "kind": { "$ref": "#/components/schemas/ArtifactKind" },
+          "slides": { "type": "array", "items": { "$ref": "#/components/schemas/Slide" } },
+          "slideApproval": { "type": "array", "items": { "$ref": "#/components/schemas/SlideApproval" } },
+          "path": { "type": "string", "description": "The file this computer keeps the HTML in." },
+          "approval": { "$ref": "#/components/schemas/Approval" },
+          "provenance": { "$ref": "#/components/schemas/Provenance" },
+          "signature": { "type": "object", "additionalProperties": true },
+          "watermark": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "LibraryFile": {
+        "type": "object",
+        "description": "A file a bot sent (`send_file`) or the person attached.",
+        "properties": {
+          "name": { "type": "string" },
+          "path": { "type": "string" },
+          "size": { "type": "integer" },
+          "mime": { "type": "string" }
+        },
+        "additionalProperties": true
+      },
+      "ArtifactItem": {
+        "type": "object",
+        "required": ["kind", "at", "artifact"],
+        "properties": {
+          "kind": { "type": "string", "enum": ["artifact"] },
+          "at": { "type": "integer" },
+          "artifact": { "$ref": "#/components/schemas/Artifact" }
+        },
+        "additionalProperties": false
+      },
+      "FileItem": {
+        "type": "object",
+        "required": ["kind", "at", "entryId", "file"],
+        "properties": {
+          "kind": { "type": "string", "enum": ["file", "attachment"] },
+          "at": { "type": "integer" },
+          "entryId": { "type": "string" },
+          "file": { "$ref": "#/components/schemas/LibraryFile" }
+        },
+        "additionalProperties": false
+      },
+      "LibraryResponse": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "Newest first. A group lists its members' artifacts published into it.",
+            "items": {
+              "oneOf": [
+                { "$ref": "#/components/schemas/ArtifactItem" },
+                { "$ref": "#/components/schemas/FileItem" }
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReadArtifactRequest": {
+        "type": "object",
+        "required": ["botId", "artifactId", "offset"],
+        "properties": {
+          "botId": { "type": "string" },
+          "artifactId": { "type": "string" },
+          "offset": { "type": "integer", "minimum": 0, "description": "Where the chunk starts." }
+        },
+        "additionalProperties": false
+      },
+      "ReadArtifactResponse": {
+        "type": "object",
+        "required": ["data", "size", "artifact"],
+        "properties": {
+          "data": { "type": "string", "contentEncoding": "base64", "description": "One chunk of the current HTML." },
+          "size": { "type": "integer", "description": "The whole artifact's size, so a caller can page." },
+          "artifact": { "$ref": "#/components/schemas/Artifact" }
+        },
+        "additionalProperties": false
+      },
+      "ArtifactRequest": {
+        "type": "object",
+        "required": ["botId", "artifactId"],
+        "properties": {
+          "botId": { "type": "string" },
+          "artifactId": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "ExportArtifactResponse": {
+        "type": "object",
+        "required": ["data", "size", "sha256", "artifact"],
+        "properties": {
+          "data": { "type": "string", "contentEncoding": "base64", "description": "The whole HTML." },
+          "size": { "type": "integer" },
+          "sha256": { "type": "string" },
+          "artifact": { "$ref": "#/components/schemas/Artifact" }
+        },
+        "additionalProperties": false
+      },
+      "ArtifactVersion": {
+        "type": "object",
+        "properties": {
+          "at": { "type": "integer" },
+          "size": { "type": "integer" },
+          "sha256": { "type": "string" },
+          "title": { "type": "string" }
+        },
+        "additionalProperties": true
+      },
+      "ArtifactVersionsResponse": {
+        "type": "object",
+        "required": ["versions"],
+        "properties": {
+          "versions": { "type": "array", "items": { "$ref": "#/components/schemas/ArtifactVersion" } }
+        },
+        "additionalProperties": false
+      },
+      "ReviewItemsRequest": {
+        "type": "object",
+        "properties": {
+          "botId": { "type": "string" },
+          "projectId": { "type": "string" },
+          "approval": { "$ref": "#/components/schemas/Approval" }
+        },
+        "additionalProperties": false
+      },
+      "ReviewItem": {
+        "type": "object",
+        "required": ["botId", "artifactId", "title", "approval"],
+        "properties": {
+          "botId": { "type": "string" },
+          "artifactId": { "type": "string" },
+          "title": { "type": "string" },
+          "approval": { "$ref": "#/components/schemas/Approval" },
+          "author": { "type": "string" },
+          "at": { "type": "integer", "description": "When it was last published (epoch ms)." },
+          "age": { "type": "integer", "description": "Milliseconds since then." },
+          "ageHours": { "type": "integer" },
+          "overdue": { "type": "boolean" },
+          "projectId": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      },
+      "ReviewItemsResponse": {
+        "type": "object",
+        "required": ["items", "slaHours"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/ReviewItem" } },
+          "slaHours": { "type": "integer", "description": "The review deadline in hours; `0` turns it off." }
+        },
+        "additionalProperties": false
+      },
+      "PublishArtifactArguments": {
+        "type": "object",
+        "required": ["path"],
+        "properties": {
+          "path": { "type": "string", "description": "The HTML file, absolute or relative to the bot's workspace." },
+          "title": { "type": "string", "maxLength": 200, "description": "Required for a new artifact." },
+          "artifact": { "type": "string", "description": "The id of an artifact to replace." },
+          "template": { "type": "string", "description": "The render template id the work started from." },
+          "kind": { "$ref": "#/components/schemas/ArtifactKind" },
+          "slides": {
+            "type": "array",
+            "maxItems": 200,
+            "items": { "$ref": "#/components/schemas/Slide" }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChatCallRequest": {
+        "type": "object",
+        "required": ["botId", "name", "arguments"],
+        "properties": {
+          "botId": { "type": "string" },
+          "name": {
+            "type": "string",
+            "enum": ["publish_artifact", "list_artifacts"],
+            "description": "The bot tool to run. `publish_artifact` posts a card in the chat and publishes to the Library; `list_artifacts` lists ids and paths."
+          },
+          "arguments": {
+            "oneOf": [
+              { "$ref": "#/components/schemas/PublishArtifactArguments" },
+              { "$ref": "#/components/schemas/EmptyRequest" }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "LintIssue": {
+        "type": "object",
+        "required": ["level", "rule", "message"],
+        "properties": {
+          "level": { "type": "string", "enum": ["error", "warning"] },
+          "rule": { "type": "string" },
+          "message": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "PublishArtifactResponse": {
+        "type": "object",
+        "required": ["published", "artifact", "lint"],
+        "properties": {
+          "published": { "type": "boolean" },
+          "artifact": {
+            "type": "object",
+            "required": ["id", "title", "kind"],
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "kind": { "$ref": "#/components/schemas/ArtifactKind" }
+            },
+            "additionalProperties": false
+          },
+          "lint": {
+            "type": "object",
+            "required": ["ok", "issues"],
+            "properties": {
+              "ok": { "type": "boolean" },
+              "issues": { "type": "array", "items": { "$ref": "#/components/schemas/LintIssue" } }
+            },
+            "additionalProperties": false
+          },
+          "card": { "type": "string", "description": "Present when the card couldn't be posted." },
+          "tokenNotice": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "ListArtifactsResponse": {
+        "type": "object",
+        "required": ["artifacts"],
+        "properties": {
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "title", "updatedAt", "kind", "path"],
+              "properties": {
+                "id": { "type": "string" },
+                "title": { "type": "string" },
+                "updatedAt": { "type": "integer" },
+                "kind": { "$ref": "#/components/schemas/ArtifactKind" },
+                "path": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PluginEntry": {
+        "type": "object",
+        "required": ["id", "version"],
+        "properties": {
+          "id": { "type": "string", "examples": ["od-logo"] },
+          "version": { "type": "string", "examples": ["1.2.0"] },
+          "title": { "type": "string" },
+          "kind": { "type": "string", "enum": ["skill", "scenario", "atom", "bundle"] },
+          "sha256": { "type": "string" },
+          "signature": { "type": "string" },
+          "signedBy": { "type": "string" },
+          "ownerSignature": { "type": "string" },
+          "ownerKeyId": { "type": "string", "description": "The public key that verifies `ownerSignature`." },
+          "ownerSignedAt": { "type": "integer" },
+          "installed": { "type": "boolean" },
+          "approved": { "type": "boolean" },
+          "revoked": { "type": "boolean" },
+          "path": { "type": "string", "description": "Its quarantine folder." }
+        },
+        "additionalProperties": true
+      },
+      "PluginsResponse": {
+        "type": "object",
+        "required": ["items", "registry", "folder"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/PluginEntry" } },
+          "registry": { "type": "string", "description": "The index file." },
+          "folder": { "type": "string", "description": "Where quarantined plugins live." }
+        },
+        "additionalProperties": false
+      },
+      "InstallPluginRequest": {
+        "type": "object",
+        "required": ["source"],
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "A folder (`./my-plugin`, `~/plugins/my-plugin`), an https `.zip` or `.tar.gz`, or an id this computer's registry already has."
+          }
+        },
+        "additionalProperties": false
+      },
+      "InstallPluginResponse": {
+        "type": "object",
+        "required": ["plugin", "requiresApproval"],
+        "properties": {
+          "plugin": { "$ref": "#/components/schemas/PluginEntry" },
+          "requiresApproval": { "type": "boolean", "description": "Always `true`: staging installs nothing." }
+        },
+        "additionalProperties": false
+      },
+      "ApprovePluginRequest": {
+        "type": "object",
+        "required": ["id", "version"],
+        "properties": {
+          "id": { "type": "string" },
+          "version": { "type": "string" },
+          "backend": { "type": "string", "description": "A scenario or bundle's bots use this agent." },
+          "model": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "ApprovePluginResponse": {
+        "type": "object",
+        "required": ["plugin"],
+        "properties": {
+          "plugin": { "$ref": "#/components/schemas/PluginEntry" },
+          "skills": { "type": "array", "items": { "type": "string" } },
+          "bot": { "type": "object", "additionalProperties": true },
+          "bots": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "group": { "type": "object", "additionalProperties": true },
+          "installed": { "type": "boolean" },
+          "note": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "RevokePluginRequest": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "version": { "type": "string", "description": "Its newest version when left out." }
+        },
+        "additionalProperties": false
+      },
+      "RevokePluginResponse": {
+        "type": "object",
+        "required": ["plugin"],
+        "properties": { "plugin": { "$ref": "#/components/schemas/PluginEntry" } },
+        "additionalProperties": false
+      },
+      "PluginScaffoldRequest": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "description": "Lowercase letters, digits, `.` or `-`, like `od-logo`." },
+          "title": { "type": "string" },
+          "botId": { "type": "string", "description": "When given, the bot's workspace holds it instead of the plugins folder." }
+        },
+        "additionalProperties": false
+      },
+      "PluginValidateRequest": {
+        "type": "object",
+        "required": ["path"],
+        "properties": {
+          "path": { "type": "string", "description": "Relative to the bot's workspace (when `botId` is given) or the plugins folder." },
+          "botId": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "PluginCheckResponse": {
+        "type": "object",
+        "required": ["path", "ok", "issues"],
+        "properties": {
+          "path": { "type": "string" },
+          "ok": { "type": "boolean" },
+          "issues": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "manifest": { "type": "object", "additionalProperties": true },
+          "files": { "type": "array", "items": { "type": "string" }, "description": "`pluginScaffold` only." }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}"##;
+
+#[cfg(test)]
+mod tests {
+    use super::OPENAPI;
+
+    #[test]
+    fn the_document_parses_and_lists_the_documented_methods() {
+        let document: serde_json::Value = serde_json::from_str(OPENAPI).expect("the OpenAPI document is valid JSON");
+        assert_eq!(document["openapi"], "3.1.0");
+        assert!(document["paths"]["/api/{method}"]["post"]["responses"]["200"].is_object());
+        assert!(document["paths"]["/api/openapi.json"]["get"].is_object());
+        let methods = document["components"]["schemas"]["Method"]["enum"].as_array().expect("a method enum");
+        for method in [
+            "designSystems",
+            "designProjects",
+            "designTemplates",
+            "designPrompts",
+            "library",
+            "readArtifact",
+            "exportArtifact",
+            "plugins",
+            "installPlugin",
+            "approvePlugin",
+            "revokePlugin",
+            "pluginScaffold",
+            "pluginValidate",
+        ] {
+            assert!(methods.iter().any(|value| value.as_str() == Some(method)), "{method} is documented");
+        }
+        for schema in [
+            "DesignSystemsResponse",
+            "DesignTemplatesResponse",
+            "DesignPromptsResponse",
+            "DesignProjectsResponse",
+            "LibraryResponse",
+            "ReadArtifactResponse",
+            "ExportArtifactResponse",
+            "PluginsResponse",
+        ] {
+            assert!(document["components"]["schemas"][schema].is_object(), "{schema} is defined");
+        }
+    }
+}

@@ -26,7 +26,9 @@ The brief itself stays on the host and is never sent to clients.
 
 `designTemplates {}` returns `{templates, themes}`. A template names its `id`, `name`, `mode`
 (`page`, `deck`, `email` or `video`), its `scenario` and the `outline` a bot follows. The catalog ships the
-eight general templates, fifteen deck variants named `deck-<theme>-<style>` and eight video templates.
+nine general templates, fifteen deck variants named `deck-<theme>-<style>` and eight video templates.
+The general templates are `landing`, `dashboard`, `deck`, `email`, `runbook`, `report`, `okr`, `social`
+and `retro` (went well, didn't, actions).
 For a deck, the theme picks the palette and the style picks the structure, so the same outline can be
 asked for in another look; a video template adds its `aspect` (`16:9`, `9:16` or `1:1`) and how long the
 clip runs (`duration: {min, max}`, in seconds). A theme is `{id, name, background, text, accent, muted}`;
@@ -107,6 +109,32 @@ prompt}}`, where both prompts carry the same brief and then that system's own br
 <name> design system:` followed by it). Nothing is rendered or generated: the user sends both prompts
 to compare what two systems make of one brief. Like `designTokens`, either id may be a built-in or an
 imported system; an unknown one is refused.
+
+`snippets {query?}` returns `{snippets, query, count}`: twenty reusable HTML fragments (`hero`,
+`hero-split`, `nav`, `footer`, `pricing`, `kpi-row`, `stats-band`, `timeline`, `testimonial`,
+`testimonials`, `faq`, `feature-grid`, `chart-card`, `table`, `empty-state`, `form`, `modal`,
+`cta-band`, `login-card` and `alert`), each `{id, name, description, html}`. The HTML reads the design
+tokens (`var(--color-accent)`, `var(--space-inset)`) instead of literal colors and sizes, so it follows
+the bot's system; every tappable control starts at the 44px minimum. `query` matches the id, name,
+description or HTML, case-insensitively.
+
+`createBriefRoutine {botId, brief, cron?}` saves a routine through the ordinary routines API whose
+instruction asks the bot to produce the brief's deliverable and publish it as an artifact. It runs
+weekly (`0 9 * * 1` in this computer's zone) unless `cron` gives another five-field expression, and
+returns `{routineId, routine, cron}`. `weeklyDigest {botId}` reads `designInsights` for that bot, sends
+the existing prompt path a compact JSON summary with instructions to publish it as the `Design digest`
+artifact, and returns `{prompt, summary, asked, artifactId}`; `artifactId` names the digest already
+published on an earlier run, and is `null` before the first one.
+
+`reviewSla {hours?}` reports the review deadline and sets it when `hours` is given: the default is 48
+hours, `0` turns the deadline off, and the maximum is a year. `reviewItems` adds `ageHours` (whole
+hours since the artifact's last publish) and `overdue` (`slaHours > 0 && ageHours >= slaHours`) to each
+item and `slaHours` to its answer. The deadline is a preference: nothing is hidden or refused by it.
+
+`setArtifactExpiry {botId, artifactId, at}` sets an artifact's expiry in epoch milliseconds, or clears
+it with `null`. Once it passes, `reviewerLink` and the public share (including `notionExport`) refuse
+the artifact with one sentence, and the review page no longer renders it; the artifact's own payload
+carries `expiresAt` so a viewer can show when it stops being shareable.
 
 ## Contrast fixes
 

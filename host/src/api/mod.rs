@@ -16,6 +16,7 @@ mod host;
 mod http;
 mod marketplace;
 mod network;
+mod openapi;
 mod origin;
 mod plugins;
 mod rebinding;
@@ -116,6 +117,9 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     }
     if crate::design::references::METHODS.contains(&method) {
         return crate::design::references::call(hub, method, &b);
+    }
+    if crate::design::briefs::METHODS.contains(&method) {
+        return crate::design::briefs::call(hub, method, &b);
     }
     if crate::design::projects::METHODS.contains(&method) {
         return crate::design::projects::call(&hub.store, method, &b);

@@ -31,6 +31,7 @@ fn pending() -> Artifact {
         provenance: None,
         signature: None,
         watermark: None,
+        expires_at: None,
         publication: Publication::Pending,
     }
 }

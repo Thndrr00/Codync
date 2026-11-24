@@ -52,7 +52,7 @@ impl Failure {
         Self { code: 3, message: message.into() }
     }
 
-    fn argument(message: impl Into<String>) -> Self {
+    pub(super) fn argument(message: impl Into<String>) -> Self {
         Self { code: 2, message: message.into() }
     }
 }

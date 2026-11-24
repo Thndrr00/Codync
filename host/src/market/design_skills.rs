@@ -1,6 +1,6 @@
 //! Codync's own design skills, bundled with the host: critique, handoff, accessibility audit and
 //! report, deck outline, deck export, brand extract, export to code, refresh a codebase, Figma to
-//! code, a Storybook and the handoff checklist.
+//! code, a Storybook, the handoff checklist and a retrospective.
 //!
 //! The `openbot/` catalog is generated from another marketplace and installs from its archive,
 //! so these live here instead: plain `SKILL.md` files compiled into the host. Browsing and
@@ -34,6 +34,7 @@ const FILES: &[Bundled] = &[
     Bundled { id: "refresh-codebase", markdown: include_str!("design_skills/refresh-codebase/SKILL.md") },
     Bundled { id: "storybook", markdown: include_str!("design_skills/storybook/SKILL.md") },
     Bundled { id: "handoff-checklist", markdown: include_str!("design_skills/handoff-checklist/SKILL.md") },
+    Bundled { id: "retro", markdown: include_str!("design_skills/retro/SKILL.md") },
 ];
 
 /// What a card shows, read from the front matter once.
@@ -112,7 +113,7 @@ mod tests {
 
     #[test]
     fn every_design_skill_has_a_name_a_description_and_a_body() {
-        assert_eq!(FILES.len(), 12, "the host ships twelve design skills");
+        assert_eq!(FILES.len(), 13, "the host ships thirteen design skills");
         let mut ids = std::collections::HashSet::new();
         for (file, details) in FILES.iter().zip(details()) {
             assert!(ids.insert(file.id), "duplicate skill id {}", file.id);
@@ -134,6 +135,7 @@ mod tests {
             "refresh-codebase",
             "storybook",
             "handoff-checklist",
+            "retro",
         ] {
             assert!(ids.contains(id), "the {id} skill ships");
         }

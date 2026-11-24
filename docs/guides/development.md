@@ -198,6 +198,25 @@ The `Submit Android` GitHub workflow (`.github/workflows/android-submit.yml` →
 
 Firebase lives in the same `codync-auth` project, with the Android apps `com.pokai.Codync.android` and `.dev` (one `google-services.json` serves both; the local copy is in `~/.codync-release/`, referenced by `codyncGoogleServicesFile`). The push relay sends with the `codync-fcm` service account (role *Firebase Cloud Messaging API Admin*, Worker secret `FCM_SERVICE_ACCOUNT`). Clerk's mobile SSO allowlist has `clerk://com.pokai.Codync.android.callback` and `.oauth` (production) and the `.dev` pair (development).
 
+## Design and artifact commands
+
+`codync-host design` reads the running host's design catalog and a bot's Library over the same
+loopback API the apps use, so it needs no extra setup beyond a running host:
+
+```sh
+codync-host design systems
+codync-host design templates
+codync-host design prompts
+codync-host design artifacts <bot>
+codync-host design publish <bot> <html-path> --title "..."
+codync-host design export <bot> <artifact-id> html|svg|penpot [--out <path>]
+```
+
+`<bot>` is an ID or an exact name, and `--json` prints the host's answer unchanged. The methods,
+their request and answer shapes and the token are in
+[the design and artifact API](../reference/design-api.md); `GET /api/openapi.json` serves the same
+contract as OpenAPI.
+
 ## Local checks for the host
 
 - `node tools/host-smoke.mjs`: starts a real host on a random port with a temporary data folder (never the dev one) and checks `/health`, `hostHealth`, `diagnostics` (including that secrets are redacted), `auditLog`, `enterpriseStatus` and that the API refuses a missing token. It needs a built `host/target/debug/codync-host`.

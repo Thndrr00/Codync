@@ -223,7 +223,7 @@ fn templates_have_unique_ids_and_an_outline() {
         assert!(!template.outline.is_empty(), "{} has no outline", template.id);
         assert!(template.outline.iter().all(|section| !section.trim().is_empty()), "{} outline", template.id);
     }
-    assert_eq!(TEMPLATES.len(), 31, "the catalog ships eight templates, fifteen deck variants and eight videos");
+    assert_eq!(TEMPLATES.len(), 32, "the catalog ships nine templates, fifteen deck variants and eight videos");
 }
 
 #[test]

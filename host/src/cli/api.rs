@@ -1,5 +1,6 @@
 use super::send::Failure;
 use serde_json::Value;
+use std::time::Duration;
 
 pub(super) const NOT_RUNNING: &str =
     "codync-host isn't running here. Start it with `codync-host install` (or `serve`).";
@@ -26,7 +27,14 @@ impl Api {
     }
 
     pub async fn call(&self, method: &str, body: Value) -> Result<Value, Failure> {
-        crate::local_call(self.port, method, body).await.map_err(|e| Failure::api(self.redact(&e.to_string())))
+        self.call_for(method, body, Duration::from_secs(20)).await
+    }
+
+    /// `call` for a method that may take longer than 20 seconds, like a render or an export.
+    pub async fn call_for(&self, method: &str, body: Value, timeout: Duration) -> Result<Value, Failure> {
+        crate::local_call_for(self.port, method, body, timeout)
+            .await
+            .map_err(|e| Failure::api(self.redact(&e.to_string())))
     }
 
     pub async fn send(&self, body: Value) -> Result<Value, Failure> {

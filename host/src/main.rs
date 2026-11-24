@@ -241,6 +241,8 @@ enum Sub {
     },
     /// Send a message to a bot, optionally waiting for its reply.
     Send(cli::send::Args),
+    /// Browse the design catalog and a bot's artifacts, and publish or export them.
+    Design(cli::design::Args),
     /// Message your bots from this terminal.
     Tui {
         /// Host to connect to (default: this computer). The API only answers local
@@ -436,6 +438,13 @@ async fn main() -> Result<()> {
         Sub::Info { port, json } => info(port, json).await,
         Sub::Send(args) => {
             let code = cli::send::run(args).await;
+            if code != 0 {
+                std::process::exit(code);
+            }
+            Ok(())
+        }
+        Sub::Design(args) => {
+            let code = cli::design::run(args).await;
             if code != 0 {
                 std::process::exit(code);
             }

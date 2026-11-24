@@ -35,6 +35,7 @@ fn stored(bot: &str, at: i64, html: &str) -> Artifact {
         provenance: None,
         signature: None,
         watermark: None,
+        expires_at: None,
         publication: Publication::Public,
     };
     replace(&mut artifact, html);

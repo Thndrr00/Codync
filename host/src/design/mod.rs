@@ -34,7 +34,10 @@
 //! (`notionExport`), lists a Figma file's comments (`figmaComments`), and keeps those keys in the vault
 //! (`integrationKeys`, `setIntegrationKey`). `design::capabilities` reports what the running studio
 //! can answer (`studioCapabilities`), and `design::manifests` imports one of its design systems
-//! (`importStudioSystem`).
+//! (`importStudioSystem`). `design::briefs` turns a brief into a weekly routine and hands a bot this
+//! computer's numbers as a weekly digest (`createBriefRoutine`, `weeklyDigest`), and
+//! `design::snippets` is the static catalog of reusable HTML fragments a bot starts a section from
+//! (`snippets`).
 
 use crate::store::{BotConfig, Store};
 use anyhow::{Context, Result, bail};
@@ -44,6 +47,7 @@ use tokens::Theme;
 pub mod activity;
 pub mod assets;
 pub mod brand;
+pub mod briefs;
 pub mod capabilities;
 pub mod catalog;
 pub mod charts;
@@ -68,6 +72,7 @@ pub mod projects;
 pub mod prompts;
 pub mod references;
 pub mod review;
+pub mod snippets;
 pub mod source;
 pub mod studio;
 pub mod templates;
@@ -85,6 +90,7 @@ pub const METHODS: &[&str] = &[
     "designTokens",
     "designPrompts",
     "designInsights",
+    "snippets",
     "pageOutline",
     "compareSystems",
     "chartPresets",
@@ -239,6 +245,9 @@ pub fn call(store: &Store, method: &str, b: &Value) -> Result<Value> {
     }
     if icons::METHODS.contains(&method) {
         return icons::call(method, b);
+    }
+    if snippets::METHODS.contains(&method) {
+        return snippets::call(method, b);
     }
     match method {
         "designSystems" => {

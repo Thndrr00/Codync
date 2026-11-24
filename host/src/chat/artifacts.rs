@@ -23,6 +23,10 @@ pub use deck::{ArtifactKind, Slide};
 
 const MAX_TITLE: usize = 200;
 
+/// The one sentence a share answers once someone set the artifact's expiry and it passed.
+pub const EXPIRED_SENTENCE: &str =
+    "This artifact has expired, so it can no longer be shared; ask its owner to clear the expiry or extend it.";
+
 /// The `chat` server's artifact tools (when to use them: `outbox::INSTRUCTIONS`).
 pub const TOOLS: [&str; 2] = ["publish_artifact", "list_artifacts"];
 
@@ -112,6 +116,10 @@ pub struct Artifact {
     /// A label every viewer keeps in a corner and every PDF or PNG export carries (`watermarkArtifact`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub watermark: Option<String>,
+    /// When the artifact stops being shareable, in epoch milliseconds (`setArtifactExpiry`); `None`
+    /// keeps it shareable. A reviewer link and the public share refuse it once this moment passes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<i64>,
     /// Not announced until the actor decides whether this turn is a private check-in.
     #[serde(default, skip_serializing_if = "announced")]
     publication: Publication,
@@ -179,6 +187,11 @@ fn announced(publication: &Publication) -> bool {
 impl Artifact {
     pub(crate) fn is_public(&self) -> bool {
         self.publication.is_public()
+    }
+
+    /// Whether the moment it stops being shareable has passed.
+    pub fn is_expired(&self) -> bool {
+        self.expires_at.is_some_and(|at| now_ms() >= at)
     }
 
     /// A new version of an approved artifact needs the user's approval again.
@@ -638,6 +651,7 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
                 provenance: follows.clone(),
                 signature: None,
                 watermark: None,
+                expires_at: None,
                 publication: Publication::Pending,
             };
             // Saved before its card goes out, so an app opening the card finds it.
@@ -719,7 +733,8 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
 /// The apps' artifact methods: `readArtifact {botId, artifactId, offset}`, `readArtifactVersion {botId, artifactId,
 /// at}`, `renameArtifact {botId, artifactId, title}`, `setArtifactApproval {botId, artifactId, approval}`,
 /// `setSlideApproval {botId, artifactId, index, approval}`, `artifactVersions {botId, artifactId}`, `restoreArtifact
-/// {botId, artifactId, at}`, `pinArtifact {botId, artifactId, pinned}`, `exportArtifact {botId, artifactId}` (its
+/// {botId, artifactId, at}`, `pinArtifact {botId, artifactId, pinned}`, `setArtifactExpiry {botId,
+/// artifactId, at}` (epoch milliseconds, or null to keep it shareable), `exportArtifact {botId, artifactId}` (its
 /// whole HTML, counted against the day's export quota), `artifactQr {botId, artifactId}` (an SVG QR for its
 /// `codync://artifact/<id>` link), `watermarkArtifact {botId, artifactId, text}` (a corner label the viewers and
 /// exports carry, cleared with an empty text) and `deleteArtifact {botId, artifactId}`. The list is the
@@ -804,6 +819,15 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
             put(hub, &mut artifact)?;
             Ok(json!({"artifact": artifact}))
         }
+        // `at`: epoch milliseconds, or null to keep it shareable for as long as it exists.
+        "setArtifactExpiry" => {
+            artifact.expires_at = match b.get("at") {
+                None | Some(Value::Null) => None,
+                Some(value) => Some(value.as_i64().context("`at` must be epoch milliseconds or null")?),
+            };
+            put(hub, &mut artifact)?;
+            Ok(json!({"artifact": artifact}))
+        }
         "exportArtifact" => {
             // One export a call, counted before the file is read: the day's quota is what it names,
             // and a project's own cap comes first.
@@ -845,7 +869,8 @@ pub fn resolve(hub: &Hub, b: &Value) -> Result<Value> {
 /// `reviewItems {botId?, projectId?, approval?}` → `{items}`: the artifacts waiting for the user to look at
 /// them (a draft or in review by default, or the state `approval` names), newest first. `botId` narrows to one
 /// bot and `projectId` to one design project. Each names its bot (for `setArtifactApproval`), its title, how old
-/// it is, its approval and its author.
+/// it is in milliseconds and in whole hours, its approval, its author, and whether it passed the review deadline
+/// (`reviewSla`, `slaHours` in the answer; `0` turns that off).
 pub fn review_items(hub: &Hub, bot: Option<&str>, project: Option<&str>, approval: Option<&str>) -> Result<Value> {
     let bots: Vec<String> = match bot.filter(|b| !b.is_empty()) {
         Some(bot) => {
@@ -857,6 +882,7 @@ pub fn review_items(hub: &Hub, bot: Option<&str>, project: Option<&str>, approva
     let wanted = approval.map(|approval| Approval::parse(Some(approval))).transpose()?;
     let project = project.map(str::trim).filter(|project| !project.is_empty());
     let now = now_ms();
+    let sla = crate::design::review::sla_hours(&hub.store);
     let mut items: Vec<Value> = bots
         .iter()
         .flat_map(|owner| list(&hub.store, owner))
@@ -867,6 +893,8 @@ pub fn review_items(hub: &Hub, bot: Option<&str>, project: Option<&str>, approva
         })
         .filter(|artifact| project.is_none_or(|project| artifact_project(hub, artifact).as_deref() == Some(project)))
         .map(|artifact| {
+            let age = now.saturating_sub(artifact.updated_at);
+            let age_hours = age / 3_600_000;
             json!({
                 "botId": artifact.bot_id,
                 "artifactId": artifact.id,
@@ -874,13 +902,15 @@ pub fn review_items(hub: &Hub, bot: Option<&str>, project: Option<&str>, approva
                 "approval": artifact.approval,
                 "author": hub.bot_name(&artifact.bot_id),
                 "at": artifact.updated_at,
-                "age": now.saturating_sub(artifact.updated_at),
+                "age": age,
+                "ageHours": age_hours,
+                "overdue": sla > 0 && age_hours >= sla,
                 "projectId": artifact_project(hub, &artifact),
             })
         })
         .collect();
     items.sort_by_key(|item| std::cmp::Reverse(item["at"].as_i64().unwrap_or_default()));
-    Ok(json!({"items": items}))
+    Ok(json!({"items": items, "slaHours": sla}))
 }
 
 /// The design project an artifact belongs to: the one its version recorded, else the bot's own.

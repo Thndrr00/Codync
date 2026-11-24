@@ -284,6 +284,15 @@ pub fn check(html: &str) -> Vec<Issue> {
     if (lower.contains("animation") || lower.contains("transition")) && !lower.contains("prefers-reduced-motion") {
         push(Level::Warning, "motion", "Respect prefers-reduced-motion when the page animates.");
     }
+    for tag in small_targets(&lower) {
+        push(
+            Level::Warning,
+            "touch-target",
+            &format!(
+                "A {tag} rule makes a tap target under 44px on one side; every button, link and input needs at least 44px, padding included."
+            ),
+        );
+    }
     if lower.contains("onclick=") || lower.contains("onload=") {
         push(Level::Warning, "inline-handler", "Use addEventListener instead of inline onclick/onload attributes.");
     }
@@ -292,6 +301,132 @@ pub fn check(html: &str) -> Vec<Issue> {
 
 fn has_viewport(lower: &str) -> bool {
     lower.contains("name=\"viewport\"") || lower.contains("name='viewport'") || lower.contains("name=viewport")
+}
+
+/// The tappable tags whose CSS box stays under 44px on an axis even after its padding: a fingernail-sized
+/// button, link or field is unusable on a phone. Only plain pixel declarations are measured; a size or a
+/// padding this check can't read (a percentage, `auto`, a token) is left alone rather than guessed at.
+fn small_targets(lower: &str) -> Vec<&'static str> {
+    let mut found: Vec<&'static str> = Vec::new();
+    for block in style_blocks(lower) {
+        for (selector, body) in css_rules(block) {
+            let Some(tag) = tapped_tag(selector) else { continue };
+            if found.contains(&tag) {
+                continue;
+            }
+            let Some((vertical, horizontal)) = padding(body) else { continue };
+            let height = declaration(body, "height").and_then(px);
+            let width = declaration(body, "width").and_then(px);
+            let short_height = height.is_some_and(|height| height + vertical < 44.0);
+            let short_width = width.is_some_and(|width| width + horizontal < 44.0);
+            if short_height || short_width {
+                found.push(tag);
+            }
+        }
+    }
+    found
+}
+
+/// The contents of every `<style>` block, lowercased with the rest of the document.
+fn style_blocks(lower: &str) -> Vec<&str> {
+    let mut blocks = Vec::new();
+    let mut from = 0;
+    while let Some(open) = lower[from..].find("<style") {
+        let open = from + open;
+        let Some(header) = lower[open..].find('>') else { break };
+        let start = open + header + 1;
+        let Some(end) = lower[start..].find("</style>") else { break };
+        blocks.push(&lower[start..start + end]);
+        from = start + end + "</style>".len();
+    }
+    blocks
+}
+
+/// The `(selector, declarations)` pairs in one stylesheet, skipping at-rule wrappers such as `@media`.
+fn css_rules(css: &str) -> Vec<(&str, &str)> {
+    let bytes = css.as_bytes();
+    let mut rules = Vec::new();
+    let mut open: Vec<(usize, usize)> = Vec::new();
+    let mut last = 0;
+    for (at, byte) in bytes.iter().copied().enumerate() {
+        match byte {
+            b'{' => {
+                open.push((last, at));
+                last = at + 1;
+            }
+            b'}' => {
+                if let Some((selector_start, body_start)) = open.pop() {
+                    let selector = css[selector_start..body_start].trim();
+                    if !selector.starts_with('@') {
+                        rules.push((selector, &css[body_start + 1..at]));
+                    }
+                }
+                last = at + 1;
+            }
+            _ => {}
+        }
+    }
+    rules
+}
+
+/// The element tag a selector styles, when it is one of the tappable ones. `.button` and `#a` are classes
+/// and ids, not tags.
+fn tapped_tag(selector: &str) -> Option<&'static str> {
+    let lower = selector.to_ascii_lowercase();
+    for tag in ["button", "input", "a"] {
+        let mut from = 0;
+        while let Some(found) = lower[from..].find(tag) {
+            let at = from + found;
+            let end = at + tag.len();
+            let before = lower[..at].chars().next_back();
+            let after = lower[end..].chars().next();
+            let starts = before.is_none_or(|c| !(c.is_alphanumeric() || matches!(c, '-' | '_' | '.' | '#')));
+            let ends = after.is_none_or(|c| !(c.is_alphanumeric() || matches!(c, '-' | '_')));
+            if starts && ends {
+                return Some(tag);
+            }
+            from = end;
+        }
+    }
+    None
+}
+
+/// A hex-free name/value pair from a declaration block.
+fn declaration<'a>(body: &'a str, name: &str) -> Option<&'a str> {
+    body.split(';').find_map(|declaration| {
+        let (property, value) = declaration.split_once(':')?;
+        (property.trim() == name).then(|| value.trim().trim_end_matches("!important").trim())
+    })
+}
+
+/// A pixel length; `0` without a unit counts, anything the check can't measure is `None`.
+fn px(value: &str) -> Option<f32> {
+    let value = value.trim();
+    if value == "0" {
+        return Some(0.0);
+    }
+    value.strip_suffix("px")?.trim().parse().ok()
+}
+
+/// The vertical and horizontal padding a block gives its box, `None` when any part isn't a pixel value.
+fn padding(body: &str) -> Option<(f32, f32)> {
+    if let Some(value) = declaration(body, "padding") {
+        let parts: Vec<f32> = value.split_whitespace().map(px).collect::<Option<_>>()?;
+        return match parts.as_slice() {
+            [] => Some((0.0, 0.0)),
+            [all] => Some((all * 2.0, all * 2.0)),
+            [block, inline] => Some((block * 2.0, inline * 2.0)),
+            [top, inline, bottom] => Some((top + bottom, inline * 2.0)),
+            [top, right, bottom, left, ..] => Some((top + bottom, right + left)),
+        };
+    }
+    let side = |name: &str| -> Option<f32> {
+        match declaration(body, name) {
+            Some(value) => px(value),
+            None => Some(0.0),
+        }
+    };
+    Some((side("padding-top")? + side("padding-bottom")?, side("padding-left")? + side("padding-right")?))
 }
 
 /// Each occurrence of `name` up to its closing `>`, lowercased.
@@ -357,6 +492,29 @@ mod tests {
     fn the_list_stops_at_the_cap() {
         let many = format!("<html><body>{}</body></html>", "<img>".repeat(MAX_ISSUES + 5));
         assert!(check(&many).len() <= MAX_ISSUES);
+    }
+
+    #[test]
+    fn a_tap_target_under_44px_is_flagged_unless_its_padding_reaches_it() {
+        let html = r##"<!doctype html><html lang="en"><head><title>t</title>
+            <meta name="viewport" content="width=device-width"><style>
+            button { height: 24px; padding: 0 }
+            input { height: 32px; padding: 8px 12px }
+            .pill { height: 20px }
+            </style></head><body><button>Go</button><a href="/more">More</a><input></body></html>"##;
+        let found = rules(html);
+        let targets: Vec<&str> = found.into_iter().filter(|rule| *rule == "touch-target").collect();
+        assert_eq!(targets.len(), 1, "the button is short; the padded input is fine: {targets:?}");
+
+        let roomy = html.replace("button { height: 24px; padding: 0 }", "button { height: 44px }");
+        assert!(!rules(&roomy).contains(&"touch-target"), "44px is enough");
+
+        let token_padded =
+            html.replace("button { height: 24px; padding: 0 }", "button { height: 24px; padding: var(--space-base) }");
+        assert!(
+            !rules(&token_padded).contains(&"touch-target"),
+            "a padding this check can't measure is not a reason to flag"
+        );
     }
 
     #[test]
