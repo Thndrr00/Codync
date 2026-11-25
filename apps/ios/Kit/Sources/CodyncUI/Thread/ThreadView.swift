@@ -68,6 +68,12 @@ public struct ThreadView: View {
                 guard let request, request.botId == botId else { return }
                 model.rosterThreadRequest = nil
             }
+            // A widget's `codync://artifact/<id>`: the chat that owns it opens the viewer.
+            .onChange(of: model.artifactOpen, initial: true) { _, request in
+                guard let request, request.botId == botId else { return }
+                openArtifact = ArtifactTarget(botId: request.botId, id: request.id, title: request.title)
+                model.artifactOpen = nil
+            }
             .readingConversation(botId)
             .reviewReading(botId: botId, unobscured: following && !calling && !showTrace && botChat == nil
                            && openArtifact == nil && openCall == nil && details == nil && !editingGroup

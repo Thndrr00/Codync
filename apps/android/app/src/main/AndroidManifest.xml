@@ -55,6 +55,10 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_usage" />
         </receiver>
+        <receiver android:name=".ArtifactsWidgetReceiver" android:exported="true" android:label="Artifacts">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_artifacts" />
+        </receiver>
         <receiver android:name=".OverviewWidgetReceiver" android:exported="true" android:label="Codync">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_overview" />
@@ -97,6 +101,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="${urlScheme}" android:host="bot" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${urlScheme}" android:host="artifact" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

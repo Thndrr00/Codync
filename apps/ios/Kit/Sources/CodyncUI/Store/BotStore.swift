@@ -84,6 +84,8 @@ public final class BotStore {
     var artifacts = ArtifactCache()
     /// The artifacts waiting for the user's review (`reviewItems`), newest first, across this computer's bots.
     public internal(set) var artifactReviews: [ArtifactReviewItem] = []
+    /// An artifact a `codync://artifact/<id>` link asked to open; its chat takes it and clears it.
+    public var artifactOpen: ArtifactOpen?
     public var lastError: String?
     /// The open conversation (navigation path).
     public var selection: String?
@@ -105,6 +107,8 @@ public final class BotStore {
     var onRosterChanged: (@MainActor () -> Void)?
     /// The computer's addresses or keys changed (merged from its `hello`); persist it.
     var onComputerChanged: (@MainActor (Computer) -> Void)?
+    /// The artifacts the widgets show changed; redraw them.
+    public var onArtifactsChanged: (@MainActor () -> Void)?
     /// Its `hello` says this phone paired without the computer joining the account (`Hello.joinAccount`).
     var onJoinAccount: (@MainActor (HostClient) -> Void)?
 

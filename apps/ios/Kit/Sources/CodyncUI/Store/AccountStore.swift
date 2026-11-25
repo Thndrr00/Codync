@@ -44,10 +44,13 @@ public final class AccountStore {
                 for store in stores.values { store.cancelVoiceCallRequest() }
             }
             if let id = selection?.computerId { storage.lastComputerId = id }
+            if selection?.computerId != oldValue?.computerId { onSelectionChanged?(selection) }
         }
     }
 
     public var onBotUpdated: (@MainActor (BotReference, Bot) -> Void)?
+    /// The selected chat changed; this phone's widgets that follow the computer redraw.
+    public var onSelectionChanged: (@MainActor (BotReference?) -> Void)?
     public var onConnected: (@MainActor (BotStore) -> Void)?
     public var onSent: (@MainActor (BotReference, Bot, SendProgress) -> Void)?
     /// The combined roster changed: a bot came, changed or went, or a computer did.

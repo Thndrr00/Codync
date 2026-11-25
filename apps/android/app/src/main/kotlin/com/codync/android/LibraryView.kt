@@ -42,6 +42,7 @@ import kotlinx.coroutines.delay
 @Composable internal fun LibraryView(bot: Bot, state: AppState, store: AppStore, open: (OpenArtifact) -> Unit) {
     val online = state.actualConnection is LinkState.Ready
     AnalyticsOnAppear(AnalyticsEvent.ScreenViewed(AnalyticsScreen.Library))
+    var reload by remember { mutableStateOf(0) }
     LaunchedEffect(bot.id, online, reload) { if (online) store.loadLibrary(bot.id) }
     val all = state.artifacts.chatLibrary(bot, state.library[bot.id].orEmpty())
     var renaming by remember { mutableStateOf<Artifact?>(null) }
@@ -53,7 +54,6 @@ import kotlinx.coroutines.delay
     var collection by remember(bot.id) { mutableStateOf<String?>(null) }
     var query by remember(bot.id) { mutableStateOf("") }
     var results by remember(bot.id) { mutableStateOf<List<ArtifactSearchItem>?>(null) }
-    var reload by remember { mutableStateOf(0) }
     LaunchedEffect(bot.id, online, reload) {
         if (online) collections = runCatching { store.artifactCollections(bot.id) }.getOrDefault(emptyList())
     }

@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.codync.android.design.*
+import com.kyant.shapes.RoundedRectangle
 import kotlinx.serialization.json.*
 
 /** What a tweak changes: a slider's number, a choice's text, or a switch's flag. */

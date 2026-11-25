@@ -15,15 +15,23 @@ import kotlinx.serialization.Serializable
 @Serializable data class WidgetApproval(val botId: String, val entryId: String, val allowOptionId: String? = null,
     val denyOptionId: String? = null, val risk: String = "high", val at: Long = 0)
 
+/** One artifact as the widget lists it: its title, its owner (for the deep link) and where it is in review. */
+@Serializable data class WidgetArtifact(val id: String, val botId: String, val title: String, val updatedAt: Long = 0,
+    val approval: String = "approved")
+
 @Serializable data class WidgetFeed(val scope: String = "local", val computerId: String? = null,
     val computerName: String = "", val bots: List<WidgetBot> = emptyList(), val botsAt: Long = 0,
     val usage: UsageReport = UsageReport(), val usageAt: Long = 0,
     /** Waiting permission requests, from the app's mirror; empty when the report came from a background read. */
     val approvals: List<WidgetApproval> = emptyList(),
     /** Since when the last background read failed (0: it didn't), so the widget says it is offline instead of showing old numbers as current. */
-    val offlineSince: Long = 0)
+    val offlineSince: Long = 0,
+    /** The newest artifacts the app has seen, newest first; a background read keeps what it knew. */
+    val artifacts: List<WidgetArtifact> = emptyList(), val artifactsAt: Long = 0,
+    /** How many artifacts wait for the user's review (`reviewItems`). */
+    val reviewCount: Int = 0)
 
-enum class WidgetKind { Provider, Usage, Bots, Team, LockSummary, Overview }
+enum class WidgetKind { Provider, Usage, Bots, Team, LockSummary, Overview, Artifacts }
 
 /** Freshness state for lock screen summary (`plan-widget-bloqueo-android.md` Phase 3). */
 enum class WidgetFreshness { NoComputer, NoData, Fresh, Stale }
@@ -114,3 +122,8 @@ fun widgetBots(bots: List<Bot>): List<WidgetBot> = bots.filter { !it.hidden && !
     .sortedWith(compareBy<Bot> { when (it.status) { "needsInput" -> 0; "working" -> 1; "error" -> 2; else -> 3 } }
         .thenByDescending { it.pinned }.thenByDescending { it.lastAt }.thenBy { it.name })
     .take(256).map { WidgetBot(it.id, it.name.take(256), it.status, it.unread, it.avatarColor, it.avatarShape, it.lastAt, it.avatarLook, it.customIcon) }
+
+/** The newest artifacts the app has seen, for the Artifacts widget: titles and links only, never their HTML. */
+fun ArtifactCache.widgetArtifacts(limit: Int = 3): List<WidgetArtifact> = details.values
+    .sortedByDescending { it.updatedAt }.take(limit)
+    .map { WidgetArtifact(it.id, it.botId, it.title.take(256), it.updatedAt, it.approval.wire) }

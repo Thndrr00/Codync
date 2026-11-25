@@ -36,6 +36,7 @@ private enum class DocumentsTab { Library, Reviews, Activity }
     LaunchedEffect(conversation, state.generation, state.connection::class) {
         conversation?.let { store.loadDocumentConversation(botId, it) }
     }
+    LaunchedEffect(state.generation, state.connection::class) { store.loadArtifactReviews(botId) }
     CardSection("Documents", accessory = {
         IconButton("New document", "plus", enabled = !model.busy && !model.saving) { model.create() }
         IconButton("Refresh documents", "arrow.clockwise", enabled = !model.loading) { model.refresh() }
@@ -74,7 +75,6 @@ private enum class DocumentsTab { Library, Reviews, Activity }
                     }
                 }
                 row { Text("Artifacts to review", style = Type.body.semibold, color = Palette.text) }
-                LaunchedEffect(state.generation, state.connection::class) { store.loadArtifactReviews(botId) }
                 if (state.artifactReviews.isEmpty()) row {
                     Text("No artifacts are waiting for review.", style = Type.body, color = Palette.secondary)
                 }

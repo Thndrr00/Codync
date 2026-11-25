@@ -79,6 +79,8 @@ data class AppState(
     /** The update this phone asked of a computer that's behind (`requestHostUpdate`). */
     val hostUpdate: HostUpdate? = null,
     val error: String? = null,
+    /** An artifact a widget link asked to open; its chat takes it and clears it. */
+    val openArtifact: OpenArtifact? = null,
 ) {
     /** Connection alone cannot make a cached roster current before event catch-up. */
     internal val widgetBotsCurrent: Boolean get() {

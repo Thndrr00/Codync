@@ -1,5 +1,7 @@
 import CodyncKit
 import SwiftUI
+import UIKit
+import WebKit
 
 /// An artifact to open: its bot and id, and the title to show until its details arrive.
 struct ArtifactTarget: Identifiable, Equatable {
@@ -51,6 +53,10 @@ struct ArtifactView: View {
     @State private var slideIndex = 0
     @State private var approvingSlide = false
     @State private var presenting = false
+    /// The artifact's web view, for the ink overlay's snapshot.
+    @State private var webView: WKWebView?
+    @State private var inking = false
+    @State private var inkBackground: UIImage?
     /// Another artifact opened from a `codync://artifact/<id>` link inside this one.
     @State private var linked: ArtifactTarget?
     @AppStorage(ArtifactDevice.storageKey) private var deviceRaw = ArtifactDevice.none.rawValue
@@ -151,6 +157,8 @@ struct ArtifactView: View {
                 DropdownMenu {
                     [MenuItem("Implement this design", icon: "wrench.and.screwdriver") { implement(artifact) },
                      MenuItem("Comments", icon: "text.bubble") { comments = true },
+                     MenuItem("Annotate", icon: "pencil.tip") { beginInk() },
+                     MenuItem("Save as HTML", icon: "arrow.down.doc") { export(artifact) },
                      MenuItem("Present", icon: "play.rectangle") { presenting = true },
                      MenuItem(artifact.pinned ? "Unpin" : "Pin", icon: "pin") { pin(artifact) },
                      MenuItem("Versions", icon: "clock.arrow.circlepath") { versions = artifact },
@@ -202,9 +210,16 @@ struct ArtifactView: View {
                                     onSwipe: slides.isEmpty ? nil : moveSlide,
                                     tweaks: tweaks,
                                     onTweaks: { tweaks = $0 },
-                                    onOpenArtifact: { openLink($0) })
+                                    onOpenArtifact: { openLink($0) },
+                                    onReady: { webView = $0 })
                 }
                 .transition(.opacity)
+                if inking {
+                    ArtifactInkOverlay(background: inkBackground, onCancel: closeInk) { note, png in
+                        addInkComment(note: note, png: png)
+                    }
+                    .transition(.opacity)
+                }
             } else if let failure = model.artifacts.failures[target.id] {
                 VStack(spacing: 6) {
                     Text(L10n.tr("Couldn't open the artifact")).font(.headline).foregroundStyle(Palette.text)
@@ -256,6 +271,50 @@ struct ArtifactView: View {
         Task {
             do {
                 sharing = ArtifactFile(url: try await model.artifactFile(target.id, botId: botId))
+            } catch {
+                shareError = error.localizedDescription
+            }
+        }
+    }
+
+    /// Asks the computer for the artifact's HTML (`exportArtifact`) while its Live Activity shows the request.
+    private func export(_ artifact: Artifact) {
+        Task {
+            do {
+                sharing = ArtifactFile(url: try await model.exportArtifact(artifact))
+            } catch {
+                shareError = error.localizedDescription
+            }
+        }
+    }
+
+    /// Snapshots what the artifact shows now, then puts the PencilKit sheet over it.
+    private func beginInk() {
+        guard let webView else {
+            inkBackground = nil
+            inking = true
+            return
+        }
+        webView.takeSnapshot(with: nil) { image, _ in
+            inkBackground = image
+            inking = true
+        }
+    }
+
+    private func closeInk() {
+        inking = false
+        inkBackground = nil
+    }
+
+    /// Adds the annotated frame as a comment's `shot`; the bot reads it with the note as a surgical edit.
+    private func addInkComment(note: String, png: Data) {
+        guard let artifact else { closeInk(); return }
+        let text = note.isEmpty ? L10n.tr("Annotated screenshot") : note
+        let shot = png.base64EncodedString()
+        closeInk()
+        Task {
+            do {
+                _ = try await model.addArtifactComment(artifact, selector: "body", text: text, shot: shot)
             } catch {
                 shareError = error.localizedDescription
             }

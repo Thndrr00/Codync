@@ -12,6 +12,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -35,17 +36,20 @@ import org.json.JSONTokener
                                          slide: Int? = null, swipe: ((Int) -> Unit)? = null,
                                          tweaks: List<ArtifactTweak> = emptyList(),
                                          onTweaks: (List<ArtifactTweak>) -> Unit = {},
-                                         onOpenArtifact: ((String) -> Unit)? = null) {
+                                         onOpenArtifact: ((String) -> Unit)? = null,
+                                         onView: ((WebView) -> Unit)? = null) {
     val context = LocalContext.current
     val links = LocalUriHandler.current
     val onGone by rememberUpdatedState(gone)
     val onSwipe by rememberUpdatedState(swipe)
     val onManifest by rememberUpdatedState(onTweaks)
     val onLink by rememberUpdatedState(onOpenArtifact)
+    val onReady by rememberUpdatedState(onView)
     val view = remember(id) {
         ArtifactView(context, id, interactive, { url -> runCatching { links.openUri(url) } }, { onGone() },
             { step -> onSwipe?.invoke(step) }, { list -> onManifest(list) }, { artifact -> onLink?.invoke(artifact) })
     }
+    LaunchedEffect(view) { onReady?.invoke(view) }
     AndroidView({ view }, modifier, onRelease = ArtifactView::destroy, update = { it.show(html, slide, tweaks) })
 }
 
@@ -71,7 +75,7 @@ private class ArtifactView(
     /** Never resolves: relative links go nowhere, and the artifact gets an origin to keep its storage under (as on iPhone). */
     private val origin = "${id.lowercase()}.artifact.codync.invalid"
     private val fling = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
-        override fun onFling(start: MotionEvent?, end: MotionEvent?, velocityX: Float, velocityY: Float): Boolean {
+        override fun onFling(start: MotionEvent?, end: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
             if (kotlin.math.abs(velocityX) < FLING_SPEED || kotlin.math.abs(velocityX) <= kotlin.math.abs(velocityY)) return false
             onSwipe(if (velocityX < 0) 1 else -1)
             return true

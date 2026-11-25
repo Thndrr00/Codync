@@ -11,6 +11,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,9 +23,13 @@ import androidx.compose.ui.unit.dp
 import com.codync.android.design.*
 import com.kyant.shapes.RoundedRectangle
 
-/** Where a shared item goes: the user picks a bot and it lands in that bot's draft, never sent for them. */
+/**
+ * Where an image, a URL or other text goes: the user picks one bot, reads what will be added, and "Send to bot" puts it
+ * in that bot's draft. Nothing is sent until the user sends it in the chat.
+ */
 @Composable internal fun ShareTargetView(state: AppState, share: IncomingShare, store: AppStore) {
     val bots = state.bots.filter { !it.hidden && !it.deleted }
+    var selected by remember(share) { mutableStateOf(bots.firstOrNull { it.lead }?.id ?: bots.firstOrNull()?.id) }
     Column(Modifier.fillMaxSize().background(Palette.background)) {
         ModalHeader("Share to a bot")
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -34,12 +42,19 @@ import com.kyant.shapes.RoundedRectangle
             else Column(Modifier.fillMaxWidth().clip(RoundedRectangle(16.dp)).background(Palette.surface).padding(horizontal = 14.dp)) {
                 for ((index, bot) in bots.withIndex()) {
                     if (index > 0) Hairline()
-                    Row(Modifier.fillMaxWidth().plainButton { store.deliverShare(bot.id) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                    Row(Modifier.fillMaxWidth().plainButton { selected = bot.id }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         BotAvatar(bot, state.bots, size = 36.dp)
                         Text(bot.name, Modifier.weight(1f), style = Type.body, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Symbol(if (selected == bot.id) "checkmark.circle.fill" else "circle", size = 20.dp,
+                            tint = if (selected == bot.id) Palette.accent else Palette.tertiary)
                     }
                 }
+            }
+        }
+        if (bots.isNotEmpty()) {
+            PrimaryButton("Send to bot", Modifier.fillMaxWidth().padding(20.dp), enabled = selected != null) {
+                selected?.let(store::deliverShare)
             }
         }
     }

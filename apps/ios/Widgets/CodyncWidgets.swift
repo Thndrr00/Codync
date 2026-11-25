@@ -14,11 +14,13 @@ struct CodyncWidgets: WidgetBundle {
         ProviderUsageWidget()
         ClaudeUsageWidget()
         CodexUsageWidget()
+        ArtifactsWidget()
         BotLiveActivity()
+        ArtifactLiveActivity()
     }
 }
 
-private extension View {
+extension View {
     /// Widgets read the language the app saved in the shared App Group.
     func deviceLanguage() -> some View {
         environment(\.locale, AppLanguage.locale(

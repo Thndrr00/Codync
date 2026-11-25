@@ -90,6 +90,13 @@ import com.kyant.shapes.RoundedRectangle
     val openRoutine = { id: String? -> routineId = id; routines = true }
     var details by remember(bot.id) { mutableStateOf<DetailsRequest?>(null) }
     var viewing by remember(bot.id) { mutableStateOf<OpenArtifact?>(null) }
+    // A widget's artifact link: the chat that owns it opens the viewer once it is the selected one.
+    LaunchedEffect(state.openArtifact) {
+        val request = state.openArtifact ?: return@LaunchedEffect
+        if (request.botId != bot.id) return@LaunchedEffect
+        viewing = request
+        store.clearOpenArtifact()
+    }
     // The bot whose conversation with this one is open.
     var peer by remember(bot.id) { mutableStateOf<String?>(null) }
     /** The voice call whose conversation is open (its line's entry id). */

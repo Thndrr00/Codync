@@ -43,8 +43,13 @@ fun AppStore.openLink(uri: Uri) {
             val usage = uri.host == "usage"
             // The overview widget's team and approvals zones land on the bot list, where the requests waiting on you are.
             val page = uri.host in WidgetPage.entries.map { it.host }
+            val artifactLink = if (uri.host == "artifact") {
+                try { ArtifactDestination.parse(uri.toString(), BuildConfig.URL_SCHEME) }
+                catch (_: Exception) { mutableState.update { it.copy(error = "This widget's artifact link is invalid.") }; return@withTimeoutOrNull true }
+            } else null
             val destination = try {
-                if (usage) { val target = UsageDestination.parse(uri.toString(), BuildConfig.URL_SCHEME); BotDestination(target.scope, target.computerId, "") }
+                if (artifactLink != null) BotDestination(artifactLink.scope, artifactLink.computerId, "")
+                else if (usage) { val target = UsageDestination.parse(uri.toString(), BuildConfig.URL_SCHEME); BotDestination(target.scope, target.computerId, "") }
                 else if (page) { val target = PageDestination.parse(uri.toString(), BuildConfig.URL_SCHEME); BotDestination(target.scope, target.computerId, "") }
                 else BotDestination.parse(uri.toString(), BuildConfig.URL_SCHEME)
             }
@@ -64,6 +69,19 @@ fun AppStore.openLink(uri: Uri) {
                 return@withTimeoutOrNull true
             }
             val generation = activated.generation
+            if (artifactLink != null) {
+                val artifact = try { resolveArtifact(artifactLink.artifactId) }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) {
+                    if (state.value.generation == generation) mutableState.update { it.copy(error = "This artifact is no longer available on the computer.") }
+                    return@withTimeoutOrNull true
+                }
+                if (state.value.generation != generation || state.value.contextId != destination.scope) return@withTimeoutOrNull true
+                openBot(artifact.botId)
+                mutableState.update { it.copy(error = null, navigationRequest = it.navigationRequest + 1, navigationPage = LinkPage.Bots,
+                    openArtifact = OpenArtifact(artifact.botId, artifact.id, artifact.title, artifact.entryId)) }
+                return@withTimeoutOrNull true
+            }
             if (usage || page) {
                 if (state.value.generation == generation) {
                     openBot(null)

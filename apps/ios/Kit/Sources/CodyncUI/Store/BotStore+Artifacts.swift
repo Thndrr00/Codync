@@ -14,11 +14,13 @@ extension BotStore {
         let items = try await withLink(replay: true) { try await $0.library(botId: botId) }
         // A group has no artifacts of its own: those its members published there come from the `library` answer itself.
         let group = bots[botId]?.isGroup == true
-        return items.filter { item in
+        let listed = items.filter { item in
             guard case .artifact(let artifact) = item.kind else { return true }
             artifacts.upsert(artifact)
             return group
         }
+        artifactsChanged()
+        return listed
     }
 
     /// A card on screen: the version it names is known now (history and the cache don't come as events), and the
@@ -50,6 +52,7 @@ extension BotStore {
     private func readArtifact(_ id: String, botId: String) async throws {
         let read = try await withLink(replay: true) { try await $0.readArtifactHTML(botId: botId, artifactId: id) }
         artifacts.store(read.artifact, html: String(decoding: read.html, as: UTF8.self))
+        artifactsChanged()
     }
 
     func renameArtifact(_ artifact: Artifact, title: String) async throws {
@@ -57,6 +60,7 @@ extension BotStore {
             try await $0.renameArtifact(botId: artifact.botId, artifactId: artifact.id, title: title)
         }
         artifacts.upsert(renamed)
+        artifactsChanged()
     }
 
     /// Where the artifact is in the user's review; approving it takes it off the review list.
@@ -66,6 +70,7 @@ extension BotStore {
         }
         artifacts.upsert(updated)
         artifactReviews.removeAll { $0.botId == updated.botId && $0.artifactId == updated.id }
+        artifactsChanged()
     }
 
     /// One slide of a deck, by its position in `slides` (0-based). The deck is approved once every slide is
@@ -76,12 +81,14 @@ extension BotStore {
         }
         artifacts.upsert(updated)
         artifactReviews.removeAll { $0.botId == updated.botId && $0.artifactId == updated.id }
+        artifactsChanged()
     }
 
     /// The artifacts waiting for the user's review, newest first (`reviewItems`); one bot's, or every bot of this
     /// computer when `botId` is left out.
-    func loadArtifactReviews(botId: String? = nil) async throws {
+    public func loadArtifactReviews(botId: String? = nil) async throws {
         artifactReviews = try await withLink(replay: true) { try await $0.reviewItems(botId: botId) }
+        artifactsChanged()
     }
 
     /// Pins the artifact to the top of the Library, or unpins it. `updatedAt` stays, so the version shown does too.
@@ -90,6 +97,7 @@ extension BotStore {
             try await $0.pinArtifact(botId: artifact.botId, artifactId: artifact.id, pinned: pinned)
         }
         artifacts.upsert(updated)
+        artifactsChanged()
     }
 
     /// The artifact's saved versions, newest first.
@@ -133,9 +141,10 @@ extension BotStore {
     }
 
     /// The bot that owns an artifact, whatever chat it is in, for a link inside one.
-    func resolveArtifact(_ id: String) async throws -> Artifact {
+    public func resolveArtifact(_ id: String) async throws -> Artifact {
         let artifact = try await withLink { try await $0.resolveArtifact(artifactId: id) }
         artifacts.upsert(artifact)
+        artifactsChanged()
         return artifact
     }
 
@@ -157,6 +166,7 @@ extension BotStore {
             try await $0.signArtifact(botId: artifact.botId, artifactId: artifact.id)
         }
         artifacts.upsert(signed)
+        artifactsChanged()
     }
 
     /// Whether the version shown still matches its signature (`verifyArtifact`).
@@ -165,6 +175,7 @@ extension BotStore {
             try await $0.verifyArtifact(botId: artifact.botId, artifactId: artifact.id)
         }
         artifacts.upsert(answer.artifact)
+        artifactsChanged()
         return answer
     }
 
@@ -179,6 +190,7 @@ extension BotStore {
             try await $0.restoreArtifact(botId: artifact.botId, artifactId: artifact.id, at: at)
         }
         artifacts.upsert(restored)
+        artifactsChanged()
         loadArtifact(artifact.id, botId: artifact.botId)
     }
 
@@ -186,6 +198,33 @@ extension BotStore {
     func deleteArtifact(_ artifact: Artifact) async throws {
         try await withLink { try await $0.deleteArtifact(botId: artifact.botId, artifactId: artifact.id) }
         artifacts.remove(artifact.id)
+        artifactsChanged()
+    }
+
+    /// Asks the computer for the artifact's whole HTML (`exportArtifact`) and writes it as `<title>.html` for the share
+    /// sheet. A Live Activity shows the request while it runs and ends when the file is ready.
+    func exportArtifact(_ artifact: Artifact, link: URL? = nil) async throws -> URL {
+        let job = ArtifactActivities.shared.start(.export, title: artifact.title, botId: artifact.botId,
+                                                   computerId: computer.id,
+                                                   link: link ?? storage.artifactURL(id: artifact.id, computerId: computer.id))
+        do {
+            ArtifactActivities.shared.update(job, phase: "Reading the HTML", progress: 0.35)
+            let answer = try await withLink { try await $0.exportArtifact(botId: artifact.botId, artifactId: artifact.id) }
+            guard let html = answer.html, Int64(html.count) == answer.size else { throw FileDownloadError.invalidChunk }
+            artifacts.upsert(answer.artifact)
+            artifactsChanged()
+            ArtifactActivities.shared.update(job, phase: "Writing the file", progress: 0.85)
+            let folder = FileManager.default.temporaryDirectory.appending(path: "CodyncArtifacts/\(UUID().uuidString)")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let name = artifact.title.components(separatedBy: CharacterSet(charactersIn: "/:\\")).joined(separator: "-")
+            let url = folder.appending(path: "\(name).html")
+            try html.write(to: url)
+            ArtifactActivities.shared.end(job, phase: "Saved")
+            return url
+        } catch {
+            ArtifactActivities.shared.end(job, phase: "Couldn't export")
+            throw error
+        }
     }
 
     /// The artifact's newest HTML as `<title>.html`, in a folder of its own for the share sheet
@@ -209,5 +248,17 @@ extension BotStore {
             // The system clears the temporary folder in time anyway.
             log.debug("artifact file left behind: \(error.localizedDescription)")
         }
+    }
+
+    /// Writes this computer's artifacts and review count into the shared App Group, then asks the widget to redraw.
+    func artifactsChanged() {
+        let snapshots = artifacts.details.values.map {
+            ArtifactSnapshot(computerId: computer.id, id: $0.id, botId: $0.botId, title: $0.title,
+                             updatedAt: $0.updatedAt, approval: $0.approval)
+        }
+        storage.artifacts = storage.artifacts.filter { $0.computerId != computer.id } + snapshots
+        storage.artifactReviewCounts[computer.id] = artifactReviews.count
+        guard storage.id == SharedStore.activeContext.id else { return }
+        onArtifactsChanged?()
     }
 }

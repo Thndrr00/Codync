@@ -36,6 +36,9 @@ internal fun ArtifactCache.chatLibrary(bot: Bot, listed: List<LibraryItem>): Lis
 
 fun AppStore.loadLibrary(botId: String) = action("library:$botId") { readLibrary(botId) }
 
+/** The chat took the artifact a widget link asked to open. */
+fun AppStore.clearOpenArtifact() = mutableState.update { it.copy(openArtifact = null) }
+
 /** The bot that owns artifact `id`: a group's card belongs to the member that published it, not to the room. */
 private fun AppStore.artifactOwner(id: String, botId: String): String = state.value.artifacts.details[id]?.botId ?: botId
 
@@ -117,12 +120,13 @@ fun AppStore.setSlideApproval(botId: String, id: String, index: Int) = action("s
 }
 
 /** The artifacts waiting for the user's review, newest first (`reviewItems`); `botId` limits it to one bot. */
-fun AppStore.loadArtifactReviews(botId: String, projectId: String? = null, approval: ArtifactApproval? = null) = action("artifact-reviews:$botId") {
+fun AppStore.loadArtifactReviews(botId: String? = null, projectId: String? = null, approval: ArtifactApproval? = null) =
+    action("artifact-reviews:${botId ?: "all"}") {
     val response = ready().call("reviewItems", buildJsonObject {
-        put("botId", botId)
+        if (botId != null) put("botId", botId)
         if (projectId != null) put("projectId", projectId)
         if (approval != null) put("approval", approval.wire)
-    })
+    }).jsonObject
     val items = WireJson.decodeFromJsonElement<List<ArtifactReviewItem>>(response.getValue("items"))
     mutableState.update { it.copy(artifactReviews = items) }
 }

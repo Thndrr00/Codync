@@ -143,8 +143,8 @@ class ArtifactTest {
             ArtifactSlideApproval(1, ArtifactApproval.InReview),
         ))
         assertTrue(approved.isSlideApproved(0))
-        assertFalse(approved.isSlideApproved(1), "in review is not approved")
-        assertFalse(approved.isSlideApproved(2), "a slide the deck does not have")
+        assertFalse("in review is not approved", approved.isSlideApproved(1))
+        assertFalse("a slide the deck does not have", approved.isSlideApproved(2))
         // The wire keeps each slide's verdict by its position; a deck with nothing approved keeps an empty list.
         val wire = json(approved).jsonObject.getValue("slideApproval").jsonArray[0].jsonObject
         assertEquals(0, wire.getValue("index").jsonPrimitive.int)

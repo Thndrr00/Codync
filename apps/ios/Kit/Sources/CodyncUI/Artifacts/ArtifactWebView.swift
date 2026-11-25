@@ -20,6 +20,8 @@ struct ArtifactWebView: UIViewRepresentable {
     var onTweaks: (([ArtifactTweak]) -> Void)? = nil
     /// A `codync://artifact/<id>` link inside the artifact was followed: that artifact opens in the viewer.
     var onOpenArtifact: ((String) -> Void)? = nil
+    /// The web view, once it exists: the viewer snapshots it before drawing ink over the artifact.
+    var onReady: (@MainActor (WKWebView) -> Void)? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -36,6 +38,7 @@ struct ArtifactWebView: UIViewRepresentable {
             swipe.cancelsTouchesInView = false
             view.addGestureRecognizer(swipe)
         }
+        onReady?(view)
         return view
     }
 

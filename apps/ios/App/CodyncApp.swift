@@ -259,6 +259,19 @@ final class AppStore {
             accounts.selection = nil
             tab = .bots
             marketplace = currentStore?.computer.id
+        case "artifact":
+            // A widget's artifact: open its chat and then the viewer, once the computer says who owns it.
+            guard let link = storage.artifactLink(from: url), let store = accounts.store(for: link.computerId) else { return }
+            tab = .bots
+            Task {
+                do {
+                    let artifact = try await store.resolveArtifact(link.id)
+                    accounts.selection = BotReference(accountId: storage.accountID, computerId: link.computerId, botId: artifact.botId)
+                    store.artifactOpen = ArtifactOpen(botId: artifact.botId, id: artifact.id, title: artifact.title)
+                } catch {
+                    accounts.lastError = error.localizedDescription
+                }
+            }
         case "usage":
             accounts.selection = nil
             tab = .state
@@ -281,8 +294,21 @@ final class AppStore {
         accounts.onConnected = { store in
             PushRegistrar.shared.syncDevice(with: store)
             store.onUsageChanged = { _, _ in WidgetCenter.shared.reloadTimelines(ofKind: "CodyncUsage") }
+            store.onArtifactsChanged = {
+                guard storage.id == SharedStore.activeContext.id else { return }
+                WidgetCenter.shared.reloadTimelines(ofKind: "CodyncArtifacts")
+            }
+            // The Artifacts widget's review count comes from the same inbox the Library's review list reads.
+            Task { try? await store.loadArtifactReviews() }
         }
-        accounts.onBotUpdated = { ref, bot in LiveActivities.shared.update(ref, bot: bot) }
+        accounts.onBotUpdated = { ref, bot in
+            LiveActivities.shared.update(ref, bot: bot)
+            ArtifactActivities.shared.botUpdated(ref, bot: bot)
+        }
+        accounts.onSelectionChanged = { _ in
+            guard storage.id == SharedStore.activeContext.id else { return }
+            WidgetCenter.shared.reloadTimelines(ofKind: "CodyncArtifacts")
+        }
         accounts.onRosterChanged = { roster in
             BotsWidgetFeed.update(roster, storage: storage)
             if roster.isEmpty {

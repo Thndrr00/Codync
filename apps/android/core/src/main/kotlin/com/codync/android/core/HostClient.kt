@@ -54,10 +54,6 @@ data class Bot(
     val designSystem: String? = null,
     /** The local OpenDesign project its visual work reads (`designProject`); null when none. */
     val designProject: String? = null,
-    /** This bot's own image provider; null uses the computer's. */
-    val imageProvider: BotImageProvider? = null,
-    /** This bot's own audio provider; null uses the computer's. */
-    val audioProvider: BotAudioProvider? = null,
     /** This bot's own image endpoint and model; null uses the computer's provider (its key is always the computer's). */
     val imageProvider: BotImageProvider? = null,
     /** This bot's own audio endpoint, model and voice; null uses the computer's. */

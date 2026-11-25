@@ -33,6 +33,8 @@ class AppStore(application: Application) : AndroidViewModel(application) {
     private var sessionJob: Job? = null
     internal var linkJob: Job? = null
     internal val asked = mutableSetOf<String>()
+    /** The Artifacts widget's review count was fetched for this connection. */
+    internal var artifactReviewsAsked = false
     /** Orders incoming shares: only the newest one may stage itself. */
     internal val shareRequests = java.util.concurrent.atomic.AtomicInteger()
     internal var attachments = AttachmentFiles(application, local.directory)
@@ -155,7 +157,7 @@ class AppStore(application: Application) : AndroidViewModel(application) {
         AccountImages.retire()
         channel?.close(); channel = null
         connectionJob = null; pairingJob = null; graceJob = null
-        actions.clear(); sends.clear(); downloadLocks.clear(); asked.clear(); cloud = null
+        actions.clear(); sends.clear(); downloadLocks.clear(); asked.clear(); artifactReviewsAsked = false; cloud = null
         pluginsRefreshAgain = false
         rewoundFor = null
         draftWriter = null; draftBook = null; savedDrafts = emptyMap()
@@ -208,6 +210,11 @@ class AppStore(application: Application) : AndroidViewModel(application) {
         mutableState.update { current -> current.copy(bots = snapshot.bots, entries = visible,
             pending = snapshot.pending, usage = snapshot.usage, screen = screen, mirrorRevision = snapshot.rev,
             selectedBot = current.selectedBot?.takeIf { id -> snapshot.bots.any { it.id == id } }) }
+        // The Artifacts widget's review count: one read per connection, not one per catch-up.
+        if (!artifactReviewsAsked && state.value.actualConnection is LinkState.Ready) {
+            artifactReviewsAsked = true
+            loadArtifactReviews()
+        }
         if (voiceBinding != null && snapshot.bots.none { it.id == voiceBinding?.botId && !it.deleted }) endVoice("Voice chat ended because its bot was removed.")
         if (PushPreferences.tasks(getApplication())) {
             val feed = TaskFeed(local.directory)
@@ -250,17 +257,19 @@ class AppStore(application: Application) : AndroidViewModel(application) {
     internal fun showError(error: Exception) { mutableState.update { it.copy(loading = false, error = error.message ?: "Couldn't complete the action.") } }
 
     private data class WidgetSource(val computer: Computer?, val bots: List<Bot>, val usage: JsonObject, val fresh: Boolean,
-        val approvals: List<WidgetApproval>)
+        val approvals: List<WidgetApproval>, val artifacts: List<WidgetArtifact>, val reviewCount: Int)
     @OptIn(FlowPreview::class)
     private fun observeWidgets(owner: WidgetOwner) {
         contextScope.launch {
             state.filter { !it.loading && it.contextId == owner.scope }
-                .map { WidgetSource(it.computer, it.bots, it.usage, it.widgetBotsCurrent, widgetApprovals(it.entries)) }
+                .map { WidgetSource(it.computer, it.bots, it.usage, it.widgetBotsCurrent, widgetApprovals(it.entries),
+                    it.artifacts.widgetArtifacts(), it.artifactReviews.size) }
                 .distinctUntilChanged().debounce(350).collect { source ->
                     try {
                         val usage = UsageReport.decode(source.usage)
                         val accepted = withContext(Dispatchers.IO) { WidgetStore.publish(getApplication(), owner, source.computer, source.bots, usage, source.fresh, false,
-                            approvals = if (source.fresh) source.approvals else emptyList()) }
+                            approvals = if (source.fresh) source.approvals else emptyList(),
+                            artifacts = source.artifacts, reviewCount = source.reviewCount) }
                         if (!accepted) return@collect
                         WidgetRefreshWorker.schedule(getApplication(), source.computer != null)
                         CodyncWidgets.update(getApplication())

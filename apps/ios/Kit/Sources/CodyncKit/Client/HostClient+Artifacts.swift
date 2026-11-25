@@ -7,6 +7,16 @@ public struct ArtifactChunk: Decodable, Sendable {
     public let artifact: Artifact
 }
 
+/// An artifact's whole HTML for saving or sharing (`exportArtifact`), counted against the computer's daily exports.
+public struct ArtifactExport: Decodable, Sendable {
+    public let data: String
+    public let size: Int64
+    public let sha256: String
+    public let artifact: Artifact
+
+    public var html: Data? { Data(base64Encoded: data) }
+}
+
 /// What an artifact's `window.codyncFetch` asked the host for (`artifactFetch`): JSON when the answer said so, text
 /// otherwise, never more than 1 MB.
 public struct ArtifactFetchAnswer: Decodable, Sendable {
@@ -59,6 +69,11 @@ public extension HostClient {
         let res: Res = try await call("setSlideApproval",
                                       Body(botId: botId, artifactId: artifactId, index: index, approval: approval.rawValue))
         return res.artifact
+    }
+
+    /// An artifact's whole HTML for saving or sharing (`exportArtifact`), counted against the day's export quota.
+    func exportArtifact(botId: String, artifactId: String) async throws -> ArtifactExport {
+        try await call("exportArtifact", ["botId": botId, "artifactId": artifactId])
     }
 
     /// The artifacts waiting for the user's review, newest first (`reviewItems`); every bot unless `botId` is given,

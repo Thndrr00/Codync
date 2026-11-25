@@ -38,6 +38,7 @@ import com.codync.android.core.ProviderLimit
 import com.codync.android.core.UsageProvider
 import com.codync.android.core.UsageReport
 import com.codync.android.core.UsageWindow
+import com.codync.android.core.WidgetArtifact
 import com.codync.android.core.WidgetBot
 import com.codync.android.core.WidgetFreshness
 import com.codync.android.core.usageLimits
@@ -381,12 +382,51 @@ private fun rank(bot: WidgetBot) = when (bot.status) { "needsInput" -> 0; "worki
     }
 }
 
+/** The Artifacts widget in the app's gallery: the newest three and what waits for review. */
+@Composable internal fun ArtifactsWidgetCard(artifacts: List<WidgetArtifact>, reviewCount: Int, wide: Boolean) {
+    val shown = artifacts.sortedByDescending { it.updatedAt }.take(3)
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(if (wide) 8.dp else 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("Artifacts"), Modifier.weight(1f), style = Type.system(13f).semibold, color = Palette.text)
+            Symbol("chart.bar.doc.horizontal", size = 15.dp, tint = Palette.secondary)
+        }
+        if (shown.isEmpty()) {
+            Spacer(Modifier.weight(1f))
+            Text(tr("No artifacts yet. Ones your bots publish show here."), style = Type.system(12f), color = Palette.secondary)
+        } else {
+            for (artifact in shown) {
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.Top) {
+                    Symbol(if (artifact.approval == "approved") "doc.text" else "circle", size = 13.dp,
+                        tint = if (artifact.approval == "approved") Palette.tertiary else Palette.attention)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(artifact.title, style = Type.system(11f).semibold, color = Palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        val approval = when (artifact.approval) { "in_review" -> tr("In review"); "draft" -> tr("Draft"); else -> null }
+                        Text(listOfNotNull(artifact.updatedAt.takeIf { it > 0 }?.let(::ago), approval).joinToString(" · "),
+                            style = Type.system(9f), color = Palette.secondary, maxLines = 1)
+                    }
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Symbol(if (reviewCount > 0) "eye" else "checkmark.circle", size = 12.dp,
+                    tint = if (reviewCount > 0) Palette.attention else Palette.secondary)
+                Text(if (reviewCount > 0) "$reviewCount ${tr("waiting for review")}" else tr("All reviewed"),
+                    style = Type.system(9f).medium, color = if (reviewCount > 0) Palette.attention else Palette.secondary, maxLines = 1)
+            }
+        }
+    }
+}
+
 /** Illustrative data only, for previews labelled as samples (the iOS gallery's). */
 internal object WidgetPreview {
     val bots = listOf(WidgetBot("preview-review", "Reviewer", "needsInput", avatarColor = "green", avatarShape = "blob"),
         WidgetBot("preview-build", "Builder", "working", avatarColor = "orange", avatarShape = "squircle"),
         WidgetBot("preview-docs", "Docs", "idle", avatarColor = "gray", avatarShape = "hex"))
     val activities = mapOf("preview-review" to "Review changes", "preview-build" to "Running tests")
+    val artifacts = listOf(WidgetArtifact("preview-pricing", "preview-review", "Pricing page", System.currentTimeMillis() - 12 * 60_000L, "in_review"),
+        WidgetArtifact("preview-launch", "preview-review", "Launch deck", System.currentTimeMillis() - 86 * 60_000L, "draft"),
+        WidgetArtifact("preview-docs", "preview-docs", "Docs refresh", System.currentTimeMillis() - 5 * 3_600_000L, "approved"))
+    const val reviewCount = 2
     val usage = UsageReport(listOf(
         UsageProvider("claude", "Claude", listOf(UsageWindow("five_hour", "5-hour", 16.0, resetsText = "3h 20m"),
             UsageWindow("seven_day", "Weekly", 59.0, resetsText = "2d 6h")), source = "claude"),

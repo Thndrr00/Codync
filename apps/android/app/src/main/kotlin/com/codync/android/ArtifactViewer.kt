@@ -1,5 +1,10 @@
 package com.codync.android
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.util.Base64
+import android.view.View
+import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -49,7 +54,7 @@ import kotlinx.coroutines.launch
  * The artifact a viewer shows, with what's known before its details arrive: a title, and the card to reply to. `botId`: the
  * bot that owns it, not always the chat's (a group member's Library, from the group).
  */
-internal data class OpenArtifact(val botId: String, val id: String, val title: String, val entryId: String?)
+data class OpenArtifact(val botId: String, val id: String, val title: String, val entryId: String?)
 
 /**
  * `content` over everything while `open` is set, sliding up like a full-screen cover; it keeps its artifact while it slides
@@ -88,6 +93,9 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
     var comments by remember(open.id) { mutableStateOf(false) }
     var deleting by remember(open.id) { mutableStateOf(false) }
     var presenting by remember(open.id) { mutableStateOf(false) }
+    var webView by remember(open.id) { mutableStateOf<WebView?>(null) }
+    var inkBackground by remember(open.id) { mutableStateOf<Bitmap?>(null) }
+    var inking by remember(open.id) { mutableStateOf(false) }
     // A deck's slide (its manifest drives navigation; the HTML keeps its own #slide-<n> anchors).
     var slide by remember(open.id) { mutableStateOf(0) }
     val slides = artifact?.deckSlides.orEmpty()
@@ -120,6 +128,10 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
                 DropdownMenu({ buildList {
                     add(MenuItem("Implement this design", icon = "wrench.and.screwdriver") { implement(artifact.botId, artifact, store, close) })
                     add(MenuItem("Comments", icon = "text.bubble") { comments = true })
+                    add(MenuItem("Annotate", icon = "pencil.tip") {
+                        inkBackground = webView?.let(::captureArtifact)
+                        inking = true
+                    })
                     add(MenuItem("Present", icon = "play.rectangle") { presenting = true })
                     add(MenuItem(if (artifact.pinned) "Unpin" else "Pin", icon = "pin") {
                         store.pinArtifact(bot.id, open.id, !artifact.pinned)
@@ -154,10 +166,26 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
                                 }
                             }
                         },
+                        onView = { webView = it },
                     )
                 }
                 failure != null -> ArtifactFailure(failure)
                 else -> Spinner(20.dp)
+            }
+            if (inking) {
+                Box(Modifier.fillMaxSize().background(Palette.background)) {
+                    ArtifactInkOverlay(inkBackground,
+                        onCancel = { inking = false; inkBackground = null },
+                        onSubmit = { note, png ->
+                            inking = false
+                            inkBackground = null
+                            val shot = Base64.encodeToString(png, Base64.NO_WRAP)
+                            scope.launch {
+                                try { store.addArtifactComment(bot.id, open.id, "body", note.ifEmpty { "Annotated screenshot" }, shot) }
+                                catch (error: Exception) { store.showError(error) }
+                            }
+                        })
+                }
             }
             if (tweaks.isNotEmpty() && !presenting) {
                 ArtifactTweaksPanel(tweaks, { tweak, value ->
@@ -199,6 +227,12 @@ internal data class OpenArtifact(val botId: String, val id: String, val title: S
         })
     }
 }
+
+/** What the artifact shows now, drawn into a bitmap for the ink overlay's background. */
+private fun captureArtifact(view: View): Bitmap? = runCatching {
+    if (view.width <= 0 || view.height <= 0) return null
+    Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
+}.getOrNull()
 
 /**
  * "Implement this design": sends the artifact to its bot as the spec for the code it should become, in the bot's own

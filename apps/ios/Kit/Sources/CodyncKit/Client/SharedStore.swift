@@ -47,7 +47,8 @@ public enum SharedStore {
             self.suite = suite
         }
 
-        fileprivate static let names = ["computers", "bots", "usage", "lastComputerId", "composerDrafts", "computerOrder", "shortcutLeadComputer"]
+        fileprivate static let names = ["computers", "bots", "usage", "lastComputerId", "composerDrafts", "computerOrder",
+                                        "shortcutLeadComputer", "artifacts", "artifactReviewCounts"]
         fileprivate func key(_ name: String) -> String { accountID == nil ? name : "account.\(id).\(name)" }
         public static func digest(_ value: String) -> String {
             SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -73,6 +74,16 @@ public enum SharedStore {
         public var bots: [BotSnapshot] {
             get { read([BotSnapshot].self, "bots") ?? [] }
             nonmutating set { write(newValue, "bots") }
+        }
+        /// The widgets' snapshot of every computer's artifacts, newest first per computer.
+        public var artifacts: [ArtifactSnapshot] {
+            get { read([ArtifactSnapshot].self, "artifacts") ?? [] }
+            nonmutating set { write(newValue, "artifacts") }
+        }
+        /// How many artifacts wait for the user's review on each computer (`reviewItems`).
+        public var artifactReviewCounts: [ComputerID: Int] {
+            get { read([ComputerID: Int].self, "artifactReviewCounts") ?? [:] }
+            nonmutating set { write(newValue, "artifactReviewCounts") }
         }
         public var usage: [ComputerID: Usage] {
             get { read([ComputerID: Usage].self, "usage") ?? [:] }
@@ -120,6 +131,31 @@ public enum SharedStore {
             let botId = String(url.path(percentEncoded: false).dropFirst())
             guard !botId.isEmpty, !botId.contains("/") else { return nil }
             return BotReference(accountId: accountID, computerId: computer, botId: botId)
+        }
+
+        /// A widget's or a notification's link to one artifact: `codync://artifact/<id>?scope=<id>&computer=<computerId>`.
+        public func artifactURL(id: String, computerId: ComputerID) -> URL {
+            var url = URLComponents()
+            url.scheme = AppEnvironment.current.urlScheme
+            url.host = "artifact"
+            url.path = "/" + id.lowercased()
+            url.queryItems = [
+                URLQueryItem(name: "scope", value: self.id),
+                URLQueryItem(name: "computer", value: computerId),
+            ]
+            return url.url ?? AppEnvironment.current.link("artifact")
+        }
+
+        /// The artifact a deep link points at, or nil when it belongs to another context or is malformed.
+        public func artifactLink(from url: URL) -> ArtifactLink? {
+            guard url.scheme == AppEnvironment.current.urlScheme, url.host() == "artifact",
+                  let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+                  items.first(where: { $0.name == "scope" })?.value == id,
+                  let computer = items.first(where: { $0.name == "computer" })?.value,
+                  RelayCrypto.computerIdRaw(computer) != nil else { return nil }
+            let artifactId = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased()
+            guard artifactId.count == 36 else { return nil }
+            return ArtifactLink(id: artifactId, computerId: computer)
         }
 
         /// Deleting the account, or the signed-out context once adopted: device keys, computers, widget snapshot and

@@ -61,6 +61,7 @@ import androidx.glance.unit.ColorProvider as Ink
 import com.codync.android.core.ProviderLimit
 import com.codync.android.core.UsageProvider
 import com.codync.android.core.UsageWindow
+import com.codync.android.core.WidgetArtifact
 import com.codync.android.core.WidgetBot
 import com.codync.android.core.WidgetFeed
 import com.codync.android.core.WidgetKind
@@ -77,6 +78,7 @@ class ProviderWidget : CodyncWidget(WidgetKind.Provider)
 class UsageWidget : CodyncWidget(WidgetKind.Usage)
 class BotsWidget : CodyncWidget(WidgetKind.Bots)
 class TeamWidget : CodyncWidget(WidgetKind.Team)
+class ArtifactsWidget : CodyncWidget(WidgetKind.Artifacts)
 
 abstract class CodyncWidget(private val kind: WidgetKind) : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM, LARGE))
@@ -122,6 +124,7 @@ abstract class CodyncWidget(private val kind: WidgetKind) : GlanceAppWidget() {
                 else ProviderCard(context, provider, layout)
             }
             kind == WidgetKind.Team -> TeamCard(context, feed, team, sample)
+            kind == WidgetKind.Artifacts -> ArtifactsCard(context, feed, layout, sample)
             else -> BotsCard(context, feed, layout, sample)
         }
     }
@@ -324,6 +327,58 @@ private fun rank(bot: WidgetBot) = when (bot.status) { "needsInput" -> 0; "worki
     }
 }
 
+/** The selected computer's three newest artifacts and what waits for review, as the iOS Artifacts widget. */
+@Composable private fun ArtifactsCard(context: Context, feed: WidgetFeed, layout: ProviderLayout, sample: Boolean) {
+    val artifacts = feed.artifacts.sortedByDescending { it.updatedAt }.take(3)
+    Column(GlanceModifier.fillMaxSize()) {
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(phrase("Artifacts"), GlanceModifier.defaultWeight(), style = style(13f, ink, FontWeight.Medium))
+            Image(ImageProvider(requireNotNull(com.codync.android.design.symbolRes("chart.bar.doc.horizontal"))), null,
+                GlanceModifier.size(15.dp), colorFilter = ColorFilter.tint(secondary))
+        }
+        Spacer(GlanceModifier.height(10.dp))
+        if (artifacts.isEmpty()) {
+            Spacer(GlanceModifier.defaultWeight())
+            Text(phrase(if (feed.computerId == null && !sample) "Open Codync to pair with your computer." else "No artifacts yet. Ones your bots publish show here."),
+                style = style(12f, secondary), maxLines = 3)
+            Spacer(GlanceModifier.defaultWeight())
+            ReviewFooter(feed)
+        } else {
+            for (artifact in artifacts) {
+                val open = if (sample) GlanceModifier else GlanceModifier.clickable(actionStartActivity(widgetIntent(context, feed, artifact = artifact)))
+                Row(open.fillMaxWidth().padding(bottom = if (layout == ProviderLayout.Large) 12.dp else 9.dp), verticalAlignment = Alignment.Top) {
+                    Image(ImageProvider(requireNotNull(com.codync.android.design.symbolRes(
+                        if (artifact.approval == "approved") "doc.text" else "circle"))), null, GlanceModifier.size(13.dp),
+                        colorFilter = ColorFilter.tint(if (artifact.approval == "approved") tertiary else attention))
+                    Spacer(GlanceModifier.width(7.dp))
+                    Column(GlanceModifier.defaultWeight()) {
+                        Text(artifact.title, style = style(11f, ink, FontWeight.Medium), maxLines = 2)
+                        val approvalLabel = when (artifact.approval) {
+                            "in_review" -> phrase("In review")
+                            "draft" -> phrase("Draft")
+                            else -> null
+                        }
+                        Text(listOfNotNull(artifact.updatedAt.takeIf { it > 0 }?.let(::ago), approvalLabel).joinToString(" · "),
+                            style = style(9f, secondary), maxLines = 1)
+                    }
+                }
+            }
+            Spacer(GlanceModifier.defaultWeight())
+            ReviewFooter(feed)
+        }
+    }
+}
+
+@Composable private fun ReviewFooter(feed: WidgetFeed) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Image(ImageProvider(requireNotNull(com.codync.android.design.symbolRes(if (feed.reviewCount > 0) "eye" else "checkmark.circle"))), null,
+            GlanceModifier.size(12.dp), colorFilter = ColorFilter.tint(if (feed.reviewCount > 0) attention else secondary))
+        Spacer(GlanceModifier.width(5.dp))
+        Text(if (feed.reviewCount > 0) "${feed.reviewCount} ${phrase("waiting for review")}" else phrase("All reviewed"),
+            style = style(9f, if (feed.reviewCount > 0) attention else secondary, FontWeight.Medium), maxLines = 1)
+    }
+}
+
 /** Four bots in a 2×2 grid, each in its mood with a dot for its state; empty spots sleep. */
 @Composable private fun TeamCard(context: Context, feed: WidgetFeed, picks: List<String?>, sample: Boolean) {
     val slots = teamSlots(feed.bots, picks)
@@ -349,22 +404,26 @@ private fun rank(bot: WidgetBot) = when (bot.status) { "needsInput" -> 0; "worki
 
 /** The app, or the exact page a zone leads to: a bot's chat (`bot`), usage, or the bot list for the team and approvals (`page`). */
 internal fun widgetIntent(context: Context, feed: WidgetFeed, bot: String? = null, usage: Boolean = false,
-    page: com.codync.android.core.WidgetPage? = null): Intent {
+    page: com.codync.android.core.WidgetPage? = null, artifact: WidgetArtifact? = null): Intent {
     val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     val computer = feed.computerId ?: return intent
-    if (bot != null || usage || page != null) intent.data = Uri.Builder().scheme(BuildConfig.URL_SCHEME).authority(page?.host ?: if (usage) "usage" else "bot")
-        .apply { if (bot != null) appendPath(bot) }.appendQueryParameter("scope", feed.scope).appendQueryParameter("computer", computer).build()
+    if (bot != null || usage || page != null || artifact != null) intent.data = Uri.Builder().scheme(BuildConfig.URL_SCHEME)
+        .authority(page?.host ?: if (artifact != null) "artifact" else if (usage) "usage" else "bot")
+        .apply { if (artifact != null) appendPath(artifact.id) else if (bot != null) appendPath(bot) }
+        .appendQueryParameter("scope", feed.scope).appendQueryParameter("computer", computer).build()
     return intent
 }
 
 /** The launcher's picker preview: the State tab's sample data. */
 internal fun sampleFeed(): WidgetFeed = WidgetFeed(computerId = "sample", computerName = "Sample computer", bots = WidgetPreview.bots,
-    botsAt = System.currentTimeMillis(), usage = WidgetPreview.usage, usageAt = System.currentTimeMillis())
+    botsAt = System.currentTimeMillis(), usage = WidgetPreview.usage, usageAt = System.currentTimeMillis(),
+    artifacts = WidgetPreview.artifacts, artifactsAt = System.currentTimeMillis(), reviewCount = WidgetPreview.reviewCount)
 
 class ProviderWidgetReceiver : CodyncWidgetReceiver() { override val glanceAppWidget = ProviderWidget() }
 class UsageWidgetReceiver : CodyncWidgetReceiver() { override val glanceAppWidget = UsageWidget() }
 class BotsWidgetReceiver : CodyncWidgetReceiver() { override val glanceAppWidget = BotsWidget() }
 class TeamWidgetReceiver : CodyncWidgetReceiver() { override val glanceAppWidget = TeamWidget() }
+class ArtifactsWidgetReceiver : CodyncWidgetReceiver() { override val glanceAppWidget = ArtifactsWidget() }
 class LockSummaryWidgetReceiver : CodyncWidgetReceiver() { override val glanceAppWidget = LockSummaryWidget() }
 
 abstract class CodyncWidgetReceiver : GlanceAppWidgetReceiver() {
@@ -378,13 +437,14 @@ abstract class CodyncWidgetReceiver : GlanceAppWidgetReceiver() {
 
 internal object CodyncWidgets {
     val receivers = listOf(ProviderWidgetReceiver::class.java, UsageWidgetReceiver::class.java, BotsWidgetReceiver::class.java,
-        TeamWidgetReceiver::class.java, LockSummaryWidgetReceiver::class.java, OverviewWidgetReceiver::class.java)
+        TeamWidgetReceiver::class.java, ArtifactsWidgetReceiver::class.java, LockSummaryWidgetReceiver::class.java,
+        OverviewWidgetReceiver::class.java)
     fun installed(context: Context): Int = receivers.sumOf { AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, it)).size }
     suspend fun update(context: Context) {
         LeadBotTile.refresh(context)
         if (installed(context) == 0) return
         ProviderWidget().updateAll(context); UsageWidget().updateAll(context); BotsWidget().updateAll(context); TeamWidget().updateAll(context)
-        LockSummaryWidget().updateAll(context); OverviewWidget().updateAll(context)
+        ArtifactsWidget().updateAll(context); LockSummaryWidget().updateAll(context); OverviewWidget().updateAll(context)
     }
     /** The launcher's widget picker shows each widget drawn from sample data (Android 15+); the system rate-limits it. */
     suspend fun publishPreviews(context: Context) {
@@ -400,6 +460,7 @@ internal object CodyncWidgets {
         if (!manager.isRequestPinAppWidgetSupported) return false
         val receiver = when (kind) { WidgetKind.Provider -> ProviderWidgetReceiver::class.java; WidgetKind.Usage -> UsageWidgetReceiver::class.java
             WidgetKind.Bots -> BotsWidgetReceiver::class.java; WidgetKind.Team -> TeamWidgetReceiver::class.java
+            WidgetKind.Artifacts -> ArtifactsWidgetReceiver::class.java
             WidgetKind.LockSummary -> LockSummaryWidgetReceiver::class.java; WidgetKind.Overview -> OverviewWidgetReceiver::class.java }
         return manager.requestPinAppWidget(ComponentName(context, receiver), null, null)
     }

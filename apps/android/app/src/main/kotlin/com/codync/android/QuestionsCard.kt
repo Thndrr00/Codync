@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.codync.android.core.ChatQuestion
+import com.codync.android.core.Entry
 import com.codync.android.core.QuestionsAnswer
 import com.codync.android.design.*
 import com.kyant.shapes.Capsule
@@ -48,7 +49,7 @@ import kotlinx.serialization.json.jsonPrimitive
         .padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Symbol("bubble.left.and.bubble.right", size = 15.dp, tint = Palette.text)
-            Text(tr("A few questions"), style = Type.subheadline.bold(), color = Palette.text)
+            Text(tr("A few questions"), style = Type.subheadline.bold, color = Palette.text)
         }
         for (question in questions) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(question.prompt, style = Type.subheadline, color = Palette.text)

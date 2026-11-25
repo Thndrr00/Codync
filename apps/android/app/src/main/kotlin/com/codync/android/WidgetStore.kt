@@ -40,7 +40,8 @@ internal object WidgetStore {
 
     @Synchronized fun publish(context: Context, expected: WidgetOwner, computer: Computer?, bots: List<Bot>,
         usage: UsageReport, freshBots: Boolean, freshUsage: Boolean, now: Long = System.currentTimeMillis(),
-        expectedRevision: Long? = null, approvals: List<WidgetApproval> = emptyList()): Boolean {
+        expectedRevision: Long? = null, approvals: List<WidgetApproval> = emptyList(),
+        artifacts: List<WidgetArtifact>? = null, reviewCount: Int? = null): Boolean {
         if (owner(context) != expected || expectedRevision != null && changes.value != expectedRevision) return false
         val file = feedFile(context, expected)
         val previous = read<WidgetFeed>(file)?.takeIf { it.computerId == computer?.id } ?: WidgetFeed(scope = expected.scope)
@@ -49,7 +50,11 @@ internal object WidgetStore {
                 if (usage != previous.usage) usage.providers.mapNotNull { it.updatedAt?.takeIf { time -> time > 0 } }.minOrNull() ?: 0
                 else previous.usageAt,
             // A read that only refreshed usage keeps what it knew; a report of the bots replaces it, and a read that saw none leaves none.
-            approvals = if (freshBots) approvals.map { it.copy(at = now) } else previous.approvals)
+            approvals = if (freshBots) approvals.map { it.copy(at = now) } else previous.approvals,
+            // A background read has no artifact list of its own: it keeps the one the app last reported.
+            artifacts = artifacts ?: previous.artifacts,
+            artifactsAt = if (artifacts != null) now else previous.artifactsAt,
+            reviewCount = reviewCount ?: previous.reviewCount)
         if (previous == next) return true
         write(file, next)
         changed()

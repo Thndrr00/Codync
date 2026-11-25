@@ -139,6 +139,7 @@ extension BotStore {
             network = view
         case let .artifact(artifact):
             artifacts.upsert(artifact)
+            artifactsChanged()
         case .resync:
             restartEvents()
         case let .undecodable(type):

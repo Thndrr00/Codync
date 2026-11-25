@@ -300,7 +300,8 @@ internal fun openNotificationSettings(context: Context) = context.startActivity(
             Box(Modifier.weight(1f)) { SectionLabel("Choose your widget") }
             Text("Sample data", style = Type.caption2, color = Palette.secondary)
         }
-        ChoicePicker(kind, listOf("usage" to "Provider usage", "limits" to "Usage limits", "bots" to "Bots", "team" to "Team"), { kind = it })
+        ChoicePicker(kind, listOf("usage" to "Provider usage", "limits" to "Usage limits", "bots" to "Bots", "team" to "Team",
+            "artifacts" to "Artifacts"), { kind = it })
         val report = remember(state.usage) { runCatching { UsageReport.decode(state.usage) }.getOrNull() }
         val providers = (WidgetPreview.usage.providers + report?.providers.orEmpty()).distinctBy { it.id }
         if (kind == "usage") {
@@ -324,6 +325,7 @@ internal fun openNotificationSettings(context: Context) = context.startActivity(
                     }
                     "limits" -> UsageLimitsCard(WidgetPreview.usage, wide = size != "small")
                     "team" -> BotsTeamCard(teamSlots(WidgetPreview.bots, emptyList()))
+                    "artifacts" -> ArtifactsWidgetCard(WidgetPreview.artifacts, WidgetPreview.reviewCount, wide = size != "small")
                     else -> BotsWidgetCard(WidgetPreview.bots, WidgetPreview.activities, wide = size != "small", large = size == "large")
                 }
             }
@@ -333,6 +335,7 @@ internal fun openNotificationSettings(context: Context) = context.startActivity(
                     "usage" -> "Small shows the tightest limit. Medium shows two windows. Large adds a summary and up to four limits."
                     "limits" -> "Every provider's limits in one widget. The tightest leads; small shows two more and medium up to four."
                     "team" -> "Four bots as characters with a dot for each one at work; the bots that need you come first."
+                    "artifacts" -> "The three newest artifacts of your selected computer, and how many wait for your review."
                     else -> "See who needs you and who's still working. Large shows up to six bots."
                 }, style = Type.caption, color = Palette.secondary)
             }
@@ -357,7 +360,10 @@ internal fun openNotificationSettings(context: Context) = context.startActivity(
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionLabel("Add a widget")
-        val kindToPin = when (kind) { "usage" -> WidgetKind.Provider; "limits" -> WidgetKind.Usage; "team" -> WidgetKind.Team; else -> WidgetKind.Bots }
+        val kindToPin = when (kind) {
+            "usage" -> WidgetKind.Provider; "limits" -> WidgetKind.Usage; "team" -> WidgetKind.Team; "artifacts" -> WidgetKind.Artifacts
+            else -> WidgetKind.Bots
+        }
         if (AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported)
             PrimaryButton("Add to Home Screen") { pinFailed = !CodyncWidgets.pin(context, kindToPin) }
         if (pinFailed) Text("Your launcher couldn't add it. Add it from the Home Screen instead.", style = Type.footnote, color = Palette.danger)
