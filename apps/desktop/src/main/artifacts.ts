@@ -33,13 +33,7 @@ export function registerArtifacts() {
     return new Response(withExtras(entry.html, reducedMotion, watermark), { headers: { 'content-type': 'text/html; charset=utf-8' } })
   })
   ipcMain.handle('artifacts:show', (_e, id: string, html: Uint8Array, watermark?: string | null) => {
-    check(id, html)
-    // A card's preview doesn't speak for the label: only the viewer and the exports set or clear it.
-    const label = watermark === undefined ? (shown.get(id)?.watermark ?? null) : checkWatermark(watermark)
-    shown.delete(id)
-    shown.set(id, { html, watermark: label })
-    // The least recently shown go first.
-    for (const old of shown.keys()) if (shown.size > KEPT) shown.delete(old)
+    remember(id, html, watermark)
   })
   ipcMain.handle('artifacts:openInBrowser', async (_e, id: string, html: Uint8Array) => {
     check(id, html)
@@ -63,27 +57,45 @@ export function registerArtifacts() {
   // own page (`codync-artifact://<id>` is an origin apart), and answers with the node's selector.
   ipcMain.handle('artifacts:pick', async (event, id: string) => {
     if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error('Invalid artifact')
-    const target = frames(event.sender).find((frame) => {
-      try {
-        return isArtifactViewer(frame.url) && new URL(frame.url).hostname === id
-      } catch {
-        return false
-      }
-    })
+    const target = artifactViewerFrame(event.sender, id)
     if (!target) throw new Error('Open the artifact before commenting on it')
     await target.executeJavaScript(PICK_SCRIPT, true)
   })
   ipcMain.handle('artifacts:pickCancel', async (event, id: string) => {
     if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error('Invalid artifact')
-    const target = frames(event.sender).find((frame) => {
-      try {
-        return isArtifactViewer(frame.url) && new URL(frame.url).hostname === id
-      } catch {
-        return false
-      }
-    })
+    const target = artifactViewerFrame(event.sender, id)
     await target?.executeJavaScript('window.__codyncCancelPick && window.__codyncCancelPick()', true)
   })
+}
+
+/**
+ * Keeps the bytes `codync-artifact://<id>` serves, for its viewer, its exports and its audit. A card's preview doesn't
+ * speak for the label: only the viewer and the exports set or clear it.
+ */
+export function remember(id: string, html: Uint8Array, watermark?: string | null) {
+  check(id, html)
+  const label = watermark === undefined ? (shown.get(id)?.watermark ?? null) : checkWatermark(watermark)
+  shown.delete(id)
+  shown.set(id, { html, watermark: label })
+  // The least recently shown go first.
+  for (const old of shown.keys()) if (shown.size > KEPT) shown.delete(old)
+}
+
+/** How many bytes the HTML the viewer handed over is, for a measurement's document count. */
+export function artifactBytes(id: string): number {
+  return shown.get(id)?.html.byteLength ?? 0
+}
+
+/** The artifact's own viewer frame in this window, when it is open. */
+export function artifactViewerFrame(contents: WebContents, id: string): WebFrameMain | null {
+  if (!/^[0-9a-f-]{36}$/.test(id)) return null
+  return frames(contents).find((frame) => {
+    try {
+      return isArtifactViewer(frame.url) && new URL(frame.url).hostname === id
+    } catch {
+      return false
+    }
+  }) ?? null
 }
 
 /** Every frame of a window, the window's own page and the frames inside it. */
@@ -196,12 +208,30 @@ async function askExportPath(event: IpcMainInvokeEvent, title: string, format: A
  * then prints A4 or captures the page.
  */
 async function renderExport(id: string, format: ArtifactExport['format'], path: string) {
+  const window = await openHiddenArtifact(id)
+  try {
+    const { webContents } = window
+    const data = format === 'pdf'
+      ? await webContents.printToPDF({ printBackground: true, pageSize: 'A4' })
+      : await capture(window)
+    await writeFile(path, data)
+  } finally {
+    if (!window.isDestroyed()) window.destroy()
+  }
+}
+
+/**
+ * A hidden window on the artifact the viewer handed over, loaded and settled: what an export prints, and where the
+ * audit measures when the artifact's own frame isn't open. The caller destroys it.
+ */
+export async function openHiddenArtifact(id: string): Promise<BrowserWindow> {
+  if (!shown.has(id)) throw new Error('Open the artifact before measuring it')
   const window = new BrowserWindow({
     ...EXPORT_WINDOW,
     useContentSize: true,
     show: false,
     backgroundColor: '#FFFFFF',
-    // Hidden, but painted: printing and capturing read what the page drew.
+    // Hidden, but painted: printing, capturing and measuring read what the page drew.
     webPreferences: {
       sandbox: true,
       contextIsolation: true,
@@ -211,7 +241,7 @@ async function renderExport(id: string, format: ArtifactExport['format'], path: 
   })
   try {
     const { webContents } = window
-    // An export opens nothing and stays on its artifact.
+    // The page opens nothing and stays on its artifact.
     webContents.setAudioMuted(true)
     webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     webContents.on('will-navigate', (event, url) => {
@@ -219,12 +249,10 @@ async function renderExport(id: string, format: ArtifactExport['format'], path: 
     })
     await loadArtifact(window, `${ARTIFACT_SCHEME}://${id}/`)
     await settle(window)
-    const data = format === 'pdf'
-      ? await webContents.printToPDF({ printBackground: true, pageSize: 'A4' })
-      : await capture(window)
-    await writeFile(path, data)
-  } finally {
+    return window
+  } catch (error) {
     if (!window.isDestroyed()) window.destroy()
+    throw error
   }
 }
 

@@ -90,6 +90,9 @@ pub async fn serve(bot: String, port: u16, server: Server) -> Result<()> {
                 list.extend(crate::chat::image::tools());
                 list.extend(crate::chat::audio::tools());
                 list.extend(crate::chat::video::tools());
+                list.extend(crate::chat::remotion::tools());
+                list.extend(crate::chat::lottie::tools());
+                list.extend(crate::chat::pptx::tools());
                 list.extend(crate::chat::optimize::tools());
                 list.extend(crate::chat::fonts::tools());
                 list.extend(crate::chat::assets::tools());
@@ -221,6 +224,13 @@ async fn call(port: u16, token: &str, bot: &str, params: &Value, server: Server)
         Server::Chat if params["name"] == "render_storyboard" => ("chatCall", Duration::from_secs(1230)),
         // A GIF captures fewer, wider frames and runs ffmpeg's palette over them; the host stops at ten minutes.
         Server::Chat if params["name"] == "render_gif" => ("chatCall", Duration::from_secs(630)),
+        // Remotion captures and encodes in the project; the host stops it at ten minutes.
+        Server::Chat if params["name"] == "renderRemotion" => ("chatCall", Duration::from_secs(630)),
+        // A Lottie is read and copied, close to nothing; the list scans one small folder.
+        Server::Chat if params["name"] == "addLottie" => ("chatCall", Duration::from_mins(1)),
+        Server::Chat if params["name"] == "listLottie" => ("chatCall", Duration::from_secs(30)),
+        // pptxgenjs writes the file from the deck manifest; the host stops it at three minutes.
+        Server::Chat if params["name"] == "exportPptx" => ("chatCall", Duration::from_secs(210)),
         // Re-encoding decodes the picture and encodes it again, then writes it beside the original.
         Server::Chat if params["name"] == "optimizeImage" => ("chatCall", Duration::from_mins(2)),
         // pyftsubset reads one font and writes a smaller one; a big font can take a moment.

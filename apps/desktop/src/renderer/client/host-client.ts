@@ -13,6 +13,7 @@ import {
   type Usage,
 } from '@shared/models'
 import type { Artifact, ArtifactApproval, ArtifactChunk, ArtifactCollection, ArtifactComment, ArtifactFetchResult, ArtifactLinkCheck, ArtifactOutline, ArtifactReviewItem, ArtifactSearchItem, ArtifactVersion, LibraryItem } from '@shared/artifacts'
+import type { ArtifactAudit, ArtifactAuditReport, ArtifactMetrics, ArtifactMetricsReport, ArtifactVisualBatch } from '@shared/artifact-audit'
 import type { OpenDesignState, OpenDesignUpdateState } from '@shared/design'
 import { parseCallCue, type CallCue } from '@shared/calls'
 import type { NetworkView } from '@shared/network'
@@ -317,6 +318,21 @@ export class HostClient {
   /** Probes the artifact's http(s) links under the host's egress policy (`checkLinks`); 20 links may take a while. */
   checkLinks(botId: string, artifactId: string): Promise<ArtifactLinkCheck> {
     return this.call('checkLinks', { botId, artifactId }, 60_000)
+  }
+
+  /** The artifact's axe-core violations merged with the host's lint (`artifactAudit`). */
+  artifactAudit(botId: string, artifactId: string, report: ArtifactAuditReport): Promise<ArtifactAudit> {
+    return this.call('artifactAudit', { botId, artifactId, ...report })
+  }
+
+  /** The page's measured numbers with the deltas from the run before (`artifactMetrics`). */
+  artifactMetrics(botId: string, artifactId: string, metrics?: ArtifactMetrics): Promise<ArtifactMetricsReport> {
+    return this.call('artifactMetrics', { botId, artifactId, ...(metrics ? { metrics } : {}) })
+  }
+
+  /** Every artifact of the bot compared with its baseline (`visualTestAll`); rendering them takes a while. */
+  visualTestAll(botId: string): Promise<ArtifactVisualBatch> {
+    return this.call('visualTestAll', { botId }, 600_000)
   }
 
   /** The artifact viewers' settings kept on this computer (`viewerPreferences`). */

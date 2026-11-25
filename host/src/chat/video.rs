@@ -209,6 +209,7 @@ async fn render_video(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> 
 }
 
 /// The words a render speaks over itself, when the bot asked for narration.
+#[derive(Debug)]
 struct Narration {
     text: String,
     voice: Option<String>,

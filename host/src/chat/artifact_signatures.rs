@@ -89,7 +89,7 @@ mod tests {
     use serde_json::json;
     use sha2::Digest as _;
 
-    fn hub() -> (Arc<Hub>, std::path::PathBuf) {
+    fn fixture() -> (Arc<Hub>, std::path::PathBuf) {
         let dir = std::env::temp_dir().join(format!("codync-artifact-sig-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).expect("a folder");
         let store = Store::open(std::path::Path::new(":memory:")).expect("store");
@@ -115,7 +115,7 @@ mod tests {
 
     #[tokio::test]
     async fn signing_and_verifying_follow_the_bytes() {
-        let (hub, dir) = hub();
+        let (hub, dir) = fixture();
         let artifact = publish(&hub, "<html>one</html>");
         let signed = sign(&hub, "signArtifact", &json!({"botId": "b1", "artifactId": artifact.id})).await.unwrap();
         assert_eq!(signed["signature"]["algorithm"], "ed25519");
@@ -131,7 +131,7 @@ mod tests {
 
     #[tokio::test]
     async fn an_unsigned_artifact_says_so() {
-        let (hub, dir) = hub();
+        let (hub, dir) = fixture();
         let artifact = publish(&hub, "<html></html>");
         let checked = verify(&hub, "verifyArtifact", &json!({"botId": "b1", "artifactId": artifact.id})).await.unwrap();
         assert_eq!(checked["valid"], false);

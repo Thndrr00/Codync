@@ -15,6 +15,7 @@ const MAX_SECONDS: f64 = 3600.0;
 pub(super) const MISSING_LIBASS: &str = "This ffmpeg was built without libass, so it can't burn subtitles: install a full ffmpeg build (for example `brew install ffmpeg`, `apt install ffmpeg` or `winget install Gyan.FFmpeg`) and set its path in Settings, or render without subtitles.";
 
 /// One caption: when it shows, when it goes, and its words.
+#[derive(Debug)]
 pub(super) struct Cue {
     pub(super) from: f64,
     pub(super) to: f64,
@@ -89,8 +90,11 @@ fn one_line(text: &str) -> String {
 pub(super) fn missing_filter(stderr: &str) -> bool {
     let said = stderr.to_ascii_lowercase();
     said.contains("libass")
-        || ((said.contains("no such filter") || said.contains("unknown filter") || said.contains("filter not found"))
-            && said.contains("subtitles"))
+        || (said.contains("subtitles")
+            && (said.contains("no such filter")
+                || said.contains("unknown filter")
+                || said.contains("filter not found")
+                || said.contains("filter subtitles not found")))
 }
 
 #[cfg(test)]

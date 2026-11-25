@@ -2,7 +2,7 @@ use super::*;
 use crate::remote::identity::Identity;
 use crate::store::Store;
 
-fn hub(name: &str) -> (Arc<Hub>, std::path::PathBuf) {
+fn hub(name: &str) -> (Arc<Hub>, PathBuf) {
     let dir = std::env::temp_dir().join(format!("codync-image-{name}-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&dir).unwrap();
     let store = Store::open(Path::new(":memory:")).unwrap();

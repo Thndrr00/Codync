@@ -138,7 +138,7 @@ mod tests {
         assert_eq!(all["groups"].as_array().map(Vec::len), Some(CATEGORIES.len()));
 
         let arrows = call("iconCatalog", &json!({"query": "arrow"})).expect("catalog");
-        assert_eq!(arrows["count"], 4, "arrow-left, arrow-right, arrow-up, arrow-down");
+        assert_eq!(arrows["count"], 5, "the four arrows and filter's \"Narrow\" description");
         assert_eq!(arrows["groups"][0]["category"], "navigation");
 
         let home = call("iconCatalog", &json!({"query": "HOME"})).expect("catalog");

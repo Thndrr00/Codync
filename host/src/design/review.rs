@@ -297,7 +297,6 @@ mod tests {
     use super::*;
     use crate::remote::identity::Identity;
     use crate::store::BotConfig;
-    use base64::Engine as _;
     use serde_json::json;
     use std::path::PathBuf;
 
@@ -358,7 +357,7 @@ mod tests {
         let decide = |token: &str, body: &'static [u8]| {
             let hub = hub.clone();
             let token = token.to_owned();
-            async move { super::decide(State(hub), Path(token), Bytes::from_static(body)).await.status() }
+            async move { decide(State(hub), Path(token), Bytes::from_static(body)).await.status() }
         };
 
         assert_eq!(decide("unknown", b"decision=approve").await, StatusCode::NOT_FOUND);
@@ -404,7 +403,7 @@ mod tests {
         let at = now_ms() - 72 * 3_600_000;
         rewrite(&hub, &id, |artifact| artifact.updated_at = at);
 
-        let listed = crate::chat::artifacts::review_items(&hub, Some("b1"), None, None).expect("items");
+        let listed = artifacts::review_items(&hub, Some("b1"), None, None).expect("items");
         assert_eq!(listed["slaHours"], DEFAULT_SLA_HOURS);
         let item = &listed["items"][0];
         assert_eq!(item["ageHours"], 72);
@@ -414,14 +413,14 @@ mod tests {
         let off = call(&hub, "reviewSla", &json!({"hours": 0})).expect("off");
         assert_eq!(off["hours"], 0);
         assert_eq!(
-            crate::chat::artifacts::review_items(&hub, Some("b1"), None, None).expect("items")["items"][0]["overdue"],
+            artifacts::review_items(&hub, Some("b1"), None, None).expect("items")["items"][0]["overdue"],
             json!(false),
             "zero turns the deadline off"
         );
 
         call(&hub, "reviewSla", &json!({"hours": 96})).expect("a longer deadline");
         assert_eq!(
-            crate::chat::artifacts::review_items(&hub, Some("b1"), None, None).expect("items")["items"][0]["overdue"],
+            artifacts::review_items(&hub, Some("b1"), None, None).expect("items")["items"][0]["overdue"],
             json!(false),
             "72 hours is under a four-day deadline"
         );

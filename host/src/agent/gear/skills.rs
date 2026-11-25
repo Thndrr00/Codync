@@ -84,12 +84,15 @@ fn skill_item(path: &Path, folder: &str) -> Option<Named> {
 mod tests {
     use super::*;
 
-    /// A directory link. Windows has no `std::os::unix`.
-    fn link_dir(target: &Path, link: &Path) {
+    /// A directory link. Windows has no `std::os::unix`; without the privilege it needs, the test is
+    /// skipped rather than failed.
+    fn link_dir(target: &Path, link: &Path) -> bool {
         #[cfg(unix)]
-        std::os::unix::fs::symlink(target, link).expect("symlink");
+        return std::os::unix::fs::symlink(target, link).is_ok();
         #[cfg(windows)]
-        std::os::windows::fs::symlink_dir(target, link).expect("symlink");
+        return std::os::windows::fs::symlink_dir(target, link).is_ok();
+        #[allow(unreachable_code)]
+        false
     }
 
     fn scratch() -> std::path::PathBuf {
@@ -110,7 +113,10 @@ mod tests {
             .expect("imported");
         std::fs::write(real.join("SKILL.md"), "---\nname: linked\ndescription: >\n  Review\n  a diff\n---\n# 说明\n")
             .expect("linked");
-        link_dir(&real, &home.join(".claude/skills/linked"));
+        if !link_dir(&real, &home.join(".claude/skills/linked")) {
+            eprintln!("skipped: this account can't create a directory symlink");
+            return;
+        }
         let skills = list("claude", &home);
         assert_eq!(skills.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["linked"]);
         assert_eq!(skills[0].description, "Review a diff");

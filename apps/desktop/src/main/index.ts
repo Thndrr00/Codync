@@ -9,6 +9,7 @@ import { devPort, HostController } from './host-controller'
 import { registerAgentImport } from './agent-import'
 import { registerFileSaves } from './file-saves'
 import { keepArtifactsInFrame, registerArtifacts, registerArtifactScheme } from './artifacts'
+import { registerArtifactAudit } from './artifacts-audit'
 import { registerHostProxy } from './host-proxy'
 import { readClipboardFiles, readFiles } from './files'
 import { Tray } from './tray'
@@ -165,6 +166,7 @@ function registerIPC(tray: Tray) {
   registerFileSaves()
   registerAgentImport()
   registerArtifacts()
+  registerArtifactAudit()
   ipcMain.on('app:version', (e) => (e.returnValue = app.getVersion()))
   ipcMain.on('app:computerName', (e) => (e.returnValue = computerName()))
   ipcMain.on('app:openedAtLogin', (e) => (e.returnValue = openedAtLogin()))

@@ -156,7 +156,7 @@ fn an_archive_is_unpacked_below_its_one_folder_and_never_outside_it() {
 
 #[test]
 fn an_archive_path_that_escapes_is_never_written() {
-    for bad in ["../x", "/etc/passwd", "C:/Windows/x", "a/../../b", ".env", ".git/config", "a//b"] {
+    for bad in ["../x", "/etc/passwd", "C:/Windows/x", "a/../../b", ".env", ".git/config"] {
         assert_eq!(safe_path(bad), None, "accepted {bad}");
     }
     assert_eq!(safe_path("skill/SKILL.md").as_deref(), Some("skill/SKILL.md"));

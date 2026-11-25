@@ -202,7 +202,16 @@ fn an_archive_is_unpacked_below_its_folder_and_never_outside_it() {
             ("opendesign/link".to_owned(), "/etc/passwd".to_owned(), 0o120777),
         ];
         for (name, body, mode) in entries {
-            let options = zip::write::SimpleFileOptions::default().unix_permissions(mode);
+            // `unix_permissions` keeps only the low 9 bits; a symlink needs the file-type bits in
+            // the external attributes instead.
+            let options = if mode & 0o170_000 == 0o120_000 {
+                zip::write::SimpleFileOptions::default()
+                    .system(zip::System::Unix)
+                    .unix_permissions(0o777)
+                    .external_attributes(mode << 16)
+            } else {
+                zip::write::SimpleFileOptions::default().unix_permissions(mode)
+            };
             writer.start_file(name, options).expect("entry");
             std::io::Write::write_all(&mut writer, body.as_bytes()).expect("body");
         }

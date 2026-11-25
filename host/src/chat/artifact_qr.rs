@@ -105,10 +105,8 @@ fn data_bits(bytes: &[u8], version: u8, data_codewords: usize) -> Vec<u8> {
     while bits.len() % 8 != 0 {
         bits.push(false);
     }
-    let mut data: Vec<u8> = bits
-        .chunks(8)
-        .map(|chunk| chunk.iter().fold(0u8, |byte, bit| (byte << 1) | u8::from(*bit)))
-        .collect();
+    let mut data: Vec<u8> =
+        bits.chunks(8).map(|chunk| chunk.iter().fold(0u8, |byte, bit| (byte << 1) | u8::from(*bit))).collect();
     for pad in [0xEC, 0x11].iter().cycle() {
         if data.len() >= data_codewords {
             break;
@@ -211,9 +209,8 @@ fn matrix(version: u8, codewords: &[u8]) -> Qr {
     }
     for (i, &x) in alignment.iter().enumerate() {
         for (j, &y) in alignment.iter().enumerate() {
-            let corner = (i == 0 && j == 0)
-                || (i == 0 && j == alignment.len() - 1)
-                || (i == alignment.len() - 1 && j == 0);
+            let corner =
+                (i == 0 && j == 0) || (i == 0 && j == alignment.len() - 1) || (i == alignment.len() - 1 && j == 0);
             if !corner {
                 draw_alignment(&mut modules, &mut function, x, y, size);
             }

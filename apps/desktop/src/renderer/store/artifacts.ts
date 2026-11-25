@@ -1,4 +1,5 @@
 import { readArtifactHTML, type Artifact, type ArtifactApproval, type ArtifactCollection, type ArtifactExport, type ArtifactLinkCheck, type ArtifactOutline, type ArtifactReviewItem, type ArtifactSearchItem, type LibraryItem } from '@shared/artifacts'
+import type { ArtifactAudit, ArtifactMetricsReport, ArtifactVisualBatch } from '@shared/artifact-audit'
 import { FILE_CHUNK_SIZE, sha256Hex } from '../../shared/files.ts'
 import { zipArchive, zipName, type ZipEntry } from '../../shared/zip.ts'
 import type { HostClient } from '../client/host-client'
@@ -123,6 +124,33 @@ export class Artifacts {
   async links(client: HostClient | null, botId: string, id: string): Promise<ArtifactLinkCheck> {
     if (!client) throw new Error('Connect to this computer to check the links')
     return client.checkLinks(botId, id)
+  }
+
+  /**
+   * Audits the artifact's rendered page here: axe-core's violations (when this build vendors it) merged by the host with
+   * its lint (`artifactAudit`).
+   */
+  async audit(client: HostClient | null, artifact: Artifact): Promise<ArtifactAudit> {
+    if (!client) throw new Error('Connect to this computer to audit the artifact')
+    const html = await this.newest(client, artifact)
+    return client.artifactAudit(artifact.botId, artifact.id, await window.codync.artifacts.audit(artifact.id, html.bytes))
+  }
+
+  /**
+   * Measures the artifact's rendered page here (transferred bytes, DOM nodes, images, fonts, LCP) and has the host keep
+   * the run beside the last one (`artifactMetrics`), so the sheet shows what moved.
+   */
+  async measure(client: HostClient | null, artifact: Artifact): Promise<ArtifactMetricsReport> {
+    if (!client) throw new Error('Connect to this computer to measure the artifact')
+    const html = await this.newest(client, artifact)
+    const metrics = await window.codync.artifacts.measure(artifact.id, html.bytes)
+    return client.artifactMetrics(artifact.botId, artifact.id, metrics)
+  }
+
+  /** Compares every artifact of the bot with its baseline (`visualTestAll`), storing the ones that have none. */
+  async visualTestAll(client: HostClient | null, botId: string): Promise<ArtifactVisualBatch> {
+    if (!client) throw new Error('Connect to this computer to test the visuals')
+    return client.visualTestAll(botId)
   }
 
   /** Reads the artifacts waiting for the user's review, across this computer's bots (`reviewItems`). */

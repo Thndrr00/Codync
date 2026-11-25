@@ -103,6 +103,12 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 crate::chat::audio::call(hub, bot, name, &b["arguments"]).await?
             } else if crate::chat::video::TOOLS.contains(&name) {
                 crate::chat::video::call(hub, bot, name, &b["arguments"]).await?
+            } else if crate::chat::remotion::TOOLS.contains(&name) {
+                crate::chat::remotion::call(hub, bot, name, &b["arguments"]).await?
+            } else if crate::chat::lottie::TOOLS.contains(&name) {
+                crate::chat::lottie::call(hub, bot, name, &b["arguments"])?
+            } else if crate::chat::pptx::TOOLS.contains(&name) {
+                crate::chat::pptx::call(hub, bot, name, &b["arguments"]).await?
             } else if crate::chat::optimize::TOOLS.contains(&name) {
                 crate::chat::optimize::call(hub, bot, name, &b["arguments"]).await?
             } else if crate::chat::fonts::TOOLS.contains(&name) {

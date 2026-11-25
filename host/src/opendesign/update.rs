@@ -785,7 +785,9 @@ fn zip_files(bytes: &[u8]) -> Result<BTreeMap<String, Vec<u8>>> {
     let mut budget = Budget::default();
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index)?;
-        if entry.is_dir() || entry.is_symlink() {
+        // `is_symlink` reads the Unix mode; some writers only keep the file-type bits there.
+        let link = entry.is_symlink() || entry.unix_mode().is_some_and(|mode| mode & 0o170_000 == 0o120_000);
+        if entry.is_dir() || link {
             continue;
         }
         let Some(path) = entry.enclosed_name() else { continue };

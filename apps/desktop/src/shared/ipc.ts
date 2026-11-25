@@ -3,6 +3,7 @@ import type { DesignStudioStatus, OfflineArtifactPage } from './design'
 import type { SignInFailure, SignInProvider } from './analytics'
 import type { SharedFile } from './models'
 import type { ArtifactExport } from './artifacts'
+import type { ArtifactAuditReport, ArtifactMetrics } from './artifact-audit'
 import type { SSHBridge } from './ssh'
 import type { ScreenAgentState } from './computer-access'
 import type { IslandRect, IslandScreen, IslandSummary } from './island'
@@ -270,6 +271,10 @@ export interface CodyncBridge {
     pick(id: string): Promise<void>
     /** Leaves "Comment on an element" mode without a comment. */
     cancelPick(id: string): Promise<void>
+    /** Measures the rendered page here, for the host's `artifactMetrics`: bytes, nodes, images, fonts and LCP. */
+    measure(id: string, html: Uint8Array): Promise<ArtifactMetrics>
+    /** axe-core's violations in the rendered page here, or `source: 'lint'` when it isn't vendored. */
+    audit(id: string, html: Uint8Array): Promise<ArtifactAuditReport>
     /** A `codync://artifact/<id>` link inside an artifact was followed; returns how to unsubscribe. */
     onOpenLink(cb: (artifactId: string) => void): () => void
   }

@@ -14,7 +14,7 @@ const MAX_ARTIFACTS: usize = 200;
 /// search should stay quick on a machine with several large artifacts.
 const MAX_HTML: usize = 512 * 1024;
 /// Characters of context on each side of the match in a snippet.
-const SNIPPET_CONTEXT: usize = 60;
+const SNIPPET_CONTEXT: usize = 32;
 /// The longest query taken.
 const MAX_QUERY: usize = 200;
 

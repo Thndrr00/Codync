@@ -164,6 +164,15 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     if crate::design::library::METHODS.contains(&method) {
         return crate::design::library::call(hub, method, &b).await;
     }
+    if crate::design::spec::METHODS.contains(&method) {
+        return crate::design::spec::call(hub, method, &b);
+    }
+    if crate::design::ui::METHODS.contains(&method) {
+        return crate::design::ui::call(hub, method, &b);
+    }
+    if crate::design::webhooks::METHODS.contains(&method) {
+        return crate::design::webhooks::call(hub, method, &b).await;
+    }
     if crate::design::handoff::METHODS.contains(&method) {
         return crate::design::handoff::call(hub, method, &b).await;
     }
@@ -197,6 +206,9 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     }
     if crate::chat::assets::METHODS.contains(&method) {
         return crate::chat::assets::call(hub, method, &b);
+    }
+    if crate::chat::pptx::METHODS.contains(&method) {
+        return crate::chat::pptx::api_call(hub, method, &b).await;
     }
     if matches!(method, "savedSearches" | "saveSearch" | "deleteSavedSearch") {
         return saved_searches::call(hub, caller, method, &b);

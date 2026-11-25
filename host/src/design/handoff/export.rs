@@ -51,6 +51,7 @@ pub(super) async fn export_design(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
             text.len()
         }
     };
+    crate::design::webhooks::notify(&hub.store, crate::design::webhooks::Event::Export, bot, id);
     Ok(json!({
         "format": format,
         "path": path.to_string_lossy(),

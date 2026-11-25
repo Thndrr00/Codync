@@ -285,7 +285,7 @@ mod tests {
     async fn tokens_are_written_to_the_workspace_and_never_replaced_by_accident() {
         let dir = std::env::temp_dir().join(format!("codync-design-tokens-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
-        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let store = Store::open(Path::new(":memory:")).unwrap();
         let cfg: crate::store::BotConfig = serde_json::from_value(json!({
             "id": "b1", "name": "Designer", "cwd": dir.display().to_string(), "designSystem": "terminal"
         }))
@@ -294,7 +294,7 @@ mod tests {
         let hub =
             Hub::new(store, "design-tokens-test".into(), Identity::load_or_create(&dir).unwrap(), "test".into(), 0);
         let answer = call(&hub, "b1", "write_design_tokens", &json!({})).await.unwrap();
-        let path = std::path::PathBuf::from(answer["path"].as_str().unwrap());
+        let path = PathBuf::from(answer["path"].as_str().unwrap());
         assert_eq!(path, dir.join("design").join("tokens.css"));
         assert_eq!(answer["systemId"], "terminal");
         let css = std::fs::read_to_string(&path).unwrap();
@@ -307,7 +307,7 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&path).unwrap(), css, "overwriting writes the same sheet");
 
         let nested = call(&hub, "b1", "write_design_tokens", &json!({"path": "src/styles/tokens.css"})).await.unwrap();
-        assert!(std::path::PathBuf::from(nested["path"].as_str().unwrap()).is_file(), "folders are made");
+        assert!(PathBuf::from(nested["path"].as_str().unwrap()).is_file(), "folders are made");
 
         for (path, why) in [("../outside.css", "leave your workspace"), ("tokens.txt", "a .css file")] {
             let refused =
@@ -321,7 +321,7 @@ mod tests {
     async fn tokens_need_a_design_system_and_a_workspace() {
         let dir = std::env::temp_dir().join(format!("codync-design-tokens-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
-        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let store = Store::open(Path::new(":memory:")).unwrap();
         let cfg: crate::store::BotConfig =
             serde_json::from_value(json!({"id": "b1", "name": "Plain", "cwd": dir.display().to_string()})).unwrap();
         store.save_bot(&cfg).unwrap();
@@ -336,7 +336,7 @@ mod tests {
     async fn an_unknown_tool_is_refused_before_any_daemon_call() {
         let dir = std::env::temp_dir().join(format!("codync-design-tools-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
-        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let store = Store::open(Path::new(":memory:")).unwrap();
         let hub =
             Hub::new(store, "design-tools-test".into(), Identity::load_or_create(&dir).unwrap(), "test".into(), 0);
         let error = call(&hub, "bot", "write_design_file", &json!({})).await.unwrap_err();

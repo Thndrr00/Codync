@@ -34,13 +34,9 @@ pub fn tailwind(tokens: &Resolved, name: &str, id: &str) -> String {
     let mut out = format!("/* Codync design tokens: {name} ({id}). */\n");
     out.push_str("/** @type {import('tailwindcss').Config} */\nmodule.exports = {\n");
     out.push_str("  theme: {\n    extend: {\n");
-    for (comment, entries) in [
-        ("Palette", &colors),
-        ("Fonts", &fonts),
-        ("Radii", &radii),
-        ("Shadows", &shadows),
-        ("Spacing", &spacing),
-    ] {
+    for (comment, entries) in
+        [("Palette", &colors), ("Fonts", &fonts), ("Radii", &radii), ("Shadows", &shadows), ("Spacing", &spacing)]
+    {
         out.push_str(&format!("      /* {comment} */\n"));
         let key = match comment {
             "Palette" => "colors",
@@ -62,10 +58,7 @@ pub fn tailwind(tokens: &Resolved, name: &str, id: &str) -> String {
 
 /// Strips `prefix` from every token in `group`, keeping the value as a JS string.
 fn group(group: &[(String, String)], prefix: &str) -> Vec<(String, String)> {
-    group
-        .iter()
-        .filter_map(|(token, value)| Some((token.strip_prefix(prefix)?.to_owned(), js_string(value))))
-        .collect()
+    group.iter().filter_map(|(token, value)| Some((token.strip_prefix(prefix)?.to_owned(), js_string(value)))).collect()
 }
 
 /// A key quoted when JavaScript can't take it bare (`text-secondary`, `2xl`).

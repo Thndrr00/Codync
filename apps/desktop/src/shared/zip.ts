@@ -42,7 +42,7 @@ export function zipName(name: string): string {
 }
 
 /** The archive's bytes: every entry, then the central directory that names them. */
-export function zipArchive(entries: ZipEntry[], at = Date.now()): Uint8Array {
+export function zipArchive(entries: ZipEntry[], at = Date.now()): Uint8Array<ArrayBuffer> {
   const encoder = new TextEncoder()
   const stamp = dosTime(at)
   const locals: Uint8Array[] = []

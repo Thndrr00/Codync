@@ -81,7 +81,7 @@ pub fn call(hub: &Hub, method: &str, b: &Value) -> Result<Value> {
 mod tests {
     use super::*;
 
-    fn fixture() -> (Hub, String) {
+    fn fixture() -> (std::sync::Arc<Hub>, String) {
         let dir = std::env::temp_dir().join(format!("codync-collections-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let store = Store::open(std::path::Path::new(":memory:")).unwrap();

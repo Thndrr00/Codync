@@ -101,9 +101,10 @@ All four clients show the same things; layout follows each platform.
   - Header: close (`xmark`, "Close artifact"), the title in the middle (tapping it renames the artifact: "Rename
     artifact", "Artifact title") with a pin beside it when the artifact is pinned, and a share action: desktop "Save as
     HTML", "Save as PDF" and "Save as PNG" (the last two once the artifact has loaded) and "Open in browser"; iPhone and
-    Android the system share sheet with `<title>.html`. Next to it, a More actions menu (`ellipsis`) with Pin/Unpin,
-    Versions and Delete artifact (which asks first). The phones do not export PDF or PNG yet: neither has a renderer to
-    print one from, so that waits on a host-side export.
+    Android the system share sheet with `<title>.html`. The iPhone also offers "Save as HTML" through the host's
+    `exportArtifact`. Next to it, a More actions menu (`ellipsis`) with Pin/Unpin, Versions and Delete artifact (which
+    asks first). The phones do not export PDF or PNG yet: neither has a renderer to print one from, so that waits on a
+    host-side export.
   - Bottom: a message box, "Message about “<title>”", that sends a reply to the artifact's card (`entryId`) to its
     bot. It keeps a draft of its own (`<bot>/artifact/<id>`), apart from the chat's. The viewer stays open; when the bot publishes the artifact again, it reloads. An artifact without a card
     (published in a routine run) has no message box: there is nothing to reply to.
@@ -220,7 +221,7 @@ phones (they have no renderer; a host-side export comes later).
   `design.usage.exports.<day>`). A refused call says the quota in one sentence.
 - **`exportArtifact {botId, artifactId}`** → `{data: <base64>, size, sha256, artifact}`: the artifact's whole HTML
   for a client to save or share, counted against the day's exports. The desktop's Save as PDF/PNG still renders in
-  its main process and is not counted; phones and Android do not call it yet.
+  its main process and is not counted. The iPhone calls it for "Save as HTML"; Android does not yet.
 - **`artifactQr {botId, artifactId}`** → `{svg, payload, version, size}`: an SVG QR for the artifact's
   `codync://artifact/<id>` link, encoded here in byte mode at error correction M in the smallest version that fits
   (1–10, capped at 120 bytes). The code has no dependency and reaches no network, so a client can show it for a
@@ -255,10 +256,36 @@ no git host API and no browser service.
   motion on pages with controls), `a11y` (the publish lint's errors and warnings), `tests` (a test
   file or folder in the workspace) and `pr` (a git `origin`). Each item carries `label`, `ready` and
   one sentence of evidence; a handoff with an item false says so instead of claiming it is done.
+- **`artifactSpec {botId, artifactId}`** → `{name, props, slots, tokens, markup}`: the published page read as a
+  component. Props come from `data-prop` elements (`data-prop-type`, `data-prop-default`) and named form controls, slots
+  from `data-slot` or `<slot>`, tokens from the page's `--custom-properties`, and the markup keeps `{{name}}` where a
+  prop binds. **`exportSpec {botId, artifactId, target}`** writes `design-exports/<slug>/` for `react`, `vue`, `svelte`,
+  `swiftui` or `compose`, plus a README; any other target is refused with the allowed list.
+- **`uiSpec {botId, artifactId}`** → `{components, sourceHash}`: the page as the OpenUI tree of regions, headings,
+  buttons, inputs, tables, charts, links and images. **`publishUiSpec`** stores it as `<id>.ui.json` beside the artifact
+  and removes it with the artifact.
+- **`designWebhooks {}`** → `{url, events, secret}`; **`setDesignWebhook {url, events, secret?}`** sets one HTTPS
+  endpoint (HTTP only on this computer) called on `publish`, `approve`, `comment` and `export` with
+  `{event, botId, artifactId, at}`. With a secret, each delivery carries
+  `X-Codync-Signature: sha256=<HMAC-SHA256>`; the secret lives in the vault and is never returned. Delivery is spawned
+  and retried twice with backoff, so a slow receiver never holds the publish.
 - **`visual_test {botId, artifactId, baseline?}`** → `{changed, percent, baseline}`. It renders the artifact with the
   host's hidden renderer (headless Chromium, 1440×900, the same window and settle a video still uses), stores the
   first render at `artifacts/<id>/baseline.png`, and afterwards compares SHA-256 first and per-pixel difference
   second (`image`, tolerance 2 per channel). `baseline: true` stores a new baseline on purpose.
+- **`visualTestAll {botId}`** → `{changed: [{artifactId, percent}], total, stored, failed}`. Every published artifact is
+  rendered and compared against its baseline the same way, most changed first; an artifact with no baseline gets one
+  (`stored`), and one that can't render is named in `failed` instead of stopping the batch.
+- **`artifactAudit {botId, artifactId, violations?}`** → `{issues, source}` (`design::library`). The desktop injects the
+  copy of axe-core under `apps/desktop/node_modules` into the artifact's own frame (or a hidden window on the same
+  bytes) and reports its violations; the host merges them with `designLint`'s findings, each issue carrying `level`,
+  `rule`, `message`, the element's `selector` when one is known, and the `source` that found it (`axe` or `lint`).
+  Without a report nothing is invented: `source` is `lint` and the lint answers alone.
+- **`artifactMetrics {botId, artifactId, metrics?}`** → `{metrics, at, previous, deltas}`. The viewer measures the
+  rendered page (transferred bytes, DOM element and image counts, the images' bytes, font faces, largest contentful
+  paint through a PerformanceObserver) and reports the numbers here; the host keeps the run in kv
+  `design.metrics.<bot>.<artifact>` beside the one before it and answers how each number moved (`deltas`), or the last
+  run when called without `metrics`.
 - **`designLint {botId, artifactId}`** → `{issues, system}`. The publish lint plus, when the bot follows a design
   system, `design/lint::check_brand`: hex colors outside the palette and font families outside its stacks
   (`off-palette-color`, `off-brand-font`).

@@ -23,8 +23,9 @@ The artifact opens full size over the chat:
 - The title at the top renames it: click or tap it, type the new name (**Rename artifact**). A pin beside it means you pinned the artifact.
 - **Share artifact**: on the desktop, **Save as HTML** saves the page, **Save as PDF** and **Save as PNG** save it to print or share as an image, and **Open in browser** opens it in your default browser. On the iPhone, the share sheet gives you `<title>.html`.
 - **Watermark** (desktop, in **More actions**) puts a short label in the page's corner, like **Draft**. You see it in the viewer, and it stays on the PDF or PNG you save; empty the field to remove it.
-- The **More actions** menu (the three dots) has **Pin** or **Unpin**, **Versions**, **Delete artifact**, and on the desktop **Accessibility outline**, **Check links** and **Reduce motion**.
+- The **More actions** menu (the three dots) has **Pin** or **Unpin**, **Versions**, **Delete artifact**, and on the desktop **Accessibility outline**, **Audit**, **Check links** and **Reduce motion**.
 - **Accessibility outline** lists the page's headings in order, the regions a screen reader can jump between and how many images have no alt text, so you can tell whether the page reads as well as it looks.
+- **Audit** (desktop) checks the page as it renders and lists what to fix, naming the element for each finding, then the page's weight and paint: bytes, DOM elements, images and the font faces it uses, and how long its largest content took to draw, each with the change since the last time you measured it. **Compare every artifact** renders all of the bot's artifacts and lists the ones that moved from their saved baseline.
 - **Check links** asks your computer to request each web link on the page and lists the ones that don't answer.
 - **Reduce motion** stops the page's own animation and transitions. It is a setting of your computer, so every artifact you open follows it until you turn it off.
 - Links in an artifact open in your browser. Its scripts run on their own, apart from Codync, and it keeps its own saved state (a tracker's ticks stay ticked).

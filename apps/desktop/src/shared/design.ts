@@ -182,7 +182,7 @@ export interface SharedDesignProject {
 export function sharedDesignProjectsOf(raw: unknown): SharedDesignProject[] {
   const list = isRecord(raw) && Array.isArray(raw.projects) ? raw.projects : []
   return list.flatMap((item) => {
-    if (!isRecord(item) || typeof item.id !== 'string' || !item.id || typeof item.path !== 'string') return []
+    if (!isRecord(item) || typeof item.id !== 'string' || !item.id) return []
     const name = typeof item.name === 'string' && item.name.trim() ? item.name.trim() : item.id
     const members = Array.isArray(item.members)
       ? item.members.flatMap((member) => {
@@ -191,7 +191,7 @@ export function sharedDesignProjectsOf(raw: unknown): SharedDesignProject[] {
         })
       : []
     const count = typeof item.artifactCount === 'number' && Number.isFinite(item.artifactCount) ? item.artifactCount : 0
-    return [{ id: item.id, name, path: item.path, members, artifactCount: count }]
+    return [{ id: item.id, name, path: typeof item.path === 'string' ? item.path : '', members, artifactCount: count }]
   })
 }
 

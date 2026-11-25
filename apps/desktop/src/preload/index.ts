@@ -127,6 +127,8 @@ const bridge: CodyncBridge = {
     exportArtifact: (request) => ipcRenderer.invoke('artifacts:export', request),
     pick: (id) => ipcRenderer.invoke('artifacts:pick', id),
     cancelPick: (id) => ipcRenderer.invoke('artifacts:pickCancel', id),
+    measure: (id, html) => ipcRenderer.invoke('artifacts:measure', id, html),
+    audit: (id, html) => ipcRenderer.invoke('artifacts:audit', id, html),
     onOpenLink: (cb) => listen('artifacts:openLink', cb),
   },
   agentImport: {

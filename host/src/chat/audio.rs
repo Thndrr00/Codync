@@ -395,10 +395,10 @@ mod tests {
     use crate::remote::identity::Identity;
     use crate::store::Store;
 
-    fn hub(name: &str) -> (Arc<Hub>, std::path::PathBuf) {
+    fn hub(name: &str) -> (Arc<Hub>, PathBuf) {
         let dir = std::env::temp_dir().join(format!("codync-audio-{name}-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
-        let store = Store::open(Path::new(":memory:")).unwrap();
+        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
         let hub = Hub::new(store, "audio-test".into(), Identity::load_or_create(&dir).unwrap(), "test".into(), 0);
         (hub, dir)
     }

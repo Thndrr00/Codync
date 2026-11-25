@@ -1,9 +1,11 @@
 //! Handoff deliverables after an artifact is approved: a Storybook of the exported components, an
-//! export for Figma or Penpot, and the checklist a handoff must pass before it ships.
+//! export for Figma or Penpot, a component folder for one of the app targets, and the checklist a
+//! handoff must pass before it ships.
 //!
 //! Nothing here calls a design tool or a git host. `storybook` writes static pages beside the
 //! components the handoff left in `design-handoff/`, `exportDesign` writes an SVG (the artifact's
-//! render when the host can capture it) or a Penpot-compatible JSON skeleton, and
+//! render when the host can capture it) or a Penpot-compatible JSON skeleton, `exportSpec` writes
+//! the artifact's component spec for React, Vue, Svelte, SwiftUI or Compose, and
 //! `handoffChecklist` reads what the workspace and the artifact already say.
 
 use crate::design::library::bot_row;
@@ -15,14 +17,16 @@ use std::sync::Arc;
 
 mod checklist;
 mod export;
+mod spec;
 mod storybook;
 
-pub const METHODS: &[&str] = &["storybook", "exportDesign", "handoffChecklist"];
+pub const METHODS: &[&str] = &["storybook", "exportDesign", "exportSpec", "handoffChecklist"];
 
 pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
     match method {
         "storybook" => storybook::storybook(hub, b),
         "exportDesign" => export::export_design(hub, b).await,
+        "exportSpec" => spec::export_spec(hub, b).await,
         "handoffChecklist" => checklist::checklist(hub, b),
         other => bail!("unknown design handoff method {other}"),
     }

@@ -66,7 +66,11 @@ impl Provenance {
             return None;
         }
         let text = parts.join(" · ");
-        Some(if self.design_system.as_deref().is_some_and(|s| !s.trim().is_empty()) { format!("Follows {text}") } else { text })
+        Some(if self.design_system.as_deref().is_some_and(|s| !s.trim().is_empty()) {
+            format!("Follows {text}")
+        } else {
+            text
+        })
     }
 }
 
@@ -210,9 +214,9 @@ impl Artifact {
 
     /// Whether the slide at `index` (0-based, as `slides` is) was approved.
     fn slide_approved(&self, index: usize) -> bool {
-        self.slide_approval.iter().any(|slide| {
-            usize::try_from(slide.index) == Ok(index) && slide.status == Approval::Approved
-        })
+        self.slide_approval
+            .iter()
+            .any(|slide| usize::try_from(slide.index) == Ok(index) && slide.status == Approval::Approved)
     }
 
     /// What a deck's slides add up to: approved only when every slide is, otherwise in review.
@@ -479,8 +483,7 @@ fn provenance(store: &Store, cfg: &BotConfig, template: Option<&str>) -> Option<
             .or_else(|| crate::design::custom::get(store, id).map(|system| system.name))
             .unwrap_or_else(|| id.to_owned())
     });
-    let design_project =
-        cfg.design_project.as_deref().map(str::trim).filter(|id| !id.is_empty()).map(str::to_owned);
+    let design_project = cfg.design_project.as_deref().map(str::trim).filter(|id| !id.is_empty()).map(str::to_owned);
     // An id this host doesn't have is simply not recorded; the template still shaped the work.
     let template = template
         .map(str::trim)
@@ -496,10 +499,7 @@ fn provenance(store: &Store, cfg: &BotConfig, template: Option<&str>) -> Option<
 fn write(dest: &Path, source: &Path, max: u64) -> Result<Written> {
     let max_mb = max / (1024 * 1024);
     let input = files::open_regular(source)?;
-    ensure!(
-        input.metadata()?.len() <= max,
-        "an artifact can be at most {max_mb} MiB (the design quota for artifacts)"
-    );
+    ensure!(input.metadata()?.len() <= max, "an artifact can be at most {max_mb} MiB (the design quota for artifacts)");
     let mut html = Vec::new();
     input.take(max + 1).read_to_end(&mut html)?;
     ensure!(
@@ -667,7 +667,10 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
         "lint": {"ok": issues.is_empty(), "issues": issues},
     });
     let (reply, posted) = oneshot::channel();
-    hub.send_cmd(bot, Cmd::PostArtifact { data: card(&artifact.id, &title, now, kind, &slides, artifact.approval), reply })?;
+    hub.send_cmd(
+        bot,
+        Cmd::PostArtifact { data: card(&artifact.id, &title, now, kind, &slides, artifact.approval), reply },
+    )?;
     let posted = tokio::time::timeout(Duration::from_secs(10), posted)
         .await
         .map_err(|_| anyhow!("the artifact was saved, but its card wasn't posted in time"))?
@@ -718,6 +721,7 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
                 "couldn't record the publish"
             );
         }
+        crate::design::webhooks::notify(&hub.store, crate::design::webhooks::Event::Publish, bot, &artifact.id);
     }
     // A watched token file follows the design system: rewrite it after the publish that used it,
     // and say so in one line (`watchDesignTokens`).
@@ -942,7 +946,10 @@ impl Annotation {
         let Some(value) = value.filter(|value| !value.is_null()) else { return Ok(None) };
         let selector = value["selector"].as_str().unwrap_or_default();
         let note = value["note"].as_str().unwrap_or_default();
-        Ok(Some(Self { selector: checked(selector, MAX_SELECTOR, "selector")?, note: checked(note, MAX_ANNOTATION, "note")? }))
+        Ok(Some(Self {
+            selector: checked(selector, MAX_SELECTOR, "selector")?,
+            note: checked(note, MAX_ANNOTATION, "note")?,
+        }))
     }
 
     /// The line the bot reads before the reply: `[Codync: about "<title>" at <selector>: <note>]`.
@@ -965,6 +972,7 @@ fn checked(value: &str, max: usize, field: &str) -> Result<String> {
 fn delete(hub: &Hub, bot: &str, artifact: &Artifact) -> Result<()> {
     crate::chat::artifact_versions::forget(&hub.store, bot, &artifact.id)?;
     hub.store.kv_delete(&staged_key(bot, &artifact.id))?;
+    crate::design::ui::forget(bot, &artifact.id);
     for path in [html_path(bot, &artifact.id)?, staged_path(bot, &artifact.id)?] {
         match std::fs::remove_file(&path) {
             Ok(()) => {}
@@ -1029,6 +1037,14 @@ fn approval_changed(hub: &Hub, artifact: &Artifact, actor: &str) {
     );
     if let Err(error) = recorded {
         tracing::warn!(artifact = artifact.id.as_str(), error = format!("{error:#}"), "couldn't record the approval");
+    }
+    if artifact.approval == Approval::Approved {
+        crate::design::webhooks::notify(
+            &hub.store,
+            crate::design::webhooks::Event::Approve,
+            &artifact.bot_id,
+            &artifact.id,
+        );
     }
 }
 
@@ -1140,9 +1156,10 @@ mod tests {
 
     #[test]
     fn an_annotation_needs_a_selector_and_a_short_note() {
-        let annotation = Annotation::parse(Some(&json!({"selector": " #pricing .card ", "note": " make it 2 columns "})))
-            .unwrap()
-            .unwrap();
+        let annotation =
+            Annotation::parse(Some(&json!({"selector": " #pricing .card ", "note": " make it 2 columns "})))
+                .unwrap()
+                .unwrap();
         assert_eq!(annotation.selector, "#pricing .card");
         assert_eq!(annotation.note, "make it 2 columns");
         assert_eq!(

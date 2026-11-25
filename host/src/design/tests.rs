@@ -229,7 +229,7 @@ fn templates_have_unique_ids_and_an_outline() {
 #[test]
 fn deck_variants_name_a_theme_and_keep_one_outline_per_style() {
     let mut themes = std::collections::HashSet::new();
-    for theme in templates::THEMES {
+    for theme in THEMES {
         assert!(themes.insert(theme.id), "duplicate theme id {}", theme.id);
         assert!(!theme.name.trim().is_empty(), "{} has no name", theme.id);
         for color in [theme.background, theme.text, theme.accent, theme.muted] {
@@ -250,7 +250,7 @@ fn deck_variants_name_a_theme_and_keep_one_outline_per_style() {
     assert_eq!(decks, 15, "the catalog ships fifteen deck variants");
 
     let value = call(&store(), "designTemplates", &json!({})).unwrap();
-    assert_eq!(value["themes"].as_array().map(Vec::len), Some(templates::THEMES.len()));
+    assert_eq!(value["themes"].as_array().map(Vec::len), Some(THEMES.len()));
     let swiss = value["themes"]
         .as_array()
         .and_then(|themes| themes.iter().find(|theme| theme["id"] == "swiss"))

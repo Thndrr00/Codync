@@ -101,7 +101,7 @@ pub fn parse(document: &str) -> Outline {
 }
 
 /// `h1` → 1, through `h6` → 6.
-fn heading_level(name: &str) -> Option<u8> {
+pub(crate) fn heading_level(name: &str) -> Option<u8> {
     let digit = name.strip_prefix('h')?.parse::<u8>().ok()?;
     (1..=6).contains(&digit).then_some(digit)
 }
@@ -155,7 +155,7 @@ const VOID: [&str; 13] =
     ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"];
 
 /// The text between an element's start tag and its closing tag; a void element has none.
-fn inner_text(document: &str, tags: &[Tag], index: usize) -> String {
+pub(crate) fn inner_text(document: &str, tags: &[Tag], index: usize) -> String {
     let tag = &tags[index];
     let end = match close_index(tags, index) {
         Some(close) => tags[close].start,
@@ -167,7 +167,7 @@ fn inner_text(document: &str, tags: &[Tag], index: usize) -> String {
 }
 
 /// The index of the tag that closes the element opened at `index`, when the document closes it.
-fn close_index(tags: &[Tag], index: usize) -> Option<usize> {
+pub(crate) fn close_index(tags: &[Tag], index: usize) -> Option<usize> {
     let name = &tags[index].name;
     tags[index + 1..].iter().position(|tag| tag.closing && tag.name == *name).map(|offset| index + 1 + offset)
 }

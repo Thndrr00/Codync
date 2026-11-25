@@ -3,15 +3,16 @@
 //! The render is the host's hidden one, the same headless Chromium and the same window a video's
 //! stills use (`chat::video`): the artifact's first 1440×900, settled, exactly as the desktop's
 //! own export starts. A baseline is one PNG at `artifacts/<id>/baseline.png`; the first test with
-//! no baseline stores it, and `baseline: true` replaces it on purpose.
+//! no baseline stores it, and `baseline: true` replaces it on purpose. `visualTestAll` runs the same
+//! comparison over every published artifact of a bot and names the ones that moved.
 
-use super::{bot_id, published};
-use crate::chat::artifacts;
+use super::{bot_id, bot_row, published};
+use crate::chat::artifacts::{self, Artifact};
 use crate::hub::Hub;
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// The window the desktop's export opens before it grows: the still's first frame.
@@ -28,8 +29,60 @@ pub async fn call(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     let id = b["artifactId"].as_str().map(str::trim).filter(|id| !id.is_empty()).context("`artifactId` is required")?;
     let artifact = published(hub, bot, id)?;
     let replace = b["baseline"].as_bool().unwrap_or(false);
+    let comparison = compare(hub, bot, &artifact.id, replace).await?;
+    let mut answer = json!({
+        "changed": comparison.changed,
+        "percent": comparison.percent,
+        "baseline": comparison.baseline.display().to_string(),
+        "stored": comparison.stored,
+        "sha256": comparison.sha256,
+        "artifactId": artifact.id,
+    });
+    if let Some(baseline_sha256) = comparison.baseline_sha256 {
+        answer["baselineSha256"] = json!(baseline_sha256);
+    }
+    Ok(answer)
+}
+
+/// `visualTestAll {botId}`: renders every published artifact, writes the baseline of one that has
+/// none, and answers `{changed: [{artifactId, percent}], total}`, most changed first.
+pub async fn all(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
+    let bot = bot_id(b)?;
+    bot_row(hub, bot)?;
+    let listed: Vec<Artifact> = artifacts::list(&hub.store, bot).into_iter().filter(Artifact::is_public).collect();
+    let total = listed.len();
+    let mut changed = Vec::new();
+    let mut stored = 0usize;
+    let mut failed = Vec::new();
+    for artifact in &listed {
+        match compare(hub, bot, &artifact.id, false).await {
+            Ok(comparison) if comparison.stored => stored += 1,
+            Ok(comparison) if comparison.changed => {
+                changed.push(json!({"artifactId": artifact.id, "percent": comparison.percent}));
+            }
+            Ok(_) => {}
+            Err(error) => failed.push(json!({"artifactId": artifact.id, "error": format!("{error:#}")})),
+        }
+    }
+    Ok(summary(changed, total, stored, failed))
+}
+
+/// What comparing one artifact with its baseline found.
+struct Comparison {
+    percent: f64,
+    changed: bool,
+    /// A baseline was written (there was none, or `replace` asked for one).
+    stored: bool,
+    baseline: PathBuf,
+    sha256: String,
+    baseline_sha256: Option<String>,
+}
+
+/// Renders `id` and compares it with its baseline, storing the baseline when there is none or
+/// `replace` is true.
+async fn compare(hub: &Arc<Hub>, bot: &str, id: &str, replace: bool) -> Result<Comparison> {
     let html = artifacts::html_path(bot, id)?;
-    let folder = artifacts::root(bot).join(&artifact.id);
+    let folder = artifacts::root(bot).join(id);
     let baseline = folder.join(BASELINE);
     let still = std::env::temp_dir().join(format!("codync-visual-{}.png", uuid::Uuid::new_v4()));
     if let Err(error) = crate::chat::video::capture_still(hub, &html, &still, WIDTH, HEIGHT).await {
@@ -42,27 +95,31 @@ pub async fn call(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     let sha256 = crate::chat::files::digest_hex(&Sha256::digest(&rendered));
     if replace || !baseline.is_file() {
         write_baseline(&baseline, &rendered)?;
-        return Ok(json!({
-            "changed": false,
-            "percent": 0.0,
-            "baseline": baseline.display().to_string(),
-            "stored": true,
-            "sha256": sha256,
-            "artifactId": artifact.id,
-        }));
+        return Ok(Comparison { percent: 0.0, changed: false, stored: true, baseline, sha256, baseline_sha256: None });
     }
     let stored = std::fs::read(&baseline).with_context(|| format!("reading {}", baseline.display()))?;
     let baseline_sha256 = crate::chat::files::digest_hex(&Sha256::digest(&stored));
     let percent = if baseline_sha256 == sha256 { 0.0 } else { percent_different(&rendered, &stored)? };
-    Ok(json!({
-        "changed": percent > 0.0,
-        "percent": percent,
-        "baseline": baseline.display().to_string(),
-        "stored": false,
-        "sha256": sha256,
-        "baselineSha256": baseline_sha256,
-        "artifactId": artifact.id,
-    }))
+    Ok(Comparison {
+        percent,
+        changed: percent > 0.0,
+        stored: false,
+        baseline,
+        sha256,
+        baseline_sha256: Some(baseline_sha256),
+    })
+}
+
+/// The batch's answer: the changed artifacts, most changed first, and how many were looked at,
+/// stored and couldn't render.
+pub(super) fn summary(mut changed: Vec<Value>, total: usize, stored: usize, failed: Vec<Value>) -> Value {
+    changed.sort_by(|left, right| percent_of(right).total_cmp(&percent_of(left)));
+    json!({"changed": changed, "total": total, "stored": stored, "failed": failed})
+}
+
+/// A batch entry's percentage, 0 when it carries none.
+fn percent_of(value: &Value) -> f64 {
+    value["percent"].as_f64().unwrap_or(0.0)
 }
 
 /// The baseline's PNG goes whole: a partial file and one rename, so a failed write never leaves a

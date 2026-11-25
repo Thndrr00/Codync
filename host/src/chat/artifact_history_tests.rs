@@ -2,13 +2,12 @@
 //! API calls, with a temporary store and files under the test data folder.
 
 use super::*;
-use sha2::Digest as _;
 
 fn fixture() -> Arc<Hub> {
     let dir = std::env::temp_dir().join(format!("codync-artifact-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&dir).unwrap();
     let store = crate::store::tests::temp_store();
-    let cfg: crate::store::BotConfig = serde_json::from_value(json!({"id": "bot", "name": "Bot"})).unwrap();
+    let cfg: BotConfig = serde_json::from_value(json!({"id": "bot", "name": "Bot"})).unwrap();
     store.save_bot(&cfg).unwrap();
     let identity = crate::remote::identity::Identity::load_or_create(&dir).unwrap();
     Hub::new(store, "test".into(), identity, "token".into(), 19223)

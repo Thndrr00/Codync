@@ -176,8 +176,8 @@ mod tests {
     fn the_profile_says_when_the_workspace_supplied_the_system() {
         let store = Store::open(std::path::Path::new(":memory:")).expect("store");
         call(&store, &json!({"path": "/work/site", "systemId": "terminal"})).expect("pin");
-        let note = note(&store, &bot(None, "/work/site"), "terminal").expect("a note");
-        assert!(note.contains("pinned to Terminal (terminal)"), "{note}");
+        let message = note(&store, &bot(None, "/work/site"), "terminal").expect("a note");
+        assert!(message.contains("pinned to Terminal (terminal)"), "{message}");
         assert_eq!(note(&store, &bot(Some("terminal"), "/work/site"), "terminal"), None);
     }
 

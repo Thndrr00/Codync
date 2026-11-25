@@ -251,10 +251,10 @@ mod tests {
         assert_eq!(shared["project"]["members"][0]["name"], "Mika");
         let id = shared["project"]["id"].as_str().expect("an id").to_owned();
         // Sharing the same pair again adds the second bot instead of starting over.
-        call(&store, "shareDesignProject", &json!({"name": "Acme site", "path": path, "addBotIds": ["b2"]}))
+        call(&store, "shareDesignProject", &json!({"name": "Acme", "path": path, "addBotIds": ["b2"]}))
             .expect("shared again");
         assert_eq!(get(&store, &id).expect("the project").members, ["b1", "b2"]);
-        call(&store, "shareDesignProject", &json!({"name": "Acme site", "path": path, "removeBotIds": ["b1"]}))
+        call(&store, "shareDesignProject", &json!({"name": "Acme", "path": path, "removeBotIds": ["b1"]}))
             .expect("removed");
         assert_eq!(get(&store, &id).expect("the project").members, ["b2"]);
         assert_eq!(all(&store).len(), 1, "one project, not one per share");

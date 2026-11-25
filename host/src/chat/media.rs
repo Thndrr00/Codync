@@ -130,6 +130,87 @@ pub(crate) fn capped_file(cwd: &str, requested: &str, what: &str, cap: u64) -> R
     Ok((path, meta.len()))
 }
 
+/// A file a tool will write: a new timestamped name under `prefix`, or `requested` inside the
+/// bot's workspace. A requested path must end in `extension` and must not exist yet.
+pub(crate) fn target_file(cwd: &str, requested: Option<&str>, prefix: &str, extension: &str) -> Result<PathBuf> {
+    ensure!(!cwd.trim().is_empty(), "this bot has no folder yet");
+    let base = Path::new(cwd);
+    let root = base.canonicalize().with_context(|| format!("your working directory ({cwd}) doesn't exist"))?;
+    let Some(requested) = requested.map(str::trim).filter(|path| !path.is_empty()) else {
+        let stamp = crate::store::now_ms();
+        for attempt in 0..8u32 {
+            let name = if attempt == 0 {
+                format!("{prefix}-{stamp}.{extension}")
+            } else {
+                format!("{prefix}-{stamp}-{attempt}.{extension}")
+            };
+            let path = base.join(name);
+            if !path.exists() {
+                return Ok(path);
+            }
+        }
+        bail!("couldn't find a free {prefix} name in {}", base.display());
+    };
+    ensure!(requested.len() <= 2048, "path must be at most 2048 bytes");
+    let requested = Path::new(requested);
+    ensure!(
+        !requested.components().any(|part| matches!(part, Component::ParentDir)),
+        "path can't leave your workspace"
+    );
+    let relative = !requested.is_absolute();
+    if relative {
+        ensure!(
+            requested.components().all(|part| matches!(part, Component::Normal(_) | Component::CurDir)),
+            "path can't leave your workspace"
+        );
+    }
+    let mut candidate = if relative { base.join(requested) } else { requested.to_owned() };
+    // A name without an extension takes the tool's own: `out: "clips/intro"` writes `clips/intro.mp4`.
+    if candidate.extension().is_none() {
+        candidate.set_extension(extension);
+    }
+    ensure!(
+        candidate.extension().is_some_and(|ext| ext.eq_ignore_ascii_case(extension)),
+        "out must name a .{extension} file"
+    );
+    let parent = candidate.parent().context("out must name a file")?;
+    let existing = parent.ancestors().find(|path| path.exists()).context("out must name a file")?;
+    let existing = existing.canonicalize().with_context(|| format!("reading {}", existing.display()))?;
+    ensure!(existing.starts_with(&root), "path can't leave your workspace");
+    std::fs::create_dir_all(parent).with_context(|| format!("creating {}", parent.display()))?;
+    let real_parent = parent.canonicalize().with_context(|| format!("creating {}", parent.display()))?;
+    ensure!(real_parent.starts_with(&root), "path can't leave your workspace");
+    let name = candidate.file_name().context("out must name a file")?;
+    let path = parent.join(name);
+    ensure!(!path.exists(), "{} already exists; choose another out name", path.display());
+    Ok(path)
+}
+
+/// A tool's private temporary folder; dropping it removes everything inside.
+pub(crate) struct Scratch {
+    path: PathBuf,
+}
+
+impl Scratch {
+    pub(crate) fn new(prefix: &str) -> Result<Self> {
+        let path = std::env::temp_dir().join(format!("codync-{prefix}-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&path).with_context(|| format!("creating {}", path.display()))?;
+        Ok(Self { path })
+    }
+
+    pub(crate) fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        if let Err(error) = std::fs::remove_dir_all(&self.path) {
+            tracing::debug!(error = %error, path = %self.path.display(), "couldn't remove a tool's temporary folder");
+        }
+    }
+}
+
 /// A byte count in MiB with one decimal, for the sentences a person reads.
 fn mebibytes(bytes: u64) -> String {
     let tenths = bytes.saturating_mul(10) / (1024 * 1024);
@@ -149,7 +230,7 @@ pub(crate) fn beside_path(source: &Path, suffix: &str, extension: &str) -> Resul
         let name = if attempt == 0 {
             format!("{stem}-{suffix}.{extension}")
         } else {
-            format!("{stem}-{suffix}-{attempt}.{extension}")
+            format!("{stem}-{suffix}-{}.{extension}", attempt + 1)
         };
         let path = dir.join(name);
         if !path.exists() {
@@ -254,6 +335,35 @@ mod tests {
             let error = workspace_file(&cwd, path, "the image").unwrap_err().to_string();
             assert!(error.contains(why), "{path}: {error}");
         }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_target_file_is_new_inside_the_workspace() {
+        let dir = scratch_dir("targets");
+        std::fs::write(dir.join("taken.mp4"), b"old").unwrap();
+        let cwd = dir.to_string_lossy().into_owned();
+
+        let generated = target_file(&cwd, None, "video", "mp4").unwrap();
+        assert!(generated.starts_with(&dir));
+        assert!(generated.to_string_lossy().contains("video-"));
+        assert!(!generated.exists());
+
+        let nested = target_file(&cwd, Some("clips/intro"), "video", "mp4").unwrap();
+        assert!(nested.to_string_lossy().contains("intro"));
+        std::fs::write(&nested, b"rendered").unwrap();
+        assert!(target_file(&cwd, Some("clips/intro.mp4"), "video", "mp4").is_err(), "no overwriting");
+        assert!(target_file(&cwd, Some("taken.mp4"), "video", "mp4").is_err(), "an existing file is refused");
+        for (requested, why) in [("../outside.mp4", "leave your workspace"), ("clip.mov", "name a .mp4 file")] {
+            let error = target_file(&cwd, Some(requested), "video", "mp4").unwrap_err().to_string();
+            assert!(error.contains(why), "{requested}: {error}");
+        }
+        let outside_dir = scratch_dir("targets-outside");
+        let outside = outside_dir.join("escape.mp4");
+        let error = target_file(&cwd, Some(&outside.to_string_lossy()), "video", "mp4").unwrap_err().to_string();
+        assert!(error.contains("leave your workspace"), "{error}");
+        assert!(!outside.exists(), "an outside target is never created");
+        std::fs::remove_dir_all(&outside_dir).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

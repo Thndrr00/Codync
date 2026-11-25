@@ -418,6 +418,21 @@
   padding-top: 2px;
 }
 
+/* The Audit sheet: one card per finding and one row per measured number. */
+.artifact-audit-issues {
+  max-height: 32vh;
+  overflow-y: auto;
+}
+.artifact-audit-issue {
+  padding: 8px 12px;
+  border-radius: var(--radius-s);
+  background: var(--group);
+}
+.artifact-audit-row {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--group);
+}
+
 /* "Comment on an element": a bar over the artifact while a click picks the node. */
 .artifact-pick-bar {
   position: absolute;

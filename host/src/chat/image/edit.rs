@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 /// What the provider is asked to change: the image, the words and the optional mask, each named
 /// inside the workspace.
+#[derive(Debug)]
 pub(super) struct Request {
     pub(super) source: std::path::PathBuf,
     pub(super) prompt: String,

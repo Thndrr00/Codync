@@ -90,8 +90,15 @@ impl Entry {
     }
 }
 
-/// The index, or nothing when the file isn't there yet.
+/// The index, or nothing when the file isn't there yet. Reads take the same lock as writes: Windows
+/// lets a reader hold a handle across the remove-and-rename, which would make the rename fail and
+/// leave the index missing.
 pub fn entries() -> Result<Vec<Entry>> {
+    let _guard = REGISTRY.locked();
+    entries_unlocked()
+}
+
+fn entries_unlocked() -> Result<Vec<Entry>> {
     let path = path();
     let text = match std::fs::read_to_string(&path) {
         Ok(text) => text,
@@ -120,7 +127,7 @@ fn write(entries: &[Entry]) -> Result<()> {
 /// Read/modify/write, one at a time, so two installs can't drop each other's entry.
 pub fn update<T>(change: impl FnOnce(&mut Vec<Entry>) -> Result<T>) -> Result<T> {
     let _guard = REGISTRY.locked();
-    let mut all = entries()?;
+    let mut all = entries_unlocked()?;
     let result = change(&mut all)?;
     write(&all)?;
     Ok(result)

@@ -51,7 +51,7 @@ fn a_broken_plugin_answers_every_issue_instead_of_one() {
     let issues = report["issues"].as_array().expect("issues");
     assert!(issues.iter().any(|issue| issue["path"] == "compat.agentSkills[0].path"), "{issues:?}");
 
-    let mut value: serde_json::Value =
+    let mut value: Value =
         serde_json::from_str(&std::fs::read_to_string(dir.join(manifest::FILE)).expect("manifest")).expect("json");
     value["version"] = "latest".into();
     value["name"] = "../escape".into();

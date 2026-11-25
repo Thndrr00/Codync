@@ -113,7 +113,7 @@ pub fn verify(identity: Option<&Identity>, input: &[u8], digest: &str, signature
 
 /// A public key from its base64 form, when it is one.
 fn public_key(encoded: &str) -> Option<ed25519_dalek::VerifyingKey> {
-    let bytes = base64::engine::general_purpose::STANDARD.decode(encoded).ok()?;
+    let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(encoded).ok()?;
     let bytes: [u8; 32] = bytes.as_slice().try_into().ok()?;
     ed25519_dalek::VerifyingKey::from_bytes(&bytes).ok()
 }
@@ -159,7 +159,7 @@ mod tests {
         assert!(verify(Some(&identity), &input, &sha, &signature));
         let other = artifact_input("b2", "a1", &sha);
         assert!(!verify(Some(&identity), &other, &sha, &signature), "another bot's artifact");
-        assert!(!verify(Some(&identity), &input, &digest(&b"changed"), &signature), "changed bytes");
+        assert!(!verify(Some(&identity), &input, &digest(b"changed"), &signature), "changed bytes");
         let mut damaged = signature.clone();
         damaged.signature = base64::engine::general_purpose::STANDARD.encode([0u8; 64]);
         assert!(!verify(Some(&identity), &input, &sha, &damaged));

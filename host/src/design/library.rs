@@ -1,19 +1,24 @@
-﻿//! What happens to a design once it is in the Library: a handoff pull request, visual baselines,
+//! What happens to a design once it is in the Library: a handoff pull request, visual baselines,
 //! token drift and brand lint, retention, and a backup that restores whole.
 //!
 //! Every method reads the artifact the host already stores (`chat::artifacts`) and the design
 //! system the bot follows (`design::catalog`); nothing here calls a git host or a remote service.
-//! `open_handoff_pr` asks the bot's own agent to do the work, and `visual_test` uses the same
-//! hidden renderer a video's stills use (`chat::video`).
+//! `open_handoff_pr` asks the bot's own agent to do the work, and `visual_test` and
+//! `visualTestAll` use the same hidden renderer a video's stills use (`chat::video`).
+//! The `audit` submodule adds what the desktop's page measured: axe-core's violations merged with
+//! this lint (`artifactAudit`) and the viewer's Lighthouse-lite numbers with their deltas
+//! (`artifactMetrics`).
 
 use crate::chat::artifacts::{self, Artifact};
-use crate::design::{custom, lint, tokens_css};
+use crate::design::{lint, tokens_css};
 use crate::hub::Hub;
 use crate::store::BotRow;
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
+#[path = "audit.rs"]
+mod audit;
 #[path = "backup.rs"]
 mod backup;
 #[path = "drift.rs"]
@@ -29,6 +34,9 @@ mod visual;
 pub const METHODS: &[&str] = &[
     "open_handoff_pr",
     "visual_test",
+    "visualTestAll",
+    "artifactAudit",
+    "artifactMetrics",
     "designLint",
     "designDrift",
     "setArtifactRetention",
@@ -41,12 +49,14 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
     match method {
         "open_handoff_pr" => handoff_pr::call(hub, b).await,
         "visual_test" => visual::call(hub, b).await,
+        "visualTestAll" => visual::all(hub, b).await,
         "designLint" => design_lint(hub, b),
         "designDrift" => drift::call(hub, b),
         "setArtifactRetention" => set_retention(hub, b),
         "watchDesignTokens" => tokens_watch::call(hub, b),
         "backupLibrary" => backup::backup(hub, b).await,
         "restoreLibrary" => backup::restore(hub, b).await,
+        other if audit::METHODS.contains(&other) => audit::call(hub, other, b),
         other => bail!("unknown design library method {other}"),
     }
 }
@@ -72,18 +82,7 @@ fn design_lint(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     let row = bot_row(hub, bot)?;
     let artifact = published(hub, bot, id)?;
     let html = read_html(&artifact)?;
-    let mut issues = lint::check(&html);
-    let mut branded = false;
-    if let Some(id) = crate::design::effective_system(&hub.store, &row.config) {
-        if let Some(system) = crate::design::get(&id) {
-            issues.extend(lint::check_brand(&html, system));
-            branded = true;
-        } else if let (Some(imported), Some(base)) = (custom::get(&hub.store, &id), crate::design::SYSTEMS.first()) {
-            issues.extend(lint::brand_issues(&html, &lint::Brand::of_imported(base, &imported.name, &imported.swatch)));
-            branded = true;
-        }
-    }
-    issues.truncate(lint::MAX_ISSUES);
+    let (issues, branded) = audit::lint_issues(hub, &row, &html);
     Ok(json!({
         "issues": issues,
         "system": branded,
@@ -130,6 +129,12 @@ pub(crate) fn palette(store: &crate::store::Store, id: &str) -> Result<(String, 
     Ok((name, lint::token_colors(&css)))
 }
 
+#[cfg(test)]
+#[path = "audit_tests.rs"]
+mod audit_tests;
+#[cfg(test)]
+#[path = "library_fixtures.rs"]
+mod fixtures;
 #[cfg(test)]
 #[path = "library_tests.rs"]
 mod tests;

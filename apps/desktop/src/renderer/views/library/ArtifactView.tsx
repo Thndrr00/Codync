@@ -11,6 +11,7 @@ import { useStore } from '../../store/context'
 import { Composer } from '../thread/Composer'
 import { MacChatButton } from '../thread/MacChatButton'
 import { ArtifactDeckApproval, ArtifactDeckNotes, ArtifactDeckRail } from './ArtifactDeck'
+import { ArtifactAuditSheet } from './ArtifactAuditSheet'
 import { ArtifactCommentsSheet } from './ArtifactCommentsSheet'
 import { ArtifactLinksSheet } from './ArtifactLinksSheet'
 import { ArtifactOutlineSheet } from './ArtifactOutlineSheet'
@@ -33,6 +34,7 @@ export function ArtifactView({ botId, artifactId, close, openArtifact }: { botId
   const [versions, setVersions] = useState(false)
   const [comments, setComments] = useState(false)
   const [outline, setOutline] = useState(false)
+  const [audit, setAudit] = useState(false)
   const [links, setLinks] = useState(false)
   const [commentSelector, setCommentSelector] = useState('')
   const [picking, setPicking] = useState(false)
@@ -183,6 +185,7 @@ export function ArtifactView({ botId, artifactId, close, openArtifact }: { botId
                   { title: 'Comments', icon: 'text.bubble', action: () => setComments(true) },
                   { title: artifact.watermark ? 'Change watermark' : 'Watermark', icon: 'textformat.abc', action: () => setWatermarking(true) },
                   { title: 'Accessibility outline', icon: 'list.bullet.rectangle', action: () => setOutline(true) },
+                  { title: 'Audit', icon: 'gauge.with.dots.needle.33percent', action: () => setAudit(true) },
                   { title: 'Check links', icon: 'link', action: () => setLinks(true) },
                   { title: 'Present', icon: 'play.rectangle', action: () => setPresenting(true) },
                   {
@@ -266,6 +269,7 @@ export function ArtifactView({ botId, artifactId, close, openArtifact }: { botId
       {artifact && versions ? <ArtifactVersionsSheet artifact={artifact} onClose={() => setVersions(false)} /> : null}
       {artifact && comments ? <ArtifactCommentsSheet artifact={artifact} initialSelector={commentSelector} onClose={() => { setComments(false); setCommentSelector('') }} /> : null}
       {artifact && outline ? <ArtifactOutlineSheet artifact={artifact} onClose={() => setOutline(false)} /> : null}
+      {artifact && audit ? <ArtifactAuditSheet artifact={artifact} onClose={() => setAudit(false)} /> : null}
       {artifact && links ? <ArtifactLinksSheet artifact={artifact} onClose={() => setLinks(false)} /> : null}
       {artifact ? <WatermarkDialog store={store} artifact={artifact} open={watermarking} onClose={() => setWatermarking(false)} onError={setError} /> : null}
       <Dialog

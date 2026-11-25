@@ -41,7 +41,9 @@ pub fn pairs(system: &Resolved) -> Vec<Value> {
             "aa": ratio >= AA,
             "aaa": ratio >= AAA,
         });
-        if ratio < AA && let Some(fixed) = fix(fg_color, bg_color) {
+        if ratio < AA
+            && let Some(fixed) = fix(fg_color, bg_color)
+        {
             pair["fixed"] = json!(fixed);
         }
         report.push(pair);
@@ -82,7 +84,9 @@ pub fn suggest_contrast(fg: &str, bg: &str) -> Result<Value> {
         "aa": measured >= AA,
         "aaa": measured >= AAA,
     });
-    if measured < AA && let Some(fixed) = fix(&fg_hex, &bg_hex) {
+    if measured < AA
+        && let Some(fixed) = fix(&fg_hex, &bg_hex)
+    {
         answer["fixed"] = json!(fixed);
         answer["fixedRatio"] = json!(round(ratio(&fixed, &bg_hex).unwrap_or(AA)));
     }

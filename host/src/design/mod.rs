@@ -16,8 +16,11 @@
 //! workspace (`importDesignPackage`). `design::prompts` is the attribution-free image prompt catalog
 //! (`designPrompts`). `design::projects` shares a workspace folder with the account's team on this
 //! computer (`designProjectsShared`, `shareDesignProject`), and tells a member bot to read it.
-//! `design::library` covers what happens after a publish: a handoff pull request, visual baselines,
-//! token drift and brand lint, retention, and a Library backup.
+//! `design::library` covers what happens after a publish: a handoff pull request, visual baselines
+//! (one artifact, or every artifact of a bot at once), token drift and brand lint, retention, and a
+//! Library backup. Its `audit` submodule merges axe-core's reported violations with that lint and
+//! keeps the page metrics the viewer measured, with their deltas (`artifactAudit`,
+//! `artifactMetrics`).
 //! `design::handoff` writes the handoff deliverables themselves: a Storybook, a Figma/Penpot
 //! export and the checklist a handoff must pass.
 //! `design::activity` keeps those projects' recent history (`designActivity`), and `design::review` makes a
@@ -38,6 +41,10 @@
 //! computer's numbers as a weekly digest (`createBriefRoutine`, `weeklyDigest`), and
 //! `design::snippets` is the static catalog of reusable HTML fragments a bot starts a section from
 //! (`snippets`).
+//! `design::spec` reads a published artifact as a component spec and `exportSpec` writes it for a
+//! target (`artifactSpec`, `exportSpec`); `design::ui` is the OpenUI view of the same page (`uiSpec`,
+//! `publishUiSpec`); `design::webhooks` calls one HTTPS endpoint as artifacts are published, approved,
+//! commented on and exported (`designWebhooks`, `setDesignWebhook`).
 
 use crate::store::{BotConfig, Store};
 use anyhow::{Context, Result, bail};
@@ -74,10 +81,13 @@ pub mod references;
 pub mod review;
 pub mod snippets;
 pub mod source;
+pub mod spec;
 pub mod studio;
 pub mod templates;
 pub mod tokens;
 pub mod tokens_formats;
+pub mod ui;
+pub mod webhooks;
 pub mod workspace;
 pub use catalog::{SYSTEMS, System, get, is_known};
 pub use templates::{TEMPLATES, THEMES};

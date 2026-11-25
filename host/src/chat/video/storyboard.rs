@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 /// One scene: the page it draws and how long it runs.
+#[derive(Debug)]
 struct Scene {
     html: PathBuf,
     duration: f64,
@@ -87,7 +88,7 @@ fn scenes(cwd: &str, args: &Value) -> Result<Vec<Scene>> {
     for (index, item) in listed.iter().enumerate() {
         let number = index + 1;
         let requested = super::path_arg(item, "html").with_context(|| format!("scene {number} needs html"))?;
-        let html = super::html_path(cwd, requested).with_context(|| format!("scene {number}"))?;
+        let html = super::html_path(cwd, requested).map_err(|error| anyhow!("scene {number}: {error:#}"))?;
         let duration = item
             .get("duration")
             .and_then(Value::as_f64)
@@ -132,8 +133,8 @@ mod tests {
             (json!({"scenes": [scene("missing.html", 1.0)]}), "doesn't exist"),
             (json!({"scenes": [json!({"html": "one.html"})]}), "needs duration"),
             (json!({"scenes": [scene("one.html", 0.5)]}), "between"),
-            (json!({"scenes": [scene("one.html", 61)]}), "between"),
-            (json!({"scenes": [scene("one.html", 46), scene("two.html", 46)]}), "90 seconds"),
+            (json!({"scenes": [scene("one.html", 61.0)]}), "between"),
+            (json!({"scenes": [scene("one.html", 46.0), scene("two.html", 46.0)]}), "90 seconds"),
         ] {
             let error = scenes(&cwd, &bad).unwrap_err().to_string();
             assert!(error.contains(why), "{bad}: {error}");

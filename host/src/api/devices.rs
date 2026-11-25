@@ -113,6 +113,10 @@ const LOCAL_ONLY: &[&str] = &[
     // A Storybook or an export writes this computer's workspace.
     "storybook",
     "exportDesign",
+    "exportSpec",
+    "publishUiSpec",
+    // A webhook's secret and the address this computer calls are the computer owner's choice.
+    "setDesignWebhook",
     // Switching the pinned studio build and restarting it is a desktop action.
     "rollbackOpenDesign",
     // Checking OpenDesign's releases, choosing a channel and installing a build are the computer's.

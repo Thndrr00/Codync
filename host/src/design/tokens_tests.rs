@@ -149,12 +149,8 @@ fn figma_variables_name_colors_by_their_components_and_sizes_as_numbers() {
     assert_eq!(answer["collections"][0]["name"], "Neutral Modern");
     assert_eq!(answer["collections"][0]["modes"][0]["name"], "Light");
     let variables = answer["variables"].as_array().expect("variables");
-    let find = |name: &str| {
-        variables
-            .iter()
-            .find(|variable| variable["name"] == name)
-            .unwrap_or_else(|| panic!("{name}"))
-    };
+    let find =
+        |name: &str| variables.iter().find(|variable| variable["name"] == name).unwrap_or_else(|| panic!("{name}"));
     let background = find("color/background");
     assert_eq!(background["type"], "COLOR");
     assert_eq!(background["resolvedType"], "COLOR");

@@ -275,6 +275,8 @@ mod tests {
             action_rules_on: false,
             security_profile: None,
             mode: None,
+            image_provider: None,
+            audio_provider: None,
         };
         // Several at once: each with its own rev, in order.
         let other = BotConfig { id: "b0".into(), ..cfg.clone() };

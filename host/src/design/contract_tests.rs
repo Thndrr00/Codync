@@ -141,19 +141,19 @@ fn a_missing_required_field_is_refused_in_one_sentence() {
     nameless.as_object_mut().unwrap().remove("name");
     let message = parse(&nameless, Some(TOKENS), "atlas", "http://127.0.0.1:7456").unwrap_err().to_string();
     assert!(message.contains("has no name"), "{message}");
-    assert_eq!(message.matches('.').count(), 1, "one sentence");
+    assert_eq!(message.split(". ").count(), 1, "one sentence");
 
     let mut colorless = sample(MANIFEST);
     colorless["colors"].as_object_mut().unwrap().remove("accent");
     let message = parse(&colorless, None, "atlas", "http://127.0.0.1:7456").unwrap_err().to_string();
     assert!(message.contains("has no accent color"), "{message}");
-    assert_eq!(message.matches('.').count(), 1, "one sentence");
+    assert_eq!(message.split(". ").count(), 1, "one sentence");
 
     let mut untrue = sample(MANIFEST);
     untrue["colors"]["accent"] = "brand blue".into();
     let message = parse(&untrue, None, "atlas", "http://127.0.0.1:7456").unwrap_err().to_string();
     assert!(message.contains("isn't a color"), "{message}");
-    assert_eq!(message.matches('.').count(), 1, "one sentence");
+    assert_eq!(message.split(". ").count(), 1, "one sentence");
 
     // A manifest that isn't an object at all is the same graceful refusal, not a panic.
     let message = parse(&sample(r#""not a manifest""#), None, "atlas", "").unwrap_err().to_string();

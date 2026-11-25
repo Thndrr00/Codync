@@ -6,8 +6,8 @@
 use crate::chat::artifacts;
 use crate::hub::Hub;
 use crate::store::Store;
-use base64::Engine as _;
 use anyhow::{Context, Result, bail, ensure};
+use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -162,6 +162,7 @@ pub fn add(hub: &Hub, bot: &str, id: &str, selector: &str, text: &str, shot: Opt
     }
     hub.store.kv_set(&key(bot, id), &serde_json::to_string(&comments)?)?;
     record(hub, crate::design::activity::Kind::Comment, &artifact, "You");
+    crate::design::webhooks::notify(&hub.store, crate::design::webhooks::Event::Comment, bot, id);
     Ok(comment)
 }
 
@@ -188,6 +189,7 @@ pub fn add_reply(hub: &Hub, bot: &str, id: &str, comment: &str, text: &str) -> R
     }
     hub.store.kv_set(&replies_key(bot, id), &serde_json::to_string(&replies)?)?;
     record(hub, crate::design::activity::Kind::Comment, &artifact, "You");
+    crate::design::webhooks::notify(&hub.store, crate::design::webhooks::Event::Comment, bot, id);
     Ok(reply)
 }
 
@@ -262,11 +264,7 @@ fn shot_path(bot: &str, id: &str, comment: &str) -> Result<std::path::PathBuf> {
 fn decode_shot(shot: &str) -> Result<Vec<u8>> {
     let encoded = shot.trim();
     let encoded = encoded.strip_prefix("data:image/png;base64,").unwrap_or(encoded);
-    ensure!(
-        encoded.len() <= MAX_SHOT / 3 * 4 + 64,
-        "a comment's screenshot is at most {} KB",
-        MAX_SHOT / 1024
-    );
+    ensure!(encoded.len() <= MAX_SHOT / 3 * 4 + 64, "a comment's screenshot is at most {} KB", MAX_SHOT / 1024);
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(encoded)
         .context("a comment's screenshot must be base64 PNG")?;
