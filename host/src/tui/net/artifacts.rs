@@ -79,7 +79,7 @@ async fn export(
 
 /// A new folder for one export, beside any earlier ones.
 fn export_folder() -> Result<PathBuf> {
-    let base = super::files::downloads()?;
+    let base = downloads()?;
     for n in 1..10_000 {
         let name = if n == 1 { "Codync artifacts".to_owned() } else { format!("Codync artifacts ({n})") };
         let path = base.join(name);

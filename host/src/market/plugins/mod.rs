@@ -24,7 +24,7 @@ mod scaffold;
 
 pub(crate) use install::copy_tree;
 pub use install::{Staged, approve, revoke, sign_owner, stage, staged};
-pub use manifest::{Kind, Manifest};
+pub use manifest::Kind;
 pub use scaffold::{resolve, scaffold, validate};
 
 /// Methods this module answers (see `api::dispatch`).

@@ -91,8 +91,8 @@ fn rule_diff(a: Option<&str>, b: Option<&str>) -> Value {
     };
     let a = lines(a);
     let b = lines(b);
-    let only_a: Vec<&String> = a.iter().filter(|line| !b.contains(*line)).map(|line| *line).collect();
-    let only_b: Vec<&String> = b.iter().filter(|line| !a.contains(*line)).map(|line| *line).collect();
+    let only_a: Vec<&String> = a.iter().filter(|line| !b.contains(*line)).collect();
+    let only_b: Vec<&String> = b.iter().filter(|line| !a.contains(*line)).collect();
     json!({
         "same": only_a.is_empty() && only_b.is_empty(),
         "onlyA": only_a,
@@ -141,9 +141,9 @@ fn merge(store: &Store, b: &Value) -> Result<Value> {
     };
     let base_brief = super::brief_of(store, base_id);
     let brief = build_brief(Brief {
-        name: &name,
+        name: name.as_str(),
         id,
-        base_name,
+        base_name: base_name.as_str(),
         base_id,
         resolved: &resolved,
         overrides: patch.len(),

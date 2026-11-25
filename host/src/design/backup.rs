@@ -191,11 +191,11 @@ fn read_archive(cwd: &str, requested: &str) -> Result<Restored> {
     let mut files = BTreeMap::new();
     let mut total = 0u64;
     for index in 0..zip.len() {
-        let mut entry = zip.by_index(index)?;
+        let entry = zip.by_index(index)?;
         if entry.is_dir() {
             continue;
         }
-        let name = entry.name().map(str::to_owned).unwrap_or_default();
+        let name = entry.name().map(|n| n.to_owned()).unwrap_or_default();
         let Some(path) = entry.enclosed_name() else {
             bail!("the backup holds a path that leaves it: {name}");
         };

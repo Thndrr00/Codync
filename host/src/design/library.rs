@@ -1,4 +1,4 @@
-//! What happens to a design once it is in the Library: a handoff pull request, visual baselines,
+﻿//! What happens to a design once it is in the Library: a handoff pull request, visual baselines,
 //! token drift and brand lint, retention, and a backup that restores whole.
 //!
 //! Every method reads the artifact the host already stores (`chat::artifacts`) and the design
@@ -14,10 +14,15 @@ use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
+#[path = "backup.rs"]
 mod backup;
+#[path = "drift.rs"]
 mod drift;
+#[path = "handoff_pr.rs"]
 mod handoff_pr;
+#[path = "tokens_watch.rs"]
 pub(crate) mod tokens_watch;
+#[path = "visual.rs"]
 mod visual;
 
 /// Methods this module answers (see `api::dispatch`).

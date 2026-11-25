@@ -26,7 +26,7 @@ mod ui;
 
 pub use always::AlwaysSheet;
 pub use beliefs::BeliefsSheet;
-pub use bot::{AgentModel, Bot, ModelOption, OwnMemory, Provider};
+pub use bot::{AgentModel, Bot, ModelOption, OwnMemory};
 pub use channels::ChannelsSheet;
 pub use editor::Editor;
 pub use exchange::{ConversationRow, Exchange, Item, Outcome, conversation, group, rows};

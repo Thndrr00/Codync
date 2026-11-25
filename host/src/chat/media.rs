@@ -26,7 +26,7 @@ pub(crate) fn bot(hub: &Hub, bot: &str, what: &str) -> Result<(String, crate::st
 
 /// The workspace a media tool writes in; a group has none.
 pub(crate) fn workspace(hub: &Hub, bot: &str, what: &str) -> Result<String> {
-    Ok(bot(hub, bot, what)?.0)
+    Ok(self::bot(hub, bot, what)?.0)
 }
 
 /// The prefixes of the files the media tools write, and the kind of each, in the order the names

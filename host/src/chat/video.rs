@@ -115,9 +115,9 @@ pub fn tools() -> [Value; 3] {
                 "type": "object",
                 "properties": {
                     "path": {"type": "string", "description": "The composition's .html file, relative to your working directory or absolute inside it."},
-                    "duration": {"type": "number", "description": format!("Seconds to render, {MIN_DURATION_SECS} to {gif::MAX_SECS} (default {gif::DEFAULT_SECS}).")},
-                    "fps": {"type": "integer", "description": format!("Frames per second, 1 to {gif::MAX_FPS} (default {gif::DEFAULT_FPS}).")},
-                    "width": {"type": "integer", "description": format!("GIF width in pixels, {gif::MIN_WIDTH} to {gif::MAX_WIDTH} (default {gif::DEFAULT_WIDTH}).")}
+                    "duration": {"type": "number", "description": format!("Seconds to render, {} to {} (default {}).", MIN_DURATION_SECS, gif::MAX_SECS, gif::DEFAULT_SECS)},
+                    "fps": {"type": "integer", "description": format!("Frames per second, 1 to {} (default {}).", gif::MAX_FPS, gif::DEFAULT_FPS)},
+                    "width": {"type": "integer", "description": format!("GIF width in pixels, {} to {} (default {}).", gif::MIN_WIDTH, gif::MAX_WIDTH, gif::DEFAULT_WIDTH)}
                 },
                 "required": ["path"]
             },

@@ -139,7 +139,7 @@ fn results_view(buf: &mut Buffer, body: Rect, l: &Library) {
         let title = format!("▤ {}", hit.title);
         put(buf, body.x, y, body.width, &truncate(&title, usize::from(body.width)), t.text.patch(base));
         if !hit.snippet.is_empty() {
-            put(buf, body.x + 2, y + 1, room, &truncate(&hit.snippet, room), t.secondary.patch(base));
+            put(buf, body.x + 2, y + 1, u16::try_from(room).unwrap_or(u16::MAX), &truncate(&hit.snippet, room), t.secondary.patch(base));
         }
     }
 }

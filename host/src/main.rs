@@ -734,6 +734,15 @@ async fn doctor(port: u16, json: bool) -> Result<()> {
 }
 
 async fn local_call(port: u16, method: &str, body: serde_json::Value) -> Result<serde_json::Value> {
+    local_call_for(port, method, body, Duration::from_secs(20)).await
+}
+
+async fn local_call_for(
+    port: u16,
+    method: &str,
+    body: serde_json::Value,
+    timeout: Duration,
+) -> Result<serde_json::Value> {
     let not_running =
         || anyhow::anyhow!("codync-host isn't running here. Start it with `codync-host install` (or `serve`).");
     let token = std::fs::read_to_string(service::data_dir().join("token")).map_err(|_| not_running())?;
@@ -741,7 +750,7 @@ async fn local_call(port: u16, method: &str, body: serde_json::Value) -> Result<
         .post(format!("http://127.0.0.1:{port}/api/{method}"))
         .bearer_auth(token.trim())
         .json(&body)
-        .timeout(Duration::from_secs(20))
+        .timeout(timeout)
         .send()
         .await
         .map_err(|_| not_running())?;

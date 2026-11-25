@@ -151,7 +151,7 @@ fn read_entries(archive: &Path) -> Result<(BTreeMap<String, Vec<u8>>, Vec<String
     let mut skipped = Vec::new();
     let mut total = 0u64;
     for index in 0..zip.len() {
-        let mut entry = zip.by_index(index)?;
+        let entry = zip.by_index(index)?;
         if entry.is_dir() {
             continue;
         }

@@ -6,12 +6,11 @@
 
 use super::manifest::{self, Manifest};
 use super::registry;
-use anyhow::{Context, Result, anyhow, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 use std::collections::BTreeMap;
 use std::io::Read;
-use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -197,6 +196,9 @@ fn record(plugin: &Manifest, dir: &Path, sha256: String, approved: bool) -> Resu
         sha256: sha256.clone(),
         signature: signature.clone(),
         signed_by: SIGNED_BY.to_owned(),
+        owner_key_id: String::new(),
+        owner_signature: String::new(),
+        owner_signed_at: None,
         installed: true,
         approved,
         revoked: false,

@@ -6,6 +6,7 @@
 use crate::chat::artifacts;
 use crate::hub::Hub;
 use crate::store::Store;
+use base64::Engine as _;
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};

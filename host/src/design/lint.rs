@@ -111,17 +111,11 @@ pub fn brand_issues(html: &str, brand: &Brand) -> Vec<Issue> {
                 format!("{color} isn't in {}'s palette; use a color from tokens.css.", brand.name),
             );
         }
-        if issues.len() >= MAX_ISSUES {
-            return issues;
-        }
     }
     for font in unique(font_families(html)) {
         let generic = GENERIC_FONTS.contains(&font.as_str()) || font.starts_with("var(");
         if !generic && !brand.fonts.contains(&font) {
             push("off-brand-font", format!("{font} isn't in {}'s font stacks; use one of its families.", brand.name));
-        }
-        if issues.len() >= MAX_ISSUES {
-            break;
         }
     }
     issues

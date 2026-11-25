@@ -599,7 +599,7 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
     let (size, sha256) = (written.size, written.sha256);
     let issues = written.issues;
     let now = now_ms();
-    let mut artifact = match existing {
+    let artifact = match existing {
         Some(artifact) if public => {
             save_staged(
                 &hub.store,

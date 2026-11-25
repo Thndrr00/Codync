@@ -220,7 +220,7 @@ pub fn css_resolved(name: &str, id: &str, tokens: &Resolved) -> String {
 /// `color.textSecondary`).
 pub fn style_dictionary(tokens: &Resolved) -> Value {
     let mut root = Map::new();
-    let groups: [(&Vec<(String, String)>); 4] = [&tokens.colors, &tokens.type_scale, &tokens.shape, &tokens.layout];
+    let groups: [&Vec<(String, String)>; 4] = [&tokens.colors, &tokens.type_scale, &tokens.shape, &tokens.layout];
     for group in groups {
         for (token, value) in group {
             let (category, key) = split_token(token);

@@ -42,7 +42,7 @@ impl Api {
         for attempt in 0..3 {
             match self.call("send", body.clone()).await {
                 Err(e) if matches!(e.message.as_str(), NOT_RUNNING | "reading the host's answer") && attempt < 2 => {
-                    tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+                    tokio::time::sleep(Duration::from_millis(250)).await;
                 }
                 result => return result,
             }
@@ -55,7 +55,7 @@ impl Api {
             .get(format!("http://127.0.0.1:{}/events?since=0&client=cli-send", self.port))
             .bearer_auth(&self.token)
             .send();
-        let response = tokio::time::timeout(std::time::Duration::from_secs(20), request)
+        let response = tokio::time::timeout(Duration::from_secs(20), request)
             .await
             .map_err(|_| Failure::api(NOT_RUNNING))?
             .map_err(|_| Failure::api(NOT_RUNNING))?;

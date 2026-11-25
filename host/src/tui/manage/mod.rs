@@ -41,7 +41,7 @@ pub use analytics::AnalyticsSheet;
 pub use artifact_comments::{CommentField, Comments};
 pub use artifact_versions::Versions;
 pub use collections::{Collection, CollectionPicker, parse_collections};
-pub use diff::{Diff, DiffKind, DiffRow, counts as diff_counts, line_diff};
+pub use diff::{Diff, DiffKind, counts as diff_counts, line_diff};
 pub use documents::{DocumentReply, DocumentSheet};
 pub use fields::{
     handoff_fields, image_fields, plugin_install_fields, plugin_scaffold_fields, protected_fill_fields,
