@@ -170,25 +170,22 @@ fn attributes(html: &str, mut cursor: usize) -> (Vec<(String, String)>, usize) {
             while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
                 cursor += 1;
             }
-            match bytes.get(cursor).copied() {
-                Some(quote @ (b'"' | b'\'')) => {
+            if let Some(quote @ (b'"' | b'\'')) = bytes.get(cursor).copied() {
+                cursor += 1;
+                let value_start = cursor;
+                while cursor < bytes.len() && bytes[cursor] != quote {
                     cursor += 1;
-                    let value_start = cursor;
-                    while cursor < bytes.len() && bytes[cursor] != quote {
-                        cursor += 1;
-                    }
-                    value = decode_entities(&html[value_start..cursor]);
-                    if cursor < bytes.len() {
-                        cursor += 1;
-                    }
                 }
-                _ => {
-                    let value_start = cursor;
-                    while cursor < bytes.len() && !bytes[cursor].is_ascii_whitespace() && bytes[cursor] != b'>' {
-                        cursor += 1;
-                    }
-                    value = decode_entities(&html[value_start..cursor]);
+                value = decode_entities(&html[value_start..cursor]);
+                if cursor < bytes.len() {
+                    cursor += 1;
                 }
+            } else {
+                let value_start = cursor;
+                while cursor < bytes.len() && !bytes[cursor].is_ascii_whitespace() && bytes[cursor] != b'>' {
+                    cursor += 1;
+                }
+                value = decode_entities(&html[value_start..cursor]);
             }
         }
         attrs.push((name, value));
@@ -224,15 +221,12 @@ fn decode_entities(value: &str) -> String {
         out.push_str(&rest[..at]);
         let after = &rest[at..];
         let decoded = after.find(';').filter(|end| *end <= 10).and_then(|end| entity(&after[1..end]));
-        match decoded {
-            Some(text) => {
-                out.push_str(&text);
-                rest = &after[after.find(';').map_or(after.len(), |end| end + 1)..];
-            }
-            None => {
-                out.push('&');
-                rest = &after[1..];
-            }
+        if let Some(text) = decoded {
+            out.push_str(&text);
+            rest = &after[after.find(';').map_or(after.len(), |end| end + 1)..];
+        } else {
+            out.push('&');
+            rest = &after[1..];
         }
     }
     out.push_str(rest);

@@ -38,11 +38,11 @@ impl App {
             KeyCode::Char('g') if ctrl(k) => p.cursor = 0,
             KeyCode::Char('e') if ctrl(k) => p.cursor = n.saturating_sub(1),
             KeyCode::Char('c' | 'y') | KeyCode::Enter => {
-                if let Some(prompt) = p.selected() {
-                    if let Some(text) = prompt["prompt"].as_str() {
-                        copy(text);
-                        self.flash("Prompt copied");
-                    }
+                if let Some(prompt) = p.selected()
+                    && let Some(text) = prompt["prompt"].as_str()
+                {
+                    copy(text);
+                    self.flash("Prompt copied");
                 }
             }
             _ => {}

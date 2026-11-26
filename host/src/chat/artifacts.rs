@@ -31,7 +31,7 @@ pub const EXPIRED_SENTENCE: &str =
 pub const TOOLS: [&str; 2] = ["publish_artifact", "list_artifacts"];
 
 /// What an artifact follows, as it was when this version was published: its bot's design system and
-/// OpenDesign project, and the template it was started from. Additive: an artifact saved before it
+/// `OpenDesign` project, and the template it was started from. Additive: an artifact saved before it
 /// existed, or published by a bot with none of them, has no provenance.
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -39,7 +39,7 @@ pub struct Provenance {
     /// The design system's name, as the user picked it (`Terminal`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub design_system: Option<String>,
-    /// The OpenDesign project id (`acme`).
+    /// The `OpenDesign` project id (`acme`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub design_project: Option<String>,
     /// The render template's name (`Landing page`).
@@ -50,7 +50,7 @@ pub struct Provenance {
 }
 
 impl Provenance {
-    /// The one line under an artifact's title: "Follows Terminal · OpenDesign acme"; None when it follows none.
+    /// The one line under an artifact's title: "Follows Terminal · `OpenDesign` acme"; None when it follows none.
     pub fn line(&self) -> Option<String> {
         let mut parts = Vec::new();
         if let Some(system) = self.design_system.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
@@ -110,7 +110,7 @@ pub struct Artifact {
     /// Where it is in the user's review, and whether they approved the version they see.
     #[serde(default)]
     pub approval: Approval,
-    /// What it follows (a design system, an OpenDesign project, a template), when it follows any.
+    /// What it follows (a design system, an `OpenDesign` project, a template), when it follows any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provenance: Option<Provenance>,
     /// This computer's signature over the version it shows (`signArtifact`), when the user signed it.
@@ -474,7 +474,7 @@ fn watermark(value: Option<&str>) -> Result<Option<String>> {
     Ok(Some(value.to_owned()))
 }
 
-/// What this publish follows: the bot's design system (by the name the user picked) and OpenDesign
+/// What this publish follows: the bot's design system (by the name the user picked) and `OpenDesign`
 /// project, and the template it named. `None` when it follows none of them.
 fn provenance(store: &Store, cfg: &BotConfig, template: Option<&str>) -> Option<Provenance> {
     let design_system = cfg.design_system.as_deref().map(str::trim).filter(|id| !id.is_empty()).map(|id| {
@@ -890,7 +890,7 @@ pub fn review_items(hub: &Hub, bot: Option<&str>, project: Option<&str>, approva
     let mut items: Vec<Value> = bots
         .iter()
         .flat_map(|owner| list(&hub.store, owner))
-        .filter(|artifact| artifact.is_public())
+        .filter(Artifact::is_public)
         .filter(|artifact| match wanted {
             Some(wanted) => artifact.approval == wanted,
             None => artifact.approval != Approval::Approved,

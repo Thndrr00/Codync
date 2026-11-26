@@ -113,7 +113,7 @@ fn listed(store: &Store) -> Vec<Value> {
                 .members
                 .iter()
                 .map(|id| {
-                    let name = store.bot(id).ok().flatten().map(|row| row.config.name).unwrap_or_else(|| id.clone());
+                    let name = store.bot(id).ok().flatten().map_or_else(|| id.clone(), |row| row.config.name);
                     json!({"id": id, "name": name})
                 })
                 .collect();

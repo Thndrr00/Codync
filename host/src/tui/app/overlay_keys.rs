@@ -131,10 +131,10 @@ impl App {
                         ConfirmAct::RemoveConnector(id) => self.call("removeConnector", json!({"id": id}), changed),
                         ConfirmAct::RemoveSkill(id) => self.call("removeSkill", json!({"id": id}), changed),
                         ConfirmAct::DeleteArtifact(bot, id) => {
-                            self.call("deleteArtifact", json!({"botId": bot, "artifactId": id}), changed)
+                            self.call("deleteArtifact", json!({"botId": bot, "artifactId": id}), changed);
                         }
                         ConfirmAct::RestoreArtifact(bot, id, at) => {
-                            self.call("restoreArtifact", json!({"botId": bot, "artifactId": id, "at": at}), changed)
+                            self.call("restoreArtifact", json!({"botId": bot, "artifactId": id, "at": at}), changed);
                         }
                     }
                     None

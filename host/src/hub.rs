@@ -129,7 +129,7 @@ pub struct Hub {
     pub screen: Arc<Screen>,
     /// The n8n instance this computer runs.
     pub n8n: Arc<crate::n8n::N8n>,
-    /// The OpenDesign studio this computer runs.
+    /// The `OpenDesign` studio this computer runs.
     pub opendesign: Arc<crate::opendesign::OpenDesign>,
     pub computer: crate::computer::Access,
     /// Setup terminals (installs, sign-ins).

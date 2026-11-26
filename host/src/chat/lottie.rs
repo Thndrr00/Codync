@@ -163,8 +163,7 @@ fn unique_path(dir: &Path, name: &str) -> Result<PathBuf> {
     if !path.exists() {
         return Ok(path);
     }
-    let stem =
-        Path::new(name).file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_else(|| name.to_owned());
+    let stem = Path::new(name).file_stem().map_or_else(|| name.to_owned(), |stem| stem.to_string_lossy().into_owned());
     for attempt in 2..=9u32 {
         let path = dir.join(format!("{stem}-{attempt}.json"));
         if !path.exists() {

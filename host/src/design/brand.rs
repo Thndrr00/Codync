@@ -107,7 +107,7 @@ fn color_counts(html: &str) -> Vec<(String, usize)> {
         let hex: String = bytes[i + 1..].iter().take(6).map(|b| *b as char).collect();
         if hex.len() == 6
             && hex.chars().all(|c| c.is_ascii_hexdigit())
-            && !bytes.get(i + 7).is_some_and(|b| b.is_ascii_alphanumeric())
+            && !bytes.get(i + 7).is_some_and(u8::is_ascii_alphanumeric)
         {
             *counts.entry(format!("#{hex}")).or_default() += 1;
             i += 7;
@@ -116,7 +116,7 @@ fn color_counts(html: &str) -> Vec<(String, usize)> {
         let short: String = bytes[i + 1..].iter().take(3).map(|b| *b as char).collect();
         if short.len() == 3
             && short.chars().all(|c| c.is_ascii_hexdigit())
-            && !bytes.get(i + 4).is_some_and(|b| b.is_ascii_alphanumeric())
+            && !bytes.get(i + 4).is_some_and(u8::is_ascii_alphanumeric)
         {
             let full: String = short.chars().flat_map(|c| [c, c]).collect();
             *counts.entry(format!("#{full}")).or_default() += 1;
@@ -175,7 +175,7 @@ pub(crate) fn font_families(html: &str, limit: usize) -> Vec<String> {
     let mut from = 0;
     while let Some(at) = lower[from..].find("font-family") {
         let mut i = from + at + "font-family".len();
-        while lower.as_bytes().get(i).is_some_and(|b| b.is_ascii_whitespace()) {
+        while lower.as_bytes().get(i).is_some_and(u8::is_ascii_whitespace) {
             i += 1;
         }
         if lower.as_bytes().get(i) != Some(&b':') {
@@ -214,7 +214,7 @@ fn css_variables(html: &str) -> Vec<(String, String)> {
             i += 1;
         }
         let name = &html[start..i];
-        while lower.as_bytes().get(i).is_some_and(|b| b.is_ascii_whitespace()) {
+        while lower.as_bytes().get(i).is_some_and(u8::is_ascii_whitespace) {
             i += 1;
         }
         if lower.as_bytes().get(i) != Some(&b':') || name.len() <= 2 {

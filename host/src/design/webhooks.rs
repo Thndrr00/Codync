@@ -94,7 +94,7 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
 }
 
 fn view(store: &Store) -> Result<Value> {
-    let config = config(store)?;
+    let config = config(store);
     let (url, events) = match &config {
         Some(config) => (Some(config.url.clone()), config.events.iter().map(|event| event.name()).collect::<Vec<_>>()),
         None => (None, Vec::new()),
@@ -136,8 +136,8 @@ async fn set(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
 }
 
 /// The saved webhook, when this computer has one.
-pub fn config(store: &Store) -> Result<Option<Config>> {
-    let Some(url) = store.kv_get(KV_URL) else { return Ok(None) };
+pub fn config(store: &Store) -> Option<Config> {
+    let url = store.kv_get(KV_URL)?;
     let events = match store.kv_get(KV_EVENTS) {
         Some(saved) => match serde_json::from_str::<Vec<String>>(&saved) {
             Ok(names) => names.iter().filter_map(|name| Event::parse(name)).collect(),
@@ -149,7 +149,7 @@ pub fn config(store: &Store) -> Result<Option<Config>> {
         None => Vec::new(),
     };
     let events = if events.is_empty() { ALL.to_vec() } else { events };
-    Ok(Some(Config { url, events }))
+    Some(Config { url, events })
 }
 
 /// HTTPS everywhere, or plain HTTP on this computer where a receiver often runs.
@@ -193,7 +193,7 @@ fn parse_events(value: Option<&Value>) -> Result<Vec<Event>> {
 /// comment and export paths; no webhook, a filter that doesn't include `event`, or a call outside a
 /// runtime is simply nothing to do.
 pub fn notify(store: &Store, event: Event, bot: &str, artifact: &str) {
-    let Ok(Some(config)) = config(store) else { return };
+    let Some(config) = config(store) else { return };
     if !config.wants(event) {
         return;
     }
@@ -332,7 +332,7 @@ mod tests {
         assert_eq!(answer["events"], json!(["publish", "export"]));
         assert_eq!(answer["secret"], true);
         assert_eq!(crate::market::vault::read(&hub.store, KV_SECRET).unwrap().as_deref(), Some("s3cret"));
-        let saved = config(&hub.store).unwrap().unwrap();
+        let saved = config(&hub.store).expect("a webhook");
         assert_eq!(saved.url, "https://example.test/hook");
         assert_eq!(saved.events, vec![Event::Publish, Event::Export]);
 
@@ -348,7 +348,7 @@ mod tests {
         let gone = set(&hub, &json!({"url": ""})).await.unwrap();
         assert!(gone["url"].is_null());
         assert_eq!(gone["events"], json!([]));
-        assert!(config(&hub.store).unwrap().is_none());
+        assert!(config(&hub.store).is_none());
         drop(hub);
         let _ = std::fs::remove_dir_all(&dir);
     }

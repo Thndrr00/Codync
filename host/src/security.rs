@@ -75,7 +75,7 @@ pub fn policy(store: &Store) -> Policy {
     if let Some((known, leaked)) = cache.as_ref()
         && *known == hosts
     {
-        return Policy::Provider(*leaked);
+        return Policy::Provider(leaked);
     }
     let leaked: Vec<&'static str> = hosts.iter().map(|host| &*Box::leak(host.clone().into_boxed_str())).collect();
     let leaked: &'static [&'static str] = Box::leak(leaked.into_boxed_slice());

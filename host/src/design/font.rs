@@ -127,7 +127,7 @@ fn unquote(family: &str) -> String {
 
 fn is_generic(family: &str) -> bool {
     let normalized = normalize(family);
-    GENERIC.iter().any(|generic| normalize(*generic) == normalized)
+    GENERIC.iter().any(|generic| normalize(generic) == normalized)
 }
 
 /// A stack in the family's own character: serif-looking families fall back to serifs, code
@@ -198,7 +198,7 @@ fn category(family: &str) -> Category {
 fn installed(family: &str) -> bool {
     static INSTALLED: OnceLock<Mutex<Option<HashSet<String>>>> = OnceLock::new();
     let cell = INSTALLED.get_or_init(|| Mutex::new(None));
-    let mut guard = cell.lock().unwrap_or_else(|error| error.into_inner());
+    let mut guard = cell.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let set = guard.get_or_insert_with(scan);
     aliases(family)
         .iter()
@@ -241,7 +241,7 @@ fn aliases(family: &str) -> Vec<String> {
 }
 
 fn normalize(name: &str) -> String {
-    name.chars().filter(|ch| ch.is_ascii_alphanumeric()).map(|ch| ch.to_ascii_lowercase()).collect()
+    name.chars().filter(char::is_ascii_alphanumeric).map(|ch| ch.to_ascii_lowercase()).collect()
 }
 
 /// Every font file's stem, normalized, from the folders this platform keeps fonts in.
@@ -260,7 +260,7 @@ fn scan() -> HashSet<String> {
 fn font_dirs() -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = Vec::new();
     if cfg!(windows) {
-        let windir = std::env::var_os("WINDIR").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("C:\\Windows"));
+        let windir = std::env::var_os("WINDIR").map_or_else(|| PathBuf::from("C:\\Windows"), PathBuf::from);
         dirs.push(windir.join("Fonts"));
         if let Some(local) = std::env::var_os("LOCALAPPDATA") {
             dirs.push(PathBuf::from(local).join("Microsoft").join("Windows").join("Fonts"));
@@ -296,10 +296,10 @@ fn scan_dir(dir: &Path, depth: u8, fonts: &mut HashSet<String>, budget: &mut usi
         let Ok(kind) = entry.file_type() else { continue };
         if kind.is_dir() {
             scan_dir(&entry.path(), depth - 1, fonts, budget);
-        } else if kind.is_file() {
-            if let Some(stem) = entry.path().file_stem().and_then(|stem| stem.to_str()) {
-                fonts.insert(normalize(stem));
-            }
+        } else if kind.is_file()
+            && let Some(stem) = entry.path().file_stem().and_then(|stem| stem.to_str())
+        {
+            fonts.insert(normalize(stem));
         }
     }
 }

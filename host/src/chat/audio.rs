@@ -316,7 +316,7 @@ async fn fetch(provider: &Provider, store: &crate::store::Store, body: &Value) -
             if message.is_empty() { ".".to_owned() } else { format!(": {message}.") }
         );
     }
-    Ok(crate::egress::body(answer, MAX_AUDIO).await?)
+    crate::egress::body(answer, MAX_AUDIO).await
 }
 
 fn ensure_cap(len: usize) -> Result<()> {

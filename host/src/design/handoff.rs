@@ -5,7 +5,7 @@
 //! Nothing here calls a design tool or a git host. `storybook` writes static pages beside the
 //! components the handoff left in `design-handoff/`, `exportDesign` writes an SVG (the artifact's
 //! render when the host can capture it) or a Penpot-compatible JSON skeleton, `exportSpec` writes
-//! the artifact's component spec for React, Vue, Svelte, SwiftUI or Compose, and
+//! the artifact's component spec for React, Vue, Svelte, `SwiftUI` or Compose, and
 //! `handoffChecklist` reads what the workspace and the artifact already say.
 
 use crate::design::library::bot_row;

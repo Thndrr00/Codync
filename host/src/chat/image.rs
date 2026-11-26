@@ -40,7 +40,7 @@ const SETUP: &str = "Image generation isn't set up: add an OpenAI-compatible ima
 /// A generated image is kept at or under this size; anything larger is refused, not cut.
 const MAX_IMAGE: usize = 10 * 1024 * 1024;
 /// A base64 image is a third larger than the image itself, plus the rest of the answer.
-const MAX_ANSWER: usize = MAX_IMAGE + (MAX_IMAGE + 2) / 3 + 1024 * 1024;
+const MAX_ANSWER: usize = MAX_IMAGE + MAX_IMAGE.div_ceil(3) + 1024 * 1024;
 /// A provider's own error message is short; this keeps a bad host from streaming one at us.
 const MAX_ERROR: usize = 64 * 1024;
 /// The longest prompt sent, in characters.
@@ -241,14 +241,14 @@ fn workspace(hub: &Arc<Hub>, bot: &str) -> Result<(String, BotConfig)> {
 }
 
 /// The prompt every image tool takes: what to draw or change.
-fn checked_prompt<'a>(args: &'a Value) -> Result<&'a str> {
+fn checked_prompt(args: &Value) -> Result<&str> {
     let prompt = text(args, "prompt").context("prompt is required")?;
     ensure!(prompt.chars().count() <= MAX_PROMPT_CHARS, "prompt must be at most {MAX_PROMPT_CHARS} characters");
     Ok(prompt)
 }
 
 /// Every image tool names one file in the workspace.
-fn checked_source<'a>(args: &'a Value) -> Result<&'a str> {
+fn checked_source(args: &Value) -> Result<&str> {
     text(args, "path").context("path is required")
 }
 
@@ -334,8 +334,7 @@ async fn image_part(path: &Path) -> Result<reqwest::multipart::Part> {
     ensure_cap(usize::try_from(meta.len()).unwrap_or(usize::MAX))?;
     let bytes = tokio::fs::read(path).await.with_context(|| format!("reading {}", path.display()))?;
     ensure_cap(bytes.len())?;
-    let name =
-        path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_else(|| "image.png".to_owned());
+    let name = path.file_name().map_or_else(|| "image.png".to_owned(), |name| name.to_string_lossy().into_owned());
     let mime = match path.extension().and_then(|extension| extension.to_str()).map(str::to_ascii_lowercase) {
         Some(extension) if extension == "jpg" || extension == "jpeg" => "image/jpeg",
         Some(extension) if extension == "webp" => "image/webp",
@@ -398,7 +397,7 @@ async fn download(url: &str) -> Result<Vec<u8>> {
         .await
         .map_err(|error| anyhow!("Downloading the generated image: {}", error.without_url()))?;
     ensure!(answer.status().is_success(), "Downloading the generated image answered {}.", answer.status());
-    Ok(crate::egress::body(answer, MAX_IMAGE).await?)
+    crate::egress::body(answer, MAX_IMAGE).await
 }
 
 fn ensure_cap(len: usize) -> Result<()> {

@@ -98,7 +98,7 @@ pub fn list(store: &Store) -> Vec<Custom> {
 /// Saves `system`, replacing one with its id; refuses a full catalog. The state that was saved
 /// before becomes a version, so the current edit never erases the last good one.
 pub fn save(store: &Store, system: &Custom) -> Result<()> {
-    let _guard = VERSIONS.lock().unwrap_or_else(|error| error.into_inner());
+    let _guard = VERSIONS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     if get(store, &system.id).is_none() && list(store).len() >= MAX {
         bail!("this computer can hold at most {MAX} imported design systems");
     }

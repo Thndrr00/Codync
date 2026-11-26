@@ -42,7 +42,7 @@
 //! `design::snippets` is the static catalog of reusable HTML fragments a bot starts a section from
 //! (`snippets`).
 //! `design::spec` reads a published artifact as a component spec and `exportSpec` writes it for a
-//! target (`artifactSpec`, `exportSpec`); `design::ui` is the OpenUI view of the same page (`uiSpec`,
+//! target (`artifactSpec`, `exportSpec`); `design::ui` is the `OpenUI` view of the same page (`uiSpec`,
 //! `publishUiSpec`); `design::webhooks` calls one HTTPS endpoint as artifacts are published, approved,
 //! commented on and exported (`designWebhooks`, `setDesignWebhook`).
 
@@ -118,7 +118,7 @@ pub const METHODS: &[&str] = &[
 pub const MAX_BRIEF: usize = 8 * 1024;
 
 /// What the agent is told about design for this bot: its system's brief plus, when it named one, the
-/// OpenDesign project its visual work reads, the shared design projects it belongs to, and the files the
+/// `OpenDesign` project its visual work reads, the shared design projects it belongs to, and the files the
 /// user marked as references. `None` when it has none of them.
 pub fn bot_brief(store: &Store, cfg: &BotConfig) -> Option<String> {
     let mut parts: Vec<String> = Vec::new();
@@ -130,10 +130,10 @@ pub fn bot_brief(store: &Store, cfg: &BotConfig) -> Option<String> {
         }
         if let Ok((_, resolved)) = resolved(store, &id) {
             parts.extend(font::brief_lines(&resolved, 2));
-            if source == workspace::Source::Workspace {
-                if let Some(note) = workspace::note(store, cfg, &id) {
-                    parts.push(note);
-                }
+            if source == workspace::Source::Workspace
+                && let Some(note) = workspace::note(store, cfg, &id)
+            {
+                parts.push(note);
             }
         }
     }
@@ -149,7 +149,7 @@ pub fn bot_brief(store: &Store, cfg: &BotConfig) -> Option<String> {
     (!parts.is_empty()).then(|| parts.join("\n"))
 }
 
-/// The one line a bot with an OpenDesign project is told (`design::source`), empty for one without.
+/// The one line a bot with an `OpenDesign` project is told (`design::source`), empty for one without.
 fn project_line(cfg: &BotConfig) -> Option<String> {
     let id = cfg.design_project.as_deref()?.trim();
     (!id.is_empty()).then(|| {
@@ -171,7 +171,7 @@ pub fn validate(store: &Store, cfg: &BotConfig) -> Result<()> {
     Ok(())
 }
 
-/// Refuses an OpenDesign project id a bot couldn't have picked from the local catalog. Empty means none.
+/// Refuses an `OpenDesign` project id a bot couldn't have picked from the local catalog. Empty means none.
 pub fn validate_project(cfg: &BotConfig) -> Result<()> {
     let Some(id) = cfg.design_project.as_deref().map(str::trim) else { return Ok(()) };
     if id.is_empty() {

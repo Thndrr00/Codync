@@ -127,13 +127,16 @@ fn merge(store: &Store, b: &Value) -> Result<Value> {
     let mut resolved = base_tokens.clone();
     resolved.apply(&patch);
     let existing = custom::get(store, id);
-    let name = existing.as_ref().map(|system| system.name.clone()).unwrap_or_else(|| {
-        let mut name = format!("{base_name} Custom");
-        if name.chars().count() > 60 {
-            name = name.chars().take(60).collect();
-        }
-        name
-    });
+    let name = existing.as_ref().map_or_else(
+        || {
+            let mut name = format!("{base_name} Custom");
+            if name.chars().count() > 60 {
+                name = name.chars().take(60).collect();
+            }
+            name
+        },
+        |system| system.name.clone(),
+    );
     let description = if patch.len() + dark.len() == 0 {
         format!("Merged from {base_name} ({base_id}).")
     } else {
@@ -236,8 +239,7 @@ fn build_brief(input: Brief<'_>) -> String {
             .type_scale
             .iter()
             .find(|(name, _)| name.as_str() == token)
-            .map(|(_, value)| value.as_str())
-            .unwrap_or(fallback)
+            .map_or(fallback, |(_, value)| value.as_str())
             .to_owned()
     };
     let name = input.name;

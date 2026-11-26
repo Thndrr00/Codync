@@ -171,7 +171,7 @@ pub(super) fn notion_page(value: &str) -> Option<NotionPage> {
         if url.scheme() != "https" || !notion_host(&url) {
             return None;
         }
-        let id = url.path_segments()?.filter(|part| !part.is_empty()).next_back().and_then(notion_id)?;
+        let id = url.path_segments()?.rfind(|part| !part.is_empty()).and_then(notion_id)?;
         (id, value.split(['?', '#']).next()?.trim_end_matches('/').to_owned())
     } else {
         let id = notion_id(value)?;

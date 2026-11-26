@@ -44,7 +44,7 @@ pub struct Prop {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ComponentSpec {
-    /// UpperCamelCase, from the artifact's title.
+    /// `UpperCamelCase`, from the artifact's title.
     pub name: String,
     pub props: Vec<Prop>,
     pub slots: Vec<String>,
@@ -79,7 +79,7 @@ pub fn parse(document: &str, title: &str) -> ComponentSpec {
     }
 }
 
-/// `Q1 report` → `Q1Report`: one PascalCase component name a target's file can declare.
+/// `Q1 report` → `Q1Report`: one `PascalCase` component name a target's file can declare.
 fn component_name(title: &str) -> String {
     let mut name = String::new();
     for word in title.split(|character: char| !character.is_ascii_alphanumeric()) {
@@ -380,12 +380,11 @@ fn slots(document: &str, tags: &[Tag]) -> Vec<String> {
             slots.push(name);
         }
     }
-    if slots.is_empty() {
-        if let Some((start, end)) = body_bounds(document, tags)
-            && !html::text(&document[start..end]).is_empty()
-        {
-            slots.push("children".to_owned());
-        }
+    if slots.is_empty()
+        && let Some((start, end)) = body_bounds(document, tags)
+        && !html::text(&document[start..end]).is_empty()
+    {
+        slots.push("children".to_owned());
     }
     slots
 }
@@ -454,7 +453,7 @@ fn valid_token(name: &str) -> bool {
 mod tests {
     use super::*;
 
-    const PAGE: &str = r##"<!doctype html>
+    const PAGE: &str = r#"<!doctype html>
 <html><head><title>Q1</title>
 <style>:root { /* --ignored: 0 */ --color-bg: #f7f7f2; --space-2: 8px; }</style>
 </head><body>
@@ -468,7 +467,7 @@ mod tests {
     </form>
     <img data-prop="logo" src="/logo.svg">
 </main>
-</body></html>"##;
+</body></html>"#;
 
     #[test]
     fn a_page_becomes_named_typed_props() {
@@ -510,7 +509,7 @@ mod tests {
     fn a_page_without_annotations_still_names_a_component_and_a_slot() {
         let spec = parse("<body><h1>Hello</h1></body>", "");
         assert_eq!(spec.name, "Artifact");
-        assert!(spec.props.is_empty());
+        assert_eq!(spec.props, Vec::new());
         assert_eq!(spec.slots, vec!["children".to_owned()]);
         assert_eq!(spec.markup.trim(), "<h1>Hello</h1>");
         assert_eq!(component_name("1st try"), "Component1stTry");

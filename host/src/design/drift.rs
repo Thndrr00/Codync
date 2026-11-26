@@ -23,7 +23,8 @@ pub fn call(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     let system_id = crate::design::effective_system(&hub.store, &row.config)
         .context("this bot follows no design system yet; the user picks one first")?;
     let (system, tokens) = palette(&hub.store, &system_id)?;
-    let Some(artifact) = artifacts::list(&hub.store, bot).into_iter().find(|artifact| artifact.is_public()) else {
+    let Some(artifact) = artifacts::list(&hub.store, bot).into_iter().find(crate::chat::artifacts::Artifact::is_public)
+    else {
         return Ok(json!({
             "missing": [],
             "extra": [],
@@ -37,8 +38,7 @@ pub fn call(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     let allowed: Vec<&str> = tokens.iter().map(|(_, color)| color.as_str()).collect();
     let missing: Vec<&str> =
         tokens.iter().filter(|(_, color)| !used.contains(color)).map(|(name, _)| name.as_str()).collect();
-    let mut extra: Vec<String> =
-        used.into_iter().filter(|color| !allowed.iter().any(|allowed| *allowed == color.as_str())).collect();
+    let mut extra: Vec<String> = used.into_iter().filter(|color| !allowed.contains(&color.as_str())).collect();
     extra.truncate(MAX_EXTRA);
     Ok(json!({
         "missing": missing,

@@ -19,7 +19,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, _app: &crate::tui::app::App, p: &Colle
             (inner.y..).zip(p.items.iter().enumerate().skip(window(p.cursor, list_h)).take(list_h))
         {
             let base = row(buf, inner, y, i == p.cursor);
-            let included = collection.artifact_ids.iter().any(|id| *id == p.artifact);
+            let included = collection.artifact_ids.contains(&p.artifact);
             let mark = if included { "☑" } else { "☐" };
             put(buf, inner.x, y, 2, mark, if included { t.bold } else { t.dim }.patch(base));
             let label = format!("{} · {} {}", collection.name, collection.artifact_ids.len(), tr("artifacts"));

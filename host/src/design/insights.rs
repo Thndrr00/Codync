@@ -44,7 +44,9 @@ pub fn call(store: &Store, method: &str, b: &Value) -> Result<Value> {
     let mut systems: HashMap<String, u64> = HashMap::new();
     let mut templates: HashMap<String, u64> = HashMap::new();
     for (owner, _) in &owners {
-        for artifact in artifacts::list(store, owner).into_iter().filter(|artifact| artifact.is_public()) {
+        for artifact in
+            artifacts::list(store, owner).into_iter().filter(super::super::chat::artifacts::Artifact::is_public)
+        {
             artifacts += 1;
             let first = first_artifact.entry(owner.clone()).or_insert(artifact.created_at);
             *first = (*first).min(artifact.created_at);

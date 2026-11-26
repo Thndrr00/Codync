@@ -102,7 +102,7 @@ fn data_bits(bytes: &[u8], version: u8, data_codewords: usize) -> Vec<u8> {
     for _ in 0..4.min(capacity.saturating_sub(bits.len())) {
         bits.push(false);
     }
-    while bits.len() % 8 != 0 {
+    while !bits.len().is_multiple_of(8) {
         bits.push(false);
     }
     let mut data: Vec<u8> =

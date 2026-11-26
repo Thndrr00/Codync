@@ -1,4 +1,4 @@
-//! The OpenDesign studio's own MCP server, as the host observes it: which HTTP endpoint answers a
+//! The `OpenDesign` studio's own MCP server, as the host observes it: which HTTP endpoint answers a
 //! handshake, every tool it lists, and which of those tools write.
 //!
 //! MCP has no call that turns tools on or off: a client asks `tools/list` and every listed tool may

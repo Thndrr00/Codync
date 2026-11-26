@@ -107,7 +107,7 @@ fn families(value: &str) -> Vec<String> {
 }
 
 /// The `DesignTokens.swift` an iPhone or macOS screen starts from: `enum DesignTokens` with the
-/// palette as SwiftUI `Color`, the families as names and the radii as `CGFloat`.
+/// palette as `SwiftUI` `Color`, the families as names and the radii as `CGFloat`.
 pub fn swift(tokens: &Resolved, name: &str, id: &str) -> String {
     let mut out = format!("// Codync design tokens: {name} ({id}).\nimport SwiftUI\n\n");
     out.push_str("/// The design system's palette, type and shape as usable values.\nenum DesignTokens {\n");

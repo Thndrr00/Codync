@@ -82,7 +82,7 @@ pub(super) fn component_pages(dir: &Path) -> Result<Vec<ComponentPage>> {
         }
         pages.push(ComponentPage { name, file, slug, kind: page_kind });
     }
-    pages.sort_by(|a, b| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase()));
+    pages.sort_by_key(|a| a.name.to_ascii_lowercase());
     Ok(pages)
 }
 
@@ -105,8 +105,7 @@ pub(super) fn write_storybook(out: &Path, pages: &[ComponentPage]) -> Result<Pat
                 kind = if page.kind == PageKind::Html { "HTML" } else { "Source" },
             )
         })
-        .collect::<Vec<_>>()
-        .join("");
+        .collect::<String>();
     let index = format!(
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\

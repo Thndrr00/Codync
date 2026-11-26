@@ -65,21 +65,18 @@ fn fallback_bytes(identity: Option<&Identity>, input: &[u8]) -> (String, String)
 /// yet: the fallback then carries the digest and the computer id, which is integrity, not identity.
 pub fn sign(identity: Option<&Identity>, input: &[u8], sha256: &str) -> Signature {
     let signed_at = crate::store::now_ms();
-    match identity {
-        Some(identity) => {
-            let signature = identity.sign(input);
-            Signature {
-                algorithm: ED25519.into(),
-                key_id: identity.sign_pub_b64(),
-                sha256: sha256.to_owned(),
-                signature: base64::engine::general_purpose::STANDARD.encode(signature),
-                signed_at,
-            }
+    if let Some(identity) = identity {
+        let signature = identity.sign(input);
+        Signature {
+            algorithm: ED25519.into(),
+            key_id: identity.sign_pub_b64(),
+            sha256: sha256.to_owned(),
+            signature: base64::engine::general_purpose::STANDARD.encode(signature),
+            signed_at,
         }
-        None => {
-            let (signature, key_id) = fallback_bytes(None, input);
-            Signature { algorithm: SHA256.into(), key_id, sha256: sha256.to_owned(), signature, signed_at }
-        }
+    } else {
+        let (signature, key_id) = fallback_bytes(None, input);
+        Signature { algorithm: SHA256.into(), key_id, sha256: sha256.to_owned(), signature, signed_at }
     }
 }
 

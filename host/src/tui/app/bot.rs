@@ -58,7 +58,7 @@ pub struct Bot {
     pub background_model: String,
     /// The design system its visual work follows (empty: none).
     pub design_system: String,
-    /// The OpenDesign project its visual work reads (empty: none).
+    /// The `OpenDesign` project its visual work reads (empty: none).
     pub design_project: String,
     /// This bot's own image endpoint and model (`imageProvider`), else the computer's.
     pub image_provider: Option<Provider>,

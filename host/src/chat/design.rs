@@ -1,4 +1,4 @@
-//! Built-in `chat` MCP tools for design: the projects of the local OpenDesign daemon, a site's
+//! Built-in `chat` MCP tools for design: the projects of the local `OpenDesign` daemon, a site's
 //! brand as an imported design system, and the five directions a bot can offer.
 
 use crate::hub::Hub;

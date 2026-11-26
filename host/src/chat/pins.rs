@@ -75,10 +75,10 @@ pub fn order(store: &Store, bot: &str, entries: &mut [crate::store::Entry]) {
         return;
     }
     for entry in entries.iter_mut() {
-        if pins.iter().any(|pin| pin == &entry.id) {
-            if let Some(data) = entry.data.as_object_mut() {
-                data.insert("pinned".into(), Value::Bool(true));
-            }
+        if pins.iter().any(|pin| pin == &entry.id)
+            && let Some(data) = entry.data.as_object_mut()
+        {
+            data.insert("pinned".into(), Value::Bool(true));
         }
     }
     entries.sort_by_key(|entry| {

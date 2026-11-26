@@ -92,7 +92,7 @@ async fn a_batch_with_no_artifacts_compares_nothing() {
     let hub = hub(&dir, None);
     let answer = visual::all(&hub, &json!({"botId": "bot"})).await.unwrap();
     assert_eq!(answer["total"], 0);
-    assert!(answer["changed"].as_array().unwrap().is_empty());
-    assert!(answer["failed"].as_array().unwrap().is_empty());
+    assert_eq!(answer["changed"], json!([]));
+    assert_eq!(answer["failed"], json!([]));
     std::fs::remove_dir_all(&dir).unwrap();
 }

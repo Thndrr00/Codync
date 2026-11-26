@@ -206,7 +206,7 @@ pub struct BotConfig {
     /// The design system its visual work follows (`design`); null tells it nothing extra.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub design_system: Option<String>,
-    /// The local OpenDesign project whose files its visual work reads (`design::source`).
+    /// The local `OpenDesign` project whose files its visual work reads (`design::source`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub design_project: Option<String>,
     /// This bot's own image endpoint and model, when the user picks one; the computer's provider

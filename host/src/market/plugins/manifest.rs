@@ -1,6 +1,6 @@
 //! The `open-design.json` manifest: what a plugin is, what it may do and the files it declares.
 //!
-//! OpenDesign's manifest is the portable unit: `specVersion`, `name`, `version`, `od.kind`,
+//! `OpenDesign`'s manifest is the portable unit: `specVersion`, `name`, `version`, `od.kind`,
 //! `od.mode`, `od.capabilities`, `od.inputs` and, for a skill payload, `compat.agentSkills`.
 //! Codync accepts it as its own plugin format, with two rules: an id never names a path (so a
 //! plugin can't choose where it lands) and every declared file has to exist inside the plugin
@@ -366,7 +366,7 @@ pub fn is_id(id: &str) -> bool {
         && !id.contains("..")
 }
 
-/// `1.0`, `0.13` or `2`: what OpenDesign means by `specVersion`.
+/// `1.0`, `0.13` or `2`: what `OpenDesign` means by `specVersion`.
 fn spec_version(value: &str) -> bool {
     let valid = |part: &str| !part.is_empty() && part.len() <= 3 && part.bytes().all(|b| b.is_ascii_digit());
     let mut parts = value.trim().split('.');

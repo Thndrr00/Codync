@@ -87,7 +87,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, m: &Market) {
                 "↵",
                 s(v, "name").into(),
                 s(v, "description").into(),
-                format!("{} · {}", mode_name(&s(v, "mode")), scenario_name(&s(v, "scenario"))),
+                format!("{} · {}", mode_name(s(v, "mode")), scenario_name(s(v, "scenario"))),
             ),
             Row::PluginInstall => (
                 "+",
@@ -108,11 +108,8 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, m: &Market) {
                     (_, _, Some(true)) => tr("Quarantined"),
                     _ => tr("Not installed"),
                 };
-                let title = v["title"]
-                    .as_str()
-                    .filter(|t| !t.is_empty())
-                    .map(str::to_owned)
-                    .unwrap_or_else(|| s(v, "id").to_owned());
+                let title =
+                    v["title"].as_str().filter(|t| !t.is_empty()).map_or_else(|| s(v, "id").to_owned(), str::to_owned);
                 let mark = if v["approved"] == true && v["revoked"] != true { "✓" } else { "↓" };
                 (mark, title, format!("{} · {} · {}", s(v, "id"), s(v, "version"), s(v, "kind")), state.into_owned())
             }
@@ -143,7 +140,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, m: &Market) {
         match rows.get(m.cursor) {
             Some(Row::Template(v)) => {
                 let title =
-                    format!("{} · {} · {}", s(v, "name"), mode_name(&s(v, "mode")), scenario_name(&s(v, "scenario")));
+                    format!("{} · {} · {}", s(v, "name"), mode_name(s(v, "mode")), scenario_name(s(v, "scenario")));
                 put(buf, inner.x, top, inner.width, &truncate(&title, usize::from(inner.width)), t.bold.patch(t.panel));
                 for (i, step) in v["outline"].as_array().into_iter().flatten().take(4).enumerate() {
                     let text = step.as_str().unwrap_or_default();

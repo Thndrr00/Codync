@@ -304,7 +304,7 @@ pub struct Form {
     pub shape: usize,
     /// Index into "None" followed by the host's design systems (`crate::design::SYSTEMS`).
     pub design: usize,
-    /// The OpenDesign project its visual work reads (empty: none).
+    /// The `OpenDesign` project its visual work reads (empty: none).
     pub project: Editor,
     /// This bot's own image and audio providers (else the computer's).
     pub provider: bool,
@@ -317,7 +317,7 @@ pub struct Form {
     /// Names the form in the replies that fill the provider placeholders.
     pub provider_scope: String,
     /// The design projects shared on this computer that this bot reads, by name (`designProjectsShared`).
-    /// Read-only: the desktop app shares them; the form names them beside its OpenDesign project.
+    /// Read-only: the desktop app shares them; the form names them beside its `OpenDesign` project.
     pub shared: Vec<String>,
     pub connectors: Vec<Toggle>,
     pub skills: Vec<Toggle>,

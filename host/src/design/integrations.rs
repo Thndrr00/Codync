@@ -137,12 +137,11 @@ fn acceptance(body: &str) -> Vec<String> {
 
 /// One list line's text, without its bullet or number.
 fn criterion(line: &str) -> Option<String> {
-    let rest = match line.strip_prefix(['-', '*', '+']) {
-        Some(rest) => rest.trim_start(),
-        None => {
-            let digits = line.bytes().take_while(u8::is_ascii_digit).count();
-            (digits > 0 && line[digits..].starts_with(['.', ')'])).then(|| line[digits + 1..].trim_start())?
-        }
+    let rest = if let Some(rest) = line.strip_prefix(['-', '*', '+']) {
+        rest.trim_start()
+    } else {
+        let digits = line.bytes().take_while(u8::is_ascii_digit).count();
+        (digits > 0 && line[digits..].starts_with(['.', ')'])).then(|| line[digits + 1..].trim_start())?
     };
     (!rest.trim().is_empty()).then(|| rest.trim().trim_end_matches('.').trim().to_owned())
 }

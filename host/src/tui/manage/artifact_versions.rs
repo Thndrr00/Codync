@@ -95,7 +95,7 @@ impl App {
         }
         let n = v.items.as_ref().map_or(0, Vec::len);
         match k.code {
-            KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('v') => return None,
+            KeyCode::Esc | KeyCode::Char('q' | 'v') => return None,
             KeyCode::Down | KeyCode::Char('j') => v.cursor = (v.cursor + 1).min(n.saturating_sub(1)),
             KeyCode::Up | KeyCode::Char('k') => v.cursor = v.cursor.saturating_sub(1),
             KeyCode::Char('d') => self.mark_version(&mut v),

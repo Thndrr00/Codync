@@ -1,10 +1,10 @@
-//! A local OpenDesign daemon as a design source: its projects and their live files.
+//! A local `OpenDesign` daemon as a design source: its projects and their live files.
 //!
 //! Only loopback HTTP is accepted. The pair (URL, token) lives in this host's kv store; the token never reaches a
 //! client, except `designStudio`: loopback only, it hands the desktop's main process the address, the token and the
 //! health so Codync can open the daemon's own web UI already signed in. While the studio Codync runs is up, it is the
 //! source and the window's daemon; once it stops, the person's own connection comes back. Responses are passed
-//! through as JSON so an OpenDesign change doesn't need a host release.
+//! through as JSON so an `OpenDesign` change doesn't need a host release.
 
 use crate::hub::Hub;
 use anyhow::{Context, Result, bail, ensure};
@@ -66,7 +66,7 @@ async fn status(hub: &Hub) -> Result<Value> {
 }
 
 /// What the desktop's main process needs to open the daemon's own web UI signed in: the address, its token and
-/// whether it answers. The OpenDesign Codync runs wins while it's running; otherwise the person's own connection.
+/// whether it answers. The `OpenDesign` Codync runs wins while it's running; otherwise the person's own connection.
 /// Loopback only (`api::devices::LOCAL_ONLY`), so no paired phone ever reads the token.
 async fn studio(hub: &Hub) -> Result<Value> {
     if let Some((url, token)) = hub.opendesign.studio() {
@@ -113,7 +113,7 @@ async fn sources(hub: &Hub) -> Result<Value> {
     Ok(json!({"sources": list, "active": active}))
 }
 
-/// The daemon the bot tools talk to: the OpenDesign Codync runs while it runs, else the person's own.
+/// The daemon the bot tools talk to: the `OpenDesign` Codync runs while it runs, else the person's own.
 pub(crate) fn active(hub: &Hub) -> Result<Option<Source>> {
     if let Some((url, token)) = hub.opendesign.studio() {
         return Ok(Some(Source { url, token }));
@@ -132,7 +132,7 @@ async fn set(hub: &Hub, b: &Value) -> Result<Value> {
     Ok(json!({"configured": true, "url": source.url, "healthy": true}))
 }
 
-/// Forgets the address and token; the bot tools then say to connect OpenDesign again.
+/// Forgets the address and token; the bot tools then say to connect `OpenDesign` again.
 fn clear(hub: &Hub) -> Result<Value> {
     hub.store.kv_set(KV, "")?;
     super::capabilities::forget();
@@ -184,7 +184,7 @@ pub(crate) async fn read_file(hub: &Hub, project: &str, path: &str) -> Result<Ve
 pub(crate) async fn read_file_opt(hub: &Hub, project: &str, path: &str) -> Result<Option<Vec<u8>>> {
     let source = active(hub)?.context("connect OpenDesign first")?;
     ensure!(!path.split('/').any(|part| part == ".."), "path can't leave the project");
-    let encoded: Vec<String> = path.split('/').map(|part| urlencode(part)).collect();
+    let encoded: Vec<String> = path.split('/').map(urlencode).collect();
     let answer = client()?
         .get(format!("{}/api/projects/{}/files/{}", source.url, urlencode(project), encoded.join("/")))
         .bearer_auth(&source.token)
@@ -205,10 +205,7 @@ fn id(b: &Value) -> Result<&str> {
 }
 
 fn client() -> Result<reqwest::Client> {
-    Ok(reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
-        .build()
-        .context("building the HTTP client")?)
+    reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).build().context("building the HTTP client")
 }
 
 /// Loopback only, with no path or credentials: `http://127.0.0.1:7456` or `http://localhost:7456`.

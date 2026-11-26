@@ -1,4 +1,4 @@
-//! PowerPoint exports: `exportPptx` turns a deck artifact's manifest into a `.pptx` with
+//! `PowerPoint` exports: `exportPptx` turns a deck artifact's manifest into a `.pptx` with
 //! pptxgenjs when it is already resolvable, and otherwise hands the bot the python-pptx skill.
 //!
 //! Nothing is installed: a missing package is a fallback, not a download. The artifact is the
@@ -14,7 +14,7 @@ use std::time::Duration;
 
 /// Methods this module answers (see `api::dispatch`), for the desktop's own export button.
 pub const METHODS: &[&str] = &["exportPptx"];
-/// The `chat` server's PowerPoint tool.
+/// The `chat` server's `PowerPoint` tool.
 pub const TOOLS: [&str; 1] = ["exportPptx"];
 
 const MAX_EXPORT: Duration = Duration::from_mins(3);
@@ -238,7 +238,7 @@ fn brief(stderr: &str) -> String {
     brief
 }
 
-/// The small CommonJS script: one slide and one section per manifest slide.
+/// The small `CommonJS` script: one slide and one section per manifest slide.
 const SCRIPT: &str = r#"
 const fs = require("fs");
 const pptxgen = require("pptxgenjs");

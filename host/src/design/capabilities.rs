@@ -1,4 +1,4 @@
-//! What the running OpenDesign studio can actually do (`studioCapabilities`).
+//! What the running `OpenDesign` studio can actually do (`studioCapabilities`).
 //!
 //! The desktop app ships a studio build Codync didn't write, and the person may connect their own
 //! daemon instead, so every adapter asks this host what that daemon answers before it uses a route.

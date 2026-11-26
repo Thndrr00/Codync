@@ -1,10 +1,10 @@
-//! OpenDesign's managed engine update: the channel and minor pin the person chose
-//! (`openDesignUpdatePolicy`), a check against OpenDesign's GitHub releases
+//! `OpenDesign`'s managed engine update: the channel and minor pin the person chose
+//! (`openDesignUpdatePolicy`), a check against `OpenDesign`'s GitHub releases
 //! (`openDesignUpdateCheck`) and an install that verifies, unpacks, smoke-tests and only then
 //! switches `current` (`openDesignUpdateApply`). A build that fails anywhere never replaces the one
 //! that was running.
 //!
-//! The release list comes from `OD_RELEASE_API`, else OpenDesign's GitHub releases. Both requests
+//! The release list comes from `OD_RELEASE_API`, else `OpenDesign`'s GitHub releases. Both requests
 //! are fixed first-party addresses, so they go through [`crate::egress`] with `Policy::Public`: no
 //! loopback, no LAN, https only. Nothing is read from the network at host start except when the
 //! automatic update is on and due.
@@ -28,7 +28,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::process::Command;
 
-/// Where OpenDesign publishes its releases; `OD_RELEASE_API` points a mirror (or a test) elsewhere.
+/// Where `OpenDesign` publishes its releases; `OD_RELEASE_API` points a mirror (or a test) elsewhere.
 const RELEASE_API: &str = "https://api.github.com/repos/nexu-io/open-design/releases";
 /// The policy lives here, as JSON: `{"channel": "stable", "minorPin": "0.13", "auto": true}`.
 const KV_POLICY: &str = "opendesign.update";
@@ -222,7 +222,7 @@ impl OpenDesign {
         Ok(self.update_view())
     }
 
-    /// `openDesignUpdateCheck {}`: reads OpenDesign's releases, picks the newest one this policy
+    /// `openDesignUpdateCheck {}`: reads `OpenDesign`'s releases, picks the newest one this policy
     /// accepts and reports it, with the asset and notes the card shows. Nothing is downloaded.
     pub async fn update_check(self: &Arc<Self>, _hub: &Arc<Hub>) -> Result<Value> {
         let _one_at_a_time = self.updating.lock().await;
@@ -713,7 +713,7 @@ fn user_agent() -> String {
     format!("codync-host/{}", env!("CARGO_PKG_VERSION"))
 }
 
-/// The release list, from `OD_RELEASE_API` or OpenDesign's GitHub releases.
+/// The release list, from `OD_RELEASE_API` or `OpenDesign`'s GitHub releases.
 async fn fetch_releases() -> Result<Value> {
     let url = release_api();
     let client = crate::egress::client(crate::egress::Policy::Public, &url).await?;
@@ -915,8 +915,7 @@ async fn smoke(install: &Path, expected: &str, token: &str) -> Result<()> {
 
     let data = versions_root()
         .parent()
-        .map(Path::to_path_buf)
-        .unwrap_or_else(downloads_root)
+        .map_or_else(downloads_root, Path::to_path_buf)
         .join(format!("smoke-{}", uuid::Uuid::new_v4()));
     tokio::fs::create_dir_all(&data).await.with_context(|| format!("preparing {}", data.display()))?;
     let port = free_port(0).await?;

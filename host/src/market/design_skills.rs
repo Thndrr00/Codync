@@ -4,7 +4,7 @@
 //!
 //! The `openbot/` catalog is generated from another marketplace and installs from its archive,
 //! so these live here instead: plain `SKILL.md` files compiled into the host. Browsing and
-//! installing them works with no network, exactly like a bundled OpenBot skill, and an install
+//! installing them works with no network, exactly like a bundled `OpenBot` skill, and an install
 //! records them under the same skills list (`market::Installed::Skills`).
 
 use super::Skill;

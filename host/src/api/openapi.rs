@@ -1,11 +1,11 @@
 //! `GET /api/openapi.json`: the design, artifact and plugin methods this computer's own
-//! apps and helpers call, as an OpenAPI 3.1 document.
+//! apps and helpers call, as an `OpenAPI` 3.1 document.
 //!
 //! The document is static: the host keeps it here so an editor, a script or the desktop app
 //! can read the contract without a client-side copy. Only loopback callers with this
 //! computer's bearer token may fetch it, like every other route.
 
-/// The OpenAPI document, checked in as JSON and parsed by [`tests`].
+/// The `OpenAPI` document, checked in as JSON and parsed by [`tests`].
 pub const OPENAPI: &str = r##"{
   "openapi": "3.1.0",
   "info": {

@@ -30,26 +30,23 @@ pub(super) async fn export_design(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     let folder = path.parent().context("the export has no folder")?;
     std::fs::create_dir_all(folder).with_context(|| format!("creating {}", folder.display()))?;
     let mut captured = false;
-    let bytes = match format.as_str() {
-        "svg" => {
-            let html = artifacts::html_path(bot, id)?;
-            let still = std::env::temp_dir().join(format!("codync-export-{}.png", uuid::Uuid::new_v4()));
-            let screenshot = match crate::chat::video::capture_still(hub, &html, &still, WIDTH, HEIGHT).await {
-                Ok(()) => std::fs::read(&still).ok(),
-                Err(_) => None,
-            };
-            let _ = std::fs::remove_file(&still);
-            captured = screenshot.is_some();
-            let svg = svg_document(&artifact.title, screenshot.as_deref());
-            std::fs::write(&path, svg.as_bytes()).with_context(|| format!("writing {}", path.display()))?;
-            svg.len()
-        }
-        _ => {
-            let skeleton = penpot_skeleton(&artifact.title, &artifact.id);
-            let text = serde_json::to_string_pretty(&skeleton)?;
-            std::fs::write(&path, text.as_bytes()).with_context(|| format!("writing {}", path.display()))?;
-            text.len()
-        }
+    let bytes = if format.as_str() == "svg" {
+        let html = artifacts::html_path(bot, id)?;
+        let still = std::env::temp_dir().join(format!("codync-export-{}.png", uuid::Uuid::new_v4()));
+        let screenshot = match crate::chat::video::capture_still(hub, &html, &still, WIDTH, HEIGHT).await {
+            Ok(()) => std::fs::read(&still).ok(),
+            Err(_) => None,
+        };
+        let _ = std::fs::remove_file(&still);
+        captured = screenshot.is_some();
+        let svg = svg_document(&artifact.title, screenshot.as_deref());
+        std::fs::write(&path, svg.as_bytes()).with_context(|| format!("writing {}", path.display()))?;
+        svg.len()
+    } else {
+        let skeleton = penpot_skeleton(&artifact.title, &artifact.id);
+        let text = serde_json::to_string_pretty(&skeleton)?;
+        std::fs::write(&path, text.as_bytes()).with_context(|| format!("writing {}", path.display()))?;
+        text.len()
     };
     crate::design::webhooks::notify(&hub.store, crate::design::webhooks::Event::Export, bot, id);
     Ok(json!({

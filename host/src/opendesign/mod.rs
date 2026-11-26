@@ -1,4 +1,4 @@
-//! OpenDesign: the design studio this computer runs under the host's control. The desktop app
+//! `OpenDesign`: the design studio this computer runs under the host's control. The desktop app
 //! opens its own web UI; its data lives next to the host's.
 //!
 //! The installation is either the bundle that ships beside the host (`resources/opendesign`) or
@@ -6,7 +6,7 @@
 //! credential vault, waits for `/api/health`, and stops the whole process tree when the service
 //! goes away. The bundled Node.js (`resources/node`) is preferred over the one on PATH.
 //!
-//! A managed install updates itself from OpenDesign's GitHub releases ([`update`]): the person picks
+//! A managed install updates itself from `OpenDesign`'s GitHub releases ([`update`]): the person picks
 //! a channel and a minor pin, the host downloads, verifies, unpacks and smoke-tests a build before
 //! it switches `current`, and restores the build that was running when anything fails.
 
@@ -29,7 +29,7 @@ use tokio::io::AsyncReadExt;
 use tokio::process::Command;
 use tokio::sync::broadcast;
 
-/// The oldest Node.js major that runs the OpenDesign daemon.
+/// The oldest Node.js major that runs the `OpenDesign` daemon.
 const NODE_MAJOR: u32 = 22;
 /// The daemon builds its web UI and opens its database on a first start, so the wait is patient.
 const READY_TIMEOUT: Duration = Duration::from_secs(120);
@@ -56,7 +56,7 @@ const CURRENT_PATH: &str = ".codync/opendesign/current";
 /// One sentence for a studio whose data folder this computer can't share.
 const NO_DATA_FOLDER: &str = "The OpenDesign studio doesn't expose a data folder this computer owns, so its projects can't be shared; use OpenDesign's own export instead.";
 
-/// The documented entry first, then the names an OpenDesign build may use.
+/// The documented entry first, then the names an `OpenDesign` build may use.
 const ENTRIES: [&str; 4] = ["dist/cli.js", "dist/daemon.js", "dist/server.js", "dist/index.js"];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -64,7 +64,7 @@ enum State {
     Stopped,
     Starting,
     Running,
-    /// No OpenDesign install is present; the state names where it belongs.
+    /// No `OpenDesign` install is present; the state names where it belongs.
     Missing,
     Error(String),
 }
@@ -91,7 +91,7 @@ struct Settings {
     offline: bool,
 }
 
-/// The OpenDesign service: its settings, the child process, and the state clients display.
+/// The `OpenDesign` service: its settings, the child process, and the state clients display.
 pub struct OpenDesign {
     settings: Mutex<Settings>,
     state: Mutex<State>,
@@ -131,7 +131,7 @@ impl OpenDesign {
             generation: AtomicU64::new(0),
             events,
             live: Mutex::default(),
-            space: Mutex::new((0, Instant::now() - SPACE_TTL)),
+            space: Mutex::new((0, Instant::now().checked_sub(SPACE_TTL).unwrap())),
             update: Mutex::new(update::Updater::load(store)),
             updating: tokio::sync::Mutex::default(),
         }
@@ -643,9 +643,7 @@ fn update_report(installed_dir: Option<&Path>, root: &Path) -> Value {
         .filter(|entry| !entry.file_name().to_string_lossy().starts_with('.'))
         .filter_map(|entry| {
             let path = entry.path();
-            if entry_point(&path).is_none() {
-                return None;
-            }
+            entry_point(&path)?;
             Some((package_version(&path)?, path))
         })
         .collect();
@@ -677,8 +675,8 @@ fn version_compare(a: &str, b: &str) -> std::cmp::Ordering {
     };
     let (a, b) = (parts(a), parts(b));
     for index in 0..a.len().max(b.len()) {
-        let left = a.get(index).map(String::as_str).unwrap_or("0");
-        let right = b.get(index).map(String::as_str).unwrap_or("0");
+        let left = a.get(index).map_or("0", String::as_str);
+        let right = b.get(index).map_or("0", String::as_str);
         let ordering = match (left.parse::<u64>(), right.parse::<u64>()) {
             (Ok(left), Ok(right)) => left.cmp(&right),
             _ => left.cmp(right),
@@ -700,14 +698,12 @@ fn switch_current(link: &Path, target: &Path) -> Result<()> {
     remove_path(&staged)?;
     create_dir_link(target, &staged)
         .with_context(|| format!("linking {} to {}", staged.display(), target.display()))?;
-    match std::fs::rename(&staged, link) {
-        Ok(()) => Ok(()),
-        Err(_) => {
-            // Windows: the old junction still occupies the name.
-            remove_path(link)?;
-            std::fs::rename(&staged, link)
-                .with_context(|| format!("switching {} to {}", link.display(), target.display()))
-        }
+    if let Ok(()) = std::fs::rename(&staged, link) {
+        Ok(())
+    } else {
+        // Windows: the old junction still occupies the name.
+        remove_path(link)?;
+        std::fs::rename(&staged, link).with_context(|| format!("switching {} to {}", link.display(), target.display()))
     }
 }
 
@@ -872,7 +868,7 @@ fn folder_size(dir: &Path) -> u64 {
         .flatten()
         .map(|entry| match entry.file_type() {
             Ok(kind) if kind.is_dir() => folder_size(&entry.path()),
-            Ok(_) => entry.metadata().map(|m| m.len()).unwrap_or(0),
+            Ok(_) => entry.metadata().map_or(0, |m| m.len()),
             Err(_) => 0,
         })
         .sum()

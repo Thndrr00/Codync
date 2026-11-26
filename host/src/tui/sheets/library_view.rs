@@ -28,10 +28,10 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, l: &Library) {
         rput(buf, inner.right(), inner.y, "esc shows everything", t.dim.patch(t.panel));
     }
     let body = Rect::new(inner.x, inner.y + 2, inner.width, inner.height.saturating_sub(2));
-    if !l.query.text.trim().is_empty() {
-        results_view(buf, body, l);
-    } else {
+    if l.query.text.trim().is_empty() {
         items_view(buf, body, l);
+    } else {
+        results_view(buf, body, l);
     }
     if let Some(export) = app.exporting.as_ref().filter(|export| export.bot == l.bot) {
         let done = (export.done + 1).min(export.total);
@@ -177,7 +177,7 @@ fn label(item: &LibraryItem, references: &std::collections::HashSet<String>) -> 
     }
 }
 
-/// The artifact's provenance, after its name: " · Follows Terminal · OpenDesign acme".
+/// The artifact's provenance, after its name: " · Follows Terminal · `OpenDesign` acme".
 fn follows(artifact: &Artifact) -> String {
     artifact
         .provenance

@@ -52,8 +52,7 @@ pub fn prompt(store: &Store, me: &str, data: &Value) -> Option<String> {
     let title = data["replyTo"]["artifact"]
         .as_str()
         .and_then(|id| crate::chat::artifacts::get(store, me, id))
-        .map(|artifact| artifact.title)
-        .unwrap_or_else(|| "an artifact".to_owned());
+        .map_or_else(|| "an artifact".to_owned(), |artifact| artifact.title);
     let values = serde_json::to_string(&Value::Object(form.clone())).ok()?;
     Some(format!("[Codync: form values from \"{title}\": {values}]"))
 }

@@ -1,4 +1,4 @@
-//! A published artifact read as an OpenUI spec: the semantic components a page is made of (a
+//! A published artifact read as an `OpenUI` spec: the semantic components a page is made of (a
 //! `button`, an `input`, a `table`, a chart placeholder, a heading at its own level) with the props
 //! each one carries, nested under the landmarks that contain them.
 //!
@@ -284,7 +284,7 @@ pub(crate) fn forget(bot: &str, id: &str) {
 mod tests {
     use super::*;
 
-    const PAGE: &str = r##"<!doctype html>
+    const PAGE: &str = r#"<!doctype html>
 <body>
 <header><h1>Q1 dashboard</h1></header>
 <main aria-label="Report">
@@ -296,7 +296,7 @@ mod tests {
     </section>
     <form><input name="owner" placeholder="Owner"><button type="submit">Save</button></form>
 </main>
-</body></html>"##;
+</body></html>"#;
 
     fn kinds(components: &[Component]) -> Vec<&'static str> {
         components.iter().map(|component| component.kind).collect()
@@ -351,6 +351,6 @@ mod tests {
     #[test]
     fn a_page_without_semantics_has_no_components() {
         let spec = infer("<body><p>Plain copy.</p></body>");
-        assert!(spec.components.is_empty());
+        assert_eq!(spec.components, Vec::new());
     }
 }

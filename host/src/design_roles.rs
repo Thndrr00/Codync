@@ -7,7 +7,7 @@
 //! all ask here first.
 //!
 //! The project an artifact belongs to is the one recorded on that version
-//! (`provenance.designProject`), or else the bot's OpenDesign project. A bot that belongs to shared
+//! (`provenance.designProject`), or else the bot's `OpenDesign` project. A bot that belongs to shared
 //! projects takes the highest role among them when its artifact names none.
 
 use crate::store::Store;
@@ -113,7 +113,7 @@ fn listed(store: &Store, project: &str) -> Vec<Value> {
     roles_of(store, project)
         .into_iter()
         .map(|(bot, role)| {
-            let name = store.bot(&bot).ok().flatten().map(|row| row.config.name).unwrap_or_else(|| bot.clone());
+            let name = store.bot(&bot).ok().flatten().map_or_else(|| bot.clone(), |row| row.config.name);
             json!({"botId": bot, "name": name, "role": role.label()})
         })
         .collect()
@@ -130,7 +130,7 @@ pub fn set(store: &Store, project: &str, bot: &str, role: Role) -> Result<Value>
     Ok(json!({"projectId": project, "botId": bot, "role": role.label(), "roles": listed(store, &project)}))
 }
 
-/// Whether `project` is a shared design project or one a bot names as its OpenDesign project.
+/// Whether `project` is a shared design project or one a bot names as its `OpenDesign` project.
 fn known(store: &Store, project: &str) -> bool {
     crate::design::projects::get(store, project).is_some()
         || store

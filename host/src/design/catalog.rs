@@ -1,6 +1,6 @@
 //! Codync's own design systems: the brand contract a bot follows when it makes anything visual.
 //!
-//! Every system is original to Codync. A package in the style of OpenDesign's `DESIGN.md`
+//! Every system is original to Codync. A package in the style of `OpenDesign`'s `DESIGN.md`
 //! (a folder with tokens and rules) can become one later; the ids here are the ones a bot
 //! stores (`BotConfig::design_system`).
 

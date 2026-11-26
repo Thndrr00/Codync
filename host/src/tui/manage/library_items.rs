@@ -132,7 +132,7 @@ impl Library {
             rows.extend((0..self.collections.len()).map(Row::Collection));
         }
         if let Some(items) = &self.items {
-            rows.extend(items.iter().enumerate().filter(|(_, item)| self.shows(*item)).map(|(i, _)| Row::Item(i)));
+            rows.extend(items.iter().enumerate().filter(|(_, item)| self.shows(item)).map(|(i, _)| Row::Item(i)));
         }
         rows
     }

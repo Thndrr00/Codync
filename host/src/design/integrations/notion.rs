@@ -167,6 +167,5 @@ fn rich_text(value: &Value) -> String {
                 _ => Some(text.to_owned()),
             }
         })
-        .collect::<Vec<_>>()
-        .join("")
+        .collect::<String>()
 }

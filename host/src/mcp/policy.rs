@@ -25,7 +25,7 @@ pub const METHODS: &[&str] = &[
 /// The design connector's id (the installable `open-design` connector).
 pub const DESIGN_CONNECTOR: &str = "open-design";
 
-/// Tools that only read on the design connector: the design projects of the local OpenDesign
+/// Tools that only read on the design connector: the design projects of the local `OpenDesign`
 /// daemon and their files, an artifact list, and an artifact's comments (the app method and the
 /// bot's tool). They default to [`Mode::Allow`] and are never writers, whatever a connector-wide
 /// (blanket) policy says.

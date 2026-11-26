@@ -1,4 +1,4 @@
-//! Shared artifacts between Codync and the OpenDesign studio Codync runs (`publishToStudio`,
+//! Shared artifacts between Codync and the `OpenDesign` studio Codync runs (`publishToStudio`,
 //! `importFromStudio`, `openInStudio`), plus the studio's project folders (`studioProjects`) and the
 //! render queue it writes (`studioRenders`).
 //!

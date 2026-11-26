@@ -23,7 +23,7 @@ pub struct Identity {
     #[serde(default)]
     pub skills_brief: String,
     /// What the agent is told about design (`design::bot_brief`): its system's brief and, when set,
-    /// the OpenDesign project its visual work reads.
+    /// the `OpenDesign` project its visual work reads.
     #[serde(default)]
     pub design_brief: String,
     /// The personality block the agent is told (`Personality::render`).

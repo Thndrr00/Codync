@@ -279,6 +279,5 @@ fn text<'a>(value: &'a Value, key: &str) -> &'a str {
 /// An epoch-ms timestamp in this computer's own time; a missing one is a dash.
 fn stamp(ms: Option<i64>) -> String {
     ms.and_then(chrono::DateTime::from_timestamp_millis)
-        .map(|at| at.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M").to_string())
-        .unwrap_or_else(|| "-".to_owned())
+        .map_or_else(|| "-".to_owned(), |at| at.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M").to_string())
 }

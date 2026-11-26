@@ -161,10 +161,11 @@ impl Resolved {
         for (name, value) in &patch.colors {
             upsert(&mut self.colors, name, value);
         }
-        if patch.colors.contains_key("color-accent") && !patch.colors.contains_key("color-on-accent") {
-            if let Some(accent) = self.color("color-accent").map(str::to_owned) {
-                upsert(&mut self.colors, "color-on-accent", &on_accent(&accent));
-            }
+        if patch.colors.contains_key("color-accent")
+            && !patch.colors.contains_key("color-on-accent")
+            && let Some(accent) = self.color("color-accent").map(str::to_owned)
+        {
+            upsert(&mut self.colors, "color-on-accent", &on_accent(&accent));
         }
         for (name, value) in &patch.type_scale {
             upsert(&mut self.type_scale, name, value);
@@ -227,7 +228,7 @@ pub fn style_dictionary(tokens: &Resolved) -> Value {
             let entry = json!({"value": typed_value(token, value), "type": dtype(token)});
             let group = root.entry(category.to_owned()).or_insert_with(|| Value::Object(Map::new()));
             if let Some(map) = group.as_object_mut() {
-                map.insert(camel(&key), entry);
+                map.insert(camel(key), entry);
             }
         }
     }
