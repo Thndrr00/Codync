@@ -140,6 +140,46 @@ export interface OpenDesignState {
   update?: OpenDesignUpdateState | null
 }
 
+/** The account behind OpenDesign's plan, as its daemon reports it (`openDesignAccount`). */
+export interface OpenDesignAccountUser {
+  id: string
+  email: string
+  name?: string
+  image?: string | null
+  plan?: string
+}
+
+/**
+ * The optional OpenDesign account bridge. `supported` is false on a build without the account
+ * runtime, and the local studio keeps working; `signedIn` and `plan` are only what the daemon
+ * reports.
+ */
+export interface OpenDesignAccount {
+  /** This computer has an OpenDesign daemon to ask. */
+  configured: boolean
+  /** That daemon can sign in and report a plan. */
+  supported: boolean
+  signedIn: boolean
+  /** `authenticated`, `signed_out` or `reauth_required`. */
+  session?: string
+  user: OpenDesignAccountUser | null
+  /** `design`, `go`, … as OpenDesign names it. */
+  plan?: string | null
+  /** Wallet balance in USD, as OpenDesign reports it. */
+  balanceUsd?: string | null
+  loginInFlight: boolean
+  /** Where the person finishes the device sign-in, while one is running. */
+  activationUrl?: string | null
+  userCode?: string | null
+  browserOpenFailed?: boolean
+  /** The OpenDesign web console for plan and billing links. */
+  consoleOrigin?: string | null
+  /** Why the account isn't available; the local studio still works. */
+  reason?: string | null
+  /** Whether this answer started a sign-in (`openDesignSignIn`). */
+  started?: boolean
+}
+
 /** One pinned local build of the studio (`~/.codync/opendesign/versions/<version>`). */
 export interface OpenDesignVersion {
   version: string

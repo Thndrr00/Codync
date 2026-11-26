@@ -23,8 +23,7 @@ pub fn call(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     let system_id = crate::design::effective_system(&hub.store, &row.config)
         .context("this bot follows no design system yet; the user picks one first")?;
     let (system, tokens) = palette(&hub.store, &system_id)?;
-    let Some(artifact) = artifacts::list(&hub.store, bot).into_iter().find(crate::chat::artifacts::Artifact::is_public)
-    else {
+    let Some(artifact) = artifacts::list(&hub.store, bot).into_iter().find(artifacts::Artifact::is_public) else {
         return Ok(json!({
             "missing": [],
             "extra": [],

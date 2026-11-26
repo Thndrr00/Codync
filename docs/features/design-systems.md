@@ -197,6 +197,27 @@ Space used.
 When no OpenDesign answers (or none is connected), the window shows its own start page instead:
 it polls the host, says what is missing, and links back to Settings → OpenDesign.
 
+### Optional OpenDesign account
+
+OpenDesign can use the plan and credits behind an account. Its daemon owns that sign-in: a device
+authorization through the `vela` CLI, with the credentials in `~/.amr/config.json`. Codync never
+sees or stores them; it asks the active daemon (the studio it runs, or the person's own connection)
+and forwards four local-only methods:
+
+- `openDesignAccount {}` → `{configured, supported, signedIn, session, user, plan, balanceUsd,
+  loginInFlight, activationUrl?, userCode?, browserOpenFailed?, consoleOrigin?, reason?}`. `supported:
+  false` is normal on a build without the account runtime, and says the local studio keeps working.
+- `openDesignSignIn {}` starts the device flow and answers the same status plus `started` and
+  `authAttemptId`; the person finishes in the browser with the URL and code.
+- `openDesignSignInCancel {}` stops a pending device flow.
+- `openDesignSignOut {}` reads the account and credential revision first, then asks the daemon to
+  revoke and forget that exact session.
+
+Settings → OpenDesign → **OpenDesign account** shows the account, plan, credits and sign-out when
+signed in, the link and code while signing in, and otherwise “Using OpenDesign locally”. The
+section is optional: an account is never required for the studio, a design system, a project or any
+artifact feature.
+
 ### The bridge, shared artifacts and local versions
 
 The studio's own agent stays separate from Codync's bots. Codync reaches the studio in two ways,

@@ -110,6 +110,11 @@ const LOCAL_ONLY: &[&str] = &[
     "openInStudio",
     "studioRenders",
     "studioOffline",
+    // The OpenDesign account and its plan belong to the person at this computer; no phone reads it.
+    "openDesignAccount",
+    "openDesignSignIn",
+    "openDesignSignInCancel",
+    "openDesignSignOut",
     // A Storybook or an export writes this computer's workspace.
     "storybook",
     "exportDesign",

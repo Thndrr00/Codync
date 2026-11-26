@@ -50,6 +50,12 @@ On the desktop, **Open** in **Settings → OpenDesign** and the **OpenDesign** b
 
 When OpenDesign isn't running, the window says so and links back to **Settings → OpenDesign**, where you start it or connect another one. Phones and the terminal don't run a studio: they keep the design-system and project pickers.
 
+## Your OpenDesign account (optional)
+
+If you pay for an OpenDesign plan, **Settings → OpenDesign → OpenDesign account** can sign in to it. Codync starts OpenDesign's own device sign-in, shows the link and code, and waits while you finish in the browser; once it succeeds, the card shows your account, plan and credits. **Sign out** removes that account from the computer. OpenDesign keeps the credentials, not Codync.
+
+The account is optional. Without one, the local studio, design systems, projects, strict checks and every artifact feature work as before; signing in only adds the plan's models and credits.
+
 To move work between the two, **Send to OpenDesign** in an artifact's share menu writes its HTML into the bot's project folder as `artifact-<n>.html`; right-click inside the studio window (or use its **OpenDesign** menu on Windows and Linux) and pick **Import to Codync** to publish one of the studio's HTML files as an artifact in the bot you have selected. The studio's agent is separate from your bots; Codync only handles the files.
 
 **Settings → OpenDesign** shows the studio's version. **Update** uses a newer pinned build already on this computer and **Rollback** goes back to an older one; neither downloads anything.

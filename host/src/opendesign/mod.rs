@@ -10,6 +10,7 @@
 //! a channel and a minor pin, the host downloads, verifies, unpacks and smoke-tests a build before
 //! it switches `current`, and restores the build that was running when anything fails.
 
+pub mod account;
 pub(crate) mod update;
 
 use crate::LockExt;

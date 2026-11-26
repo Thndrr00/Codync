@@ -358,6 +358,10 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             hub.n8n.state()
         }
         "openDesignStatus" => hub.opendesign.state(),
+        "openDesignAccount" => crate::opendesign::account::status(hub).await?,
+        "openDesignSignIn" => crate::opendesign::account::sign_in(hub).await?,
+        "openDesignSignInCancel" => crate::opendesign::account::cancel(hub).await?,
+        "openDesignSignOut" => crate::opendesign::account::sign_out(hub).await?,
         "setOpenDesignService" => {
             hub.opendesign.configure(hub, &b).await?;
             hub.opendesign.state()

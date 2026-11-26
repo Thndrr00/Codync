@@ -11,6 +11,7 @@ import { useTr } from '../../lib/use-language'
 import { StoreContext, useApp, useStore } from '../../store/context'
 import { ErrorText, Field } from '../marketplace/pieces'
 import { DesignProjectsSection } from './DesignProjectsSection'
+import { OpenDesignAccountSection } from './OpenDesignAccountSection'
 import { OpenDesignUpdateSection } from './OpenDesignUpdateSection'
 import { OpenDesignWorkspaceSection } from './OpenDesignWorkspaceSection'
 import { errorText, thisMac } from './parts'
@@ -303,6 +304,7 @@ function OpenDesignSettingsBody() {
           setPort(String(next.port))
         }}
       />
+      <OpenDesignAccountSection online={online} />
       {starting ? (
         <CardSection>
           <HStack gap={8}>
