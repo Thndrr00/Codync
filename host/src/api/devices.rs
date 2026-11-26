@@ -115,6 +115,11 @@ const LOCAL_ONLY: &[&str] = &[
     "openDesignSignIn",
     "openDesignSignInCancel",
     "openDesignSignOut",
+    // Building or switching n8n versions rewrites this computer's app folder.
+    "n8nUpdate",
+    "n8nUpdateCheck",
+    "n8nUpdateApply",
+    "n8nUpdateUse",
     // A Storybook or an export writes this computer's workspace.
     "storybook",
     "exportDesign",

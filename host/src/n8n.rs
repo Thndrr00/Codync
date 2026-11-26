@@ -22,6 +22,8 @@ use tokio::io::AsyncReadExt;
 use tokio::process::Command;
 use tokio::sync::broadcast;
 
+mod update;
+
 /// The oldest Node.js major that runs an n8n install.
 const NODE_MAJOR: u32 = 24;
 /// The first start runs database setup and migrations, so the wait is patient.
@@ -65,6 +67,7 @@ impl State {
     }
 }
 
+#[derive(Clone)]
 struct Settings {
     path: Option<PathBuf>,
     port: u16,
@@ -90,6 +93,10 @@ pub struct N8n {
     session: Mutex<Option<String>>,
     /// Whether the instance's MCP server is registered as a connector for the bots.
     mcp: Mutex<bool>,
+    /// The last update check and any build in progress (`update` submodule).
+    update: Mutex<update::Report>,
+    /// One build or switch at a time; a second request waits.
+    updating: tokio::sync::Mutex<()>,
 }
 
 impl N8n {
@@ -110,25 +117,29 @@ impl N8n {
             host_token,
             session: Mutex::default(),
             mcp: Mutex::default(),
+            update: Mutex::default(),
+            updating: tokio::sync::Mutex::default(),
         }
     }
 
     /// What clients show: the settings, the state, where the editor runs, and its auto-login.
     pub fn state(&self) -> Value {
-        let s = self.settings.locked();
-        let st = self.state.locked();
+        let settings = self.settings.locked().clone();
+        let state = self.state.locked().clone();
         let auth = self.session.locked().clone();
         let mcp = *self.mcp.locked();
-        json!({
-            "enabled": s.enabled,
-            "state": st.name(),
-            "error": match &*st { State::Error(e) => Some(e.clone()), _ => None },
-            "url": s.path.is_some().then(|| format!("http://127.0.0.1:{}", s.port)),
-            "port": s.port,
-            "path": s.path.as_ref().map(|p| p.to_string_lossy().into_owned()),
+        let mut view = json!({
+            "enabled": settings.enabled,
+            "state": state.name(),
+            "error": match &state { State::Error(e) => Some(e.clone()), _ => None },
+            "url": settings.path.is_some().then(|| format!("http://127.0.0.1:{}", settings.port)),
+            "port": settings.port,
+            "path": settings.path.as_ref().map(|p| p.to_string_lossy().into_owned()),
             "mcp": mcp,
             "auth": auth,
-        })
+        });
+        view["update"] = update::view(self);
+        view
     }
 
     pub fn enabled(&self) -> bool {
@@ -221,6 +232,26 @@ impl N8n {
         self.persist(store)?;
         self.after_settings_change(store).await;
         Ok(())
+    }
+
+    /// What the update card shows, also included in `state()`.
+    pub fn update_view(&self) -> Value {
+        update::view(self)
+    }
+
+    /// `n8nUpdateCheck`: reads the source's tags; nothing is fetched or built.
+    pub async fn update_check(self: &Arc<Self>, hub: &Arc<Hub>) -> Result<Value> {
+        update::check(self, hub).await
+    }
+
+    /// `n8nUpdateApply`: builds a newer tag elsewhere and switches only after it answers.
+    pub async fn update_apply(self: &Arc<Self>, hub: &Arc<Hub>, version: &str) -> Result<Value> {
+        update::apply(self, hub, version).await
+    }
+
+    /// `n8nUpdateUse`: switches to a build this computer already has.
+    pub async fn update_use(self: &Arc<Self>, hub: &Arc<Hub>, version: &str) -> Result<Value> {
+        update::use_version(self, hub, version).await
     }
 
     /// A setting changed: a running instance comes back with the new value, and the clients

@@ -649,6 +649,24 @@ export interface N8nState {
   mcp: boolean
   /** The instance's session cookie: the editor signs in with it. */
   auth: string | null
+  /** The last update check and any build in progress; absent on an older host. */
+  update?: N8nUpdate
+}
+
+/** `n8nUpdate` / `n8nUpdateCheck`: versions built from the person's own n8n clone. */
+export interface N8nUpdate {
+  installed: string | null
+  latest: string | null
+  latestRef?: string | null
+  available: boolean
+  /** `idle`, `checking`, `fetching`, `installing`, `compiling`, `testing`, `switching`, `error`. */
+  phase: string
+  error: string | null
+  checkedAt: number | null
+  path: string | null
+  /** The folder is a git clone Codync can build a newer tag from. */
+  manageable: boolean
+  versions: Array<{ version: string; path: string; current: boolean }>
 }
 
 export interface Hello {

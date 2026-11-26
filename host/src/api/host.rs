@@ -357,6 +357,10 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             hub.n8n.set_port(&hub.store, u16::try_from(port).context("`port` must be 1024 or higher")?).await?;
             hub.n8n.state()
         }
+        "n8nUpdate" => hub.n8n.update_view(),
+        "n8nUpdateCheck" => hub.n8n.update_check(hub).await?,
+        "n8nUpdateApply" => hub.n8n.update_apply(hub, str_arg(&b, "version")?).await?,
+        "n8nUpdateUse" => hub.n8n.update_use(hub, str_arg(&b, "version")?).await?,
         "openDesignStatus" => hub.opendesign.state(),
         "openDesignAccount" => crate::opendesign::account::status(hub).await?,
         "openDesignSignIn" => crate::opendesign::account::sign_in(hub).await?,

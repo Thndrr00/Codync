@@ -21,6 +21,17 @@ The first start can take a few minutes: it sets up the instance's database and r
 
 The switch and **Stop** act differently: **Stop** stops the instance but leaves it on, so it starts again the next time the host starts. Turning the switch off stops it and keeps it off until you turn it on again.
 
+## Update n8n
+
+**Settings → n8n → Updates** can move the app to a newer release without touching your workflows.
+
+- **Check now** reads the version tags from the install folder's git `origin`. Nothing is downloaded or built.
+- **Update to X** adds a detached copy of that tag under `~/.codync/n8n/versions`, installs its packages and builds it there. The running instance stays up during the build.
+- Only when the new build answers its health check does Codync stop the old one, switch the install folder and start the new one. If it doesn't start, the previous build comes back automatically.
+- **Versions** keeps the builds on this computer; **Use** switches back to one of them.
+
+Your workflows, credentials, executions and database are not in the install folder: they stay in `~/.codync/n8n` and are used by every version. The install folder must be a git clone with no local changes, because Codync builds the new tag from it; otherwise the page says so and leaves it alone.
+
 ## Use the editor
 
 Choose **Open** in the settings page or the sidebar's **n8n** button to open the editor in its own Codync window. When the instance isn't running, the window offers to start it; once it answers, the window switches to the editor on its own.
