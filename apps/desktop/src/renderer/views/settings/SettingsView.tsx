@@ -31,6 +31,7 @@ import { ComputerAccessView } from '../computer-access/ComputerAccessView'
 import { FormSheet } from '../marketplace/pieces'
 import { AnalyticsSheet } from './AnalyticsSheet'
 import { N8nSettings } from './N8nSettings'
+import { ServicesSettings } from './ServicesSettings'
 import { DiagnosticsView } from './DiagnosticsView'
 import { AgentImportSection } from './AgentImportSection'
 import { ChannelsSection } from './ChannelsSection'
@@ -40,7 +41,7 @@ import { ResearchSettingsSection } from './ResearchSettingsSection'
 import { HiddenBotsSection } from './HiddenBotsSection'
 
 /** The chat window's Settings: pages in a sidebar, ChatGPT's settings layout. */
-export type SettingsPage = 'general' | 'computers' | 'network' | 'access' | 'voice' | 'usage' | 'updates' | 'diagnostics' | 'n8n'
+export type SettingsPage = 'general' | 'computers' | 'network' | 'access' | 'voice' | 'usage' | 'updates' | 'diagnostics' | 'n8n' | 'services'
 
 const thisComputer = isMac ? 'This Mac' : 'This computer'
 const pages: { id: SettingsPage; title: string; label?: string; group: string; icon: string }[] = [
@@ -53,10 +54,11 @@ const pages: { id: SettingsPage; title: string; label?: string; group: string; i
   { id: 'updates', title: 'Updates', group: thisComputer, icon: 'arrow.down.circle' },
   { id: 'diagnostics', title: 'System diagnostics', label: 'Diagnostics', group: thisComputer, icon: 'stethoscope' },
   { id: 'n8n', title: 'n8n', group: thisComputer, icon: 'point.3.connected.trianglepath.dotted' },
+  { id: 'services', title: 'Services', group: thisComputer, icon: 'square.on.square' },
 ]
 
 /** Each page as `screen_viewed` names it; Computer access and Voice chat report themselves. */
-const pageScreens: Record<SettingsPage, Screen | null> = { general: 'settings', updates: 'settings', computers: 'computers', network: 'settings', usage: 'usage', access: null, voice: null, diagnostics: null, n8n: null }
+const pageScreens: Record<SettingsPage, Screen | null> = { general: 'settings', updates: 'settings', computers: 'computers', network: 'settings', usage: 'usage', access: null, voice: null, diagnostics: null, n8n: null, services: null }
 
 /** `page` is the window's: a command (the menu bar's network rows) can turn the open sheet to another page. */
 export function SettingsView({ page, setPage, onExtensions }: { page: SettingsPage; setPage: (page: SettingsPage) => void; onExtensions?: () => void }) {
@@ -136,6 +138,8 @@ function PageContent({ page, onExtensions, onPage }: { page: SettingsPage; onExt
       return <UpdateSettings />
     case 'n8n':
       return <N8nSettings />
+    case 'services':
+      return <ServicesSettings />
   }
 }
 

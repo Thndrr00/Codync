@@ -628,6 +628,11 @@ export interface N8nState {
   auth: string | null
 }
 
+/** The user's own web services, by id: the address each window opens. */
+export interface ServicesState {
+  services: Record<string, string | null>
+}
+
 export interface Hello {
   hostId: string
   name: string
@@ -639,6 +644,7 @@ export interface Hello {
   rev: number
   screen?: ScreenState
   n8n?: N8nState
+  services?: ServicesState
   icons?: Record<string, { dataUrl: string; tinted: boolean }>
   iconsRevision?: number
   urls?: string[]

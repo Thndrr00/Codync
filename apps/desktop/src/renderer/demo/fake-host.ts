@@ -1,5 +1,5 @@
 import type { CallError } from '@shared/ipc'
-import { isChat, isReplyable, normalizeBot, quoteOf, type N8nState, type Bot, type BotDraft, type Entry, type GroupDraft } from '@shared/models'
+import { isChat, isReplyable, normalizeBot, quoteOf, type N8nState, type ServicesState, type Bot, type BotDraft, type Entry, type GroupDraft } from '@shared/models'
 import * as story from './story'
 
 // An in-memory codync-host for the website demo: the methods the renderer calls, with the
@@ -22,6 +22,9 @@ export class FakeHost {
   /** Already chosen, so the demo never asks for consent. */
   private analytics = true
   private n8n: N8nState = { enabled: false, state: 'stopped', error: null, url: null, port: 5679, path: null, mcp: false, auth: null }
+  private services: ServicesState = {
+    services: { penpot: null, gitea: null, karakeep: null, outline: null, vaultwarden: null, immich: null, 'uptime-kuma': null, linkding: null },
+  }
 
   constructor(
     readonly version: string,
@@ -45,7 +48,7 @@ export class FakeHost {
       ...[...this.bots.values()].filter((b) => b.rev > since).map((b) => ({ rev: b.rev, line: { type: 'bot', rev: b.rev, bot: this.botJSON(b) } })),
       ...this.entries.filter((e) => e.rev > since).map((e) => ({ rev: e.rev, line: { type: 'entry', rev: e.rev, entry: e } })),
     ].sort((a, b) => a.rev - b.rev)
-    const hello = { type: 'hello', hostId: this.hostId, computerId: story.COMPUTER_ID, rev: this.rev, usage: story.usage(Date.now()), screen: null, n8n: this.n8n }
+    const hello = { type: 'hello', hostId: this.hostId, computerId: story.COMPUTER_ID, rev: this.rev, usage: story.usage(Date.now()), screen: null, n8n: this.n8n, services: this.services }
     let open = true
     const listener = (line: string) => open && onData(line)
     setTimeout(() => {
@@ -314,6 +317,14 @@ export class FakeHost {
         return {}
       case 'n8nStatus':
         return this.n8n
+      case 'servicesStatus':
+        return this.services
+      case 'setServiceUrl': {
+        const id = String(b.service ?? '')
+        const url = typeof b.url === 'string' && b.url.trim().length > 0 ? b.url.trim() : null
+        this.services = { services: { ...this.services.services, [id]: url } }
+        return this.services
+      }
       case 'n8nStart': {
         if (this.n8n.state !== 'stopped') return this.n8n
         this.n8n = { ...this.n8n, enabled: true, state: 'starting', error: null, url: this.n8n.path ? `http://127.0.0.1:${this.n8n.port}` : null }

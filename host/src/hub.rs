@@ -129,6 +129,8 @@ pub struct Hub {
     pub screen: Arc<Screen>,
     /// The n8n instance this computer runs.
     pub n8n: Arc<crate::n8n::N8n>,
+    /// The addresses of the user's own web services, which the app opens in windows.
+    pub services: crate::services::Services,
     pub computer: crate::computer::Access,
     /// Setup terminals (installs, sign-ins).
     pub terms: Arc<crate::agent::term::Terms>,
@@ -147,6 +149,7 @@ impl Hub {
         let screen = Arc::new(Screen::new(Screen::load_enabled(&store), events.clone()));
         let n8n =
             Arc::new(crate::n8n::N8n::new(&store, events.clone(), format!("http://127.0.0.1:{port}"), token.clone()));
+        let services = crate::services::Services::new(&store);
         Arc::new(Self {
             computer: crate::computer::Access::default(),
             analytics: crate::analytics::Analytics::load(&store),
@@ -184,6 +187,7 @@ impl Hub {
             cloud: crate::remote::cloud::Cloud::default(),
             screen,
             n8n,
+            services,
             terms: Arc::default(),
             external: crate::external::External::default(),
         })

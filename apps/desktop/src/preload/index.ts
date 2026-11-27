@@ -173,6 +173,9 @@ const bridge: CodyncBridge = {
     gotoEditor: () => ipcRenderer.invoke('n8n:gotoEditor'),
     openSettings: () => ipcRenderer.send('n8n:openSettings'),
   },
+  services: {
+    open: (id: string) => ipcRenderer.invoke('services:open', id),
+  },
 }
 
 contextBridge.exposeInMainWorld('codync', bridge)

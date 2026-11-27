@@ -34,6 +34,18 @@ function RailButton({ label, icon, current, onClick, children, status }: {
   )
 }
 
+/** The services with a window, in the rail's order, with their icons. */
+const SERVICES = [
+  { id: 'penpot', title: 'Penpot', icon: 'square.and.pencil' },
+  { id: 'gitea', title: 'Gitea', icon: 'network' },
+  { id: 'karakeep', title: 'Karakeep', icon: 'book' },
+  { id: 'outline', title: 'Outline', icon: 'doc' },
+  { id: 'vaultwarden', title: 'Vaultwarden', icon: 'lock.shield' },
+  { id: 'immich', title: 'Immich', icon: 'photo' },
+  { id: 'uptime-kuma', title: 'Uptime Kuma', icon: 'checkmark.seal' },
+  { id: 'linkding', title: 'Linkding', icon: 'link' },
+]
+
 function n8nStatus(n8n: N8nState | null | undefined): string {
   if (n8n?.state === 'running') return 'running'
   if (n8n?.state === 'starting') return 'starting'
@@ -46,12 +58,13 @@ function n8nStatus(n8n: N8nState | null | undefined): string {
  * pages in the middle, and the account and settings at the bottom. The list
  * panel beside it changes with the page.
  */
-export function AppRail({ active, onBots, onCanvas, onUsage, onN8n, onBrowser, onExtensions, onSettings, onAccount, accountOpen, update, account, n8n }: {
+export function AppRail({ active, onBots, onCanvas, onUsage, onN8n, onService, onBrowser, onExtensions, onSettings, onAccount, accountOpen, update, account, n8n }: {
   active: AppRailPage
   onBots: () => void
   onCanvas: () => void
   onUsage: () => void
   onN8n: () => void
+  onService: (id: string) => void
   onBrowser: () => void
   onExtensions: () => void
   onSettings: () => void
@@ -77,6 +90,14 @@ export function AppRail({ active, onBots, onCanvas, onUsage, onN8n, onBrowser, o
           onClick={onN8n}
           status={n8nStatus(n8n)}
         />
+        {SERVICES.map((service) => (
+          <RailButton
+            key={service.id}
+            label={tr(`${service.title}: your own instance`)}
+            icon={service.icon}
+            onClick={() => onService(service.id)}
+          />
+        ))}
         <RailButton label={tr('Browser')} icon="globe" onClick={onBrowser} />
         <RailButton label={tr('Extensions')} icon="square.grid.2x2" current={active === 'marketplace'} onClick={onExtensions} />
       </div>

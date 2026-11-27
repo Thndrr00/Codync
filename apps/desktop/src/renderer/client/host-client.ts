@@ -4,6 +4,7 @@ import {
   normalizeScreen,
   type AccessRequest,
   type N8nState,
+  type ServicesState,
   type Bot,
   type CloudStatus,
   type Entry,
@@ -68,7 +69,7 @@ export class LoopbackTransport implements HostTransport {
 export type HostEvent =
   | { type: 'icons'; iconsRevision: number; icons: import('@shared/custom-icons').CustomIcons }
   /** `network` is null from hosts before the network view. */
-  | { type: 'hello'; hostId: string; rev: number; usage: Usage; screen: ScreenState | null; network: NetworkView | null; n8n?: N8nState; icons?: import('@shared/custom-icons').CustomIcons }
+  | { type: 'hello'; hostId: string; rev: number; usage: Usage; screen: ScreenState | null; network: NetworkView | null; n8n?: N8nState; services?: ServicesState; icons?: import('@shared/custom-icons').CustomIcons }
   | { type: 'bot'; bot: Bot }
   | { type: 'botDeleted'; id: string; rev: number }
   | { type: 'entry'; entry: Entry }
@@ -80,6 +81,7 @@ export type HostEvent =
   | { type: 'artifact'; artifact: Artifact }
   | { type: 'screen'; screen: ScreenState }
   | { type: 'n8n'; n8n: N8nState }
+  | { type: 'services'; services: ServicesState }
   | { type: 'accessRequests'; requests: AccessRequest[] }
   | { type: 'pairingRequests'; requests: PairingRequest[] }
   | { type: 'cloud'; cloud: CloudStatus }
@@ -114,6 +116,7 @@ export function parseEvent(line: string): HostEvent | null {
         screen: normalizeScreen(raw.screen as ScreenState | undefined),
         network: (raw.network as NetworkView | undefined) ?? null,
         n8n: normalizeN8n(raw.n8n as N8nState | undefined) ?? undefined,
+        services: normalizeServices(raw.services as ServicesState | undefined) ?? undefined,
         icons: raw.icons as import('@shared/custom-icons').CustomIcons | undefined,
       }
     case 'bot': {
@@ -127,6 +130,10 @@ export function parseEvent(line: string): HostEvent | null {
     case 'n8n': {
       const n8n = normalizeN8n(raw.n8n as N8nState | undefined)
       return n8n ? { type, n8n } : null
+    }
+    case 'services': {
+      const services = normalizeServices(raw.services as ServicesState | undefined)
+      return services ? { type, services } : null
     }
     case 'entryDeleted':
       return typeof raw.id === 'string' && typeof raw.rev === 'number' ? { type, id: raw.id, rev: raw.rev } : { type: 'undecodable', kind: 'entryDeleted' }
@@ -185,6 +192,16 @@ export function normalizeN8n(raw: N8nState | undefined): N8nState | null {
     mcp: raw.mcp ?? false,
     auth: raw.auth ?? null,
   }
+}
+
+/** The host's service addresses; null on a host that predates them. */
+export function normalizeServices(raw: ServicesState | undefined): ServicesState | null {
+  if (!raw || typeof raw.services !== 'object' || raw.services === null) return null
+  const services: Record<string, string | null> = {}
+  for (const [id, url] of Object.entries(raw.services)) {
+    services[id] = typeof url === 'string' && url.length > 0 ? url : null
+  }
+  return { services }
 }
 
 /** Typed host calls (host/src/api/); anything else goes through `call`. */
