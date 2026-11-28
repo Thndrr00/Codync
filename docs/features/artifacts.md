@@ -104,10 +104,11 @@ All four clients show the same things; layout follows each platform.
     <algorithm>" under it when the version is signed, and a share action: desktop "Save as HTML", "Save as PDF" and
     "Save as PNG" (the last two once the artifact has loaded), "Open in browser" and "Public link…" (create, copy or
     revoke an HTTPS "Anyone with the link" link); iPhone and Android the system share sheet with `<title>.html`. The
-    iPhone also offers "Save as HTML" through the host's `exportArtifact`. Next to it, a More actions menu (`ellipsis`)
-    with Pin/Unpin, Versions, Delete artifact (which asks first), "Public link…" on the phones (the same create, copy
-    and revoke list) and Watermark… on the desktop and phones. The phones do not export PDF or PNG yet: neither has a
-    renderer to print one from, so that waits on a host-side export.
+    phones' More actions menu also offers "Save as HTML", "Save as PDF" and "Save as PNG" through the host
+    (`exportArtifact`, `exportArtifactFile`). The More actions menu (`ellipsis`) has Pin/Unpin, Versions, Delete
+    artifact (which asks first), "Public link…" on the phones (the same create, copy and revoke list) and
+    Watermark… on the desktop and phones. A PDF prints the whole page; a PNG is its first 1440×900, the same window
+    the visual baseline uses (the desktop's own PNG grows to the page's full height).
   - Bottom: a message box, "Message about “<title>”", that sends a reply to the artifact's card (`entryId`) to its
     bot. It keeps a draft of its own (`<bot>/artifact/<id>`), apart from the chat's. The viewer stays open; when the bot publishes the artifact again, it reloads. An artifact without a card
     (published in a routine run) has no message box: there is nothing to reply to.
@@ -122,9 +123,10 @@ All four clients show the same things; layout follows each platform.
   - Desktop: a Library tab in the conversation details panel (Details · Library · Memory · Settings).
   - iPhone and Android: the same tab in the bot's details sheet, which tapping the chat's title opens.
 - **Terminal UI**: a card is a `▤ Artifact: <title>` line. On the selected message, `o` opens the artifact in the
-  computer's browser (its HTML written to a temporary file) and `f` saves `<title>.html` to Downloads, like files.
-  The Library is a tab of the bot's pages (`L`, ⇧← ⇧→): `↵`/`o` opens an artifact in the browser, `f` saves any row to
-  Downloads, `r` renames an artifact, `p` pins or unpins it, `v` lists its versions (`↵` restores one, after asking),
+  computer's browser (its HTML written to a temporary file), `f` saves `<title>.html` to Downloads, like files, and
+  `P`/`G` ask the host for a PDF or a PNG. The Library is a tab of the bot's pages (`L`, ⇧← ⇧→): `↵`/`o` opens an
+  artifact in the browser, `f` saves any row to Downloads, `P`/`G` save an artifact as a PDF or PNG (also on a deck),
+  `r` renames an artifact, `p` pins or unpins it, `v` lists its versions (`↵` restores one, after asking),
   `l` lists its public links (over the Library or a deck; `n` makes a 7-day link and copies it, `y` copies the selected
   active link, `r` revokes the selected link after asking) and `d` deletes it (after asking).
 
@@ -135,6 +137,16 @@ a click or Return/Space; cards open nothing. **Save as PDF** and **Save as PNG**
 renderer: a hidden window loads the same `codync-artifact://<id>` page, waits for its load and a short settle, prints A4
 with backgrounds (`printToPDF`) or captures the page (`capturePage`, growing the window to a longer page), and writes
 where the Save dialog points. The viewer offers them after its frame loaded; the Library row's menu offers them too.
+When the shell has no main-process renderer, the desktop asks the host instead (`exportArtifactFile`), which saves the
+same PDF or PNG through the native Save dialog.
+
+Host rendering (`host/src/chat/artifact_export.rs`) uses the same hidden headless Chromium and scratch folder,
+timeout, output cap and process-tree ownership as a video's stills (`chat/video/render.rs`).
+`exportArtifactFile {botId, artifactId, format}` prints the whole page to A4 with backgrounds and no header or footer,
+and a deck's slides each on their own page, or captures the 1440×900 first screen for a PNG. Both carry the
+artifact's watermark and count one export against the day's quota, like `exportArtifact`. The PNG is the first screen
+on purpose: Chromium's command-line screenshot captures the viewport, and the PDF is the full page for anything
+longer.
 
 ## Versions, pin and delete
 
@@ -274,7 +286,12 @@ revokes the selected link with `r`, after asking; expired and revoked links stay
 event and, when the artifact's bot has notifications on (`notify` is not `false`), leaves a notice in the bot's chat:
 `Artifact approved: <title>`, `Artifact rejected: <title>` or `Artifact sent back to draft: <title>`.
 
-## Exporting a deck as PowerPoint
+## Exporting a deck
+
+A deck exports as one PDF: **Save as PDF** on the desktop, iPhone or Android (or `P` in the terminal UI) prints the
+whole deck, each slide starting a new page, so the approved deck can be sent as a single document. **Save as PNG**
+saves the slide or screen shown first (1440×900), not every slide. Both renders count one export against the day's
+quota.
 
 The `deck-export` bundled design skill (`market/design_skills/deck-export/SKILL.md`, Extensions → Skills → Design)
 turns an approved artifact or deck into a `.pptx` with `python-pptx` and shares it with `send_file`. It is documented,
@@ -282,8 +299,9 @@ not vendored: the computer needs `python-pptx` (`python3 -m pip install --user p
 bot to stop and say so when it is missing, never to claim a file it did not make. Deck artifacts themselves are HTML;
 PowerPoint is an export of the approved slides, not a second source.
 
-Not yet: exporting a deck as one PDF, and PDF or PNG export on the phones (they have no renderer; a host-side export
-comes later). Public links are available on the desktop, the phones and the terminal UI.
+Public links, HTML, PDF and PNG exports are available on every client; the phones and the terminal UI ask the host to
+render, while the desktop prefers its own main process. The accessibility audit and visual baselines remain
+desktop-only.
 
 ## Provenance and design quotas
 
@@ -298,11 +316,16 @@ comes later). Public links are available on the desktop, the phones and the term
   `design.quotas`. **`setDesignQuotas {artifactMb?, imagesPerDay?, exportsPerDay?}`** (this computer only) changes the
   fields it names; `artifactMb` is 1–100, the two daily caps are 0–1000.
 - `publish_artifact` and `restoreArtifact` write at most `artifactMb`; `generate_image` counts one generation per bot
-  per local day (kv `design.usage.images.<day>.<bot>`); `exportArtifact` counts one export per local day (kv
-  `design.usage.exports.<day>`). A refused call says the quota in one sentence.
+  per local day (kv `design.usage.images.<day>.<bot>`); `exportArtifact` and `exportArtifactFile` each count one export
+  per local day (kv `design.usage.exports.<day>`), and a desktop PDF or PNG printed locally is counted by `noteExport`.
+  A refused call says the quota in one sentence.
 - **`exportArtifact {botId, artifactId}`** → `{data: <base64>, size, sha256, artifact}`: the artifact's whole HTML
-  for a client to save or share, counted against the day's exports. The desktop's Save as PDF/PNG still renders in
-  its main process and is not counted. The iPhone calls it for "Save as HTML"; Android does not yet.
+  for a client to save or share, counted against the day's exports. The iPhone and Android use it for "Save as HTML".
+- **`exportArtifactFile {botId, artifactId, format}`** → `{data: <base64>, size, sha256, format, artifact}`: a PDF
+  (`pdf`) or PNG (`png`) the host renders from the artifact's HTML with its hidden Chromium, counted against the same
+  day's exports. The PDF is the whole page at A4 with backgrounds and no header or footer, and a deck's slides each on
+  their own page; the PNG is the first 1440×900. Both carry the artifact's watermark. Phones and the terminal UI use
+  it; the desktop's main-process renderer remains the default there and this is its fallback.
 - **`artifactQr {botId, artifactId}`** → `{svg, payload, version, size}`: an SVG QR for the artifact's
   `codync://artifact/<id>` link, encoded here in byte mode at error correction M in the smallest version that fits
   (1–10, capped at 120 bytes). The code has no dependency and reaches no network, so a client can show it for a
@@ -310,9 +333,10 @@ comes later). Public links are available on the desktop, the phones and the term
 - **`watermarkArtifact {botId, artifactId, text}`** → `{artifact}`: stores a corner label (trimmed, one line, at most
   120 bytes; an empty text clears it) in the artifact's details, so every app and every later version shows the same
   label. Each viewer draws it fixed in the bottom-right corner: the desktop frame and its PDF, PNG and Open in browser
-  wrappers, and the iPhone and Android viewers (the same class and style, `codync-watermark`, in every client). A
-  card's preview leaves it out. **Watermark…** in the viewer's More actions sets or clears it on the desktop, iPhone
-  and Android; the terminal viewer has no editor (it opens the artifact in the browser).
+  wrappers, the iPhone and Android viewers, and the host's `exportArtifactFile` PDF and PNG (the same class and style,
+  `codync-watermark`, in every client). A card's preview leaves it out. **Watermark…** in the viewer's More actions sets
+  or clears it on the desktop, iPhone and Android; the terminal viewer has no editor (it opens the artifact in the
+  browser).
 - `usage` carries the counters and settings under `design` (`artifactMb`, `imagesPerDay`, `exportsPerDay`,
   `imagesToday`, `exportsToday`); clients that don't know the field ignore it.
 

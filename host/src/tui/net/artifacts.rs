@@ -20,6 +20,33 @@ pub enum ArtifactTo {
     Browser,
 }
 
+/// A PDF or PNG the host renders from an artifact (`exportArtifactFile`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ArtifactFormat {
+    Pdf,
+    Png,
+}
+
+impl ArtifactFormat {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Pdf => "pdf",
+            Self::Png => "png",
+        }
+    }
+
+    fn extension(self) -> &'static str {
+        self.as_str()
+    }
+
+    pub(in crate::tui) fn label(self) -> &'static str {
+        match self {
+            Self::Pdf => "PDF",
+            Self::Png => "PNG",
+        }
+    }
+}
+
 impl Client {
     pub fn fetch_artifact(
         &self,
@@ -31,6 +58,21 @@ impl Client {
     ) -> Download {
         let (client, progress) = (self.clone(), tx.clone());
         Download::spawn(tx, move |id| async move { deliver(&client, &bot, &artifact, to, slide, &id, &progress).await })
+    }
+
+    /// Saves a PDF or PNG the host renders (`exportArtifactFile`) to Downloads, with progress; `f` again cancels.
+    pub fn fetch_artifact_file(
+        &self,
+        bot: String,
+        artifact: String,
+        format: ArtifactFormat,
+        tx: UnboundedSender<Msg>,
+    ) -> Download {
+        let (client, progress) = (self.clone(), tx.clone());
+        Download::spawn(
+            tx,
+            move |id| async move { deliver_file(&client, &bot, &artifact, format, &id, &progress).await },
+        )
     }
 
     /// Exports every artifact in `artifacts` (`(id, title)`) as one HTML file each in a new folder under Downloads
@@ -90,6 +132,40 @@ fn export_folder() -> Result<PathBuf> {
         }
     }
     Err(anyhow!("No available export folder in Downloads"))
+}
+
+/// Saves the rendered PDF or PNG to Downloads, checked against the host's size and SHA-256.
+async fn deliver_file(
+    client: &Client,
+    bot: &str,
+    artifact: &str,
+    format: ArtifactFormat,
+    id: &str,
+    tx: &UnboundedSender<Msg>,
+) -> Result<String> {
+    use base64::Engine as _;
+    let _ = tx.send(Msg::FileDownload {
+        id: id.to_owned(),
+        status: Ok(format!("Rendering the {}… · f cancels", format.label())),
+        done: false,
+    });
+    let body = json!({"botId": bot, "artifactId": artifact, "format": format.as_str()});
+    let response = client.call("exportArtifactFile", &body).await.map_err(|error| anyhow!(error))?;
+    let size = response["size"].as_u64().ok_or_else(|| anyhow!("invalid artifact export"))?;
+    let sha = response["sha256"].as_str().unwrap_or_default();
+    let data = response["data"].as_str().unwrap_or_default();
+    let bytes = base64::engine::general_purpose::STANDARD.decode(data)?;
+    ensure!(
+        u64::try_from(bytes.len())? == size && digest_hex(&Sha256::digest(&bytes)) == sha,
+        "the {} failed its integrity check",
+        format.label()
+    );
+    let title = response["artifact"]["title"].as_str().unwrap_or("Artifact");
+    let name = file_name_with(title, format.extension());
+    let dir = downloads()?;
+    let partial = Partial(dir.join(format!(".codync-{id}.partial")));
+    tokio::fs::write(&partial.0, &bytes).await?;
+    Ok(format!("Saved {}", place(&partial, &dir, &name).await?.display()))
 }
 
 async fn deliver(
@@ -214,11 +290,16 @@ fn private_dir(dir: &Path) -> Result<()> {
 /// `<title>.html` as a file name on every system: no path separators or characters Windows refuses,
 /// no leading dot (a hidden file).
 pub fn file_name(title: &str) -> String {
+    file_name_with(title, "html")
+}
+
+/// The same with another extension: `<title>.pdf`, `<title>.png`.
+pub fn file_name_with(title: &str, extension: &str) -> String {
     const UNSAFE: [char; 9] = ['/', '\\', ':', '*', '?', '"', '<', '>', '|'];
     let safe: String = title.chars().map(|c| if c.is_control() || UNSAFE.contains(&c) { ' ' } else { c }).collect();
     let safe = safe.split_whitespace().collect::<Vec<_>>().join(" ");
     let safe = safe.trim_matches(|c: char| c == '.' || c == ' ');
-    format!("{}.html", if safe.is_empty() { "Artifact" } else { safe })
+    format!("{}.{extension}", if safe.is_empty() { "Artifact" } else { safe })
 }
 
 #[cfg(test)]
@@ -245,6 +326,9 @@ mod tests {
         assert_eq!(file_name("a\nb\tc"), "a b c.html");
         assert_eq!(file_name(" ?* "), "Artifact.html");
         assert_eq!(file_name("報告：第一週"), "報告：第一週.html", "only ASCII separators are unsafe");
+        assert_eq!(file_name_with("Weekly report", "pdf"), "Weekly report.pdf");
+        assert_eq!(file_name_with("Q3: revenue / costs", "png"), "Q3 revenue costs.png");
+        assert_eq!(file_name_with(".hidden.", "pdf"), "hidden.pdf");
     }
 
     #[cfg(unix)]

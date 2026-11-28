@@ -476,15 +476,12 @@ fn watermark(value: Option<&str>) -> Result<Option<String>> {
     Ok(Some(value.to_owned()))
 }
 
-/// What this publish follows: the bot's design system (by the name the user picked) and `OpenDesign`
-/// project, and the template it named. `None` when it follows none of them.
+/// What this publish follows: the effective design system (its own, its group's or its workspace's,
+/// by the name the user picked) and `OpenDesign` project, and the template it named. `None` when it
+/// follows none of them.
 fn provenance(store: &Store, cfg: &BotConfig, template: Option<&str>) -> Option<Provenance> {
-    let design_system = cfg.design_system.as_deref().map(str::trim).filter(|id| !id.is_empty()).map(|id| {
-        crate::design::get(id)
-            .map(|system| system.name.to_owned())
-            .or_else(|| crate::design::custom::get(store, id).map(|system| system.name))
-            .unwrap_or_else(|| id.to_owned())
-    });
+    let design_system =
+        crate::design::effective_system(store, cfg).map(|id| crate::design::name_of(store, &id).unwrap_or(id));
     let design_project = cfg.design_project.as_deref().map(str::trim).filter(|id| !id.is_empty()).map(str::to_owned);
     // An id this host doesn't have is simply not recorded; the template still shaped the work.
     let template = template
@@ -741,7 +738,8 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
 /// `setSlideApproval {botId, artifactId, index, approval}`, `artifactVersions {botId, artifactId}`, `restoreArtifact
 /// {botId, artifactId, at}`, `pinArtifact {botId, artifactId, pinned}`, `setArtifactExpiry {botId,
 /// artifactId, at}` (epoch milliseconds, or null to keep it shareable), `exportArtifact {botId, artifactId}` (its
-/// whole HTML, counted against the day's export quota), `artifactQr {botId, artifactId}` (an SVG QR for its
+/// whole HTML, counted against the day's export quota), `exportArtifactFile {botId, artifactId, format}` (a PDF or
+/// PNG the hidden renderer prints from it, counted the same), `artifactQr {botId, artifactId}` (an SVG QR for its
 /// `codync://artifact/<id>` link), `watermarkArtifact {botId, artifactId, text}` (a corner label the viewers and
 /// exports carry, cleared with an empty text), `publishArtifactLink {botId, artifactId, days?}` (an HTTPS public
 /// snapshot, "Anyone with the link"), `artifactLinks {botId, artifactId}` (its public links, without tokens),
@@ -860,6 +858,7 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
                 "artifact": artifact,
             }))
         }
+        "exportArtifactFile" => crate::chat::artifact_export::call(hub, &artifact, b).await?,
         "deleteArtifact" => {
             // A public link outlives the artifact's files, so the cloud copy goes before them.
             crate::chat::artifact_links::revoke_all(hub, bot, id).await?;

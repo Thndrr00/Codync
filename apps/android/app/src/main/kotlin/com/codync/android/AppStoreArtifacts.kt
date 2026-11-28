@@ -309,22 +309,43 @@ fun AppStore.deleteArtifact(botId: String, id: String) = action("delete-artifact
     readLibrary(botId)
 }
 
-/** The system share sheet with the artifact's newest HTML as `<title>.html`. */
+/** The system share sheet with the artifact's newest HTML as `<title>.html`, from this phone's copy. */
 fun AppStore.shareArtifact(botId: String, id: String, title: String) = action("share-artifact:$id") {
     val owner = artifactOwner(id, botId)
     val cache = state.value.artifacts
     val html = cache.html[id]?.takeUnless { cache.needsRead(id) }?.text ?: readArtifact(owner, id)
+    shareArtifactBytes(title, html.toByteArray(), "html")
+}
+
+/** The system share sheet with the artifact's HTML from the computer (`exportArtifact`), as `<title>.html`. */
+fun AppStore.exportArtifactHtml(botId: String, id: String, title: String) = action("export-artifact:$id") {
+    val export = HostFiles(ready()).exportArtifact(artifactOwner(id, botId), id)
+    updateArtifacts { it.store(export.artifact, export.bytes.toString(Charsets.UTF_8)) }
+    shareArtifactBytes(export.artifact.title.ifBlank { title }, export.bytes, "html")
+}
+
+/** The system share sheet with a PDF or PNG the computer rendered (`exportArtifactFile`). */
+fun AppStore.exportArtifactFile(botId: String, id: String, title: String, format: String) =
+    action("export-artifact-file:$id:$format") {
+        val export = HostFiles(ready()).exportArtifactFile(artifactOwner(id, botId), id, format)
+        updateArtifacts { it.upsert(export.artifact) }
+        shareArtifactBytes(export.artifact.title.ifBlank { title }, export.bytes, format)
+    }
+
+/** Writes one export in a folder of its own for the share sheet, then opens it. */
+private suspend fun AppStore.shareArtifactBytes(title: String, bytes: ByteArray, extension: String) {
     val file = withContext(Dispatchers.IO) {
-        File(attachments.shareFolder().apply { mkdirs() }, artifactFileName(title)).apply { writeText(html) }
+        File(attachments.shareFolder().apply { mkdirs() }, artifactFileName(title, extension)).apply { writeBytes(bytes) }
     }
     attachments.open(file, file.name)
 }
 
-/** `<title>.html`, a name the share sheet can hand out: no folders, at most 200 bytes. */
-internal fun artifactFileName(title: String): String {
+/** `<title>.<extension>`, a name the share sheet can hand out: no folders, at most 200 bytes. */
+internal fun artifactFileName(title: String, extension: String = "html"): String {
     var name = title.replace('/', '-').replace('\\', '-')
-    while (name.toByteArray().size > MAX_NAME_BYTES - ".html".length) name = name.dropLast(1)
-    return AttachmentFiles.cleanName("$name.html")
+    val suffix = ".$extension"
+    while (name.toByteArray().size > MAX_NAME_BYTES - suffix.length) name = name.dropLast(1)
+    return AttachmentFiles.cleanName("$name$suffix")
 }
 
 private const val MAX_NAME_BYTES = 200

@@ -13,6 +13,8 @@ mod render;
 mod storyboard;
 mod subtitles;
 
+pub(crate) use render::Scratch;
+
 use crate::hub::Hub;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde_json::{Value, json};
@@ -311,6 +313,12 @@ fn millis_for_frame(index: u64, fps: u32) -> u64 {
 pub(crate) async fn capture_still(hub: &Hub, html: &Path, png: &Path, width: u32, height: u32) -> Result<()> {
     let chromium = bins::chromium_only(hub)?;
     render::capture_still(&chromium, html, png, width, height).await
+}
+
+/// A printed PDF of an HTML page, for `exportArtifactFile`: the same hidden renderer a still uses.
+pub(crate) async fn print_pdf(hub: &Hub, html: &Path, pdf: &Path) -> Result<()> {
+    let chromium = bins::chromium_only(hub)?;
+    render::print_pdf(&chromium, html, pdf).await
 }
 
 /// The HTML file, canonicalized, and never outside the bot's workspace.

@@ -42,7 +42,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, l: &Library) {
     let keys = if l.searching {
         "↵ open · ↑↓ move · esc clears"
     } else {
-        "↵ open · f save · l links · v versions · m comments · c collect · n new · E export · d del · esc"
+        "↵ open · f save · P pdf · G png · l links · v versions · m comments · c collect · n new · E export · d del · esc"
     };
     footer(buf, inner, None, keys);
 }

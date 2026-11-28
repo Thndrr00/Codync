@@ -21,7 +21,7 @@ The artifact opens full size over the chat:
 
 - **Close artifact** (the X) goes back to the chat. On the desktop, each artifact you open from a card or the Library gets its own tab over the chat: keep several open, go between them and close them one by one or all at once.
 - The title at the top renames it: click or tap it, type the new name (**Rename artifact**). A pin beside it means you pinned the artifact.
-- **Share artifact**: on the desktop, **Save as HTML** saves the page, **Save as PDF** and **Save as PNG** save it to print or share as an image, **Open in browser** opens it in your default browser, and **Public link…** makes an "Anyone with the link" URL. On the iPhone and Android, the share sheet gives you `<title>.html`; **Public link…** is in **More actions**.
+- **Share artifact**: on the desktop, **Save as HTML** saves the page, **Save as PDF** saves the whole page or deck as one PDF, **Save as PNG** saves the first screen as an image, **Open in browser** opens it in your default browser, and **Public link…** makes an "Anyone with the link" URL. On the iPhone and Android, the share sheet gives you `<title>.html`, and **More actions** has **Save as HTML**, **Save as PDF** and **Save as PNG**. **Public link…** is in **More actions** too.
 - **Watermark** (in **More actions** on the desktop, iPhone and Android) puts a short label in the page's corner, like **Draft**. You see it in the desktop, iPhone and Android viewers, and it stays on the PDF or PNG you save; empty the field to remove it.
 - The **More actions** menu (the three dots) has **Pin** or **Unpin**, **Versions**, **Delete artifact**, **Reduce motion** on the desktop, iPhone and Android, **Watermark…** on the desktop and phones, **Public link…** on the iPhone and Android, and on the desktop **Accessibility outline**, **Audit** and **Check links**.
 - **Accessibility outline** lists the page's headings in order, the regions a screen reader can jump between and how many images have no alt text, so you can tell whether the page reads as well as it looks.
@@ -29,7 +29,7 @@ The artifact opens full size over the chat:
 - **Check links** asks your computer to request each web link on the page and lists the ones that don't answer.
 - **Reduce motion** stops the page's own animation and transitions, cards included. It is a setting of your computer, so every artifact you open follows it until you turn it off.
 - Links in an artifact open in your browser. Its scripts run on their own, apart from Codync, and it keeps its own saved state (a tracker's ticks stay ticked).
-- **Terminal UI:** pick the card (`v`), then `o` opens it in your browser and `f` saves `<title>.html` to Downloads.
+- **Terminal UI:** pick the card (`v`), then `o` opens it in your browser, `f` saves `<title>.html` to Downloads, and `P` or `G` saves a PDF or a PNG.
 
 An artifact can be up to 5 MB.
 
@@ -61,7 +61,7 @@ Where to find it:
 
 - **Desktop:** click the bot's name at the top of the chat, then the **Library** tab.
 - **iPhone:** tap the bot's name at the top of the chat, then the **Library** tab.
-- **Terminal UI:** press `L` for the bot's Library tab. `Enter` or `o` opens an artifact in your browser, `f` saves any row to Downloads, `r` renames an artifact, `p` pins or unpins it, `v` lists its earlier versions, `l` lists its public links, and `d` deletes it.
+- **Terminal UI:** press `L` for the bot's Library tab. `Enter` or `o` opens an artifact in your browser, `f` saves any row to Downloads, `P` and `G` save an artifact as a PDF or PNG, `r` renames an artifact, `p` pins or unpins it, `v` lists its earlier versions, `l` lists its public links, and `d` deletes it.
 
 The Library looks through the bot's newest 500 messages with files. A group chat has its own Library: the artifacts
 its members published there, plus the files shared in the group.
@@ -87,7 +87,9 @@ Artifacts are kept on your computer, in Codync's data folder. Deleting the bot d
 - **Public link…** opens the list of this artifact's links, newest first, each marked active, expired or revoked, with **Copy** and **Revoke**. Expired and revoked links stay listed without a working URL.
 - This needs the computer signed in to Codync and its cloud. In the terminal UI, `l` on an artifact in the Library or a deck opens the same list: `n` makes a 7-day link and copies it, `y` copies the selected active link, and `r` revokes the selected link after asking.
 
-## PowerPoint
+## PDF, images and PowerPoint
+
+**Save as PDF** puts the artifact in one PDF: a page prints as one document, and a deck puts each slide on its own page. **Save as PNG** saves the first screen (1440×900) as an image. The desktop prints these on your computer; the iPhone, Android and terminal UI ask the computer that runs the bot, which uses the same hidden browser. Each export counts once against the day's artifact exports, like saving the HTML.
 
 Ask the bot for the slides as a PowerPoint and it can export the approved deck to a `.pptx` and send it to you in the
 chat. That export uses `python-pptx` on the computer that runs the bot; if it isn't installed, the bot tells you the one

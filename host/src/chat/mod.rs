@@ -3,6 +3,7 @@
 
 pub mod apps;
 pub mod artifact_comments;
+pub mod artifact_export;
 pub mod artifact_fetch;
 pub mod artifact_forms;
 pub mod artifact_links;

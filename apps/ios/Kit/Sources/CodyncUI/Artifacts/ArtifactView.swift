@@ -194,6 +194,8 @@ struct ArtifactView: View {
                      MenuItem("Comments", icon: "text.bubble") { comments = true },
                      MenuItem("Annotate", icon: "pencil.tip") { beginInk() },
                      MenuItem("Save as HTML", icon: "arrow.down.doc") { export(artifact) },
+                     MenuItem("Save as PDF", icon: "doc.richtext") { export(artifact, format: .pdf) },
+                     MenuItem("Save as PNG", icon: "photo") { export(artifact, format: .png) },
                      MenuItem("Public link…", icon: "link") { publicLink = artifact },
                      MenuItem(artifact.watermark == nil ? "Watermark…" : "Change watermark…", icon: "textformat.abc") {
                          watermarkText = artifact.watermark ?? ""
@@ -390,11 +392,18 @@ struct ArtifactView: View {
         }
     }
 
-    /// Asks the computer for the artifact's HTML (`exportArtifact`) while its Live Activity shows the request.
-    private func export(_ artifact: Artifact) {
+    /// Asks the computer for the artifact's HTML (`exportArtifact`) or a rendered PDF/PNG (`exportArtifactFile`) while
+    /// its Live Activity shows the request.
+    private func export(_ artifact: Artifact, format: ArtifactFileFormat? = nil) {
         Task {
             do {
-                sharing = ArtifactFile(url: try await model.exportArtifact(artifact))
+                let url: URL
+                if let format {
+                    url = try await model.exportArtifactFile(artifact, format: format)
+                } else {
+                    url = try await model.exportArtifact(artifact)
+                }
+                sharing = ArtifactFile(url: url)
             } catch {
                 shareError = error.localizedDescription
             }

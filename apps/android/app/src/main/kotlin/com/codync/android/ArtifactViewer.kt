@@ -146,6 +146,15 @@ data class OpenArtifact(val botId: String, val id: String, val title: String, va
                         inkBackground = webView?.let(::captureArtifact)
                         inking = true
                     })
+                    add(MenuItem("Save as HTML", icon = "square.and.arrow.down") {
+                        store.exportArtifactHtml(artifact.botId, open.id, title)
+                    })
+                    add(MenuItem("Save as PDF", icon = "doc.richtext") {
+                        store.exportArtifactFile(artifact.botId, open.id, title, "pdf")
+                    })
+                    add(MenuItem("Save as PNG", icon = "photo") {
+                        store.exportArtifactFile(artifact.botId, open.id, title, "png")
+                    })
                     add(MenuItem("Public link…", icon = "globe") { publicLink = true })
                     add(MenuItem(if (artifact.watermark == null) "Watermark…" else "Change watermark…", icon = "note.text") {
                         watermarking = true

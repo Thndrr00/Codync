@@ -405,6 +405,11 @@ export class HostClient {
     return this.call('exportArtifact', { botId, artifactId })
   }
 
+  /** A PDF or PNG the host renders from the artifact (`exportArtifactFile`), counted the same way. */
+  exportArtifactFile(botId: string, artifactId: string, format: 'pdf' | 'png'): Promise<{ data: string; size: number; sha256: string; format: 'pdf' | 'png'; artifact: Artifact }> {
+    return this.call('exportArtifactFile', { botId, artifactId, format }, 120_000)
+  }
+
   pinArtifact(botId: string, artifactId: string, pinned: boolean): Promise<{ artifact: Artifact }> {
     return this.call('pinArtifact', { botId, artifactId, pinned })
   }

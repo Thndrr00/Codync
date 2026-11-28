@@ -66,6 +66,8 @@ studio; the projects shared on this computer are stored in the host's kv table.
 | --- | --- | --- |
 | `designProjects` | `{}` | The studio's own project list, passed through (needs a connected studio) |
 | `designProjectFiles` | `{projectId}` | The studio's own file list for that project, passed through |
+| `designFileVersions` | `{projectId, path}` | The studio's history for an HTML file: `{file, versions}`; other files answer one sentence |
+| `designFileVersion` | `{projectId, path, versionId}` | `{version, content}` for one HTML version |
 | `readDesignFile` | `{projectId, path}` | `{data, size}` with `data` base64; `path` may not leave the project |
 | `designProjectsShared` | `{}` | `{projects: [{id, name, path, members: [{id, name}], artifactCount, at}]}`, newest first |
 | `shareDesignProject` | `{path, name, addBotIds?, removeBotIds?}` | `{project}` |
@@ -90,6 +92,7 @@ is the chat's list of artifacts and shared files.
 | `library` | `{botId}` | `{items: [{kind: "artifact", at, artifact} or {kind: "file" or "attachment", at, entryId, file}]}` |
 | `readArtifact` | `{botId, artifactId, offset}` | `{data, size, artifact}`: one base64 chunk from `offset`, with the whole size so a caller can page |
 | `exportArtifact` | `{botId, artifactId}` | `{data, size, sha256, artifact}`: the whole HTML, base64; counts against the day's export quota |
+| `exportArtifactFile` | `{botId, artifactId, format: "pdf" \| "png"}` | `{data, size, sha256, format, artifact}`: a rendered PDF or PNG, base64; counts one export; the PDF is the whole page at A4 and a deck's slides each on a page, the PNG its first 1440×900 |
 | `artifactVersions` | `{botId, artifactId}` | `{versions}`: the versions the retention setting still keeps |
 | `reviewItems` | `{botId?, projectId?, approval?}` | `{items, slaHours}`: artifacts waiting for review, newest first; each carries `ageHours` and `overdue` |
 | `reviewSla` | `{hours?}` | `{hours}`: reports the review deadline, or sets it when `hours` is given (`0` is off) |

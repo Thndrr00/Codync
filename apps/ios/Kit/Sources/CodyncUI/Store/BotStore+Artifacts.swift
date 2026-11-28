@@ -262,17 +262,47 @@ extension BotStore {
             artifacts.upsert(answer.artifact)
             artifactsChanged()
             ArtifactActivities.shared.update(job, phase: "Writing the file", progress: 0.85)
-            let folder = FileManager.default.temporaryDirectory.appending(path: "CodyncArtifacts/\(UUID().uuidString)")
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let name = artifact.title.components(separatedBy: CharacterSet(charactersIn: "/:\\")).joined(separator: "-")
-            let url = folder.appending(path: "\(name).html")
-            try html.write(to: url)
+            let url = try writeArtifactExport(html, title: artifact.title, extension: "html")
             ArtifactActivities.shared.end(job, phase: "Saved")
             return url
         } catch {
             ArtifactActivities.shared.end(job, phase: "Couldn't export")
             throw error
         }
+    }
+
+    /// Asks the computer to render the artifact (`exportArtifactFile`) and writes the PDF or PNG for the share sheet.
+    func exportArtifactFile(_ artifact: Artifact, format: ArtifactFileFormat, link: URL? = nil) async throws -> URL {
+        let job = ArtifactActivities.shared.start(.export, title: artifact.title, botId: artifact.botId,
+                                                   computerId: computer.id,
+                                                   link: link ?? storage.artifactURL(id: artifact.id, computerId: computer.id))
+        do {
+            ArtifactActivities.shared.update(job, phase: "Rendering the \(format.rawValue.uppercased())", progress: 0.35)
+            let answer = try await withLink {
+                try await $0.exportArtifactFile(botId: artifact.botId, artifactId: artifact.id, format: format)
+            }
+            guard let bytes = answer.bytes, Int64(bytes.count) == answer.size else { throw FileDownloadError.invalidChunk }
+            artifacts.upsert(answer.artifact)
+            artifactsChanged()
+            ArtifactActivities.shared.update(job, phase: "Writing the file", progress: 0.85)
+            let url = try writeArtifactExport(bytes, title: artifact.title, extension: format.rawValue)
+            ArtifactActivities.shared.end(job, phase: "Saved")
+            return url
+        } catch {
+            ArtifactActivities.shared.end(job, phase: "Couldn't export")
+            throw error
+        }
+    }
+
+    /// One file in a folder of its own for the share sheet: `<title>.<extension>`, with the path characters a name
+    /// may not hold replaced.
+    private func writeArtifactExport(_ data: Data, title: String, extension fileExtension: String) throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "CodyncArtifacts/\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let name = title.components(separatedBy: CharacterSet(charactersIn: "/:\\")).joined(separator: "-")
+        let url = folder.appending(path: "\(name).\(fileExtension)")
+        try data.write(to: url)
+        return url
     }
 
     /// The artifact's newest HTML as `<title>.html`, in a folder of its own for the share sheet

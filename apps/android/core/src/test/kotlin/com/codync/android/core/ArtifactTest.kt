@@ -101,6 +101,30 @@ class ArtifactTest {
         assertTrue(sections.all { it.second.size == 1 })
     }
 
+    @Test fun `an export carries its bytes checked against the size and SHA-256 the host names`() = runBlocking {
+        val bytes = "%PDF-1.7 test".toByteArray()
+        val answer = buildJsonObject {
+            put("data", Base64.getEncoder().encodeToString(bytes))
+            put("size", bytes.size)
+            put("sha256", sha(bytes))
+            put("format", "pdf")
+            put("artifact", json(artifact(bytes = bytes)))
+        }
+        val files = HostFiles { method, body, _ ->
+            assertEquals("exportArtifactFile", method)
+            assertEquals("pdf", body.getValue("format").jsonPrimitive.content)
+            answer
+        }
+        val export = files.exportArtifactFile("bot", "p", "pdf")
+        assertArrayEquals(bytes, export.bytes)
+        assertEquals("pdf", export.format)
+        assertEquals("Weekly report", export.artifact.title)
+        val wrongSize = HostFiles { _, _, _ -> JsonObject(answer.toMutableMap().apply { put("size", JsonPrimitive(bytes.size + 1)) }) }
+        assertFails<java.io.IOException> { runBlocking { wrongSize.exportArtifactFile("bot", "p", "pdf") } }
+        val wrongHash = HostFiles { _, _, _ -> JsonObject(answer.toMutableMap().apply { put("sha256", JsonPrimitive("0".repeat(64))) }) }
+        assertFails<java.io.IOException> { runBlocking { wrongHash.exportArtifactFile("bot", "p", "pdf") } }
+    }
+
     /** Serves the versions in turn as readArtifact does: one chunk per call, the version moving on after `switchAfter` calls. */
     private fun host(vararg versions: Pair<Artifact, ByteArray>, switchAfter: Int = Int.MAX_VALUE, corrupt: Boolean = false): Pair<HostFiles, () -> Int> {
         var calls = 0

@@ -202,7 +202,7 @@ fn entry_lines(out: &mut Built, app: &App, b: &Bot, e: &Entry, info: &HashMap<i6
                     t.text,
                 )));
                 out.lines.push(Line::from(Span::styled(
-                    "   Select this message, then o opens it in the browser · f saves it",
+                    "   Select this message, then o opens it in the browser · f saves it · P or G saves a PDF or PNG",
                     t.dim,
                 )));
             } else if let Some(files) = e.data["files"].as_array().filter(|files| !files.is_empty()) {

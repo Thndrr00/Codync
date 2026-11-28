@@ -528,6 +528,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         | "artifactQr"
         | "watermarkArtifact"
         | "exportArtifact"
+        | "exportArtifactFile"
         | "publishArtifactLink"
         | "artifactLinks"
         | "revokeArtifactLink" => crate::chat::artifacts::api(hub, method, &b).await?,

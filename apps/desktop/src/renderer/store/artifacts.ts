@@ -285,17 +285,48 @@ export class Artifacts {
     await window.codync.artifacts.openInBrowser(artifact.id, html.bytes)
   }
 
-  /** Saves the artifact as a PDF or a PNG, rendered here (desktop only: phones have no renderer to print one). */
+  /** Saves the artifact as a PDF or a PNG, rendered here; a shell without its renderer asks the host instead. */
   async exportArtifact(client: HostClient | null, artifact: Artifact, format: ArtifactExport['format']): Promise<string | null> {
     const html = await this.newest(client, artifact)
     // The main process prints the bytes the viewer shows, so it gets them through `show` first.
     const current = this.byId.get(artifact.id) ?? artifact
     await window.codync.artifacts.show(artifact.id, html.bytes, current.watermark ?? null)
-    // A local print spends the same day's quota as one rendered by the host (`noteExport`).
     if (!client) throw new Error('Connect to this computer to export the artifact')
+    // A shell without the main process's exporter (a web build, or an old desktop) can't print here: the host does.
+    if (typeof window.codync.artifacts.exportArtifact !== 'function') return this.exportArtifactFromHost(client, artifact, format)
+    // A local print spends the same day's quota as one rendered by the host (`noteExport`).
     await client.noteExport()
     const title = this.byId.get(artifact.id)?.title ?? artifact.title
-    return window.codync.artifacts.exportArtifact({ id: artifact.id, title, format })
+    try {
+      return await window.codync.artifacts.exportArtifact({ id: artifact.id, title, format })
+    } catch (error) {
+      // This shell's main process has no print or capture API: the host renders and counts that export itself.
+      if (!/printToPDF|capturePage/i.test(String(error))) throw error
+      return this.exportArtifactFromHost(client, artifact, format)
+    }
+  }
+
+  /** The host's PDF or PNG for this shell's fallback, saved where the native Save dialog points. */
+  private async exportArtifactFromHost(client: HostClient, artifact: Artifact, format: ArtifactExport['format']): Promise<string | null> {
+    const answer = await client.exportArtifactFile(artifact.botId, artifact.id, format)
+    const bytes = Uint8Array.from(atob(answer.data), (byte) => byte.charCodeAt(0))
+    if (bytes.length !== answer.size || (await sha256Hex(bytes)) !== answer.sha256) {
+      throw new Error(`"${artifact.title}" failed its integrity check`)
+    }
+    this.upsert(answer.artifact)
+    const title = this.byId.get(artifact.id)?.title ?? answer.artifact.title
+    const name = `${title.replace(/[/\\\x00-\x1f\x7f]/g, '-').slice(0, 190)}.${format}`
+    const handle = await window.codync.files.begin({ id: artifact.id, name, size: bytes.length, sha256: answer.sha256 })
+    if (!handle) return null
+    try {
+      for (let offset = 0; offset < bytes.length; offset += FILE_CHUNK_SIZE) {
+        await window.codync.files.write(handle, offset, bytes.subarray(offset, offset + FILE_CHUNK_SIZE))
+      }
+      await window.codync.files.finish(handle)
+    } finally {
+      await window.codync.files.cancel(handle).catch(console.error)
+    }
+    return name
   }
 
   /**

@@ -17,6 +17,23 @@ public struct ArtifactExport: Decodable, Sendable {
     public var html: Data? { Data(base64Encoded: data) }
 }
 
+/// The file a computer renders from an artifact (`exportArtifactFile`): a PDF or a PNG.
+public enum ArtifactFileFormat: String, Decodable, Sendable {
+    case pdf
+    case png
+}
+
+/// A rendered PDF or PNG for saving or sharing (`exportArtifactFile`), counted against the day's exports.
+public struct ArtifactFileExport: Decodable, Sendable {
+    public let data: String
+    public let size: Int64
+    public let sha256: String
+    public let format: ArtifactFileFormat
+    public let artifact: Artifact
+
+    public var bytes: Data? { Data(base64Encoded: data) }
+}
+
 /// What an artifact's `window.codyncFetch` asked the host for (`artifactFetch`): JSON when the answer said so, text
 /// otherwise, never more than 1 MB.
 public struct ArtifactFetchAnswer: Decodable, Sendable {
@@ -87,6 +104,15 @@ public extension HostClient {
     /// An artifact's whole HTML for saving or sharing (`exportArtifact`), counted against the day's export quota.
     func exportArtifact(botId: String, artifactId: String) async throws -> ArtifactExport {
         try await call("exportArtifact", ["botId": botId, "artifactId": artifactId])
+    }
+
+    /// A PDF or PNG the computer renders from the artifact's HTML (`exportArtifactFile`), counted against the day's
+    /// export quota. Rendering takes longer than a read; the timeout leaves room for a long page.
+    func exportArtifactFile(botId: String, artifactId: String, format: ArtifactFileFormat) async throws -> ArtifactFileExport {
+        struct Body: Encodable { let botId: String; let artifactId: String; let format: String }
+        return try await call("exportArtifactFile",
+                              Body(botId: botId, artifactId: artifactId, format: format.rawValue),
+                              timeout: 120)
     }
 
     /// The artifacts waiting for the user's review, newest first (`reviewItems`); every bot unless `botId` is given,

@@ -129,6 +129,21 @@ async fn exporting_an_artifact_counts_against_the_day_and_refuses_past_the_quota
 }
 
 #[tokio::test]
+async fn exporting_a_file_refuses_an_unknown_format_before_it_spends_an_export() {
+    let hub = fixture();
+    let artifact = published(&hub, "<h1>Report</h1>");
+    crate::design_quotas::call(&hub.store, "setDesignQuotas", &json!({"exportsPerDay": 1})).unwrap();
+    for format in [json!("jpg"), json!(null)] {
+        let body = json!({"botId": "bot", "artifactId": artifact.id.clone(), "format": format});
+        let refused = api(&hub, "exportArtifactFile", &body).await.unwrap_err().to_string();
+        assert!(refused.contains("`format` must be \"pdf\" or \"png\""), "{refused}");
+    }
+    // The refused calls spent nothing: the day's one export still saves the HTML.
+    let answer = api(&hub, "exportArtifact", &json!({"botId": "bot", "artifactId": artifact.id})).await.unwrap();
+    assert_eq!(answer["size"].as_u64(), Some(u64::try_from("<h1>Report</h1>".len()).unwrap()));
+}
+
+#[tokio::test]
 async fn pinning_an_artifact_persists_in_its_metadata() {
     let hub = fixture();
     let artifact = published(&hub, "<h1>Report</h1>");

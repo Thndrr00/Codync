@@ -5,7 +5,7 @@ use crossterm::event::{KeyCode, KeyEvent};
 use serde_json::{Value, json};
 
 use super::super::app::{After, App, Confirm, ConfirmAct, Editor, Entry, Overlay};
-use super::super::net::artifacts::ArtifactTo;
+use super::super::net::artifacts::{ArtifactFormat, ArtifactTo};
 use super::{Deck, Fields, Input, Library, LibraryItem, LibraryRow as Row, Page, Reply, Submit};
 use crate::chat::artifacts::Artifact;
 use crate::tui::l10n::tr;
@@ -96,6 +96,13 @@ impl App {
             }
             (KeyCode::Enter | KeyCode::Char('o'), _, Some(_)) => self.flash("f saves it to Downloads"),
             (KeyCode::Char('f'), _, Some(item)) => self.save_item(&bot, item),
+            (KeyCode::Char('P'), _, Some(LibraryItem::Artifact(a))) => {
+                self.fetch_artifact_file(&a.bot_id, &a.id, ArtifactFormat::Pdf);
+            }
+            (KeyCode::Char('G'), _, Some(LibraryItem::Artifact(a))) => {
+                self.fetch_artifact_file(&a.bot_id, &a.id, ArtifactFormat::Png);
+            }
+            (KeyCode::Char('P' | 'G'), _, Some(_)) => self.flash("Only artifacts can be saved as PDF or PNG"),
             (KeyCode::Char('r'), _, Some(LibraryItem::Artifact(a))) => {
                 let owner = a.bot_id.clone();
                 self.overlays.push(Overlay::Library(l));
@@ -231,8 +238,18 @@ impl App {
         });
     }
 
+    /// `f` saves the artifact's HTML; `P` and `G` ask the host for a PDF or a PNG.
+    pub(in crate::tui) fn fetch_artifact_file(&mut self, bot: &str, artifact: &str, format: ArtifactFormat) {
+        if self.cancel_download() {
+            return;
+        }
+        self.download =
+            Some(self.client.fetch_artifact_file(bot.to_owned(), artifact.to_owned(), format, self.tx.clone()));
+        self.flash(&format!("Saving the artifact as {}… · f cancels", format.label()));
+    }
+
     /// A deck's keys: `n`/`p` (or ↓↑, →←) move between slides, `a` approves the slide shown, `↵`/`o` opens the deck
-    /// at the slide, `f` saves it, `i` sends it to its bot to implement.
+    /// at the slide, `f` saves it, `P`/`G` save a PDF or PNG, `i` sends it to its bot to implement.
     pub(in crate::tui) fn deck_key(&mut self, mut d: Deck, k: KeyEvent) -> Option<Overlay> {
         let last = d.artifact.slides.len().saturating_sub(1);
         match k.code {
@@ -257,6 +274,14 @@ impl App {
             }
             KeyCode::Char('f') => {
                 self.fetch_artifact_at(&d.bot, &d.artifact.id, ArtifactTo::Downloads, None);
+                return None;
+            }
+            KeyCode::Char('P') => {
+                self.fetch_artifact_file(&d.bot, &d.artifact.id, ArtifactFormat::Pdf);
+                return None;
+            }
+            KeyCode::Char('G') => {
+                self.fetch_artifact_file(&d.bot, &d.artifact.id, ArtifactFormat::Png);
                 return None;
             }
             KeyCode::Char('i') => {

@@ -14,18 +14,18 @@ const MAX_OUTPUT: usize = 256 * 1024;
 const EVEN_SIDES: &str = "scale=trunc(iw/2)*2:trunc(ih/2)*2";
 
 /// A render's private folder; dropping it removes the frames, the captions and the profile.
-pub(super) struct Scratch {
+pub(crate) struct Scratch {
     path: PathBuf,
 }
 
 impl Scratch {
-    pub(super) fn new() -> Result<Self> {
-        let path = std::env::temp_dir().join(format!("codync-video-{}", uuid::Uuid::new_v4()));
+    pub(crate) fn new() -> Result<Self> {
+        let path = std::env::temp_dir().join(format!("codync-render-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&path).with_context(|| format!("creating {}", path.display()))?;
         Ok(Self { path })
     }
 
-    pub(super) fn path(&self) -> &Path {
+    pub(crate) fn path(&self) -> &Path {
         &self.path
     }
 }
@@ -91,6 +91,42 @@ pub(super) async fn capture_still(chromium: &Path, html: &Path, png: &Path, widt
     std::fs::create_dir_all(&profile).with_context(|| format!("creating {}", profile.display()))?;
     let url = super::seek_url(html, 0)?;
     capture(chromium, &profile, &url, png, width, height).await
+}
+
+/// Prints `html` to `pdf`: the whole page, backgrounds kept, no header or footer. A page's own
+/// `@page` size and color rules apply; the caller adds its own when it needs a deck's page per slide.
+pub(super) async fn print_pdf(chromium: &Path, html: &Path, pdf: &Path) -> Result<()> {
+    let scratch = Scratch::new()?;
+    let profile = scratch.path().join("profile");
+    std::fs::create_dir_all(&profile).with_context(|| format!("creating {}", profile.display()))?;
+    let url = super::seek_url(html, 0)?;
+    let mut command = tokio::process::Command::new(chromium);
+    command
+        .arg("--headless")
+        .arg("--disable-gpu")
+        .arg("--disable-dev-shm-usage")
+        .arg("--mute-audio")
+        .arg("--no-first-run")
+        .arg("--no-default-browser-check")
+        .arg("--disable-background-networking")
+        .arg("--disable-extensions")
+        .arg("--force-device-scale-factor=1")
+        .arg("--run-all-compositor-stages-before-draw")
+        .arg(format!("--user-data-dir={}", profile.display()))
+        .arg(format!("--print-to-pdf={}", pdf.display()))
+        // The current switch, and the one older builds know, so no page gets a date or URL header.
+        .arg("--no-pdf-header-footer")
+        .arg("--print-to-pdf-no-header")
+        .arg(format!("--virtual-time-budget={SETTLE_MS}"))
+        .arg(url);
+    let answer = command_output(command, FRAME_TIMEOUT, "Chromium").await?;
+    ensure!(answer.success, "Chromium couldn't print the page: {}", brief(&answer.stderr));
+    ensure!(
+        pdf.is_file() && std::fs::metadata(pdf).is_ok_and(|metadata| metadata.len() > 0),
+        "Chromium didn't write the PDF at {}",
+        pdf.display()
+    );
+    Ok(())
 }
 
 async fn capture(chromium: &Path, profile: &Path, url: &str, frame: &Path, width: u32, height: u32) -> Result<()> {

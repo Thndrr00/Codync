@@ -231,7 +231,8 @@ impl Entry {
             && (self.kind == Kind::User || self.is_final() || self.data["connectionRequest"].is_object())
     }
 
-    /// An artifact card's artifact id (`docs/features/artifacts.md`): `o` opens it, `f` saves it.
+    /// An artifact card's artifact id (`docs/features/artifacts.md`): `o` opens it, `f` saves it, `P` and `G` save a
+    /// PDF or a PNG.
     pub fn artifact(&self) -> Option<&str> {
         if self.is_final() { self.data["artifact"]["id"].as_str() } else { None }
     }

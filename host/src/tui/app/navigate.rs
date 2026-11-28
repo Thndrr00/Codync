@@ -218,6 +218,20 @@ impl App {
                     self.fetch_artifact(&owner, artifact, crate::tui::net::artifacts::ArtifactTo::Browser);
                 }
             }
+            KeyCode::Char(key @ ('P' | 'G')) if picked.as_ref().is_some_and(|e| e.artifact().is_some()) => {
+                if let Some(artifact) = picked.as_ref().and_then(super::Entry::artifact) {
+                    let owner = picked
+                        .as_ref()
+                        .and_then(|e| e.data["author"].as_str())
+                        .map_or_else(|| id.clone(), str::to_owned);
+                    let format = if key == 'P' {
+                        crate::tui::net::artifacts::ArtifactFormat::Pdf
+                    } else {
+                        crate::tui::net::artifacts::ArtifactFormat::Png
+                    };
+                    self.fetch_artifact_file(&owner, artifact, format);
+                }
+            }
             KeyCode::Char('o') if picked.as_ref().is_some_and(super::Entry::unfolds) => {
                 if let Some(e) = picked
                     && !self.unfolded.remove(&e.id)

@@ -42,7 +42,7 @@ pub const OPENAPI: &str = r##"{
     "/api/{method}": {
       "post": {
         "summary": "Run one host method",
-        "description": "The method names the operation and the body carries its arguments. The method table below maps each documented method to its request and answer schema.\n\n| Method | Request | Answer |\n| --- | --- | --- |\n| `designSystems` | `EmptyRequest` | `DesignSystemsResponse` |\n| `designTemplates` | `EmptyRequest` | `DesignTemplatesResponse` |\n| `designPrompts` | `EmptyRequest` | `DesignPromptsResponse` |\n| `designProjects` | `EmptyRequest` | `DesignProjectsResponse` |\n| `designProjectFiles` | `StudioProjectRequest` | `DesignProjectFilesResponse` |\n| `readDesignFile` | `ReadDesignFileRequest` | `ReadDesignFileResponse` |\n| `designSource`, `designStudio` | `EmptyRequest` | `DesignSourceStatus` |\n| `designProjectsShared` | `EmptyRequest` | `DesignProjectsSharedResponse` |\n| `shareDesignProject` | `ShareDesignProjectRequest` | `ShareDesignProjectResponse` |\n| `library` | `LibraryRequest` | `LibraryResponse` |\n| `readArtifact` | `ReadArtifactRequest` | `ReadArtifactResponse` |\n| `exportArtifact` | `ArtifactRequest` | `ExportArtifactResponse` |\n| `artifactVersions` | `ArtifactRequest` | `ArtifactVersionsResponse` |\n| `reviewItems` | `ReviewItemsRequest` | `ReviewItemsResponse` |\n| `chatCall` | `ChatCallRequest` | `PublishArtifactResponse` or `ListArtifactsResponse` |\n| `plugins` | `EmptyRequest` | `PluginsResponse` |\n| `installPlugin` | `InstallPluginRequest` | `InstallPluginResponse` |\n| `approvePlugin` | `ApprovePluginRequest` | `ApprovePluginResponse` |\n| `revokePlugin` | `RevokePluginRequest` | `RevokePluginResponse` |\n| `pluginScaffold` | `PluginScaffoldRequest` | `PluginCheckResponse` |\n| `pluginValidate` | `PluginValidateRequest` | `PluginCheckResponse` |",
+        "description": "The method names the operation and the body carries its arguments. The method table below maps each documented method to its request and answer schema.\n\n| Method | Request | Answer |\n| --- | --- | --- |\n| `designSystems` | `EmptyRequest` | `DesignSystemsResponse` |\n| `designTemplates` | `EmptyRequest` | `DesignTemplatesResponse` |\n| `designPrompts` | `EmptyRequest` | `DesignPromptsResponse` |\n| `designProjects` | `EmptyRequest` | `DesignProjectsResponse` |\n| `designProjectFiles` | `StudioProjectRequest` | `DesignProjectFilesResponse` |\n| `readDesignFile` | `ReadDesignFileRequest` | `ReadDesignFileResponse` |\n| `designSource`, `designStudio` | `EmptyRequest` | `DesignSourceStatus` |\n| `designProjectsShared` | `EmptyRequest` | `DesignProjectsSharedResponse` |\n| `shareDesignProject` | `ShareDesignProjectRequest` | `ShareDesignProjectResponse` |\n| `library` | `LibraryRequest` | `LibraryResponse` |\n| `readArtifact` | `ReadArtifactRequest` | `ReadArtifactResponse` |\n| `exportArtifact` | `ArtifactRequest` | `ExportArtifactResponse` |\n| `exportArtifactFile` | `ExportArtifactFileRequest` | `ExportArtifactFileResponse` |\n| `artifactVersions` | `ArtifactRequest` | `ArtifactVersionsResponse` |\n| `reviewItems` | `ReviewItemsRequest` | `ReviewItemsResponse` |\n| `chatCall` | `ChatCallRequest` | `PublishArtifactResponse` or `ListArtifactsResponse` |\n| `plugins` | `EmptyRequest` | `PluginsResponse` |\n| `installPlugin` | `InstallPluginRequest` | `InstallPluginResponse` |\n| `approvePlugin` | `ApprovePluginRequest` | `ApprovePluginResponse` |\n| `revokePlugin` | `RevokePluginRequest` | `RevokePluginResponse` |\n| `pluginScaffold` | `PluginScaffoldRequest` | `PluginCheckResponse` |\n| `pluginValidate` | `PluginValidateRequest` | `PluginCheckResponse` |",
         "parameters": [
           {
             "name": "method",
@@ -65,6 +65,7 @@ pub const OPENAPI: &str = r##"{
                   { "$ref": "#/components/schemas/LibraryRequest" },
                   { "$ref": "#/components/schemas/ReadArtifactRequest" },
                   { "$ref": "#/components/schemas/ArtifactRequest" },
+                  { "$ref": "#/components/schemas/ExportArtifactFileRequest" },
                   { "$ref": "#/components/schemas/ReviewItemsRequest" },
                   { "$ref": "#/components/schemas/ChatCallRequest" },
                   { "$ref": "#/components/schemas/InstallPluginRequest" },
@@ -96,6 +97,7 @@ pub const OPENAPI: &str = r##"{
                     { "$ref": "#/components/schemas/LibraryResponse" },
                     { "$ref": "#/components/schemas/ReadArtifactResponse" },
                     { "$ref": "#/components/schemas/ExportArtifactResponse" },
+                    { "$ref": "#/components/schemas/ExportArtifactFileResponse" },
                     { "$ref": "#/components/schemas/ArtifactVersionsResponse" },
                     { "$ref": "#/components/schemas/ReviewItemsResponse" },
                     { "$ref": "#/components/schemas/PublishArtifactResponse" },
@@ -178,6 +180,7 @@ pub const OPENAPI: &str = r##"{
           "library",
           "readArtifact",
           "exportArtifact",
+          "exportArtifactFile",
           "artifactVersions",
           "reviewItems",
           "chatCall",
@@ -599,6 +602,28 @@ pub const OPENAPI: &str = r##"{
         },
         "additionalProperties": false
       },
+      "ExportArtifactFileRequest": {
+        "type": "object",
+        "required": ["botId", "artifactId", "format"],
+        "properties": {
+          "botId": { "type": "string" },
+          "artifactId": { "type": "string" },
+          "format": { "type": "string", "enum": ["pdf", "png"] }
+        },
+        "additionalProperties": false
+      },
+      "ExportArtifactFileResponse": {
+        "type": "object",
+        "required": ["data", "size", "sha256", "format", "artifact"],
+        "properties": {
+          "data": { "type": "string", "contentEncoding": "base64", "description": "The rendered PDF or PNG." },
+          "size": { "type": "integer" },
+          "sha256": { "type": "string" },
+          "format": { "type": "string", "enum": ["pdf", "png"] },
+          "artifact": { "$ref": "#/components/schemas/Artifact" }
+        },
+        "additionalProperties": false
+      },
       "ArtifactVersion": {
         "type": "object",
         "properties": {
@@ -894,6 +919,7 @@ mod tests {
             "library",
             "readArtifact",
             "exportArtifact",
+            "exportArtifactFile",
             "plugins",
             "installPlugin",
             "approvePlugin",
@@ -911,6 +937,7 @@ mod tests {
             "LibraryResponse",
             "ReadArtifactResponse",
             "ExportArtifactResponse",
+            "ExportArtifactFileResponse",
             "PluginsResponse",
         ] {
             assert!(document["components"]["schemas"][schema].is_object(), "{schema} is defined");

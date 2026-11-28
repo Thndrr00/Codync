@@ -131,6 +131,28 @@ class HostFiles(private val call: suspend (String, JsonObject, Long) -> JsonElem
         return if (digest == artifact.sha256) artifact to bytes.toString(Charsets.UTF_8) else null
     }
 
+    /**
+     * An artifact's whole HTML (`exportArtifact`), checked against its size and SHA-256. Counted against the
+     * computer's day of exports, like an app's own Save as HTML.
+     */
+    suspend fun exportArtifact(botId: String, artifactId: String): ArtifactExport = withContext(Dispatchers.IO) {
+        ArtifactExport.decode(call("exportArtifact", buildJsonObject {
+            put("botId", botId); put("artifactId", artifactId)
+        }, 60_000).jsonObject)
+    }
+
+    /**
+     * A PDF or PNG the computer rendered from the artifact's HTML (`exportArtifactFile`), checked the same way
+     * and counted against the same day's exports.
+     */
+    suspend fun exportArtifactFile(botId: String, artifactId: String, format: String): ArtifactExport =
+        withContext(Dispatchers.IO) {
+            require(format == "pdf" || format == "png") { "Unknown export format." }
+            ArtifactExport.decode(call("exportArtifactFile", buildJsonObject {
+                put("botId", botId); put("artifactId", artifactId); put("format", format)
+            }, 120_000).jsonObject, expected = format)
+        }
+
     /** A small text file the host prepared (a memory export), read chunk by chunk. */
     suspend fun readText(botId: String, id: String): String {
         val bytes = java.io.ByteArrayOutputStream()
