@@ -5,6 +5,7 @@ import { registerHooks } from 'node:module'
 import { test } from 'node:test'
 import type { BotStore } from '../store/bot-store'
 import type { HostTransport } from '../client/host-client'
+import { trNow } from './l10n.ts'
 
 registerHooks({ resolve(specifier, context, nextResolve) {
   if (specifier.startsWith('@shared/')) return nextResolve(new URL(`../../shared/${specifier.slice(8)}.ts`, import.meta.url).href, context)
@@ -100,7 +101,8 @@ test('an unresponsive host cannot leave manual refresh spinning forever', async 
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const store = sync({ call: () => new Promise(() => {}), stream: () => () => {} })
   const refresh = store.refreshStream()
-  const rejected = assert.rejects(refresh, /Connection timed out/)
+  // The timeout message is translated at runtime; match the active locale, not an English literal.
+  const rejected = assert.rejects(refresh, (error: unknown) => error instanceof Error && error.message === trNow('Connection timed out'))
   t.mock.timers.tick(20_000)
   await rejected
   store.retire()

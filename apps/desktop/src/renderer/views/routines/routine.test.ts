@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { compiledCron, durationText, emptyDraft, outputProblem, repeatChoice, runLabel, type RoutineRun, type RoutineSchedulePreview } from './routine.ts'
 import { matchZones, timeZoneOptions, zoneOffset } from './time-zones.ts'
+import { trNow } from '../../lib/l10n.ts'
 
 test('time zones match like the phones: name start, word starts, inside, letters in order', () => {
   const zones = timeZoneOptions(new Date('2026-01-15T00:00:00Z'))
@@ -82,10 +83,14 @@ test('an output checks its own destination', () => {
 
 test('a queued run says when a waiting retry goes', () => {
   const run = (notBefore: number | null): RoutineRun => ({ id: 'r', routineId: 'x', botId: 'b', status: 'pending', createdAt: 0, notBefore })
-  assert.equal(runLabel(run(null)), 'Queued')
-  assert.match(runLabel(run(120_000), 60_000), /^Retrying at \S/)
-  assert.equal(runLabel(run(60_000), 120_000), 'Retrying')
-  assert.equal(runLabel({ ...run(null), status: 'failed' }), 'Failed')
+  // The labels are translated at runtime: compare against the same locale, not English literals.
+  assert.equal(runLabel(run(null)), trNow('Queued'))
+  assert.equal(
+    runLabel(run(120_000), 60_000),
+    trNow('Retrying at {time}').replace('{time}', new Date(120_000).toLocaleTimeString(undefined, { timeStyle: 'short' })),
+  )
+  assert.equal(runLabel(run(60_000), 120_000), trNow('Retrying'))
+  assert.equal(runLabel({ ...run(null), status: 'failed' }), trNow('Failed'))
 })
 
 test('a run says what it stood for: skipped, missed, or waiting on the user', () => {
@@ -97,14 +102,14 @@ test('a run says what it stood for: skipped, missed, or waiting on the user', ()
     createdAt: 0,
     ...patch,
   })
-  assert.equal(runLabel(run({})), 'Running')
-  assert.equal(runLabel(run({ needsAttention: true })), 'Waiting on you')
+  assert.equal(runLabel(run({})), trNow('Running'))
+  assert.equal(runLabel(run({ needsAttention: true })), trNow('Waiting on you'))
   // A cancelled run that stands for a due occurrence is a skipped one, and says how many it dropped.
-  assert.equal(runLabel(run({ status: 'cancelled', scheduledFor: 1 })), 'Skipped')
-  assert.equal(runLabel(run({ status: 'cancelled', scheduledFor: 1, missed: { count: 2, until: 2 } })), 'Skipped · 2 missed')
-  assert.equal(runLabel(run({ status: 'cancelled', missed: { count: 3 } })), 'Skipped · 3 missed')
+  assert.equal(runLabel(run({ status: 'cancelled', scheduledFor: 1 })), trNow('Skipped'))
+  assert.equal(runLabel(run({ status: 'cancelled', scheduledFor: 1, missed: { count: 2, until: 2 } })), `${trNow('Skipped')} · 2 missed`)
+  assert.equal(runLabel(run({ status: 'cancelled', missed: { count: 3 } })), `${trNow('Skipped')} · 3 missed`)
   // A cancelled run with no occurrence just stopped.
-  assert.equal(runLabel(run({ status: 'cancelled' })), 'Cancelled')
+  assert.equal(runLabel(run({ status: 'cancelled' })), trNow('Cancelled'))
   // A failure that also dropped occurrences keeps both facts.
-  assert.equal(runLabel(run({ status: 'failed', missed: { count: 1 } })), 'Failed · 1 missed')
+  assert.equal(runLabel(run({ status: 'failed', missed: { count: 1 } })), `${trNow('Failed')} · 1 missed`)
 })

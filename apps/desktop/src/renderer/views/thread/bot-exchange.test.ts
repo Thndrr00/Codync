@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { botConversation, botExchange, buildBotConversation, groupExchanges, groupSummary, isOutgoing, peerOf, verbOf } from './bot-exchange.ts'
 import type { Entry, EntryData } from '../../../shared/models.ts'
+import { trNow } from '../../lib/l10n.ts'
 
 interface Extra {
   intent?: string
@@ -49,12 +50,12 @@ test('decodes the wire JSON and reads direction and verb from either chat', () =
   const out = botExchange(wire)!
   assert.equal(isOutgoing(out), true)
   assert.equal(peerOf(out), 'owen')
-  assert.equal(verbOf(out), 'Messaged')
+  assert.equal(verbOf(out), trNow('Messaged'))
   assert.equal(out.message.text, 'Hi')
   const incoming = botExchange({ ...wire, botId: 'owen', data: { ...wire.data, heading: 'Message from Egan: Hi' } })!
   assert.equal(isOutgoing(incoming), false)
   assert.equal(peerOf(incoming), 'egan')
-  assert.equal(verbOf(incoming), 'Message from')
+  assert.equal(verbOf(incoming), trNow('Message from'))
   assert.equal(incoming.message.text, 'Hi')
 })
 
