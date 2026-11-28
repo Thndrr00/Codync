@@ -121,7 +121,9 @@ pub struct Artifact {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub watermark: Option<String>,
     /// When the artifact stops being shareable, in epoch milliseconds (`setArtifactExpiry`); `None`
-    /// keeps it shareable. A reviewer link and the public share refuse it once this moment passes.
+    /// keeps it shareable. A reviewer link refuses it once this moment passes, and a new public link
+    /// is refused; a public link made earlier keeps its own expiry until it is revoked or the artifact
+    /// is deleted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expires_at: Option<i64>,
     /// Not announced until the actor decides whether this turn is a private check-in.
@@ -741,7 +743,9 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
 /// artifactId, at}` (epoch milliseconds, or null to keep it shareable), `exportArtifact {botId, artifactId}` (its
 /// whole HTML, counted against the day's export quota), `artifactQr {botId, artifactId}` (an SVG QR for its
 /// `codync://artifact/<id>` link), `watermarkArtifact {botId, artifactId, text}` (a corner label the viewers and
-/// exports carry, cleared with an empty text) and `deleteArtifact {botId, artifactId}`. The list is the
+/// exports carry, cleared with an empty text), `publishArtifactLink {botId, artifactId, days?}` (an HTTPS public
+/// snapshot, "Anyone with the link"), `artifactLinks {botId, artifactId}` (its public links, without tokens),
+/// `revokeArtifactLink {botId, artifactId, linkId}` and `deleteArtifact {botId, artifactId}`. The list is the
 /// chat's Library (`chat::library`); `searchArtifacts` finds in it, and `resolveArtifact` turns an id from a link
 /// inside one into its owner.
 pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
@@ -749,8 +753,15 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
     ensure!(hub.store.bot(bot)?.is_some_and(|row| !row.deleted), "unknown bot");
     let id = b["artifactId"].as_str().ok_or_else(|| anyhow!("`artifactId` is required"))?;
     let mut artifact = get(&hub.store, bot, id).ok_or_else(|| anyhow!("unknown artifact"))?;
-    ensure!(artifact.is_public(), "artifact is not yet published");
+    // A link can still be listed or revoked after its artifact stops being public, so only the methods
+    // that show or change the artifact itself need a published one.
+    if !matches!(method, "artifactLinks" | "revokeArtifactLink") {
+        ensure!(artifact.is_public(), "artifact is not yet published");
+    }
     match method {
+        "artifactLinks" => Ok(crate::chat::artifact_links::list(&hub.store, bot, id)),
+        "publishArtifactLink" => crate::chat::artifact_links::publish(hub, bot, &artifact, b).await,
+        "revokeArtifactLink" => crate::chat::artifact_links::revoke(hub, bot, id, b).await,
         "readArtifact" => {
             let offset = b["offset"].as_u64().ok_or_else(|| anyhow!("offset must be a nonnegative integer"))?;
             let path = html_path(bot, id)?;
@@ -850,6 +861,8 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
             }))
         }
         "deleteArtifact" => {
+            // A public link outlives the artifact's files, so the cloud copy goes before them.
+            crate::chat::artifact_links::revoke_all(hub, bot, id).await?;
             delete(hub, bot, &artifact)?;
             Ok(json!({"deleted": true}))
         }

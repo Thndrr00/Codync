@@ -83,7 +83,7 @@ export function artifactShareItems(
   store: BotStore,
   artifact: Artifact,
   onError: (message: string | null) => void,
-  { exportable = true }: { exportable?: boolean } = {},
+  { exportable = true, publicLinks }: { exportable?: boolean; publicLinks?: () => void } = {},
 ): MenuItem[] {
   const run = (work: () => Promise<unknown>) => () => void work().then(() => onError(null), (e: unknown) => onError(errorText(e)))
   return [
@@ -95,6 +95,16 @@ export function artifactShareItems(
         ]
       : []),
     { title: 'Open in browser', icon: 'safari', action: run(() => store.artifacts.openInBrowser(store.client, artifact)) },
+    {
+      title: 'Public link…',
+      detail: 'Anyone with the link',
+      icon: 'link',
+      // The sheet creates, copies and revokes links; a caller without one gets the shortest path.
+      action: publicLinks ?? run(async () => {
+        const link = await store.artifacts.publishLink(store.client, artifact.botId, artifact.id)
+        void window.codync.app.copy(link.url)
+      }),
+    },
     {
       title: 'Send to OpenDesign',
       icon: 'pencil',

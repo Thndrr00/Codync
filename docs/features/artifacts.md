@@ -64,7 +64,8 @@ a reply to an artifact's card.
   - `setArtifactApproval {botId, artifactId, approval}` → `{artifact}`. `approval` is `draft`, `in_review` or
     `approved` (the artifact's `approval` on the wire; an artifact saved before approvals is `approved`). A new
     artifact starts as a draft, and publishing a new version of an approved one sends it back to `draft`; the newest
-    card takes the new state too. Approving is what a future public link and handoff will require.
+    card takes the new state too. A guest review link or a public link can be made for any published version;
+    approving records that the user accepted the version they saw.
   - `setSlideApproval {botId, artifactId, index, approval}` → `{artifact}`. A deck only: `index` is the slide's
     position in `slides` (0-based) and `approval` is `approved`, `in_review` or `draft`. The artifact's
     `slideApproval` (`[{index, status}]`) keeps one entry per slide looked at; its own `approval` is `approved` only
@@ -99,12 +100,14 @@ All four clients show the same things; layout follows each platform.
   process: a click or Return/Space in the window within a second, after the viewer loaded, opens one link; a
   touchscreen tap in the artifact never reaches the main process, so it opens nothing).
   - Header: close (`xmark`, "Close artifact"), the title in the middle (tapping it renames the artifact: "Rename
-    artifact", "Artifact title") with a pin beside it when the artifact is pinned, and a share action: desktop "Save as
-    HTML", "Save as PDF" and "Save as PNG" (the last two once the artifact has loaded) and "Open in browser"; iPhone and
-    Android the system share sheet with `<title>.html`. The iPhone also offers "Save as HTML" through the host's
-    `exportArtifact`. Next to it, a More actions menu (`ellipsis`) with Pin/Unpin, Versions and Delete artifact (which
-    asks first). The phones do not export PDF or PNG yet: neither has a renderer to print one from, so that waits on a
-    host-side export.
+    artifact", "Artifact title") with a pin beside it when the artifact is pinned, "Signed by this computer ·
+    <algorithm>" under it when the version is signed, and a share action: desktop "Save as HTML", "Save as PDF" and
+    "Save as PNG" (the last two once the artifact has loaded), "Open in browser" and "Public link…" (create, copy or
+    revoke an HTTPS "Anyone with the link" link); iPhone and Android the system share sheet with `<title>.html`. The
+    iPhone also offers "Save as HTML" through the host's `exportArtifact`. Next to it, a More actions menu (`ellipsis`)
+    with Pin/Unpin, Versions, Delete artifact (which asks first) and, on the phones, "Public link…" (the same create,
+    copy and revoke list). The phones do not export PDF or PNG yet: neither has a renderer to print one from, so that
+    waits on a host-side export.
   - Bottom: a message box, "Message about “<title>”", that sends a reply to the artifact's card (`entryId`) to its
     bot. It keeps a draft of its own (`<bot>/artifact/<id>`), apart from the chat's. The viewer stays open; when the bot publishes the artifact again, it reloads. An artifact without a card
     (published in a routine run) has no message box: there is nothing to reply to.
@@ -183,9 +186,86 @@ artifact. The token is 16 random bytes (base64url) kept in kv `review.link.<toke
 changes**, which `POST /review/<token>/decide` (`decision=approve|changes`) turns into `setArtifactApproval` (approved
 or in review). The artifact's HTML is framed under `sandbox allow-scripts` with no origin of its own.
 
-The limitation is deliberate: there are no accounts, no public internet link and no cloud relay. The URL names
-`127.0.0.1`, so it works only while this host runs and only from this computer; anyone sitting at the machine with the
-URL can decide. `deleteArtifact` forgets the artifact's links.
+The limitation is deliberate: these review links have no accounts, no public internet address and no cloud relay.
+The URL names `127.0.0.1`, so it works only while this host runs and only from this computer; anyone sitting at the
+machine with the URL can decide. `deleteArtifact` forgets the artifact's links. For a link anyone can open, see
+public links below.
+
+## Public links ("Anyone with the link")
+
+`publishArtifactLink {botId, artifactId, days?}` → `{url, id, expiresAt}` makes an HTTPS link anyone can open
+without an account. The host uploads the version shown at that moment to the Codync cloud as an **immutable
+snapshot**: publishing a new version does not change an existing link, and `url` is the capability. `days` is
+1–365 (seven by default), and one artifact keeps at most ten active links.
+
+- **Host storage**: `host/src/chat/artifact_links.rs` keeps `{id, botId, artifactId, url, token, sha256, createdAt,
+  expiresAt, revokedAt?}` under kv `share.artifact.<bot>.<artifact>.<link>`. The token is part of `url`; the apps
+  never receive it as a separate field, and no signing key is ever returned.
+- **Cloud storage**: `cloud/src/routes/artifact-links.ts` verifies the host's `Codync-Sig`, requires a claimed
+  computer on an active account, checks the SHA-256 of the uploaded HTML, and stores the bytes in the
+  `ARTIFACTS` R2 bucket as `<computerId>/<linkId>`. D1 `artifact_links` (`migrations/0007_artifact_links.sql`)
+  keeps the link's owner, expiry and revocation; it keeps no token. An unclaimed computer or a deleted account
+  can't create a link, and a link stops serving (410) if its computer is unclaimed or its account is deleted.
+- **Token**: 32 random-looking bytes, base64url, computed as
+  `HMAC-SHA256(ARTIFACT_LINK_KEY, "codync/artifact-link/v1\n<id>\n<computerId>\n<expiresAt>\n<sha256>")`.
+  `ARTIFACT_LINK_KEY` is a Worker secret (at least 32 bytes), so a dump of D1 or R2 does not make a link openable.
+  Changing the secret invalidates every existing link, which is also a way to revoke all of them at once.
+- **Public route**: `GET /v1/share/<id>?t=<token>` (`https://api.codync.dev` in production,
+  `https://dev-api.codync.dev` in dev) serves the HTML with `Cache-Control: no-store`,
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`,
+  `X-Robots-Tag: noindex, nofollow` and a `Content-Security-Policy` whose `sandbox allow-scripts` gives the page an
+  opaque origin (no cookies, storage or access to the API origin), `form-action 'none'` and `frame-ancestors 'none'`.
+  There is no route that lists links, by token or otherwise.
+- **Expiry and revocation**: an expired link answers 410 (404 once the sweep removes its row), a revoked link answers
+  410, and a missing or wrong token answers 404 (so a guess reveals nothing). `revokeArtifactLink {botId, artifactId, linkId}` → `{revoked: true, id}`
+  removes the R2 object and marks the D1 row revoked. The host revokes every public link before `deleteArtifact`
+  removes the artifact; if the cloud cannot be reached the delete is refused, so an unreachable public copy is never
+  left behind. Deleting a bot revokes its links first and queues any the cloud can't reach (`share.artifact.revokes`
+  in kv); the relay retries them on its next cloud state pull, so a bot deleted while offline does not leave a public
+  page behind (if the computer never reconnects, the link still stops at its own expiry). The 15-minute cron deletes
+  expired, revoked and no-longer-owned rows (unclaimed computers and deleted accounts) and their objects.
+- **Listing**: `artifactLinks {botId, artifactId}` → `{links}` newest first. A link is
+  `{id, createdAt, expiresAt, state}` where `state` is `active`, `expired` or `revoked`; only an active link carries
+  `url`. Expired and revoked links stay in the list as history until the artifact is deleted, without their token.
+- **Rate limit and size**: uploads and public reads share `ARTIFACT_LIMITER` (120 per minute, keyed by account for
+  uploads and by sender IP plus link for reads). A public snapshot is capped at 5 MiB even when the artifact's own
+  design quota is larger: the host refuses it before uploading and the Worker refuses a larger body with 413. The
+  digest in the query must match the body before anything is stored.
+
+**Why R2, not the computer's Durable Object:** the relay is end-to-end encrypted and exists only while the host is
+connected; adding an unauthenticated plaintext path to it would weaken that boundary and make a public link fail
+whenever the computer sleeps. R2 gives the link its own lifetime and keeps the artifact usable while the computer is
+offline. The trade-off is one upload per link and one more bucket to create.
+
+**Manual deployment (neither the cloud nor the relay is deployed by CI; this change touches only the cloud):** create
+the bucket in each environment, apply the D1 migration, set the secret, then deploy:
+
+```bash
+cd cloud
+npx wrangler r2 bucket create codync-artifacts-dev
+npx wrangler d1 migrations apply codync-dev --env dev --remote
+npx wrangler secret put ARTIFACT_LINK_KEY --env dev   # at least 32 bytes, e.g. openssl rand -base64 32
+npm run deploy:dev
+
+npx wrangler r2 bucket create codync-artifacts
+npx wrangler d1 migrations apply codync --remote
+npx wrangler secret put ARTIFACT_LINK_KEY
+npm run deploy:main
+```
+
+The `[env.local]` worker uses an emulated `codync-artifacts-local` bucket; `npm run dev` needs
+`ARTIFACT_LINK_KEY` in `cloud/.dev.vars` for local links to work. The host methods are additive: no `minApp` change,
+and an older host answers the desktop's and phones' Public link action with an error.
+
+A public link is a snapshot with its own lifetime: setting an artifact's expiry stops new public links but does not
+shorten links made earlier, and a new artifact version leaves them as they were. Revoke the link (or delete the
+artifact) to stop one sooner.
+
+The desktop (its viewer and Library share menus) and the phones (the viewer's More actions, `ArtifactPublicLinkSheet` /
+`ArtifactPublicLinkSheet.kt`) offer public links: a sheet lists them newest first with Copy and Revoke, and creates one
+for 7, 30 or 90 days. The terminal UI stays unchanged: its artifact page has one-key actions but no page to choose an
+expiry and manage a list of links, so a terminal link manager would be a new screen rather than a small addition; the
+host methods are client-agnostic, so it can follow without a protocol change.
 
 ## Approvals and notices
 
@@ -201,8 +281,9 @@ not vendored: the computer needs `python-pptx` (`python3 -m pip install --user p
 bot to stop and say so when it is missing, never to claim a file it did not make. Deck artifacts themselves are HTML;
 PowerPoint is an export of the approved slides, not a second source.
 
-Not yet: public links (Grok Bot's "Anyone with the link"), exporting a deck as one PDF, and PDF or PNG export on the
-phones (they have no renderer; a host-side export comes later).
+Not yet: exporting a deck as one PDF, and PDF or PNG export on the phones (they have no renderer; a host-side export
+comes later). Public links are available on the desktop and the phones; the terminal UI stays without them, as its
+artifact page has no link manager.
 
 ## Provenance and design quotas
 
@@ -228,8 +309,10 @@ phones (they have no renderer; a host-side export comes later).
   phone to scan into the artifact.
 - **`watermarkArtifact {botId, artifactId, text}`** → `{artifact}`: stores a corner label (trimmed, one line, at most
   120 bytes; an empty text clears it) in the artifact's details, so every app and every later version shows the same
-  label. The desktop viewer draws it fixed in the bottom-right corner and its PDF, PNG and Open in browser wrappers
-  carry it; a card's preview leaves it out.
+  label. Each viewer draws it fixed in the bottom-right corner: the desktop frame and its PDF, PNG and Open in browser
+  wrappers, and the iPhone and Android viewers (the same class and style, `codync-watermark`, in every client). A
+  card's preview leaves it out. Setting or clearing a watermark stays desktop-only: the phones have no Watermark
+  dialog yet, but they show a label the host already carries.
 - `usage` carries the counters and settings under `design` (`artifactMb`, `imagesPerDay`, `exportsPerDay`,
   `imagesToday`, `exportsToday`); clients that don't know the field ignore it.
 
@@ -308,18 +391,23 @@ no git host API and no browser service.
   message (`send {botId, replyTo, form}`), and the bot reads
   `[Codync: form values from "<title>": {…}]` before the message (`chat::artifact_forms`). A form is one flat object
   of text, numbers, booleans or null: at most 40 fields, 2,000 characters a field and 16 KB in all. It needs a reply
-  to the artifact's card, like an annotation.
+  to the artifact's card, like an annotation: a viewer whose artifact has no card says "This artifact has no card to
+  answer" instead of inventing one.
 - **Live data**: an artifact asks `window.codyncFetch(url, {method, body})`; the viewer calls
   **`artifactFetch {botId, url, method?, body?}`** and posts the answer back. The host makes the request under the
   egress policy (public HTTPS only, this computer and its LAN never), GET by default, POST only with a body, returns
-  `{status, contentType, bytes, json? | text?}` and refuses an answer over 1 MB instead of cutting it. The desktop
-  viewer installs `window.codyncFetch` in the artifact's frame (`main/artifacts.ts`).
+  `{status, contentType, bytes, json? | text?}` and refuses an answer over 1 MB instead of cutting it. Every viewer
+  installs `window.codyncFetch` in the artifact's own document: the desktop in its `codync-artifact://` frame
+  (`main/artifacts.ts`), the iPhone in `ArtifactWebView.swift` through `WKScriptMessageHandler`, and Android in
+  `ArtifactWebView.kt` through `WebViewCompat.addWebMessageListener`. A card has no listener, so a form or fetch it
+  posts goes nowhere, and the artifact never reaches the host except through these messages.
 - **Signatures**: **`signArtifact {botId, artifactId}`** signs the version's SHA-256 with this computer's Ed25519
   identity (`remote::identity`, the key phones already trust) and saves `signature: {algorithm, keyId, sha256,
   signature, signedAt}` in the artifact's details; **`verifyArtifact`** reads the file again and answers
   `{valid, reason, artifact}`. A new version or a restore clears the signature. Without a signing key the fallback is
-  a tagged SHA-256 plus the computer id, never an identity; it is marked `algorithm: "sha256"`. The viewer shows
-  "Signed by this computer" and offers Sign artifact and Check signature.
+  a tagged SHA-256 plus the computer id, never an identity; it is marked `algorithm: "sha256"`. The desktop, iPhone
+  and Android viewers show "Signed by this computer · <algorithm>" under the title and offer Sign artifact and Check
+  signature; the terminal opens the HTML in a browser and shows neither.
 - **Plugins**: `approvePlugin` also signs the approved payload with the same identity, stored as
   `ownerSignature` / `ownerKeyId` / `ownerSignedAt` in the plugin registry beside the integrity digest.
 
@@ -347,9 +435,9 @@ method, which the app shows in the sheet.
 The viewer's motion choice is a setting of the computer, not of one artifact: **`viewerPreferences {}`** →
 `{reducedMotion}` and **`setViewerPreferences {reducedMotion}`**, kept in kv `viewer.preferences`
 (`chat::artifact_view`). While it is on, a viewer injects
-`*{animation:none!important;transition:none!important}` into the artifact's frame, so the artifact's own animation and
-transitions stop without the page cooperating. The desktop viewer's **Reduce motion** row toggles it and every frame
-follows; the iPhone and Android viewers do not offer the row yet.
+`*{animation:none!important;transition:none!important}` into the artifact's document, so the artifact's own animation
+and transitions stop without the page cooperating. The desktop, iPhone and Android viewers' **Reduce motion** row
+(in **More actions**) toggles it, and every frame follows, cards included.
 
 ## Comment crops, pins and review filters
 

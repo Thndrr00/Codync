@@ -116,6 +116,10 @@ impl Store {
         )?;
         // Its artifacts' details (`chat::artifacts`).
         c.execute("DELETE FROM kv WHERE k GLOB ?1", [format!("artifact.{id}.*")])?;
+        // Its public links' local records (`chat::artifact_links`); `hub.delete_bot` queues the cloud
+        // revocations first.
+        let links = format!("share.artifact.{id}.");
+        c.execute("DELETE FROM kv WHERE substr(k, 1, length(?1)) = ?1", [links.as_str()])?;
         Ok(rev)
     }
 

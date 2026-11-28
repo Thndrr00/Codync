@@ -230,6 +230,26 @@ export interface ArtifactLinkCheck {
   truncated: boolean
 }
 
+/** Where a public link is in its life (`artifactLinks`): live, past its expiry, or revoked. */
+export type ArtifactPublicLinkState = 'active' | 'expired' | 'revoked'
+
+/** One "Anyone with the link" link (`artifactLinks`); the token is inside `url`, and only while active. */
+export interface ArtifactPublicLink {
+  id: string
+  createdAt: number
+  expiresAt: number
+  state: ArtifactPublicLinkState
+  /** The HTTPS capability URL; a host leaves it out once the link expired or was revoked. */
+  url?: string
+}
+
+/** A new public link (`publishArtifactLink`): its URL is the capability, so copy it and keep it safe. */
+export interface ArtifactPublicLinkCreated {
+  id: string
+  url: string
+  expiresAt: number
+}
+
 /**
  * The tweaks an artifact announced, kept to the shape the viewer draws: one entry per id, a known type and a value of
  * that type. Anything else in the manifest is left out.

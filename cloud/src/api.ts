@@ -2,10 +2,12 @@
 // `routes/`; this module is what the router and the cron call.
 
 import type { Env } from "./index";
+import { sweepArtifactLinks } from "./routes/artifact-links";
 import type { Ctx } from "./routes/common";
 
 export { ApiError, type Ctx } from "./routes/common";
 export * from "./routes/account";
+export * from "./routes/artifact-links";
 export * from "./routes/assistant";
 export * from "./routes/host";
 export * from "./routes/pairing-codes";
@@ -42,4 +44,5 @@ export async function sweep(env: Env, now: number): Promise<void> {
     ).bind(now),
     env.DB.prepare("DELETE FROM audit_events WHERE created_at <= ?").bind(now - 30 * 86_400_000),
   ]);
+  await sweepArtifactLinks(env, now);
 }

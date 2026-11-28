@@ -6,6 +6,7 @@ import * as api from "./api";
 import { ApiError, type Ctx } from "./api";
 import type { ComputerRelay } from "./relay";
 import { nudgeReleaseGate } from "./release-gate";
+import { MAX_ARTIFACT_BYTES } from "./routes/artifact-links";
 import { icon, MAX_ICON_BYTES } from "./routes/icons";
 import { readBody } from "./request-body";
 
@@ -14,6 +15,12 @@ export { ComputerRelay } from "./relay";
 export interface Env {
   ICONS?: R2Bucket;
   ICON_LIMITER?: RateLimit;
+  /** Public artifact snapshots: one object per shared link, `computerId/linkId`. */
+  ARTIFACTS?: R2Bucket;
+  /** New public links and public reads, per account and per sender IP. */
+  ARTIFACT_LIMITER?: RateLimit;
+  /** HMAC key for public artifact links; a Worker secret, never returned or stored in D1. */
+  ARTIFACT_LINK_KEY?: string;
   DB: D1Database;
   RELAY: DurableObjectNamespace<ComputerRelay>;
   /** Workers Rate Limiting binding for new computer registrations. */
@@ -42,7 +49,7 @@ export interface Env {
 
 type Handler = (c: Ctx, params: string[]) => Promise<unknown>;
 
-/** Above every route's own limit (64 KB bodies); the routes check theirs. */
+/** The default body limit: icons and artifact uploads pass their own. */
 const MAX_REQUEST = 128 * 1024;
 
 /** wrangler.toml's crons, matched exactly: one that matches neither throws. */
@@ -50,10 +57,15 @@ const SWEEP_CRON = "*/15 * * * *";
 const RELEASE_GATE_CRON = "*/5 * * * *";
 
 const ID = "([A-Za-z0-9_-]{1,64})";
+const LINK = "([A-Za-z0-9-]{1,64})";
 const routes: [string, RegExp, Handler][] = [
   ["PUT", /^\/v1\/host\/icons\/([^/]+)$/, icon],
   ["GET", /^\/v1\/host\/icons\/([^/]+)$/, icon],
   ["DELETE", /^\/v1\/host\/icons\/([^/]+)$/, icon],
+  ["PUT", new RegExp(`^/v1/host/artifact-links/${LINK}$`), api.createArtifactLink],
+  ["DELETE", new RegExp(`^/v1/host/artifact-links/${LINK}$`), api.revokeArtifactLink],
+  // The only public artifact route: no listing, no account, the capability token alone.
+  ["GET", new RegExp(`^/v1/share/${LINK}$`), api.sharedArtifact],
   ["GET", /^\/v1\/health$/, api.health],
   ["GET", /^\/v1\/oauth\/callback$/, api.oauthCallback],
   ["GET", /^\/v1\/oauth\/callback\/dev$/, api.oauthDevCallback],
@@ -104,8 +116,10 @@ export default {
       for (const [method, pattern, handler] of routes) {
         const m = pattern.exec(url.pathname);
         if (!m || req.method !== method) continue;
-        // Every route takes small bodies; refuse a big one before reading it.
-        const raw = await readBody(req, handler === icon ? MAX_ICON_BYTES : MAX_REQUEST);
+        // Every route takes small bodies; refuse a big one before reading it. An artifact upload is
+        // the one route that carries a whole page.
+        const limit = handler === icon ? MAX_ICON_BYTES : handler === api.createArtifactLink ? MAX_ARTIFACT_BYTES : MAX_REQUEST;
+        const raw = await readBody(req, limit);
         const out = await handler({ req, env, exec, url, raw, now: Date.now() }, m.slice(1));
         return out instanceof Response ? out : Response.json(out);
       }

@@ -68,6 +68,13 @@ CI only tests `cloud/`; nothing deploys it. A dev → main PR that changes `clou
 2. Right after the merge into `main`, before or with the release tag: create the same bindings for main (`wrangler.toml` names them, e.g. `codync-icons` beside `codync-icons-dev`; keep R2 buckets private), apply migrations, `npm run deploy:main`.
 3. Check main: each new route on `api.codync.dev` answers (401 without credentials, not 404), and `npx wrangler deployments list` shows the new version.
 
+Public artifact links add an `ARTIFACTS` R2 bucket and a secret, so the dev and main sequence is:
+`npx wrangler r2 bucket create codync-artifacts-dev` (and `codync-artifacts` for main),
+`npx wrangler d1 migrations apply codync-dev --env dev --remote` (and `codync --remote`),
+`npx wrangler secret put ARTIFACT_LINK_KEY --env dev` (and without `--env` for main), then deploy.
+Rotating `ARTIFACT_LINK_KEY` revokes every public link in that environment; the host's saved links then answer 404
+until they are revoked locally or deleted with their artifact.
+
 Clients and host that call a new route must not reach users before step 2. In 2026-10, custom icons shipped in v2.33.2 while production cloud was days old and its R2 bucket missing, so every upload failed.
 
 ## Secrets audit
@@ -90,7 +97,9 @@ The repository is public, so its whole history counts as published. Last scan: 2
 | `0005_pairing_codes.sql` | 2026-11-01 | 2026-11-02 | dev not recorded, main `00000519-0005d251-00005117-8acfe05ed62b5a5d6a6a8e47e17c98b9` (also before `0006`) |
 | `0006_signed_out_devices.sql` | 2026-11-02 | 2026-11-02 | dev not recorded, main as `0005` |
 
-`0005` adds the `pairing_codes` table (short codes like `QRTX-4821`) and `0006` adds `devices.signed_out_at`; both are additive. On main, right after the 2.36.0 merge, the counts were unchanged (2381 devices, 3233 computers, 534 grants, 739 access requests) with a clean `foreign_key_check`. The main Worker got its `DEVICE_CERT_KEY` secret (from `.env.production`, the public half matching `host/src/environment.rs`) before `deploy:main`; every new route then answered 401 without credentials.
+`0007_artifact_links.sql` adds the `artifact_links` table for public artifact links; it is additive and was **not
+applied to either environment** as part of this change (no deployment was run). `0005` adds the `pairing_codes`
+table (short codes like `QRTX-4821`) and `0006` adds `devices.signed_out_at`; both are additive. On main, right after the 2.36.0 merge, the counts were unchanged (2381 devices, 3233 computers, 534 grants, 739 access requests) with a clean `foreign_key_check`. The main Worker got its `DEVICE_CERT_KEY` secret (from `.env.production`, the public half matching `host/src/environment.rs`) before `deploy:main`; every new route then answered 401 without credentials.
 
 `0002` lets `computers.platform` be `windows` (Windows hosts register with `std::env::consts::OS`). SQLite can't change a CHECK, so it rebuilds `computers` together with `access_requests` and `grants`, the tables that reference it: dropping a referenced table while foreign keys are enforced would count every referencing row as a violation. Live schemas matched `0001` beforehand; row counts were unchanged afterwards (dev 24 computers, 8 grants, 14 access requests; main 101, 38, 48) with no orphaned rows. A signed `POST /v1/host/register` with `platform: "windows"` returned 200 on both (the probe rows were deleted). Main's Worker answered with the previous version for about 20 seconds after `deploy`.
 

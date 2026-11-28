@@ -5,8 +5,11 @@ Cloudflare Worker for accounts and the off-LAN relay (spec: [docs/reference/remo
 - **`/v1` API** (`src/api.ts`, route groups in `src/routes/`): Clerk-authenticated account routes (devices, claims, computers, access
   requests, grants), `Codync-Sig`-authenticated host routes (`/v1/host/*`), the Clerk webhook, and a
   15-minute cron that expires requests and prunes nonces, a 5-minute cron that runs the release gate
-  while a release waits behind GitHub's latest mark or the Homebrew tap trails it (`src/release-gate.ts`), and the public routine
-  webhook route `POST /v1/hooks/:computerId/:routineId` (spec §7.8). D1 schema: `migrations/` (later files rebuild some tables).
+  while a release waits behind GitHub's latest mark or the Homebrew tap trails it (`src/release-gate.ts`), the public routine
+  webhook route `POST /v1/hooks/:computerId/:routineId` (spec §7.8), and public artifact links
+  (`src/routes/artifact-links.ts`): a signed host uploads one published artifact's HTML to R2 (`ARTIFACTS`),
+  D1 `artifact_links` keeps expiry/revocation, and `GET /v1/share/:id?t=<token>` serves the snapshot to anyone
+  with the HMAC token. There is no listing route. D1 schema: `migrations/` (later files rebuild some tables).
 - **Cloud assistant connector** (`src/routes/assistant.ts`, spec §7.9): the MCP server at `mcp.codync.dev/mcp`
   (dev `dev-mcp.codync.dev`, same Worker) that ChatGPT, Claude and other MCP clients sign in to with the Codync
   account (Clerk OAuth, tokens bound to the connector URL); its tool calls go to the account's computers through
@@ -55,13 +58,21 @@ Development deployment (see [environment readiness](../docs/guides/environments-
 ```bash
 # Only if the database does not exist: npx wrangler d1 create codync-dev
 # Confirm its database_id in [env.dev] before applying migrations.
-npx wrangler d1 migrations apply codync-dev --env dev --remote   # includes 0005 (short pairing codes), 0006 (signed-out devices)
+npx wrangler d1 migrations apply codync-dev --env dev --remote   # includes 0005–0007
 npx wrangler secret put CLERK_SECRET_KEY --env dev
 npx wrangler secret put CLERK_WEBHOOK_SECRET --env dev
 # The device certificate key: without it phones can't pair (503 notConfigured).
 grep '^CODYNC_DEVICE_CERT_KEY=' ../.env.development | cut -d= -f2- | npx wrangler secret put DEVICE_CERT_KEY --env dev
+# Public artifact links: create the bucket once per environment, then set the signing secret.
+npx wrangler r2 bucket create codync-artifacts-dev
+npx wrangler secret put ARTIFACT_LINK_KEY --env dev   # at least 32 bytes, e.g. openssl rand -base64 32
 npx wrangler deploy --env dev               # → https://dev-api.codync.dev
 ```
+
+For main, run the same three commands without `--env dev`: `npx wrangler r2 bucket create codync-artifacts`,
+`npx wrangler d1 migrations apply codync --remote`, `npx wrangler secret put ARTIFACT_LINK_KEY`, then
+`npm run deploy:main`. Local `wrangler dev` uses an emulated `codync-artifacts-local` bucket and reads
+`ARTIFACT_LINK_KEY` from `cloud/.dev.vars`.
 
 | Name | Kind | Purpose |
 |---|---|---|
@@ -74,6 +85,9 @@ npx wrangler deploy --env dev               # → https://dev-api.codync.dev
 | `CLERK_JWT_KEY` | var, dev/e2e only | public key for networkless verification |
 | `ASSISTANT_LIMITER` | rate limit binding | cloud assistant (MCP connector) requests per account, 120 per minute |
 | `PAIRING_CODE_LIMITER` | rate limit binding | short pairing codes typed per account and per IP, 10 per minute, a miss counting twice |
+| `ARTIFACT_LINK_KEY` | secret | HMAC key for public artifact link tokens; at least 32 bytes. Rotating it revokes every existing link |
+| `ARTIFACTS` | R2 binding | public artifact snapshots, one object per link (`computerId/linkId`); keep the bucket private |
+| `ARTIFACT_LIMITER` | rate limit binding | new public links per account and public reads per sender IP and link, 120 per minute |
 
 `RELEASE_GATE_TOKEN` is a fine-grained token without expiry. If it's revoked, set a new one with
 `npx wrangler secret put RELEASE_GATE_TOKEN`: without a working token the release gate runs only after

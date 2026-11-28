@@ -1,4 +1,4 @@
-import { readArtifactHTML, type Artifact, type ArtifactApproval, type ArtifactCollection, type ArtifactExport, type ArtifactLinkCheck, type ArtifactOutline, type ArtifactReviewItem, type ArtifactSearchItem, type LibraryItem } from '@shared/artifacts'
+import { readArtifactHTML, type Artifact, type ArtifactApproval, type ArtifactCollection, type ArtifactExport, type ArtifactLinkCheck, type ArtifactOutline, type ArtifactPublicLink, type ArtifactPublicLinkCreated, type ArtifactReviewItem, type ArtifactSearchItem, type LibraryItem } from '@shared/artifacts'
 import type { ArtifactAudit, ArtifactMetricsReport, ArtifactVisualBatch } from '@shared/artifact-audit'
 import { FILE_CHUNK_SIZE, sha256Hex } from '../../shared/files.ts'
 import { zipArchive, zipName, type ZipEntry } from '../../shared/zip.ts'
@@ -124,6 +124,24 @@ export class Artifacts {
   async links(client: HostClient | null, botId: string, id: string): Promise<ArtifactLinkCheck> {
     if (!client) throw new Error('Connect to this computer to check the links')
     return client.checkLinks(botId, id)
+  }
+
+  /** Uploads the version shown as a public HTTPS snapshot (`publishArtifactLink`). */
+  async publishLink(client: HostClient | null, botId: string, id: string, days = 7): Promise<ArtifactPublicLinkCreated> {
+    if (!client) throw new Error('Connect to this computer to publish a public link')
+    return client.publishArtifactLink(botId, id, days)
+  }
+
+  /** The artifact's public links, newest first (`artifactLinks`). */
+  async publicLinks(client: HostClient | null, botId: string, id: string): Promise<ArtifactPublicLink[]> {
+    if (!client) throw new Error('Connect to this computer to see its public links')
+    return (await client.artifactLinks(botId, id)).links
+  }
+
+  /** Stops a public link at once (`revokeArtifactLink`). */
+  async revokeLink(client: HostClient | null, botId: string, id: string, linkId: string) {
+    if (!client) throw new Error('Connect to this computer to revoke a public link')
+    return client.revokeArtifactLink(botId, id, linkId)
   }
 
   /**

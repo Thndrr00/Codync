@@ -455,6 +455,10 @@ impl Hub {
         self.runtime.locked().remove(id);
         {
             let _g = self.emit_lock.locked();
+            // Its public links outlive its files; the relay revokes the queued ids on its next pull.
+            if let Err(error) = crate::chat::artifact_links::queue_for_bot(&self.store, id) {
+                tracing::warn!(bot = id, error = format!("{error:#}"), "couldn't queue a deleted bot's public links");
+            }
             let rev = self.store.delete_bot(id)?;
             self.computer.revoke_all(id);
             let _ =

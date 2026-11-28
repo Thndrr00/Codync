@@ -224,11 +224,16 @@ pub fn require_accounts(store: &Store) -> Result<()> {
     Ok(())
 }
 
+/// A `/v1/host/*` request signed with `Codync-Sig` over exactly `body`.
+fn signed_bytes(hub: &Hub, base: &str, method: Method, path: &str, body: &[u8]) -> Result<reqwest::RequestBuilder> {
+    let sig = hub.identity.sign_request(method.as_str(), &authority(base)?, path, body);
+    Ok(crate::http().request(method, format!("{base}{path}")).header("Codync-Sig", sig).timeout(TIMEOUT))
+}
+
 /// A `/v1/host/*` request signed with `Codync-Sig`.
 fn signed(hub: &Hub, base: &str, method: Method, path: &str, body: Option<&Value>) -> Result<reqwest::RequestBuilder> {
     let bytes = body.map(serde_json::to_vec).transpose()?.unwrap_or_default();
-    let sig = hub.identity.sign_request(method.as_str(), &authority(base)?, path, &bytes);
-    let req = crate::http().request(method, format!("{base}{path}")).header("Codync-Sig", sig).timeout(TIMEOUT);
+    let req = signed_bytes(hub, base, method, path, &bytes)?;
     Ok(if body.is_some() { req.header("content-type", "application/json").body(bytes) } else { req })
 }
 
@@ -252,6 +257,37 @@ async fn answer(req: reqwest::RequestBuilder) -> Result<Value> {
         .into());
     }
     Ok(v)
+}
+
+/// `PUT /v1/host/artifact-links/:id`: uploads one published artifact's HTML as an immutable public
+/// snapshot. The cloud checks the digest, keeps the bytes in R2 and signs the link token.
+pub async fn publish_artifact_link(
+    hub: &Hub,
+    id: &str,
+    artifact_id: &str,
+    days: u32,
+    sha256: &str,
+    html: Vec<u8>,
+) -> Result<Value> {
+    let base = codync_url(hub)?;
+    let path = format!("/v1/host/artifact-links/{id}?artifactId={artifact_id}&days={days}&sha256={sha256}");
+    let req = signed_bytes(hub, &base, Method::PUT, &path, &html)?
+        .header("content-type", "text/html; charset=utf-8")
+        .timeout(Duration::from_secs(60))
+        .body(html);
+    answer(req).await
+}
+
+/// `DELETE /v1/host/artifact-links/:id`: forgets a public artifact link for good. A link the cloud
+/// no longer has is already gone, so 404 is the same answer as a revoke.
+pub async fn revoke_artifact_link(hub: &Hub, id: &str) -> Result<()> {
+    let base = codync_url(hub)?;
+    let path = format!("/v1/host/artifact-links/{id}");
+    match call(hub, &base, Method::DELETE, &path, None).await {
+        Ok(_) => Ok(()),
+        Err(e) if cloud_status_of(&e) == Some(404) => Ok(()),
+        Err(e) => Err(e),
+    }
 }
 
 /// `POST /v1/host/register`: makes this computer known to the cloud (no account needed).

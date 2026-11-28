@@ -14,6 +14,7 @@ import { AttachmentImage, AttachmentViewer, attachmentSymbol, byteCount } from '
 import { downloadAction, downloadDetail } from '../thread/FileDownloadCard'
 import { ArtifactCollectionSheet } from './ArtifactCollectionSheet'
 import { artifactManageItems, artifactShareItems, deleteArtifact, renameArtifact, TitleField } from './ArtifactParts'
+import { ArtifactPublicLinkSheet } from './ArtifactPublicLinkSheet'
 import { ArtifactVersionsSheet } from './ArtifactVersionsSheet'
 
 /**
@@ -28,6 +29,7 @@ export function LibraryView({ botId, openArtifact }: { botId: string; openArtifa
   const [error, setError] = useState<string | null>(null)
   const [viewing, setViewing] = useState<Attachment | null>(null)
   const [versions, setVersions] = useState<Artifact | null>(null)
+  const [sharing, setSharing] = useState<Artifact | null>(null)
   const [deleting, setDeleting] = useState<Artifact | null>(null)
   const [collecting, setCollecting] = useState<Artifact | null>(null)
   const [collections, setCollections] = useState<ArtifactCollection[]>([])
@@ -172,6 +174,7 @@ export function LibraryView({ botId, openArtifact }: { botId: string; openArtifa
                       snippet={found.get(artifact.id)?.snippet}
                       open={() => openArtifact(artifact.id)}
                       versions={() => setVersions(artifact)}
+                      publicLinks={() => setSharing(artifact)}
                       collect={() => setCollecting(artifact)}
                       remove={() => setDeleting(artifact)}
                       onError={setError}
@@ -190,6 +193,7 @@ export function LibraryView({ botId, openArtifact }: { botId: string; openArtifa
       )}
       <AttachmentViewer source={viewing && { file: viewing, botId }} close={() => setViewing(null)} />
       {versions ? <ArtifactVersionsSheet artifact={versions} onClose={() => setVersions(null)} onRestored={() => setReload((n) => n + 1)} /> : null}
+      {sharing ? <ArtifactPublicLinkSheet artifact={sharing} onClose={() => setSharing(null)} /> : null}
       {collecting ? (
         <ArtifactCollectionSheet
           artifact={collecting}
@@ -232,12 +236,13 @@ function Row({ leading, children, trailing }: { leading: ReactNode; children: Re
   )
 }
 
-function ArtifactRow({ artifact, snippet, open, versions, collect, remove, onError }: {
+function ArtifactRow({ artifact, snippet, open, versions, publicLinks, collect, remove, onError }: {
   artifact: Artifact
   /** The line around the search's words, when this row is a result. */
   snippet?: string
   open: () => void
   versions: () => void
+  publicLinks: () => void
   collect: () => void
   remove: () => void
   onError: (message: string | null) => void
@@ -253,7 +258,7 @@ function ArtifactRow({ artifact, snippet, open, versions, collect, remove, onErr
         { title: 'Open', icon: 'doc.text', action: open },
         { title: 'Rename artifact', icon: 'pencil', action: () => setRenaming(true) },
         { title: 'Add to collection', icon: 'rectangle.stack.badge.plus', action: collect },
-        ...artifactShareItems(store, artifact, onError),
+        ...artifactShareItems(store, artifact, onError, { publicLinks }),
         ...artifactManageItems(store, artifact, onError, { versions, remove }),
       ]}
     >

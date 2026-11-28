@@ -280,7 +280,11 @@ async fn pull_state(hub: Arc<Hub>, address: cloud::Address) {
         return;
     }
     match cloud::pull(&hub, &address.url).await {
-        Ok(()) => hub.cloud_synced.store(true, Ordering::Release),
+        Ok(()) => {
+            hub.cloud_synced.store(true, Ordering::Release);
+            // Links a deleted bot left behind are public until the cloud forgets them.
+            crate::chat::artifact_links::flush_revokes(&hub).await;
+        }
         Err(e) => {
             tracing::warn!(error = format!("{e:#}"), "couldn't get the cloud state");
             cloud::update_status(&hub, |s| s.last_error = Some(format!("{e:#}")));

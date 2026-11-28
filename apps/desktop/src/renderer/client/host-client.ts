@@ -12,7 +12,7 @@ import {
   type ScreenState,
   type Usage,
 } from '@shared/models'
-import type { Artifact, ArtifactApproval, ArtifactChunk, ArtifactCollection, ArtifactComment, ArtifactFetchResult, ArtifactLinkCheck, ArtifactOutline, ArtifactReviewItem, ArtifactSearchItem, ArtifactVersion, LibraryItem } from '@shared/artifacts'
+import type { Artifact, ArtifactApproval, ArtifactChunk, ArtifactCollection, ArtifactComment, ArtifactFetchResult, ArtifactLinkCheck, ArtifactOutline, ArtifactPublicLink, ArtifactPublicLinkCreated, ArtifactReviewItem, ArtifactSearchItem, ArtifactVersion, LibraryItem } from '@shared/artifacts'
 import type { ArtifactAudit, ArtifactAuditReport, ArtifactMetrics, ArtifactMetricsReport, ArtifactVisualBatch } from '@shared/artifact-audit'
 import type { OpenDesignState, OpenDesignUpdateState } from '@shared/design'
 import { parseCallCue, type CallCue } from '@shared/calls'
@@ -318,6 +318,21 @@ export class HostClient {
   /** Probes the artifact's http(s) links under the host's egress policy (`checkLinks`); 20 links may take a while. */
   checkLinks(botId: string, artifactId: string): Promise<ArtifactLinkCheck> {
     return this.call('checkLinks', { botId, artifactId }, 60_000)
+  }
+
+  /** Uploads the version shown as a public HTTPS snapshot (`publishArtifactLink`); `days` is 1–365. */
+  publishArtifactLink(botId: string, artifactId: string, days = 7): Promise<ArtifactPublicLinkCreated> {
+    return this.call('publishArtifactLink', { botId, artifactId, days }, 90_000)
+  }
+
+  /** The artifact's public links, newest first (`artifactLinks`); expired and revoked ones carry no URL. */
+  artifactLinks(botId: string, artifactId: string): Promise<{ links: ArtifactPublicLink[] }> {
+    return this.call('artifactLinks', { botId, artifactId })
+  }
+
+  /** Stops a public link at once (`revokeArtifactLink`). */
+  revokeArtifactLink(botId: string, artifactId: string, linkId: string): Promise<{ revoked: true; id: string }> {
+    return this.call('revokeArtifactLink', { botId, artifactId, linkId })
   }
 
   /** The artifact's axe-core violations merged with the host's lint (`artifactAudit`). */

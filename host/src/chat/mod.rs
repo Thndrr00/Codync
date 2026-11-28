@@ -5,6 +5,7 @@ pub mod apps;
 pub mod artifact_comments;
 pub mod artifact_fetch;
 pub mod artifact_forms;
+pub mod artifact_links;
 pub mod artifact_qr;
 pub mod artifact_search;
 pub mod artifact_signatures;

@@ -293,7 +293,17 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             json!({"approvals": approvals, "runs": runs, "threads": threads})
         }
         "deleteBot" => {
-            hub.delete_bot(str_arg(&b, "botId")?)?;
+            let bot = str_arg(&b, "botId")?;
+            // Refuse a deletion that won't happen before touching its public links.
+            crate::chat::lead::may_delete(&hub.store, bot)?;
+            // Its public pages go before its files; one the cloud can't take down now is queued by
+            // `hub.delete_bot` and retried on the next state pull.
+            if hub.cloud.status().connected
+                && let Err(error) = crate::chat::artifact_links::revoke_bot(hub, bot).await
+            {
+                tracing::warn!(bot, error = format!("{error:#}"), "couldn't revoke a deleted bot's public links");
+            }
+            hub.delete_bot(bot)?;
             json!({})
         }
         // The user makes this bot the lead, in place of the one before.
@@ -517,7 +527,10 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         | "setArtifactExpiry"
         | "artifactQr"
         | "watermarkArtifact"
-        | "exportArtifact" => crate::chat::artifacts::api(hub, method, &b).await?,
+        | "exportArtifact"
+        | "publishArtifactLink"
+        | "artifactLinks"
+        | "revokeArtifactLink" => crate::chat::artifacts::api(hub, method, &b).await?,
         "signArtifact" => crate::chat::artifact_signatures::sign(hub, method, &b).await?,
         "verifyArtifact" => crate::chat::artifact_signatures::verify(hub, method, &b).await?,
         "resolveArtifact" => crate::chat::artifacts::resolve(hub, &b)?,

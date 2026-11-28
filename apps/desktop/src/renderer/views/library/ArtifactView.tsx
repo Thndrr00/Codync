@@ -15,6 +15,7 @@ import { ArtifactAuditSheet } from './ArtifactAuditSheet'
 import { ArtifactCommentsSheet } from './ArtifactCommentsSheet'
 import { ArtifactLinksSheet } from './ArtifactLinksSheet'
 import { ArtifactOutlineSheet } from './ArtifactOutlineSheet'
+import { ArtifactPublicLinkSheet } from './ArtifactPublicLinkSheet'
 import { ArtifactFrame, artifactManageItems, artifactShareItems, deleteArtifact, implementArtifact, renameArtifact, TitleField, WatermarkDialog } from './ArtifactParts'
 import { ArtifactTweaksPanel, useArtifactTweaks } from './ArtifactTweaks'
 import { ArtifactVersionsSheet } from './ArtifactVersionsSheet'
@@ -36,6 +37,7 @@ export function ArtifactView({ botId, artifactId, close, openArtifact }: { botId
   const [outline, setOutline] = useState(false)
   const [audit, setAudit] = useState(false)
   const [links, setLinks] = useState(false)
+  const [publicLinks, setPublicLinks] = useState(false)
   const [commentSelector, setCommentSelector] = useState('')
   const [picking, setPicking] = useState(false)
   const [presenting, setPresenting] = useState(false)
@@ -169,7 +171,7 @@ export function ArtifactView({ botId, artifactId, close, openArtifact }: { botId
               >
                 <Icon name="iphone" size={16} weight="medium" />
               </DropdownMenu>
-              <DropdownMenu className="mac-chat-button ringed artifact-share" title={tr('Share artifact')} items={() => artifactShareItems(store, artifact, setError, { exportable: !!html && loaded === html.sha256 })}>
+              <DropdownMenu className="mac-chat-button ringed artifact-share" title={tr('Share artifact')} items={() => artifactShareItems(store, artifact, setError, { exportable: !!html && loaded === html.sha256, publicLinks: () => setPublicLinks(true) })}>
                 <Icon name="square.and.arrow.up" size={16} weight="medium" />
               </DropdownMenu>
               <DropdownMenu
@@ -271,6 +273,7 @@ export function ArtifactView({ botId, artifactId, close, openArtifact }: { botId
       {artifact && outline ? <ArtifactOutlineSheet artifact={artifact} onClose={() => setOutline(false)} /> : null}
       {artifact && audit ? <ArtifactAuditSheet artifact={artifact} onClose={() => setAudit(false)} /> : null}
       {artifact && links ? <ArtifactLinksSheet artifact={artifact} onClose={() => setLinks(false)} /> : null}
+      {artifact && publicLinks ? <ArtifactPublicLinkSheet artifact={artifact} onClose={() => setPublicLinks(false)} /> : null}
       {artifact ? <WatermarkDialog store={store} artifact={artifact} open={watermarking} onClose={() => setWatermarking(false)} onError={setError} /> : null}
       <Dialog
         open={deleting}

@@ -21,13 +21,13 @@ The artifact opens full size over the chat:
 
 - **Close artifact** (the X) goes back to the chat. On the desktop, each artifact you open from a card or the Library gets its own tab over the chat: keep several open, go between them and close them one by one or all at once.
 - The title at the top renames it: click or tap it, type the new name (**Rename artifact**). A pin beside it means you pinned the artifact.
-- **Share artifact**: on the desktop, **Save as HTML** saves the page, **Save as PDF** and **Save as PNG** save it to print or share as an image, and **Open in browser** opens it in your default browser. On the iPhone, the share sheet gives you `<title>.html`.
-- **Watermark** (desktop, in **More actions**) puts a short label in the page's corner, like **Draft**. You see it in the viewer, and it stays on the PDF or PNG you save; empty the field to remove it.
-- The **More actions** menu (the three dots) has **Pin** or **Unpin**, **Versions**, **Delete artifact**, and on the desktop **Accessibility outline**, **Audit**, **Check links** and **Reduce motion**.
+- **Share artifact**: on the desktop, **Save as HTML** saves the page, **Save as PDF** and **Save as PNG** save it to print or share as an image, **Open in browser** opens it in your default browser, and **Public link…** makes an "Anyone with the link" URL. On the iPhone and Android, the share sheet gives you `<title>.html`; **Public link…** is in **More actions**.
+- **Watermark** (desktop, in **More actions**) puts a short label in the page's corner, like **Draft**. You see it in the desktop, iPhone and Android viewers, and it stays on the PDF or PNG you save; empty the field to remove it.
+- The **More actions** menu (the three dots) has **Pin** or **Unpin**, **Versions**, **Delete artifact**, **Reduce motion** on the desktop, iPhone and Android, **Public link…** on the iPhone and Android, and on the desktop **Accessibility outline**, **Audit** and **Check links**.
 - **Accessibility outline** lists the page's headings in order, the regions a screen reader can jump between and how many images have no alt text, so you can tell whether the page reads as well as it looks.
 - **Audit** (desktop) checks the page as it renders and lists what to fix, naming the element for each finding, then the page's weight and paint: bytes, DOM elements, images and the font faces it uses, and how long its largest content took to draw, each with the change since the last time you measured it. **Compare every artifact** renders all of the bot's artifacts and lists the ones that moved from their saved baseline.
 - **Check links** asks your computer to request each web link on the page and lists the ones that don't answer.
-- **Reduce motion** stops the page's own animation and transitions. It is a setting of your computer, so every artifact you open follows it until you turn it off.
+- **Reduce motion** stops the page's own animation and transitions, cards included. It is a setting of your computer, so every artifact you open follows it until you turn it off.
 - Links in an artifact open in your browser. Its scripts run on their own, apart from Codync, and it keeps its own saved state (a tracker's ticks stay ticked).
 - **Terminal UI:** pick the card (`v`), then `o` opens it in your browser and `f` saves `<title>.html` to Downloads.
 
@@ -43,11 +43,11 @@ An artifact a bot made during a routine run has no card in the chat, so there's 
 
 ## Forms, live data and signatures
 
-An artifact can hold a form (a survey, a checkout, a sign-up): fill it in and send, and the answers reach its bot as a message about the artifact, so it can act on them.
+An artifact can hold a form (a survey, a checkout, a sign-up): fill it in and send, and the answers reach its bot as a message about the artifact, so it can act on them. This works on the desktop, iPhone and Android. An artifact with no card in the chat has nothing to answer, so the viewer says so instead of sending the form.
 
-An artifact can also read live data with `window.codyncFetch(url)`. The request goes through Codync on your computer, never from the page itself, and it only reaches public HTTPS addresses; an answer larger than 1 MB is refused. What it may reach follows the same network rules as the rest of Codync.
+An artifact can also read live data with `window.codyncFetch(url)`. The request goes through Codync on your computer, never from the page itself, and it only reaches public HTTPS addresses; an answer larger than 1 MB is refused. What it may reach follows the same network rules as the rest of Codync. The desktop, iPhone and Android viewers all provide it.
 
-**Sign artifact** in the More actions menu signs the version you see with this computer's own key, and **Check signature** reads the page again to confirm it hasn't changed since. The viewer shows when a version is signed. Any new version is unsigned until you sign it.
+**Sign artifact** in the More actions menu (desktop, iPhone and Android) signs the version you see with this computer's own key, and **Check signature** reads the page again to confirm it hasn't changed since. The viewer shows "Signed by this computer" with the key type under the title. Any new version is unsigned until you sign it.
 
 ## The Library
 
@@ -76,6 +76,16 @@ version too, so you can go back to it.
 earlier versions (it asks first); the cards already in the chat stay, but they open nothing.
 
 Artifacts are kept on your computer, in Codync's data folder. Deleting the bot deletes them.
+
+## Public links
+
+**Public link…** in an artifact's **Share artifact** menu on the desktop, or in **More actions** on the iPhone and Android, makes a link anyone can open, without a Codync account. It uploads the version you see now to Codync's cloud and copies the HTTPS URL, so you can paste it into a message or a document.
+
+- The link is a snapshot: if the bot changes the artifact later, the shared page stays as it was. Make a new link for the new version.
+- Choose how long it lasts (7, 30 or 90 days). **Revoke** stops it immediately; deleting the artifact revokes all of its public links too.
+- The page is served with scripts allowed but no access to your Codync account or browser storage. It opens even while your computer is off, until it expires or you revoke it.
+- **Public link…** opens the list of this artifact's links, newest first, each marked active, expired or revoked, with **Copy** and **Revoke**. Expired and revoked links stay listed without a working URL.
+- This needs the computer signed in to Codync and its cloud. The terminal UI doesn't offer public links: its artifact page has one-key actions but no page to choose an expiry and manage the list.
 
 ## PowerPoint
 
