@@ -524,4 +524,5 @@ daemon, so an older studio needs no change.
   [the studio plan](../plans/opendesign-studio.md) but ships no binaries yet.
 - A per-artifact override ("this one in Terminal").
 - A lint that reads the system's tokens (the lint that ships checks the document, not the palette),
-  and a host-side deck renderer (the `deck-export` skill converts an approved deck with an agent).
+  and a host-side PowerPoint renderer (PDF and PNG render on the host; the `deck-export` skill still
+  converts an approved deck to `.pptx` with an agent).
