@@ -105,9 +105,9 @@ All four clients show the same things; layout follows each platform.
     "Save as PNG" (the last two once the artifact has loaded), "Open in browser" and "Public link…" (create, copy or
     revoke an HTTPS "Anyone with the link" link); iPhone and Android the system share sheet with `<title>.html`. The
     iPhone also offers "Save as HTML" through the host's `exportArtifact`. Next to it, a More actions menu (`ellipsis`)
-    with Pin/Unpin, Versions, Delete artifact (which asks first) and, on the phones, "Public link…" (the same create,
-    copy and revoke list). The phones do not export PDF or PNG yet: neither has a renderer to print one from, so that
-    waits on a host-side export.
+    with Pin/Unpin, Versions, Delete artifact (which asks first), "Public link…" on the phones (the same create, copy
+    and revoke list) and Watermark… on the desktop and phones. The phones do not export PDF or PNG yet: neither has a
+    renderer to print one from, so that waits on a host-side export.
   - Bottom: a message box, "Message about “<title>”", that sends a reply to the artifact's card (`entryId`) to its
     bot. It keeps a draft of its own (`<bot>/artifact/<id>`), apart from the chat's. The viewer stays open; when the bot publishes the artifact again, it reloads. An artifact without a card
     (published in a routine run) has no message box: there is nothing to reply to.
@@ -124,8 +124,9 @@ All four clients show the same things; layout follows each platform.
 - **Terminal UI**: a card is a `▤ Artifact: <title>` line. On the selected message, `o` opens the artifact in the
   computer's browser (its HTML written to a temporary file) and `f` saves `<title>.html` to Downloads, like files.
   The Library is a tab of the bot's pages (`L`, ⇧← ⇧→): `↵`/`o` opens an artifact in the browser, `f` saves any row to
-  Downloads, `r` renames an artifact, `p` pins or unpins it, `v` lists its versions (`↵` restores one, after asking) and
-  `d` deletes it (after asking).
+  Downloads, `r` renames an artifact, `p` pins or unpins it, `v` lists its versions (`↵` restores one, after asking),
+  `l` lists its public links (over the Library or a deck; `n` makes a 7-day link and copies it, `y` copies the selected
+  active link, `r` revokes the selected link after asking) and `d` deletes it (after asking).
 
 Desktop: an artifact loads from `codync-artifact://<id>` (`apps/desktop/src/main/artifacts.ts`), its own origin, into
 a sandboxed frame: the chat window's content security policy would block an artifact's scripts in a `srcdoc` frame.
@@ -255,17 +256,17 @@ npm run deploy:main
 
 The `[env.local]` worker uses an emulated `codync-artifacts-local` bucket; `npm run dev` needs
 `ARTIFACT_LINK_KEY` in `cloud/.dev.vars` for local links to work. The host methods are additive: no `minApp` change,
-and an older host answers the desktop's and phones' Public link action with an error.
+and an older host answers the desktop's, phones' and terminal's Public link action with an error.
 
 A public link is a snapshot with its own lifetime: setting an artifact's expiry stops new public links but does not
 shorten links made earlier, and a new artifact version leaves them as they were. Revoke the link (or delete the
 artifact) to stop one sooner.
 
-The desktop (its viewer and Library share menus) and the phones (the viewer's More actions, `ArtifactPublicLinkSheet` /
-`ArtifactPublicLinkSheet.kt`) offer public links: a sheet lists them newest first with Copy and Revoke, and creates one
-for 7, 30 or 90 days. The terminal UI stays unchanged: its artifact page has one-key actions but no page to choose an
-expiry and manage a list of links, so a terminal link manager would be a new screen rather than a small addition; the
-host methods are client-agnostic, so it can follow without a protocol change.
+The desktop (its viewer and Library share menus), the phones (the viewer's More actions, `ArtifactPublicLinkSheet` /
+`ArtifactPublicLinkSheet.kt`) and the terminal UI (its Library and deck) offer public links: each lists them newest
+first, marked active, expired or revoked, with Copy and Revoke, and creates one for 7, 30 or 90 days. The terminal
+lists them with `l`, makes a 7-day link with `n` (which copies its URL), copies the selected active link with `y`, and
+revokes the selected link with `r`, after asking; expired and revoked links stay as history without a URL.
 
 ## Approvals and notices
 
@@ -282,8 +283,7 @@ bot to stop and say so when it is missing, never to claim a file it did not make
 PowerPoint is an export of the approved slides, not a second source.
 
 Not yet: exporting a deck as one PDF, and PDF or PNG export on the phones (they have no renderer; a host-side export
-comes later). Public links are available on the desktop and the phones; the terminal UI stays without them, as its
-artifact page has no link manager.
+comes later). Public links are available on the desktop, the phones and the terminal UI.
 
 ## Provenance and design quotas
 
@@ -311,8 +311,8 @@ artifact page has no link manager.
   120 bytes; an empty text clears it) in the artifact's details, so every app and every later version shows the same
   label. Each viewer draws it fixed in the bottom-right corner: the desktop frame and its PDF, PNG and Open in browser
   wrappers, and the iPhone and Android viewers (the same class and style, `codync-watermark`, in every client). A
-  card's preview leaves it out. Setting or clearing a watermark stays desktop-only: the phones have no Watermark
-  dialog yet, but they show a label the host already carries.
+  card's preview leaves it out. **Watermark…** in the viewer's More actions sets or clears it on the desktop, iPhone
+  and Android; the terminal viewer has no editor (it opens the artifact in the browser).
 - `usage` carries the counters and settings under `design` (`artifactMb`, `imagesPerDay`, `exportsPerDay`,
   `imagesToday`, `exportsToday`); clients that don't know the field ignore it.
 

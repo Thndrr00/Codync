@@ -15,7 +15,7 @@ use super::app::{After, Msg};
 use super::manage::Reply;
 
 /// Methods that start an agent or download something: they can take minutes.
-const SLOW: [&str; 8] = [
+const SLOW: [&str; 9] = [
     "agentAuth",
     "agentAuthenticate",
     "accountAuthenticate",
@@ -24,6 +24,7 @@ const SLOW: [&str; 8] = [
     "installConnector",
     "installSkill",
     "importConnectors",
+    "publishArtifactLink",
 ];
 
 pub const NOT_INSTALLED: &str = "The Codync host isn't set up on this computer yet.";

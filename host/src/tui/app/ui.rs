@@ -132,6 +132,8 @@ pub enum ConfirmAct {
     DeleteArtifact(String, String),
     /// Puts an artifact's version published at the given time back; what it replaces is saved first.
     RestoreArtifact(String, String, i64),
+    /// Stops an artifact's public link at once, so its URL no longer opens anything.
+    RevokeArtifactLink(String, String, String),
 }
 
 pub struct Confirm {
@@ -486,6 +488,8 @@ pub enum Overlay {
     Deck(super::super::manage::Deck),
     /// An artifact's saved versions, over its Library.
     Versions(super::super::manage::Versions),
+    /// An artifact's public links, over its Library or deck.
+    PublicLinks(super::super::manage::PublicLinks),
     /// An artifact's anchored comments, over its Library.
     Comments(super::super::manage::Comments),
     Market(Box<Market>),

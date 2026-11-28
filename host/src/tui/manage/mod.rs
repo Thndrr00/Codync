@@ -9,6 +9,7 @@ mod accounts;
 mod agent;
 mod analytics;
 mod artifact_comments;
+mod artifact_links;
 mod artifact_versions;
 mod bot_chat;
 mod catalog;
@@ -39,6 +40,7 @@ mod when;
 
 pub use analytics::AnalyticsSheet;
 pub use artifact_comments::{CommentField, Comments};
+pub use artifact_links::{LinkState, PublicLink, PublicLinks};
 pub use artifact_versions::Versions;
 pub use collections::{Collection, CollectionPicker, parse_collections};
 pub use diff::{Diff, DiffKind, counts as diff_counts, line_diff};
@@ -117,6 +119,21 @@ pub enum Reply {
     },
     /// An artifact's anchored comments (`artifactComments`).
     ArtifactComments {
+        bot: String,
+        artifact: String,
+    },
+    /// An artifact's public links (`artifactLinks`), for its open list.
+    ArtifactLinks {
+        bot: String,
+        artifact: String,
+    },
+    /// A new public link (`publishArtifactLink`): its URL is copied, then the list reads again.
+    ArtifactLinkCreated {
+        bot: String,
+        artifact: String,
+    },
+    /// A public link was revoked (`revokeArtifactLink`): the list reads again.
+    ArtifactLinkRevoked {
         bot: String,
         artifact: String,
     },

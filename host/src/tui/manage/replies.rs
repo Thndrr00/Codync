@@ -144,6 +144,11 @@ impl App {
             Reply::ArtifactComments { bot, artifact } => {
                 self.comments_loaded(&bot, &artifact, v["comments"].as_array().map_or(&[], Vec::as_slice));
             }
+            Reply::ArtifactLinks { bot, artifact } => {
+                self.links_loaded(&bot, &artifact, v["links"].as_array().map_or(&[], Vec::as_slice));
+            }
+            Reply::ArtifactLinkCreated { bot, artifact } => self.link_created(&bot, &artifact, &v),
+            Reply::ArtifactLinkRevoked { bot, artifact } => self.link_revoked(&bot, &artifact),
             Reply::CommentAdded { bot, artifact } => self.comment_added(&bot, &artifact),
             Reply::DeckApproval { bot, artifact } => {
                 // The host's artifact carries every slide's verdict and the approval they add up to.
@@ -509,6 +514,22 @@ impl App {
                 self.comment_failed(bot, artifact, &e);
                 self.flash(&e);
             }
+            Reply::ArtifactLinks { bot, artifact } => {
+                for o in &mut self.overlays {
+                    if let Overlay::PublicLinks(l) = o
+                        && l.bot == *bot
+                        && l.artifact == *artifact
+                    {
+                        l.items.get_or_insert_with(Vec::new);
+                    }
+                }
+                self.flash(&e);
+            }
+            Reply::ArtifactLinkCreated { bot, artifact } => {
+                self.link_create_failed(bot, artifact);
+                self.flash(&e);
+            }
+            Reply::ArtifactLinkRevoked { .. } => self.flash(&e),
             // An older host has no per-slide approval: the deck's own approval stays as it is.
             Reply::DeckApproval { .. } => self.flash(&e),
             // An older host has no shared design projects: the row stays empty.
@@ -589,6 +610,13 @@ impl App {
                         "artifactComments",
                         json!({"botId": c.bot, "artifactId": c.artifact}),
                         After::Sheet(Reply::ArtifactComments { bot: c.bot.clone(), artifact: c.artifact.clone() }),
+                    ));
+                }
+                Overlay::PublicLinks(l) => {
+                    calls.push((
+                        "artifactLinks",
+                        json!({"botId": l.bot, "artifactId": l.artifact}),
+                        After::Sheet(Reply::ArtifactLinks { bot: l.bot.clone(), artifact: l.artifact.clone() }),
                     ));
                 }
                 Overlay::Market(_) | Overlay::Form(_) => {

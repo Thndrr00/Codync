@@ -22,8 +22,8 @@ The artifact opens full size over the chat:
 - **Close artifact** (the X) goes back to the chat. On the desktop, each artifact you open from a card or the Library gets its own tab over the chat: keep several open, go between them and close them one by one or all at once.
 - The title at the top renames it: click or tap it, type the new name (**Rename artifact**). A pin beside it means you pinned the artifact.
 - **Share artifact**: on the desktop, **Save as HTML** saves the page, **Save as PDF** and **Save as PNG** save it to print or share as an image, **Open in browser** opens it in your default browser, and **Public link…** makes an "Anyone with the link" URL. On the iPhone and Android, the share sheet gives you `<title>.html`; **Public link…** is in **More actions**.
-- **Watermark** (desktop, in **More actions**) puts a short label in the page's corner, like **Draft**. You see it in the desktop, iPhone and Android viewers, and it stays on the PDF or PNG you save; empty the field to remove it.
-- The **More actions** menu (the three dots) has **Pin** or **Unpin**, **Versions**, **Delete artifact**, **Reduce motion** on the desktop, iPhone and Android, **Public link…** on the iPhone and Android, and on the desktop **Accessibility outline**, **Audit** and **Check links**.
+- **Watermark** (in **More actions** on the desktop, iPhone and Android) puts a short label in the page's corner, like **Draft**. You see it in the desktop, iPhone and Android viewers, and it stays on the PDF or PNG you save; empty the field to remove it.
+- The **More actions** menu (the three dots) has **Pin** or **Unpin**, **Versions**, **Delete artifact**, **Reduce motion** on the desktop, iPhone and Android, **Watermark…** on the desktop and phones, **Public link…** on the iPhone and Android, and on the desktop **Accessibility outline**, **Audit** and **Check links**.
 - **Accessibility outline** lists the page's headings in order, the regions a screen reader can jump between and how many images have no alt text, so you can tell whether the page reads as well as it looks.
 - **Audit** (desktop) checks the page as it renders and lists what to fix, naming the element for each finding, then the page's weight and paint: bytes, DOM elements, images and the font faces it uses, and how long its largest content took to draw, each with the change since the last time you measured it. **Compare every artifact** renders all of the bot's artifacts and lists the ones that moved from their saved baseline.
 - **Check links** asks your computer to request each web link on the page and lists the ones that don't answer.
@@ -61,7 +61,7 @@ Where to find it:
 
 - **Desktop:** click the bot's name at the top of the chat, then the **Library** tab.
 - **iPhone:** tap the bot's name at the top of the chat, then the **Library** tab.
-- **Terminal UI:** press `L` for the bot's Library tab. `Enter` or `o` opens an artifact in your browser, `f` saves any row to Downloads, `r` renames an artifact, `p` pins or unpins it, `v` lists its earlier versions, and `d` deletes it.
+- **Terminal UI:** press `L` for the bot's Library tab. `Enter` or `o` opens an artifact in your browser, `f` saves any row to Downloads, `r` renames an artifact, `p` pins or unpins it, `v` lists its earlier versions, `l` lists its public links, and `d` deletes it.
 
 The Library looks through the bot's newest 500 messages with files. A group chat has its own Library: the artifacts
 its members published there, plus the files shared in the group.
@@ -85,7 +85,7 @@ Artifacts are kept on your computer, in Codync's data folder. Deleting the bot d
 - Choose how long it lasts (7, 30 or 90 days). **Revoke** stops it immediately; deleting the artifact revokes all of its public links too.
 - The page is served with scripts allowed but no access to your Codync account or browser storage. It opens even while your computer is off, until it expires or you revoke it.
 - **Public link…** opens the list of this artifact's links, newest first, each marked active, expired or revoked, with **Copy** and **Revoke**. Expired and revoked links stay listed without a working URL.
-- This needs the computer signed in to Codync and its cloud. The terminal UI doesn't offer public links: its artifact page has one-key actions but no page to choose an expiry and manage the list.
+- This needs the computer signed in to Codync and its cloud. In the terminal UI, `l` on an artifact in the Library or a deck opens the same list: `n` makes a 7-day link and copies it, `y` copies the selected active link, and `r` revokes the selected link after asking.
 
 ## PowerPoint
 

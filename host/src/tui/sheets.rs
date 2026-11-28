@@ -23,6 +23,7 @@ mod flow_view;
 mod library_view;
 mod market_view;
 mod memory_view;
+mod public_links;
 mod review_view;
 pub use artifact_comments::draw as comments;
 pub use artifact_versions::draw as versions;
@@ -33,6 +34,7 @@ pub use flow_view::draw as flow;
 pub use library_view::draw as library;
 pub use market_view::draw as market;
 pub use memory_view::draw as memory;
+pub use public_links::draw as public_links;
 pub use review_view::draw as review;
 
 use super::app::{App, Editor};

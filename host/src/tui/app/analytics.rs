@@ -57,7 +57,9 @@ impl App {
             Overlay::Pair(_) => Some(Screen::Pairing),
             Overlay::Network(_) => Some(Screen::Network),
             Overlay::Memory(_) => Some(Screen::Memory),
-            Overlay::Library(_) | Overlay::Deck(_) | Overlay::Versions(_) => Some(Screen::Library),
+            Overlay::Library(_) | Overlay::Deck(_) | Overlay::Versions(_) | Overlay::PublicLinks(_) => {
+                Some(Screen::Library)
+            }
             Overlay::Routines(_) | Overlay::Flow(_) => Some(Screen::Routines),
             Overlay::Market(_) => Some(Screen::Marketplace),
             Overlay::Help(_) => Some(Screen::Help),

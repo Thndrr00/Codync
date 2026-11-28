@@ -136,6 +136,14 @@ impl App {
                         ConfirmAct::RestoreArtifact(bot, id, at) => {
                             self.call("restoreArtifact", json!({"botId": bot, "artifactId": id, "at": at}), changed);
                         }
+                        ConfirmAct::RevokeArtifactLink(bot, id, link) => {
+                            let reply = Reply::ArtifactLinkRevoked { bot: bot.clone(), artifact: id.clone() };
+                            self.call(
+                                "revokeArtifactLink",
+                                json!({"botId": bot, "artifactId": id, "linkId": link}),
+                                After::Sheet(reply),
+                            );
+                        }
                     }
                     None
                 }
@@ -157,6 +165,7 @@ impl App {
             Overlay::Review(r) => self.review_key(r, k),
             Overlay::Deck(d) => self.deck_key(d, k),
             Overlay::Versions(v) => self.versions_key(v, k),
+            Overlay::PublicLinks(l) => self.links_key(l, k),
             Overlay::Comments(c) => self.comments_key(c, k),
             Overlay::Market(m) => self.market_key(m, k),
             Overlay::Agent(a) => self.agent_key(a, k),

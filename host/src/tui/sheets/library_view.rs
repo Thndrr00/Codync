@@ -11,7 +11,7 @@ use chrono::TimeZone as _;
 
 pub fn draw(buf: &mut Buffer, area: Rect, app: &App, l: &Library) {
     let t = theme();
-    let r = centered(area, 90, 28);
+    let r = centered(area, 100, 28);
     let title = name_of(app, &l.bot);
     let inner = frame_box(buf, r, t.text, t.panel, Some((&title, t.text)));
     let inner = page_tabs(buf, inner, Page::Library);
@@ -42,7 +42,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, l: &Library) {
     let keys = if l.searching {
         "↵ open · ↑↓ move · esc clears"
     } else {
-        "↵ open · f save · v versions · m comments · c collect · n new · E export · d del · esc"
+        "↵ open · f save · l links · v versions · m comments · c collect · n new · E export · d del · esc"
     };
     footer(buf, inner, None, keys);
 }

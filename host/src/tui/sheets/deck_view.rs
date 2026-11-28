@@ -9,7 +9,7 @@ use ratatui::text::Span;
 
 pub fn draw(buf: &mut Buffer, area: Rect, _app: &App, d: &Deck) {
     let t = theme();
-    let r = centered(area, 84, 26);
+    let r = centered(area, 88, 26);
     let title = d.artifact.provenance.as_ref().and_then(crate::chat::artifacts::Provenance::line).map_or_else(
         || format!("{} · {} {}", tr("Deck"), d.artifact.slides.len(), tr("slides")),
         |line| format!("{} · {line}", d.artifact.title),
@@ -29,7 +29,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, _app: &App, d: &Deck) {
         y += 1;
     }
     draw_notes(buf, inner, d, at);
-    footer(buf, inner, None, "n/p slides · a approve · ↵ open · f save · i implement · m comments · esc");
+    footer(buf, inner, None, "n/p slides · a approve · ↵ open · f save · i implement · m comments · l links · esc");
 }
 
 /// The speaker notes of the slide shown, wrapped at the bottom of the sheet.

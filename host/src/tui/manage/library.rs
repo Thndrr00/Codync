@@ -120,6 +120,13 @@ impl App {
                 return None;
             }
             (KeyCode::Char('v'), _, Some(_)) => self.flash("Only artifacts have versions"),
+            (KeyCode::Char('l'), _, Some(LibraryItem::Artifact(a))) => {
+                let (owner, id, title) = (a.bot_id.clone(), a.id.clone(), a.title.clone());
+                self.overlays.push(Overlay::Library(l));
+                self.open_links(owner, id, title);
+                return None;
+            }
+            (KeyCode::Char('l'), _, Some(_)) => self.flash("Only artifacts have public links"),
             (KeyCode::Char('c'), _, Some(LibraryItem::Artifact(a))) => {
                 let (owner, id, title) = (l.bot.clone(), a.id.clone(), a.title.clone());
                 self.overlays.push(Overlay::Library(l));
@@ -260,6 +267,12 @@ impl App {
                 let (bot, id, title) = (d.bot.clone(), d.artifact.id.clone(), d.artifact.title.clone());
                 self.overlays.push(Overlay::Deck(d));
                 self.open_comments(bot, id, title);
+                return None;
+            }
+            KeyCode::Char('l') => {
+                let (bot, id, title) = (d.bot.clone(), d.artifact.id.clone(), d.artifact.title.clone());
+                self.overlays.push(Overlay::Deck(d));
+                self.open_links(bot, id, title);
                 return None;
             }
             _ => {}
