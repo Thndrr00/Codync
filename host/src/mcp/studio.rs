@@ -13,14 +13,94 @@ use crate::mcp::policy::{DESIGN_CONNECTOR, is_write};
 use crate::store::Store;
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::time::Duration;
 
-/// Each handshake or listing is a local request; five seconds is generous for one.
+/// Each handshake, listing or install-info read is a local request; five seconds is generous.
 const TIMEOUT: Duration = Duration::from_secs(5);
 /// A tool catalog larger than this is not the studio, and is refused rather than buffered.
 const MAX_BODY: usize = 2 * 1024 * 1024;
+/// An install-info answer is one small JSON object.
+const MAX_INSTALL: usize = 64 * 1024;
+/// Longest command, argument or environment value accepted from install-info.
+const MAX_VALUE: usize = 8 * 1024;
 /// Events read from one SSE answer before giving up on the reply.
 const MAX_EVENTS: usize = 200;
+
+/// The stdio command an `OpenDesign` 0.27 `/api/mcp/install-info` names: the same entry its
+/// Settings → MCP panel copies into a client.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Install {
+    pub command: String,
+    pub args: Vec<String>,
+    pub env: BTreeMap<String, String>,
+}
+
+/// `GET /api/mcp/install-info`: the command, arguments and environment `od mcp` needs for this
+/// daemon. 0.27 has no HTTP MCP endpoint, so this is the surface a bot reaches.
+pub async fn install_info(base: &str, token: &str) -> Result<Install> {
+    let url = format!("{base}/api/mcp/install-info");
+    let client = egress::client(Policy::UserChosen, &url).await?;
+    let response = client
+        .get(&url)
+        .bearer_auth(token)
+        .timeout(TIMEOUT)
+        .send()
+        .await
+        .context("talking to the studio's MCP install info")?;
+    let status = response.status();
+    ensure!(status.is_success(), "the studio's MCP install info answered {status}");
+    let body = egress::body(response, MAX_INSTALL).await?;
+    let value = serde_json::from_slice(&body).context("the studio's MCP install info isn't JSON")?;
+    install(&value)
+}
+
+/// The command an install-info answer names, refusing anything a process spawn can't take. Pure,
+/// so the recorded 0.27 answer is a contract test.
+pub fn install(body: &Value) -> Result<Install> {
+    ensure!(
+        body["cliExists"].as_bool() != Some(false),
+        "the studio's MCP command is missing; reinstall OpenDesign and try again"
+    );
+    ensure!(
+        body["nodeExists"].as_bool() != Some(false),
+        "the studio's Node.js runtime is missing; reinstall OpenDesign and try again"
+    );
+    let command = text(body["command"].as_str(), "command")?;
+    let args = body["args"]
+        .as_array()
+        .context("the studio's MCP install info has no `args` list")?
+        .iter()
+        .map(|arg| {
+            arg.as_str()
+                .context("the studio's MCP install args must be strings")
+                .and_then(|arg| text(Some(arg), "argument"))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    ensure!(args.len() <= 64, "the studio's MCP install info names too many arguments");
+    let mut env = BTreeMap::new();
+    if let Some(values) = body["env"].as_object() {
+        ensure!(values.len() <= 64, "the studio's MCP install info names too many environment entries");
+        for (key, value) in values {
+            ensure!(
+                !key.is_empty() && key.len() <= 256 && !key.contains('=') && !key.chars().any(char::is_control),
+                "the studio's MCP install info has an unusable environment name"
+            );
+            env.insert(key.clone(), text(value.as_str(), "environment value")?);
+        }
+    }
+    Ok(Install { command, args, env })
+}
+
+/// A command, argument or environment value that can be passed to a process.
+fn text(value: Option<&str>, what: &str) -> Result<String> {
+    let value = value.with_context(|| format!("the studio's MCP install info has no {what}"))?;
+    ensure!(
+        !value.is_empty() && value.len() <= MAX_VALUE && !value.contains('\u{0}'),
+        "the studio's MCP install info has an unusable {what}"
+    );
+    Ok(value.to_owned())
+}
 
 /// What a studio's MCP endpoint said: the path that handshook, and the tools it listed (`None` when
 /// the listing itself failed, so a caller can tell "no writers" from "couldn't ask").
@@ -179,6 +259,38 @@ async fn send(url: &str, token: &str, session: Option<&str>, message: &Value) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_install_info_answer_names_the_stdio_command() {
+        let body = json!({
+            "command": "node",
+            "args": ["/opt/open-design/apps/daemon/bin/od.mjs", "mcp", "--daemon-url", "http://127.0.0.1:7456"],
+            "env": {"OD_DATA_DIR": "/home/me/.codync/opendesign", "ELECTRON_RUN_AS_NODE": "1"},
+            "daemonUrl": "http://127.0.0.1:7456",
+            "webBaseUrl": null,
+            "platform": "linux",
+            "cliExists": true,
+            "nodeExists": true,
+            "buildHint": null
+        });
+        let parsed = install(&body).expect("a 0.27 install info");
+        assert_eq!(parsed.command, "node");
+        assert_eq!(parsed.args[1], "mcp");
+        assert_eq!(parsed.env["OD_DATA_DIR"], "/home/me/.codync/opendesign");
+        assert_eq!(parsed.env["ELECTRON_RUN_AS_NODE"], "1");
+
+        assert!(install(&json!({"args": ["mcp"]})).is_err(), "no command");
+        assert!(install(&json!({"command": "node"})).is_err(), "no args");
+        assert!(install(&json!({"command": "node", "args": [1]})).is_err(), "an argument isn't a string");
+        assert!(
+            install(&json!({"command": "node", "args": ["mcp"], "env": {"BAD=KEY": "x"}})).is_err(),
+            "an environment name with = can't be set"
+        );
+        assert!(
+            install(&json!({"command": "node", "args": ["mcp"], "cliExists": false})).is_err(),
+            "the command is missing"
+        );
+    }
 
     #[test]
     fn a_tool_list_is_read_by_the_names_it_carries() {

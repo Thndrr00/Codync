@@ -13,22 +13,24 @@ missing/false annotations default to Ask first. Caller arguments cannot supply
 those defaults. An annotation is a server trust choice, not proof of no effects;
 the owner may override it. Reset restores the observed server default.
 
-The design connector's read tools — `list_design_projects`, `read_design_file`,
-`list_artifacts`, `artifactComments` and the bot's `read_artifact_comments` — are
-read-only by name on that connector: they default to Allow whatever the server
-annotated, and a write-capable blanket policy can never reclassify them as
-writers. Another connector that happens to use one of those names keeps the
-normal catalog/annotation default.
+The design connector's read tools — Codync's `list_design_projects`, `read_design_file`,
+`list_artifacts`, `artifactComments` and `read_artifact_comments`, plus OpenDesign 0.27's
+`list_projects`, `get_active_context`, `get_artifact`, `get_project`, `get_file`, `search_files`,
+`list_files`, `list_skills`, `list_plugins`, `get_vela_login_status`, `get_run` and `list_agents` —
+are read-only by name on that connector: they default to Allow whatever the server annotated, and a
+write-capable blanket policy can never reclassify them as writers. Another connector that happens to
+use one of those names keeps the normal catalog/annotation default.
 
-The studio's file writers are the mirror image. When the running studio's MCP
-endpoint answers a handshake, the host reads its `tools/list` and records the
-writers it really advertises (the pinned build names them `write_file`,
-`delete_file` and `delete_project`). Each defaults to Ask, a `readOnlyHint`
-annotation can never auto-approve one, and a blanket write-capable policy does
-not promote one either: until the owner explicitly allows that tool, every call
-waits for an approval card. A build that renames one shows the renamed tool
-under Tools & requests with the same Ask default; the host never guesses at a
-name it wasn't given. Details and the recorded contract:
+The studio's writers are the mirror image. When the studio's MCP surface answers (streamable HTTP,
+or the stdio command `/api/mcp/install-info` names in 0.27), the host records the writers it really
+advertises: the HTTP surface's `tools/list` is read at registration, and the stdio connector's when
+its proxy first lists tools for a bot. The pinned build names `write_file`, `delete_file`,
+`delete_project`, `create_artifact`, `create_project`, `collect_brief`, `confirm_brief`,
+`start_vela_login`, `start_run` and `cancel_run`. Each defaults to Ask, a `readOnlyHint` annotation
+can never auto-approve one, and a blanket write-capable policy does not promote one either: until
+the owner explicitly allows that tool, every call waits for an approval card. A build that renames
+one shows the renamed tool under Tools & requests with the same Ask default; the host never guesses
+at a name it wasn't given. Details and the recorded contract:
 [the updates plan](../plans/opendesign-updates.md) and
 [design systems](design-systems.md#the-opendesign-studio-codync-runs).
 

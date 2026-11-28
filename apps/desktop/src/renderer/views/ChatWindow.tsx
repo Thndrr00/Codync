@@ -104,7 +104,7 @@ export function ChatWindow() {
               return
             }
             void local.client
-              .call('importFromStudio', { botId: ref.botId, projectId: c.projectId, path: c.path }, 30_000)
+              .call('importFromStudio', { botId: ref.botId, projectId: c.projectId, path: c.path }, 60_000)
               .then(
                 () => {
                   pushToast('Imported from OpenDesign.', 'success')

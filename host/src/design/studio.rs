@@ -8,6 +8,8 @@
 //! answers with one sentence instead of writing files nobody reads.
 
 use crate::chat::artifacts;
+use crate::design::capabilities::{self, Capability};
+use crate::design::source;
 use crate::hub::Hub;
 use anyhow::{Context, Result, bail, ensure};
 use base64::Engine as _;
@@ -58,17 +60,27 @@ async fn publish(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
 }
 
 /// `importFromStudio {botId, projectId, path}`: reads one HTML file from the studio and publishes it
-/// as an artifact in that bot's chat and Library. The title is the document's `<title>`, else the
-/// file name.
+/// as an artifact in that bot's chat and Library. A 0.27 project page is first bundled with
+/// `POST /api/projects/<id>/export/html`, so the artifact keeps its linked CSS and scripts; a build
+/// without the route, or a file it refuses, falls back to the single file. The title is the
+/// document's `<title>`, else the file name.
 async fn import(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     let bot = bot_id(b)?;
     ensure!(hub.store.bot(bot)?.is_some_and(|row| !row.deleted), "unknown bot");
     let project = b["projectId"].as_str().filter(|id| !id.is_empty()).context("`projectId` is required")?;
     let path = b["path"].as_str().filter(|path| !path.is_empty()).context("`path` is required")?;
-    // The design source refuses anything larger, so a decoded file can't exceed it either.
-    let file = crate::design::source::call(hub, "readDesignFile", &json!({"projectId": project, "path": path})).await?;
-    let encoded = file["data"].as_str().context("OpenDesign returned no file data")?;
-    let bytes = base64::engine::general_purpose::STANDARD.decode(encoded).context("decoding the studio file")?;
+    let (bytes, bundled) = match export_html(hub, project, path).await {
+        Some(bytes) => (bytes, true),
+        None => {
+            // The design source refuses anything larger, so a decoded file can't exceed it either.
+            let file = crate::design::source::call(hub, "readDesignFile", &json!({"projectId": project, "path": path}))
+                .await?;
+            let encoded = file["data"].as_str().context("OpenDesign returned no file data")?;
+            let bytes =
+                base64::engine::general_purpose::STANDARD.decode(encoded).context("decoding the studio file")?;
+            (bytes, false)
+        }
+    };
     ensure!(!bytes.is_empty(), "that file is empty");
     let title = title_for(&bytes, path);
     let folder = hub.opendesign.data_folder().join(IMPORT_FOLDER);
@@ -88,7 +100,30 @@ async fn import(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
         "title": title,
         "projectId": project,
         "path": path,
+        "bundled": bundled,
     }))
+}
+
+/// The project page as one self-contained document. 0.27's bundle embeds same-project stylesheets
+/// and scripts; remote and image URLs stay external, as the studio's own export leaves them. Any
+/// refusal is logged and the caller falls back to reading the single file.
+async fn export_html(hub: &Hub, project: &str, path: &str) -> Option<Vec<u8>> {
+    if !is_html_path(path) {
+        return None;
+    }
+    if capabilities::of(hub, "export").await == Capability::No {
+        return None;
+    }
+    let max = usize::try_from(crate::design_quotas::artifact_bytes(&hub.store)).ok()?;
+    let route = format!("/api/projects/{}/export/html", source::urlencode(project));
+    match source::post_opt(hub, &route, &json!({"fileName": path}), max).await {
+        Ok(Some(bytes)) if !bytes.is_empty() => Some(bytes),
+        Ok(_) => None,
+        Err(error) => {
+            tracing::info!(error = format!("{error:#}"), "bundling the studio page; importing the single file instead");
+            None
+        }
+    }
 }
 
 /// `openInStudio {botId, artifactId}`: publishes the artifact exactly as `publishToStudio` does and
@@ -226,6 +261,12 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
+/// Whether the studio's standalone export can bundle a file: only an HTML entry has one.
+fn is_html_path(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    lower.ends_with(".html") || lower.ends_with(".htm")
+}
+
 /// The document's `<title>`, else its file name. Both are shortened to what an artifact title allows.
 fn title_for(bytes: &[u8], path: &str) -> String {
     let text = String::from_utf8_lossy(bytes);
@@ -281,6 +322,14 @@ mod tests {
         let long = format!("<title>{}</title>", "x".repeat(300));
         assert_eq!(title_for(long.as_bytes(), "a.html").len(), 200);
         assert!(clamp_title("\n\t ").is_none());
+    }
+
+    #[test]
+    fn only_an_html_page_has_a_bundle_export() {
+        assert!(is_html_path("index.html"));
+        assert!(is_html_path("pages/Hero.HTM"));
+        assert!(!is_html_path("tokens.css"));
+        assert!(!is_html_path("notes.html.bak"));
     }
 
     #[test]

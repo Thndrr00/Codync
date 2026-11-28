@@ -44,10 +44,11 @@ artifact; `openDesignUpdate {}` lists the local pinned builds in
 restarts. The managed engine update (`openDesignUpdatePolicy`, `setOpenDesignUpdatePolicy`,
 `openDesignUpdateCheck`, `openDesignUpdateApply`) downloads a release from OpenDesign's GitHub
 releases, verifies its SHA-256, unpacks and smoke-tests it before switching `current`; a failure
-keeps the running build. The running daemon's HTTP MCP endpoint (`/api/mcp`, else `/mcp`) becomes
-the `open-design` connector when it answers a JSON-RPC `initialize`; otherwise the design source is
-the only bridge. Its `tools/list` is read too, so the studio's file writers wait for an approval
-([MCP policies](../features/mcp-tool-policies.md)). Details and the unverified endpoint contract:
+keeps the running build. The running daemon's MCP surface becomes the `open-design` connector: a
+streamable-HTTP endpoint (`/api/mcp`, else `/mcp`) when it answers a JSON-RPC `initialize`, or —
+in 0.27, which has no HTTP endpoint — the stdio command `GET /api/mcp/install-info` names. Either
+way its `tools/list` is read, so the studio's writers wait for an approval
+([MCP policies](../features/mcp-tool-policies.md)). Details and the recorded endpoints:
 [design systems](../features/design-systems.md#the-bridge-shared-artifacts-and-local-versions).
 Keeping the build current — channels, the pin, check/apply/smoke/rollback, capability detection and
 the contract tests — is [the updates plan](opendesign-updates.md).
@@ -70,14 +71,14 @@ The OpenDesign window from the H-lite step is reused, unchanged in shape:
 
 ## Packaging (no binaries in the repository)
 
-The bundles are built in CI, never committed. CI pins an upstream OpenDesign tag or commit (0.13
+The bundles are built in CI, never committed. CI pins an upstream OpenDesign tag or commit (0.27
 or the release that ships the documented `serve` entry), builds the monorepo, and places the two
 platform folders under `build/native/`:
 
 1. `build/native/opendesign`: `npm ci && npm run build`, production dependencies kept, the
    `dist/` entry and the built web UI included; tests, caches and source maps removed.
-2. `build/native/node`: the official Node.js 22+ runtime for the platform (or the archive layout
-   with `bin/node`).
+2. `build/native/node`: the official Node.js 24 runtime for the platform (or the archive layout
+   with `bin/node`); 0.27's `engines.node` is `~24`.
 
 The host resolves the studio bundled beside it before the folder chosen in Settings
 (`opendesign::pick_install`): a build shipped with the app is the one the release was tested with,

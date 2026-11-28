@@ -25,18 +25,50 @@ pub const METHODS: &[&str] = &[
 /// The design connector's id (the installable `open-design` connector).
 pub const DESIGN_CONNECTOR: &str = "open-design";
 
-/// Tools that only read on the design connector: the design projects of the local `OpenDesign`
-/// daemon and their files, an artifact list, and an artifact's comments (the app method and the
-/// bot's tool). They default to [`Mode::Allow`] and are never writers, whatever a connector-wide
-/// (blanket) policy says.
-pub const READ_ONLY_TOOLS: &[&str] =
-    &["list_design_projects", "read_design_file", "list_artifacts", "artifactComments", "read_artifact_comments"];
+/// Tools that only read on the design connector: the host's own design-tool names (a project list,
+/// a project file, an artifact list and an artifact's comments) plus the read tools the studio's
+/// MCP server lists in OpenDesign 0.27. They default to [`Mode::Allow`] and are never writers,
+/// whatever a connector-wide (blanket) policy says.
+pub const READ_ONLY_TOOLS: &[&str] = &[
+    // Codync's design tools (app methods and the bot's tools).
+    "list_design_projects",
+    "read_design_file",
+    "list_artifacts",
+    "artifactComments",
+    "read_artifact_comments",
+    // OpenDesign 0.27 `tools/list` readers.
+    "list_projects",
+    "get_active_context",
+    "get_artifact",
+    "get_project",
+    "get_file",
+    "search_files",
+    "list_files",
+    "list_skills",
+    "list_plugins",
+    "get_vela_login_status",
+    "get_run",
+    "list_agents",
+];
 
-/// The studio's file writers, as the daemon's `tools/list` names them in the pinned build. The host
-/// never assumes a name: [`super::studio::surface`] reads the list and records only the ones the
-/// running daemon advertises, so a build that renames one still shows it under Tools & requests
-/// with its own name.
-pub const WRITE_TOOLS: &[&str] = &["write_file", "delete_file", "delete_project"];
+/// The studio's writers, as the daemon's `tools/list` names them in the pinned build (0.27 names
+/// the ten below; the three file tools are the ones the host gates first). The host never assumes a
+/// name: [`super::studio::surface`] reads the list and records only the ones the running daemon
+/// advertises, so a build that renames one still shows it under Tools & requests with its own name.
+/// The names here are what [`is_write`] recognizes, so none of them can ever be auto-approved by a
+/// blanket policy.
+pub const WRITE_TOOLS: &[&str] = &[
+    "write_file",
+    "delete_file",
+    "delete_project",
+    "create_artifact",
+    "create_project",
+    "collect_brief",
+    "confirm_brief",
+    "start_vela_login",
+    "start_run",
+    "cancel_run",
+];
 
 /// Whether `tool` only reads on `connector`. Scoped to the design connector: a remote server that
 /// happens to name a write tool `list_artifacts` must not inherit this.
@@ -380,7 +412,7 @@ mod tests {
     }
 
     #[test]
-    fn a_studio_writer_never_rides_a_blanket_default() {
+    fn the_studio_writers_never_ride_a_blanket_default() {
         for tool in WRITE_TOOLS {
             assert!(is_write(DESIGN_CONNECTOR, tool), "{tool}");
             assert!(!is_read_only(DESIGN_CONNECTOR, tool), "{tool}");
@@ -390,6 +422,24 @@ mod tests {
             // The same name on another connector follows that connector's own policy.
             assert!(!is_write("remote", tool), "{tool}");
             assert!(writes("remote", tool, true), "{tool}");
+        }
+    }
+
+    #[test]
+    fn the_027_studio_tools_keep_readers_allowed_and_writers_asking() {
+        for tool in
+            ["list_projects", "get_artifact", "get_file", "list_files", "search_files", "get_run", "list_agents"]
+        {
+            assert!(is_read_only(DESIGN_CONNECTOR, tool), "{tool}");
+            assert!(!is_write(DESIGN_CONNECTOR, tool), "{tool}");
+            assert_eq!(effective_mode(DESIGN_CONNECTOR, tool, Mode::Deny), Mode::Allow, "{tool}");
+            assert!(!writes(DESIGN_CONNECTOR, tool, true), "{tool}");
+        }
+        for tool in ["create_artifact", "create_project", "start_run", "cancel_run", "start_vela_login"] {
+            assert!(is_write(DESIGN_CONNECTOR, tool), "{tool}");
+            assert!(!is_read_only(DESIGN_CONNECTOR, tool), "{tool}");
+            assert_eq!(effective_mode(DESIGN_CONNECTOR, tool, Mode::Allow), Mode::Ask, "{tool}");
+            assert!(!writes(DESIGN_CONNECTOR, tool, true), "{tool}");
         }
     }
 }

@@ -21,6 +21,8 @@ pub const METHODS: &[&str] = &[
     "designProjects",
     "designProjectFiles",
     "readDesignFile",
+    "designFileVersions",
+    "designFileVersion",
 ];
 
 const KV: &str = "design.source";
@@ -51,6 +53,31 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
         "readDesignFile" => {
             super::capabilities::require(super::capabilities::of(hub, "files").await, "its project files")?;
             read(hub, b).await
+        }
+        "designFileVersions" => {
+            super::capabilities::require(super::capabilities::of(hub, "versions").await, "file versions")?;
+            let project = id(b)?;
+            let path = file_path(b)?;
+            get(hub, &versions_path(project, path, None)).await
+        }
+        "designFileVersion" => {
+            super::capabilities::require(super::capabilities::of(hub, "versions").await, "file versions")?;
+            let project = id(b)?;
+            let path = file_path(b)?;
+            let version = b["versionId"]
+                .as_str()
+                .map(str::trim)
+                .filter(|version| !version.is_empty())
+                .context("`versionId` is required")?;
+            ensure!(
+                version != "."
+                    && version != ".."
+                    && !version.contains('/')
+                    && !version.contains('\\')
+                    && !version.chars().any(char::is_control),
+                "`versionId` can't be a path"
+            );
+            get(hub, &versions_path(project, path, Some(version))).await
         }
         other => bail!("unknown design source method {other}"),
     }
@@ -168,6 +195,33 @@ async fn get(hub: &Hub, path: &str) -> Result<Value> {
     answer.json().await.context("reading OpenDesign's answer")
 }
 
+/// `GET path` as JSON, for the design-system import's catalog reads.
+pub(crate) async fn get_json(hub: &Hub, path: &str) -> Result<Value> {
+    get(hub, path).await
+}
+
+/// `POST path` with a JSON body, answering the raw bytes; `None` when the studio doesn't offer the
+/// route, so a caller can fall back to a read it already knows. An answer over `max` bytes is
+/// refused rather than buffered.
+pub(crate) async fn post_opt(hub: &Hub, path: &str, body: &Value, max: usize) -> Result<Option<Vec<u8>>> {
+    let source = active(hub)?.context("connect OpenDesign first")?;
+    let answer = client()?
+        .post(format!("{}{path}", source.url))
+        .bearer_auth(&source.token)
+        .json(body)
+        .timeout(std::time::Duration::from_secs(30))
+        .send()
+        .await
+        .context("talking to OpenDesign")?;
+    if matches!(answer.status(), reqwest::StatusCode::NOT_FOUND | reqwest::StatusCode::METHOD_NOT_ALLOWED) {
+        return Ok(None);
+    }
+    ensure!(answer.status().is_success(), "OpenDesign answered {}", answer.status());
+    let bytes = answer.bytes().await.context("reading OpenDesign's answer")?;
+    ensure!(bytes.len() <= max, "the studio's export is larger than this computer's artifact quota");
+    Ok(Some(bytes.to_vec()))
+}
+
 async fn read(hub: &Hub, b: &Value) -> Result<Value> {
     let project = id(b)?;
     let path = b["path"].as_str().filter(|p| !p.is_empty()).context("path is required")?;
@@ -183,7 +237,7 @@ pub(crate) async fn read_file(hub: &Hub, project: &str, path: &str) -> Result<Ve
 /// The file's bytes, or `None` when the studio answered 404: a caller may try another layout.
 pub(crate) async fn read_file_opt(hub: &Hub, project: &str, path: &str) -> Result<Option<Vec<u8>>> {
     let source = active(hub)?.context("connect OpenDesign first")?;
-    ensure!(!path.split('/').any(|part| part == ".."), "path can't leave the project");
+    ensure!(relative_path(path), "path can't leave the project");
     let encoded: Vec<String> = path.split('/').map(urlencode).collect();
     let answer = client()?
         .get(format!("{}/api/projects/{}/files/{}", source.url, urlencode(project), encoded.join("/")))
@@ -198,6 +252,33 @@ pub(crate) async fn read_file_opt(hub: &Hub, project: &str, path: &str) -> Resul
     let bytes = answer.bytes().await.context("reading the file")?;
     ensure!(bytes.len() <= MAX_FILE, "a design file can be at most 512 KiB");
     Ok(Some(bytes.to_vec()))
+}
+
+/// `GET /api/projects/<id>/files/<path>/versions[/<version>]`: 0.27 keeps history for HTML files.
+fn versions_path(project: &str, path: &str, version: Option<&str>) -> String {
+    let encoded: Vec<String> = path.split('/').map(urlencode).collect();
+    let base = format!("/api/projects/{}/files/{}/versions", urlencode(project), encoded.join("/"));
+    match version {
+        Some(version) => format!("{base}/{}", urlencode(version)),
+        None => base,
+    }
+}
+
+/// A required project-relative file path that never names a parent.
+fn file_path<'a>(b: &'a Value) -> Result<&'a str> {
+    let path = b["path"].as_str().map(str::trim).filter(|path| !path.is_empty()).context("`path` is required")?;
+    ensure!(relative_path(path), "path can't leave the project");
+    Ok(path)
+}
+
+/// Whether `path` is a project-relative path: no parent, no absolute root, no Windows separator,
+/// no control characters.
+fn relative_path(path: &str) -> bool {
+    !path.is_empty()
+        && !path.starts_with('/')
+        && !path.contains('\\')
+        && !path.chars().any(char::is_control)
+        && !path.split('/').any(|part| part == "..")
 }
 
 fn id(b: &Value) -> Result<&str> {
@@ -250,5 +331,22 @@ mod tests {
     fn a_path_stays_inside_the_project() {
         assert_eq!(urlencode("a b"), "a%20b");
         assert_eq!(urlencode("tokens.css"), "tokens.css");
+    }
+
+    #[test]
+    fn a_version_is_one_encoded_segment_after_the_file() {
+        assert_eq!(
+            versions_path("acme", "pages/index.html", None),
+            "/api/projects/acme/files/pages/index.html/versions"
+        );
+        assert_eq!(
+            versions_path("acme", "index.html", Some("v 1/2")),
+            "/api/projects/acme/files/index.html/versions/v%201%2F2"
+        );
+        assert!(file_path(&json!({"path":"../secret"})).is_err());
+        assert!(file_path(&json!({"path":"pages/index.html"})).is_ok());
+        assert!(!relative_path("/etc/passwd"));
+        assert!(!relative_path("pages\\index.html"));
+        assert!(relative_path("pages/index.html"));
     }
 }

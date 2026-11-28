@@ -1,6 +1,6 @@
 # Plan: keeping the OpenDesign studio current
 
-Date: 2026-11-24 · Desktop only, like the studio itself. The iPhone, Android and terminal clients
+Date: 2026-11-27 · Desktop only, like the studio itself. The iPhone, Android and terminal clients
 show the design catalog and the bot's design-system picker; they never run or update a studio.
 
 Codync runs an OpenDesign studio it does not write. Upstream moves faster than this host ships, so
@@ -66,20 +66,26 @@ were, and the update view carries one sentence (`phase: "failed"`, `error`). `se
 {restart: true}` (Update) remains the way to restart from the files already on disk after an app
 update replaced the bundle.
 
+The upstream 0.27 releases publish desktop installers (`.dmg`, `.exe`), not the daemon archive
+(`opendesign-daemon-*` / `od-*` as `.zip`/`.tar.gz`) this updater verifies and switches to. Until a
+daemon archive is published, `openDesignUpdateCheck` names no compatible asset and the bundled or
+pinned build stays; packaging the daemon archive in CI is what makes `auto` install 0.27.
+
 ## Capability detection
 
 The studio a person connects may be older than the one Codync ships, so `studioCapabilities {}`
 asks the daemon what it can do before an adapter uses a route. It probes the configured loopback
-address through the egress client (`Policy::UserChosen`), five seconds per probe, all side by side,
-and caches the answer for 60 seconds (`{refresh: true}` asks again). Nothing is ever an error: a
-studio that is off, or that answers something unreadable, reports `"unknown"`.
+address through the egress client (`Policy::UserChosen`), five seconds per probe, side by side (the
+project plane needs a second round), and caches the answer for 60 seconds (`{refresh: true}` asks
+again). Nothing is ever an error: a studio that is off, or that answers something unreadable,
+reports `"unknown"`.
 
 ```json
 {
   "configured": true,
   "url": "http://127.0.0.1:7456",
   "checkedAt": 1764000000000,
-  "version": "0.13.0",
+  "version": "0.27.2",
   "health": true,
   "skills": true,
   "templates": true,
@@ -87,9 +93,13 @@ studio that is off, or that answers something unreadable, reports `"unknown"`.
   "plugins": true,
   "projects": true,
   "files": true,
-  "mcp": {"path": "/api/mcp", "initialized": true},
+  "export": true,
+  "versions": true,
+  "media": true,
+  "mcp": {"path": null, "initialized": true, "transport": "stdio"},
   "comments": false,
-  "writeFiles": true
+  "commentsNote": "OpenDesign keeps comments in a project's conversation; Codync doesn't read them.",
+  "writeFiles": "unknown"
 }
 ```
 
@@ -100,32 +110,54 @@ Each capability is `true`, `false`, or the string `"unknown"`.
 | `version` | `GET /api/health`, `version` or `appVersion`; else the managed install's `package.json` | Clients show it; an update card explains what changes |
 | `health` | `GET /api/health` is 2xx | Every adapter's first failure is already its own sentence |
 | `skills` | `GET /api/skills` carries a `skills` list | Reported for the skills catalog; no adapter imports them yet |
-| `templates` | `GET /api/design-templates` carries `templates`, else `GET /api/templates` | Reported for the render-template catalog |
-| `designSystems` | `GET /api/design-systems` carries `systems` | `importStudioSystem` |
+| `templates` | `GET /api/design-templates` carries `designTemplates` (0.27) or `templates`, else `GET /api/templates` carries `templates` | Reported for the render-template catalog |
+| `designSystems` | `GET /api/design-systems` carries `designSystems` (0.27) or `systems` | `importStudioSystem` |
 | `plugins` | `GET /api/plugins` carries `plugins` | Reported for the plugin catalog |
 | `projects` | `GET /api/projects` carries `projects` | `designProjects`, `list_design_projects` |
-| `files` | `GET /api/projects/<first>/files` answers; 404 with a project is `"unknown"` (an older build may have no listing route) | `designProjectFiles`, `readDesignFile`, `importFromStudio`, `importStudioSystem` |
-| `mcp` | JSON-RPC `initialize` on `/api/mcp`, else `/mcp`; `path` is the one that answered | Connector registration; `writeFiles` |
-| `comments` | `GET /api/comments` carries `comments` | Reported; no adapter reads studio comments yet |
-| `writeFiles` | the MCP `tools/list` names at least one of `write_file`, `delete_file`, `delete_project` | `open-design`'s policy catalog |
+| `files` | `GET /api/projects/<first>/files` carries `files`; a 404 with a project is `"unknown"` (an older build may have no listing route) | `designProjectFiles`, `readDesignFile`, `importFromStudio`, `importStudioSystem` |
+| `export` | `GET /api/projects/<first>/export/manifest` carries `projectId` and `files` | `importFromStudio`'s bundled page |
+| `versions` | `GET /api/projects/<first>/files/<html>/versions` carries `file` and `versions` | `designFileVersions`, `designFileVersion` |
+| `media` | `GET /api/media/models` carries `image` and `video` lists | Reported; no adapter yet |
+| `mcp` | a JSON-RPC `initialize` on `/api/mcp`, else `/mcp` (`transport: "http"`, `path` names the one that answered); else `GET /api/mcp/install-info` names a stdio command (`transport: "stdio"`) | Connector registration; `writeFiles` |
+| `comments` | not probed: 0.27 keeps comments in a project's conversation and has no standalone route, so this is always `false`, explained by `commentsNote` | Reported; no adapter reads studio comments |
+| `writeFiles` | the HTTP MCP `tools/list` names at least one of `WRITE_TOOLS`; `"unknown"` over stdio until the connector's first session observes its tools | `open-design`'s policy catalog |
 
 `false` degrades an adapter in one sentence: *"This OpenDesign studio doesn't offer a project list;
 update it in Settings → OpenDesign, or use a file instead."* `"unknown"` passes: a probe that could
 not run must not block a route that may answer on its own. A `false` is remembered after the first
 probe; a studio restart or a changed source clears the cache.
 
-## The write tools
+The project plane takes two rounds: the list names the first project, then its files name the HTML
+file the export and version probes use. A project with no HTML leaves `versions` `"unknown"` rather
+than `false`, and an empty project leaves `export` and `versions` `"unknown"`.
 
-The studio's MCP server names its file writers `write_file`, `delete_file` and `delete_project`.
-MCP has no call that enables a subset of tools, so "requesting" them is reading the `tools/list` the
-daemon really serves and recording the writers in `open-design`'s tool catalog. Only names the
-server lists are recorded; a build that renames one is never guessed at, and the renamed tool still
-appears under Tools & requests with its own name.
+## The MCP surface
 
-Every recorded writer is `ask` by default, and a `readOnlyHint` annotation can never auto-approve it.
-A blanket write-capable policy does not either: until the owner explicitly allows one tool,
-every call to it waits for an approval card. `publishToStudio` is not this path: it writes one HTML
-file inside the data folder Codync owns, and requires that folder, not MCP.
+MCP has no call that turns tools on or off: a client asks `tools/list` and every listed tool may be
+called. "Requesting" the write tools is therefore reading the list the daemon really serves and
+recording the writers in the `open-design` connector's policy catalog. Only names the server lists
+are recorded; a build that renames one is never guessed at, and the policy's name-based check
+(`crate::mcp::policy::is_write`) keeps every writer at Ask whether or not the server annotated it
+read-only.
+
+A build that answers a streamable-HTTP `initialize` at `/api/mcp` or `/mcp` keeps that path as the
+connector's URL, with the daemon's bearer token. OpenDesign 0.27 has no HTTP MCP endpoint:
+`GET /api/mcp/install-info` answers the command its Settings → MCP panel copies into a client
+(`{command, args, env, daemonUrl, webBaseUrl, platform, cliExists, nodeExists, buildHint}`).
+When the HTTP handshake does not answer, the host reads that command and registers the studio as a
+**stdio** connector under the same id (`open-design`): `command`, `args` and `env` become the
+connector's runtime, and the host's own `mcp local` proxy observes its `tools/list` and gates each
+call exactly as it does for a remote server. Nothing is copied from the person's upstream config.
+The connector is refreshed on every start and removed on stop or a crash, like the HTTP one; a new
+port or command replaces the runtime and revokes earlier approvals.
+
+The 0.27 read tools — `list_projects`, `get_active_context`, `get_artifact`, `get_project`,
+`get_file`, `search_files`, `list_files`, `list_skills`, `list_plugins`, `get_vela_login_status`,
+`get_run`, `list_agents` — are in `READ_ONLY_TOOLS` and default to Allow. The writers — `write_file`,
+`delete_file`, `delete_project`, `create_artifact`, `create_project`, `collect_brief`,
+`confirm_brief`, `start_vela_login`, `start_run`, `cancel_run` — are in `WRITE_TOOLS` and default to
+Ask; a server annotation or a blanket write-capable policy never approves one. A tool a future build
+adds is catalogued from `tools/list` and takes the Ask default under its own name until adopted.
 
 ## What one upstream release adopts
 
@@ -152,15 +184,51 @@ person's policy allows it.
 
 | Sample | Shape recorded | Test proves |
 | --- | --- | --- |
-| `HEALTH` | `/api/health`: `status`, `version`, `database`, `uptime` | `version_of` reads `0.13.0`; a build without a version is not refused |
-| `SKILLS` | `{skills: [{id, name, description}]}` | The capability accepts the list |
-| `DESIGN_SYSTEMS` | `{systems: [{id, name, manifest, version}]}` | The capability accepts the list; the import reads `design-systems/<id>/manifest.json` |
+| `HEALTH` | 0.27 `/api/health`: `ok`, `version`, `amrTerminalReporter` | `version_of` reads `0.27.2`; a build without a version is not refused |
+| `SKILLS` | `{skills: [{id, name, description, hasBody}]}` | The capability accepts the list |
+| `DESIGN_SYSTEMS` | 0.27 `{designSystems: [{id, title, summary, swatches, source, ...}]}`; `DESIGN_SYSTEMS_LEGACY` holds `{systems: [{id, name, manifest, version}]}` | Both keys are accepted; the library entry maps to a manifest (title, summary, ordered swatches) and imports |
+| `DESIGN_TEMPLATES` | 0.27 `{designTemplates: [...]}`; `DESIGN_TEMPLATES_LEGACY` holds `{templates: [...]}` | The capability accepts the 0.27 key and the older one |
 | `PLUGINS` | `{plugins: [{id, name, version, kind}]}` | The capability accepts the list |
-| `PROJECTS` | `{projects: [{id, name, updatedAt}]}` | The capability accepts the list; `first_project` names the id the file probe uses |
-| `TOOLS` | the MCP `tools/list`: `write_file`, `delete_file`, `delete_project`, `read_file`, `preview_render` | The writers are the three recorded names; a reader is not one, and a renamed writer (`save_file`) doesn't borrow the name check |
+| `PROJECTS` | `{projects: [{id, name, kind, updatedAt, status}]}` | The capability accepts the list; `first_project` names the id the file probe uses |
+| `PROJECT_FILES` | `{files: [{name, kind, mime, size, mtime}]}` | `first_html_file` names the HTML entry the export and version probes use |
+| `EXPORT_MANIFEST` | `{schema, projectId, entryFile, files, artifacts}` | The export capability requires `projectId` and `files` |
+| `VERSIONS` | `{file: {...}, versions: [{id, version, source, current, ...}]}` | The versions capability requires `file` and `versions` |
+| `INSTALL_INFO` | 0.27 `{command, args, env, daemonUrl, ...}` | The stdio connector takes `command`, `args` and `env`; a missing command or a non-string argument is refused |
+| `TOOLS` | 0.27 `tools/list`: twelve readers and ten writers | Every read tool is Allow; every writer is Ask; a renamed writer (`save_file`) doesn't borrow the name check |
 | `MANIFEST` | `name`, `description`, `colors` (swatch plus `border`), `typography`, `shape`, `rules`, one unknown `plane` field | The pair maps to `Custom`: normalized swatch, `color-border`, `font-heading`, `radius-md`, `shadow-sm`; the unknown field is ignored; the brief carries palette and rules |
+| `MANIFEST_027` | `{schemaVersion, id, name, category, files: {design, tokens}}` | A 0.27 package manifest has no color roles; the sheet and the summary's swatches fill them |
 | `TOKENS` | `:root { --color-*; --radius-md }` | The sheet fills the colors a manifest leaves out |
 | missing field | the manifest without `name`, without `colors.accent`, with `"brand blue"`, and a manifest that isn't an object | Each refuses with one sentence naming the field, never an empty system |
 
 When a new build changes an answer, change the sample, the parser and this row together; a failing
 sample is the intended early warning.
+
+## 0.27 endpoints this host reads
+
+Verified in the `open-design-v0.27.2` source (`apps/daemon/src`), not guessed:
+
+| Route | Answer | Used by |
+| --- | --- | --- |
+| `GET /api/design-systems` | `{designSystems: [{id, title, category, summary, swatches, source, isEditable, ...}]}` | `designSystems` capability; `importStudioSystem` without a project |
+| `GET /api/design-systems/:id/files` | `{files: [{path, name, kind, size, updatedAt}]}` (user systems only; built-ins answer 404) | the library import |
+| `GET /api/design-systems/:id/file?path=...` | `{file: {path, name, kind, size, updatedAt, content}}` | the library import's `manifest.json` and `tokens.css` |
+| `GET /api/design-templates` | `{designTemplates: [...]}` | the `templates` capability |
+| `GET /api/projects/:id/export/manifest` | `{schema, projectId, entryFile, files, artifacts}` | the `export` capability |
+| `POST /api/projects/:id/export/html` | body `{fileName}`; answers the bundled `text/html` document | `importFromStudio` (falls back to the single file) |
+| `GET /api/projects/:id/files/:path/versions` | `{file, versions: [{id, version, source, current, ...}]}` | `designFileVersions` |
+| `GET /api/projects/:id/files/:path/versions/:versionId` | `{version, content}` | `designFileVersion` |
+| `GET /api/mcp/install-info` | `{command, args, env, daemonUrl, webBaseUrl, platform, ...}` | the stdio `open-design` connector |
+
+`POST /api/projects/:id/export/html` bundles same-project `<link rel=stylesheet>` and
+`<script src>` references; images, CSS `url(...)`, `@import` and fonts stay external, so an imported
+page that relies on images keeps their relative addresses (the artifact may not render them).
+`importFromStudio` still imports the single file when the route is absent, the path isn't HTML, the
+daemon refuses the bundle, or the result exceeds the computer's artifact quota. The standalone
+export refuses historical `versionId`s, so a version's content is read through
+`designFileVersion` instead.
+
+`GET /api/projects` in 0.27 lists **unbound** projects only: a daemon whose projects all belong to a
+workspace answers none, and there is no unauthenticated workspace list to fall back to. The project
+plane (and `designProjects`) then reports `projects: true` with nothing in it, leaves `files`,
+`export` and `versions` `"unknown"`, and the person keeps working in the studio window. The managed
+studio Codync runs keeps its projects unbound, so this only affects a person's own connected daemon.

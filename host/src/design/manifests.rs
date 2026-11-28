@@ -1,10 +1,12 @@
-//! A design system the studio built, read as one of ours (`importStudioSystem {projectId, id}`).
+//! A design system the studio built, read as one of ours (`importStudioSystem {projectId?, id}`).
 //!
-//! The studio's design-system plane is a folder holding a `manifest.json` and its `tokens.css`
-//! (newest layout `design-systems/<id>/`, older `design_systems/<id>/`, and a project that keeps the
-//! pair at `<id>/manifest.json`). The manifest's colors are the source of the swatch; `tokens.css`
-//! fills any color the manifest leaves out, so a build that only ships the sheet still imports.
-//! `design::folder` reads the same manifest shape from a folder on this computer.
+//! Two places hold one: a project's files (`design-systems/<id>/manifest.json` and its sheet,
+//! newest layout `design-systems/<id>/`, older `design_systems/<id>/`, and a project that keeps the
+//! pair at `<id>/manifest.json`), or the studio's own library (`GET /api/design-systems`, then
+//! `/:id/files` and `/:id/file`). The manifest's colors are the source of the swatch; `tokens.css`
+//! fills any color the manifest leaves out. A 0.27 library system often has no `manifest.json`, so
+//! its summary (`title`, `summary`, and the ordered swatches) is read as one. `design::folder`
+//! reads the same manifest shape from a folder on this computer.
 //!
 //! Unknown manifest fields are ignored on purpose: the studio adds planes faster than this host
 //! ships. Missing required fields (a name, or one of the four swatch colors) are refused with one
@@ -39,20 +41,32 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
     }
 }
 
-/// `importStudioSystem {projectId, id}`: reads the pair from the studio, maps it to the catalog's
-/// imported shape and saves it. Importing the same studio system again updates that system and
-/// keeps the previous state as a version (`systemVersions`, `restoreSystem`).
+/// `importStudioSystem {projectId?, id}`: reads the pair from the studio, maps it to the catalog's
+/// imported shape and saves it. With `projectId` the system lives in that project's files; without
+/// one it is read from the studio's own design-system library (0.27). Importing the same studio
+/// system again updates that system and keeps the previous state as a version (`systemVersions`,
+/// `restoreSystem`).
 async fn import(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
-    let project = text(b, "projectId")?;
     let id = text(b, "id")?;
-    ensure!(single_component(id), "the design system id can't be a path");
     let snapshot = capabilities::snapshot(hub, false).await;
     capabilities::require(snapshot.capability("designSystems"), "design-system manifests")?;
-    capabilities::require(snapshot.capability("files"), "its project files")?;
-    let (manifest_path, manifest) = read_manifest(hub, project, id).await?;
-    let tokens = read_tokens(hub, project, &manifest_path, &manifest).await?;
-    let source_url = snapshot.url.as_deref().unwrap_or_default();
-    let system = parse(&manifest, tokens.as_deref(), Origin::Studio(id), None, source_url)?;
+    let source_url = snapshot.url.clone().unwrap_or_default();
+    let project = optional_text(b, "projectId");
+    let (manifest_path, manifest, tokens, name) = match project {
+        Some(project) => {
+            ensure!(single_component(id), "the design system id can't be a path");
+            capabilities::require(snapshot.capability("files"), "its project files")?;
+            let (manifest_path, manifest) = read_manifest(hub, project, id).await?;
+            let tokens = read_tokens(hub, project, &manifest_path, &manifest).await?;
+            (manifest_path, manifest, tokens, None)
+        }
+        None => {
+            ensure!(library_id(id), "the design system id can't be a path");
+            read_library(hub, id).await?
+        }
+    };
+    let origin = id.strip_prefix("user:").unwrap_or(id);
+    let system = parse(&manifest, tokens.as_deref(), Origin::Studio(origin), name.as_deref(), &source_url)?;
     custom::save(&hub.store, &system)?;
     let saved = custom::get(&hub.store, &system.id).context("the imported system didn't save")?;
     Ok(json!({
@@ -68,6 +82,11 @@ fn text<'a>(b: &'a Value, name: &str) -> Result<&'a str> {
     b[name].as_str().map(str::trim).filter(|value| !value.is_empty()).with_context(|| format!("`{name}` is required"))
 }
 
+/// A request argument that may be left out or blank.
+fn optional_text<'a>(b: &'a Value, name: &str) -> Option<&'a str> {
+    b[name].as_str().map(str::trim).filter(|value| !value.is_empty())
+}
+
 /// Whether `id` names one folder, never a path.
 fn single_component(id: &str) -> bool {
     !id.is_empty()
@@ -77,6 +96,139 @@ fn single_component(id: &str) -> bool {
         && !id.contains('\\')
         && !id.contains(':')
         && !id.chars().any(char::is_control)
+}
+
+/// A library id is one folder, with the studio's optional `user:` prefix removed.
+fn library_id(id: &str) -> bool {
+    single_component(id.strip_prefix("user:").unwrap_or(id))
+}
+
+/// A design system from the studio's own library: its summary, its file list, and the manifest and
+/// sheet it keeps there when it has them.
+async fn read_library(hub: &Hub, id: &str) -> Result<(String, Value, Option<String>, Option<String>)> {
+    let list = source::get_json(hub, "/api/design-systems").await?;
+    let entry = design_system_entry(&list, id)
+        .with_context(|| {
+            format!("The studio's library has no design system `{id}`; import it again from Settings → OpenDesign.")
+        })?
+        .clone();
+    let full_id = entry["id"].as_str().filter(|id| !id.is_empty()).with_context(|| {
+        format!("The studio's design system `{id}` has no id; import it again from Settings → OpenDesign.")
+    })?;
+    let files = source::get_json(hub, &format!("/api/design-systems/{}/files", source::urlencode(full_id)))
+        .await
+        .with_context(|| {
+            format!("The studio's design system `{id}` has no files Codync can read; it may be built in and read-only.")
+        })?;
+    let paths = file_paths(&files);
+    let (manifest_path, mut manifest) = if paths.iter().any(|path| path == "manifest.json") {
+        let bytes = read_library_file(hub, full_id, "manifest.json").await?;
+        ("manifest.json".to_owned(), parse_json(&bytes, "manifest.json")?)
+    } else {
+        ("studio summary".to_owned(), manifest_from_entry(&entry))
+    };
+    let sheet = tokens_name(&manifest).to_owned();
+    let tokens = if sheet.ends_with(".css") && paths.iter().any(|path| path == &sheet) {
+        let bytes = read_library_file(hub, full_id, &sheet).await?;
+        Some(String::from_utf8_lossy(&bytes).into_owned())
+    } else {
+        None
+    };
+    fill_swatches(&mut manifest, &entry);
+    if manifest["description"].as_str().is_none_or(|description| description.trim().is_empty())
+        && let Some(summary) = entry["summary"].as_str().map(str::trim).filter(|summary| !summary.is_empty())
+    {
+        manifest["description"] = json!(summary);
+    }
+    let name = entry["title"]
+        .as_str()
+        .or_else(|| entry["name"].as_str())
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .map(str::to_owned);
+    Ok((manifest_path, manifest, tokens, name))
+}
+
+/// The design system a `/api/design-systems` answer lists under `id`, exact or without its
+/// `user:` prefix (the studio's own id).
+pub(crate) fn design_system_entry<'a>(body: &'a Value, id: &str) -> Option<&'a Value> {
+    let list = body["designSystems"].as_array().or_else(|| body["systems"].as_array()).or_else(|| body.as_array())?;
+    list.iter().find(|entry| {
+        entry["id"]
+            .as_str()
+            .is_some_and(|candidate| candidate == id || candidate.rsplit_once(':').is_some_and(|(_, rest)| rest == id))
+    })
+}
+
+/// The file paths a `/api/design-systems/<id>/files` answer lists.
+pub(crate) fn file_paths(body: &Value) -> Vec<String> {
+    body["files"]
+        .as_array()
+        .or_else(|| body.as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|file| file["path"].as_str().or_else(|| file["name"].as_str()))
+        .filter(|path| !path.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+/// The manifest a 0.27 library summary implies when the package ships none: its title, summary and
+/// its ordered swatches (background, border, text, accent — the order its own generator uses).
+pub(crate) fn manifest_from_entry(entry: &Value) -> Value {
+    let mut manifest = json!({});
+    let name =
+        entry["title"].as_str().or_else(|| entry["name"].as_str()).map(str::trim).filter(|name| !name.is_empty());
+    if let Some(name) = name {
+        manifest["name"] = json!(name);
+    }
+    let description = entry["summary"]
+        .as_str()
+        .or_else(|| entry["description"].as_str())
+        .map(str::trim)
+        .filter(|description| !description.is_empty());
+    if let Some(description) = description {
+        manifest["description"] = json!(description);
+    }
+    fill_swatches(&mut manifest, entry);
+    manifest
+}
+
+/// Adds the library summary's swatches as colors the manifest doesn't name. The studio derives
+/// them in this order from `DESIGN.md`; `surface` has no separate swatch, so the background is its
+/// closest role and the four required colors stay complete.
+pub(crate) fn fill_swatches(manifest: &mut Value, entry: &Value) {
+    let Some(swatches) = entry["swatches"].as_array() else { return };
+    let swatch = |index: usize| swatches.get(index).and_then(Value::as_str).and_then(normalize_color);
+    let Some(manifest) = manifest.as_object_mut() else { return };
+    let Some(colors) = manifest.entry("colors").or_insert_with(|| json!({})).as_object_mut() else { return };
+    let roles = [
+        ("background", swatch(0)),
+        ("surface", swatch(0)),
+        ("border", swatch(1)),
+        ("text", swatch(2)),
+        ("accent", swatch(3)),
+    ];
+    for (role, color) in roles {
+        if !colors.contains_key(role)
+            && let Some(color) = color
+        {
+            colors.insert(role.to_owned(), json!(color));
+        }
+    }
+}
+
+/// One text file from the studio's design-system library, as the bytes its `content` names.
+async fn read_library_file(hub: &Hub, id: &str, path: &str) -> Result<Vec<u8>> {
+    let answer = source::get_json(
+        hub,
+        &format!("/api/design-systems/{}/file?path={}", source::urlencode(id), source::urlencode(path)),
+    )
+    .await?;
+    let content = answer["file"]["content"]
+        .as_str()
+        .with_context(|| format!("The studio's `{path}` isn't text Codync can read."))?;
+    Ok(content.as_bytes().to_vec())
 }
 
 /// The manifest at the first layout the project has, with the path it was read from.
@@ -111,10 +263,16 @@ async fn read_tokens(hub: &Hub, project: &str, manifest_path: &str, manifest: &V
     Ok(source::read_file_opt(hub, project, &path).await?.map(|bytes| String::from_utf8_lossy(&bytes).into_owned()))
 }
 
-/// The sheet a manifest names, or `tokens.css`. A name that isn't one file in the same folder (a path,
-/// `.` or `..`) is ignored, so a manifest can never point outside its own folder.
+/// The sheet a manifest names, or `tokens.css`. Both the older `tokens` field and 0.27's
+/// `files.tokens` are read. A name that isn't one file in the same folder (a path, `.` or `..`) is
+/// ignored, so a manifest can never point outside its own folder.
 pub(crate) fn tokens_name(manifest: &Value) -> &str {
-    manifest["tokens"].as_str().map(str::trim).filter(|name| single_component(name)).unwrap_or("tokens.css")
+    manifest["tokens"]
+        .as_str()
+        .or_else(|| manifest["files"]["tokens"].as_str())
+        .map(str::trim)
+        .filter(|name| single_component(name))
+        .unwrap_or("tokens.css")
 }
 
 /// Where a manifest came from, so its id, description and refusals name the right place.
@@ -178,6 +336,7 @@ pub(crate) fn parse(
     let name = given_name
         .and_then(clean_name)
         .or_else(|| manifest["name"].as_str().and_then(clean_name))
+        .or_else(|| manifest["title"].as_str().and_then(clean_name))
         .with_context(|| format!("{} has no name; give it one and import it again.", origin.subject()))?;
     let background = swatch_color(
         manifest,

@@ -30,8 +30,8 @@ use tokio::io::AsyncReadExt;
 use tokio::process::Command;
 use tokio::sync::broadcast;
 
-/// The oldest Node.js major that runs the `OpenDesign` daemon.
-const NODE_MAJOR: u32 = 22;
+/// The oldest Node.js major that runs the `OpenDesign` daemon (0.27's `engines.node` is `~24`).
+const NODE_MAJOR: u32 = 24;
 /// The daemon builds its web UI and opens its database on a first start, so the wait is patient.
 const READY_TIMEOUT: Duration = Duration::from_secs(120);
 const DEFAULT_PORT: u16 = 7456;
@@ -362,6 +362,7 @@ impl OpenDesign {
                 // A failed start must not leave the half-started daemon behind.
                 self.stop_process().await;
                 *self.live.locked() = None;
+                crate::design::capabilities::forget();
                 if let Err(e) = crate::market::remove_connector(&hub.store, CONNECTOR_ID) {
                     tracing::warn!(error = format!("{e:#}"), "removing the OpenDesign connector");
                 }
@@ -440,17 +441,20 @@ impl OpenDesign {
         crate::design::capabilities::forget();
         // The studio's own agent is separate from the bots. When its daemon speaks MCP over HTTP,
         // register that endpoint so a bot can drive the studio's projects, and read the tools it
-        // really lists so its file writers are known: each waits for the owner's approval. Without
-        // an endpoint the design source (`designProjects`, `read_design_file`) stays the only way
-        // in, and the window is where the person keeps working.
+        // really lists so its file writers are known: each waits for the owner's approval. 0.27 has
+        // no HTTP MCP endpoint; it serves the stdio command at `/api/mcp/install-info`, which is
+        // registered the same way (`open-design`, refreshed on every start and removed on stop).
+        // Without either, the design source (`designProjects`, `read_design_file`) stays the only
+        // way in, and the window is where the person keeps working.
         let base = format!("http://127.0.0.1:{port}");
-        match crate::mcp::studio::surface(&base, &token).await {
+        let http = crate::mcp::studio::surface(&base, &token).await;
+        match &http {
             Ok(Some(surface)) if self.generation.load(Ordering::SeqCst) == generation => {
                 let endpoint = format!("{base}{}", surface.path);
-                if let Err(e) = connect_bots(&hub.store, &endpoint, &token) {
+                if let Err(e) = connect_http_bots(&hub.store, &endpoint, &token) {
                     tracing::warn!(error = format!("{e:#}"), "registering the OpenDesign connector");
                 }
-                match crate::mcp::studio::request_writes(&hub.store, &surface) {
+                match crate::mcp::studio::request_writes(&hub.store, surface) {
                     Ok(names) if names.is_empty() => {
                         tracing::info!("OpenDesign lists no write tools; its studio stays read-only over MCP");
                     }
@@ -462,10 +466,27 @@ impl OpenDesign {
             }
             Ok(Some(_)) => {}
             Ok(None) => {
-                tracing::info!("OpenDesign exposes no HTTP MCP endpoint; its studio stays a design source");
+                tracing::info!("OpenDesign exposes no HTTP MCP endpoint; asking for its stdio command");
             }
             Err(e) => {
-                tracing::warn!(error = format!("{e:#}"), "asking OpenDesign for its MCP endpoint");
+                tracing::info!(error = format!("{e:#}"), "asking OpenDesign for its HTTP MCP endpoint");
+            }
+        }
+        if http.is_err() || matches!(&http, Ok(None)) {
+            match crate::mcp::studio::install_info(&base, &token).await {
+                Ok(install) if self.generation.load(Ordering::SeqCst) == generation => {
+                    match connect_stdio_bots(&hub.store, &install) {
+                        Ok(()) => tracing::info!(
+                            command = %install.command,
+                            "OpenDesign offers a stdio MCP server; registered the open-design connector"
+                        ),
+                        Err(e) => tracing::warn!(error = format!("{e:#}"), "registering the OpenDesign connector"),
+                    }
+                }
+                Ok(_) => {}
+                Err(e) => {
+                    tracing::info!(error = format!("{e:#}"), "OpenDesign exposes no MCP server");
+                }
             }
         }
         self.broadcast();
@@ -485,6 +506,7 @@ impl OpenDesign {
             // A stop already set the state; only a crash needs a message.
             if self.generation.load(Ordering::SeqCst) == generation && *self.state.locked() == State::Running {
                 *self.live.locked() = None;
+                crate::design::capabilities::forget();
                 if let Err(e) = crate::market::remove_connector(&hub.store, CONNECTOR_ID) {
                     tracing::warn!(error = format!("{e:#}"), "removing the OpenDesign connector");
                 }
@@ -749,24 +771,54 @@ fn remove_path(path: &Path) -> Result<()> {
     }
 }
 
-/// Registers the running studio as a connector named `open-design` (once; later starts refresh its
-/// address and token). Its own agent stays separate: this is the studio's project surface only.
-fn connect_bots(store: &Store, url: &str, token: &str) -> Result<()> {
+/// Registers the running studio's HTTP MCP endpoint as the connector `open-design` (once; later
+/// starts refresh its address and token).
+fn connect_http_bots(store: &Store, url: &str, token: &str) -> Result<()> {
     let mut headers = BTreeMap::new();
     headers.insert("Authorization".to_owned(), format!("Bearer {token}"));
-    let connector = crate::market::Connector {
-        id: CONNECTOR_ID.to_owned(),
-        name: CONNECTOR_ID.to_owned(),
-        description: "The OpenDesign studio on this computer".to_owned(),
-        registry_name: None,
-        catalog: None,
-        command: None,
-        args: vec![],
-        env: BTreeMap::new(),
-        url: Some(url.to_owned()),
-        headers,
-        oauth: None,
-    };
+    save_connector(
+        store,
+        crate::market::Connector {
+            id: CONNECTOR_ID.to_owned(),
+            name: CONNECTOR_ID.to_owned(),
+            description: "The OpenDesign studio on this computer".to_owned(),
+            registry_name: None,
+            catalog: None,
+            command: None,
+            args: vec![],
+            env: BTreeMap::new(),
+            url: Some(url.to_owned()),
+            headers,
+            oauth: None,
+        },
+    )
+}
+
+/// Registers the running studio's stdio MCP server (`od mcp`, as 0.27's install-info names it) as
+/// the connector `open-design`. The connector carries the command's environment, so a packaged
+/// studio's Electron runtime works the same way its own install snippet does.
+fn connect_stdio_bots(store: &Store, install: &crate::mcp::studio::Install) -> Result<()> {
+    save_connector(
+        store,
+        crate::market::Connector {
+            id: CONNECTOR_ID.to_owned(),
+            name: CONNECTOR_ID.to_owned(),
+            description: "The OpenDesign studio on this computer".to_owned(),
+            registry_name: None,
+            catalog: None,
+            command: Some(install.command.clone()),
+            args: install.args.clone(),
+            env: install.env.clone(),
+            url: None,
+            headers: BTreeMap::new(),
+            oauth: None,
+        },
+    )
+}
+
+/// Saves `connector` under its id, replacing an earlier registration. Its own agent stays
+/// separate: this is the studio's project surface only.
+fn save_connector(store: &Store, connector: crate::market::Connector) -> Result<()> {
     crate::market::update_connectors(store, |all| {
         match all.iter_mut().find(|c| c.id == CONNECTOR_ID) {
             Some(existing) => *existing = connector.clone(),
