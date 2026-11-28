@@ -189,6 +189,9 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     if method == "readFile" {
         return files::read(hub, &b).await;
     }
+    if crate::toolbox::METHODS.contains(&method) {
+        return crate::toolbox::api_call(hub, method, &b).await;
+    }
     if method == "fileVersions" {
         return crate::chat::library::versions(hub, &b);
     }

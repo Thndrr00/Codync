@@ -244,6 +244,7 @@ pub fn render(store: &Store, cfg: &BotConfig) -> String {
     );
     if cfg.lead {
         lines.push(crate::chat::lead::BRIEF.to_owned());
+    lines.push(crate::toolbox::BRIEF.to_owned());
     }
     // Claude Code's own system prompt, which this is appended to, says the user is in its CLI.
     let engine = if cfg.backend == "custom" {

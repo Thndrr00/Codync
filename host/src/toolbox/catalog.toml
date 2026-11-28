@@ -1,0 +1,5159 @@
+# The open catalog: the document "Qué cabe dentro de Codync", area by area.
+# One `[[area]]` per area, with its `[[area.tool]]` entries. `mode` is how it enters
+# Codync, `stance` the document's own verdict, `commands` the names it is installed as.
+
+[[area]]
+id = "local-models"
+number = 1
+title = "Modelos locales"
+note = "Hoy todo modelo pasa por una cuenta y una cuota. Esto lo rompe: bots que corren sin conexión y sin clave."
+
+[[area.tool]]
+id = "llama-cpp"
+name = "llama.cpp"
+license = "MIT"
+mode = "engine"
+stance = "Sí"
+note = "Servidor compatible OpenAI en CPU, GPU y Metal; también librería"
+commands = ["llama-server", "llama-cli"]
+
+[[area.tool]]
+id = "ollama"
+name = "Ollama"
+license = "MIT"
+mode = "engine"
+stance = "Alternativa a llama.cpp"
+note = "Lo mismo con la descarga de modelos resuelta, pero gestor propio y un puerto"
+commands = ["ollama"]
+port = 11434
+run = ["serve"]
+health = "/api/tags"
+
+[[area.tool]]
+id = "vllm"
+name = "vLLM"
+license = "Apache"
+mode = "engine"
+stance = "Solo equipo con GPU"
+note = "Varios hilos y mucha concurrencia en GPU; solo NVIDIA y Linux"
+commands = ["vllm"]
+
+[[area.tool]]
+id = "sglang"
+name = "SGLang"
+license = "Apache"
+mode = "engine"
+stance = "Solo equipo con GPU"
+note = "Varios hilos y mucha concurrencia en GPU; solo NVIDIA y Linux"
+commands = ["sglang"]
+
+[[area.tool]]
+id = "localai"
+name = "LocalAI"
+license = "MIT"
+mode = "engine"
+stance = "Si se quiere todo en uno"
+note = "Un proceso con chat, voz, imagen y embeddings compatibles"
+commands = ["local-ai"]
+
+[[area.tool]]
+id = "fastembed"
+name = "fastembed"
+license = "MIT"
+mode = "library"
+stance = "Sí, con codync-mem"
+note = "Embeddings sin nube, sobre el mismo motor"
+commands = []
+
+[[area.tool]]
+id = "lm-studio"
+name = "LM Studio"
+license = "Gratis, cerrada"
+mode = "url"
+stance = "Opcional"
+note = "Interfaz de escritorio; útil de referencia, no se empaqueta"
+commands = []
+
+[[area.tool]]
+id = "mlx"
+name = "MLX"
+license = "MIT"
+mode = "engine"
+stance = "Solo Apple"
+note = "Modelos en el chip de un Mac, con su propio motor"
+commands = ["mlx_lm.server"]
+
+[[area.tool]]
+id = "llama-swap"
+name = "llama-swap"
+license = "MIT"
+mode = "engine"
+stance = "Sí"
+note = "Cambiar de modelo sin reiniciar el servidor"
+commands = ["llama-swap"]
+
+[[area]]
+id = "local-voice"
+number = 2
+title = "Voz local"
+note = "Hoy la voz elige modelos de OpenAI y paga por ellos. Todo esto lo hace sin red."
+
+[[area.tool]]
+id = "whisper-cpp"
+name = "whisper.cpp"
+license = "MIT"
+mode = "binary"
+stance = "Primero"
+note = "Transcripción offline en CPU con modelo pequeño, medio o grande"
+commands = ["whisper-cli", "whisper"]
+
+[[area.tool]]
+id = "faster-whisper"
+name = "faster-whisper"
+license = "MIT"
+mode = "engine"
+stance = "Si hay GPU"
+note = "Transcripción rápida en GPU"
+commands = ["faster-whisper"]
+
+[[area.tool]]
+id = "whisperx"
+name = "WhisperX"
+license = "MIT"
+mode = "engine"
+stance = "Si hay GPU"
+note = "Transcripción con marcas de tiempo"
+commands = ["whisperx"]
+
+[[area.tool]]
+id = "piper"
+name = "piper"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Voz sintética por frases, muy ligera, multilingüe"
+commands = ["piper"]
+
+[[area.tool]]
+id = "kokoro"
+name = "Kokoro"
+license = "Apache"
+mode = "engine"
+stance = "Alternativa de calidad"
+note = "Voces más naturales que piper, algo más pesadas"
+commands = []
+
+[[area.tool]]
+id = "xtts"
+name = "XTTS"
+license = "—"
+mode = "engine"
+stance = "Después"
+note = "Clonar una voz desde una muestra"
+commands = []
+
+[[area.tool]]
+id = "orpheus"
+name = "Orpheus"
+license = "—"
+mode = "engine"
+stance = "Después"
+note = "Clonar una voz desde una muestra"
+commands = []
+
+[[area.tool]]
+id = "silero-vad"
+name = "Silero VAD"
+license = "MIT"
+mode = "library"
+stance = "Sí, barato"
+note = "Cortar silencios y falsos positivos del micrófono"
+commands = []
+
+[[area.tool]]
+id = "pyannote"
+name = "pyannote"
+license = "Condiciones para el modelo"
+mode = "engine"
+stance = "Solo reuniones"
+note = "Separar hablantes en una reunión"
+commands = ["pyannote"]
+
+[[area.tool]]
+id = "sherpa-onnx"
+name = "sherpa-onnx"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Voz y reconocimiento en un solo binario, sin Python"
+commands = ["sherpa-onnx"]
+
+[[area.tool]]
+id = "whisper-ctranslate2"
+name = "Whisper CTranslate2"
+license = "MIT"
+mode = "binary"
+stance = "Con GPU"
+note = "Transcribir rápido con CTranslate2"
+commands = ["whisper-ctranslate2"]
+
+[[area.tool]]
+id = "coqui-tts"
+name = "Coqui TTS"
+license = "MPL"
+mode = "engine"
+stance = "Alternativa"
+note = "Voces neuronales y clonación"
+commands = []
+
+[[area]]
+id = "documents-vision"
+number = 3
+title = "Visión, audio y PDF"
+note = "La app guarda Markdown pero no extrae PDF ni reconoce texto en imágenes. Esto lo cubre, y casi todo es un binario."
+
+[[area.tool]]
+id = "pdfium"
+name = "PDFium"
+license = "BSD"
+mode = "library"
+stance = "Sí"
+note = "Texto y páginas de un PDF, sin subirlo a nadie"
+commands = []
+
+[[area.tool]]
+id = "mupdf"
+name = "MuPDF"
+license = "AGPL"
+mode = "library"
+stance = "Sí"
+note = "Texto y páginas de un PDF, sin subirlo a nadie"
+commands = []
+
+[[area.tool]]
+id = "docling"
+name = "Docling"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "PDF, DOCX y PPTX a Markdown con tablas y orden"
+commands = ["docling"]
+
+[[area.tool]]
+id = "markitdown"
+name = "markitdown"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "PDF, DOCX y PPTX a Markdown con tablas y orden"
+commands = ["markitdown"]
+
+[[area.tool]]
+id = "tesseract"
+name = "Tesseract"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Texto buscable en escaneos e imágenes"
+commands = ["tesseract"]
+
+[[area.tool]]
+id = "ocrmypdf"
+name = "OCRmyPDF"
+license = "MPL"
+mode = "binary"
+stance = "Sí"
+note = "Texto buscable en escaneos e imágenes"
+commands = ["ocrmypdf"]
+
+[[area.tool]]
+id = "qpdf"
+name = "qpdf"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Unir, partir y comprimir PDF"
+commands = ["qpdf"]
+
+[[area.tool]]
+id = "stirling-pdf"
+name = "Stirling-PDF"
+license = "Apache"
+mode = "engine"
+stance = "El segundo, si se pide interfaz"
+note = "Unir, partir, firmar y comprimir con interfaz"
+commands = []
+
+[[area.tool]]
+id = "rembg"
+name = "rembg"
+license = "MIT"
+mode = "engine"
+stance = "Sí"
+note = "Quitar el fondo de una imagen"
+commands = ["rembg"]
+
+[[area.tool]]
+id = "real-esrgan"
+name = "Real-ESRGAN"
+license = "BSD"
+mode = "binary"
+stance = "Con GPU"
+note = "Ampliar y recuperar detalle"
+commands = ["realesrgan-ncnn-vulkan", "realesrgan"]
+
+[[area.tool]]
+id = "upscayl"
+name = "Upscayl"
+license = "MIT"
+mode = "process"
+stance = "Con GPU"
+note = "Ampliar y recuperar detalle"
+commands = []
+
+[[area.tool]]
+id = "moondream"
+name = "moondream"
+license = "Apache"
+mode = "engine"
+stance = "Sí"
+note = "Describir una imagen y leerla sin nube"
+commands = []
+
+[[area.tool]]
+id = "smolvlm"
+name = "SmolVLM"
+license = "Apache"
+mode = "engine"
+stance = "Sí"
+note = "Describir una imagen y leerla sin nube"
+commands = []
+
+[[area.tool]]
+id = "ffmpeg"
+name = "FFmpeg"
+license = "LGPL/GPL"
+mode = "binary"
+stance = "Sí, indispensable"
+note = "Transcodificar, recortar, audio, miniaturas y subtítulos"
+commands = ["ffmpeg"]
+
+[[area.tool]]
+id = "yt-dlp"
+name = "yt-dlp"
+license = "Unlicense"
+mode = "binary"
+stance = "Sí"
+note = "Bajar video o audio de una URL para analizarlo"
+commands = ["yt-dlp"]
+
+[[area.tool]]
+id = "poppler"
+name = "Poppler"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Texto e imágenes de un PDF, página a página"
+commands = ["pdftotext", "pdfimages"]
+
+[[area.tool]]
+id = "marker"
+name = "Marker"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "PDF a Markdown con tablas y fórmulas"
+commands = ["marker_single"]
+
+[[area.tool]]
+id = "unpaper"
+name = "unpaper"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Enderezar y limpiar un escaneo antes del OCR"
+commands = ["unpaper"]
+
+[[area.tool]]
+id = "pdfplumber"
+name = "pdfplumber"
+license = "MIT"
+mode = "library"
+stance = "Sí"
+note = "Tablas de un PDF con sus coordenadas"
+commands = []
+
+[[area.tool]]
+id = "img2pdf"
+name = "img2pdf"
+license = "LGPL"
+mode = "binary"
+stance = "Sí"
+note = "Juntar imágenes en un PDF sin recodificarlas"
+commands = ["img2pdf"]
+
+[[area.tool]]
+id = "paddleocr"
+name = "PaddleOCR"
+license = "Apache"
+mode = "engine"
+stance = "Con GPU"
+note = "OCR de varias lenguas y tablas"
+commands = []
+
+[[area.tool]]
+id = "surya"
+name = "Surya"
+license = "GPL"
+mode = "engine"
+stance = "Avanzado"
+note = "Detección de diseño y lectura de tablas"
+commands = []
+
+[[area]]
+id = "search"
+number = 4
+title = "Documentos y búsqueda"
+note = "No hay búsqueda de archivos ni índice en el host; la base es SQLite. Esto le pone encima texto completo y vectores."
+
+[[area.tool]]
+id = "ripgrep"
+name = "ripgrep"
+license = "MIT"
+mode = "binary"
+stance = "Primero"
+note = "Buscar texto en el proyecto respetando .gitignore"
+commands = ["rg"]
+
+[[area.tool]]
+id = "tantivy"
+name = "Tantivy"
+license = "MIT"
+mode = "library"
+stance = "Sí, con la base"
+note = "Índice de texto completo dentro del host"
+commands = []
+
+[[area.tool]]
+id = "sqlite-vec"
+name = "sqlite-vec"
+license = "MIT/Apache"
+mode = "library"
+stance = "Sí"
+note = "Vectores en la misma SQLite que ya se usa; sin servidor"
+commands = []
+
+[[area.tool]]
+id = "duckdb"
+name = "DuckDB"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Analítica sobre CSV y Parquet sin cargar un motor"
+commands = ["duckdb"]
+
+[[area.tool]]
+id = "qdrant"
+name = "Qdrant"
+license = "Apache"
+mode = "engine"
+stance = "Si crece la memoria"
+note = "Vectores con servidor; solo si hace falta concurrencia"
+commands = ["qdrant"]
+port = 6333
+run = []
+health = "/healthz"
+
+[[area.tool]]
+id = "chroma"
+name = "Chroma"
+license = "Apache"
+mode = "engine"
+stance = "Si crece la memoria"
+note = "Vectores con servidor; solo si hace falta concurrencia"
+commands = ["chroma"]
+
+[[area.tool]]
+id = "meilisearch"
+name = "Meilisearch"
+license = "MIT"
+mode = "engine"
+stance = "Con muchas colecciones"
+note = "Búsqueda tolerante a errores con facetas"
+commands = ["meilisearch"]
+port = 7700
+run = []
+health = "/health"
+
+[[area.tool]]
+id = "typesense"
+name = "Typesense"
+license = "GPL"
+mode = "engine"
+stance = "Con muchas colecciones"
+note = "Búsqueda tolerante a errores con facetas"
+commands = ["typesense-server"]
+
+[[area.tool]]
+id = "pandoc"
+name = "Pandoc"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Convertir entre formatos"
+commands = ["pandoc"]
+
+[[area.tool]]
+id = "typst"
+name = "Typst"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Componer PDF"
+commands = ["typst"]
+
+[[area.tool]]
+id = "libreoffice"
+name = "LibreOffice"
+license = "MPL"
+mode = "binary"
+stance = "Pesado, pero exacto"
+note = "DOCX y XLSX reales a PDF, en modo headless"
+commands = ["soffice", "libreoffice"]
+
+[[area.tool]]
+id = "ripgrep-all"
+name = "ripgrep-all"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Buscar dentro de PDF, EPUB y archivos comprimidos"
+commands = ["rga"]
+
+[[area.tool]]
+id = "ugrep"
+name = "ugrep"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Buscar con expresiones y contexto"
+commands = ["ugrep"]
+
+[[area.tool]]
+id = "zoekt"
+name = "Zoekt"
+license = "Apache"
+mode = "binary"
+stance = "Con repos grandes"
+note = "Índice de código para buscar al instante"
+commands = ["zoekt-index"]
+
+[[area]]
+id = "web-research"
+number = 5
+title = "Web e investigación"
+note = "La investigación pide una clave de proveedor. Esto busca sin clave."
+
+[[area.tool]]
+id = "searxng"
+name = "SearXNG"
+license = "AGPL"
+mode = "engine"
+stance = "Sí, prioritario"
+note = "Metabuscador propio; sin clave ni cuota"
+commands = ["searxng-run"]
+
+[[area.tool]]
+id = "crawl4ai"
+name = "Crawl4AI"
+license = "Apache"
+mode = "engine"
+stance = "Uno de los dos"
+note = "Convertir páginas en Markdown limpio a escala"
+commands = ["crwl"]
+
+[[area.tool]]
+id = "firecrawl"
+name = "Firecrawl"
+license = "AGPL"
+mode = "engine"
+stance = "Uno de los dos"
+note = "Convertir páginas en Markdown limpio a escala"
+commands = []
+
+[[area.tool]]
+id = "readability"
+name = "Readability"
+license = "Apache"
+mode = "library"
+stance = "Sí"
+note = "Quedarse con el texto útil de una página"
+commands = []
+
+[[area.tool]]
+id = "singlefile"
+name = "SingleFile"
+license = "AGPL"
+mode = "binary"
+stance = "Sí"
+note = "Guardar la página entera"
+commands = ["single-file"]
+
+[[area.tool]]
+id = "playwright"
+name = "Playwright"
+license = "Apache"
+mode = "engine"
+stance = "Opcional"
+note = "Control de navegador con reintentos; ya hay CDP propio"
+commands = ["playwright"]
+
+[[area.tool]]
+id = "changedetection"
+name = "changedetection.io"
+license = "Apache"
+mode = "engine"
+stance = "Sí"
+note = "Vigilar una página y avisar del cambio"
+commands = []
+
+[[area.tool]]
+id = "adguard-home"
+name = "AdGuard Home"
+license = "GPL"
+mode = "engine"
+stance = "Avanzado"
+note = "Bloqueo y tráfico inspeccionable para depurar"
+commands = ["AdGuardHome"]
+
+[[area.tool]]
+id = "mitmproxy"
+name = "mitmproxy"
+license = "MIT"
+mode = "binary"
+stance = "Avanzado"
+note = "Bloqueo y tráfico inspeccionable para depurar"
+commands = ["mitmdump", "mitmproxy"]
+
+[[area.tool]]
+id = "wget"
+name = "Wget"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Bajar una página o un archivo sin navegador"
+commands = ["wget"]
+
+[[area.tool]]
+id = "trafilatura"
+name = "Trafilatura"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Quedarse con el texto principal de una página"
+commands = ["trafilatura"]
+
+[[area.tool]]
+id = "httrack"
+name = "HTTrack"
+license = "GPL"
+mode = "binary"
+stance = "Opcional"
+note = "Copiar un sitio entero para leerlo sin red"
+commands = ["httrack"]
+
+[[area.tool]]
+id = "monolith"
+name = "Monolith"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Guardar una página en un solo archivo"
+commands = ["monolith"]
+
+[[area.tool]]
+id = "archivebox"
+name = "ArchiveBox"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Archivar páginas con sus recursos"
+commands = ["archivebox"]
+
+[[area.tool]]
+id = "crawlee"
+name = "Crawlee"
+license = "Apache"
+mode = "engine"
+stance = "Alternativa"
+note = "Rastrear un sitio con Node"
+commands = []
+
+[[area.tool]]
+id = "scrapy"
+name = "Scrapy"
+license = "BSD"
+mode = "binary"
+stance = "Alternativa"
+note = "Rastrear y extraer con Python"
+commands = ["scrapy"]
+
+[[area.tool]]
+id = "waybackpy"
+name = "waybackpy"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Guardar o leer una copia en Wayback"
+commands = ["waybackpy"]
+
+[[area.tool]]
+id = "newsboat"
+name = "Newsboat"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Leer fuentes RSS sin navegador"
+commands = ["newsboat"]
+
+[[area]]
+id = "code-quality"
+number = 6
+title = "Código y calidad"
+note = "Calidad y secretos antes de commitear, y estructura en vez de texto."
+
+[[area.tool]]
+id = "ast-grep"
+name = "ast-grep"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Buscar y reescribir por estructura, no por texto"
+commands = ["ast-grep"]
+
+[[area.tool]]
+id = "semgrep"
+name = "Semgrep"
+license = "LGPL"
+mode = "binary"
+stance = "Sí"
+note = "Buscar y reescribir por estructura, no por texto"
+commands = ["semgrep"]
+
+[[area.tool]]
+id = "tree-sitter"
+name = "tree-sitter"
+license = "MIT"
+mode = "library"
+stance = "Sí"
+note = "Árbol de sintaxis para resúmenes y ediciones seguras"
+commands = []
+
+[[area.tool]]
+id = "gitleaks"
+name = "Gitleaks"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Secretos antes de commitear"
+commands = ["gitleaks"]
+
+[[area.tool]]
+id = "trivy"
+name = "Trivy"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Dependencias vulnerables antes de commitear"
+commands = ["trivy"]
+
+[[area.tool]]
+id = "shellcheck"
+name = "ShellCheck"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Revisión de scripts"
+commands = ["shellcheck"]
+
+[[area.tool]]
+id = "biome"
+name = "Biome"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Revisión de TypeScript sin configuración"
+commands = ["biome"]
+
+[[area.tool]]
+id = "difftastic"
+name = "Difftastic"
+license = "MIT"
+mode = "binary"
+stance = "Si se pide"
+note = "Diff por sintaxis"
+commands = ["difft"]
+
+[[area.tool]]
+id = "jujutsu"
+name = "Jujutsu"
+license = "Apache"
+mode = "binary"
+stance = "Si se pide"
+note = "Control de versiones alternativo"
+commands = ["jj"]
+
+[[area.tool]]
+id = "mkcert"
+name = "mkcert"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Certificados locales de confianza para probar HTTPS"
+commands = ["mkcert"]
+
+[[area.tool]]
+id = "step-ca"
+name = "step-ca"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Certificados locales de confianza para probar HTTPS"
+commands = ["step-ca", "step"]
+
+[[area.tool]]
+id = "wasmtime"
+name = "Wasmtime"
+license = "Apache"
+mode = "library"
+stance = "Sí, para extensiones"
+note = "Plugins y herramientas aisladas sin proceso propio"
+commands = []
+
+[[area.tool]]
+id = "typos"
+name = "typos"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Errores de escritura en nombres y comentarios"
+commands = ["typos"]
+
+[[area.tool]]
+id = "actionlint"
+name = "actionlint"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Revisar los flujos de GitHub Actions"
+commands = ["actionlint"]
+
+[[area.tool]]
+id = "ruff"
+name = "Ruff"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Formatear y revisar Python"
+commands = ["ruff"]
+
+[[area.tool]]
+id = "oxlint"
+name = "Oxlint"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Revisar JavaScript y TypeScript muy rápido"
+commands = ["oxlint"]
+
+[[area.tool]]
+id = "eslint"
+name = "ESLint"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Revisar JavaScript y TypeScript"
+commands = ["eslint"]
+
+[[area.tool]]
+id = "golangci-lint"
+name = "golangci-lint"
+license = "GPL"
+mode = "binary"
+stance = "Si hay Go"
+note = "Revisar Go con muchos chequeos"
+commands = ["golangci-lint"]
+
+[[area]]
+id = "automation"
+number = 7
+title = "Automatización y servicio"
+note = "Lo que corre solo: avisos, respaldos y flujos."
+
+[[area.tool]]
+id = "node-red"
+name = "Node-RED"
+license = "Apache"
+mode = "engine"
+stance = "Si se pide IoT"
+note = "MQTT, hardware y eventos"
+commands = ["node-red"]
+
+[[area.tool]]
+id = "apprise"
+name = "Apprise"
+license = "BSD"
+mode = "binary"
+stance = "Sí, barato"
+note = "Un aviso a cien servicios desde una llamada"
+commands = ["apprise"]
+
+[[area.tool]]
+id = "gotenberg"
+name = "Gotenberg"
+license = "MIT"
+mode = "engine"
+stance = "Si se pide conversión"
+note = "Office y HTML a PDF por HTTP, con contenedor propio"
+commands = ["gotenberg"]
+
+[[area.tool]]
+id = "rclone"
+name = "rclone"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Respaldar y mover datos a cualquier destino"
+commands = ["rclone"]
+
+[[area.tool]]
+id = "restic"
+name = "restic"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Respaldar y mover datos a cualquier destino"
+commands = ["restic"]
+
+[[area.tool]]
+id = "syncthing"
+name = "Syncthing"
+license = "MPL"
+mode = "engine"
+stance = "Si se pide"
+note = "Sincronizar carpetas entre equipos sin nube"
+commands = ["syncthing"]
+port = 8384
+run = []
+health = "/rest/noauth/health"
+
+[[area.tool]]
+id = "minio"
+name = "MinIO"
+license = "AGPL"
+mode = "engine"
+stance = "Con muchos adjuntos"
+note = "Almacenamiento S3 local para adjuntos grandes"
+commands = ["minio"]
+
+[[area.tool]]
+id = "windmill"
+name = "Windmill"
+license = "AGPL"
+mode = "engine"
+stance = "No ahora"
+note = "Scripts y flujos con colas; necesita Postgres"
+commands = []
+
+[[area.tool]]
+id = "dify"
+name = "Dify"
+license = "Apache"
+mode = "url"
+stance = "Fuera"
+note = "Varios servicios y base; se apunta por URL"
+commands = []
+
+[[area.tool]]
+id = "activepieces"
+name = "Activepieces"
+license = "MIT"
+mode = "url"
+stance = "Fuera"
+note = "Necesita Postgres y Redis; se apunta por URL"
+commands = []
+
+[[area.tool]]
+id = "huginn"
+name = "Huginn"
+license = "MIT"
+mode = "url"
+stance = "Por URL"
+note = "Agentes que vigilan y avisan; varios procesos"
+commands = []
+
+[[area.tool]]
+id = "trigger-dev"
+name = "Trigger.dev"
+license = "Apache"
+mode = "url"
+stance = "Por URL"
+note = "Trabajos de fondo con su propia base"
+commands = []
+
+[[area.tool]]
+id = "cronitor-cli"
+name = "Cronitor CLI"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Vigilar que un cron siga corriendo"
+commands = ["cronitor"]
+
+[[area]]
+id = "url-services"
+number = 8
+title = "Servicios que se apuntan por URL"
+note = "Un binario y una base es el límite. Estos suman, pero no se empaquetan."
+
+[[area.tool]]
+id = "vaultwarden"
+name = "Vaultwarden"
+license = "GPL"
+mode = "url"
+stance = "Casi sí"
+note = "Contraseñas propias; un binario, podría ir dentro"
+commands = []
+
+[[area.tool]]
+id = "gitea"
+name = "Gitea"
+license = "MIT"
+mode = "url"
+stance = "Casi sí"
+note = "Git propio con interfaz"
+commands = []
+
+[[area.tool]]
+id = "forgejo"
+name = "Forgejo"
+license = "GPL"
+mode = "url"
+stance = "Casi sí"
+note = "Git propio con interfaz"
+commands = []
+
+[[area.tool]]
+id = "linkding"
+name = "Linkding"
+license = "MIT"
+mode = "url"
+stance = "Por URL"
+note = "Marcadores y archivo de páginas"
+commands = []
+
+[[area.tool]]
+id = "karakeep"
+name = "Karakeep"
+license = "AGPL"
+mode = "url"
+stance = "Por URL"
+note = "Marcadores y archivo de páginas"
+commands = []
+
+[[area.tool]]
+id = "uptime-kuma"
+name = "Uptime Kuma"
+license = "MIT"
+mode = "url"
+stance = "Por URL"
+note = "Disponibilidad y analítica de tus sitios"
+commands = []
+
+[[area.tool]]
+id = "umami"
+name = "Umami"
+license = "MIT"
+mode = "url"
+stance = "Por URL"
+note = "Disponibilidad y analítica de tus sitios"
+commands = []
+
+[[area.tool]]
+id = "immich"
+name = "Immich"
+license = "AGPL"
+mode = "url"
+stance = "Por URL"
+note = "Fotos, diseño y wiki"
+commands = []
+
+[[area.tool]]
+id = "penpot"
+name = "Penpot"
+license = "MPL"
+mode = "url"
+stance = "Por URL"
+note = "Fotos, diseño y wiki"
+commands = []
+
+[[area.tool]]
+id = "outline"
+name = "Outline"
+license = "BUSL"
+mode = "url"
+stance = "Por URL"
+note = "Fotos, diseño y wiki"
+commands = []
+
+
+[[area]]
+id = "writing"
+number = 9
+title = "Escritura, notas y tareas"
+note = "La biblioteca de documentos existe, pero el apoyo para escribir y organizarse no. Casi todo es binario."
+
+[[area.tool]]
+id = "vale"
+name = "Vale"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Estilo y consistencia de prosa y Markdown"
+commands = ["vale"]
+
+[[area.tool]]
+id = "markdownlint"
+name = "markdownlint"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Estilo y consistencia de Markdown"
+commands = ["markdownlint-cli2", "markdownlint"]
+
+[[area.tool]]
+id = "taskwarrior"
+name = "Taskwarrior"
+license = "MIT"
+mode = "binary"
+stance = "Si se pide"
+note = "Tareas y horas con informes; ya hay rutinas, esto es el registro"
+commands = ["task"]
+
+[[area.tool]]
+id = "timewarrior"
+name = "Timewarrior"
+license = "MIT"
+mode = "binary"
+stance = "Si se pide"
+note = "Tareas y horas con informes; ya hay rutinas, esto es el registro"
+commands = ["timew"]
+
+[[area.tool]]
+id = "espanso"
+name = "Espanso"
+license = "GPL"
+mode = "process"
+stance = "Sí"
+note = "Atajos de texto reutilizables en todo el sistema"
+commands = ["espanso"]
+
+[[area.tool]]
+id = "silverbullet"
+name = "SilverBullet"
+license = "MIT"
+mode = "engine"
+stance = "Si se pide wiki"
+note = "Wiki personal con enlaces; compite con Documentos"
+commands = []
+
+[[area.tool]]
+id = "trilium"
+name = "Trilium"
+license = "AGPL"
+mode = "engine"
+stance = "Si se pide wiki"
+note = "Wiki personal con enlaces; compite con Documentos"
+commands = []
+
+[[area.tool]]
+id = "marp-cli"
+name = "Marp"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Presentaciones desde Markdown"
+commands = ["marp"]
+
+[[area.tool]]
+id = "slidev"
+name = "Slidev"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Presentaciones desde Markdown"
+commands = ["slidev"]
+
+[[area.tool]]
+id = "mdbook"
+name = "mdBook"
+license = "MPL"
+mode = "binary"
+stance = "Sí"
+note = "Convertir documentos en un sitio navegable"
+commands = ["mdbook"]
+
+[[area.tool]]
+id = "mkdocs"
+name = "MkDocs"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Convertir documentos en un sitio navegable"
+commands = ["mkdocs"]
+
+[[area.tool]]
+id = "libmagic"
+name = "libmagic"
+license = "BSD"
+mode = "binary"
+stance = "Sí, privacidad"
+note = "Identificar archivos"
+commands = ["file"]
+
+[[area.tool]]
+id = "exiftool"
+name = "ExifTool"
+license = "Artistic/GPL"
+mode = "binary"
+stance = "Sí, privacidad"
+note = "Leer y borrar metadatos"
+commands = ["exiftool"]
+
+[[area.tool]]
+id = "mat2"
+name = "mat2"
+license = "GPL"
+mode = "binary"
+stance = "Sí, privacidad"
+note = "Leer y borrar metadatos"
+commands = ["mat2"]
+
+[[area.tool]]
+id = "age"
+name = "age"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Cifrar, firmar y guardar secretos sin nube"
+commands = ["age"]
+
+[[area.tool]]
+id = "sops"
+name = "SOPS"
+license = "MPL"
+mode = "binary"
+stance = "Sí"
+note = "Cifrar, firmar y guardar secretos sin nube"
+commands = ["sops"]
+
+[[area.tool]]
+id = "minisign"
+name = "minisign"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Cifrar, firmar y guardar secretos sin nube"
+commands = ["minisign"]
+
+[[area.tool]]
+id = "gopass"
+name = "gopass"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Cifrar, firmar y guardar secretos sin nube"
+commands = ["gopass"]
+
+[[area.tool]]
+id = "qrencode"
+name = "qrencode"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Crear y leer códigos QR y de barras"
+commands = ["qrencode"]
+
+[[area.tool]]
+id = "zbar"
+name = "ZBar"
+license = "LGPL"
+mode = "binary"
+stance = "Sí"
+note = "Crear y leer códigos QR y de barras"
+commands = ["zbarimg"]
+
+[[area.tool]]
+id = "obsidian"
+name = "Obsidian"
+license = "Gratis, cerrada"
+mode = "process"
+stance = "Fuera"
+note = "Su bóveda es Markdown; la ventana no se incrusta"
+commands = []
+
+[[area.tool]]
+id = "logseq"
+name = "Logseq"
+license = "AGPL"
+mode = "process"
+stance = "Fuera"
+note = "Notas en Markdown; la ventana no se incrusta"
+commands = []
+
+[[area.tool]]
+id = "languagetool"
+name = "LanguageTool"
+license = "LGPL"
+mode = "binary"
+stance = "Sí"
+note = "Corregir gramática y estilo sin nube"
+commands = ["languagetool"]
+
+[[area.tool]]
+id = "write-good"
+name = "write-good"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Señalar prosa vaga en inglés"
+commands = ["write-good"]
+
+[[area.tool]]
+id = "pandoc-crossref"
+name = "pandoc-crossref"
+license = "GPL"
+mode = "binary"
+stance = "Con Pandoc"
+note = "Numerar figuras y referencias cruzadas"
+commands = ["pandoc-crossref"]
+
+[[area.tool]]
+id = "vale-ls"
+name = "Vale LSP"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Corrección mientras se escribe, desde el editor"
+commands = ["vale-ls"]
+
+[[area]]
+id = "diagrams"
+number = 10
+title = "Diagramas y documentos como código"
+note = "Diagramas que el propio agente escribe."
+
+[[area.tool]]
+id = "mermaid-cli"
+name = "Mermaid CLI"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Diagramas de flujo, secuencia y arquitectura desde texto"
+commands = ["mmdc"]
+
+[[area.tool]]
+id = "d2"
+name = "D2"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Diagramas de flujo, secuencia y arquitectura desde texto"
+commands = ["d2"]
+
+[[area.tool]]
+id = "graphviz"
+name = "Graphviz"
+license = "EPL"
+mode = "binary"
+stance = "Sí"
+note = "Grafos y diagramas UML clásicos"
+commands = ["dot"]
+
+[[area.tool]]
+id = "plantuml"
+name = "PlantUML"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Grafos y diagramas UML clásicos"
+commands = ["plantuml"]
+
+[[area.tool]]
+id = "kroki"
+name = "Kroki"
+license = "MIT"
+mode = "engine"
+stance = "En vez de siete binarios"
+note = "Un solo servicio que sirve todos los anteriores por URL"
+commands = []
+
+[[area.tool]]
+id = "asciidoctor"
+name = "Asciidoctor"
+license = "MIT"
+mode = "binary"
+stance = "Si se usa AsciiDoc"
+note = "Documentación técnica con referencias cruzadas"
+commands = ["asciidoctor"]
+
+[[area.tool]]
+id = "sphinx"
+name = "Sphinx"
+license = "BSD"
+mode = "binary"
+stance = "Si se usa Python"
+note = "Documentación técnica con referencias cruzadas"
+commands = ["sphinx-build"]
+
+[[area.tool]]
+id = "svgbob"
+name = "Svgbob"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Convertir arte ASCII en SVG"
+commands = ["svgbob"]
+
+[[area]]
+id = "terminal"
+number = 11
+title = "Terminal y manejo de archivos"
+note = "Ya hay terminal y PTY. Esto la vuelve usable de verdad; todo es local y barato."
+
+[[area.tool]]
+id = "fzf"
+name = "fzf"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Buscar, saltar de carpeta y recuperar historial por texto"
+commands = ["fzf"]
+
+[[area.tool]]
+id = "zoxide"
+name = "zoxide"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Buscar, saltar de carpeta y recuperar historial por texto"
+commands = ["zoxide"]
+
+[[area.tool]]
+id = "atuin"
+name = "Atuin"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Buscar, saltar de carpeta y recuperar historial por texto"
+commands = ["atuin"]
+
+[[area.tool]]
+id = "bat"
+name = "bat"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Reemplazos legibles de cat, ls, find y sed"
+commands = ["bat", "batcat"]
+
+[[area.tool]]
+id = "eza"
+name = "eza"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Reemplazos legibles de cat, ls, find y sed"
+commands = ["eza"]
+
+[[area.tool]]
+id = "fd"
+name = "fd"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Reemplazos legibles de cat, ls, find y sed"
+commands = ["fd", "fdfind"]
+
+[[area.tool]]
+id = "sd"
+name = "sd"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Reemplazos legibles de cat, ls, find y sed"
+commands = ["sd"]
+
+[[area.tool]]
+id = "yazi"
+name = "Yazi"
+license = "MIT"
+mode = "binary"
+stance = "Si se pide"
+note = "Explorador de archivos en la terminal"
+commands = ["yazi"]
+
+[[area.tool]]
+id = "broot"
+name = "Broot"
+license = "MIT"
+mode = "binary"
+stance = "Si se pide"
+note = "Explorador de archivos en la terminal"
+commands = ["broot"]
+
+[[area.tool]]
+id = "btop"
+name = "btop"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Ver CPU, disco y ocupación de un vistazo"
+commands = ["btop"]
+
+[[area.tool]]
+id = "dust"
+name = "dust"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Ver CPU, disco y ocupación de un vistazo"
+commands = ["dust"]
+
+[[area.tool]]
+id = "duf"
+name = "duf"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Ver CPU, disco y ocupación de un vistazo"
+commands = ["duf"]
+
+[[area.tool]]
+id = "czkawka"
+name = "Czkawka"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Duplicados y basura antes de un respaldo"
+commands = ["czkawka-cli"]
+
+[[area.tool]]
+id = "rmlint"
+name = "rmlint"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Duplicados y basura antes de un respaldo"
+commands = ["rmlint"]
+
+[[area.tool]]
+id = "7zip"
+name = "7-Zip"
+license = "LGPL"
+mode = "binary"
+stance = "Sí"
+note = "Comprimir, reparar y verificar archivos"
+commands = ["7z"]
+
+[[area.tool]]
+id = "zstd"
+name = "zstd"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Comprimir, reparar y verificar archivos"
+commands = ["zstd"]
+
+[[area.tool]]
+id = "par2"
+name = "par2"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Comprimir, reparar y verificar archivos"
+commands = ["par2"]
+
+[[area.tool]]
+id = "testdisk"
+name = "TestDisk"
+license = "GPL"
+mode = "binary"
+stance = "Cuando algo falla"
+note = "Recuperar particiones"
+commands = ["testdisk"]
+
+[[area.tool]]
+id = "ddrescue"
+name = "ddrescue"
+license = "GPL"
+mode = "binary"
+stance = "Cuando algo falla"
+note = "Copiar discos dañados"
+commands = ["ddrescue"]
+
+[[area.tool]]
+id = "tmux"
+name = "tmux"
+license = "ISC"
+mode = "binary"
+stance = "Sí"
+note = "Sesiones de terminal que sobreviven a la conexión"
+commands = ["tmux"]
+
+[[area.tool]]
+id = "zellij"
+name = "Zellij"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Paneles y pestañas en una sola terminal"
+commands = ["zellij"]
+
+[[area.tool]]
+id = "ncdu"
+name = "ncdu"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Ver qué ocupa el disco, carpeta a carpeta"
+commands = ["ncdu"]
+
+[[area.tool]]
+id = "hexyl"
+name = "hexyl"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Mirar un archivo en hexadecimal"
+commands = ["hexyl"]
+
+[[area.tool]]
+id = "ouch"
+name = "ouch"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Comprimir y descomprimir con un solo comando"
+commands = ["ouch"]
+
+[[area.tool]]
+id = "procs"
+name = "procs"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Ver procesos legibles"
+commands = ["procs"]
+
+[[area]]
+id = "testing"
+number = 12
+title = "Calidad, pruebas y rendimiento"
+note = "Medir lo que se construye antes de publicarlo."
+
+[[area.tool]]
+id = "lighthouse"
+name = "Lighthouse"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Rendimiento, accesibilidad y buenas prácticas de una página"
+commands = ["lighthouse"]
+
+[[area.tool]]
+id = "axe-core"
+name = "axe-core"
+license = "MPL"
+mode = "binary"
+stance = "Sí"
+note = "Rendimiento, accesibilidad y buenas prácticas de una página"
+commands = ["axe"]
+
+[[area.tool]]
+id = "pa11y"
+name = "Pa11y"
+license = "LGPL"
+mode = "binary"
+stance = "Sí"
+note = "Rendimiento, accesibilidad y buenas prácticas de una página"
+commands = ["pa11y"]
+
+[[area.tool]]
+id = "hyperfine"
+name = "hyperfine"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Medir tiempo de un comando y carga de un endpoint"
+commands = ["hyperfine"]
+
+[[area.tool]]
+id = "k6"
+name = "k6"
+license = "AGPL"
+mode = "binary"
+stance = "Sí"
+note = "Medir tiempo de un comando y carga de un endpoint"
+commands = ["k6"]
+
+[[area.tool]]
+id = "vegeta"
+name = "Vegeta"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Medir tiempo de un comando y carga de un endpoint"
+commands = ["vegeta"]
+
+[[area.tool]]
+id = "act"
+name = "act"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Ejecutar el CI en local antes de subir"
+commands = ["act"]
+
+[[area.tool]]
+id = "dagger"
+name = "Dagger"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Ejecutar el CI en local antes de subir"
+commands = ["dagger"]
+
+[[area.tool]]
+id = "pre-commit"
+name = "pre-commit"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Enganchar revisiones al commit"
+commands = ["pre-commit"]
+
+[[area.tool]]
+id = "lefthook"
+name = "Lefthook"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Enganchar revisiones al commit"
+commands = ["lefthook"]
+
+[[area.tool]]
+id = "cargo-mutants"
+name = "cargo-mutants"
+license = "MIT"
+mode = "binary"
+stance = "Solo Rust"
+note = "Mutar el código y medir cobertura real"
+commands = ["cargo-mutants"]
+
+[[area.tool]]
+id = "tarpaulin"
+name = "cargo-tarpaulin"
+license = "MIT"
+mode = "binary"
+stance = "Solo Rust"
+note = "Mutar el código y medir cobertura real"
+commands = ["cargo-tarpaulin"]
+
+[[area.tool]]
+id = "sqlfluff"
+name = "SQLFluff"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Formato y revisión de SQL"
+commands = ["sqlfluff"]
+
+[[area.tool]]
+id = "pgformatter"
+name = "pgFormatter"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Formato y revisión de SQL"
+commands = ["pg_format"]
+
+[[area.tool]]
+id = "tokei"
+name = "tokei"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Contar líneas por lenguaje para dimensionar"
+commands = ["tokei"]
+
+[[area.tool]]
+id = "scc"
+name = "scc"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Contar líneas por lenguaje para dimensionar"
+commands = ["scc"]
+
+[[area.tool]]
+id = "repomix"
+name = "Repomix"
+license = "MIT"
+mode = "binary"
+stance = "Sí, muy útil"
+note = "Empaquetar un repo en un solo texto para el modelo"
+commands = ["repomix"]
+
+[[area.tool]]
+id = "code2prompt"
+name = "code2prompt"
+license = "MIT"
+mode = "binary"
+stance = "Sí, muy útil"
+note = "Empaquetar un repo en un solo texto para el modelo"
+commands = ["code2prompt"]
+
+[[area.tool]]
+id = "gitingest"
+name = "Gitingest"
+license = "MIT"
+mode = "binary"
+stance = "Sí, muy útil"
+note = "Empaquetar un repo en un solo texto para el modelo"
+commands = ["gitingest"]
+
+[[area.tool]]
+id = "cargo-nextest"
+name = "cargo-nextest"
+license = "MIT"
+mode = "binary"
+stance = "Solo Rust"
+note = "Correr tests en paralelo y con reintentos"
+commands = ["cargo-nextest"]
+
+[[area.tool]]
+id = "cargo-insta"
+name = "cargo-insta"
+license = "Apache"
+mode = "binary"
+stance = "Solo Rust"
+note = "Revisar y aceptar snapshots"
+commands = ["cargo-insta"]
+
+[[area.tool]]
+id = "vitest"
+name = "Vitest"
+license = "MIT"
+mode = "binary"
+stance = "Rust o JS"
+note = "Tests de JavaScript al instante"
+commands = ["vitest"]
+
+[[area]]
+id = "network-security"
+number = 13
+title = "Red, seguridad y aislamiento"
+note = "Ver qué responde, capturar tráfico, inventariar y aislar."
+
+[[area.tool]]
+id = "nmap"
+name = "Nmap"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Ver qué responde en la red local"
+commands = ["nmap"]
+
+[[area.tool]]
+id = "masscan"
+name = "Masscan"
+license = "AGPL"
+mode = "binary"
+stance = "Sí"
+note = "Ver qué responde en la red local"
+commands = ["masscan"]
+
+[[area.tool]]
+id = "tcpdump"
+name = "tcpdump"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Capturar tráfico para depurar"
+commands = ["tcpdump"]
+
+[[area.tool]]
+id = "tshark"
+name = "tshark"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Capturar tráfico para depurar"
+commands = ["tshark"]
+
+[[area.tool]]
+id = "nuclei"
+name = "Nuclei"
+license = "MIT"
+mode = "binary"
+stance = "Avanzado"
+note = "Comprobar plantillas de fallos y una web"
+commands = ["nuclei"]
+
+[[area.tool]]
+id = "sqlmap"
+name = "sqlmap"
+license = "GPL"
+mode = "binary"
+stance = "Avanzado"
+note = "Comprobar plantillas de fallos y una web"
+commands = ["sqlmap"]
+
+[[area.tool]]
+id = "osv-scanner"
+name = "OSV-Scanner"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Dependencias, inventario y firma de artefactos"
+commands = ["osv-scanner"]
+
+[[area.tool]]
+id = "syft"
+name = "Syft"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Dependencias, inventario y firma de artefactos"
+commands = ["syft"]
+
+[[area.tool]]
+id = "grype"
+name = "Grype"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Dependencias, inventario y firma de artefactos"
+commands = ["grype"]
+
+[[area.tool]]
+id = "cosign"
+name = "Cosign"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Dependencias, inventario y firma de artefactos"
+commands = ["cosign"]
+
+[[area.tool]]
+id = "clamav"
+name = "ClamAV"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Antivirus y reglas de detección propias"
+commands = ["clamscan"]
+
+[[area.tool]]
+id = "yara"
+name = "YARA"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Antivirus y reglas de detección propias"
+commands = ["yara"]
+
+[[area.tool]]
+id = "radare2"
+name = "Radare2"
+license = "LGPL"
+mode = "binary"
+stance = "Si se pide"
+note = "Mirar un binario desconocido"
+commands = ["r2", "radare2"]
+
+[[area.tool]]
+id = "capa"
+name = "capa"
+license = "Apache"
+mode = "binary"
+stance = "Si se pide"
+note = "Mirar un binario desconocido"
+commands = ["capa"]
+
+[[area.tool]]
+id = "ghidra"
+name = "Ghidra"
+license = "Apache"
+mode = "binary"
+stance = "Si se pide"
+note = "Mirar un binario desconocido"
+commands = ["analyzeHeadless"]
+
+[[area.tool]]
+id = "podman"
+name = "Podman"
+license = "Apache"
+mode = "process"
+stance = "Sí, el sandbox"
+note = "Ejecutar en aislamiento, incluso otro sistema"
+commands = ["podman"]
+
+[[area.tool]]
+id = "qemu"
+name = "QEMU"
+license = "GPL"
+mode = "process"
+stance = "Sí, el sandbox"
+note = "Ejecutar en aislamiento, incluso otro sistema"
+commands = ["qemu-system-x86_64"]
+
+[[area.tool]]
+id = "wsl"
+name = "WSL2"
+license = "MIT"
+mode = "process"
+stance = "Sí, el sandbox"
+note = "Ejecutar en aislamiento, incluso otro sistema"
+commands = ["wsl"]
+
+[[area.tool]]
+id = "cloudflared"
+name = "cloudflared"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Exponer un puerto local sin abrir router"
+commands = ["cloudflared"]
+
+[[area.tool]]
+id = "bore"
+name = "bore"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Exponer un puerto local sin abrir router"
+commands = ["bore"]
+
+[[area.tool]]
+id = "headscale"
+name = "Headscale"
+license = "BSD"
+mode = "engine"
+stance = "Con varios equipos"
+note = "Red privada entre tus equipos sin servicio de terceros"
+commands = ["headscale"]
+
+[[area.tool]]
+id = "wireguard"
+name = "WireGuard"
+license = "GPL"
+mode = "process"
+stance = "Con varios equipos"
+note = "Red privada entre tus equipos sin servicio de terceros"
+commands = ["wg"]
+
+[[area.tool]]
+id = "ntfy"
+name = "ntfy"
+license = "Apache"
+mode = "engine"
+stance = "Sí, ntfy primero"
+note = "Avisos y correo de prueba local"
+commands = ["ntfy"]
+port = 8080
+run = ["serve"]
+health = "/v1/health"
+
+[[area.tool]]
+id = "gotify"
+name = "Gotify"
+license = "MIT"
+mode = "engine"
+stance = "Sí, ntfy primero"
+note = "Avisos y correo de prueba local"
+commands = ["gotify"]
+
+[[area.tool]]
+id = "mailpit"
+name = "Mailpit"
+license = "MIT"
+mode = "engine"
+stance = "Sí, ntfy primero"
+note = "Avisos y correo de prueba local"
+commands = ["mailpit"]
+port = 8025
+run = []
+health = "/livez"
+
+[[area.tool]]
+id = "socat"
+name = "socat"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Conectar dos flujos: puertos, sockets y serie"
+commands = ["socat"]
+
+[[area.tool]]
+id = "mtr"
+name = "mtr"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Ver en qué salto se pierde un paquete"
+commands = ["mtr"]
+
+[[area.tool]]
+id = "dig"
+name = "dig"
+license = "MPL"
+mode = "binary"
+stance = "Sí"
+note = "Consultar DNS sin interfaz"
+commands = ["dig"]
+
+[[area.tool]]
+id = "whois"
+name = "whois"
+license = "GPL"
+mode = "binary"
+stance = "Opcional"
+note = "Leer el registro de un dominio"
+commands = ["whois"]
+
+[[area.tool]]
+id = "ffuf"
+name = "ffuf"
+license = "Apache"
+mode = "binary"
+stance = "Avanzado"
+note = "Descubrir rutas y parámetros de una web propia"
+commands = ["ffuf"]
+
+[[area.tool]]
+id = "gobuster"
+name = "Gobuster"
+license = "Apache"
+mode = "binary"
+stance = "Avanzado"
+note = "Descubrir directorios de un objetivo propio"
+commands = ["gobuster"]
+
+[[area.tool]]
+id = "iperf3"
+name = "iperf3"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Medir el ancho de banda entre dos equipos"
+commands = ["iperf3"]
+
+[[area.tool]]
+id = "bandwhich"
+name = "bandwhich"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Ver qué proceso usa la red"
+commands = ["bandwhich"]
+
+[[area.tool]]
+id = "nikto"
+name = "Nikto"
+license = "GPL"
+mode = "binary"
+stance = "Avanzado"
+note = "Revisar un servidor web propio"
+commands = ["nikto"]
+
+[[area.tool]]
+id = "netcat"
+name = "Netcat"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Abrir y escuchar un puerto a mano"
+commands = ["nc", "ncat"]
+
+[[area.tool]]
+id = "termshark"
+name = "Termshark"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Ver capturas en la terminal"
+commands = ["termshark"]
+
+[[area.tool]]
+id = "p0f"
+name = "p0f"
+license = "LGPL"
+mode = "binary"
+stance = "Avanzado"
+note = "Identificar sistemas por su tráfico"
+commands = ["p0f"]
+
+[[area]]
+id = "media"
+number = 14
+title = "Imagen, audio, video y 3D"
+note = "Los editores con ventana no se incrustan; se usan en lote desde la línea de órdenes."
+
+[[area.tool]]
+id = "imagemagick"
+name = "ImageMagick"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Lotes de recorte, color y formato"
+commands = ["magick"]
+
+[[area.tool]]
+id = "libvips"
+name = "libvips"
+license = "LGPL"
+mode = "binary"
+stance = "Sí"
+note = "Lotes de recorte, color y formato"
+commands = ["vips"]
+
+[[area.tool]]
+id = "oxipng"
+name = "oxipng"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Optimizar peso de cada formato"
+commands = ["oxipng"]
+
+[[area.tool]]
+id = "cwebp"
+name = "cwebp"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Optimizar peso de cada formato"
+commands = ["cwebp"]
+
+[[area.tool]]
+id = "svgo"
+name = "SVGO"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Optimizar peso de cada formato"
+commands = ["svgo"]
+
+[[area.tool]]
+id = "avifenc"
+name = "avifenc"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Optimizar peso de cada formato"
+commands = ["avifenc"]
+
+[[area.tool]]
+id = "potrace"
+name = "Potrace"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Bitmap a vector"
+commands = ["potrace"]
+
+[[area.tool]]
+id = "inkscape"
+name = "Inkscape"
+license = "GPL"
+mode = "binary"
+stance = "Lotes, no edición"
+note = "Acciones por lote desde su consola"
+commands = ["inkscape"]
+
+[[area.tool]]
+id = "gimp"
+name = "GIMP"
+license = "GPL"
+mode = "binary"
+stance = "Lotes, no edición"
+note = "Acciones por lote desde su consola"
+commands = ["gimp"]
+
+[[area.tool]]
+id = "krita"
+name = "Krita"
+license = "GPL"
+mode = "binary"
+stance = "Lotes, no edición"
+note = "Acciones por lote desde su consola"
+commands = ["krita"]
+
+[[area.tool]]
+id = "blender"
+name = "Blender"
+license = "GPL"
+mode = "binary"
+stance = "Si hay 3D"
+note = "Render, CAD y mallas desde script"
+commands = ["blender"]
+
+[[area.tool]]
+id = "openscad"
+name = "OpenSCAD"
+license = "GPL"
+mode = "binary"
+stance = "Si hay 3D"
+note = "Render, CAD y mallas desde script"
+commands = ["openscad"]
+
+[[area.tool]]
+id = "freecad"
+name = "FreeCAD"
+license = "LGPL"
+mode = "binary"
+stance = "Si hay 3D"
+note = "Render, CAD y mallas desde script"
+commands = ["freecadcmd"]
+
+[[area.tool]]
+id = "gltf-transform"
+name = "glTF-Transform"
+license = "MIT"
+mode = "binary"
+stance = "Con 3D"
+note = "Convertir y comprimir modelos 3D"
+commands = ["gltf-transform"]
+
+[[area.tool]]
+id = "assimp"
+name = "Assimp"
+license = "BSD"
+mode = "binary"
+stance = "Con 3D"
+note = "Convertir y comprimir modelos 3D"
+commands = ["assimp"]
+
+[[area.tool]]
+id = "demucs"
+name = "Demucs"
+license = "MIT"
+mode = "engine"
+stance = "Sí"
+note = "Separar voz, música y ruido de una pista"
+commands = ["demucs"]
+
+[[area.tool]]
+id = "wham"
+name = "WHAM"
+license = "MIT"
+mode = "engine"
+stance = "Sí"
+note = "Separar voz, música y ruido de una pista"
+commands = []
+
+[[area.tool]]
+id = "musicgen"
+name = "MusicGen"
+license = "MIT"
+mode = "engine"
+stance = "Con GPU"
+note = "Generar música y efectos"
+commands = []
+
+[[area.tool]]
+id = "stable-audio"
+name = "Stable Audio"
+license = "—"
+mode = "engine"
+stance = "Con GPU"
+note = "Generar música y efectos"
+commands = []
+
+[[area.tool]]
+id = "musescore"
+name = "MuseScore"
+license = "GPL"
+mode = "binary"
+stance = "Si hay música"
+note = "Partituras y su reproducción"
+commands = ["musescore", "mscore"]
+
+[[area.tool]]
+id = "lilypond"
+name = "LilyPond"
+license = "GPL"
+mode = "binary"
+stance = "Si hay música"
+note = "Partituras y su reproducción"
+commands = ["lilypond"]
+
+[[area.tool]]
+id = "fluidsynth"
+name = "FluidSynth"
+license = "LGPL"
+mode = "binary"
+stance = "Si hay música"
+note = "Partituras y su reproducción"
+commands = ["fluidsynth"]
+
+[[area.tool]]
+id = "mediainfo"
+name = "MediaInfo"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Leer y remultiplexar sin recodificar"
+commands = ["mediainfo"]
+
+[[area.tool]]
+id = "mkvtoolnix"
+name = "MKVToolNix"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Leer y remultiplexar sin recodificar"
+commands = ["mkvmerge"]
+
+[[area.tool]]
+id = "calibre"
+name = "Calibre"
+license = "GPL"
+mode = "binary"
+stance = "Si hay ebooks"
+note = "Convertir y validar libros"
+commands = ["ebook-convert", "calibre"]
+
+[[area.tool]]
+id = "epubcheck"
+name = "EPUBCheck"
+license = "BSD"
+mode = "binary"
+stance = "Si hay ebooks"
+note = "Convertir y validar libros"
+commands = ["epubcheck"]
+
+[[area.tool]]
+id = "obs"
+name = "OBS Studio"
+license = "GPL"
+mode = "process"
+stance = "Sí, VHS y asciinema"
+note = "Grabar pantalla y demos"
+commands = []
+
+[[area.tool]]
+id = "vhs"
+name = "VHS"
+license = "MIT"
+mode = "binary"
+stance = "Sí, VHS y asciinema"
+note = "Grabar pantalla y demos de terminal"
+commands = ["vhs"]
+
+[[area.tool]]
+id = "asciinema"
+name = "asciinema"
+license = "GPL"
+mode = "binary"
+stance = "Sí, VHS y asciinema"
+note = "Grabar pantalla y demos de terminal"
+commands = ["asciinema"]
+
+[[area.tool]]
+id = "handbrake"
+name = "HandBrakeCLI"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Recodificar video con perfiles listos"
+commands = ["HandBrakeCLI"]
+
+[[area.tool]]
+id = "jellyfin"
+name = "Jellyfin"
+license = "GPL"
+mode = "url"
+stance = "Fuera"
+note = "Servidor de medios pesado"
+commands = []
+
+[[area.tool]]
+id = "navidrome"
+name = "Navidrome"
+license = "GPL"
+mode = "url"
+stance = "Fuera"
+note = "Música con base propia"
+commands = []
+
+[[area.tool]]
+id = "kavita"
+name = "Kavita"
+license = "GPL"
+mode = "url"
+stance = "Fuera"
+note = "Biblioteca de cómics y libros"
+commands = []
+
+[[area.tool]]
+id = "av1an"
+name = "Av1an"
+license = "GPL"
+mode = "binary"
+stance = "Con GPU"
+note = "Codificar AV1 rápido por trozos"
+commands = ["av1an"]
+
+[[area.tool]]
+id = "scenedetect"
+name = "PySceneDetect"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Cortar un video por escenas"
+commands = ["scenedetect"]
+
+[[area]]
+id = "data"
+number = 15
+title = "Datos, ciencia y geografía"
+note = "Mover y mirar datos sin escribir un programa."
+
+[[area.tool]]
+id = "jq"
+name = "jq"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Cortar y convertir JSON, YAML, CSV y TOML"
+commands = ["jq"]
+
+[[area.tool]]
+id = "yq"
+name = "yq"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Cortar y convertir JSON, YAML, CSV y TOML"
+commands = ["yq"]
+
+[[area.tool]]
+id = "miller"
+name = "Miller"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Cortar y convertir JSON, YAML, CSV y TOML"
+commands = ["mlr"]
+
+[[area.tool]]
+id = "csvkit"
+name = "csvkit"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Cortar y convertir JSON, YAML, CSV y TOML"
+commands = ["csvlook", "csvcut"]
+
+[[area.tool]]
+id = "dasel"
+name = "dasel"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Cortar y convertir JSON, YAML, CSV y TOML"
+commands = ["dasel"]
+
+[[area.tool]]
+id = "gdal"
+name = "GDAL"
+license = "MIT"
+mode = "binary"
+stance = "Con mapas"
+note = "Raster, vectores, OpenStreetMap y teselas"
+commands = ["gdalinfo", "ogr2ogr"]
+
+[[area.tool]]
+id = "osmium"
+name = "Osmium"
+license = "BSD"
+mode = "binary"
+stance = "Con mapas"
+note = "Raster, vectores, OpenStreetMap y teselas"
+commands = ["osmium"]
+
+[[area.tool]]
+id = "tippecanoe"
+name = "Tippecanoe"
+license = "BSD"
+mode = "binary"
+stance = "Con mapas"
+note = "Raster, vectores, OpenStreetMap y teselas"
+commands = ["tippecanoe"]
+
+[[area.tool]]
+id = "r"
+name = "R"
+license = "GPL"
+mode = "binary"
+stance = "Según área"
+note = "Cálculo y estadística real, no estimación"
+commands = ["Rscript"]
+
+[[area.tool]]
+id = "julia"
+name = "Julia"
+license = "MIT"
+mode = "binary"
+stance = "Según área"
+note = "Cálculo y estadística real, no estimación"
+commands = ["julia"]
+
+[[area.tool]]
+id = "octave"
+name = "GNU Octave"
+license = "GPL"
+mode = "binary"
+stance = "Según área"
+note = "Cálculo y estadística real, no estimación"
+commands = ["octave"]
+
+[[area.tool]]
+id = "sympy"
+name = "SymPy"
+license = "BSD"
+mode = "binary"
+stance = "Según área"
+note = "Cálculo y estadística real, no estimación"
+commands = ["isympy"]
+
+[[area.tool]]
+id = "gnuplot"
+name = "gnuplot"
+license = "MIT-like"
+mode = "binary"
+stance = "Sí"
+note = "Gráficas desde datos en texto"
+commands = ["gnuplot"]
+
+[[area.tool]]
+id = "hledger"
+name = "hledger"
+license = "GPL"
+mode = "binary"
+stance = "Finanzas personales"
+note = "Contabilidad por asientos de texto"
+commands = ["hledger"]
+
+[[area.tool]]
+id = "beancount"
+name = "Beancount"
+license = "GPL"
+mode = "binary"
+stance = "Finanzas personales"
+note = "Contabilidad por asientos de texto"
+commands = ["bean-check", "beancount"]
+
+[[area.tool]]
+id = "actual-budget"
+name = "Actual Budget"
+license = "MIT"
+mode = "engine"
+stance = "Si se pide"
+note = "Presupuesto con interfaz; SQLite, podría ir dentro"
+commands = []
+
+[[area.tool]]
+id = "qsv"
+name = "qsv"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Cortar y perfilar CSV muy rápido"
+commands = ["qsv"]
+
+[[area.tool]]
+id = "fx"
+name = "fx"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Ver y filtrar JSON sin salir de la terminal"
+commands = ["fx"]
+
+[[area.tool]]
+id = "firefly-iii"
+name = "Firefly III"
+license = "AGPL"
+mode = "url"
+stance = "Fuera"
+note = "Finanzas con base propia; se apunta por URL"
+commands = []
+
+[[area.tool]]
+id = "nominatim"
+name = "Nominatim"
+license = "GPL"
+mode = "url"
+stance = "Fuera"
+note = "Geocodificación con base propia"
+commands = []
+
+[[area.tool]]
+id = "qgis-server"
+name = "QGIS Server"
+license = "GPL"
+mode = "url"
+stance = "Fuera"
+note = "Publicar mapas hechos en QGIS"
+commands = []
+
+[[area.tool]]
+id = "xsv"
+name = "xsv"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Cortar CSV con índices"
+commands = ["xsv"]
+
+[[area.tool]]
+id = "csvlens"
+name = "csvlens"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Ver un CSV grande sin cargarlo entero"
+commands = ["csvlens"]
+
+[[area]]
+id = "desktop-mobile"
+number = 16
+title = "Escritorio, móvil y hardware"
+note = "Herramientas del propio sistema; algunas son gratis y cerradas, y aun así caben."
+
+[[area.tool]]
+id = "powertoys"
+name = "PowerToys"
+license = "MIT"
+mode = "process"
+stance = "Sí"
+note = "Atajos, ventanas y disposición en Windows"
+commands = []
+
+[[area.tool]]
+id = "autohotkey"
+name = "AutoHotkey"
+license = "GPL"
+mode = "process"
+stance = "Sí"
+note = "Atajos, ventanas y disposición en Windows"
+commands = []
+
+[[area.tool]]
+id = "komorebi"
+name = "komorebi"
+license = "MIT"
+mode = "process"
+stance = "Sí"
+note = "Atajos, ventanas y disposición en Windows"
+commands = []
+
+[[area.tool]]
+id = "winget"
+name = "winget"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Instalar y actualizar programas del equipo"
+commands = ["winget"]
+
+[[area.tool]]
+id = "scoop"
+name = "Scoop"
+license = "Unlicense"
+mode = "binary"
+stance = "Sí"
+note = "Instalar y actualizar programas del equipo"
+commands = ["scoop"]
+
+[[area.tool]]
+id = "choco"
+name = "Chocolatey"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Instalar y actualizar programas del equipo"
+commands = ["choco"]
+
+[[area.tool]]
+id = "sysinternals"
+name = "Sysinternals"
+license = "Gratis, cerrada"
+mode = "binary"
+stance = "Sí, Windows"
+note = "Procesos, autoruns y búsqueda instantánea de archivos"
+commands = ["autorunsc", "pslist"]
+
+[[area.tool]]
+id = "everything"
+name = "Everything"
+license = "Gratis, cerrada"
+mode = "process"
+stance = "Sí, Windows"
+note = "Procesos, autoruns y búsqueda instantánea de archivos"
+commands = []
+
+[[area.tool]]
+id = "sharex"
+name = "ShareX"
+license = "GPL"
+mode = "process"
+stance = "Sí"
+note = "Captura anotada y portapapeles con historial"
+commands = []
+
+[[area.tool]]
+id = "ksnip"
+name = "Ksnip"
+license = "GPL"
+mode = "process"
+stance = "Sí"
+note = "Captura anotada y portapapeles con historial"
+commands = []
+
+[[area.tool]]
+id = "ditto"
+name = "Ditto"
+license = "GPL"
+mode = "process"
+stance = "Sí"
+note = "Captura anotada y portapapeles con historial"
+commands = []
+
+[[area.tool]]
+id = "adb"
+name = "ADB"
+license = "Apache"
+mode = "binary"
+stance = "Sí, ya hay Android"
+note = "Controlar y depurar un Android desde el escritorio"
+commands = ["adb"]
+
+[[area.tool]]
+id = "scrcpy"
+name = "scrcpy"
+license = "Apache"
+mode = "binary"
+stance = "Sí, ya hay Android"
+note = "Controlar y depurar un Android desde el escritorio"
+commands = ["scrcpy"]
+
+[[area.tool]]
+id = "apktool"
+name = "Apktool"
+license = "Apache"
+mode = "binary"
+stance = "Sí, ya hay Android"
+note = "Controlar y depurar un Android desde el escritorio"
+commands = ["apktool"]
+
+[[area.tool]]
+id = "jadx"
+name = "JADX"
+license = "Apache"
+mode = "binary"
+stance = "Sí, ya hay Android"
+note = "Controlar y depurar un Android desde el escritorio"
+commands = ["jadx"]
+
+[[area.tool]]
+id = "frida"
+name = "Frida"
+license = "wxWindows"
+mode = "binary"
+stance = "Sí, ya hay Android"
+note = "Controlar y depurar un Android desde el escritorio"
+commands = ["frida"]
+
+[[area.tool]]
+id = "esptool"
+name = "esptool"
+license = "GPL"
+mode = "binary"
+stance = "Con hardware"
+note = "Flashear y compilar placas"
+commands = ["esptool.py", "esptool"]
+
+[[area.tool]]
+id = "arduino-cli"
+name = "arduino-cli"
+license = "GPL"
+mode = "binary"
+stance = "Con hardware"
+note = "Flashear y compilar placas"
+commands = ["arduino-cli"]
+
+[[area.tool]]
+id = "platformio"
+name = "PlatformIO"
+license = "Apache"
+mode = "binary"
+stance = "Con hardware"
+note = "Flashear y compilar placas"
+commands = ["pio", "platformio"]
+
+[[area.tool]]
+id = "esphome"
+name = "ESPHome"
+license = "MIT"
+mode = "engine"
+stance = "Domótica"
+note = "Dispositivos y bus MQTT; con Node-RED"
+commands = ["esphome"]
+
+[[area.tool]]
+id = "mosquitto"
+name = "Mosquitto"
+license = "EPL"
+mode = "engine"
+stance = "Domótica"
+note = "Dispositivos y bus MQTT; con Node-RED"
+commands = ["mosquitto"]
+
+[[area.tool]]
+id = "zigbee2mqtt"
+name = "Zigbee2MQTT"
+license = "MIT"
+mode = "engine"
+stance = "Domótica"
+note = "Dispositivos y bus MQTT; con Node-RED"
+commands = []
+
+[[area.tool]]
+id = "home-assistant"
+name = "Home Assistant"
+license = "Apache"
+mode = "url"
+stance = "Fuera"
+note = "Todo el hogar; varios procesos y base"
+commands = []
+
+[[area.tool]]
+id = "mpv"
+name = "mpv"
+license = "GPL"
+mode = "binary"
+stance = "Opcional"
+note = "Reproducir audio y video desde un script"
+commands = ["mpv"]
+
+[[area.tool]]
+id = "usbipd"
+name = "usbipd"
+license = "GPL"
+mode = "binary"
+stance = "Con hardware"
+note = "Pasar un USB a otro equipo o a WSL"
+commands = ["usbipd"]
+
+[[area]]
+id = "generative-models"
+number = 17
+title = "Modelos generativos y evaluación"
+note = "Probar prompts, atacar los propios prompts y comparar modelos."
+
+[[area.tool]]
+id = "llamafile"
+name = "llamafile"
+license = "Apache"
+mode = "binary"
+stance = "Sí, más simple que llama.cpp"
+note = "Un solo archivo que ya lleva el modelo y el servidor"
+commands = ["llamafile"]
+
+[[area.tool]]
+id = "koboldcpp"
+name = "KoboldCpp"
+license = "MIT"
+mode = "binary"
+stance = "Sí, más simple que llama.cpp"
+note = "Un solo archivo que ya lleva el modelo y el servidor"
+commands = ["koboldcpp"]
+
+[[area.tool]]
+id = "yolo"
+name = "YOLO"
+license = "AGPL"
+mode = "engine"
+stance = "Sí, con GPU"
+note = "Detectar, recortar, medir profundidad y reconocer caras"
+commands = ["yolo"]
+
+[[area.tool]]
+id = "sam2"
+name = "SAM 2"
+license = "Apache"
+mode = "engine"
+stance = "Sí, con GPU"
+note = "Detectar, recortar, medir profundidad y reconocer caras"
+commands = []
+
+[[area.tool]]
+id = "depth-anything"
+name = "Depth Anything"
+license = "Apache"
+mode = "engine"
+stance = "Sí, con GPU"
+note = "Detectar, recortar, medir profundidad y reconocer caras"
+commands = []
+
+[[area.tool]]
+id = "insightface"
+name = "InsightFace"
+license = "MIT"
+mode = "engine"
+stance = "Sí, con GPU"
+note = "Detectar, recortar, medir profundidad y reconocer caras"
+commands = []
+
+[[area.tool]]
+id = "animatediff"
+name = "AnimateDiff"
+license = "Apache"
+mode = "engine"
+stance = "Sí"
+note = "Video corto desde un texto o una imagen"
+commands = []
+
+[[area.tool]]
+id = "wan"
+name = "Wan"
+license = "Apache"
+mode = "engine"
+stance = "Sí"
+note = "Video corto desde un texto o una imagen"
+commands = []
+
+[[area.tool]]
+id = "hunyuanvideo"
+name = "HunyuanVideo"
+license = "—"
+mode = "engine"
+stance = "Sí"
+note = "Video corto desde un texto o una imagen"
+commands = []
+
+[[area.tool]]
+id = "unstructured"
+name = "Unstructured"
+license = "Apache"
+mode = "engine"
+stance = "Si se arma RAG"
+note = "Extraer texto y tablas de cualquier documento para RAG"
+commands = ["unstructured"]
+
+[[area.tool]]
+id = "tika"
+name = "Apache Tika"
+license = "Apache"
+mode = "engine"
+stance = "Si se arma RAG"
+note = "Extraer texto y tablas de cualquier documento para RAG"
+commands = ["tika"]
+
+[[area.tool]]
+id = "raganything"
+name = "RAGAnything"
+license = "—"
+mode = "engine"
+stance = "Si se arma RAG"
+note = "Extraer texto y tablas de cualquier documento para RAG"
+commands = []
+
+[[area.tool]]
+id = "promptfoo"
+name = "Promptfoo"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Probar prompts, ataques y calidad de respuestas"
+commands = ["promptfoo"]
+
+[[area.tool]]
+id = "garak"
+name = "Garak"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Probar prompts, ataques y calidad de respuestas"
+commands = ["garak"]
+
+[[area.tool]]
+id = "deepeval"
+name = "DeepEval"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Probar prompts, ataques y calidad de respuestas"
+commands = ["deepeval"]
+
+[[area.tool]]
+id = "ragas"
+name = "Ragas"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Probar prompts, ataques y calidad de respuestas"
+commands = ["ragas"]
+
+[[area.tool]]
+id = "lm-eval"
+name = "LM Evaluation Harness"
+license = "MIT"
+mode = "binary"
+stance = "Al elegir modelo"
+note = "Comparar modelos con pruebas estándar"
+commands = ["lm_eval"]
+
+[[area.tool]]
+id = "bge-reranker"
+name = "BGE Reranker"
+license = "MIT"
+mode = "engine"
+stance = "Sí, con la memoria"
+note = "Reordenar resultados antes de que lleguen al modelo"
+commands = []
+
+[[area.tool]]
+id = "colbert"
+name = "ColBERT"
+license = "Apache"
+mode = "engine"
+stance = "Sí, con la memoria"
+note = "Reordenar resultados antes de que lleguen al modelo"
+commands = []
+
+[[area.tool]]
+id = "open-webui"
+name = "Open WebUI"
+license = "BSD"
+mode = "url"
+stance = "Solo URL"
+note = "Otra interfaz de chat; se pisa con Codync"
+commands = []
+
+[[area.tool]]
+id = "librechat"
+name = "LibreChat"
+license = "MIT"
+mode = "url"
+stance = "Solo URL"
+note = "Otra interfaz de chat; se pisa con Codync"
+commands = []
+
+[[area.tool]]
+id = "invokeai"
+name = "InvokeAI"
+license = "Apache"
+mode = "engine"
+stance = "Alternativa"
+note = "Interfaz propia de imagen; mucha VRAM"
+commands = []
+
+[[area]]
+id = "office-mail"
+number = 18
+title = "Ofimática, correo y agenda"
+note = "Formatos, correo y calendario locales; nada de esto sube a un servidor."
+
+[[area.tool]]
+id = "visidata"
+name = "VisiData"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Ver y editar tablas y hojas de cálculo en la terminal"
+commands = ["vd"]
+
+[[area.tool]]
+id = "sc-im"
+name = "sc-im"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Ver y editar tablas y hojas de cálculo en la terminal"
+commands = ["sc-im"]
+
+[[area.tool]]
+id = "xlsx2csv"
+name = "xlsx2csv"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Sacar datos de un Excel sin abrirlo"
+commands = ["xlsx2csv"]
+
+[[area.tool]]
+id = "ssconvert"
+name = "ssconvert"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Sacar datos de un Excel sin abrirlo"
+commands = ["ssconvert"]
+
+[[area.tool]]
+id = "pdftk"
+name = "PDFtk"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Formularios, páginas y anotaciones de PDF"
+commands = ["pdftk"]
+
+[[area.tool]]
+id = "pdfcpu"
+name = "pdfcpu"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Formularios, páginas y anotaciones de PDF"
+commands = ["pdfcpu"]
+
+[[area.tool]]
+id = "mutool"
+name = "mutool"
+license = "AGPL"
+mode = "binary"
+stance = "Sí"
+note = "Formularios, páginas y anotaciones de PDF"
+commands = ["mutool"]
+
+[[area.tool]]
+id = "himalaya"
+name = "Himalaya"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Correo IMAP en la terminal, con búsqueda"
+commands = ["himalaya"]
+
+[[area.tool]]
+id = "aerc"
+name = "aerc"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Correo IMAP en la terminal, con búsqueda"
+commands = ["aerc"]
+
+[[area.tool]]
+id = "neomutt"
+name = "NeoMutt"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Correo IMAP en la terminal, con búsqueda"
+commands = ["neomutt"]
+
+[[area.tool]]
+id = "mbsync"
+name = "mbsync"
+license = "GPL"
+mode = "binary"
+stance = "Sí, con lo anterior"
+note = "Sincronizar el buzón e indexarlo"
+commands = ["mbsync"]
+
+[[area.tool]]
+id = "notmuch"
+name = "Notmuch"
+license = "GPL"
+mode = "binary"
+stance = "Sí, con lo anterior"
+note = "Sincronizar el buzón e indexarlo"
+commands = ["notmuch"]
+
+[[area.tool]]
+id = "mu"
+name = "mu"
+license = "GPL"
+mode = "binary"
+stance = "Sí, con lo anterior"
+note = "Sincronizar el buzón e indexarlo"
+commands = ["mu"]
+
+[[area.tool]]
+id = "khal"
+name = "khal"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Calendario y tareas CalDAV, sin app de escritorio"
+commands = ["khal"]
+
+[[area.tool]]
+id = "todoman"
+name = "Todoman"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Calendario y tareas CalDAV, sin app de escritorio"
+commands = ["todoman"]
+
+[[area.tool]]
+id = "vdirsyncer"
+name = "vdirsyncer"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Calendario y tareas CalDAV, sin app de escritorio"
+commands = ["vdirsyncer"]
+
+[[area.tool]]
+id = "msmtp"
+name = "msmtp"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Enviar correo y avisos del sistema desde un script"
+commands = ["msmtp"]
+
+[[area.tool]]
+id = "notify-send"
+name = "notify-send"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Enviar correo y avisos del sistema desde un script"
+commands = ["notify-send"]
+
+[[area.tool]]
+id = "jrnl"
+name = "jrnl"
+license = "MIT"
+mode = "binary"
+stance = "Si se piden"
+note = "Diario y lista de tareas en texto plano"
+commands = ["jrnl"]
+
+[[area.tool]]
+id = "todo-txt"
+name = "todo.txt-cli"
+license = "GPL"
+mode = "binary"
+stance = "Si se piden"
+note = "Diario y lista de tareas en texto plano"
+commands = ["todo.sh"]
+
+[[area.tool]]
+id = "khard"
+name = "khard"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Contactos CardDAV desde la terminal"
+commands = ["khard"]
+
+[[area]]
+id = "communication"
+number = 19
+title = "Comunicación y notificaciones"
+note = "Avisos que llegan al teléfono desde cualquier bot."
+
+[[area.tool]]
+id = "ntfy-cli"
+name = "ntfy"
+license = "Apache"
+mode = "binary"
+stance = "Sí, ntfy"
+note = "Avisos push a teléfono y escritorio desde cualquier bot"
+commands = ["ntfy"]
+
+[[area.tool]]
+id = "apprise-notify"
+name = "Apprise"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Cien destinos con una llamada y un buzón de pruebas"
+commands = ["apprise"]
+
+[[area.tool]]
+id = "signal-cli"
+name = "signal-cli"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Leer y responder Signal sin la app"
+commands = ["signal-cli"]
+
+[[area.tool]]
+id = "mumble"
+name = "Mumble"
+license = "BSD"
+mode = "engine"
+stance = "Jitsi por URL"
+note = "Voz de equipo y videollamada propia; Jitsi pesa"
+commands = ["mumble-server"]
+
+[[area.tool]]
+id = "jitsi"
+name = "Jitsi Meet"
+license = "Apache"
+mode = "url"
+stance = "Jitsi por URL"
+note = "Voz de equipo y videollamada propia; Jitsi pesa"
+commands = []
+
+[[area.tool]]
+id = "mattermost"
+name = "Mattermost"
+license = "MIT"
+mode = "engine"
+stance = "Con equipo"
+note = "Chat de equipo; un binario, pero con base"
+commands = ["mattermost"]
+
+
+[[area]]
+id = "audio"
+number = 20
+title = "Audio con oficio"
+note = "Recortar, limpiar, nivelar y subtitular sin otra app."
+
+[[area.tool]]
+id = "sox"
+name = "SoX"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Recortar, normalizar y codificar audio"
+commands = ["sox"]
+
+[[area.tool]]
+id = "lame"
+name = "LAME"
+license = "LGPL"
+mode = "binary"
+stance = "Sí"
+note = "Recortar, normalizar y codificar audio"
+commands = ["lame"]
+
+[[area.tool]]
+id = "opusenc"
+name = "opusenc"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Recortar, normalizar y codificar audio"
+commands = ["opusenc"]
+
+[[area.tool]]
+id = "rnnoise"
+name = "RNNoise"
+license = "BSD"
+mode = "library"
+stance = "Sí"
+note = "Quitar ruido de fondo a una grabación o al micrófono"
+commands = []
+
+[[area.tool]]
+id = "deepfilternet"
+name = "DeepFilterNet"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Quitar ruido de fondo a una grabación o al micrófono"
+commands = ["deep-filter"]
+
+[[area.tool]]
+id = "loudgain"
+name = "loudgain"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Nivelar volumen entre pistas"
+commands = ["loudgain"]
+
+[[area.tool]]
+id = "bs1770gain"
+name = "bs1770gain"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Nivelar volumen entre pistas"
+commands = ["bs1770gain"]
+
+[[area.tool]]
+id = "rubberband"
+name = "Rubber Band"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Cambiar tempo y tono sin deformar"
+commands = ["rubberband"]
+
+[[area.tool]]
+id = "ccextractor"
+name = "CCExtractor"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Subtítulos desde y hacia un video"
+commands = ["ccextractor"]
+
+[[area.tool]]
+id = "subtitleedit"
+name = "Subtitle Edit"
+license = "GPL"
+mode = "process"
+stance = "Sí"
+note = "Subtítulos desde y hacia un video"
+commands = []
+
+[[area.tool]]
+id = "vosk"
+name = "Vosk"
+license = "Apache"
+mode = "library"
+stance = "Solo dictado corto"
+note = "Reconocimiento en vivo de vocabulario acotado"
+commands = []
+
+
+[[area]]
+id = "studio-image"
+number = 21
+title = "Imagen de estudio"
+note = "Revelar, recortar y pesar imágenes por lote."
+
+[[area.tool]]
+id = "opencv"
+name = "OpenCV"
+license = "Apache"
+mode = "library"
+stance = "Sí"
+note = "Recorte, enderezar, detectar y comparar"
+commands = []
+
+[[area.tool]]
+id = "libheif"
+name = "libheif"
+license = "LGPL"
+mode = "binary"
+stance = "Sí"
+note = "HEIC y metadatos EXIF de fotos"
+commands = ["heif-convert"]
+
+[[area.tool]]
+id = "exiv2"
+name = "Exiv2"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "HEIC y metadatos EXIF de fotos"
+commands = ["exiv2"]
+
+[[area.tool]]
+id = "dcraw"
+name = "dcraw"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Revelar RAW por lote"
+commands = ["dcraw"]
+
+[[area.tool]]
+id = "darktable-cli"
+name = "darktable-cli"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Revelar RAW por lote"
+commands = ["darktable-cli"]
+
+[[area.tool]]
+id = "rawtherapee-cli"
+name = "RawTherapee CLI"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Revelar RAW por lote"
+commands = ["rawtherapee-cli"]
+
+[[area.tool]]
+id = "jpegoptim"
+name = "jpegoptim"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Bajar peso y hacer GIF de calidad"
+commands = ["jpegoptim"]
+
+[[area.tool]]
+id = "pngquant"
+name = "pngquant"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Bajar peso y hacer GIF de calidad"
+commands = ["pngquant"]
+
+[[area.tool]]
+id = "gifski"
+name = "gifski"
+license = "AGPL"
+mode = "binary"
+stance = "Sí"
+note = "Bajar peso y hacer GIF de calidad"
+commands = ["gifski"]
+
+[[area.tool]]
+id = "imgproxy"
+name = "imgproxy"
+license = "Apache"
+mode = "engine"
+stance = "Con muchas imágenes"
+note = "Miniaturas y redimensionado bajo demanda"
+commands = ["imgproxy"]
+
+[[area.tool]]
+id = "thumbor"
+name = "Thumbor"
+license = "MIT"
+mode = "engine"
+stance = "Con muchas imágenes"
+note = "Miniaturas y redimensionado bajo demanda"
+commands = ["thumbor"]
+
+[[area.tool]]
+id = "pixelmatch"
+name = "pixelmatch"
+license = "ISC"
+mode = "binary"
+stance = "Sí"
+note = "Comparar capturas en pruebas visuales"
+commands = ["pixelmatch"]
+
+[[area.tool]]
+id = "odiff"
+name = "odiff"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Comparar capturas en pruebas visuales"
+commands = ["odiff"]
+
+[[area.tool]]
+id = "chafa"
+name = "Chafa"
+license = "LGPL"
+mode = "binary"
+stance = "Opcional"
+note = "Ver una imagen en la terminal"
+commands = ["chafa"]
+
+[[area]]
+id = "security"
+number = 22
+title = "Seguridad defensiva y ofensiva"
+note = "Revisar antes de exponer algo, y entender un binario o una red."
+
+[[area.tool]]
+id = "ssh-audit"
+name = "ssh-audit"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Revisar SSH y TLS de un destino"
+commands = ["ssh-audit"]
+
+[[area.tool]]
+id = "testssl"
+name = "testssl.sh"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Revisar SSH y TLS de un destino"
+commands = ["testssl.sh", "testssl"]
+
+[[area.tool]]
+id = "sslyze"
+name = "SSLyze"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Revisar SSH y TLS de un destino"
+commands = ["sslyze"]
+
+[[area.tool]]
+id = "hydra"
+name = "Hydra"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Fuerza bruta y recuperar contraseñas"
+commands = ["hydra"]
+
+[[area.tool]]
+id = "john"
+name = "John the Ripper"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Fuerza bruta y recuperar contraseñas"
+commands = ["john"]
+
+[[area.tool]]
+id = "hashcat"
+name = "Hashcat"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Fuerza bruta y recuperar contraseñas"
+commands = ["hashcat"]
+
+[[area.tool]]
+id = "aircrack-ng"
+name = "Aircrack-ng"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Red inalámbrica y tráfico de la red local"
+commands = ["aircrack-ng"]
+
+[[area.tool]]
+id = "bettercap"
+name = "Bettercap"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Red inalámbrica y tráfico de la red local"
+commands = ["bettercap"]
+
+[[area.tool]]
+id = "osquery"
+name = "osquery"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Inventario del equipo y revisión de endurecimiento"
+commands = ["osqueryi"]
+
+[[area.tool]]
+id = "lynis"
+name = "Lynis"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Inventario del equipo y revisión de endurecimiento"
+commands = ["lynis"]
+
+[[area.tool]]
+id = "rkhunter"
+name = "Rootkit Hunter"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Inventario del equipo y revisión de endurecimiento"
+commands = ["rkhunter"]
+
+[[area.tool]]
+id = "suricata"
+name = "Suricata"
+license = "GPL"
+mode = "engine"
+stance = "Red grande"
+note = "Detección de intrusiones sobre el tráfico"
+commands = ["suricata"]
+
+[[area.tool]]
+id = "zeek"
+name = "Zeek"
+license = "BSD"
+mode = "engine"
+stance = "Red grande"
+note = "Detección de intrusiones sobre el tráfico"
+commands = ["zeek"]
+
+[[area.tool]]
+id = "certbot"
+name = "Certbot"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Certificados reales para lo que se publique"
+commands = ["certbot"]
+
+[[area.tool]]
+id = "lego"
+name = "lego"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Certificados reales para lo que se publique"
+commands = ["lego"]
+
+[[area.tool]]
+id = "acme-sh"
+name = "acme.sh"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Certificados reales para lo que se publique"
+commands = ["acme.sh"]
+
+[[area.tool]]
+id = "fail2ban"
+name = "Fail2ban"
+license = "GPL"
+mode = "binary"
+stance = "Con servidor propio"
+note = "Cortar intentos y escribir reglas de firewall"
+commands = ["fail2ban-client"]
+
+[[area.tool]]
+id = "nftables"
+name = "nftables"
+license = "GPL"
+mode = "binary"
+stance = "Con servidor propio"
+note = "Cortar intentos y escribir reglas de firewall"
+commands = ["nft"]
+
+[[area.tool]]
+id = "cve-bin-tool"
+name = "cve-bin-tool"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Componentes con CVE y configuración insegura"
+commands = ["cve-bin-tool"]
+
+[[area.tool]]
+id = "checkov"
+name = "Checkov"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Componentes con CVE y configuración insegura"
+commands = ["checkov"]
+
+[[area.tool]]
+id = "kube-bench"
+name = "kube-bench"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Componentes con CVE y configuración insegura"
+commands = ["kube-bench"]
+
+
+[[area]]
+id = "observability"
+number = 23
+title = "Observabilidad"
+note = "Ver qué pasa en el equipo y en lo que sirve."
+
+[[area.tool]]
+id = "node-exporter"
+name = "node_exporter"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Métricas del equipo y sondas de disponibilidad"
+commands = ["node_exporter"]
+
+[[area.tool]]
+id = "blackbox-exporter"
+name = "blackbox_exporter"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Métricas del equipo y sondas de disponibilidad"
+commands = ["blackbox_exporter"]
+
+[[area.tool]]
+id = "victoriametrics"
+name = "VictoriaMetrics"
+license = "Apache"
+mode = "engine"
+stance = "Una de las dos"
+note = "Guardar series temporales"
+commands = ["victoria-metrics"]
+port = 8428
+run = []
+health = "/health"
+
+[[area.tool]]
+id = "prometheus"
+name = "Prometheus"
+license = "Apache"
+mode = "engine"
+stance = "Una de las dos"
+note = "Guardar series temporales"
+commands = ["prometheus"]
+
+[[area.tool]]
+id = "grafana"
+name = "Grafana"
+license = "AGPL"
+mode = "engine"
+stance = "Sí, con métricas"
+note = "Paneles de todo lo anterior"
+commands = ["grafana-server"]
+
+[[area.tool]]
+id = "loki"
+name = "Loki"
+license = "AGPL"
+mode = "engine"
+stance = "Con varios equipos"
+note = "Reunir y consultar logs de varios procesos"
+commands = ["loki"]
+
+[[area.tool]]
+id = "vector"
+name = "Vector"
+license = "MPL"
+mode = "binary"
+stance = "Con varios equipos"
+note = "Reunir y consultar logs de varios procesos"
+commands = ["vector"]
+
+[[area.tool]]
+id = "fluent-bit"
+name = "Fluent Bit"
+license = "Apache"
+mode = "binary"
+stance = "Con varios equipos"
+note = "Reunir y consultar logs de varios procesos"
+commands = ["fluent-bit"]
+
+[[area.tool]]
+id = "gatus"
+name = "Gatus"
+license = "MIT"
+mode = "engine"
+stance = "Sí"
+note = "Avisar si algo deja de responder"
+commands = ["gatus"]
+
+[[area.tool]]
+id = "otel-collector"
+name = "OpenTelemetry Collector"
+license = "Apache"
+mode = "engine"
+stance = "Avanzado"
+note = "Traza de una llamada entre servicios"
+commands = ["otelcol"]
+
+[[area.tool]]
+id = "lazydocker"
+name = "Lazydocker"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Ver contenedores, clústeres y capas"
+commands = ["lazydocker"]
+
+[[area.tool]]
+id = "k9s"
+name = "k9s"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Ver contenedores, clústeres y capas"
+commands = ["k9s"]
+
+[[area.tool]]
+id = "dive"
+name = "dive"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Ver contenedores, clústeres y capas"
+commands = ["dive"]
+
+[[area.tool]]
+id = "glances"
+name = "Glances"
+license = "LGPL"
+mode = "binary"
+stance = "Sí"
+note = "Todo el equipo en una pantalla"
+commands = ["glances"]
+
+[[area]]
+id = "databases"
+number = 24
+title = "Bases de datos, clientes y datos"
+note = "Mirar y comparar datos sin un cliente gráfico."
+
+[[area.tool]]
+id = "sqlite-utils"
+name = "sqlite-utils"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Consultar y convertir bases desde la terminal"
+commands = ["sqlite-utils"]
+
+[[area.tool]]
+id = "litecli"
+name = "litecli"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Consultar y convertir bases desde la terminal"
+commands = ["litecli"]
+
+[[area.tool]]
+id = "usql"
+name = "usql"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Consultar y convertir bases desde la terminal"
+commands = ["usql"]
+
+[[area.tool]]
+id = "pgcli"
+name = "pgcli"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Clientes con autocompletado para servidores"
+commands = ["pgcli"]
+
+[[area.tool]]
+id = "mycli"
+name = "mycli"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Clientes con autocompletado para servidores"
+commands = ["mycli"]
+
+[[area.tool]]
+id = "redis-cli"
+name = "redis-cli"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Clientes con autocompletado para servidores"
+commands = ["redis-cli"]
+
+[[area.tool]]
+id = "clickhouse-local"
+name = "clickhouse-local"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Analítica sobre archivos sin montar un servidor"
+commands = ["clickhouse-local"]
+
+[[area.tool]]
+id = "atlas"
+name = "Atlas"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Formato, migraciones y control de esquema"
+commands = ["atlas"]
+
+[[area.tool]]
+id = "sqitch"
+name = "Sqitch"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Formato, migraciones y control de esquema"
+commands = ["sqitch"]
+
+[[area.tool]]
+id = "dbt-core"
+name = "dbt-core"
+license = "Apache"
+mode = "binary"
+stance = "Con almacén"
+note = "Modelar y comprobar calidad del dato"
+commands = ["dbt"]
+
+[[area.tool]]
+id = "great-expectations"
+name = "Great Expectations"
+license = "Apache"
+mode = "binary"
+stance = "Con almacén"
+note = "Modelar y comprobar calidad del dato"
+commands = ["great_expectations"]
+
+[[area.tool]]
+id = "soda-core"
+name = "Soda Core"
+license = "Apache"
+mode = "binary"
+stance = "Con almacén"
+note = "Modelar y comprobar calidad del dato"
+commands = ["soda"]
+
+[[area.tool]]
+id = "data-diff"
+name = "data-diff"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Comparar dos tablas fila a fila"
+commands = ["data-diff"]
+
+[[area.tool]]
+id = "sqlite3"
+name = "SQLite CLI"
+license = "Dominio público"
+mode = "binary"
+stance = "Sí"
+note = "Consultar y editar la base sin cliente gráfico"
+commands = ["sqlite3"]
+
+[[area.tool]]
+id = "pg-dump"
+name = "pg_dump"
+license = "PostgreSQL"
+mode = "binary"
+stance = "Con servidor propio"
+note = "Respaldar una base Postgres"
+commands = ["pg_dump"]
+
+[[area.tool]]
+id = "pgloader"
+name = "pgloader"
+license = "PostgreSQL"
+mode = "binary"
+stance = "Con servidor propio"
+note = "Migrar datos a Postgres"
+commands = ["pgloader"]
+
+[[area.tool]]
+id = "sqlite-web"
+name = "sqlite-web"
+license = "BSD"
+mode = "engine"
+stance = "Opcional"
+note = "Una interfaz web para una base SQLite"
+commands = []
+
+[[area]]
+id = "containers"
+number = 25
+title = "Contenedores e infraestructura local"
+note = "Contenedores y servicios sin Docker Desktop."
+
+[[area.tool]]
+id = "nerdctl"
+name = "nerdctl"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Contenedores sin Docker Desktop"
+commands = ["nerdctl"]
+
+[[area.tool]]
+id = "colima"
+name = "Colima"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Contenedores sin Docker Desktop"
+commands = ["colima"]
+
+[[area.tool]]
+id = "kind"
+name = "kind"
+license = "Apache"
+mode = "binary"
+stance = "Si se pide K8s"
+note = "Kubernetes local de un tirón"
+commands = ["kind"]
+
+[[area.tool]]
+id = "k3d"
+name = "k3d"
+license = "Apache"
+mode = "binary"
+stance = "Si se pide K8s"
+note = "Kubernetes local de un tirón"
+commands = ["k3d"]
+
+[[area.tool]]
+id = "k3s"
+name = "k3s"
+license = "Apache"
+mode = "binary"
+stance = "Si se pide K8s"
+note = "Kubernetes local de un tirón"
+commands = ["k3s"]
+
+[[area.tool]]
+id = "kubectl"
+name = "kubectl"
+license = "Apache"
+mode = "binary"
+stance = "Con K8s"
+note = "Operar el clúster"
+commands = ["kubectl"]
+
+[[area.tool]]
+id = "helm"
+name = "Helm"
+license = "Apache"
+mode = "binary"
+stance = "Con K8s"
+note = "Operar el clúster"
+commands = ["helm"]
+
+[[area.tool]]
+id = "kustomize"
+name = "Kustomize"
+license = "Apache"
+mode = "binary"
+stance = "Con K8s"
+note = "Operar el clúster"
+commands = ["kustomize"]
+
+[[area.tool]]
+id = "terraform"
+name = "Terraform"
+license = "BUSL"
+mode = "binary"
+stance = "Sí"
+note = "Describir infraestructura y aplicarla"
+commands = ["terraform"]
+
+[[area.tool]]
+id = "opentofu"
+name = "OpenTofu"
+license = "MPL"
+mode = "binary"
+stance = "Sí"
+note = "Describir infraestructura y aplicarla"
+commands = ["tofu"]
+
+[[area.tool]]
+id = "pulumi"
+name = "Pulumi"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Describir infraestructura y aplicarla"
+commands = ["pulumi"]
+
+[[area.tool]]
+id = "ansible"
+name = "Ansible"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Configurar equipos y probar los roles"
+commands = ["ansible"]
+
+[[area.tool]]
+id = "ansible-lint"
+name = "ansible-lint"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Configurar equipos y probar los roles"
+commands = ["ansible-lint"]
+
+[[area.tool]]
+id = "molecule"
+name = "Molecule"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Configurar equipos y probar los roles"
+commands = ["molecule"]
+
+[[area.tool]]
+id = "packer"
+name = "Packer"
+license = "BUSL"
+mode = "binary"
+stance = "Si se pide"
+note = "Imágenes y máquinas reproducibles"
+commands = ["packer"]
+
+[[area.tool]]
+id = "vagrant"
+name = "Vagrant"
+license = "BUSL"
+mode = "binary"
+stance = "Si se pide"
+note = "Imágenes y máquinas reproducibles"
+commands = ["vagrant"]
+
+[[area.tool]]
+id = "vault"
+name = "Vault"
+license = "BUSL"
+mode = "engine"
+stance = "Un equipo"
+note = "Secretos, descubrimiento y trabajos"
+commands = ["vault"]
+
+[[area.tool]]
+id = "consul"
+name = "Consul"
+license = "BUSL"
+mode = "engine"
+stance = "Un equipo"
+note = "Secretos, descubrimiento y trabajos"
+commands = ["consul"]
+
+[[area.tool]]
+id = "nomad"
+name = "Nomad"
+license = "BUSL"
+mode = "engine"
+stance = "Un equipo"
+note = "Secretos, descubrimiento y trabajos"
+commands = ["nomad"]
+
+[[area.tool]]
+id = "caddy"
+name = "Caddy"
+license = "Apache"
+mode = "engine"
+stance = "Sí"
+note = "Servir y publicar lo local con TLS"
+commands = ["caddy"]
+
+[[area.tool]]
+id = "traefik"
+name = "Traefik"
+license = "MIT"
+mode = "engine"
+stance = "Sí"
+note = "Servir y publicar lo local con TLS"
+commands = ["traefik"]
+
+[[area.tool]]
+id = "nginx"
+name = "nginx"
+license = "BSD"
+mode = "engine"
+stance = "Sí"
+note = "Servir y publicar lo local con TLS"
+commands = ["nginx"]
+
+[[area.tool]]
+id = "frp"
+name = "frp"
+license = "Apache"
+mode = "engine"
+stance = "Sí"
+note = "Servir y publicar lo local con TLS"
+commands = ["frpc", "frps"]
+
+[[area.tool]]
+id = "docker"
+name = "Docker CLI"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Hablar con un Docker que ya corre"
+commands = ["docker"]
+
+[[area.tool]]
+id = "docker-compose"
+name = "Docker Compose"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Levantar varios contenedores a la vez"
+commands = ["docker-compose"]
+
+[[area.tool]]
+id = "podman-compose"
+name = "podman-compose"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Varios contenedores sin Docker"
+commands = ["podman-compose"]
+
+[[area.tool]]
+id = "skopeo"
+name = "Skopeo"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Copiar y firmar imágenes sin bajarlas"
+commands = ["skopeo"]
+
+[[area]]
+id = "packaging"
+number = 26
+title = "Empaquetado, SBOM y licencias"
+note = "Inventario, firma y licencias en el paquete."
+
+[[area.tool]]
+id = "msitools"
+name = "msitools"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Instaladores de Windows, Linux y macOS"
+commands = ["msibuild", "msiinfo"]
+
+[[area.tool]]
+id = "appimagetool"
+name = "appimagetool"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Instaladores de Windows, Linux y macOS"
+commands = ["appimagetool"]
+
+[[area.tool]]
+id = "create-dmg"
+name = "create-dmg"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Instaladores de Windows, Linux y macOS"
+commands = ["create-dmg"]
+
+[[area.tool]]
+id = "osslsigncode"
+name = "osslsigncode"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Firmar binarios de Windows"
+commands = ["osslsigncode"]
+
+[[area.tool]]
+id = "signtool"
+name = "signtool"
+license = "Gratis"
+mode = "binary"
+stance = "Sí"
+note = "Firmar binarios de Windows"
+commands = ["signtool"]
+
+[[area.tool]]
+id = "nfpm"
+name = "nfpm"
+license = "MIT"
+mode = "binary"
+stance = "Con Linux"
+note = "Paquetes deb, rpm y apk"
+commands = ["nfpm"]
+
+[[area.tool]]
+id = "fpm"
+name = "fpm"
+license = "MIT"
+mode = "binary"
+stance = "Con Linux"
+note = "Paquetes deb, rpm y apk"
+commands = ["fpm"]
+
+[[area.tool]]
+id = "cyclonedx-cli"
+name = "CycloneDX CLI"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Inventario de componentes del producto"
+commands = ["cyclonedx"]
+
+[[area.tool]]
+id = "spdx-sbom"
+name = "SPDX SBOM Generator"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Inventario de componentes del producto"
+commands = ["spdx-sbom-generator"]
+
+[[area.tool]]
+id = "reuse"
+name = "REUSE"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Firmar, verificar y poner cabeceras de licencia"
+commands = ["reuse"]
+
+[[area.tool]]
+id = "cargo-deny"
+name = "cargo-deny"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Licencias y avisos en dependencias"
+commands = ["cargo-deny"]
+
+[[area.tool]]
+id = "cargo-audit"
+name = "cargo-audit"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Licencias y avisos en dependencias"
+commands = ["cargo-audit"]
+
+[[area.tool]]
+id = "pip-audit"
+name = "pip-audit"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Licencias y avisos en dependencias"
+commands = ["pip-audit"]
+
+[[area.tool]]
+id = "nsis"
+name = "NSIS"
+license = "zlib/libpng"
+mode = "binary"
+stance = "Sí"
+note = "Instalador de Windows desde un script"
+commands = ["makensis"]
+
+[[area.tool]]
+id = "cargo-dist"
+name = "cargo-dist"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Generar instaladores de un crate"
+commands = ["cargo-dist"]
+
+[[area]]
+id = "api-testing"
+number = 27
+title = "Pruebas y API"
+note = "Pruebas reales con contrato, y llamar la API desde la terminal."
+
+[[area.tool]]
+id = "bats"
+name = "Bats"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Pruebas de scripts y de código, con informe"
+commands = ["bats"]
+
+[[area.tool]]
+id = "shellspec"
+name = "ShellSpec"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Pruebas de scripts y de código, con informe"
+commands = ["shellspec"]
+
+[[area.tool]]
+id = "pytest"
+name = "pytest"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Pruebas de scripts y de código, con informe"
+commands = ["pytest"]
+
+[[area.tool]]
+id = "hypothesis"
+name = "Hypothesis"
+license = "MPL"
+mode = "library"
+stance = "Sí"
+note = "Datos generados para romper casos límite"
+commands = []
+
+[[area.tool]]
+id = "fast-check"
+name = "fast-check"
+license = "MIT"
+mode = "library"
+stance = "Sí"
+note = "Datos generados para romper casos límite"
+commands = []
+
+[[area.tool]]
+id = "proptest"
+name = "proptest"
+license = "MIT"
+mode = "library"
+stance = "Sí"
+note = "Datos generados para romper casos límite"
+commands = []
+
+[[area.tool]]
+id = "cargo-fuzz"
+name = "cargo-fuzz"
+license = "Apache"
+mode = "binary"
+stance = "Rust o JS"
+note = "Fuzzing y mutación"
+commands = ["cargo-fuzz"]
+
+[[area.tool]]
+id = "aflpp"
+name = "AFL++"
+license = "Apache"
+mode = "binary"
+stance = "Rust o JS"
+note = "Fuzzing y mutación"
+commands = ["afl-fuzz"]
+
+[[area.tool]]
+id = "stryker"
+name = "Stryker"
+license = "Apache"
+mode = "binary"
+stance = "Rust o JS"
+note = "Fuzzing y mutación"
+commands = ["stryker"]
+
+[[area.tool]]
+id = "testcontainers"
+name = "Testcontainers"
+license = "MIT"
+mode = "library"
+stance = "Sí"
+note = "Servicios reales y falsos en la prueba"
+commands = []
+
+[[area.tool]]
+id = "wiremock"
+name = "WireMock"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Servicios reales y falsos en la prueba"
+commands = ["wiremock"]
+
+[[area.tool]]
+id = "mountebank"
+name = "Mountebank"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Servicios reales y falsos en la prueba"
+commands = ["mb"]
+
+[[area.tool]]
+id = "schemathesis"
+name = "Schemathesis"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Probar un contrato OpenAPI de verdad"
+commands = ["schemathesis", "st"]
+
+[[area.tool]]
+id = "dredd"
+name = "Dredd"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Probar un contrato OpenAPI de verdad"
+commands = ["dredd"]
+
+[[area.tool]]
+id = "pact"
+name = "Pact"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Probar un contrato OpenAPI de verdad"
+commands = ["pact"]
+
+[[area.tool]]
+id = "httpie"
+name = "HTTPie"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Llamar HTTP, gRPC y WebSocket desde la terminal"
+commands = ["http", "httpie"]
+
+[[area.tool]]
+id = "xh"
+name = "xh"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Llamar HTTP, gRPC y WebSocket desde la terminal"
+commands = ["xh"]
+
+[[area.tool]]
+id = "grpcurl"
+name = "grpcurl"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Llamar HTTP, gRPC y WebSocket desde la terminal"
+commands = ["grpcurl"]
+
+[[area.tool]]
+id = "websocat"
+name = "websocat"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Llamar HTTP, gRPC y WebSocket desde la terminal"
+commands = ["websocat"]
+
+[[area.tool]]
+id = "spectral"
+name = "Spectral"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Revisar, generar y publicar la API"
+commands = ["spectral"]
+
+[[area.tool]]
+id = "vacuum"
+name = "Vacuum"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Revisar, generar y publicar la API"
+commands = ["vacuum"]
+
+[[area.tool]]
+id = "openapi-generator"
+name = "OpenAPI Generator"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Revisar, generar y publicar la API"
+commands = ["openapi-generator-cli"]
+
+[[area.tool]]
+id = "redoc-cli"
+name = "Redoc CLI"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Revisar, generar y publicar la API"
+commands = ["redoc-cli"]
+
+[[area.tool]]
+id = "bruno"
+name = "Bruno"
+license = "MIT"
+mode = "binary"
+stance = "Bruno"
+note = "Colecciones de peticiones guardadas"
+commands = ["bru"]
+
+[[area.tool]]
+id = "hoppscotch"
+name = "Hoppscotch"
+license = "MIT"
+mode = "url"
+stance = "Bruno"
+note = "Colecciones de peticiones guardadas"
+commands = []
+
+[[area.tool]]
+id = "curl"
+name = "curl"
+license = "curl"
+mode = "binary"
+stance = "Sí"
+note = "Llamar cualquier API desde la terminal"
+commands = ["curl"]
+
+[[area.tool]]
+id = "hey"
+name = "hey"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Medir un endpoint con carga"
+commands = ["hey"]
+
+[[area.tool]]
+id = "hurl"
+name = "Hurl"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Probar una API con un archivo de peticiones"
+commands = ["hurl"]
+
+[[area.tool]]
+id = "grpcui"
+name = "grpcui"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Probar gRPC desde el navegador"
+commands = ["grpcui"]
+
+[[area]]
+id = "typography"
+number = 28
+title = "Tipografía e impresión"
+note = "Fuentes livianas y correctas, y PDF que se imprime bien."
+
+[[area.tool]]
+id = "fonttools"
+name = "fontTools"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Subconjuntos, métricas y peso de una fuente"
+commands = ["pyftsubset", "fonttools"]
+
+[[area.tool]]
+id = "glyphhanger"
+name = "Glyphhanger"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Subconjuntos, métricas y peso de una fuente"
+commands = ["glyphhanger"]
+
+[[area.tool]]
+id = "subfont"
+name = "subfont"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Subconjuntos, métricas y peso de una fuente"
+commands = ["subfont"]
+
+[[area.tool]]
+id = "woff2"
+name = "woff2"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Comprimir y mejorar el render"
+commands = ["woff2_compress"]
+
+[[area.tool]]
+id = "ttfautohint"
+name = "ttfautohint"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Comprimir y mejorar el render"
+commands = ["ttfautohint"]
+
+[[area.tool]]
+id = "harfbuzz"
+name = "HarfBuzz"
+license = "MIT"
+mode = "library"
+stance = "Sí"
+note = "Medir y componer texto de cualquier idioma"
+commands = []
+
+[[area.tool]]
+id = "icu"
+name = "ICU"
+license = "Unicode"
+mode = "library"
+stance = "Sí"
+note = "Medir y componer texto de cualquier idioma"
+commands = []
+
+[[area.tool]]
+id = "ghostscript"
+name = "Ghostscript"
+license = "AGPL"
+mode = "binary"
+stance = "Sí"
+note = "Comprimir, imposponer y reparar PDF"
+commands = ["gs"]
+
+[[area.tool]]
+id = "cups"
+name = "CUPS"
+license = "Apache"
+mode = "process"
+stance = "Si hay impresora"
+note = "Imprimir de verdad desde un bot"
+commands = ["lp"]
+
+[[area.tool]]
+id = "pagedjs"
+name = "Paged.js"
+license = "MIT"
+mode = "library"
+stance = "Sí"
+note = "HTML a PDF paginado con estilos"
+commands = []
+
+[[area.tool]]
+id = "weasyprint"
+name = "WeasyPrint"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "HTML a PDF paginado con estilos"
+commands = ["weasyprint"]
+
+[[area.tool]]
+id = "fontforge"
+name = "FontForge"
+license = "GPL"
+mode = "binary"
+stance = "Con fuente propia"
+note = "Editar y convertir fuentes por script"
+commands = ["fontforge"]
+
+[[area.tool]]
+id = "harfbuzz-tools"
+name = "HarfBuzz tools"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Ver cómo se compone un texto con una fuente"
+commands = ["hb-shape", "hb-view"]
+
+[[area.tool]]
+id = "fontconfig"
+name = "fontconfig"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Saber qué fuentes hay y cómo se resuelven"
+commands = ["fc-list"]
+
+[[area.tool]]
+id = "ots"
+name = "OTS"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Sanitizar una fuente antes de publicarla"
+commands = ["ots-sanitize"]
+
+[[area.tool]]
+id = "fontmake"
+name = "fontmake"
+license = "Apache"
+mode = "binary"
+stance = "Con fuente propia"
+note = "Compilar una fuente desde su código"
+commands = ["fontmake"]
+
+[[area]]
+id = "remote-desktop"
+number = 29
+title = "Escritorio remoto y acceso"
+note = "Llegar a otro equipo sin servicio de terceros."
+
+[[area.tool]]
+id = "rustdesk"
+name = "RustDesk"
+license = "AGPL"
+mode = "engine"
+stance = "Sí"
+note = "Escritorio remoto propio, con servidor autoalojado"
+commands = ["rustdesk"]
+
+[[area.tool]]
+id = "sunshine"
+name = "Sunshine"
+license = "GPL"
+mode = "engine"
+stance = "Con GPU"
+note = "Juego y escritorio de baja latencia con GPU"
+commands = ["sunshine"]
+
+[[area.tool]]
+id = "moonlight"
+name = "Moonlight"
+license = "GPL"
+mode = "process"
+stance = "Con GPU"
+note = "Juego y escritorio de baja latencia con GPU"
+commands = []
+
+[[area.tool]]
+id = "tigervnc"
+name = "TigerVNC"
+license = "GPL"
+mode = "engine"
+stance = "Sí"
+note = "Escritorio por VNC o RDP"
+commands = ["Xvnc", "vncserver"]
+
+[[area.tool]]
+id = "xrdp"
+name = "xrdp"
+license = "Apache"
+mode = "engine"
+stance = "Sí"
+note = "Escritorio por VNC o RDP"
+commands = ["xrdp"]
+
+[[area.tool]]
+id = "meshcentral"
+name = "MeshCentral"
+license = "Apache"
+mode = "engine"
+stance = "Varios equipos"
+note = "Flota de equipos con consola web; Node y SQLite"
+commands = ["meshcentral"]
+
+[[area.tool]]
+id = "guacamole"
+name = "Apache Guacamole"
+license = "Apache"
+mode = "url"
+stance = "Fuera"
+note = "Todo lo anterior por navegador; Java y base"
+commands = []
+
+[[area.tool]]
+id = "localsend"
+name = "LocalSend"
+license = "MIT"
+mode = "process"
+stance = "Sí"
+note = "Pasar archivos entre equipos sin nube"
+commands = []
+
+[[area.tool]]
+id = "croc"
+name = "croc"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Pasar archivos entre equipos sin nube"
+commands = ["croc"]
+
+[[area.tool]]
+id = "magic-wormhole"
+name = "Magic Wormhole"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Pasar archivos entre equipos sin nube"
+commands = ["wormhole"]
+
+[[area.tool]]
+id = "tailscale"
+name = "Tailscale"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Tu red privada entre equipos, sin abrir puertos"
+commands = ["tailscale"]
+
+[[area.tool]]
+id = "openssh"
+name = "OpenSSH"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Entrar a otro equipo y copiar archivos"
+commands = ["ssh", "scp"]
+
+[[area.tool]]
+id = "mosh"
+name = "Mosh"
+license = "GPL"
+mode = "binary"
+stance = "Opcional"
+note = "Sesión remota que aguanta cambios de red"
+commands = ["mosh"]
+
+[[area.tool]]
+id = "rsync"
+name = "rsync"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Copiar lo que cambió, no todo"
+commands = ["rsync"]
+
+[[area.tool]]
+id = "waypipe"
+name = "Waypipe"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Aplicaciones gráficas por SSH"
+commands = ["waypipe"]
+
+[[area]]
+id = "retro"
+number = 30
+title = "Emulación y retro"
+note = "Consolas, arcade y software antiguo."
+
+[[area.tool]]
+id = "retroarch"
+name = "RetroArch"
+license = "GPL"
+mode = "process"
+stance = "Si se pide"
+note = "Consolas y arcade en un solo programa"
+commands = []
+
+[[area.tool]]
+id = "mame"
+name = "MAME"
+license = "GPL"
+mode = "binary"
+stance = "Si se pide"
+note = "Consolas y arcade en un solo programa"
+commands = ["mame"]
+
+[[area.tool]]
+id = "dosbox-x"
+name = "DOSBox-X"
+license = "GPL"
+mode = "binary"
+stance = "Ocasional"
+note = "Software antiguo y aventuras gráficas"
+commands = ["dosbox-x"]
+
+[[area.tool]]
+id = "scummvm"
+name = "ScummVM"
+license = "GPL"
+mode = "binary"
+stance = "Ocasional"
+note = "Software antiguo y aventuras gráficas"
+commands = ["scummvm"]
+
+[[area.tool]]
+id = "mednafen"
+name = "Mednafen"
+license = "GPL"
+mode = "binary"
+stance = "Ocasional"
+note = "Consolas clásicas por línea de órdenes"
+commands = ["mednafen"]
+

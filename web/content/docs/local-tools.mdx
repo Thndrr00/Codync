@@ -1,0 +1,35 @@
+Your computer already has programs a bot can use: ffmpeg for video, ripgrep to search code, jq for JSON, Tesseract to read a scan, Pandoc to convert a document, whisper.cpp to transcribe without sending audio anywhere. Codync keeps a catalog of them and lets a bot run the ones you have installed.
+
+Ask in the bot's chat:
+
+> Pull the audio out of this video and transcribe it.
+
+The bot lists what's on your computer, runs the programs it needs with the right arguments, and reads what they print. You get an approval card with the program, its arguments and its folder first, unless the bot's **Permissions** are set to **Approve automatically**.
+
+## What a bot can run
+
+Only programs in the catalog: a bot can't ask Codync to run an arbitrary command, and it can't use a shell of its own through this. If a program isn't in the catalog, the bot uses its own shell as before.
+
+A program runs on your computer, as you, with your files and network. It isn't isolated.
+
+## Installing one
+
+Install it the way you normally do — `winget install`, `brew install`, `apt install`, or a release you unpack — and make sure the command is on your `PATH`. Codync also looks in a `tools` folder beside the host, or in the folder `CODYNC_TOOLS` names.
+
+The first time a bot lists them, Codync looks for every catalog program once. After installing something, ask the bot to look again, or run `codync-host tools scan` in a terminal.
+
+## Seeing what's installed
+
+In a terminal:
+
+```console
+codync-host tools
+```
+
+It prints what your computer has, area by area, with the program's version. `codync-host tools list --all` shows the whole catalog with a ✓ for what's installed, and `codync-host tools run <id> -- <arguments>` runs one yourself.
+
+## Limits
+
+- A run gets 2 minutes by default; a bot can ask for up to 15, and then the program is stopped.
+- What a program prints is capped, so a chatty one can't flood the chat.
+- Codync can start some engines for you when it knows their port: Ollama, Qdrant, Meilisearch, VictoriaMetrics, Syncthing, ntfy and Mailpit. Ask the bot to start one, or run `codync-host tools start <id>`. It keeps their data in Codync's folder and stops them with the app. Others, like SearXNG or Caddy, need their own configuration: you run those yourself.

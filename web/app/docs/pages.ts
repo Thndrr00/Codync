@@ -80,6 +80,12 @@ export const docSections: { title: string; pages: DocPage[] }[] = [
           "Run an n8n instance on your computer: set up the install folder and port in the n8n settings, then build flows in its editor.",
       },
       {
+        slug: "local-tools",
+        title: "Local tools",
+        description:
+          "Let a bot use the programs already on your computer, from Codync's open catalog: ffmpeg, ripgrep, jq, Tesseract and more.",
+      },
+      {
         slug: "artifacts",
         title: "Artifacts and the Library",
         description:

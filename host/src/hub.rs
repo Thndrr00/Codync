@@ -129,6 +129,8 @@ pub struct Hub {
     pub screen: Arc<Screen>,
     /// The n8n instance this computer runs.
     pub n8n: Arc<crate::n8n::N8n>,
+    /// The open catalog's programs, its engines and which of them this computer has.
+    pub toolbox: crate::toolbox::Toolbox,
     /// The addresses of the user's own web services, which the app opens in windows.
     pub services: crate::services::Services,
     pub computer: crate::computer::Access,
@@ -187,6 +189,7 @@ impl Hub {
             cloud: crate::remote::cloud::Cloud::default(),
             screen,
             n8n,
+            toolbox: crate::toolbox::Toolbox::default(),
             services,
             terms: Arc::default(),
             external: crate::external::External::default(),
@@ -247,6 +250,8 @@ impl Hub {
             tracing::warn!("some bots didn't stop within 5 s");
         }
         self.n8n.stop(&self.store).await;
+        // Engines the host started hold ports; none may outlive it.
+        self.toolbox.engines.stop_all().await;
         self.keep_awake.locked().set(false);
     }
 

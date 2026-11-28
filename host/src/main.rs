@@ -55,6 +55,8 @@ mod sql;
 mod store;
 mod telegram;
 mod theme;
+mod toolbox;
+mod toolbox_cli;
 mod tui;
 mod update;
 mod usage;
@@ -151,6 +153,8 @@ enum Sub {
     Network(network_cli::NetworkArgs),
     /// Share or stop sharing usage analytics from the command line.
     Analytics(analytics_cli::AnalyticsArgs),
+    /// The open catalog: list what is installed, look again, run one, start or stop an engine.
+    Tools(toolbox_cli::ToolsArgs),
     /// Install and start the host as a background service (launchd / systemd --user).
     Install {
         #[arg(long, default_value_t = service::DEFAULT_PORT)]
@@ -460,6 +464,7 @@ async fn main() -> Result<()> {
         Sub::Cloud(args) => cloud_cli::run(args).await,
         Sub::Network(args) => network_cli::run(args).await,
         Sub::Analytics(args) => analytics_cli::run(args).await,
+        Sub::Tools(args) => toolbox_cli::run(args).await,
         Sub::Install { port } => {
             open_store()?;
             // Windows: the shell Claude Code runs status lines in varies (Git Bash, PowerShell), so
