@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let launch = insights.launch
+                    Text(launch.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Path")): \(launch.path)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Projects")): \(launch.projects)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let diff = insights.diff
                     Text(diff.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Added")): \(diff.added)").font(.footnote).foregroundStyle(Palette.secondary)

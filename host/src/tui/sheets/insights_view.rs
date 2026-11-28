@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let launch = &data["launch"];
+    if launch.is_object() {
+        line(buf, &mut y, tr("Launch").into_owned(), t.bold.patch(t.panel));
+        let headline = launch["headline"].as_str().unwrap_or("");
+        let path = launch["path"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {path}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let diff = &data["diff"];
     if diff.is_object() {
         line(buf, &mut y, tr("File diffs").into_owned(), t.bold.patch(t.panel));

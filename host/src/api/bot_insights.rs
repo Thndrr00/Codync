@@ -3375,6 +3375,29 @@ fn diff_view() -> Value {
     })
 }
 
+/// Launch projects and drop targets from coucou.
+fn launch_view() -> Value {
+    use crate::bdots_launch as l;
+
+    let list = vec!["/home/me/alpha".to_owned(), "/home/me/beta".to_owned()];
+    let projects = l::remember_project("/home/me/gamma", &list, false, l::MAX_PROJECTS);
+    let layout = l::drop_targets_layout(2);
+    json!({
+        "headline": format!("{} · {} · {}", l::project_name("/home/me/gamma"), projects.len(), l::MAX_PROJECTS),
+        "tone": if l::is_root_or_home("/home/me") { "secondary" } else { "good" },
+        "icon": "folder.fill",
+        "projects": projects.len(),
+        "targets": l::MAX_DROP_TARGETS,
+        "name": l::project_name("/home/me/gamma"),
+        "path": l::normalize_folder("/home/me/gamma/"),
+        "absolute": l::is_absolute("/home/me/gamma"),
+        "rows": layout["rows"].as_array().map_or(0, Vec::len),
+        "height": l::drop_list_height(2),
+        "line": l::project_line("/home/me/gamma", projects.len()),
+        "summary": l::summary(projects.len(), 2, l::MAX_PROJECTS, false),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3544,6 +3567,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "closed": closed_view(),
         "plan": plan_view(),
         "diff": diff_view(),
+        "launch": launch_view(),
         "description": description,
         "model": model,
         "provider": provider,

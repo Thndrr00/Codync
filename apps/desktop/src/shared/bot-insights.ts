@@ -1,6 +1,21 @@
 // The read-only bdots-inspired insights a host serves for one bot. The host computes every value;
 // clients only render it.
 
+export interface InsightLaunch {
+  headline: string
+  tone: string
+  icon: string
+  projects: number
+  targets: number
+  name: string
+  path: string
+  absolute: boolean
+  rows: number
+  height: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightDiff {
   headline: string
   tone: string
@@ -1815,6 +1830,7 @@ export interface BotInsights {
   closed: InsightClosed
   plan: InsightPlan
   diff: InsightDiff
+  launch: InsightLaunch
   routines: InsightRoutine[]
   usage: {
     used: number

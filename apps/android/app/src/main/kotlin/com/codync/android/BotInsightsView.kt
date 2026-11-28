@@ -42,6 +42,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val launch = insights.launch
+            CardSection("Launch") {
+                row { Text(launch.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Path", launch.path) }
+                row { ValueRow("Projects", launch.projects.toString()) }
+                row { ValueRow("Rows", launch.rows.toString()) }
+            }
             val diff = insights.diff
             CardSection("File diffs") {
                 row { Text(diff.headline, style = Type.subheadline.semibold, color = Palette.text) }

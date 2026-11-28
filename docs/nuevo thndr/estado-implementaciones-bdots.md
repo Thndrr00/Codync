@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Lanzamiento (22 adiciones + UI en 4 clientes)
+
+`bdots_launch.rs` añade 17 helpers puros y 5 constantes portados de `core/launch.ts` de **coucou**:
+carpetas de proyecto, rutas raíz/home y la lista de objetivos de arrastre de la isla. El endpoint
+`botInsights` añade el campo `launch`; la sección «Launch» se muestra en los cuatro clientes.
+Reutiliza `bdots_desk`.
+
 ## Diffs de archivos (21 adiciones + UI en 4 clientes)
 
 `bdots_diff.rs` añade 16 helpers puros y 5 constantes portados de `core/diff.ts` de **coucou**:
