@@ -14,6 +14,7 @@ use crate::store::{Store, now_ms};
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::path::Path;
 use std::sync::Mutex;
 
 /// One imported system, stored under `design.custom.<id>`.
@@ -184,6 +185,37 @@ pub fn new_id(name: &str) -> String {
     if slug.is_empty() { format!("brand-{suffix}") } else { format!("brand-{slug}-{suffix}") }
 }
 
+/// A stable id for a folder imported from this computer: its name as a slug and a short hash of its
+/// path. Choosing the same folder again updates that system, while two folders with one name stay
+/// apart instead of replacing each other.
+pub(crate) fn folder_id(path: &Path) -> String {
+    let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default();
+    let mut slug = String::new();
+    for ch in name.to_lowercase().chars() {
+        if ch.is_ascii_alphanumeric() {
+            slug.push(ch);
+        } else if !slug.ends_with('-') && !slug.is_empty() {
+            slug.push('-');
+        }
+        if slug.len() >= 24 {
+            break;
+        }
+    }
+    let slug = slug.trim_matches('-');
+    let slug = if slug.is_empty() { "folder" } else { slug };
+    format!("folder-{slug}-{}", path_hash(&path.to_string_lossy()))
+}
+
+/// A 32-bit FNV-1a hash, so the id stays the same across restarts and releases.
+fn path_hash(path: &str) -> String {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in path.as_bytes() {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    format!("{:08x}", (hash >> 32) as u32)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -226,6 +258,15 @@ mod tests {
         assert!(id.starts_with("brand-acme-corp-"), "{id}");
         assert!(id.len() <= 32, "{id}");
         assert!(new_id("***").starts_with("brand-"));
+    }
+
+    #[test]
+    fn a_folder_id_is_stable_and_keeps_equal_names_apart() {
+        let id = folder_id(Path::new("/work/brand"));
+        assert_eq!(id, folder_id(Path::new("/work/brand")));
+        assert!(id.starts_with("folder-brand-"), "{id}");
+        assert_ne!(id, folder_id(Path::new("/other/brand")));
+        assert!(folder_id(Path::new("***")).starts_with("folder-folder-"));
     }
 
     #[test]

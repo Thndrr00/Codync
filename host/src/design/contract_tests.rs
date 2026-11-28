@@ -7,7 +7,7 @@
 //! sample and the parser in the same change, then run the smoke check.
 
 use super::capabilities::{first_project, has_list, version_of};
-use super::manifests::parse;
+use super::manifests::{Origin, parse};
 use crate::mcp::policy::{WRITE_TOOLS, is_write};
 use serde_json::Value;
 
@@ -109,7 +109,8 @@ fn the_recorded_tool_list_names_the_writers_the_host_gates() {
 
 #[test]
 fn a_manifest_and_its_sheet_become_an_imported_system() {
-    let system = parse(&sample(MANIFEST), Some(TOKENS), "atlas", "http://127.0.0.1:7456").expect("an imported system");
+    let system = parse(&sample(MANIFEST), Some(TOKENS), Origin::Studio("atlas"), None, "http://127.0.0.1:7456")
+        .expect("an imported system");
     assert_eq!(system.id, "studio-atlas", "the studio id names it, so importing again updates it");
     assert_eq!(system.name, "Atlas");
     assert_eq!(system.description, "Atlas product system");
@@ -129,7 +130,8 @@ fn a_manifest_and_its_sheet_become_an_imported_system() {
 #[test]
 fn a_sheet_fills_the_colors_the_manifest_leaves_out() {
     let manifest = sample(r#"{"name":"Sheet only"}"#);
-    let system = parse(&manifest, Some(TOKENS), "sheet", "http://127.0.0.1:7456").expect("an imported system");
+    let system = parse(&manifest, Some(TOKENS), Origin::Studio("sheet"), None, "http://127.0.0.1:7456")
+        .expect("an imported system");
     assert_eq!(system.swatch.background, "#fbfbfa");
     assert_eq!(system.swatch.text, "#101418");
     assert_eq!(system.id, "studio-sheet");
@@ -139,23 +141,26 @@ fn a_sheet_fills_the_colors_the_manifest_leaves_out() {
 fn a_missing_required_field_is_refused_in_one_sentence() {
     let mut nameless = sample(MANIFEST);
     nameless.as_object_mut().unwrap().remove("name");
-    let message = parse(&nameless, Some(TOKENS), "atlas", "http://127.0.0.1:7456").unwrap_err().to_string();
+    let message =
+        parse(&nameless, Some(TOKENS), Origin::Studio("atlas"), None, "http://127.0.0.1:7456").unwrap_err().to_string();
     assert!(message.contains("has no name"), "{message}");
     assert_eq!(message.split(". ").count(), 1, "one sentence");
 
     let mut colorless = sample(MANIFEST);
     colorless["colors"].as_object_mut().unwrap().remove("accent");
-    let message = parse(&colorless, None, "atlas", "http://127.0.0.1:7456").unwrap_err().to_string();
+    let message =
+        parse(&colorless, None, Origin::Studio("atlas"), None, "http://127.0.0.1:7456").unwrap_err().to_string();
     assert!(message.contains("has no accent color"), "{message}");
     assert_eq!(message.split(". ").count(), 1, "one sentence");
 
     let mut untrue = sample(MANIFEST);
     untrue["colors"]["accent"] = "brand blue".into();
-    let message = parse(&untrue, None, "atlas", "http://127.0.0.1:7456").unwrap_err().to_string();
+    let message = parse(&untrue, None, Origin::Studio("atlas"), None, "http://127.0.0.1:7456").unwrap_err().to_string();
     assert!(message.contains("isn't a color"), "{message}");
     assert_eq!(message.split(". ").count(), 1, "one sentence");
 
     // A manifest that isn't an object at all is the same graceful refusal, not a panic.
-    let message = parse(&sample(r#""not a manifest""#), None, "atlas", "").unwrap_err().to_string();
+    let message =
+        parse(&sample(r#""not a manifest""#), None, Origin::Studio("atlas"), None, "").unwrap_err().to_string();
     assert!(message.contains("has no name"), "{message}");
 }

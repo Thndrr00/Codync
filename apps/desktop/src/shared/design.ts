@@ -218,6 +218,28 @@ export interface SharedDesignProject {
   artifactCount: number
 }
 
+/** One entry in `designSystems`: a built-in or imported system the picker offers. */
+export interface DesignSystem {
+  id: string
+  name: string
+  description: string
+  swatch: { background: string; surface: string; text: string; accent: string }
+}
+
+/**
+ * `importDesignFolder`'s answer: the saved system, the folder it was read from and which of its files
+ * became the swatch. `updated` is true when the same folder was imported before.
+ */
+export interface ImportedDesignFolder {
+  system: DesignSystem
+  path: string
+  /** `manifest.json`, `DESIGN.md` or `design.md`. */
+  manifest: string
+  /** The sheet that filled colors, or null when the folder has none. */
+  tokens: string | null
+  updated: boolean
+}
+
 /** The projects in a `designProjectsShared` answer; an older host has no method, so there are none. */
 export function sharedDesignProjectsOf(raw: unknown): SharedDesignProject[] {
   const list = isRecord(raw) && Array.isArray(raw.projects) ? raw.projects : []

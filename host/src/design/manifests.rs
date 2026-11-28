@@ -4,6 +4,7 @@
 //! (newest layout `design-systems/<id>/`, older `design_systems/<id>/`, and a project that keeps the
 //! pair at `<id>/manifest.json`). The manifest's colors are the source of the swatch; `tokens.css`
 //! fills any color the manifest leaves out, so a build that only ships the sheet still imports.
+//! `design::folder` reads the same manifest shape from a folder on this computer.
 //!
 //! Unknown manifest fields are ignored on purpose: the studio adds planes faster than this host
 //! ships. Missing required fields (a name, or one of the four swatch colors) are refused with one
@@ -16,6 +17,7 @@ use super::tokens::{Patch, normalize_color};
 use crate::hub::Hub;
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
+use std::path::Path;
 use std::sync::Arc;
 
 /// Methods this module answers (see `api::dispatch`).
@@ -50,7 +52,7 @@ async fn import(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     let (manifest_path, manifest) = read_manifest(hub, project, id).await?;
     let tokens = read_tokens(hub, project, &manifest_path, &manifest).await?;
     let source_url = snapshot.url.as_deref().unwrap_or_default();
-    let system = parse(&manifest, tokens.as_deref(), id, source_url)?;
+    let system = parse(&manifest, tokens.as_deref(), Origin::Studio(id), None, source_url)?;
     custom::save(&hub.store, &system)?;
     let saved = custom::get(&hub.store, &system.id).context("the imported system didn't save")?;
     Ok(json!({
@@ -73,6 +75,7 @@ fn single_component(id: &str) -> bool {
         && id != ".."
         && !id.contains('/')
         && !id.contains('\\')
+        && !id.contains(':')
         && !id.chars().any(char::is_control)
 }
 
@@ -103,51 +106,119 @@ fn parse_json(bytes: &[u8], path: &str) -> Result<Value> {
 /// fine: the manifest alone carries the four colors.
 async fn read_tokens(hub: &Hub, project: &str, manifest_path: &str, manifest: &Value) -> Result<Option<String>> {
     let folder = manifest_path.rsplit_once('/').map(|(folder, _)| folder).unwrap_or_default();
-    let named = manifest["tokens"]
-        .as_str()
-        .map(str::trim)
-        .filter(|name| !name.is_empty() && !name.contains('/') && !name.contains('\\'));
-    let file = named.unwrap_or("tokens.css");
+    let file = tokens_name(manifest);
     let path = if folder.is_empty() { file.to_owned() } else { format!("{folder}/{file}") };
     Ok(source::read_file_opt(hub, project, &path).await?.map(|bytes| String::from_utf8_lossy(&bytes).into_owned()))
 }
 
-/// Maps a studio manifest and its sheet to the catalog's imported shape (`design::custom`).
-pub(crate) fn parse(manifest: &Value, tokens: Option<&str>, studio_id: &str, source: &str) -> Result<Custom> {
-    let name: String = manifest["name"]
-        .as_str()
-        .map(str::trim)
-        .filter(|name| !name.is_empty())
-        .with_context(|| {
-            format!(
-                "The studio's design system `{studio_id}` has no name; add one to its manifest.json and import it again."
-            )
-        })?
-        .chars()
-        .take(MAX_NAME)
-        .collect();
+/// The sheet a manifest names, or `tokens.css`. A name that isn't one file in the same folder (a path,
+/// `.` or `..`) is ignored, so a manifest can never point outside its own folder.
+pub(crate) fn tokens_name(manifest: &Value) -> &str {
+    manifest["tokens"].as_str().map(str::trim).filter(|name| single_component(name)).unwrap_or("tokens.css")
+}
+
+/// Where a manifest came from, so its id, description and refusals name the right place.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Origin<'a> {
+    /// A design system in the OpenDesign studio, by its studio id.
+    Studio(&'a str),
+    /// A design folder on this computer, by its canonical path.
+    Folder(&'a Path),
+}
+
+impl Origin<'_> {
+    /// The id the imported system gets. A studio id names its system, so importing again updates it;
+    /// a folder's id hashes its path, so one folder name can exist in two places.
+    fn id(&self, name: &str) -> String {
+        match self {
+            Self::Studio(id) => import_id(id, name),
+            Self::Folder(path) => custom::folder_id(path),
+        }
+    }
+
+    /// The subject of a one-sentence refusal.
+    fn subject(&self) -> String {
+        match self {
+            Self::Studio(id) => format!("The studio's design system `{id}`"),
+            Self::Folder(path) => format!("The design folder `{}`", path.display()),
+        }
+    }
+
+    /// The description used when the manifest has none.
+    fn description(&self) -> String {
+        match self {
+            Self::Studio(id) => format!("Imported from an OpenDesign studio system (`{id}`)."),
+            Self::Folder(_) => "Imported from a design folder on this computer.".to_owned(),
+        }
+    }
+
+    /// The brief line that says where it was imported from.
+    fn brief_line(&self) -> &'static str {
+        match self {
+            Self::Studio(_) => "Imported from the OpenDesign studio.",
+            Self::Folder(_) => "Imported from a design folder on this computer.",
+        }
+    }
+
+    /// A folder may name only some swatch colors; the rest are the default system's. A studio system
+    /// must name all four, so a build that forgot one is reported instead of silently restyled.
+    fn fills_swatch(&self) -> bool {
+        matches!(self, Self::Folder(_))
+    }
+}
+
+/// Maps a design-system manifest and its sheet to the catalog's imported shape (`design::custom`).
+pub(crate) fn parse(
+    manifest: &Value,
+    tokens: Option<&str>,
+    origin: Origin<'_>,
+    given_name: Option<&str>,
+    source: &str,
+) -> Result<Custom> {
+    let name = given_name
+        .and_then(clean_name)
+        .or_else(|| manifest["name"].as_str().and_then(clean_name))
+        .with_context(|| format!("{} has no name; give it one and import it again.", origin.subject()))?;
     let background = swatch_color(
         manifest,
         tokens,
         &["background", "bg"],
         &["--color-background", "--background"],
         "background",
-        studio_id,
+        &origin,
+        origin.fills_swatch().then_some("#ffffff"),
     )?;
-    let surface =
-        swatch_color(manifest, tokens, &["surface", "card"], &["--color-surface", "--surface"], "surface", studio_id)?;
-    let text =
-        swatch_color(manifest, tokens, &["text", "foreground", "fg"], &["--color-text", "--text"], "text", studio_id)?;
-    let accent =
-        swatch_color(manifest, tokens, &["accent", "primary"], &["--color-accent", "--accent"], "accent", studio_id)?;
-    let id = import_id(studio_id, &name);
-    let description = manifest["description"]
-        .as_str()
-        .map(|text| text.split_whitespace().collect::<Vec<_>>().join(" "))
-        .map(|text| text.chars().take(MAX_DESCRIPTION).collect::<String>())
-        .filter(|text| !text.is_empty())
-        .unwrap_or_else(|| format!("Imported from an OpenDesign studio system (`{studio_id}`)."));
-    let brief = brief(manifest, &name, &id, &background, &surface, &text, &accent);
+    let surface = swatch_color(
+        manifest,
+        tokens,
+        &["surface", "card"],
+        &["--color-surface", "--surface"],
+        "surface",
+        &origin,
+        origin.fills_swatch().then_some(background.as_str()),
+    )?;
+    let text = swatch_color(
+        manifest,
+        tokens,
+        &["text", "foreground", "fg"],
+        &["--color-text", "--text"],
+        "text",
+        &origin,
+        origin.fills_swatch().then_some("#141414"),
+    )?;
+    let accent = swatch_color(
+        manifest,
+        tokens,
+        &["accent", "primary"],
+        &["--color-accent", "--accent"],
+        "accent",
+        &origin,
+        origin.fills_swatch().then_some("#000000"),
+    )?;
+    let id = origin.id(&name);
+    let description =
+        manifest["description"].as_str().and_then(clean_description).unwrap_or_else(|| origin.description());
+    let brief = brief(manifest, &name, &id, &origin, &background, &surface, &text, &accent);
     Ok(Custom {
         id,
         name,
@@ -160,25 +231,39 @@ pub(crate) fn parse(manifest: &Value, tokens: Option<&str>, studio_id: &str, sou
     })
 }
 
-/// One of the four swatch colors: the manifest first, then the sheet, then one sentence.
+/// A display name the picker can show: one line, no control characters, at most [`MAX_NAME`].
+fn clean_name(raw: &str) -> Option<String> {
+    let text = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+    let text: String = text.chars().filter(|ch| !ch.is_control()).collect();
+    (!text.is_empty()).then(|| text.chars().take(MAX_NAME).collect())
+}
+
+/// A description the picker can show, in one line and at most [`MAX_DESCRIPTION`].
+fn clean_description(raw: &str) -> Option<String> {
+    let text = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+    let text: String = text.chars().filter(|ch| !ch.is_control()).collect();
+    (!text.is_empty()).then(|| text.chars().take(MAX_DESCRIPTION).collect())
+}
+
+/// One of the four swatch colors: the manifest first, then the sheet, then the folder's default or
+/// one sentence.
 fn swatch_color(
     manifest: &Value,
     tokens: Option<&str>,
     names: &[&str],
     variables: &[&str],
     what: &str,
-    studio_id: &str,
+    origin: &Origin<'_>,
+    fallback: Option<&str>,
 ) -> Result<String> {
-    let raw = raw_color(manifest, tokens, names, variables).with_context(|| {
-        format!(
-            "The studio's design system `{studio_id}` has no {what} color; add one to its manifest.json or tokens.css and import it again."
-        )
-    })?;
-    normalize_color(&raw).with_context(|| {
-        format!(
-            "The studio's design system `{studio_id}` has a {what} that isn't a color; fix it in the studio and import it again."
-        )
-    })
+    let Some(raw) = raw_color(manifest, tokens, names, variables) else {
+        if let Some(fallback) = fallback {
+            return Ok(fallback.to_owned());
+        }
+        bail!("{} has no {what} color; add one to its design files and import it again.", origin.subject());
+    };
+    normalize_color(&raw)
+        .with_context(|| format!("{} has a {what} that isn't a color; fix it and import it again.", origin.subject()))
 }
 
 /// A color as the manifest spells it, else the sheet's variable.
@@ -265,9 +350,19 @@ fn usable(value: &Value) -> Option<String> {
 }
 
 /// The brief a bot follows: the swatch, the manifest's type and rules, and the usual constraints.
-fn brief(manifest: &Value, name: &str, id: &str, background: &str, surface: &str, text: &str, accent: &str) -> String {
+fn brief(
+    manifest: &Value,
+    name: &str,
+    id: &str,
+    origin: &Origin<'_>,
+    background: &str,
+    surface: &str,
+    text: &str,
+    accent: &str,
+) -> String {
     let mut brief = format!(
-        "Design system: {name} ({id}). Follow it for anything visual you make (HTML artifacts, slides, emails, image briefs) unless the user's own brand says otherwise.\nImported from the OpenDesign studio.\nPalette: background {background}; surface {surface}; text {text}; accent {accent}.\n"
+        "Design system: {name} ({id}). Follow it for anything visual you make (HTML artifacts, slides, emails, image briefs) unless the user's own brand says otherwise.\n{}\nPalette: background {background}; surface {surface}; text {text}; accent {accent}.\n",
+        origin.brief_line()
     );
     let font = |key: &str| manifest["typography"][key].as_str().or_else(|| manifest["fonts"][key].as_str());
     match (font("heading"), font("body")) {

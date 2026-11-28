@@ -50,6 +50,8 @@ const LOCAL_ONLY: &[&str] = &[
     "importBots",
     // A design package is a path on this computer too.
     "importDesignPackage",
+    // A design folder is a path on this computer.
+    "importDesignFolder",
     "pairing",
     "computerCall",
     "computerTools",

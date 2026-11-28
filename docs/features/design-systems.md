@@ -171,6 +171,36 @@ file name as a slug. It accepts a zip of at most 20 MB on disk and 20 MB unpacke
 lands in `<name>-2` instead of replacing the first. Like the bot export import, this method reads a
 path on the computer, so only the computer itself may call it.
 
+## Importing a folder from this computer
+
+`importDesignFolder {path, name?}` reads one folder on this computer as a design system and saves it
+as an imported one. `path` must be an absolute path to a directory. Only three kinds of file are
+read, each a plain file (not a link) at most 512 KiB: `manifest.json`, `DESIGN.md` (or `design.md`)
+and the sheet. Nothing else in the folder is opened, so pointing at a repository's design folder
+never walks its tree. A `tokens` field in the manifest must name one file beside it; a path, `.` or
+`..` is ignored.
+
+- `manifest.json` uses the studio's shape (`name`, `description`, `colors.background/surface/text/accent`,
+  `typography`, `shape`, `rules`, `tokens`) and wins when the folder has a design-system manifest. A
+  `package.json` or a web app manifest beside a `DESIGN.md` is ignored and the document is read.
+- `DESIGN.md` (or `design.md`) is read as a small, documented subset. YAML-style front matter at the
+  top may carry `name`, `description` and a `colors` mapping with `background`, `surface`, `text` and
+  `accent` (or their aliases `bg`, `card`, `fg`, `primary`). Without front matter, the first `# Heading`
+  is the name, its first paragraph is the description, and a `## Colors` (or `## Palette`) section lists
+  `- background: #ffffff` lines. Other keys and prose are left alone; this is not a full Markdown or
+  YAML parser.
+- `tokens.css` (or the sheet the manifest names) fills any swatch color the document leaves out. A
+  color still missing falls back to the default system's: a white background and surface, near-black
+  text and a black accent. A color that is present but isn't a color is refused rather than replaced.
+
+The imported id is `folder-<folder name>-<short hash of its path>`. Choosing the same folder again
+updates that system and keeps the previous state under `systemVersions` / `restoreSystem`; two folders
+with the same name get different ids, so one never replaces the other. `name` is only needed when the
+manifest or design document has none. The answer is `{system, path, manifest, tokens, updated}`, where
+`manifest` names the file that was read, `tokens` the sheet or `null`, and `updated` says whether the
+same folder had been imported before. Like the package import, this method reads a path on the
+computer, so only the computer itself may call it.
+
 ## The OpenDesign studio Codync runs
 
 The desktop app can run an OpenDesign studio of its own (`host/src/opendesign/mod.rs` for the
@@ -412,6 +442,10 @@ The picker belongs in every client: one row in the bot's settings with a swatch 
 `designSystems` and saved with `updateBot`; clearing it is an explicit "None" choice. The host's `hello` version gates
 the control, like the Library's.
 
+The desktop's bot settings also offer **Import folder…** for this computer's bots: it picks a folder on this computer,
+imports it with `importDesignFolder`, refreshes the catalog and selects the new system. Phones and the terminal list an
+imported system through `designSystems` like any other; they don't pick a folder because it is a path on the computer.
+
 Implementation status: the host (catalog, validation, profile brief, profile update, API) and all four clients
 implement the picker. iPhone and Android still need their builds and emulator checks (they were written on Windows,
 without Xcode or an emulator); their model decoding and draft plumbing are covered by unit tests.
@@ -431,16 +465,14 @@ the prompt gallery out, and a host without it answers an unknown method. The edi
 an older host answers an unknown method, and the extra `theme`, `themes` and `contrast` keys in `designSystems` are
 ignored by a client that doesn't read them. No `minApp` change is needed. `studioCapabilities`
 and `importStudioSystem` are additive in the same way: a client hides the rows an older host can't
-answer, and a host without them leaves the studio card as it was. MCP write tools are classified by
-this host, not by the daemon, so an older studio needs no change.
+answer, and a host without them leaves the studio card as it was. `importDesignFolder` is additive
+too: an older host answers an unknown method and the bot settings leave **Import folder…** out. MCP
+write tools are classified by this host, not by the daemon, so an older studio needs no change.
 
 ## Not yet
 
 - The OpenDesign bundle itself: the repository declares the paths and the CI build in
   [the studio plan](../plans/opendesign-studio.md) but ships no binaries yet.
-- Importing a folder from this computer as a system (a folder with `DESIGN.md` and `tokens.css`): a
-  studio project's system imports with `importStudioSystem`, and a single page can be read, merged
-  and exported, but a local folder isn't a source yet.
 - A system per group, inherited by its bots (a workspace pin ships).
 - A per-artifact override ("this one in Terminal").
 - A lint that reads the system's tokens (the lint that ships checks the document, not the palette),

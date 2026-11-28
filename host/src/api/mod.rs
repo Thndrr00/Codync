@@ -109,6 +109,9 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     if crate::design::manifests::METHODS.contains(&method) {
         return crate::design::manifests::call(hub, method, &b).await;
     }
+    if crate::design::folder::METHODS.contains(&method) {
+        return crate::design::folder::call(hub, method, &b).await;
+    }
     if crate::design::source::METHODS.contains(&method) {
         return crate::design::source::call(hub, method, &b).await;
     }

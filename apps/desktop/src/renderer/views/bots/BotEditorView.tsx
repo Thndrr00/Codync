@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { fastModeRefusal, fastModeShown } from '@shared/fast-mode'
 import { restLine, restOf, withBackend } from '@shared/fallbacks'
 import { draftOf, type Bot, type BotDraft, type Personality } from '@shared/models'
@@ -27,6 +27,7 @@ import { SkillSheet, type SkillRef } from '../marketplace/SkillSheet'
 import { AnchoredPanel, AutoTextArea, AvatarPicker, Field, SwitchRow } from './parts'
 import { ApprovalRulesEditor } from './ApprovalRulesEditor'
 import { DesignProjectField } from './DesignProjectField'
+import { DesignSystemField } from './DesignSystemField'
 import { SecurityProfilePicker } from './SecurityProfilePicker'
 import { profileRules } from '@shared/security-profiles'
 import { NetworkSwitches } from './NetworkSwitches'
@@ -120,14 +121,6 @@ function CreatedBy({ bot, creator }: { bot: Bot; creator: string }) {
   )
 }
 
-/** `designSystems` from the host: the look a bot's visual work follows. */
-type DesignSystem = {
-  id: string
-  name: string
-  description: string
-  swatch: { background: string; surface: string; text: string; accent: string }
-}
-
 /** Bot settings, in sections in the Settings style (`CardSection`). */
 function BotSettingsForm({ draft, onChange, error, plugins, part = 'all' }: {
   draft: BotDraft
@@ -142,7 +135,6 @@ function BotSettingsForm({ draft, onChange, error, plugins, part = 'all' }: {
   const [pickingAvatar, setPickingAvatar] = useState(false)
   const [pickingFolder, setPickingFolder] = useState(false)
   const [viewingSkill, setViewingSkill] = useState<SkillRef | null>(null)
-  const [designSystems, setDesignSystems] = useState<DesignSystem[]>([])
   const [proxy, setProxy] = useState<{ proxy: string | null; authenticated: boolean } | null>(null)
   const [proxyInput, setProxyInput] = useState('')
   const [proxyError, setProxyError] = useState<string | null>(null)
@@ -182,17 +174,6 @@ function BotSettingsForm({ draft, onChange, error, plugins, part = 'all' }: {
       }
     })()
   }, [draft.id, store])
-  useEffect(() => {
-    void (async () => {
-      try {
-        const answer = await (await store.ready()).call<{ systems: DesignSystem[] }>('designSystems', {})
-        setDesignSystems(answer.systems ?? [])
-      } catch {
-        // An older host has no catalog; the control stays hidden.
-        setDesignSystems([])
-      }
-    })()
-  }, [store])
   const saveProxy = async () => {
     if (!draft.id || !proxyInput.trim()) return
     try {
@@ -217,14 +198,6 @@ function BotSettingsForm({ draft, onChange, error, plugins, part = 'all' }: {
   const backend = backends.find((b) => b.id === draft.backend)
   const connectors = plugins?.connectors ?? []
   const skills = plugins?.skills ?? []
-  const designChoices: { id: string; label: string; leading?: ReactNode }[] = [
-    { id: '', label: 'None' },
-    ...designSystems.map((system) => ({
-      id: system.id,
-      label: system.name,
-      leading: <span className="design-swatch" style={{ background: system.swatch.accent }} aria-hidden="true" />,
-    })),
-  ]
 
   // The agent's own models; a model that is set but not listed (an older host, another agent) stays pickable.
   const backgroundChoices = [
@@ -251,15 +224,7 @@ function BotSettingsForm({ draft, onChange, error, plugins, part = 'all' }: {
       <Field key="heartbeat" label="Heartbeat" detail="What it does when it checks in on its own.">
         <AutoTextArea className="field-box" value={draft.personality?.heartbeat ?? ''} placeholder="e.g. Look for failing tests and say only if something broke." minRows={2} maxRows={8} onChange={(v) => setLayer('heartbeat', v)} />
       </Field>,
-      designSystems.length ? (
-        <Field key="design" label="Design system" detail="The look its artifacts, slides and emails follow: palette, type, layout and rules. Clear it for no shared look.">
-          <ChoicePicker
-            selection={draft.designSystem ?? ''}
-            options={designChoices}
-            onChange={(id) => set('designSystem', id || null)}
-          />
-        </Field>
-      ) : null,
+      <DesignSystemField key="design" value={draft.designSystem ?? null} onChange={(id) => set('designSystem', id)} />,
       <DesignProjectField key="design-project" value={draft.designProject ?? null} onChange={(id) => set('designProject', id)} />,
       <Field key="image-provider" label="Image provider" detail="Where this bot's pictures come from. Its key stays the one saved for this computer in Settings; only the endpoint and model change here.">
         <VStack gap={6}>

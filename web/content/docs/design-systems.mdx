@@ -38,6 +38,14 @@ If OpenDesign runs on the same computer, connect it in **Settings → OpenDesign
 
 Then each bot's settings get **OpenDesign project**. Pick one and the bot reads that project's `DESIGN.md`, `tokens.css` and components before making anything visual, so its artifacts follow the live project instead of a copy. Phones show the same picker once the computer is connected; the terminal takes the project id.
 
+## Importing a folder from this computer
+
+On the desktop, the bot's **Design system** row has **Import folder…**. Choose a folder that holds a `manifest.json` in OpenDesign's design-system shape, or a `DESIGN.md` (or `design.md`), plus an optional `tokens.css`. Codync reads only those files, never the rest of the folder, and selects the imported system for the bot.
+
+A `DESIGN.md` can carry front matter with `name`, `description` and a `colors` mapping (`background`, `surface`, `text`, `accent`), or, without front matter, a first `# Heading`, its first paragraph and a `## Colors` list such as `- background: #ffffff`. The `tokens.css` fills any color the document leaves out. If the design files don't name the system, Codync asks for a name before importing.
+
+Choosing the same folder again updates the system and keeps the previous version, so you can restore it. Another folder with the same name is kept as its own system, not folded into the first one. Importing reads a path on the computer that runs the bot, so it is offered on that computer; phones and the terminal show the imported system in their pickers.
+
 ## Sharing a design project
 
 On the desktop, **Settings → OpenDesign → Design projects** shares a workspace folder with the account's team: give it a name, choose the folder and pick the bots that read it. Each member bot is told the folder's name and how many artifacts its bots published there, and looks at its `DESIGN.md`, `tokens.css` and artifacts before making anything visual for it, so two bots on the same folder don't invent two looks.

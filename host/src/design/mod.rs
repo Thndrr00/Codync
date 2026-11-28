@@ -36,8 +36,9 @@
 //! (`designFromIssue`, `designFromLinear`, `notionImport`), appends a finished design to a Notion page
 //! (`notionExport`), lists a Figma file's comments (`figmaComments`), and keeps those keys in the vault
 //! (`integrationKeys`, `setIntegrationKey`). `design::capabilities` reports what the running studio
-//! can answer (`studioCapabilities`), and `design::manifests` imports one of its design systems
-//! (`importStudioSystem`). `design::briefs` turns a brief into a weekly routine and hands a bot this
+//! can answer (`studioCapabilities`), `design::manifests` imports one of its design systems
+//! (`importStudioSystem`), and `design::folder` imports a folder on this computer
+//! (`importDesignFolder`). `design::briefs` turns a brief into a weekly routine and hands a bot this
 //! computer's numbers as a weekly digest (`createBriefRoutine`, `weeklyDigest`), and
 //! `design::snippets` is the static catalog of reusable HTML fragments a bot starts a section from
 //! (`snippets`).
@@ -62,6 +63,7 @@ pub mod compare;
 pub mod contrast;
 pub mod custom;
 pub mod directions;
+pub mod folder;
 pub mod font;
 pub mod handoff;
 pub mod html;
