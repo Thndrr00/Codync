@@ -29,7 +29,12 @@ const IMPORT_FOLDER_HOST = '2.54.0'
  * folder on this computer (`importDesignFolder`), refreshes the catalog and selects what it imported.
  * A folder whose manifest or DESIGN.md has no name asks for one instead of failing.
  */
-export function DesignSystemField({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+export function DesignSystemField({ value, onChange, detail }: {
+  value: string | null
+  onChange: (id: string | null) => void
+  /** What the row says under its label; a group explains that its members inherit it. */
+  detail?: string
+}) {
   const app = useApp()
   const store = useStore()
   const tr = useTr()
@@ -110,7 +115,7 @@ export function DesignSystemField({ value, onChange }: { value: string | null; o
     <>
       <Field
         label="Design system"
-        detail="The look its artifacts, slides and emails follow: palette, type, layout and rules. Clear it for no shared look."
+        detail={detail ?? 'The look its artifacts, slides and emails follow: palette, type, layout and rules. Clear it for no shared look.'}
       >
         <VStack gap={8} className="settings-stack">
           <ChoicePicker selection={value ?? ''} options={choices} onChange={(id) => onChange(id || null)} />

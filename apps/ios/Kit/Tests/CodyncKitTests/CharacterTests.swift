@@ -29,3 +29,17 @@ import Testing
     #expect(new.designSystem == "terminal")
     #expect(BotDraft(new).designSystem == "terminal", "the editor starts on the saved one")
 }
+
+@Test func groupDraftsCarryAndClearTheirDesignSystem() throws {
+    let group = try JSONDecoder().decode(
+        Bot.self,
+        from: Data(#"{"id":"g","kind":"group","name":"Crew","members":["b"],"designSystem":"terminal"}"#.utf8)
+    )
+    var draft = GroupDraft(group)
+    #expect(draft.designSystem == "terminal", "the group editor starts on the saved one")
+    let saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(GroupUpdate(draft: draft))) as? [String: Any]
+    #expect(saved?["designSystem"] as? String == "terminal")
+    draft.designSystem = nil
+    let cleared = try JSONSerialization.jsonObject(with: JSONEncoder().encode(GroupUpdate(draft: draft))) as? [String: Any]
+    #expect(cleared?["designSystem"] as? NSNull != nil, "None clears the group's previous look")
+}

@@ -73,4 +73,26 @@ mod tests {
         assert_eq!((group.members, group.section.as_deref()), (vec!["b".to_owned()], Some("Play")));
         std::fs::remove_dir_all(&dir).unwrap();
     }
+
+    #[tokio::test]
+    async fn a_group_saves_the_design_system_its_members_inherit() {
+        let dir = std::env::temp_dir().join(format!("codync-groups-design-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let hub = Hub::new(store, "groups-test".into(), Identity::load_or_create(&dir).unwrap(), "test".into(), 0);
+        for v in [
+            json!({"id": "a", "name": "a", "backend": "claude", "cwd": "/tmp"}),
+            json!({"id": "g", "name": "g", "kind": "group", "members": ["a"]}),
+        ] {
+            hub.store.save_bot(&serde_json::from_value::<BotConfig>(v).unwrap()).unwrap();
+        }
+        let saved = hub.update_bot(&json!({"id": "g", "designSystem": "terminal"})).unwrap();
+        assert_eq!(saved["designSystem"], "terminal", "{saved}");
+        let refused = hub.update_bot(&json!({"id": "g", "designSystem": "figma"})).unwrap_err().to_string();
+        assert!(refused.contains("unknown design system figma"), "{refused}");
+        let cleared = hub.update_bot(&json!({"id": "g", "designSystem": null})).unwrap();
+        assert!(cleared.get("designSystem").is_none(), "None clears the group's pin: {cleared}");
+        assert_eq!(hub.store.bot("g").unwrap().unwrap().config.design_system, None);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

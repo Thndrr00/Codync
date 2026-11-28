@@ -298,8 +298,8 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
                 put(buf, vx, y, vw, &s, t.text.patch(base));
             }
             Field::DesignSystem => {
-                let name = f.design_system().map_or("None", |s| s.name);
-                put(buf, vx, y, vw, name, t.text.patch(base));
+                let name = f.design_label().map_or_else(|| tr("None").into_owned(), str::to_owned);
+                put(buf, vx, y, vw, &name, t.text.patch(base));
             }
             Field::DesignProject => {
                 text_field(buf, &f.project, tr("an OpenDesign project id").as_ref(), y);
@@ -477,8 +477,9 @@ pub(super) fn group_view(buf: &mut Buffer, area: Rect, app: &App, g: &GroupForm)
     let bots = app.group_candidates(&g.members);
     // A new group gets its About afterwards, in the editor.
     let about = g.group_id.is_some();
-    let top = if about { 4 } else { 2 };
-    let r = centered(area, 74, u(bots.len() + 8).saturating_add(top).max(16));
+    let design_y = if about { 4 } else { 2 };
+    let top = design_y + 2;
+    let r = centered(area, 74, u(bots.len() + 9).saturating_add(top).max(16));
     let title = tr(if about { "Group chat" } else { "New group chat" });
     let inner = frame_box(buf, r, t.text, t.panel, Some((title.as_ref(), t.text)));
     let label = |on: bool| if on { t.bold } else { t.secondary }.patch(t.panel);
@@ -508,6 +509,9 @@ pub(super) fn group_view(buf: &mut Buffer, area: Rect, app: &App, g: &GroupForm)
             false,
         );
     }
+    put(buf, inner.x, inner.y + design_y, 14, "Design system", label(g.field == GroupField::DesignSystem));
+    let system = g.design_label().map_or_else(|| tr("None").into_owned(), str::to_owned);
+    put(buf, inner.x + 16, inner.y + design_y, inner.width.saturating_sub(16), &system, t.text.patch(t.panel));
     put(buf, inner.x, inner.y + top, inner.width, &format!("Bots · {}", g.members.len()), label(on_bots));
     let list_h = usize::from(inner.height.saturating_sub(top + 5));
     let off = g.cursor.saturating_sub(list_h.saturating_sub(1));

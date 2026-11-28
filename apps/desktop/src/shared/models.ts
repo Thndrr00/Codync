@@ -951,6 +951,8 @@ export interface GroupDraft {
   kind: 'group'
   name: string
   description: string
+  /** The system its members inherit unless they pin their own; null clears it. */
+  designSystem?: string | null
   members: string[]
   chiefBotId?: string | null
   customIcon?: import('./custom-icons').CustomIcon

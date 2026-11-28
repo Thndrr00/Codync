@@ -13,8 +13,11 @@ class ManagementTest {
         assertEquals(listOf(JsonPrimitive("b"), JsonPrimitive("a")), payload.getValue("members").jsonArray.toList())
         assertEquals("group", payload.getValue("kind").jsonPrimitive.content)
         for (key in listOf("backend", "cwd", "connectors", "skills", "permission", "model", "notify", "hidden")) assertFalse(key in payload)
-        val existing = Bot("group", "Team", kind = "group", members = listOf("a"), pinned = true)
-        assertEquals("group", GroupDraft.from(existing).body(roster).getValue("id").jsonPrimitive.content)
+        assertEquals(JsonNull, payload.getValue("designSystem"), "None clears the group's inherited look")
+        val existing = Bot("group", "Team", kind = "group", members = listOf("a"), pinned = true, designSystem = "terminal")
+        val edited = GroupDraft.from(existing).body(roster)
+        assertEquals("group", edited.getValue("id").jsonPrimitive.content)
+        assertEquals("terminal", edited.getValue("designSystem").jsonPrimitive.content)
     }
 
     @Test fun `unavailable members and nested groups cannot silently change a saved roster`() {

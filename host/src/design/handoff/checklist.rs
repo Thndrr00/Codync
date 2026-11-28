@@ -17,7 +17,7 @@ pub(super) fn checklist(hub: &Hub, b: &Value) -> Result<Value> {
     let workspace = workspace(hub, bot);
     let (tokens, tests, remote) = match &workspace {
         Ok(workspace) => (
-            workspace_has_tokens(&workspace.row, &workspace.path),
+            workspace_has_tokens(hub, &workspace.row, &workspace.path),
             tests_present(&workspace.path),
             git_remote(&workspace.path),
         ),
@@ -124,11 +124,11 @@ fn states_present(html: &str) -> (bool, String) {
     }
 }
 
-/// Whether the bot's workspace carries the tokens its handoff names: its design system or project,
-/// or a `tokens.css` a previous step wrote.
-fn workspace_has_tokens(row: &crate::store::BotRow, workspace: &Path) -> bool {
+/// Whether the bot's workspace carries the tokens its handoff names: its effective design system or
+/// project, or a `tokens.css` a previous step wrote.
+fn workspace_has_tokens(hub: &Hub, row: &crate::store::BotRow, workspace: &Path) -> bool {
     let named = |value: Option<&str>| value.is_some_and(|id| !id.trim().is_empty());
-    named(row.config.design_system.as_deref())
+    crate::design::effective_system(&hub.store, &row.config).is_some()
         || named(row.config.design_project.as_deref())
         || workspace.join("design/tokens.css").is_file()
         || workspace.join("tokens.css").is_file()

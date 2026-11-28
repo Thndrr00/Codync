@@ -306,6 +306,11 @@ pub struct Form {
     pub shape: usize,
     /// Index into "None" followed by the host's design systems (`crate::design::SYSTEMS`).
     pub design: usize,
+    /// The design system it had when opened; kept when the form only changes other fields, so a
+    /// system the terminal can't list (an imported one) isn't cleared by accident.
+    pub design_original: Option<String>,
+    /// Whether left/right changed `design`.
+    pub design_touched: bool,
     /// The `OpenDesign` project its visual work reads (empty: none).
     pub project: Editor,
     /// This bot's own image and audio providers (else the computer's).
@@ -403,12 +408,29 @@ impl Form {
     pub fn design_system(&self) -> Option<&'static crate::design::System> {
         self.design.checked_sub(1).and_then(|i| crate::design::SYSTEMS.get(i))
     }
+
+    /// The system to show: the picked built-in, the imported one the form opened with, or None.
+    pub fn design_label(&self) -> Option<&str> {
+        self.design_system()
+            .map(|system| system.name)
+            .or_else(|| (!self.design_touched).then_some(self.design_original.as_deref()).flatten())
+    }
+
+    /// The system to save: the picked one once the field was touched, else the one it opened with.
+    pub fn design_value(&self) -> Option<String> {
+        if self.design_touched {
+            self.design_system().map(|system| system.id.to_owned())
+        } else {
+            self.design_original.clone()
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum GroupField {
     Name,
     About,
+    DesignSystem,
     Bots,
 }
 
@@ -417,7 +439,8 @@ impl GroupField {
     pub(super) fn next(self, about: bool) -> Self {
         match self {
             Self::Name if about => Self::About,
-            Self::Name | Self::About => Self::Bots,
+            Self::Name | Self::About => Self::DesignSystem,
+            Self::DesignSystem => Self::Bots,
             Self::Bots => Self::Name,
         }
     }
@@ -425,8 +448,9 @@ impl GroupField {
     pub(super) fn prev(self, about: bool) -> Self {
         match self {
             Self::Name => Self::Bots,
-            Self::Bots if about => Self::About,
-            Self::About | Self::Bots => Self::Name,
+            Self::Bots => Self::DesignSystem,
+            Self::DesignSystem if about => Self::About,
+            Self::DesignSystem | Self::About => Self::Name,
         }
     }
 }
@@ -439,12 +463,41 @@ pub struct GroupForm {
     /// What the group is for; sent as `description`, shown to its members. Edited only:
     /// a new group starts without one.
     pub about: Editor,
+    /// The design system its members inherit; 0 is None, then the built-in systems.
+    pub design: usize,
+    /// The system it had when opened, kept when the field isn't touched (an imported one).
+    pub design_original: Option<String>,
+    /// Whether left/right changed `design`.
+    pub design_touched: bool,
     /// Picked bot ids, in the order they were picked.
     pub members: Vec<String>,
     pub field: GroupField,
     pub cursor: usize,
     pub error: Option<String>,
     pub saving: bool,
+}
+
+impl GroupForm {
+    /// The design system picked in `design`, when it isn't None.
+    pub fn design_system(&self) -> Option<&'static crate::design::System> {
+        self.design.checked_sub(1).and_then(|i| crate::design::SYSTEMS.get(i))
+    }
+
+    /// The system to show: the picked built-in, the imported one the form opened with, or None.
+    pub fn design_label(&self) -> Option<&str> {
+        self.design_system()
+            .map(|system| system.name)
+            .or_else(|| (!self.design_touched).then_some(self.design_original.as_deref()).flatten())
+    }
+
+    /// The system to save: the picked one once the field was touched, else the one it opened with.
+    pub fn design_value(&self) -> Option<String> {
+        if self.design_touched {
+            self.design_system().map(|system| system.id.to_owned())
+        } else {
+            self.design_original.clone()
+        }
+    }
 }
 
 /// The pair-a-phone sheet's code: on its way, shown (its pairing link), or why none came.

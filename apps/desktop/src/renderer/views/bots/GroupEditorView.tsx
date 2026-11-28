@@ -7,6 +7,7 @@ import { Dialog, ModalHeader, SheetPage, useDismiss } from '../../components/Ove
 import { VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useStore } from '../../store/context'
+import { DesignSystemField } from './DesignSystemField'
 import { errorText } from './drafts'
 import { AutoTextArea } from './parts'
 import './bots.css'
@@ -14,8 +15,8 @@ import { useTr } from '../../lib/use-language'
 
 
 /**
- * Change a group chat's name, what it's for and who's in it. Bots are added from a
- * search of the ones not in it yet. New groups start in `NewGroupView`.
+ * Change a group chat's name, what it's for, the design system its members inherit and who's in it.
+ * Bots are added from a search of the ones not in it yet. New groups start in `NewGroupView`.
  */
 export function GroupEditorView({ group }: { group: Bot }) {
   const tr = useTr()
@@ -23,6 +24,7 @@ export function GroupEditorView({ group }: { group: Bot }) {
   const dismiss = useDismiss()
   const [name, setName] = useState(group.name)
   const [about, setAbout] = useState(group.description)
+  const [designSystem, setDesignSystem] = useState<string | null>(group.designSystem ?? null)
   const [members, setMembers] = useState<string[]>(group.members)
   const [chiefBotId, setChiefBotId] = useState<string | null>(group.chiefBotId ?? null)
   const [query, setQuery] = useState('')
@@ -49,7 +51,7 @@ export function GroupEditorView({ group }: { group: Bot }) {
     setSaving(true)
     setError(null)
     store
-      .updateGroup({ id: group.id, kind: 'group', name: name.trim() || defaultName, description: about.trim(), members, pinned: store.bots.get(group.id)?.pinned, chiefBotId })
+      .updateGroup({ id: group.id, kind: 'group', name: name.trim() || defaultName, description: about.trim(), designSystem, members, pinned: store.bots.get(group.id)?.pinned, chiefBotId })
       .then(dismiss)
       .catch((e: unknown) => setError(errorText(e)))
       .finally(() => setSaving(false))
@@ -65,6 +67,11 @@ export function GroupEditorView({ group }: { group: Bot }) {
             <input className="group-name" value={name} placeholder={defaultName} aria-label="Name" onChange={(e) => setName(e.target.value)} />
             <AutoTextArea className="group-about" value={about} placeholder="What this group works on" minRows={1} maxRows={4} onChange={setAbout} />
           </div>
+          <DesignSystemField
+            value={designSystem}
+            onChange={setDesignSystem}
+            detail={tr(`Members follow this look unless they pin their own. None lets them inherit their workspace's.`)}
+          />
           <VStack>
             <div className="group-section-title">Members</div>
             {picked.map((bot) => (

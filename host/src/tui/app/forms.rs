@@ -21,6 +21,9 @@ impl App {
             group_id: None,
             name: Editor::default(),
             about: Editor::default(),
+            design: 0,
+            design_original: None,
+            design_touched: false,
             members: vec![],
             field: GroupField::Bots,
             cursor: 0,
@@ -54,9 +57,15 @@ impl App {
             KeyCode::BackTab => g.field = g.field.prev(about),
             KeyCode::Down if g.field != GroupField::Bots => g.field = g.field.next(about),
             KeyCode::Down => g.cursor = (g.cursor + 1).min(n.saturating_sub(1)),
+            KeyCode::Up if g.field == GroupField::DesignSystem => g.field = g.field.prev(about),
             KeyCode::Up if g.field == GroupField::About => g.field = GroupField::Name,
             KeyCode::Up if g.field == GroupField::Bots && g.cursor == 0 => g.field = g.field.prev(about),
             KeyCode::Up if g.field == GroupField::Bots => g.cursor -= 1,
+            KeyCode::Left | KeyCode::Right if g.field == GroupField::DesignSystem => {
+                let d: isize = if k.code == KeyCode::Left { -1 } else { 1 };
+                g.design = cycle(g.design, d, crate::design::SYSTEMS.len() + 1);
+                g.design_touched = true;
+            }
             KeyCode::Char(' ') if g.field == GroupField::Bots => {
                 let id = self.group_candidates(&g.members).get(g.cursor).map(|b| b.id.clone());
                 if let Some(id) = id {
@@ -89,7 +98,12 @@ impl App {
         }
         let typed = g.name.text.trim();
         let name = if typed.is_empty() { self.group_default_name(&g.members) } else { typed.to_owned() };
-        let mut body = json!({"name": name, "members": g.members, "description": g.about.text.trim()});
+        let mut body = json!({
+            "name": name,
+            "members": g.members,
+            "description": g.about.text.trim(),
+            "designSystem": g.design_value(),
+        });
         g.saving = true;
         g.error = None;
         if let Some(id) = &g.group_id {
@@ -116,6 +130,9 @@ impl App {
                 group_id: Some(b.id.clone()),
                 name: Editor::with(&b.name),
                 about: Editor::with(&b.description),
+                design: crate::design::SYSTEMS.iter().position(|s| s.id == b.design_system).map_or(0, |i| i + 1),
+                design_original: b.design_system.clone(),
+                design_touched: false,
                 members: b.members.clone(),
                 field: GroupField::Name,
                 cursor: 0,
@@ -156,6 +173,8 @@ impl App {
             color: COLORS.iter().position(|c| *c == b.color).unwrap_or(7),
             shape: SHAPES.iter().position(|s| *s == b.shape).unwrap_or(0),
             design: crate::design::SYSTEMS.iter().position(|s| s.id == b.design_system).map_or(0, |i| i + 1),
+            design_original: b.design_system.clone(),
+            design_touched: false,
             project: Editor::with(b.design_project.as_str()),
             provider: b.image_provider.is_some() || b.audio_provider.is_some(),
             image: [
@@ -329,6 +348,7 @@ impl App {
                     Field::DesignSystem => {
                         if !space {
                             f.design = cycle(f.design, d, crate::design::SYSTEMS.len() + 1);
+                            f.design_touched = true;
                         }
                     }
                     Field::Computer => f.computer = !f.computer,
@@ -427,7 +447,7 @@ impl Form {
             "verifyCommand": self.character[0].text.trim(),
             "saver": self.saver.unwrap_or(false),
             "backgroundModel": self.character[4].text.trim(),
-            "designSystem": self.design_system().map(|s| s.id),
+            "designSystem": self.design_value(),
             "designProject": if self.project.text.trim().is_empty() {
                 Value::Null
             } else {
@@ -600,8 +620,8 @@ mod tests {
             g = next;
             fields.push(g.field);
         }
-        let (n, b) = (GroupField::Name, GroupField::Bots);
-        assert_eq!(fields, [n, b, n, b, n], "creating skips About");
+        let (n, d, b) = (GroupField::Name, GroupField::DesignSystem, GroupField::Bots);
+        assert_eq!(fields, [n, d, n, d, n], "creating skips About");
         let Some(Overlay::Group(g)) = app.group_key(g, KeyEvent::from(KeyCode::Char('x'))) else { panic!("stays") };
         assert_eq!(g.name.text, "x");
         let group = json!({"id": "g", "kind": "group", "name": "Team", "members": ["a"]});
@@ -615,6 +635,6 @@ mod tests {
             g = next;
             fields.push(g.field);
         }
-        assert_eq!(fields, [GroupField::About, b, n]);
+        assert_eq!(fields, [GroupField::About, d, b]);
     }
 }

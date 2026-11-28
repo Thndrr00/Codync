@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,8 +38,9 @@ import com.codync.android.core.GroupDraft
 import com.codync.android.design.*
 
 /**
- * Create a group chat, or change its name, what it's for and who's in it (iOS `GroupEditorView`).
- * Bots are picked like recipients: members on top, a search, and the bots not in it yet.
+ * Create a group chat, or change its name, what it's for, the design system its members inherit and
+ * who's in it (iOS `GroupEditorView`). Bots are picked like recipients: members on top, a search, and
+ * the bots not in it yet.
  */
 @Composable internal fun GroupEditor(state: AppState, initial: GroupDraft, store: AppStore) {
     val dismiss = LocalDismissModal.current
@@ -48,6 +50,7 @@ import com.codync.android.design.*
     var adding by remember { mutableStateOf(initial.id == null && initial.members.isEmpty()) }
     var confirmDelete by remember { mutableStateOf(false) }
     val saving = "editor" in state.busy
+    LaunchedEffect(Unit) { store.refreshDesignSystems() }
     val picked = draft.members.mapNotNull { id -> state.bots.firstOrNull { it.id == id } }
     val candidates = roster(state.bots).filter { it.kind != "group" && it.id !in draft.members && it.name.contains(query.trim(), ignoreCase = true) }
     val defaultName = picked.joinToString(", ") { it.name }.ifEmpty { "Name" }
@@ -70,6 +73,16 @@ import com.codync.android.design.*
                     style = Type.title2.semibold.copy(textAlign = TextAlign.Center))
                 PlainTextField(draft.description, { draft = draft.copy(description = it) }, Modifier.fillMaxWidth(), "What this group works on",
                     style = Type.subheadline.copy(textAlign = TextAlign.Center, color = Palette.secondary), maxLines = 4)
+            }
+            if (state.designSystems.isNotEmpty()) {
+                // A system that is set but not in the catalog (an older host) stays pickable.
+                val chosen = draft.designSystem.orEmpty()
+                val listed = state.designSystems.map { it.id to it.name }
+                val choices = listOf("" to "None") + listed + (if (chosen.isNotEmpty() && listed.none { it.first == chosen }) listOf(chosen to chosen) else emptyList())
+                ValueRow("Design system", detail = "Its members follow this look unless they pin their own. None lets them inherit their workspace's.") {
+                    // Null clears it on the host; an empty choice means no design system.
+                    ChoicePicker(chosen, choices, { draft = draft.copy(designSystem = it.takeIf { id -> id.isNotEmpty() }) }, label = "Design system")
+                }
             }
             Column(Modifier.fillMaxWidth().animateContentSize(Motion.layoutSize)) {
                 Text("Members", Modifier.padding(bottom = 4.dp), style = Type.subheadline.semibold, color = Palette.secondary)

@@ -30,6 +30,21 @@ public struct Empty: Codable, Sendable {
     public init() {}
 }
 
+/// A group's design system is part of its update, so clearing it sends null rather than leaving the field out.
+struct GroupUpdate: Encodable {
+    let draft: GroupDraft
+
+    private enum CodingKeys: String, CodingKey { case designSystem }
+
+    func encode(to encoder: Encoder) throws {
+        try draft.encode(to: encoder)
+        if draft.designSystem == nil {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encodeNil(forKey: .designSystem)
+        }
+    }
+}
+
 /// A full editor update must explicitly clear a previous choice that nil stands for (model, account, design system, project).
 struct BotUpdate: Encodable {
     let draft: BotDraft
@@ -207,7 +222,7 @@ public extension HostClient {
 
     func updateGroup(_ draft: GroupDraft) async throws -> Bot {
         struct Res: Decodable { var bot: Bot }
-        let res: Res = try await call("updateBot", draft)
+        let res: Res = try await call("updateBot", GroupUpdate(draft: draft))
         return res.bot
     }
 

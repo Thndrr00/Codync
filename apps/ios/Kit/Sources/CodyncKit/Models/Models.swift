@@ -286,6 +286,8 @@ public struct GroupDraft: Codable, Hashable, Sendable {
     public var name: String
     /// What the group is for; its bots are told.
     public var description = ""
+    /// The system the group's members inherit unless they pin their own; nil means none.
+    public var designSystem: String?
     public var members: [String]
     public var pinned: Bool?
 
@@ -299,6 +301,7 @@ public struct GroupDraft: Codable, Hashable, Sendable {
         id = group.id
         name = group.name
         description = group.description
+        designSystem = group.designSystem
         members = group.members
         pinned = group.pinned
     }

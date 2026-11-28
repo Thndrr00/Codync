@@ -1,14 +1,17 @@
 import CodyncKit
 import SwiftUI
 
-/// Change a group chat's name, what it's for and who's in it. Bots are picked like
-/// recipients: chips on top, a search, and the bots not in it yet.
+/// Change a group chat's name, what it's for, the design system its members inherit and who's in it.
+/// Bots are picked like recipients: chips on top, a search, and the bots not in it yet.
 public struct GroupEditorView: View {
     @Environment(BotStore.self) private var model
     @Environment(\.dismissModal) private var dismiss
     let groupId: String
     @State private var name: String
     @State private var about: String
+    @State private var designSystem: String?
+    /// What only a host with design systems offers; empty there, so the picker stays out.
+    @State private var designSystems: [DesignSystem] = []
     @State private var members: [String]
     @State private var query = ""
     @State private var adding = false
@@ -20,6 +23,7 @@ public struct GroupEditorView: View {
         groupId = group.id
         _name = State(initialValue: group.name)
         _about = State(initialValue: group.description)
+        _designSystem = State(initialValue: group.designSystem)
         _members = State(initialValue: group.members)
     }
 
@@ -60,6 +64,13 @@ public struct GroupEditorView: View {
                             .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
+                    if !designSystems.isEmpty {
+                        ValueRow("Design system", detail: "Its members follow this look unless they pin their own. None lets them inherit their workspace's.") {
+                            // Empty is sent as null so a previous look can be cleared.
+                            ChoicePicker(selection: Binding(get: { designSystem ?? "" }, set: { designSystem = $0.isEmpty ? nil : $0 }),
+                                         options: [("", "None")] + designSystems.map { ($0.id, $0.name) })
+                        }
+                    }
                     DocumentsView(botId: groupId)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(L10n.tr("Members"))
@@ -120,6 +131,7 @@ public struct GroupEditorView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .background(Palette.background)
+        .task(id: model.computer.id) { designSystems = await model.loadDesignSystems() }
         .deleteBotConfirmation($confirmDelete) { dismiss() }
     }
 
@@ -158,6 +170,7 @@ public struct GroupEditorView: View {
             do {
                 var draft = GroupDraft(name: finalName, description: about, members: members)
                 draft.id = groupId
+                draft.designSystem = designSystem
                 draft.pinned = model.bots[groupId]?.pinned
                 try await model.updateGroup(draft)
                 dismiss()

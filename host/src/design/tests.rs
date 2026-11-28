@@ -485,3 +485,45 @@ fn a_workspace_pin_reaches_a_bot_that_names_no_system() {
     assert!(brief.contains("Warm Editorial (editorial)"), "the bot wins over its workspace: {brief}");
     assert!(!brief.contains("pinned to Terminal"), "{brief}");
 }
+
+#[test]
+fn a_group_pin_reaches_its_members_before_the_workspace() {
+    let store = store();
+    let group: BotConfig = serde_json::from_value(json!({
+        "id": "g1",
+        "kind": "group",
+        "name": "Crew",
+        "backend": "",
+        "members": ["b1"],
+        "designSystem": "terminal",
+    }))
+    .expect("a group");
+    store.save_bot(&group).expect("save");
+    call(&store, "workspaceDesignSystem", &json!({"path": "/tmp", "systemId": "editorial"})).expect("pin");
+    let brief = bot_brief(&store, &bot(json!({}))).expect("a brief");
+    assert!(brief.contains("Terminal (terminal)"), "{brief}");
+    assert!(brief.contains("the group \"Crew\" (g1)"), "the profile says where it came from: {brief}");
+    assert!(!brief.contains("Warm Editorial (editorial)"), "the group wins over the workspace: {brief}");
+    let own = bot(json!({"designSystem": "bold"}));
+    let brief = bot_brief(&store, &own).expect("a brief");
+    assert!(brief.contains("Bold Display (bold)"), "the bot wins over its group: {brief}");
+}
+
+#[test]
+fn a_group_can_pin_a_system_and_validate_it_like_a_bot() {
+    let store = store();
+    let group: BotConfig = serde_json::from_value(json!({
+        "id": "g1",
+        "kind": "group",
+        "name": "Crew",
+        "backend": "",
+        "members": ["b1"],
+        "designSystem": "terminal",
+    }))
+    .expect("a group");
+    assert!(validate(&store, &group).is_ok());
+    assert_eq!(effective_system(&store, &bot(json!({}))), Some("terminal".into()));
+    let mut unknown = group;
+    unknown.design_system = Some("figma".into());
+    assert!(validate(&store, &unknown).unwrap_err().to_string().contains("unknown design system figma"));
+}

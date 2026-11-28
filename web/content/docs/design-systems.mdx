@@ -16,9 +16,15 @@ Open the bot's settings and find **Design system** under its instructions:
 
 - **Desktop**: the bot's details panel, or its editor.
 - **iPhone and Android**: the bot's settings sheet.
-- **Terminal**: the bot form; left and right move between None and the systems.
+- **Terminal**: the bot or group form; left and right move between None and the systems.
 
 Pick a name, or **None** to stop following one. The choice is saved with the rest of the bot's settings, and it applies to the next thing the bot makes. Artifacts it already published keep the look they had.
+
+## Groups and workspaces
+
+A group chat can pin a design system too, in its editor, with the same picker. Its members follow it unless they pin their own: the order is the bot's own choice, then its group's, then a system pinned to its workspace folder. **None** on a group means it pins nothing, so each member keeps its own choice and otherwise falls back to its workspace. If a bot is in more than one group that pins a system, the newest group wins.
+
+The bot's profile says when a group or workspace supplied the look, so it knows the choice wasn't the bot's own.
 
 ## What changes
 
@@ -64,12 +70,12 @@ If you pay for an OpenDesign plan, **Settings → OpenDesign → OpenDesign acco
 
 The account is optional. Without one, the local studio, design systems, projects, strict checks and every artifact feature work as before; signing in only adds the plan's models and credits.
 
-To move work between the two, **Send to OpenDesign** in an artifact's share menu writes its HTML into the bot's project folder as `artifact-<n>.html`; right-click inside the studio window (or use its **OpenDesign** menu on Windows and Linux) and pick **Import to Codync** to publish one of the studio's HTML files as an artifact in the bot you have selected. The studio's agent is separate from your bots; Codync only handles the files.
+To move work between the two, **Send to OpenDesign** in an artifact's share menu writes its HTML into the bot's project folder as `artifact-<n>.html`; right-click inside the studio window (or use its **OpenDesign** menu on Windows and Linux) and pick **Import to Codync** to publish one of the studio's HTML files as an artifact in the bot you have selected. When the studio can bundle the page, Codync imports the page with its linked stylesheets and scripts inlined; images and fonts stay with the studio. The studio's agent is separate from your bots; Codync only handles the files.
 
 **Settings → OpenDesign** shows the studio's version. **Update** uses a newer pinned build already on this computer and **Rollback** goes back to an older one; neither downloads anything.
 
 ## Limits
 
-- The design system is the bot's, not the account's: two bots on the same computer can follow different ones.
+- The design system is the bot's, not the account's: two bots on the same computer can follow different ones, and a group pins one for its members unless they choose their own.
 - It is a contract, not a template: it doesn't write the content; it tells the bot how to present it.
-- Importing a brand from a screenshot or a URL, a system per workspace, and exporting with the system's tokens are not available yet.
+- Importing a brand from a screenshot or a URL and exporting with the system's tokens are not available yet. A workspace pin is available through the host API, not yet from these screens.

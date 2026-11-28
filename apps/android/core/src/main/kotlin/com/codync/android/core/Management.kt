@@ -9,6 +9,8 @@ data class GroupDraft(
     val id: String? = null,
     val name: String = "",
     val description: String = "",
+    /** The system its members inherit unless they pin their own; null clears it. */
+    val designSystem: String? = null,
     val members: List<String> = emptyList(),
     val pinned: Boolean = false,
     val chiefBotId: String? = null,
@@ -25,6 +27,8 @@ data class GroupDraft(
             put("kind", "group")
             put("name", name.trim().ifEmpty { picked.joinToString(", ") { it.name } })
             put("description", description.trim())
+            // Null clears a previous look; leaving it out would keep it.
+            put("designSystem", designSystem?.let { JsonPrimitive(it) } ?: JsonNull)
             put("members", JsonArray(picked.map { JsonPrimitive(it.id) }))
             put("pinned", pinned)
             put("chiefBotId", chiefBotId?.let { JsonPrimitive(it) } ?: JsonNull)
@@ -34,7 +38,7 @@ data class GroupDraft(
     companion object {
         fun from(bot: Bot): GroupDraft {
             require(bot.kind == "group")
-            return GroupDraft(bot.id, bot.name, bot.description, bot.members, bot.pinned, bot.chiefBotId)
+            return GroupDraft(bot.id, bot.name, bot.description, bot.designSystem, bot.members, bot.pinned, bot.chiefBotId)
         }
     }
 }

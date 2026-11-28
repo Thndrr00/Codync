@@ -10,8 +10,9 @@
 //!
 //! Besides Codync's built-ins, `design::custom` holds systems imported from a public site
 //! (`design::brand`) or merged from a base with overrides (`design::manage`); `designSystems` lists
-//! them after the built-ins and a bot may name one. `design::workspace` pins a system to a folder,
-//! inherited by bots that name none. `design::directions` are the five named looks a bot offers
+//! them after the built-ins and a bot may name one. `design::workspace` resolves a bot's own choice,
+//! then its group's pin, then its folder's pin, for bots that name none. `design::directions` are the
+//! five named looks a bot offers
 //! when the user hasn't picked one. `design::package` unpacks a local design package into a bot's
 //! workspace (`importDesignPackage`). `design::prompts` is the attribution-free image prompt catalog
 //! (`designPrompts`). `design::projects` shares a workspace folder with the account's team on this
@@ -37,8 +38,9 @@
 //! (`notionExport`), lists a Figma file's comments (`figmaComments`), and keeps those keys in the vault
 //! (`integrationKeys`, `setIntegrationKey`). `design::capabilities` reports what the running studio
 //! can answer (`studioCapabilities`), `design::manifests` imports one of its design systems
-//! (`importStudioSystem`), and `design::folder` imports a folder on this computer
-//! (`importDesignFolder`). `design::briefs` turns a brief into a weekly routine and hands a bot this
+//! (`importStudioSystem`, from a project or the studio's own library), and `design::folder` imports
+//! a folder on this computer (`importDesignFolder`). `design::source` reads its projects, their
+//! files and their version history. `design::briefs` turns a brief into a weekly routine and hands a bot this
 //! computer's numbers as a weekly digest (`createBriefRoutine`, `weeklyDigest`), and
 //! `design::snippets` is the static catalog of reusable HTML fragments a bot starts a section from
 //! (`snippets`).
@@ -132,7 +134,7 @@ pub fn bot_brief(store: &Store, cfg: &BotConfig) -> Option<String> {
         }
         if let Ok((_, resolved)) = resolved(store, &id) {
             parts.extend(font::brief_lines(&resolved, 2));
-            if source == workspace::Source::Workspace
+            if source != workspace::Source::Bot
                 && let Some(note) = workspace::note(store, cfg, &id)
             {
                 parts.push(note);
@@ -216,7 +218,8 @@ pub fn resolved(store: &Store, id: &str) -> Result<(String, tokens::Resolved)> {
     bail!("unknown design system {id}")
 }
 
-/// The id a bot follows once resolution is applied: its own system, then its workspace's pin.
+/// The id a bot follows once resolution is applied: its own system, then its group's pin, then its
+/// workspace's pin.
 pub fn effective_system(store: &Store, cfg: &BotConfig) -> Option<String> {
     workspace::resolve(store, cfg).map(|(id, _)| id)
 }

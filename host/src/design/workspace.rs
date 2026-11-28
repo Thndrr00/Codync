@@ -1,9 +1,11 @@
-//! The design system a workspace folder pins, inherited by the bots that work in it.
+//! The design system a group or workspace pins, inherited by the bots that work in it.
 //!
-//! A bot may name its own system; when it doesn't, the folder it works in may pin one
-//! (`workspaceDesignSystem`). Resolution is therefore bot â†’ workspace â†’ none, in that order, so a
-//! shared folder keeps one look without every bot being edited. The pin lives in this host's kv
-//! store (`design.workspace.<hash>`), beside the bot's own choice, and only on this computer.
+//! A bot may name its own system; when it doesn't, the group chat it belongs to may pin one (the
+//! group's `designSystem`, saved like any other bot setting), and the folder it works in may pin one
+//! (`workspaceDesignSystem`). Resolution is therefore bot, then group, then workspace, then none, so
+//! a room or a shared folder keeps one look without every bot being edited. The workspace pin lives
+//! in this host's kv store (`design.workspace.<hash>`), beside the bot's own choice, and only on
+//! this computer.
 
 use crate::store::{BotConfig, Store, now_ms};
 use anyhow::{Context, Result, ensure};
@@ -77,10 +79,16 @@ fn clear(store: &Store, path: &str) -> Result<()> {
     store.kv_delete(&key(&normalize(path)))
 }
 
-/// What a bot follows: its own system first, then its workspace's pin, then nothing.
+/// What a bot follows: its own system first, then its group's pin (the newest group that has one),
+/// then its workspace's pin, then nothing.
 pub fn resolve(store: &Store, cfg: &BotConfig) -> Option<(String, Source)> {
-    if let Some(id) = cfg.design_system.as_deref().map(str::trim).filter(|id| !id.is_empty()) {
+    if let Some(id) = own(cfg) {
         return Some((id.to_owned(), Source::Bot));
+    }
+    if !cfg.is_group()
+        && let Some(pin) = group_pin(store, &cfg.id)
+    {
+        return Some((pin.system_id, Source::Group));
     }
     let path = cfg.cwd.trim();
     if path.is_empty() {
@@ -90,19 +98,65 @@ pub fn resolve(store: &Store, cfg: &BotConfig) -> Option<(String, Source)> {
     Some((pin.system_id, Source::Workspace))
 }
 
+/// The bot's own system, trimmed and without the empty string that means none.
+fn own(cfg: &BotConfig) -> Option<&str> {
+    cfg.design_system.as_deref().map(str::trim).filter(|id| !id.is_empty())
+}
+
+/// A group that lists `bot` and pins a system.
+struct GroupPin {
+    group_id: String,
+    group_name: String,
+    system_id: String,
+}
+
+/// The system pinned by the group(s) `bot` belongs to. A bot can be in more than one group, so the
+/// newest group that pins a system wins: adding it to a freshly themed room gives it that room's look.
+fn group_pin(store: &Store, bot: &str) -> Option<GroupPin> {
+    let mut groups: Vec<BotConfig> = store
+        .bots()
+        .ok()?
+        .into_iter()
+        .filter(|row| !row.deleted && row.config.is_group() && row.config.members.iter().any(|member| member == bot))
+        .map(|row| row.config)
+        .collect();
+    groups.sort_by(|a, b| b.created_at.cmp(&a.created_at).then_with(|| b.id.cmp(&a.id)));
+    groups.into_iter().find_map(|group| {
+        let system_id = own(&group)?.to_owned();
+        Some(GroupPin { group_id: group.id, group_name: group.name, system_id })
+    })
+}
+
 /// Where the effective system came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
     Bot,
+    Group,
     Workspace,
 }
 
-/// One line in a bot's profile when its workspace, not the bot, supplied the system.
+/// One line in a bot's profile when its group or workspace, not the bot, supplied the system.
 pub fn note(store: &Store, cfg: &BotConfig, id: &str) -> Option<String> {
-    if cfg.design_system.as_deref().map(str::trim).is_some_and(|own| !own.is_empty()) {
+    if own(cfg).is_some() {
         return None;
     }
-    let pin = get(store, &cfg.cwd)?;
+    if !cfg.is_group()
+        && let Some(pin) = group_pin(store, &cfg.id)
+    {
+        if pin.system_id != id {
+            return None;
+        }
+        let name = super::name_of(store, id).unwrap_or_else(|| id.to_owned());
+        return Some(format!(
+            "Design system source: the group \"{}\" ({}) is pinned to {name} ({id}); the bot has no system of its own.",
+            pin.group_name, pin.group_id
+        ));
+    }
+    let path = cfg.cwd.trim();
+    if path.is_empty() {
+        return None;
+    }
+    let pin = get(store, path)?;
     (pin.system_id == id).then(|| {
         let name = super::name_of(store, id).unwrap_or_else(|| id.to_owned());
         format!(
@@ -141,6 +195,22 @@ mod tests {
         serde_json::from_value(value).expect("a bot")
     }
 
+    fn group(id: &str, design_system: Option<&str>, members: &[&str], created_at: i64) -> BotConfig {
+        let mut value = json!({
+            "id": id,
+            "kind": "group",
+            "name": id,
+            "backend": "",
+            "cwd": "",
+            "members": members,
+            "createdAt": created_at,
+        });
+        if let Some(system) = design_system {
+            value["designSystem"] = system.into();
+        }
+        serde_json::from_value(value).expect("a group")
+    }
+
     #[test]
     fn a_pin_is_saved_read_and_cleared_by_path() {
         let store = Store::open(std::path::Path::new(":memory:")).expect("store");
@@ -163,22 +233,61 @@ mod tests {
     }
 
     #[test]
-    fn resolution_prefers_the_bot_then_the_workspace_then_nothing() {
+    fn resolution_prefers_the_bot_then_its_group_then_the_workspace_then_nothing() {
         let store = Store::open(std::path::Path::new(":memory:")).expect("store");
-        assert_eq!(resolve(&store, &bot(None, "/work/site")), None);
-        call(&store, &json!({"path": "/work/site", "systemId": "terminal"})).expect("pin");
-        assert_eq!(resolve(&store, &bot(None, "/work/site")), Some(("terminal".into(), Source::Workspace)));
-        assert_eq!(resolve(&store, &bot(Some("editorial"), "/work/site")), Some(("editorial".into(), Source::Bot)));
+        assert_eq!(resolve(&store, &bot(None, "/work/site")), None, "no bot, group or workspace choice");
+
+        // The group comes before the workspace.
+        store.save_bot(&group("g1", Some("terminal"), &["b1"], 10)).expect("group");
+        assert_eq!(resolve(&store, &bot(None, "/work/site")), Some(("terminal".into(), Source::Group)));
+        call(&store, &json!({"path": "/work/site", "systemId": "editorial"})).expect("pin");
+        assert_eq!(
+            resolve(&store, &bot(None, "/work/site")),
+            Some(("terminal".into(), Source::Group)),
+            "the group wins over the workspace"
+        );
+
+        // The bot's own choice wins over both.
+        assert_eq!(
+            resolve(&store, &bot(Some("bold"), "/work/site")),
+            Some(("bold".into(), Source::Bot)),
+            "the bot wins over its group and workspace"
+        );
+
+        // A newer group that pins a system wins over an older one.
+        store.save_bot(&group("g2", Some("product"), &["b1"], 20)).expect("newer group");
+        assert_eq!(resolve(&store, &bot(None, "/work/site")), Some(("product".into(), Source::Group)));
+        // A group without a pin falls through to the next group that has one.
+        store.save_bot(&group("g3", None, &["b1"], 30)).expect("group without a pin");
+        assert_eq!(resolve(&store, &bot(None, "/work/site")), Some(("product".into(), Source::Group)));
+        // A bot outside the groups still follows its workspace.
+        let mut elsewhere = bot(None, "/work/site");
+        elsewhere.id = "b2".into();
+        assert_eq!(resolve(&store, &elsewhere), Some(("editorial".into(), Source::Workspace)));
+        // With no group and no workspace pin, there is nothing to follow.
         assert_eq!(resolve(&store, &bot(None, "/work/other")), None);
     }
 
     #[test]
-    fn the_profile_says_when_the_workspace_supplied_the_system() {
+    fn the_profile_says_when_a_group_or_the_workspace_supplied_the_system() {
         let store = Store::open(std::path::Path::new(":memory:")).expect("store");
-        call(&store, &json!({"path": "/work/site", "systemId": "terminal"})).expect("pin");
+        store.save_bot(&group("g1", Some("terminal"), &["b1"], 10)).expect("group");
         let message = note(&store, &bot(None, "/work/site"), "terminal").expect("a note");
+        assert!(message.contains("the group \"g1\""), "{message}");
         assert!(message.contains("pinned to Terminal (terminal)"), "{message}");
         assert_eq!(note(&store, &bot(Some("terminal"), "/work/site"), "terminal"), None);
+
+        call(&store, &json!({"path": "/work/site", "systemId": "editorial"})).expect("pin");
+        assert_eq!(
+            note(&store, &bot(None, "/work/site"), "editorial"),
+            None,
+            "a group pin keeps the workspace from supplying the system"
+        );
+        let mut member = bot(None, "/work/site");
+        member.id = "b2".into();
+        let message = note(&store, &member, "editorial").expect("a workspace note");
+        assert!(message.contains("this workspace (/work/site)"), "{message}");
+        assert!(message.contains("pinned to Warm Editorial (editorial)"), "{message}");
     }
 
     #[test]

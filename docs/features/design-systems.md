@@ -4,7 +4,8 @@ A design system is the brand contract a bot follows when it makes anything visua
 email, an image brief. The host owns the catalog and turns the one a bot picked into a compact brief in that bot's
 profile, so every client shows the same choices and the agent needs no client to know about design.
 
-A bot without one is told nothing extra. Its artifacts are still made, just without a shared look.
+A bot with no own system and no group or workspace pin is told nothing extra. Its artifacts are still
+made, just without a shared look.
 
 ## The catalog
 
@@ -39,6 +40,18 @@ one is additive and older clients ignore the fields they don't know.
 The video templates are `video-promo`, `video-sizzle`, `video-logo-outro`, `video-data-race`,
 `video-flight-map`, `video-karaoke`, `video-money-counter` and `video-website-to-video`. Their outlines are
 shot lists: what each beat shows, in order, so the bot builds the motion rather than a page.
+
+## Bots, groups and workspaces
+
+A bot's own **Design system** is the first choice. A bot with none follows the system pinned to its
+group chat (`designSystem` on the group's bot row, saved with `updateBot` like any other group
+setting): each member follows the group's look unless it pins its own. When a bot is in more than one
+group that pins a system, the newest group wins. With neither a bot nor a group choice, the bot follows
+a system pinned to its workspace folder (`workspaceDesignSystem`), and otherwise none.
+
+The group editor in every client has the same picker as a bot. **None** means the group pins nothing,
+so its members fall back to their own choices and then to their workspace. A bot whose system came from
+a group or workspace is told so in its profile, so the agent knows it isn't the bot's own choice.
 
 ## Shared design projects
 
@@ -253,36 +266,51 @@ artifact feature.
 The studio's own agent stays separate from Codync's bots. Codync reaches the studio in two ways,
 and neither turns the studio into a second agent runtime:
 
-- **MCP, when the daemon has it.** After the daemon answers `/api/health`, the host sends a JSON-RPC
-  `initialize` to `/api/mcp` and then `/mcp`. Whichever answers with a server identity is registered
-  as the connector `open-design` (URL and bearer token refreshed on every start, removed when the
-  studio stops, listed in Extensions for the user to add to a bot). If neither answers, nothing is
-  registered: the design source below remains the bridge. The daemon's endpoint path is not pinned
-  by a release yet; this is the one contract the host cannot verify offline, and an older daemon
-  simply takes the fallback. When the endpoint answers, the host also reads its `tools/list` and
-  records the file writers the daemon really lists (`write_file`, `delete_file`, `delete_project`
-  in the build we pin). Each waits for an approval by default; a server annotation, or a blanket
-  policy, never approves one automatically.
-- **The design source.** `designProjects`, `designProjectFiles`, `readDesignFile` and the bot tools
-  `list_design_projects` / `read_design_file` read the running studio's live projects, and
-  `open_studio {}` answers its local URL with no token so a bot can tell the person where to
-  continue by hand.
+- **MCP.** After the daemon answers `/api/health`, a JSON-RPC `initialize` to `/api/mcp` and then
+  `/mcp` looks for a streamable-HTTP endpoint; the one that answers with a server identity is
+  registered as the connector `open-design` (URL and bearer token refreshed on every start, removed
+  when the studio stops, listed in Extensions for the user to add to a bot). OpenDesign 0.27 has no
+  HTTP MCP endpoint: it answers `GET /api/mcp/install-info` with `{command, args, env, ...}`, the
+  same command its Settings → MCP panel copies into a client. When the HTTP handshake does not
+  answer, the host registers that command as a **stdio** connector under the same id, with its
+  environment, so bots get `open-design` without copying upstream config; the host's own stdio proxy
+  observes its `tools/list` and gates every call. Without either surface, nothing is registered and
+  the design source below remains the bridge. The HTTP path is kept for builds that still answer
+  it. The 0.27 writers (`write_file`, `delete_file`, `delete_project`, `create_artifact`,
+  `create_project`, `collect_brief`, `confirm_brief`, `start_vela_login`, `start_run`, `cancel_run`)
+  wait for an approval by default; a server annotation, or a blanket policy, never approves one
+  automatically. Its readers (`list_projects`, `get_active_context`, `get_artifact`, `get_project`,
+  `get_file`, `search_files`, `list_files`, `list_skills`, `list_plugins`, `get_vela_login_status`,
+  `get_run`, `list_agents`) are allowed by name.
+- **The design source.** `designProjects`, `designProjectFiles`, `readDesignFile`,
+  `designFileVersions`, `designFileVersion` and the bot tools `list_design_projects` /
+  `read_design_file` read the running studio's live projects, and `open_studio {}` answers its local
+  URL with no token so a bot can tell the person where to continue by hand.
 
 **What the studio can do.** `studioCapabilities {}` asks the running daemon before an adapter uses a
 route: `{configured, url, version, health, skills, templates, designSystems, plugins, projects,
-files, mcp: {path, initialized}, comments, writeFiles}`, each `true`, `false` or `"unknown"`. The
-probes run side by side, five seconds each, to the configured loopback address, and the answer is
-cached for a minute. A `false` degrades the adapter in one sentence; `"unknown"` (studio off, or an
-answer the host can't read) does not block the call. `designProjects` needs `projects`;
-`readDesignFile` and `importFromStudio` need `files`; `importStudioSystem` needs `designSystems`
-and `files`.
+files, export, versions, media, mcp: {path, initialized, transport}, comments, commentsNote,
+writeFiles}`, each `true`, `false` or `"unknown"`. The probes run side by side (the project plane in
+a second round), five seconds each, to the configured loopback address, and the answer is cached for
+a minute. A `false` degrades the adapter in one sentence; `"unknown"` (studio off, or an answer the
+host can't read) does not block the call. `designProjects` needs `projects`; `readDesignFile` and
+`importFromStudio` need `files`;
+`importStudioSystem` needs `designSystems` (and `files` for a project path); `designFileVersions`
+and `designFileVersion` need `versions`. `comments` is always `false` in 0.27: comments live in a
+project's conversation, there is no standalone route, and `commentsNote` says so in one sentence.
+`mcp.transport` is `"http"` or `"stdio"` (0.27); `mcp.path` is the HTTP path only.
 
 `publishToStudio {botId, artifactId}` writes the artifact's HTML as
 `<data>/projects/<id>/artifact-<n>.html` in the bot's OpenDesign project (or the studio's only
 project), numbered so an earlier share is never replaced; the artifact viewer's **Send to
-OpenDesign** row calls it. `importFromStudio {botId, projectId, path}` reads one HTML file through
-the design source and publishes it as an artifact in that bot, with the document's `<title>` or the
-file name as its title; the studio window's **Import to Codync** menu pick calls it. **Send to
+OpenDesign** row calls it. `importFromStudio {botId, projectId, path}` first asks the studio to
+bundle the page with `POST /api/projects/:id/export/html` (body `{fileName}`; same-project linked
+stylesheets and scripts are inlined), then publishes that document as an artifact in that bot, with
+the document's `<title>` or the file name as its title. If the route is absent, the path isn't HTML,
+the bundle fails, or the result exceeds this computer's artifact quota, it falls back to reading the
+single file; the answer says which one it used (`bundled`). The studio window's
+**Import to Codync** menu pick calls it. Images and fonts stay external in a 0.27 bundle, as in the
+studio's own export, so a page that relies on them keeps their relative addresses. **Send to
 OpenDesign** requires the studio data folder Codync owns: if the daemon doesn't keep a `projects`
 folder there, it answers one sentence instead of writing files the studio ignores. **Import to
 Codync** reads through the design source instead, so it works with any connected studio; the menu
@@ -298,14 +326,27 @@ window opens, so a deep link and a manual share write one file and land in the s
 answers `{renders: [...]}`; with no file it answers an empty list and one sentence instead of an
 error. The studio writes that file; Codync only reads it.
 
-**Importing a studio design system.** `importStudioSystem {projectId, id}` reads the design-system
-pair from the studio (`design-systems/<id>/manifest.json` and the `tokens.css` beside it; the older
-`design_systems/` layout and a project that keeps `<id>/manifest.json` are accepted too) and saves it
-as one of Codync's imported systems. The manifest's `colors`, `typography`, `shape` and `rules`
-become the swatch, overrides and brief; a color the manifest leaves out is read from the sheet.
-Fields this host doesn't know are ignored, and a missing name or swatch color is refused with one
-sentence. The imported id is `studio-<id>`, so importing the same system again updates it and keeps
-the previous state under `systemVersions` / `restoreSystem`.
+**Studio file versions.** `designFileVersions {projectId, path}` answers the studio's history for an
+HTML file (`{file, versions: [{id, version, source, current, ...}]}`), and
+`designFileVersion {projectId, path, versionId}` answers one version's `{version, content}`. Both
+read `GET /api/projects/:id/files/:path/versions[/:versionId]`; 0.27 keeps history for HTML files
+only, so another file gets one sentence. This is a read-only bridge: no client shows a version
+picker yet, and restoring a version stays in the studio.
+
+**Importing a studio design system.** `importStudioSystem {projectId?, id}` saves one of the
+studio's systems as one of Codync's imported systems. With `projectId` it reads the pair from that
+project (`design-systems/<id>/manifest.json` and the `tokens.css` beside it; the older
+`design_systems/` layout and a project that keeps `<id>/manifest.json` are accepted too). Without
+`projectId` it reads the studio's own library: `GET /api/design-systems` names the system, then
+`GET /api/design-systems/:id/files` and `/:id/file?path=...` read its `manifest.json` and its token
+sheet (`tokens.css`, or the CSS file its manifest names). A 0.27 library system often has no
+`manifest.json`; its summary (`title`, `summary`, and its ordered swatches: background, border,
+text, accent) becomes one, and `surface` uses the background. A built-in or installed system that
+keeps no editable files is refused with one sentence. The manifest's `colors`, `typography`, `shape` and `rules` become the swatch, overrides and
+brief; a color the manifest leaves out is read from the sheet or the summary. Fields this host
+doesn't know are ignored, and a missing name or swatch color is refused with one sentence. The
+imported id is `studio-<id>` (`user:` dropped), so importing the same system again updates it and
+keeps the previous state under `systemVersions` / `restoreSystem`.
 
 ### Keeping the studio current
 
@@ -331,7 +372,7 @@ picker. `storybook {botId}`, `exportDesign {botId, artifactId, format: "svg"|"pe
 and `setOpenDesignUpdatePolicy {channel?, minorPin?, auto?}` changes only the keys it is given and
 saves them in kv `opendesign.update` (defaults: `stable`, no pin, automatic on). `channel` is
 `stable` (finals only) or `prerelease` (finals and pre-releases); `minorPin` is a `major.minor`
-such as `0.13`, and an empty or absent pin follows the channel. `openDesignUpdateCheck {}` reads
+such as `0.27`, and an empty or absent pin follows the channel. `openDesignUpdateCheck {}` reads
 the release list (10 s, `Policy::Public`, a `codync-host/<version>` user agent), picks the newest
 non-draft release the channel and pin accept, and returns the same shape plus its notes and the
 asset it would download (`asset: {name, url, size, checksum}`). Every `opendesign` event repeats
@@ -407,8 +448,9 @@ The catalog can be edited without leaving Codync, and every answer stays host-ow
   current, cap}` and `restoreSystem {id, at}` puts one back; the state the restore replaces is itself kept, so it can
   be undone.
 - `workspaceDesignSystem {path, systemId}` pins a system to a folder (`systemId: null` clears it; leaving it out
-  reads the pin). Resolution is bot → workspace → none: a bot with its own `designSystem` keeps it, a bot without one
-  follows its folder's pin, and its profile says when the workspace supplied it.
+  reads the pin). Resolution is bot → group → workspace → none: a bot with its own `designSystem` keeps it, a bot
+  without one follows its group's pin, then its folder's pin, and its profile says when the group or workspace supplied
+  it. A group is a bot row (`kind: "group"`), so its system is the same `designSystem` field, saved with `updateBot`.
 - `designTokens {theme: "light"|"dark"}` answers the sheet in the theme asked for. A built-in's dark palette is derived
   from its own (ground and surface near black, text near white, accent unchanged); an imported system's `dark`
   overrides win over that derivation. `designTokens {format: "style-dictionary"}` answers DTCG-shaped JSON instead of
@@ -439,7 +481,8 @@ that a logo may be a trademark and a font may be licensed per use; check the sit
 ## Clients
 
 The picker belongs in every client: one row in the bot's settings with a swatch and the name, fetched with
-`designSystems` and saved with `updateBot`; clearing it is an explicit "None" choice. The host's `hello` version gates
+`designSystems` and saved with `updateBot`; clearing it is an explicit "None" choice. The group editor has the same
+row, saved through `updateBot` like the bot's; its None means the group pins nothing. The host's `hello` version gates
 the control, like the Library's.
 
 The desktop's bot settings also offer **Import folder…** for this computer's bots: it picks a folder on this computer,
@@ -447,8 +490,8 @@ imports it with `importDesignFolder`, refreshes the catalog and selects the new 
 imported system through `designSystems` like any other; they don't pick a folder because it is a path on the computer.
 
 Implementation status: the host (catalog, validation, profile brief, profile update, API) and all four clients
-implement the picker. iPhone and Android still need their builds and emulator checks (they were written on Windows,
-without Xcode or an emulator); their model decoding and draft plumbing are covered by unit tests.
+implement the picker for bots and groups. iPhone and Android still need their builds and emulator checks (they were
+written on Windows, without Xcode or an emulator); their model decoding and draft plumbing are covered by unit tests.
 
 ## Compatibility
 
@@ -465,15 +508,20 @@ the prompt gallery out, and a host without it answers an unknown method. The edi
 an older host answers an unknown method, and the extra `theme`, `themes` and `contrast` keys in `designSystems` are
 ignored by a client that doesn't read them. No `minApp` change is needed. `studioCapabilities`
 and `importStudioSystem` are additive in the same way: a client hides the rows an older host can't
-answer, and a host without them leaves the studio card as it was. `importDesignFolder` is additive
-too: an older host answers an unknown method and the bot settings leave **Import folder…** out. MCP
-write tools are classified by this host, not by the daemon, so an older studio needs no change.
+answer, and a host without them leaves the studio card as it was. The extra `export`, `versions`,
+`media`, `commentsNote` and `mcp.transport` keys and the optional `projectId` in
+`importStudioSystem` are additive too; `designFileVersions` and `designFileVersion` are new host
+methods an older host answers as unknown. `importStudioSystem` keeps the project path working, and
+a client that leaves `projectId` out reads the studio's own library. `importDesignFolder` is additive
+too: an older host answers an unknown method and the bot settings leave **Import folder…** out. A group's
+`designSystem` is the same additive field on its bot row: an older client ignores it and an older host
+leaves a group's members on their workspace pin. MCP write tools are classified by this host, not by the
+daemon, so an older studio needs no change.
 
 ## Not yet
 
 - The OpenDesign bundle itself: the repository declares the paths and the CI build in
   [the studio plan](../plans/opendesign-studio.md) but ships no binaries yet.
-- A system per group, inherited by its bots (a workspace pin ships).
 - A per-artifact override ("this one in Terminal").
 - A lint that reads the system's tokens (the lint that ships checks the document, not the palette),
   and a host-side deck renderer (the `deck-export` skill converts an approved deck with an agent).

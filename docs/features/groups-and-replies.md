@@ -20,6 +20,9 @@ quotes itself.
   same computer; no nested groups), `workingChat` (where the running turn talks). A group's
   `status` / `activity` are its busy member's (`"Alice: Writing a reply…"`); its `lastMessage`
   names who spoke (`"Alice: …"`).
+- A group also carries `designSystem`: the look its members inherit unless they pin their own
+  ([design systems](design-systems.md#bots-groups-and-workspaces)). It is saved with `updateBot`
+  like the group's name; `null` clears it.
 - Entry: `data.author` (the bot that wrote it; every agent-made entry has one); on a reply,
   `data.replyTo = {id, author, text}`: the answered message, who wrote it (`"user"` or a bot
   id) and its text (or its files' names when it has none), at most 500 bytes. The host builds
@@ -34,7 +37,7 @@ quotes itself.
 |---|---|---|
 | `send` | `botId, text, clientNonce, replyTo?` | `botId` is a bot or a group. `replyTo`: the id of a user message or final reply in that chat; anything else is refused. Works in the relay mailbox too. |
 | `createBot` | `{kind:"group", name, description?, members}` | Returns the existing group when these exact bots already share one. |
-| `updateBot` | `{id, name?, members?, pinned?, hidden?, section?}` | A group can't become a bot or the reverse. `section`: a name, or `null` for none. |
+| `updateBot` | `{id, name?, members?, designSystem?, pinned?, hidden?, section?}` | A group can't become a bot or the reverse. `designSystem`: a catalog id, or `null` for none. `section`: a name, or `null` for none. |
 | `deleteBot` | `botId` | A group's bots stay. A deleted bot leaves its groups. |
 | `reorderBots` | `ids` | The roster as the user dragged it, top first; groups count as rows. See [bot order](computer-order.md#bot-order). |
 | `renameSection` | `from, to` | Every row in section `from` moves to `to`, groups too; an existing name merges them, `null` removes the section. See [bot order](computer-order.md#bot-order). |
@@ -101,7 +104,7 @@ placeholder reads "Reply…", and sending includes `replyTo`; leaving the chat c
 user message with `data.replyTo` shows the quote at the top of its bubble. Every client shows a
 quote as its first non-empty line without Markdown markers (the roster's message preview rule). Reactions under
 a message (the user's: tap to take back; the bots': emoji plus the avatars of who chose it),
-group create/edit (name, members), Stop in a group calls `stop` with the group id.
+group create/edit (name, members, design system), Stop in a group calls `stop` with the group id.
 
 Slack-style reply threads were removed for quote replies; [threads for teams](../plans/threads-for-teams.md)
 lists where their code lived and how to bring it back.
