@@ -64,6 +64,15 @@ extension BotStore {
         artifactsChanged()
     }
 
+    /// Sets the artifact's corner label, or removes it with an empty text (`watermarkArtifact`).
+    func watermarkArtifact(_ artifact: Artifact, text: String) async throws {
+        let updated = try await withLink {
+            try await $0.watermarkArtifact(botId: artifact.botId, artifactId: artifact.id, text: text)
+        }
+        artifacts.upsert(updated)
+        artifactsChanged()
+    }
+
     /// Where the artifact is in the user's review; approving it takes it off the review list.
     func setArtifactApproval(botId: String, artifactId: String, approval: ArtifactApproval) async throws {
         let updated = try await withLink {

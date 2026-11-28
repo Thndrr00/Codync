@@ -49,6 +49,8 @@ struct ArtifactView: View {
     @State private var viewerError: String?
     @State private var versions: Artifact?
     @State private var publicLink: Artifact?
+    @State private var watermarking: Artifact?
+    @State private var watermarkText = ""
     @State private var comments = false
     @State private var tweaks: [ArtifactTweak] = []
     @State private var deleting: Artifact?
@@ -116,6 +118,16 @@ struct ArtifactView: View {
         .codyncSheet(item: $linked) { ArtifactView(target: $0) }
         .artifactShareSheet($sharing)
         .tracked(.screenViewed(.artifact))
+        .codyncDialog("Watermark",
+                      isPresented: Binding(get: { watermarking != nil }, set: { if !$0 { watermarking = nil } }),
+                      message: "A short label the viewer and exported PDF or PNG keep in a corner. Leave it empty to remove it.",
+                      field: DialogField("Draft", text: $watermarkText)) {
+            let target = watermarking
+            return [DialogAction("Save") {
+                guard let target else { return }
+                saveWatermark(target, text: watermarkText)
+            }]
+        }
         .codyncDialog("Something went wrong",
                       isPresented: Binding(get: { shareError != nil }, set: { if !$0 { shareError = nil } }),
                       message: shareError, cancel: "OK") { [] }
@@ -183,6 +195,10 @@ struct ArtifactView: View {
                      MenuItem("Annotate", icon: "pencil.tip") { beginInk() },
                      MenuItem("Save as HTML", icon: "arrow.down.doc") { export(artifact) },
                      MenuItem("Public link…", icon: "link") { publicLink = artifact },
+                     MenuItem(artifact.watermark == nil ? "Watermark…" : "Change watermark…", icon: "textformat.abc") {
+                         watermarkText = artifact.watermark ?? ""
+                         watermarking = artifact
+                     },
                      MenuItem("Present", icon: "play.rectangle") { presenting = true },
                      MenuItem("Reduce motion", icon: "cursorarrow.motionlines", selected: model.viewerReducedMotion) {
                          toggleReduceMotion()
@@ -312,6 +328,17 @@ struct ArtifactView: View {
         Task {
             do {
                 try await model.setReducedMotion(!model.viewerReducedMotion)
+            } catch {
+                viewerError = error.localizedDescription
+            }
+        }
+    }
+
+    /// Sets the artifact's corner label, or removes it with an empty text (`watermarkArtifact`).
+    private func saveWatermark(_ artifact: Artifact, text: String) {
+        Task {
+            do {
+                try await model.watermarkArtifact(artifact, text: text)
             } catch {
                 viewerError = error.localizedDescription
             }

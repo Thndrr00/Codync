@@ -59,6 +59,14 @@ public extension HostClient {
         return res.artifact
     }
 
+    /// A corner label the viewers and PDF or PNG exports carry; an empty text clears it (`watermarkArtifact`).
+    func watermarkArtifact(botId: String, artifactId: String, text: String) async throws -> Artifact {
+        struct Res: Decodable { var artifact: Artifact }
+        let res: Res = try await call("watermarkArtifact",
+                                      ["botId": botId, "artifactId": artifactId, "text": text])
+        return res.artifact
+    }
+
     /// Where the artifact is in the user's review (`setArtifactApproval`).
     func setArtifactApproval(botId: String, artifactId: String, approval: ArtifactApproval) async throws -> Artifact {
         struct Res: Decodable { var artifact: Artifact }

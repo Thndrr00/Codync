@@ -95,6 +95,7 @@ data class OpenArtifact(val botId: String, val id: String, val title: String, va
     var renaming by remember { mutableStateOf(false) }
     var versions by remember(open.id) { mutableStateOf<Artifact?>(null) }
     var publicLink by remember(open.id) { mutableStateOf(false) }
+    var watermarking by remember(open.id) { mutableStateOf(false) }
     var comments by remember(open.id) { mutableStateOf(false) }
     var deleting by remember(open.id) { mutableStateOf(false) }
     var presenting by remember(open.id) { mutableStateOf(false) }
@@ -146,6 +147,9 @@ data class OpenArtifact(val botId: String, val id: String, val title: String, va
                         inking = true
                     })
                     add(MenuItem("Public link…", icon = "globe") { publicLink = true })
+                    add(MenuItem(if (artifact.watermark == null) "Watermark…" else "Change watermark…", icon = "note.text") {
+                        watermarking = true
+                    })
                     add(MenuItem("Present", icon = "play.rectangle") { presenting = true })
                     add(MenuItem("Reduce motion", icon = "cursorarrow.motionlines", selected = artifacts.reducedMotion) {
                         store.setReducedMotion(!artifacts.reducedMotion)
@@ -266,6 +270,9 @@ data class OpenArtifact(val botId: String, val id: String, val title: String, va
         if (!presenting && quote != null) MessageComposer(bot, state, store, onCall = null, replyTo = quote, about = title, draftKey = artifactDraftKey(bot.id, open.id))
     }
     RenameArtifactDialog(title.takeIf { renaming }, { renaming = false }) { store.renameArtifact(bot.id, open.id, it) }
+    WatermarkArtifactDialog(artifact.takeIf { watermarking }, { watermarking = false }) { text ->
+        store.watermarkArtifact(bot.id, open.id, text)
+    }
     ArtifactVersionsSheet(versions, bot.id, store) { versions = null }
     ArtifactPublicLinkSheet(artifact.takeIf { publicLink }, bot.id, store) { publicLink = false }
     ArtifactCommentsSheet(artifact.takeIf { comments }, bot.id, store) { comments = false }
@@ -298,6 +305,20 @@ private fun implement(botId: String, artifact: Artifact, store: AppStore, close:
         Text(tr("Couldn't open the artifact"), style = Type.headline, color = Palette.text, textAlign = TextAlign.Center)
         if (detail != null) Text(detail, style = Type.subheadline, color = Palette.secondary, textAlign = TextAlign.Center)
     }
+}
+
+/** "Watermark": the artifact's corner label, saved on Save; an empty field removes it. */
+@Composable internal fun WatermarkArtifactDialog(artifact: Artifact?, dismiss: () -> Unit, save: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    // Set when it opens; kept while it fades away. Each opening starts from the label the artifact has now.
+    LaunchedEffect(artifact != null) { if (artifact != null) text = artifact.watermark.orEmpty() }
+    CodyncDialog("Watermark", artifact != null, dismiss,
+        message = "A short label the viewer and exported PDF or PNG keep in a corner. Leave it empty to remove it.",
+        field = {
+            val focus = remember { FocusRequester() }
+            LaunchedEffect(Unit) { focus.requestFocus() }
+            PlainTextField(text, { text = it }, Modifier.fillMaxWidth().focusRequester(focus).pill(Palette.background), "Draft", singleLine = true)
+        }) { listOf(DialogAction("Save") { save(text) }) }
 }
 
 /** "Rename artifact" for the artifact titled `current`, shown while it's set. */

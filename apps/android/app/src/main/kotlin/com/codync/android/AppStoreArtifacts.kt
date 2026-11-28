@@ -81,6 +81,15 @@ fun AppStore.renameArtifact(botId: String, id: String, title: String) = action("
     updateArtifacts { it.upsert(Artifact.decode(response.getValue("artifact"))) }
 }
 
+/** The artifact's corner label (`watermarkArtifact`); an empty text removes it. */
+fun AppStore.watermarkArtifact(botId: String, id: String, text: String) = action("watermark-artifact:$id") {
+    val owner = artifactOwner(id, botId)
+    val response = ready().call("watermarkArtifact", buildJsonObject {
+        put("botId", owner); put("artifactId", id); put("text", text)
+    }).jsonObject
+    updateArtifacts { it.upsert(Artifact.decode(response.getValue("artifact"))) }
+}
+
 /** Pins the artifact to the top of the Library, or unpins it. `updatedAt` stays, so the version shown does too. */
 fun AppStore.pinArtifact(botId: String, id: String, pinned: Boolean) = action("pin-artifact:$id") {
     val owner = artifactOwner(id, botId)
