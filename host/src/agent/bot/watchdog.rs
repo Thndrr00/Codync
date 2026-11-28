@@ -36,11 +36,19 @@ struct Call {
     kind: Option<String>,
     input: Value,
     started: Instant,
+    /// Last time an update showed output or progress for this call (triage-18011).
+    last_output: Instant,
 }
 
 impl Default for Call {
     fn default() -> Self {
-        Self { title: String::new(), kind: None, input: Value::Null, started: Instant::now() }
+        Self {
+            title: String::new(),
+            kind: None,
+            input: Value::Null,
+            started: Instant::now(),
+            last_output: Instant::now(),
+        }
     }
 }
 
@@ -111,6 +119,11 @@ impl Watchdog {
         if known(&update["rawInput"]) {
             call.input = update["rawInput"].clone();
         }
+        if update["sessionUpdate"].as_str() == Some("tool_call_update")
+            && (update.get("content").is_some() || update["status"].as_str() == Some("in_progress"))
+        {
+            call.last_output = Instant::now();
+        }
         if matches!(update["status"].as_str(), Some("completed" | "failed"))
             && let Some(call) = self.running.remove(&id)
         {
@@ -161,6 +174,16 @@ impl Watchdog {
         self.running.values().map(|call| now.saturating_duration_since(call.started)).max()
     }
 
+    /// How long the turn has been silent, for the Mistral silent-tool rule (triage-18011).
+    pub(super) fn silent_for(&self, now: Instant) -> Duration {
+        now.saturating_duration_since(self.last_update)
+    }
+
+    /// Whether an open tool is still producing output, so its silence is not a hang (triage-18011).
+    pub(super) fn output_open(&self, now: Instant, limit: Duration) -> bool {
+        self.running.values().any(|call| now.saturating_duration_since(call.last_output) < limit)
+    }
+
     /// Why the turn must stop for a loop, once.
     pub(super) fn tripped(&mut self) -> Option<String> {
         self.tripped.take()
@@ -208,16 +231,33 @@ impl Actor {
             tracing::warn!(bot = %self.cfg.id, "a tool call may be hung");
             self.hub.add_entry(&self.lane, EntryKind::Notice, turn, &json!({"text": note, "style": "info"}));
         }
-        if let Some(elapsed) = self.watchdog.hung_for(now)
-            && let HungOutcome::End { detach_cards } =
-                super::turn_rules::hung_outcome(elapsed, TOOL_HUNG_AFTER, !self.perms.is_empty())
-        {
-            tracing::warn!(bot = %self.cfg.id, "a tool call stayed hung past its bound; ending the turn");
-            self.notice(
-                "The tool call was still hung, so the turn was stopped. Your waiting messages can go now.",
-                NoticeStyle::Error,
-            );
-            self.end_hung_turn(done_tx, detach_cards).await;
+        if let Some(elapsed) = self.watchdog.hung_for(now) {
+            let cards_open = !self.perms.is_empty();
+            // triage-18011: a Mistral tool left open and silent past the bound ends this turn with its own
+            // plain message; output still arriving, or a card waiting for an answer, keeps it open.
+            if (self.cfg.backend == "vibe" || self.cfg.backend == "mistral-vibe")
+                && crate::agent::backends::mistral_tool_hung(
+                    self.watchdog.silent_for(now),
+                    TOOL_HUNG_AFTER,
+                    self.watchdog.output_open(now, TOOL_HUNG_AFTER),
+                    cards_open,
+                )
+            {
+                tracing::warn!(bot = %self.cfg.id, "a Mistral tool stayed silent past its bound; ending the turn");
+                self.notice(crate::agent::backends::TOOL_HUNG_MESSAGE, NoticeStyle::Error);
+                self.end_hung_turn(done_tx, false).await;
+                return;
+            }
+            if let HungOutcome::End { detach_cards } =
+                super::turn_rules::hung_outcome(elapsed, TOOL_HUNG_AFTER, cards_open)
+            {
+                tracing::warn!(bot = %self.cfg.id, "a tool call stayed hung past its bound; ending the turn");
+                self.notice(
+                    "The tool call was still hung, so the turn was stopped. Your waiting messages can go now.",
+                    NoticeStyle::Error,
+                );
+                self.end_hung_turn(done_tx, detach_cards).await;
+            }
         }
     }
 }
@@ -297,6 +337,20 @@ mod tests {
         dog.seen(&json!({"sessionUpdate":"tool_call_update","toolCallId":"t","status":"completed"}));
         assert!(!dog.tool_running());
         assert!(dog.hung_for(Instant::now()).is_none());
+    }
+
+    #[test]
+    fn a_silent_tool_is_distinguished_from_one_still_writing() {
+        let mut dog = Watchdog::default();
+        dog.seen(&json!({"sessionUpdate":"tool_call","toolCallId":"t","title":"build","status":"in_progress"}));
+        let now = Instant::now();
+        assert!(dog.output_open(now, TOOL_HUNG_AFTER), "a new call has just started");
+        let later = now + TOOL_HUNG_AFTER + Duration::from_secs(1);
+        assert!(dog.silent_for(later) >= TOOL_HUNG_AFTER, "nothing was heard for half an hour");
+        assert!(!dog.output_open(later, TOOL_HUNG_AFTER));
+        dog.seen(&json!({"sessionUpdate":"tool_call_update","toolCallId":"t","content":[{"text":"still building"}]}));
+        assert!(dog.output_open(Instant::now(), TOOL_HUNG_AFTER), "output arrived again");
+        assert!(dog.silent_for(Instant::now()) < Duration::from_secs(1));
     }
 
     #[test]

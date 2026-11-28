@@ -103,6 +103,20 @@ pub(super) fn no_answer_note(steps: u32, has_text: bool, already_noticed: bool) 
     (steps > 0 && !has_text && !already_noticed).then_some(NO_ANSWER_AFTER_STEPS)
 }
 
+/// OpenBot v0.81.1: a `/compact` turn that wrote no answer is not a failure. Its answer is the
+/// compaction line in the chat ("Context compacted"), so adding "ended the turn with no answer" on
+/// top of it is wrong. A turn that did write text is judged by the usual rules. Pure.
+pub(super) fn compaction_no_answer(is_compacting: bool, has_text: bool) -> bool {
+    is_compacting && !has_text
+}
+
+/// OpenBot v0.81.1: a Gemini turn that used Codync's tools loaded them slowly, so it did not run
+/// without them. Only a turn that used none of the tools may be reported as a tool-less failure.
+/// Pure, so the classification is tested without an agent or a session.
+pub(super) fn slow_tools_not_failure(kind: &str, used_tools: bool) -> bool {
+    used_tools && matches!(kind, "gemini" | "antigravity")
+}
+
 /// When a message the person asked to send now reaches the actor (OpenBot v0.78.0).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum SteerStage {
@@ -288,6 +302,23 @@ mod tests {
         assert_eq!(no_answer_action(0, false, false), NoAnswer::EndedWithNoAnswer);
         assert_eq!(no_answer_action(3, true, false), NoAnswer::None, "background work waits for its own answer");
         assert_eq!(no_answer_action(0, true, true), NoAnswer::None);
+    }
+
+    #[test]
+    fn a_quiet_compaction_is_not_a_no_answer_failure() {
+        assert!(compaction_no_answer(true, false), "the compaction line is the answer");
+        assert!(!compaction_no_answer(true, true), "a real answer is judged as usual");
+        assert!(!compaction_no_answer(false, false), "an ordinary quiet turn keeps the rule");
+        assert!(!compaction_no_answer(false, true));
+    }
+
+    #[test]
+    fn a_gemini_turn_that_used_tools_did_not_run_without_them() {
+        assert!(slow_tools_not_failure("gemini", true), "slow tools still loaded");
+        assert!(slow_tools_not_failure("antigravity", true), "its registry id is Gemini too");
+        assert!(!slow_tools_not_failure("gemini", false), "no tool call means no tools were used");
+        assert!(!slow_tools_not_failure("claude", true), "other backends keep the no-answer rule");
+        assert!(!slow_tools_not_failure("codex", true));
     }
 
     #[test]

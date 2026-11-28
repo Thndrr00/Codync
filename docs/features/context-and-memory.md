@@ -230,6 +230,10 @@ channel notes, under `messaging.facts.<provider>.<connection>`; there is no seco
 - **After every compaction** the host records a notice ("Earlier context was summarized to make room.", or
   "Context compacted before the prompt cache expired" for an idle one, its `compaction` field carrying Claude's
   summary, which the next handoff starts from). The apps don't show it: the same conversation goes on.
+- **A quiet compaction is not an error** (OpenBot v0.81.1): when the agent answers a `/compact` with no text, the
+  compaction line is the whole answer. The turn ends without a "no answer" notice on top of it (pure
+  `compaction_no_answer` in `agent/bot/turn_rules.rs`, used when the no-answer decision is made and when the
+  turn's failure notice is chosen in `finish_turn`).
 - **In the apps** the chat explains only a fresh conversation, in one line, left-aligned like the bot's messages.
   The iPhone and desktop show the draft card with *Keep this conversation* and a pencil that opens the editor
   sheet; once sent it folds to "Started a fresh conversation with this summary.", which unfolds to what it

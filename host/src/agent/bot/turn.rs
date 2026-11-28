@@ -371,12 +371,18 @@ impl Actor {
             || self.active_routine.is_some()
             || self.proactive_turn
             || self.stop_requested
-            || self.compacting.is_some()
         {
             return None;
         }
         let Ok(value) = done else { return None };
         if value["stopReason"].as_str() != Some("end_turn") || self.has_written_answer() {
+            return None;
+        }
+        // v0.81.1: a compaction that ended without text answered with the "Context compacted" line. A
+        // Gemini turn that used tools loaded them slowly; neither is a no-answer failure (pure rules).
+        if super::turn_rules::compaction_no_answer(self.compacting.is_some(), self.has_written_answer())
+            || super::turn_rules::slow_tools_not_failure(&self.cfg.backend, self.watchdog.tool_calls() > 0)
+        {
             return None;
         }
         let detached = match &self.conn {
@@ -394,6 +400,9 @@ impl Actor {
         if self.turn.is_none() {
             return;
         }
+        // `after_turn` takes `compacting`; keep this turn's answer to the pure rule before it does
+        // (OpenBot v0.81.1: a quiet `/compact` turn must not also post a no-answer failure).
+        let compacted = self.compacting.is_some();
         // An old "Waiting for background work…" line must not reach a message queued while this turn settles
         // (OpenBot 0.70.0, Gemini busy notice). The turn-end reset below clears every other activity.
         if super::turn_rules::clear_stale_waiting(&self.hub.runtime(&self.id()).activity, true) {
@@ -545,7 +554,11 @@ impl Actor {
             (Err(e), _) if !self.stop_requested => {
                 let tail = self.exit_tail.take().filter(|t| !t.is_empty());
                 awaiting_sign_in = self.invite_sign_in(e);
-                if !awaiting_sign_in {
+                // v0.81.1: a `/compact` turn that wrote no text already said "Context compacted". Adding a
+                // no-answer failure on top of it is wrong, so the pure rule suppresses this notice.
+                let has_text = final_text.as_deref().is_some_and(|text| !text.trim().is_empty());
+                let quiet_compaction = super::turn_rules::compaction_no_answer(compacted, has_text);
+                if !awaiting_sign_in && !quiet_compaction {
                     let detail = tail.map(|t| format!("\n\n{}", acp::truncate(&t, 1200))).unwrap_or_default();
                     let text = if std::mem::take(&mut self.no_answer_empty) {
                         super::turn_rules::NO_ANSWER_EMPTY.to_owned()

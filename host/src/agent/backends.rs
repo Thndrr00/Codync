@@ -29,6 +29,7 @@ pub(crate) use capability::{capability_failure, provider_capability, sse41, star
 pub use catalog::HARNESSES;
 pub(crate) use credentials::for_id as credential_state;
 pub(crate) use credentials::for_profile as profile_credential_state;
+pub(crate) use mistral::{TOOL_HUNG_MESSAGE, mistral_tool_hung};
 pub use pi::restart_with_history as pi_restart_with_history;
 pub use search_path::{hydrate_path, on_path, which};
 pub use sign_in::{

@@ -14,6 +14,20 @@ pub(crate) struct ChatState<'a> {
     pub chat_open: bool,
 }
 
+/// OpenBot triage-18011: a Mistral tool call that stays open and silent for 30 minutes ends the turn
+/// with a plain message. A tool still producing output, or a card waiting for an answer, keeps it open.
+pub(crate) fn mistral_tool_hung(
+    silent_for: std::time::Duration,
+    limit: std::time::Duration,
+    output_open: bool,
+    card_open: bool,
+) -> bool {
+    silent_for >= limit && !output_open && !card_open
+}
+
+/// The one plain message shown when a Mistral tool never came back (triage-18011).
+pub(crate) const TOOL_HUNG_MESSAGE: &str = "Mistral stopped responding, so OpenBot ended this turn";
+
 /// Pure: reopen Mistral's chat so the connection's tools get declared there. Other backends, a
 /// chat that isn't open, and a connection that never happened keep their session.
 pub(crate) fn mistral_reopen(state: ChatState<'_>) -> bool {
@@ -43,6 +57,17 @@ pub(crate) fn pending(backend: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_silent_mistral_tool_ends_the_turn_but_output_and_cards_hold_it() {
+        use std::time::Duration;
+        let limit = Duration::from_mins(30);
+        assert!(mistral_tool_hung(limit, limit, false, false));
+        assert!(mistral_tool_hung(limit * 2, limit, false, false));
+        assert!(!mistral_tool_hung(limit - Duration::from_secs(1), limit, false, false));
+        assert!(!mistral_tool_hung(limit, limit, true, false), "a tool still writing is not hung");
+        assert!(!mistral_tool_hung(limit, limit, false, true), "a card waiting for an answer holds the turn");
+    }
 
     #[test]
     fn only_an_open_mistral_chat_reopens_after_the_connect() {
