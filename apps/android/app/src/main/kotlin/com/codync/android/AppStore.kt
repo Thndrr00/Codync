@@ -35,6 +35,8 @@ class AppStore(application: Application) : AndroidViewModel(application) {
     internal val asked = mutableSetOf<String>()
     /** The Artifacts widget's review count was fetched for this connection. */
     internal var artifactReviewsAsked = false
+    /** The viewers' motion choice (`viewerPreferences`) was read for this connection. */
+    internal var viewerPreferencesAsked = false
     /** Orders incoming shares: only the newest one may stage itself. */
     internal val shareRequests = java.util.concurrent.atomic.AtomicInteger()
     internal var attachments = AttachmentFiles(application, local.directory)
@@ -157,7 +159,7 @@ class AppStore(application: Application) : AndroidViewModel(application) {
         AccountImages.retire()
         channel?.close(); channel = null
         connectionJob = null; pairingJob = null; graceJob = null
-        actions.clear(); sends.clear(); downloadLocks.clear(); asked.clear(); artifactReviewsAsked = false; cloud = null
+        actions.clear(); sends.clear(); downloadLocks.clear(); asked.clear(); artifactReviewsAsked = false; viewerPreferencesAsked = false; cloud = null
         pluginsRefreshAgain = false
         rewoundFor = null
         draftWriter = null; draftBook = null; savedDrafts = emptyMap()

@@ -82,6 +82,9 @@ public final class BotStore {
     @ObservationIgnored var composerPasted: [String: [String]] = [:]
     public let fileDownloads = FileDownloads()
     var artifacts = ArtifactCache()
+    /// The viewers' motion choice on this computer (`viewerPreferences`), read once and changed from a viewer.
+    public internal(set) var viewerReducedMotion = false
+    @ObservationIgnored var viewerPreferencesLoaded = false
     /// The artifacts waiting for the user's review (`reviewItems`), newest first, across this computer's bots.
     public internal(set) var artifactReviews: [ArtifactReviewItem] = []
     /// An artifact a `codync://artifact/<id>` link asked to open; its chat takes it and clears it.

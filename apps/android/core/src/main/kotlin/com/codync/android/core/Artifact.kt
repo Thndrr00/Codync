@@ -193,6 +193,35 @@ fun hasLibrary(hostVersion: String?): Boolean = hostVersion != null && !AppVersi
 /** One saved version of an artifact's HTML (`artifactVersions`): the HTML a publish replaced, kept to go back to. */
 @Serializable data class ArtifactVersion(val at: Long, val size: Long = 0, val sha256: String = "", val title: String = "")
 
+/** Where a public link is in its life (`artifactLinks`): live, past its expiry, or revoked. */
+@Serializable enum class ArtifactPublicLinkState {
+    @SerialName("active") Active,
+    @SerialName("expired") Expired,
+    @SerialName("revoked") Revoked;
+
+    /** What the apps call it. */
+    val label: String get() = when (this) {
+        Active -> "Active"
+        Expired -> "Expired"
+        Revoked -> "Revoked"
+    }
+}
+
+/**
+ * One "Anyone with the link" link (`artifactLinks`). [url] is the capability and comes only while the link is active;
+ * an expired or revoked link is history without a token.
+ */
+@Serializable data class ArtifactPublicLink(
+    val id: String,
+    val createdAt: Long = 0,
+    val expiresAt: Long = 0,
+    val state: ArtifactPublicLinkState = ArtifactPublicLinkState.Expired,
+    val url: String? = null,
+)
+
+/** A new public link (`publishArtifactLink`): its URL is the capability, so copy it and keep it safe. */
+@Serializable data class ArtifactPublicLinkCreated(val id: String = "", val url: String = "", val expiresAt: Long = 0)
+
 /** One artifact a Library search found (`searchArtifacts`): where the words are, and a line around them. */
 @Serializable data class ArtifactSearchItem(
     val artifactId: String,
@@ -221,6 +250,8 @@ data class ArtifactCache(
     val html: Map<String, ArtifactHtml> = emptyMap(),
     /** Why an artifact's HTML couldn't be read, until it's read again. */
     val failures: Map<String, String> = emptyMap(),
+    /** The viewers' motion choice on this computer (`viewerPreferences`). */
+    val reducedMotion: Boolean = false,
 ) {
     /** Older details never replace newer ones; a rename keeps `updatedAt`, so it does. */
     fun upsert(artifact: Artifact): ArtifactCache {

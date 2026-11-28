@@ -60,7 +60,8 @@ import com.kyant.shapes.RoundedRectangle
             when {
                 gone -> Unit
                 html != null -> ArtifactWebView(card.id, html, interactive = false, gone = { gone = true },
-                    Modifier.wrapContentSize(Alignment.TopStart, unbounded = true)
+                    reducedMotion = artifacts.reducedMotion,
+                    modifier = Modifier.wrapContentSize(Alignment.TopStart, unbounded = true)
                         .requiredSize(maxWidth / PREVIEW_SCALE, PREVIEW_HEIGHT / PREVIEW_SCALE)
                         .graphicsLayer { scaleX = PREVIEW_SCALE; scaleY = PREVIEW_SCALE; transformOrigin = TransformOrigin(0f, 0f) })
                 card.id !in artifacts.failures -> Spinner(16.dp)

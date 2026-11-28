@@ -46,7 +46,9 @@ struct ArtifactView: View {
     @State private var renaming: Artifact?
     @State private var sharing: ArtifactFile?
     @State private var shareError: String?
+    @State private var viewerError: String?
     @State private var versions: Artifact?
+    @State private var publicLink: Artifact?
     @State private var comments = false
     @State private var tweaks: [ArtifactTweak] = []
     @State private var deleting: Artifact?
@@ -76,23 +78,38 @@ struct ArtifactView: View {
             content
         }
         .safeAreaInset(edge: .bottom) {
-            // An artifact published without a card (a routine run, another bot's request) has nothing to reply to.
-            if !presenting, let artifact, artifact.entryId != nil {
-                Composer(botId: botId, replyingTo: .constant(nil), artifact: artifact)
+            VStack(spacing: 6) {
+                if let viewerError {
+                    Text(viewerError)
+                        .font(.caption)
+                        .foregroundStyle(Palette.danger)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                }
+                // An artifact published without a card (a routine run, another bot's request) has nothing to reply to.
+                if !presenting, let artifact, artifact.entryId != nil {
+                    Composer(botId: botId, replyingTo: .constant(nil), artifact: artifact)
+                }
             }
         }
         .background(presenting ? Color.black : Palette.background)
         .overlay(alignment: .topTrailing) {
             if presenting { presentControls.padding(12) }
         }
-        .onAppear { model.loadArtifact(target.id, botId: botId) }
+        .onAppear {
+            model.loadArtifact(target.id, botId: botId)
+            Task { await model.loadViewerPreferences() }
+        }
         .onChange(of: model.artifacts.newest(target.id)) {
             model.loadArtifact(target.id, botId: botId)
             slideIndex = 0
             tweaks = []
+            viewerError = nil
         }
         .codyncSheet(item: $renaming) { ArtifactRenameSheet(artifact: $0) }
         .codyncSheet(item: $versions) { ArtifactVersionsSheet(artifact: $0) }
+        .codyncSheet(item: $publicLink) { ArtifactPublicLinkSheet(artifact: $0) }
         .codyncSheet(isPresented: $comments) {
             if let artifact { ArtifactCommentsSheet(artifact: artifact) }
         }
@@ -132,6 +149,12 @@ struct ArtifactView: View {
                             .foregroundStyle(Palette.tertiary)
                             .lineLimit(1)
                     }
+                    if let signature = artifact?.signature {
+                        Text("Signed by this computer · \(signature.algorithm)")
+                            .font(.caption2)
+                            .foregroundStyle(Palette.tertiary)
+                            .lineLimit(1)
+                    }
                 }
                 .padding(.horizontal, 84)
             }
@@ -159,10 +182,16 @@ struct ArtifactView: View {
                      MenuItem("Comments", icon: "text.bubble") { comments = true },
                      MenuItem("Annotate", icon: "pencil.tip") { beginInk() },
                      MenuItem("Save as HTML", icon: "arrow.down.doc") { export(artifact) },
+                     MenuItem("Public link…", icon: "link") { publicLink = artifact },
                      MenuItem("Present", icon: "play.rectangle") { presenting = true },
+                     MenuItem("Reduce motion", icon: "cursorarrow.motionlines", selected: model.viewerReducedMotion) {
+                         toggleReduceMotion()
+                     },
+                     MenuItem("Sign artifact", icon: "checkmark.seal") { sign(artifact) },
                      MenuItem(artifact.pinned ? "Unpin" : "Pin", icon: "pin") { pin(artifact) },
                      MenuItem("Versions", icon: "clock.arrow.circlepath") { versions = artifact },
                      MenuItem("Delete artifact", icon: "trash", destructive: true) { deleting = artifact }]
+                        + (artifact.signature == nil ? [MenuItem]() : [MenuItem("Check signature", icon: "checkmark.shield") { verify(artifact) }])
                 } label: {
                     Image(systemName: "ellipsis")
                         .font(.system(size: 17, weight: .medium))
@@ -209,8 +238,16 @@ struct ArtifactView: View {
                                     slide: slides.isEmpty ? nil : slideIndex + 1,
                                     onSwipe: slides.isEmpty ? nil : moveSlide,
                                     tweaks: tweaks,
+                                    reducedMotion: model.viewerReducedMotion,
+                                    watermark: artifact?.watermark,
                                     onTweaks: { tweaks = $0 },
                                     onOpenArtifact: { openLink($0) },
+                                    onFetch: { url, method, body in
+                                        try await model.artifactFetch(botId: artifact?.botId ?? botId,
+                                                                      url: url, method: method, body: body)
+                                    },
+                                    onForm: { values in send(form: values) },
+                                    onError: { viewerError = $0 },
                                     onReady: { webView = $0 })
                 }
                 .transition(.opacity)
@@ -253,6 +290,55 @@ struct ArtifactView: View {
         }
         .padding(6)
         .background(.black.opacity(0.55), in: Capsule())
+    }
+
+    /// A form the artifact filled in: sent as the user's message, quoting its card. Without a card there is nothing to
+    /// reply to, so the viewer says so instead of inventing one.
+    private func send(form values: [String: JSONSample]) {
+        guard let artifact else {
+            viewerError = "The artifact is still loading"
+            return
+        }
+        guard artifact.replyQuote != nil else {
+            viewerError = "This artifact has no card to answer"
+            return
+        }
+        viewerError = nil
+        model.sendForm(values, artifact: artifact)
+    }
+
+    /// Stills the artifact's own animation and transitions, or lets it run (`setViewerPreferences`).
+    private func toggleReduceMotion() {
+        Task {
+            do {
+                try await model.setReducedMotion(!model.viewerReducedMotion)
+            } catch {
+                viewerError = error.localizedDescription
+            }
+        }
+    }
+
+    /// Signs the version shown with this computer's identity (`signArtifact`).
+    private func sign(_ artifact: Artifact) {
+        Task {
+            do {
+                try await model.signArtifact(artifact)
+            } catch {
+                viewerError = error.localizedDescription
+            }
+        }
+    }
+
+    /// Whether the version shown still matches its signature (`verifyArtifact`).
+    private func verify(_ artifact: Artifact) {
+        Task {
+            do {
+                let answer = try await model.verifyArtifact(artifact)
+                viewerError = answer.valid ? nil : answer.reason
+            } catch {
+                viewerError = error.localizedDescription
+            }
+        }
     }
 
     /// A `codync://artifact/<id>` link inside the artifact: that artifact opens, whatever chat it belongs to.

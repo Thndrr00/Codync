@@ -58,7 +58,8 @@ struct ArtifactCard: View {
         return ZStack {
             if let html {
                 // ponytail: one live web view per card on screen; a cached snapshot per version if scrolling stutters.
-                ArtifactWebView(artifactId: ref.id, html: html, interactive: false)
+                ArtifactWebView(artifactId: ref.id, html: html, interactive: false,
+                                reducedMotion: model.viewerReducedMotion)
                     .frame(width: Self.width / Self.scale, height: Self.previewHeight / Self.scale)
                     .scaleEffect(Self.scale, anchor: .topLeading)
                     .frame(width: Self.width, height: Self.previewHeight, alignment: .topLeading)

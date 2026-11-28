@@ -1,6 +1,7 @@
 package com.codync.android
 
 import java.io.File
+import java.util.UUID
 import com.codync.android.core.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -55,6 +56,7 @@ private suspend fun AppStore.readLibrary(botId: String) {
  * published while it was read is read next. A failure stays with the artifact, for its card and viewer to show.
  */
 fun AppStore.loadArtifact(botId: String, id: String, announced: Long = 0) {
+    loadViewerPreferences()
     if (!state.value.artifacts.needsRead(id, announced)) return
     action("artifact:$id") {
         val owner = artifactOwner(id, botId)
@@ -136,6 +138,28 @@ internal suspend fun AppStore.artifactVersions(botId: String, id: String): List<
     val owner = artifactOwner(id, botId)
     val response = ready().call("artifactVersions", buildJsonObject { put("botId", owner); put("artifactId", id) }).jsonObject
     return WireJson.decodeFromJsonElement(response.getValue("versions"))
+}
+
+/** The artifact's public links, newest first (`artifactLinks`); expired and revoked ones carry no URL. */
+internal suspend fun AppStore.artifactPublicLinks(botId: String, id: String): List<ArtifactPublicLink> {
+    val owner = artifactOwner(id, botId)
+    val response = ready().call("artifactLinks", buildJsonObject { put("botId", owner); put("artifactId", id) }).jsonObject
+    return WireJson.decodeFromJsonElement(response.getValue("links"))
+}
+
+/** Uploads the version shown as a public HTTPS snapshot (`publishArtifactLink`); a 5 MiB upload may take a while. */
+internal suspend fun AppStore.publishArtifactLink(botId: String, id: String, days: Int): ArtifactPublicLinkCreated {
+    val owner = artifactOwner(id, botId)
+    val response = ready().call("publishArtifactLink", buildJsonObject {
+        put("botId", owner); put("artifactId", id); put("days", days)
+    }, 90_000)
+    return WireJson.decodeFromJsonElement(response)
+}
+
+/** Stops a public link at once (`revokeArtifactLink`). */
+internal suspend fun AppStore.revokeArtifactLink(botId: String, id: String, linkId: String) {
+    val owner = artifactOwner(id, botId)
+    ready().call("revokeArtifactLink", buildJsonObject { put("botId", owner); put("artifactId", id); put("linkId", linkId) })
 }
 
 /** The chat's artifacts whose title or text holds [query] (`searchArtifacts`). */
@@ -220,6 +244,45 @@ internal suspend fun AppStore.artifactFetch(botId: String, url: String, method: 
         if (body != null) put("body", body)
     })
     return WireJson.decodeFromJsonElement(answer)
+}
+
+/** The viewers' motion choice on this computer (`viewerPreferences`), read once; an older host keeps the app's own. */
+fun AppStore.loadViewerPreferences() {
+    if (viewerPreferencesAsked || state.value.loading) return
+    viewerPreferencesAsked = true
+    action("viewer-preferences") {
+        try {
+            val response = ready().call("viewerPreferences").jsonObject
+            val reduced = response["reducedMotion"]?.jsonPrimitive?.booleanOrNull ?: false
+            updateArtifacts { it.copy(reducedMotion = reduced) }
+        } catch (cancelled: CancellationException) {
+            viewerPreferencesAsked = false
+            throw cancelled
+        } catch (_: Exception) {
+            // An older host has no such method: the viewer keeps the artifact's own animation.
+            viewerPreferencesAsked = false
+        }
+    }
+}
+
+/** Stills every artifact's own animation and transitions, or lets it run (`setViewerPreferences`). */
+fun AppStore.setReducedMotion(on: Boolean) = action("set-viewer-preferences") {
+    val response = ready().call("setViewerPreferences", buildJsonObject { put("reducedMotion", on) }).jsonObject
+    val reduced = response["reducedMotion"]?.jsonPrimitive?.booleanOrNull ?: on
+    updateArtifacts { it.copy(reducedMotion = reduced) }
+}
+
+/**
+ * A form an artifact filled in: sent as the user's message, quoting its card (`replyTo`). Without a card there is
+ * nothing to reply to, so the viewer says so instead of inventing one.
+ */
+fun AppStore.sendArtifactForm(botId: String, quote: ReplyQuote, values: JsonObject) {
+    val nonce = UUID.randomUUID().toString()
+    val send = PendingSend(nonce, botId, "", System.currentTimeMillis(), replyTo = quote, form = values)
+    action("save:$nonce") {
+        savePending(send)
+        deliver(send)
+    }
 }
 
 /** Makes an earlier version current again (the state it replaces is saved first), and reads its HTML here. */

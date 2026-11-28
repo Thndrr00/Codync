@@ -80,6 +80,7 @@ extension Artifact {
         path = try c.decodeIfPresent(String.self, forKey: .path)
         provenance = try c.decodeIfPresent(ArtifactProvenance.self, forKey: .provenance)
         signature = try c.decodeIfPresent(ArtifactSignature.self, forKey: .signature)
+        watermark = try c.decodeIfPresent(String.self, forKey: .watermark)
     }
 }
 
@@ -164,6 +165,13 @@ public enum JSONSample: Codable, Hashable, Sendable {
                 kept[name] = field
             }
             self = .object(kept)
+        case let list as [Any]:
+            var kept: [JSONSample] = []
+            for item in list {
+                guard let item = JSONSample(any: item) else { return nil }
+                kept.append(item)
+            }
+            self = .array(kept)
         default: return nil
         }
     }
@@ -285,6 +293,52 @@ public extension Artifact {
     func isSlideApproved(_ index: Int) -> Bool {
         slideApproval.contains { $0.index == index && $0.status == .approved }
     }
+}
+
+/// Where a public link is in its life (`artifactLinks`): live, past its expiry, or revoked.
+public enum ArtifactPublicLinkState: String, Codable, Hashable, Sendable {
+    case active
+    case expired
+    case revoked
+
+    /// What the apps call it.
+    public var label: String {
+        switch self {
+        case .active: "Active"
+        case .expired: "Expired"
+        case .revoked: "Revoked"
+        }
+    }
+}
+
+/// One "Anyone with the link" link (`artifactLinks`). `url` is the capability and comes only while the link is active;
+/// an expired or revoked link is history without a token.
+public struct ArtifactPublicLink: Decodable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var createdAt: Int64
+    public var expiresAt: Int64
+    public var state: ArtifactPublicLinkState
+    public var url: String?
+
+    public var date: Date { Date(milliseconds: expiresAt) }
+
+    /// Lenient: a newer host may name a state this app doesn't know, which it treats as no longer working.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        createdAt = try c.decodeIfPresent(Int64.self, forKey: .createdAt) ?? 0
+        expiresAt = try c.decodeIfPresent(Int64.self, forKey: .expiresAt) ?? 0
+        let raw = try c.decodeIfPresent(String.self, forKey: .state)
+        state = raw.flatMap(ArtifactPublicLinkState.init(rawValue:)) ?? .expired
+        url = try c.decodeIfPresent(String.self, forKey: .url)
+    }
+}
+
+/// A new public link (`publishArtifactLink`): its URL is the capability, so copy it and keep it safe.
+public struct ArtifactPublicLinkCreated: Decodable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var url: String
+    public var expiresAt: Int64
 }
 
 /// One saved version's HTML (`readArtifactVersion`), for a diff.

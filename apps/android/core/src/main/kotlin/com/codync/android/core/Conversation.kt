@@ -143,6 +143,8 @@ data class PendingSend(
     val threadId: String? = null,
     /** The voice call it was said in (on-device or speech to text). */
     val call: String? = null,
+    /** A form an artifact filled in (`{type: "codync:form"}`), sent as the user's message. */
+    val form: JsonObject? = null,
 ) {
     /** The `send` request for it, with the ids of its uploaded files. */
     fun body(attachments: List<String> = emptyList()): JsonObject = buildJsonObject {
@@ -150,6 +152,7 @@ data class PendingSend(
         replyTo?.let { put("replyTo", it.id) }
         threadId?.let { put("threadId", it) }
         call?.let { put("call", it) }
+        form?.let { put("form", it) }
         if (attachments.isNotEmpty()) put("attachments", JsonArray(attachments.map(::JsonPrimitive)))
     }
 }

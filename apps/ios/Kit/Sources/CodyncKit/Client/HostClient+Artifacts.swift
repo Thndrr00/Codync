@@ -34,6 +34,11 @@ public struct ArtifactVerification: Decodable, Sendable {
     public let artifact: Artifact
 }
 
+/// The viewers' settings on this computer (`viewerPreferences`): today, whether they still an artifact's own motion.
+public struct ViewerPreferences: Decodable, Sendable {
+    public let reducedMotion: Bool
+}
+
 public extension HostClient {
     /// The chat's Library, newest first. Kinds this app doesn't know are left out.
     func library(botId: String) async throws -> [ChatLibraryItem] {
@@ -107,6 +112,17 @@ public extension HostClient {
         return try await call("artifactFetch", Body(botId: botId, url: url, method: method, body: body))
     }
 
+    /// The viewers' settings this computer keeps (`viewerPreferences`); an older host has neither method.
+    func viewerPreferences() async throws -> ViewerPreferences {
+        try await call("viewerPreferences")
+    }
+
+    /// Still every artifact's own animation and transitions, or let it run (`setViewerPreferences`).
+    func setViewerPreferences(reducedMotion: Bool) async throws -> ViewerPreferences {
+        struct Body: Encodable { let reducedMotion: Bool }
+        return try await call("setViewerPreferences", Body(reducedMotion: reducedMotion))
+    }
+
     /// The artifact's saved versions, newest first (`artifactVersions`).
     func artifactVersions(botId: String, artifactId: String) async throws -> [ArtifactVersion] {
         struct Res: Decodable { var versions: [ArtifactVersion] }
@@ -118,6 +134,27 @@ public extension HostClient {
     func readArtifactVersion(botId: String, artifactId: String, at: Int64) async throws -> ArtifactVersionHTML {
         struct Body: Encodable { let botId: String; let artifactId: String; let at: Int64 }
         return try await call("readArtifactVersion", Body(botId: botId, artifactId: artifactId, at: at))
+    }
+
+    /// Uploads the version shown as a public HTTPS snapshot (`publishArtifactLink`); `days` is 1–365.
+    func publishArtifactLink(botId: String, artifactId: String, days: Int = 7) async throws -> ArtifactPublicLinkCreated {
+        struct Body: Encodable { let botId: String; let artifactId: String; let days: Int }
+        return try await call("publishArtifactLink",
+                              Body(botId: botId, artifactId: artifactId, days: days), timeout: 90)
+    }
+
+    /// The artifact's public links, newest first (`artifactLinks`); expired and revoked ones carry no URL.
+    func artifactLinks(botId: String, artifactId: String) async throws -> [ArtifactPublicLink] {
+        struct Res: Decodable { var links: [ArtifactPublicLink] }
+        let res: Res = try await call("artifactLinks", ["botId": botId, "artifactId": artifactId])
+        return res.links
+    }
+
+    /// Stops a public link at once (`revokeArtifactLink`).
+    func revokeArtifactLink(botId: String, artifactId: String, linkId: String) async throws {
+        struct Body: Encodable { let botId: String; let artifactId: String; let linkId: String }
+        struct Res: Decodable { var revoked: Bool }
+        let _: Res = try await call("revokeArtifactLink", Body(botId: botId, artifactId: artifactId, linkId: linkId))
     }
 
     /// The chat's artifacts whose title or text holds `query` (`searchArtifacts`).

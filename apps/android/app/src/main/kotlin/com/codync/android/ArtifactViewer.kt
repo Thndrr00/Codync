@@ -86,10 +86,15 @@ data class OpenArtifact(val botId: String, val id: String, val title: String, va
     val newest = artifacts.newest(open.id)
     val online = state.actualConnection is LinkState.Ready
     var tweaks by remember(open.id) { mutableStateOf<List<ArtifactTweak>>(emptyList()) }
+    var viewerError by remember(open.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(open.id, newest, online) { store.loadArtifact(bot.id, open.id) }
-    LaunchedEffect(open.id, newest) { tweaks = emptyList() }
+    LaunchedEffect(open.id, newest) {
+        tweaks = emptyList()
+        viewerError = null
+    }
     var renaming by remember { mutableStateOf(false) }
     var versions by remember(open.id) { mutableStateOf<Artifact?>(null) }
+    var publicLink by remember(open.id) { mutableStateOf(false) }
     var comments by remember(open.id) { mutableStateOf(false) }
     var deleting by remember(open.id) { mutableStateOf(false) }
     var presenting by remember(open.id) { mutableStateOf(false) }
@@ -101,6 +106,10 @@ data class OpenArtifact(val botId: String, val id: String, val title: String, va
     val slides = artifact?.deckSlides.orEmpty()
     val index = slide.coerceIn(0, (slides.size - 1).coerceAtLeast(0))
     val device = ArtifactDeviceChoice.current
+    // A message about the artifact replies to its card; an artifact without one (a routine run) has nothing to answer.
+    val quote = (artifact?.entryId ?: open.entryId)?.let {
+        artifactQuote(it, artifact?.botId ?: open.botId, open.id, title)
+    }
     AnalyticsOnAppear(AnalyticsEvent.ScreenViewed(AnalyticsScreen.Artifact))
     // The artifact crashed its renderer: this view is done; opening the artifact again starts a new one.
     var gone by remember(open.id) { mutableStateOf(false) }
@@ -115,6 +124,10 @@ data class OpenArtifact(val botId: String, val id: String, val title: String, va
                         if (artifact?.pinned == true) Symbol("pin.fill", size = 12.dp, tint = Palette.secondary)
                     }
                     artifact?.provenance?.line?.let { Text(it, style = Type.caption2, color = Palette.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    artifact?.signature?.let {
+                        Text("Signed by this computer · ${it.algorithm}", style = Type.caption2, color = Palette.tertiary,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }, trailing = {
@@ -132,7 +145,28 @@ data class OpenArtifact(val botId: String, val id: String, val title: String, va
                         inkBackground = webView?.let(::captureArtifact)
                         inking = true
                     })
+                    add(MenuItem("Public link…", icon = "globe") { publicLink = true })
                     add(MenuItem("Present", icon = "play.rectangle") { presenting = true })
+                    add(MenuItem("Reduce motion", icon = "cursorarrow.motionlines", selected = artifacts.reducedMotion) {
+                        store.setReducedMotion(!artifacts.reducedMotion)
+                    })
+                    add(MenuItem("Sign artifact", icon = "checkmark.seal") {
+                        scope.launch {
+                            try { store.signArtifact(artifact.botId, open.id) } catch (error: Exception) { store.showError(error) }
+                        }
+                    })
+                    if (artifact.signature != null) {
+                        add(MenuItem("Check signature", icon = "checkmark.shield") {
+                            scope.launch {
+                                try {
+                                    val answer = store.verifyArtifact(artifact.botId, open.id)
+                                    if (!answer.valid) store.showError(IllegalStateException(answer.reason))
+                                } catch (error: Exception) {
+                                    store.showError(error)
+                                }
+                            }
+                        })
+                    }
                     add(MenuItem(if (artifact.pinned) "Unpin" else "Pin", icon = "pin") {
                         store.pinArtifact(bot.id, open.id, !artifact.pinned)
                     })
@@ -158,7 +192,22 @@ data class OpenArtifact(val botId: String, val id: String, val title: String, va
                         slide = if (slides.isEmpty()) null else index + 1,
                         swipe = if (slides.isEmpty()) null else { step -> slide = (index + step).coerceIn(0, slides.lastIndex) },
                         tweaks = tweaks,
+                        reducedMotion = artifacts.reducedMotion,
+                        watermark = artifact?.watermark,
                         onTweaks = { tweaks = it },
+                        onFetch = { url, method, body ->
+                            store.artifactFetch(artifact?.botId ?: open.botId, url, method, body)
+                        },
+                        onForm = { values ->
+                            val card = quote
+                            if (card == null) {
+                                viewerError = "This artifact has no card to answer"
+                            } else {
+                                viewerError = null
+                                store.sendArtifactForm(artifact?.botId ?: open.botId, card, values)
+                            }
+                        },
+                        onError = { viewerError = it },
                         onOpenArtifact = { id ->
                             scope.launch {
                                 runCatching { store.resolveArtifact(id) }.getOrNull()?.let { found ->
@@ -212,12 +261,13 @@ data class OpenArtifact(val botId: String, val id: String, val title: String, va
             ) { store.setSlideApproval(bot.id, open.id, index) }
         }
         if (presenting && slides.isNotEmpty()) ArtifactDeckNotes(slides.getOrNull(index))
+        viewerError?.let { Text(it, style = Type.caption, color = Palette.danger, modifier = Modifier.padding(horizontal = 16.dp)) }
         // No card (a routine run published it): nothing a message could reply to.
-        val quote = (artifact?.entryId ?: open.entryId)?.let { artifactQuote(it, bot.id, open.id, title) }
         if (!presenting && quote != null) MessageComposer(bot, state, store, onCall = null, replyTo = quote, about = title, draftKey = artifactDraftKey(bot.id, open.id))
     }
     RenameArtifactDialog(title.takeIf { renaming }, { renaming = false }) { store.renameArtifact(bot.id, open.id, it) }
     ArtifactVersionsSheet(versions, bot.id, store) { versions = null }
+    ArtifactPublicLinkSheet(artifact.takeIf { publicLink }, bot.id, store) { publicLink = false }
     ArtifactCommentsSheet(artifact.takeIf { comments }, bot.id, store) { comments = false }
     CodyncDialog("Delete artifact?", deleting, { deleting = false },
         "Its cards stay in the chat. Its versions go too, and this can't be undone.") {

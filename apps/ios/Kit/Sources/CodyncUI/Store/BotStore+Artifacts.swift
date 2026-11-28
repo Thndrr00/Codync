@@ -27,6 +27,7 @@ extension BotStore {
     /// artifact's HTML is read unless the newest version is here.
     func showArtifact(_ ref: ArtifactRef, botId: String) {
         artifacts.announce(ref)
+        Task { await loadViewerPreferences() }
         loadArtifact(ref.id, botId: botId)
     }
 
@@ -113,6 +114,25 @@ extension BotStore {
         return version.text ?? ""
     }
 
+    /// The artifact's public links, newest first (`artifactLinks`); expired and revoked ones carry no URL.
+    func artifactPublicLinks(_ artifact: Artifact) async throws -> [ArtifactPublicLink] {
+        try await withLink { try await $0.artifactLinks(botId: artifact.botId, artifactId: artifact.id) }
+    }
+
+    /// Uploads the version shown as a public HTTPS snapshot (`publishArtifactLink`); `days` is 1–365.
+    func publishArtifactLink(_ artifact: Artifact, days: Int) async throws -> ArtifactPublicLinkCreated {
+        try await withLink {
+            try await $0.publishArtifactLink(botId: artifact.botId, artifactId: artifact.id, days: days)
+        }
+    }
+
+    /// Stops a public link at once (`revokeArtifactLink`).
+    func revokeArtifactLink(_ artifact: Artifact, linkId: String) async throws {
+        try await withLink {
+            try await $0.revokeArtifactLink(botId: artifact.botId, artifactId: artifact.id, linkId: linkId)
+        }
+    }
+
     /// The artifact's newest HTML as text, read when the viewer didn't hold it (a diff opened from the Library).
     func artifactHTML(_ artifact: Artifact) async throws -> String {
         if let held = artifacts.html[artifact.id] { return held.text }
@@ -182,6 +202,25 @@ extension BotStore {
     /// A URL an artifact asked for, fetched by the host under its egress policy (`artifactFetch`).
     func artifactFetch(botId: String, url: String, method: String?, body: JSONSample?) async throws -> ArtifactFetchAnswer {
         try await withLink { try await $0.artifactFetch(botId: botId, url: url, method: method, body: body) }
+    }
+
+    /// The viewers' motion choice on this computer (`viewerPreferences`), read once; an older host keeps the app's own.
+    func loadViewerPreferences() async {
+        guard !viewerPreferencesLoaded else { return }
+        viewerPreferencesLoaded = true
+        do {
+            viewerReducedMotion = try await withLink(replay: true) { try await $0.viewerPreferences() }.reducedMotion
+        } catch {
+            // An older host has no such method: the viewer keeps the artifact's own animation.
+            viewerPreferencesLoaded = false
+        }
+    }
+
+    /// Stills every artifact's own animation and transitions, or lets it run (`setViewerPreferences`).
+    func setReducedMotion(_ on: Bool) async throws {
+        let answer = try await withLink { try await $0.setViewerPreferences(reducedMotion: on) }
+        viewerReducedMotion = answer.reducedMotion
+        viewerPreferencesLoaded = true
     }
 
     /// Makes an earlier version current again (the state it replaces is saved first), and reads its HTML here.

@@ -122,7 +122,8 @@ internal suspend fun AppStore.deliver(send: PendingSend) {
         if (state.value.entries.any { it.botId == send.botId && it.clientNonce == send.nonce }) return
         savePending(send)
         val active = channel
-        if (active?.state?.value is LinkState.ComputerOffline && send.files.isEmpty()) {
+        // The relay mailbox carries text only: a form waits for the computer, as a file does.
+        if (active?.state?.value is LinkState.ComputerOffline && send.files.isEmpty() && send.form == null) {
             savePending(send.copy(status = SendStatus.Waiting))
             try { active.enqueue(send); return }
             catch (error: IOException) {
