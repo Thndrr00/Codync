@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { knownHostsFiles, ownsWindowsTunnel, presentedKeyArguments, tunnelArguments } from '../main/ssh-command.ts'
-import { listenerCommand, run, sshListens, sshTools } from '../main/ssh-process.ts'
+import { listenerCommand, netstatListens, run, sshListens, sshTools } from '../main/ssh-process.ts'
 import { isAbsoluteKeyPath, validate } from '../main/ssh-profile.ts'
 import type { SSHProfile } from './ssh.ts'
 
@@ -74,6 +74,20 @@ test('Windows orphan cleanup recognizes only this variant and its native ssh exe
   assert.equal(ownsWindowsTunnel({ ...owned, CommandLine: owned.CommandLine.replace(' -N ', ' ') }, binary, dir), false)
   assert.equal(ownsWindowsTunnel({ ...owned, CommandLine: owned.CommandLine.replace('ssh_known_hosts', 'ssh_known_hosts_other') }, binary, dir), false)
   assert.equal(ownsWindowsTunnel({ ...owned, CommandLine: null }, binary, dir), false)
+})
+
+test('netstat ownership names the listening process but not an outgoing socket', () => {
+  const output = [
+    '  Proto  Local Address          Foreign Address        State           PID',
+    '  TCP    0.0.0.0:135            0.0.0.0:0              LISTENING       1156',
+    '  TCP    127.0.0.1:19222         0.0.0.0:0              LISTENING       4242',
+    '  TCP    127.0.0.1:55000         127.0.0.1:19222        ESTABLISHED     4242',
+    '  TCP    [::1]:19222            [::]:0                 LISTENING       99',
+  ].join('\r\n')
+  assert.equal(netstatListens(output, 4242, 19222), true)
+  assert.equal(netstatListens(output, 4242, 55000), false, 'an outgoing socket does not own the port')
+  assert.equal(netstatListens(output, 1, 19222), false)
+  assert.equal(netstatListens(output, 4242, 19223), false)
 })
 
 test('listener ownership accepts the listening process and rejects another process', async () => {

@@ -18,6 +18,7 @@ export const SSH = tools.ssh
 export const KEYGEN = tools.keygen
 export const KEYSCAN = tools.keyscan
 const POWERSHELL = win32.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+const NETSTAT = win32.join(systemRoot, 'System32', 'netstat.exe')
 const LSOF = ['/usr/sbin/lsof', '/usr/bin/lsof'].find((p) => existsSync(p)) ?? null
 
 /** How to install the OpenSSH tools when one is missing, or null. */
@@ -44,6 +45,10 @@ export function run(bin: string, args: string[], input?: string, timeout = 30_00
     }
     child.stdout?.on('data', (d: Buffer) => (stdout += d.toString()))
     child.stderr?.on('data', (d: Buffer) => (stderr += d.toString()))
+    // A tool killed by its timeout can reset a pipe after `close` has already resolved us. Without
+    // these listeners that read error reaches uncaughtException and fails an unrelated test.
+    child.stdout?.on('error', () => { /* The output we already have is enough. */ })
+    child.stderr?.on('error', () => { /* The output we already have is enough. */ })
     child.once('error', (error) => { resolve({ status: -1, stdout, stderr: error.message }) })
     child.once('close', (code) => { resolve({ status: code ?? -1, stdout, stderr }) })
     child.stdin?.on('error', () => { /* A tool can exit before consuming its input. */ })
@@ -84,9 +89,26 @@ try {
 } finally { $client.Dispose() }`
 }
 
+/**
+ * Pure: does this `netstat -ano` output show `pid` listening on the loopback `port`? An established
+ * socket from that same process is not a listener, so the state and the local port both matter.
+ */
+export function netstatListens(output: string, pid: number, port: number): boolean {
+  return output.split(/\r?\n/).some((line) => {
+    const parts = line.trim().split(/\s+/)
+    if (parts.length < 5 || parts[0] !== 'TCP' || parts[3] !== 'LISTENING' || Number(parts[4]) !== pid) return false
+    const local = parts[1]
+    return /^(127\.0\.0\.1|0\.0\.0\.0|::|\[::1\]):/.test(local) && local.endsWith(`:${port}`)
+  })
+}
+
 /** Never send the host token until the listener is owned by the exact ssh child. */
 export async function sshListens(pid: number, port: number): Promise<boolean> {
   if (process.platform === 'win32') {
+    // `netstat -ano` answers in a fraction of a second; a cold Get-NetTCPConnection in PowerShell
+    // can take tens of seconds and time out. Keep the reverse-tuple check only if netstat cannot run.
+    const fast = await run(NETSTAT, ['-ano', '-p', 'tcp'], undefined, 5_000)
+    if (fast.status === 0) return netstatListens(fast.stdout, pid, port)
     const found = await powershell(listenerCommand(pid, port))
     return found.status === 0 && found.stdout.split(/\r?\n/).some((line) => line.trim() === String(pid))
   }
