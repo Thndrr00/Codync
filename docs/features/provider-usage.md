@@ -207,3 +207,7 @@ settings read that fails with a bare "invalid data" is reported to the person
 as "couldn't load your ChatGPT settings; reconnect in Providers and try again";
 other errors keep their detail. These rules are pure in
 `agent/fallback/{reason,carry,rest}.rs` and tested there.
+
+- **Daily usage chart:** the tooltip follows the pointer across the bars and arrow keys walk the days
+  when focused (OpenBot 0.81.1). When the rail has room for only one ring of a provider with several
+  accounts, the one with the most limit left is shown, not the least.

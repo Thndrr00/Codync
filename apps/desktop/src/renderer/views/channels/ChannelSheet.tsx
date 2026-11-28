@@ -12,6 +12,7 @@ import { ChannelMemory } from '../settings/ChannelMemory'
 import { DiscordChannel } from '../settings/DiscordChannel'
 import { AddTelegram } from '../settings/ChannelsSection'
 import { channel_page_state, type ChannelItem, type ChannelProviderEntry } from './channel-catalog'
+import { ChannelSendFailure } from './ChannelSendFailure'
 import { ChannelNotes } from './ChannelNotes'
 import { ChannelRoutines } from './ChannelRoutines'
 
@@ -149,7 +150,7 @@ export function ChannelSheet({ entry, store, whatsapp, bots, onConnect, onClose 
               {tr('Slack is connected on this computer with the host’s Slack setup; the signing secret and app token never reach the app.')}
             </Text>
           ) : null}
-          {store.error ? <Text size="caption" role="alert" tone="danger">{store.error}</Text> : null}
+          <ChannelSendFailure error={store.error} />
           {entry.id === 'slack' && store.slack?.configured ? (
             <Button kind="secondary" disabled={store.busy} onClick={() => void store.disconnectSlack()}>{tr('Disconnect Slack')}</Button>
           ) : null}

@@ -48,3 +48,19 @@
   background: var(--danger);
   opacity: 0.8;
 }
+/* v0.81.1: daily usage bars with a pointer-following tooltip and one ring per account. */
+.usage-chart { display: flex; flex-direction: column; gap: 8px; }
+.usage-chart-head { display: flex; align-items: center; gap: 8px; }
+.usage-chart-bars { display: flex; align-items: flex-end; gap: 4px; height: 120px; }
+.usage-chart-bar { flex: 1 1 0; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; }
+.usage-chart-tooltip {
+  position: absolute;
+  padding: 4px 8px;
+  background: var(--surface);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: var(--font-caption);
+}
+.usage-ring { display: inline-flex; }
+.usage-ring-track { stroke: var(--surface-2); }
+.usage-ring-value { stroke: var(--accent); }

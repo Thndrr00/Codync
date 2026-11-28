@@ -177,3 +177,7 @@ the call. Other harnesses get no extra text.
 
 Slack-style reply threads were removed for quote replies; [threads for teams](../plans/threads-for-teams.md)
 lists where their code lived and how to bring it back.
+
+- **Channel send failures** name the reason instead of one generic line (OpenBot 0.81.1): offline says
+  to check the connection, an archived channel says to restore it first, and a message the server took
+  but could not confirm says to check the chat before sending again — without offering a second send.
