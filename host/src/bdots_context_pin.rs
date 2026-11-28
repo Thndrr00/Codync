@@ -32,7 +32,7 @@ pub fn is_fallback_window(window: u32, model: &str, override_window: Option<u32>
     if window == 0 || model.trim().is_empty() {
         return false;
     }
-    override_window == Some(window) || advertised_window(model).contains(&window)
+    override_window == Some(window) || advertised_window(model) == Some(window)
 }
 
 /// Marker for a window: pinned, fallback or empty (contextWindowMarker).

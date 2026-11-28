@@ -283,7 +283,7 @@ mod tests {
 
     #[test]
     fn build_days_fills_the_window_oldest_first() {
-        let today = crate::bdots_activity::bucket_day(86_400_000 * 6);
+        let _today = crate::bdots_activity::bucket_day(86_400_000 * 6);
         let d = build_days(&[("1970-01-07", 4)], "1970-01-07", 86_400_000 * 6);
         assert_eq!(d.len(), 7);
         assert_eq!(d.last().map(|x| x.count), Some(4));

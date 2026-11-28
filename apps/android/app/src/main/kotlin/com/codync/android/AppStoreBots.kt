@@ -8,17 +8,21 @@ import kotlinx.serialization.json.*
 
 // Bots and groups, their routines, usage, and the host queries the screens make.
 
-fun AppStore.command(method: String, body: JsonObject = JsonObject(emptyMap()), key: String = method, onSuccess: () -> Unit = {}) = action(key) {
-    val active = ready()
-    val response = active.call(method, body)
-    response.jsonObject["bot"]?.let { value ->
-        withContext(Dispatchers.IO) { requireNotNull(database).receive(HostClient.decode(value.jsonObject)) }
-    }
-    response.jsonObject["entry"]?.let { value ->
-        withContext(Dispatchers.IO) { requireNotNull(database).receive(listOf(Entry.decode(value.jsonObject))) }
-    }
-    refresh()
-    onSuccess()
+fun AppStore.command(method: String, body: JsonObject = JsonObject(emptyMap()), key: String = method, onSuccess: () -> Unit = {},
+    onFailure: (() -> Unit)? = null) = action(key) {
+    try {
+        val active = ready()
+        val response = active.call(method, body)
+        response.jsonObject["bot"]?.let { value ->
+            withContext(Dispatchers.IO) { requireNotNull(database).receive(HostClient.decode(value.jsonObject)) }
+        }
+        response.jsonObject["entry"]?.let { value ->
+            withContext(Dispatchers.IO) { requireNotNull(database).receive(listOf(Entry.decode(value.jsonObject))) }
+        }
+        refresh()
+        onSuccess()
+    } catch (error: CancellationException) { throw error }
+      catch (error: Exception) { onFailure?.invoke(); throw error }
 }
 
 fun AppStore.saveBot(draft: BotDraft, onSaved: () -> Unit) = action("editor") {
@@ -114,7 +118,7 @@ fun AppStore.saveRoutine(botId: String, draft: RoutineDraft, originalOutputs: Li
     val active = ready()
     val outputsChanged = draft.outputs != originalOutputs
     val request = buildJsonObject {
-        putAll(draft.body(botId, includeOutputs = outputsChanged))
+        for ((key, value) in draft.body(botId, includeOutputs = outputsChanged).entries) put(key, value)
         if (outputsChanged) put("ifOutputs", WireJson.encodeToJsonElement(originalOutputs))
     }
     val response = active.call(if (outputsChanged) "saveRoutineWithOutputs" else "saveRoutine", request)

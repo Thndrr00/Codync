@@ -77,7 +77,7 @@ private enum class AccessPhase { Renew, Asking, Code, Approved, Ended }
                                 style = Type.footnote, color = Palette.secondary, textAlign = TextAlign.Center)
                             SecondaryButton("Request new approval") { confirmRenewal = false; renewRequest = true; store.requestAccess(computer, renew = true) }
                         }
-                        AccessPhase.Approved -> row { Text("✓ ${computer.name} approved this phone", style = Type.headline, color = Palette.added) }
+                        AccessPhase.Approved -> Text("✓ ${computer.name} approved this phone", style = Type.headline, color = Palette.added)
                         AccessPhase.Code -> {
                             val code = ticket?.code.orEmpty()
                             val spoken = "${tr("Code")} ${code.toList().joinToString(" ")}"

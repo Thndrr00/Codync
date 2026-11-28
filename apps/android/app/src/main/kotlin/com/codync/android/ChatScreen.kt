@@ -201,61 +201,6 @@ import com.kyant.shapes.RoundedRectangle
     val unreadMark = remember(bot.id) { bot.readRev.takeIf { bot.unread > 0 } }
     val rows = remember(items, unreadMark) { withUnreadLine(items, unreadMark) }
     val newLineColor = bot.chatColor?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() }
-/** The glass back button, the title (tapping it opens the bot's details) and the connection under it. */
-@Composable private fun ThreadHeader(bot: Bot, state: AppState, store: AppStore, openDetails: () -> Unit) {
-    Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 6.dp).padding(horizontal = 16.dp).height(44.dp)) {
-        val (source, pressed) = rememberPress()
-        Box(Modifier.align(Alignment.CenterStart).size(44.dp).glass(Capsule(), pressed = pressed)
-            .then(Modifier.plainButton { store.openBot(null) }).semantics { contentDescription = "Back" }, contentAlignment = Alignment.Center) {
-            Symbol("chevron.left", size = 32.dp, tint = Palette.text)
-        }
-        val label = tr("{name}, view details").replace("{name}", bot.name)
-        Box(Modifier.align(Alignment.Center).plainButton(action = openDetails).semantics { contentDescription = label }) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    BotAvatar(bot, state.bots, 22.dp)
-                    Text(bot.name, style = Type.system(13f).semibold, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                ConnectionSubtitle(state)
-            }
-        }
-        // The corner is the computer: it pulses while this bot is operating it (watch, then take over).
-        val screen = state.screen
-        if (screen != null) {
-            val operating = screen.agentBot == bot.id
-            ComputerButton(operating, Modifier.align(Alignment.CenterEnd)) { store.openScreen(bot.id.takeIf { operating }) }
-        }
-    }
-}
-
-@Composable private fun ComputerButton(operating: Boolean, modifier: Modifier, action: () -> Unit) {
-    val (source, pressed) = rememberPress()
-    val pulse by rememberInfiniteTransition(label = "Operating").animateFloat(1f, 0.35f,
-        infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "Pulse")
-    Box(modifier.size(44.dp).glass(Capsule(), pressed = pressed)
-        .clickable(source, null, role = Role.Button, onClick = action).semantics { contentDescription = "Computer" },
-        contentAlignment = Alignment.Center) {
-        Symbol("desktopcomputer", Modifier.graphicsLayer { alpha = if (operating) pulse else 1f }, size = 22.dp, tint = Palette.text)
-    }
-}
-
-/** The link to the computer: route icon (or a spinner) and a word. */
-@Composable private fun ConnectionSubtitle(state: AppState) {
-    Row(Modifier.clearAndSetSemantics { contentDescription = "${state.hostName}, ${connectionDescription(state)}" }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.width(12.dp), contentAlignment = Alignment.Center) {
-            when (val link = state.connection) {
-                LinkState.Connecting -> Spinner(8.dp)
-                is LinkState.Ready -> Symbol(if (link.route == HostRoute.Relay) "cloud" else "wifi", size = 11.dp, tint = Palette.secondary)
-                else -> Symbol("wifi.slash", size = 11.dp, tint = Palette.secondary)
-            }
-        }
-        Text(connectionLabel(state), style = Type.system(10f).medium, color = Palette.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/** [bot]'s chat. What voice calls carried shows in each call's conversation instead. */
-private fun AppState.chatEntries(bot: Bot) = entries.filter { it.botId == bot.id && it.isChat }.hidingCalls()
-
     val working = bot.isWorking(bot.id) && state.connection is LinkState.Ready
     val more = bot.id !in state.historyComplete
     val details by ThinkingDetails.enabled.collectAsStateWithLifecycle()

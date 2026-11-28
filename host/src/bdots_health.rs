@@ -154,7 +154,7 @@ pub fn check_description(description: &str) -> Check {
 /// Reuse the model-id validator instead of writing a second one.
 pub fn check_model(model: &str) -> Check {
     let valid = crate::bdots_desk::is_model_id(model);
-    let provider = crate::bdots_desk::provider_of(model).map_or("unknown provider", str::to_owned);
+    let provider = crate::bdots_desk::provider_of(model).map_or_else(|| "unknown provider".to_owned(), str::to_owned);
     check(
         "model",
         "Model",

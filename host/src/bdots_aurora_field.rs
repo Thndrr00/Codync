@@ -3,8 +3,6 @@
 //! Pure helpers ported from OpenMausBot's `src/lib/aurora-field.ts`: the dark aurora background with
 //! one bright band, Bayer dithering and a seeded star field. Only `botInsights` calls this.
 
-use serde_json::{Value, json};
-
 /// Spacing between sampled dots (PITCH).
 pub const PITCH: u64 = 3;
 
@@ -109,7 +107,7 @@ pub fn bayer_threshold(row: usize, col: usize) -> f64 {
 /// Quantize a channel to a display level (level).
 pub fn quantize(value: f64, threshold: f64) -> u8 {
     let clamped = value.clamp(0.0, 1.0);
-    ((((clamped * LEVELS as f64 + threshold).floor() / LEVELS as f64) * 255.0).round() as u8)
+    (((clamped * LEVELS as f64 + threshold).floor() / LEVELS as f64) * 255.0).round() as u8
 }
 
 /// Whether a dot is dark enough to skip.

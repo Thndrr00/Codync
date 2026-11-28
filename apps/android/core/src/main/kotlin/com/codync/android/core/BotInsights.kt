@@ -119,9 +119,20 @@ data class BotInsights(
     val plan: InsightPlan = InsightPlan(),
     val diff: InsightDiff = InsightDiff(),
     val launch: InsightLaunch = InsightLaunch(),
+    val state: InsightState = InsightState(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed app state summary. */
+@Serializable
+data class InsightState(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val badges: Int = 0, val sources: Int = 0, val roles: Int = 0,
+    val maxDiffs: Int = 0, val ttl: Int = 0, val task: String = "",
+    val kept: Boolean = false, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed launch summary. */

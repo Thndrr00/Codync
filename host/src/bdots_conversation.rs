@@ -88,7 +88,7 @@ pub fn kind_bar(kinds: &[&str], kind: &str, width: usize) -> String {
 pub fn kind_line(kinds: &[&str], kind: &str) -> KindLine {
     let n = kinds.iter().filter(|k| **k == kind).count();
     KindLine {
-        kind,
+        kind: count_kinds(&[kind]).first().map_or("other", |(key, _)| *key),
         label: kind_label(kind).to_owned(),
         count: n,
         icon: kind_icon(kind),

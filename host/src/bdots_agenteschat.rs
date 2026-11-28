@@ -61,7 +61,7 @@ pub fn landed_after(created_ms: i64, at_ms: i64) -> bool {
 
 /// Whether two timestamps fall in the same grouping window.
 pub fn same_group(a_ms: i64, b_ms: i64) -> bool {
-    a_ms.abs_diff(b_ms) <= GROUP_WINDOW_MS as i64
+    a_ms.abs_diff(b_ms) <= GROUP_WINDOW_MS
 }
 
 /// Whether a placeholder is still within its keep window.

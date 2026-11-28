@@ -2,6 +2,7 @@ package com.codync.android
 
 import android.content.Context
 import android.os.Build
+import com.codync.android.core.CloudError
 import com.codync.android.core.HostError
 import com.codync.android.core.PairingProblem
 import java.io.IOException
@@ -42,6 +43,11 @@ internal sealed class AnalyticsEvent(val name: String) {
         override val properties get() = mapOf("provider" to provider.json)
     }
     data object SignedOut : AnalyticsEvent("signed_out")
+    data object ContinuedWithoutAccount : AnalyticsEvent("continued_without_account")
+    /** Signing in took the signed-out pairings ([MovedKeys]). */
+    data class SignedOutPairingsMoved(val computers: Int, val keys: MovedKeys) : AnalyticsEvent("signed_out_pairings_moved") {
+        override val properties get() = mapOf("computers" to JsonPrimitive(computers), "keys" to keys.json)
+    }
     data class PairingFailed(val reason: PairingFailure) : AnalyticsEvent("pairing_failed") {
         override val properties get() = mapOf("reason" to reason.json)
     }
@@ -61,6 +67,34 @@ internal sealed class AnalyticsEvent(val name: String) {
     }
     data class SettingChanged(val setting: PhoneSetting, val on: Boolean) : AnalyticsEvent("setting_changed") {
         override val properties get() = mapOf("setting" to setting.json, "on" to JsonPrimitive(on))
+    }
+    /** The What's new window is on screen after an update (iOS `whatsNewShown`). */
+    data object WhatsNewShown : AnalyticsEvent("whats_new_shown")
+    /** A dev server opened, or its address copied; the host reports what it does itself. */
+    data class DevServerAction(val use: DevServerUse) : AnalyticsEvent("dev_server_action") {
+        override val properties get() = mapOf("action" to use.json)
+    }
+    /** The user opened a provider's free plan from its key sheet ([provider]: the cloud's id for it; iOS `cloudOfferOpened`). */
+    data class CloudOfferOpened(val provider: String) : AnalyticsEvent("cloud_offer_opened") {
+        override val properties get() = mapOf("provider" to JsonPrimitive(provider))
+    }
+    data class CloudKeySaved(val outcome: CloudKeyOutcome, val provider: String) : AnalyticsEvent("cloud_key_saved") {
+        override val properties get() = mapOf("outcome" to outcome.json, "provider" to JsonPrimitive(provider))
+    }
+    data class CloudKeyRemoved(val outcome: CloudRemoveOutcome, val provider: String) : AnalyticsEvent("cloud_key_removed") {
+        override val properties get() = mapOf("outcome" to outcome.json, "provider" to JsonPrimitive(provider))
+    }
+    data class CloudComputerCreated(val outcome: CloudCreateOutcome, val provider: String) : AnalyticsEvent("cloud_computer_created") {
+        override val properties get() = mapOf("outcome" to outcome.json, "provider" to JsonPrimitive(provider))
+    }
+    data class CloudComputerRenamed(val outcome: CloudRenameOutcome) : AnalyticsEvent("cloud_computer_renamed") {
+        override val properties get() = mapOf("outcome" to outcome.json)
+    }
+    data class CloudComputerDeleted(val outcome: CloudDeleteOutcome, val provider: String) : AnalyticsEvent("cloud_computer_deleted") {
+        override val properties get() = mapOf("outcome" to outcome.json, "provider" to JsonPrimitive(provider))
+    }
+    data class CloudSnapshotsDeleted(val outcome: CloudDeleteOutcome, val provider: String) : AnalyticsEvent("cloud_snapshots_deleted") {
+        override val properties get() = mapOf("outcome" to outcome.json, "provider" to JsonPrimitive(provider))
     }
     data class LinkOpened(val link: OutboundLink) : AnalyticsEvent("link_opened") {
         override val properties get() = mapOf("link" to link.json)
@@ -101,10 +135,54 @@ internal enum class OnboardingStep(override val wire: String) : CatalogValue { W
 
 internal enum class OnboardingVia(override val wire: String) : CatalogValue { Paired("paired"), Account("account"), Skipped("skipped") }
 
+/** The signed-out pairings' keys at sign-in: [Moved] with them, or listed to be scanned again ([Rescan]). */
+internal enum class MovedKeys(override val wire: String) : CatalogValue { Moved("moved"), Rescan("rescan") }
+
 internal enum class SignInProvider(override val wire: String) : CatalogValue { Apple("apple"), Google("google"), Hosted("hosted") }
 
 internal enum class SignInFailure(override val wire: String) : CatalogValue {
     Cancelled("cancelled"), Timeout("timeout"), Verification("verification"), Error("error")
+}
+
+internal enum class DevServerUse(override val wire: String) : CatalogValue { Open("open"), Copy("copy") }
+
+/** [Saved]; [Refused]: the cloud or the provider turned the key down; [Failed]: anything else. */
+internal enum class CloudKeyOutcome(override val wire: String) : CatalogValue {
+    Saved("saved"), Refused("refused"), Failed("failed");
+
+    companion object {
+        fun of(error: Throwable): CloudKeyOutcome = if (error is CloudError && error.code == "keyRefused") Refused else Failed
+    }
+}
+
+/** [Created]; [Refused]: the cloud said what to fix; [Failed]: anything else. */
+internal enum class CloudCreateOutcome(override val wire: String) : CatalogValue {
+    Created("created"), Refused("refused"), Failed("failed");
+
+    companion object {
+        fun of(error: Throwable): CloudCreateOutcome =
+            if (error is CloudError && (error.status == 409 || error.code == "keyRefused")) Refused else Failed
+    }
+}
+
+internal enum class CloudRenameOutcome(override val wire: String) : CatalogValue { Renamed("renamed"), Failed("failed") }
+
+/** [Deleted]; [Refused]: the cloud said no; [Failed]: anything else. */
+internal enum class CloudDeleteOutcome(override val wire: String) : CatalogValue {
+    Deleted("deleted"), Refused("refused"), Failed("failed");
+
+    companion object {
+        fun of(error: Throwable): CloudDeleteOutcome = if (error is CloudError && error.status == 409) Refused else Failed
+    }
+}
+
+/** [Removed]; [Refused]: the cloud said no; [Failed]: anything else. */
+internal enum class CloudRemoveOutcome(override val wire: String) : CatalogValue {
+    Removed("removed"), Refused("refused"), Failed("failed");
+
+    companion object {
+        fun of(error: Throwable): CloudRemoveOutcome = if (error is CloudError && error.status == 409) Refused else Failed
+    }
 }
 
 internal enum class PairingFailure(override val wire: String) : CatalogValue {
@@ -152,10 +230,8 @@ internal enum class PhoneSetting(override val wire: String) : CatalogValue { Pus
 
 /** What an outbound link leads to (`install_command`: an install command copied; `install_link`: the website link copied). */
 internal enum class OutboundLink(override val wire: String) : CatalogValue {
-    Github("github"), Issues("issues"), Discord("discord"), Demo("demo"), Tailscale("tailscale"), Privacy("privacy"),
-    InstallCommand("install_command"),
-    Github("github"), Issues("issues"), AppStore("app_store"), Demo("demo"), Tailscale("tailscale"), Privacy("privacy"), InstallCommand("install_command"),
-    InstallLink("install_link"),
+    Github("github"), Issues("issues"), Discord("discord"), AppStore("app_store"), Demo("demo"), Tailscale("tailscale"),
+    Privacy("privacy"), InstallCommand("install_command"), InstallLink("install_link"),
 }
 
 internal enum class VoiceEngineKind(override val wire: String) : CatalogValue {

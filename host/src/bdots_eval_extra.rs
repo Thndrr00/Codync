@@ -508,9 +508,9 @@ mod tests {
         // hermes thresholds
         assert_eq!(FILE_LINES_GT_THRESHOLDS, [1000, 2000, 5000]);
         assert_eq!(FUNC_LEN_GT_THRESHOLDS, [100, 300]);
-        assert_eq!(count_ge(&[3, 4, 8], ELIF_CHAIN_GE4), 2);
-        assert_eq!(count_ge(&[4, 8], ELIF_CHAIN_GE8), 1);
-        assert_eq!(count_ge(&[4, 5, 9], NESTING_GE5), 2);
+        assert_eq!(count_ge(&[3, 4, 8], ELIF_CHAIN_GE4 as u64), 2);
+        assert_eq!(count_ge(&[4, 8], ELIF_CHAIN_GE8 as u64), 1);
+        assert_eq!(count_ge(&[4, 5, 9], NESTING_GE5 as u64), 2);
     }
 
     #[test]

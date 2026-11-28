@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -294,12 +295,6 @@ internal val Entry.reactions: List<String> get() = (data["reactions"] as? JsonAr
                 messageMenu(context, entry, reply, null, store, quote = { store.quoteMessage(entry, thread) }, forward = forward, speeds = speeds,
                     branch = branch)
             }) { UserText(entry.text) }
-        SendStatusLine(entry.status, state.bots.firstOrNull { it.id == entry.botId }?.status == "working")
-        val quote = entry.replyTo
-        if (entry.text.isNotEmpty() || quote != null) Box(Modifier.clip(RoundedRectangle(18.dp)).background(Palette.bubbleUser)
-            .contextActions(reactions = reactionPick(entry, store), onClick = { focus.clearFocus() }, preview = { SelectionContainer { UserText(entry.text, quote) } }) {
-                messageMenu(context, entry, reply, null)
-            }) { UserText(entry.text, quote) }
         SendStatusLine(entry.status)
     }
 }
@@ -347,7 +342,7 @@ internal val Entry.reactions: List<String> get() = (data["reactions"] as? JsonAr
             SendStatus.Sending -> Text(state.uploadProgress[send.nonce]?.let { "Uploading files · $it%" } ?: "Sending…",
                 style = Type.caption2, color = Palette.tertiary)
             SendStatus.Delivering -> Text("Delivered to the computer", style = Type.caption2, color = Palette.tertiary)
-            SendStatus.Waiting, SendStatus.Held -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SendStatus.Waiting -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Waiting for the computer to come online", style = Type.caption2, color = Palette.tertiary)
                 Box(Modifier.clickable(role = Role.Button) { store.cancelQueued(send) }.semantics { contentDescription = "Don't send" }) {
                     Symbol("xmark.circle", size = 14.dp, tint = Palette.tertiary)
@@ -515,6 +510,23 @@ internal val Entry.reactions: List<String> get() = (data["reactions"] as? JsonAr
         }
         "agentSwitch" in entry.data -> AgentSwitchLine(text, (entry.data["agentSwitch"] as? JsonObject)?.text("carried"))
         else -> Text(tr(text), Modifier.fillMaxWidth(), style = Type.footnote, color = Palette.secondary, textAlign = TextAlign.Center)
+    }
+}
+
+/** An agent taking over from another, with what it was told folded under the line. */
+@Composable private fun AgentSwitchLine(text: String, carried: String?) {
+    val label: @Composable RowScope.() -> Unit = {
+        Symbol("arrow.turn.down.right", size = 13.dp, tint = Palette.secondary)
+        Spacer(Modifier.width(6.dp))
+        Text(text, Modifier.weight(1f, fill = false), style = Type.footnote, color = Palette.secondary)
+    }
+    var expanded by remember { mutableStateOf(false) }
+    if (carried.isNullOrEmpty()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, content = label)
+    else Disclosure(expanded, { expanded = !expanded }, Modifier.fillMaxWidth(), label) {
+        SelectionContainer {
+            Text(carried, Modifier.fillMaxWidth().clip(RoundedRectangle(12.dp)).background(Palette.bubbleAgent).padding(12.dp),
+                style = Type.footnote, color = Palette.secondary)
+        }
     }
 }
 

@@ -8,7 +8,9 @@ struct RoutineNoticeRow: View {
     let open: () -> Void
     @Environment(BotStore.self) private var model
 
-    private var failed: Bool { entry.data.source == "scheduled_task" && entry.data.style != nil }
+    /// EntryData has no `source` field: the host's scheduled-task marker is dropped while decoding. Run notices
+    /// (started and result) carry a `runId`; other routine notices don't, so this keeps the same cancel action.
+    private var failed: Bool { entry.data.style != nil && entry.data.runId != nil }
 
     var body: some View {
         HStack(spacing: 8) {

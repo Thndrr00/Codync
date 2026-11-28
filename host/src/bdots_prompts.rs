@@ -19,7 +19,7 @@ pub fn model_display(id: &str) -> String {
 
 /// Human context-window label, reusing the shared formatter.
 pub fn context_label(tokens: u64) -> String {
-    let value = crate::bdots_text::compact_count(tokens);
+    let value = crate::bdots_desk::compact_count(tokens);
     format!("{value} context")
 }
 

@@ -4,6 +4,8 @@
 //! network-resolution detection, entitlement failures, structured-detail coercion and log-safe
 //! redaction. Composes helpers already ported into this host. Only `botInsights` calls this.
 
+use serde_json::Value;
+
 /// Serde-style markers of a truncated provider SSE frame (PROVIDER_STREAM_PARSE_MARKERS).
 pub const STREAM_PARSE_MARKERS: [&str; 14] = [
     "expected ident at line",

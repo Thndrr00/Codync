@@ -35,7 +35,6 @@ pub fn item_text(item: &Value) -> String {
                 .filter(|part| part["type"] == "output_text")
                 .filter_map(|part| part["text"].as_str())
                 .filter(|text| !text.trim().is_empty())
-                .copied()
                 .collect::<String>()
         })
         .unwrap_or_default()
@@ -219,7 +218,7 @@ mod tests {
         let parts = vec![json!({"type":"text","text":"a"}), json!({"type":"input_text","text":"b"})];
         assert_eq!(flatten_with_sep(&parts, " "), "a b");
         assert_eq!(flatten_message_text(&json!("plain")), "plain");
-        assert_eq!(flatten_message_text(&parts), "a\nb");
+        assert_eq!(flatten_message_text(&Value::Array(parts)), "a\nb");
     }
 
     #[test]

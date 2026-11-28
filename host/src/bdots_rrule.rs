@@ -202,7 +202,7 @@ pub fn weekday_names(rule: &Value) -> Vec<String> {
             values
                 .iter()
                 .filter_map(Value::as_str)
-                .filter_map(|day| WEEKDAYS.iter().position(|value| value == day))
+                .filter_map(|day| WEEKDAYS.iter().position(|value| *value == day))
                 .map(|index| EN_DAYS[index].to_owned())
                 .collect()
         })

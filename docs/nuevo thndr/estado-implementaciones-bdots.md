@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Estado de la app (23 adiciones + UI en 4 clientes)
+
+`bdots_state.rs` añade 16 helpers puros y 7 constantes portados de `core/state.ts` de **coucou**:
+tareas placeholders, badges, retención de diffs y ajustes por defecto. El endpoint `botInsights`
+añade el campo `state`; la sección «State» se muestra en los cuatro clientes. Reutiliza
+`bdots_desk`. Este commit también corrige los errores de CI (host, iOS y Android) detectados en la
+verificación previa.
+
 ## Lanzamiento (22 adiciones + UI en 4 clientes)
 
 `bdots_launch.rs` añade 17 helpers puros y 5 constantes portados de `core/launch.ts` de **coucou**:

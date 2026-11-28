@@ -145,12 +145,12 @@ pub fn mailbox_addresses(account: &Value) -> Vec<String> {
 }
 
 /// Connector level as the mail API says it (toMailLevel).
-pub fn to_mail_level(level: &str) -> &'static str {
+pub fn to_mail_level(level: &str) -> &str {
     if level == "write" { "read_write" } else { level }
 }
 
 /// Mail API level as the connector says it (fromMailLevel).
-pub fn from_mail_level(level: Option<&str>) -> &'static str {
+pub fn from_mail_level(level: Option<&str>) -> &str {
     match level.unwrap_or("") {
         "read_write" => "write",
         other if MAIL_LEVELS.contains(&other) => other,

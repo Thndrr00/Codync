@@ -3,7 +3,7 @@
 //! Pure helpers ported from coucou's `windows/src/core/mail.ts`: the Mail pill's ids, senders,
 //! filters, rules and plan fences. Only `botInsights` calls this.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// Integration id of the Mail pill (MAIL_ID).
 pub const MAIL_ID: &str = "integration_mail";

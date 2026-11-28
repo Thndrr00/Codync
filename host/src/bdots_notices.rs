@@ -4,7 +4,7 @@
 //! notices and handoff guidance. Composes helpers already ported into this host. Only `botInsights`
 //! calls this.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// Notices only an agent sees (AGENT_ONLY_NOTICES).
 pub const AGENT_ONLY_NOTICES: [&str; 5] =

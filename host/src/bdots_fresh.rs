@@ -292,7 +292,7 @@ pub fn checkout_icon(status: &str) -> &'static str {
 }
 
 /// Summary rows for the fresh batch.
-pub fn summary(items: &[(&str, String)]) -> Vec<(&str, String)> {
+pub fn summary<'a>(items: &'a [(&'a str, String)]) -> Vec<(&'a str, String)> {
     items.to_vec()
 }
 

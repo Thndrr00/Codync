@@ -171,7 +171,7 @@ fn claude_version(model: &str, family: &str) -> Option<f64> {
         .strip_prefix(['-', '.'])
         .and_then(|value| value.chars().next())
         .filter(|c| c.is_ascii_digit())
-        .filter(|c| !tail.chars().nth(1).is_some_and(|next| next.is_ascii_digit()))
+        .filter(|_| !tail.chars().nth(1).is_some_and(|next| next.is_ascii_digit()))
         .and_then(|c| c.to_digit(10))
         .unwrap_or(0);
     Some(major + f64::from(minor) / 10.0)
@@ -207,12 +207,25 @@ pub fn reasoning_levels_for(provider: &str, model: Option<&str>) -> Vec<&'static
         return vec!["low", "medium", "high"];
     }
     if provider == "anthropic" {
-        return model.map_or(Vec::new(), |value| {
-            claude_thinking(value)["levels"]
-                .as_array()
-                .map(|levels| levels.iter().filter_map(Value::as_str).collect())
-                .unwrap_or_default()
-        });
+        let Some(value) = model else {
+            return Vec::new();
+        };
+        let thinking = claude_thinking(value);
+        let levels: Vec<&str> = thinking["levels"]
+            .as_array()
+            .map(|levels| levels.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default();
+        return levels
+            .into_iter()
+            .map(|level| match level {
+                "low" => "low",
+                "medium" => "medium",
+                "high" => "high",
+                "xhigh" => "xhigh",
+                "max" => "max",
+                _ => "auto",
+            })
+            .collect();
     }
     if OWN_WIRE.contains(&provider) {
         return Vec::new();
@@ -251,7 +264,8 @@ pub fn reasoning_label(level: &str) -> &'static str {
 /// The effort a request carries in this chat, and why (effortFor).
 pub fn effort_for(provider: &str, model: &str, prefs: &Value, chat_level: Option<&str>) -> Value {
     let levels = reasoning_levels_for(provider, Some(model));
-    let saved = model_pref_of(prefs, provider, model)["reasoning"].as_str().unwrap_or("");
+    let pref = model_pref_of(prefs, provider, model);
+    let saved = pref["reasoning"].as_str().unwrap_or("");
     let model_default = if is_reasoning_level(Some(saved)) && levels.contains(&saved) { saved } else { "auto" };
     let mut out = json!({"modelDefault": model_default, "levels": levels, "effective": Value::Null, "source": "auto"});
     if let Some(chat) = chat_level {
@@ -415,7 +429,7 @@ pub fn humanize_model_name(model: &str) -> String {
     let (raw_name, tag) = id.split_once(':').unwrap_or((&id, ""));
     let name = raw_name.strip_suffix("-gguf").unwrap_or(raw_name);
     let parts: Vec<&str> = name
-        .split(|c| c == '-' || c.is_whitespace())
+        .split(|c: char| c == '-' || c.is_whitespace())
         .filter(|part| !part.is_empty())
         .enumerate()
         .filter(|(index, part)| !(*index > 0 && part.len() == 8 && part.chars().all(|c| c.is_ascii_digit())))

@@ -238,7 +238,7 @@ mod tests {
         assert_eq!(combo["ctrl"], true);
         assert_eq!(combo["key"], "K");
         assert_eq!(format_keys(&combo), "Ctrl+Shift+K");
-        assert_eq!(normalize_keys("ctrl+alt+k"), "Ctrl+Alt+K");
+        assert_eq!(normalize_keys("ctrl+alt+k"), Some("Ctrl+Alt+K".to_owned()));
         assert_eq!(normalize_keys("Ctrl+"), None);
         assert_eq!(display_keys("Ctrl+Up"), "Ctrl+↑");
         assert_eq!(display_keys("Meta+Space"), "Win+Space");

@@ -82,7 +82,7 @@ pub fn has_any(lines: &[ApprovalLine]) -> bool {
 }
 
 /// Oldest approval age in the window.
-pub fn oldest_age(lines: &[ApprovalLine], ages: &[i64]) -> i64 {
+pub fn oldest_age(_lines: &[ApprovalLine], ages: &[i64]) -> i64 {
     ages.iter().copied().max().unwrap_or(0)
 }
 
@@ -199,7 +199,7 @@ mod tests {
     }
 
     #[test]
-    fn oldest_age() {
+    fn oldest_age_returns_max() {
         assert_eq!(oldest_age(&lines(), &[120_000, 10_000]), 120_000);
         assert_eq!(oldest_age(&[], &[]), 0);
     }

@@ -44,7 +44,7 @@ fn group_digits(digits: &str, sep: char) -> String {
 }
 
 /// Dollars as the language writes them, with a floor for tiny amounts (formatUsd).
-pub fn format_usd(locale: &str, value: f64) -> String {
+pub fn format_usd(_locale: &str, value: f64) -> String {
     if value > 0.0 && value < 0.00005 {
         return format!(
             "<{}",

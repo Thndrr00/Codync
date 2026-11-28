@@ -102,7 +102,7 @@ pub fn is_protected(index: usize, protected: &[usize]) -> bool {
 
 /// Slice of history allowed by an earlier budget, keeping the most recent that fit.
 pub fn fit_history(scores: &[u32], tokens: u32) -> usize {
-    let mut used = 0;
+    let mut used: u32 = 0;
     let mut kept = 0;
     for score in scores.iter().rev() {
         let Some(next) = used.checked_add(*score) else {

@@ -4,7 +4,7 @@
 //! layout, compatibility, settings migration and secret masking. Composes helpers already ported
 //! into this host. Only `botInsights` calls this.
 
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 
 /// Manifest version this Mercury reads (MANIFEST_VERSION).
 pub const MANIFEST_VERSION: u64 = 1;

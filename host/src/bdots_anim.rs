@@ -3,8 +3,6 @@
 //! Pure helpers ported from coucou's `windows/src/core/anim.ts`: easing curves, cubic-bezier,
 //! spring integration and tracked-value timings. Only `botInsights` calls this.
 
-use serde_json::{Value, json};
-
 /// Easing names (Ease).
 pub const EASE_NAMES: [&str; 5] = ["out", "inOut", "back", "lin", "easeIn"];
 

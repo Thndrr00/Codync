@@ -244,7 +244,7 @@ mod tests {
 
     #[test]
     fn line_shapes_the_host_fields() {
-        let line = line("x", "Build", true, &["every weekday".into()], Some(120_000), 0);
+        let line = super::line("x", "Build", true, &["every weekday".into()], Some(120_000), 0);
         assert_eq!(line.name, "Build");
         assert_eq!(line.next_in_ms, Some(120_000));
         assert_eq!(next_label(std::slice::from_ref(&line)), "2 min");

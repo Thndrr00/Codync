@@ -235,7 +235,7 @@ pub fn ai_choice_of(view: &Value) -> String {
 }
 
 /// A plan's maker mark (planMark).
-pub fn plan_mark(choice: &str) -> &'static str {
+pub fn plan_mark(choice: &str) -> &str {
     match choice {
         "chatgpt" => "openai",
         "zen" => "opencode",

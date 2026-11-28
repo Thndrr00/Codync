@@ -4,7 +4,7 @@
 //! provider configuration and cloud normalization. Composes helpers already ported into this host.
 //! Only `botInsights` calls this.
 
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 /// Channels whose access is stored in config (Telegram, Signal, Discord, Slack).
 pub const CHANNELS: [&str; 4] = ["telegram", "signal", "discord", "slack"];

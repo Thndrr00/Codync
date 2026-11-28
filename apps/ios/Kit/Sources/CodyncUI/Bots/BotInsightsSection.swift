@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let state = insights.state
+                    Text(state.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Task")): \(state.task)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Badges")): \(state.badges)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let launch = insights.launch
                     Text(launch.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Path")): \(launch.path)").font(.footnote).foregroundStyle(Palette.secondary)

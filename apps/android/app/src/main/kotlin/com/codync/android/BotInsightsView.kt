@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
-import com.codync.android.core.AppState
 import com.codync.android.core.BotInsights
 import com.codync.android.design.*
 
@@ -41,6 +40,13 @@ import com.codync.android.design.*
                     ValueRow("Tokens", if (insights.usage.limit != null) "${insights.usage.usedText} / ${insights.usage.limit}" else insights.usage.usedText)
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
+            }
+            val state = insights.state
+            CardSection("State") {
+                row { Text(state.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Task", state.task) }
+                row { ValueRow("Badges", state.badges.toString()) }
+                row { ValueRow("Line", state.line) }
             }
             val launch = insights.launch
             CardSection("Launch") {
@@ -766,13 +772,13 @@ import com.codync.android.design.*
                     Text("${opt.title}: ${opt.value}", style = Type.caption, color = Palette.secondary)
                 }
             }
-            val accounts = insights.connectors
+            val connectors = insights.connectors
             CardSection("Connected accounts") {
-                row { Text(accounts.headline, style = Type.subheadline.semibold, color = Palette.text) }
-                for (cat in accounts.categories) row {
+                row { Text(connectors.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                for (cat in connectors.categories) row {
                     Text("${cat.kind}  ${cat.bar}  ${cat.count}", style = Type.caption, color = Palette.tertiary)
                 }
-                for (item in accounts.connectors) row {
+                for (item in connectors.connectors) row {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(item.name, style = Type.caption, color = Palette.text)
                         Text(item.detail, style = Type.caption, color = Palette.tertiary)

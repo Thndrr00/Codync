@@ -116,6 +116,7 @@ public struct BotInsights: Decodable, Sendable {
     public let plan: InsightPlan
     public let diff: InsightDiff
     public let launch: InsightLaunch
+    public let state: InsightState
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -145,6 +146,22 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed app state summary.
+public struct InsightState: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let badges: Int
+    public let sources: Int
+    public let roles: Int
+    public let maxDiffs: Int
+    public let ttl: Int
+    public let task: String
+    public let kept: Bool
+    public let line: String
     public let summary: [InsightSummaryRow]
 }
 

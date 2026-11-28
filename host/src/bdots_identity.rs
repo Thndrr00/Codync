@@ -1,8 +1,13 @@
 #![allow(dead_code, clippy::pedantic, clippy::style, clippy::perf)]
 
 //! Pure helpers for how a bot appears in the roster: avatar, section, pin/lead position and
-//! notifications. Reuses the real avatar constants from `store::model` and the shared helpers
-//! in `bdots_text` / `bdots_more`. Only `botInsights` calls this.
+//! notifications. Reuses the avatar constants from `store` (mirroring its robot looks locally)
+//! and the shared helpers in `bdots_text` / `bdots_more`. Only `botInsights` calls this.
+
+/// Geometric robot looks every client offers; `store::model::BOT_AVATAR_LOOKS` is private to
+/// the store module, so the roster keeps a local mirror of it.
+const BOT_AVATAR_LOOKS: [&str; 12] =
+    ["round", "visor", "dome", "boxy", "cyclops", "ears", "scout", "owl", "pixel", "hex", "astro", "cat"];
 
 /// One roster attribute reduced to what the card shows.
 #[derive(Clone, Debug, PartialEq)]
@@ -22,18 +27,18 @@ fn tr(id: &'static str, label: &str, detail: String, icon: &'static str, tone: &
 /// Human label for an avatar colour, straight from the repo's palette.
 pub fn color_label(color: &str) -> String {
     let lower = color.to_ascii_lowercase();
-    if crate::store::model::AVATAR_COLORS.contains(&lower.as_str()) { lower } else { "blue".to_owned() }
+    if crate::store::AVATAR_COLORS.contains(&lower.as_str()) { lower } else { "blue".to_owned() }
 }
 
 /// Human label for an avatar shape, from the repo's shapes.
 pub fn shape_label(shape: &str) -> String {
     let lower = shape.to_ascii_lowercase();
-    if crate::store::model::AVATAR_SHAPES.contains(&lower.as_str()) { lower } else { "blob".to_owned() }
+    if crate::store::AVATAR_SHAPES.contains(&lower.as_str()) { lower } else { "blob".to_owned() }
 }
 
 /// Human label for a geometric robot look, from the repo's looks.
 pub fn look_label(look: Option<&str>) -> String {
-    look.filter(|l| crate::store::model::BOT_AVATAR_LOOKS.contains(&l.to_ascii_lowercase().as_str()))
+    look.filter(|l| BOT_AVATAR_LOOKS.contains(&l.to_ascii_lowercase().as_str()))
         .map_or_else(|| "default".to_owned(), str::to_owned)
 }
 

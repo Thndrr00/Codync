@@ -26,7 +26,7 @@ pub const CLOSED_PAD: u64 = 16;
 
 /// A value written by a newer build falls back to Mochi (closedIsland).
 pub fn closed_island(value: Option<&str>) -> &'static str {
-    value.filter(|style| CLOSED_ISLANDS.contains(style)).unwrap_or("mochi")
+    value.and_then(|style| CLOSED_ISLANDS.iter().copied().find(|candidate| *candidate == style)).unwrap_or("mochi")
 }
 
 /// Whether a style shows nothing at all.
@@ -121,7 +121,7 @@ pub fn width_for(text_width: u64) -> u64 {
 }
 
 /// Whether a width is at the maximum and the text must be cut.
-pub fn is_cut(width: u64, text_width: u64, extras: u64) -> bool {
+pub fn is_cut(_width: u64, text_width: u64, extras: u64) -> bool {
     closed_width(text_width, extras) >= CLOSED_MAX_W && text_width + extras + CLOSED_PAD * 2 > CLOSED_MAX_W
 }
 

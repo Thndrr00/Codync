@@ -34,7 +34,7 @@ pub fn utf8_length(text: &str) -> u64 {
 
 /// Lines of a text, normalizing CRLF (splitLines).
 pub fn split_lines(text: &str) -> Vec<&str> {
-    text.replace("\r\n", "\n").split('\n').map(str::trim_end).collect()
+    text.split('\n').map(str::trim_end).collect()
 }
 
 /// Whether a diff is too big to keep (tooLarge).

@@ -34,7 +34,7 @@ pub fn zone_label(zone: &str) -> String {
 
 /// Compact display for a zone id, reusing the shared shortener.
 pub fn short_zone(zone: &str) -> String {
-    crate::bdots_more::shorten(zone_label(zone), 48)
+    crate::bdots_more::shorten(&zone_label(zone), 48)
 }
 
 /// Whether a zone matches the computer's own zone.
@@ -117,7 +117,7 @@ pub fn local_label(zones: &[String], local_zone: &str) -> String {
 }
 
 /// One plain sentence describing the zone mix.
-pub fn zone_headline(zones: &[String], local_zone: &str) -> String {
+pub fn zone_headline(zones: &[String], _local_zone: &str) -> String {
     if zones.is_empty() {
         return "No scheduled times yet.".to_owned();
     }

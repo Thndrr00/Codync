@@ -95,7 +95,7 @@ pub fn script_of(code: &str) -> &'static str {
 }
 
 /// Human label for a script.
-pub fn script_label(script: &str) -> &'static str {
+pub fn script_label(script: &str) -> &str {
     match script {
         "cjk" => "CJK",
         "cyrillic" => "Cyrillic",

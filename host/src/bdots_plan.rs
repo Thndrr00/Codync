@@ -271,7 +271,7 @@ mod tests {
         assert_eq!(PLAN_COLORS.len(), 4);
         assert_eq!(PLAN_NONE, "–");
         let window = json!({"usedPct": 150, "resetsAt": 10_000});
-        assert_eq!(parse_window(Some(&window))["usedPct"], 100.0);
+        assert_eq!(parse_window(Some(&window)).unwrap()["usedPct"], 100.0);
         assert_eq!(parse_window(None), None);
         assert_eq!(parse_window(Some(&json!({"usedPct":"x","resetsAt":1}))), None);
         assert_eq!(effective_pct(&parse_window(Some(&window)).unwrap(), 9_000), 100.0);

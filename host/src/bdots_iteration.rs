@@ -65,8 +65,8 @@ pub fn neutralise_ghosts(rows: &[Value]) -> (Vec<Value>, usize) {
     for row in rows {
         if is_ghost(row) {
             let mut clean = row.clone();
-            clean["content"] = serde_json::Value::String(String::new());
-            clean["api_content"] = serde_json::Value::String(INTERRUPT_PLACEHOLDER.to_owned());
+            clean["content"] = Value::String(String::new());
+            clean["api_content"] = Value::String(INTERRUPT_PLACEHOLDER.to_owned());
             out.push(clean);
             count += 1;
         } else {

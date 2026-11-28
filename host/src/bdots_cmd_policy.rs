@@ -297,7 +297,7 @@ pub fn is_secret_read(path: &str) -> bool {
     let parts: Vec<&str> = lower.split(|c| c == '/' || c == '\\').filter(|part| !part.is_empty()).collect();
     if parts.iter().any(|part| {
         SECRET_DIRS.iter().any(|dir| {
-            dir.split('/').all(|piece| parts.contains(&piece)) && part == dir.split('/').last().unwrap_or("")
+            dir.split('/').all(|piece| parts.contains(&piece)) && *part == dir.split('/').last().unwrap_or("")
         })
     }) {
         return true;
@@ -420,8 +420,7 @@ pub fn denied_in_missions(tool_name: &str, command: &str) -> bool {
 /// `owner/name` of a GitHub repository (githubRepo).
 pub fn github_repo(value: &str) -> Option<String> {
     let trimmed = value.trim();
-    let proxied =
-        trimmed.split("/api/git/").nth(1).and_then(|rest| rest.split('/').nth(2..).map(|parts| parts.join("/")));
+    let proxied = trimmed.split("/api/git/").nth(1).map(|rest| rest.split('/').skip(2).collect::<Vec<_>>().join("/"));
     let source = proxied.as_deref().unwrap_or(trimmed);
     let stripped = source
         .strip_prefix("https://github.com/")
@@ -604,7 +603,7 @@ mod tests {
         assert_eq!(words[2]["op"], "list");
         assert_eq!(words[5]["op"], "pipe");
         assert_eq!(shell_words("echo \"$HOME\"").is_none(), true);
-        assert_eq!(shell_words("echo 'a b'")[1]["text"], "a b");
+        assert_eq!(shell_words("echo 'a b'").unwrap()[1]["text"], "a b");
         let commands = simple_commands("echo hi > out.txt && git status").unwrap();
         assert_eq!(commands.len(), 2);
         assert_eq!(commands[0]["writes"][0], "out.txt");

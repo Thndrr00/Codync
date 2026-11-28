@@ -3,7 +3,7 @@
 //! Pure helpers ported from coucou's `windows/src/core/whatsapp.ts`: link states, message previews,
 //! send errors, install steps and webhook words. Only `botInsights` calls this.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// Integration id of WhatsApp (WHATSAPP_ID).
 pub const WHATSAPP_ID: &str = "integration_whatsapp";
@@ -106,7 +106,7 @@ pub fn time_ago(at_ms: i64, now_ms: i64) -> String {
 }
 
 /// Label of a link state (linkLabel).
-pub fn link_label(state: &str, detail: Option<&str>) -> &str {
+pub fn link_label<'a>(state: &'a str, detail: Option<&'a str>) -> &'a str {
     match state {
         "off" => "Turned off in Settings",
         "badUrl" => "The gateway URL isn't valid",
@@ -131,7 +131,7 @@ pub fn link_color(state: &str) -> &'static str {
 }
 
 /// Label of a send error (sendErrorLabel).
-pub fn send_error_label(code: &str, detail: Option<&str>) -> &str {
+pub fn send_error_label<'a>(code: &'a str, detail: Option<&'a str>) -> &'a str {
     match code {
         "tooLong" => "Too long for one message (4,096 characters at most).",
         "tooFast" => "A few replies a minute at most: wait a moment.",

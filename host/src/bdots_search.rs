@@ -74,7 +74,7 @@ pub fn filter_values<'a>(filters: &'a [String], key: &str) -> Vec<&'a str> {
 }
 
 /// Rows left after applying a `kind:value` filter.
-pub fn apply_kind_filter(rows: &[Value], filters: &[String]) -> Vec<&Value> {
+pub fn apply_kind_filter<'a>(rows: &'a [Value], filters: &[String]) -> Vec<&'a Value> {
     let kinds = filter_values(filters, "kind");
     if kinds.is_empty() {
         return rows.iter().collect();

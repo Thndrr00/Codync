@@ -35,7 +35,7 @@ pub fn add_days(day: &str, n: i64) -> String {
     if parts.len() != 3 {
         return day.to_owned();
     }
-    let mut days = days_from_civil(parts[0], parts[1] as u32, parts[2] as u32) + n;
+    let days = days_from_civil(parts[0], parts[1] as u32, parts[2] as u32) + n;
     let (year, month, date) = civil_from_days(days);
     format!("{year:04}-{month:02}-{date:02}")
 }

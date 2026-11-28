@@ -296,7 +296,7 @@ pub fn build_caps(
         capability(
             "rules",
             "Approval rules",
-            if has_approval_rules(approval_rules) { format!("{approval_rules} rules") } else { "No rules" }.into(),
+            if has_approval_rules(approval_rules) { format!("{approval_rules} rules") } else { "No rules".to_owned() },
             "hand.raised",
             "accent",
             has_approval_rules(approval_rules),

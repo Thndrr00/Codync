@@ -190,7 +190,12 @@ pub fn rule_line(pattern: &str, kind: &str, decision: &str) -> RuleLine {
     RuleLine {
         pattern: pattern_text(pattern),
         kind: kind.to_owned(),
-        decision,
+        decision: match decision {
+            "allow" => "allow",
+            "ask" => "ask",
+            "deny" => "deny",
+            _ => "unknown",
+        },
         icon: decision_icon(decision),
         tone: decision_tone(decision),
         broad: is_broad(pattern),

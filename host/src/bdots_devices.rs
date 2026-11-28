@@ -26,7 +26,7 @@ pub const LINK_POLL_MS: u64 = 2_000;
 pub const WIFI_PAIR_POLL_MS: u64 = 1_500;
 
 /// Pill look of a device status (statusLook).
-pub fn status_look(kind: &str) -> &'static str {
+pub fn status_look(kind: &str) -> &str {
     match kind {
         "in_use" => "inuse",
         "needs_you" => "needs",

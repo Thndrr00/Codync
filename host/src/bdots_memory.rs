@@ -172,7 +172,7 @@ pub fn build_lines(shared: Option<bool>, harness: bool, skills: &[String]) -> Ve
     for skill in memory_skills(skills) {
         out.push(line(
             "skill",
-            skill_title(skill),
+            &skill_title(skill),
             crate::bdots_more::shorten(skill, 48),
             "book.closed",
             "accent",

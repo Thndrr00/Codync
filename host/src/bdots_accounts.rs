@@ -78,8 +78,7 @@ pub fn identity_key(row: &Value) -> String {
     let identity = row["provider"]
         .as_str()
         .and_then(|_| row["keyHint"].as_str())
-        .or_else(|| row["email"].as_str().map(str::to_ascii_lowercase).as_deref())
-        .unwrap_or("");
+        .map_or_else(|| row["email"].as_str().unwrap_or("").to_ascii_lowercase(), str::to_owned);
     format!("{machine}|{owner}|{kind}|{provider}|{identity}")
 }
 
@@ -152,7 +151,7 @@ pub fn on_several_computers(machines: &[String]) -> bool {
     let mut distinct = Vec::new();
     for machine in machines {
         if !distinct.contains(machine) {
-            distinct.push(machine);
+            distinct.push(machine.clone());
         }
     }
     distinct.len() > 1

@@ -18,6 +18,10 @@ data class AccountContext(
     val generation: Int = 0,
     val account: AccountState = AccountState(),
     val computers: List<Computer> = emptyList(),
+    /** Access requests waiting for approval on account computers, by computer ID. */
+    val access: Map<String, AccessTicket> = emptyMap(),
+    /** Account computers an access request is being sent to. */
+    val asking: Set<String> = emptySet(),
     val lastComputerId: String? = null,
     val shortcutLeadComputer: String? = null,
     val tasks: Boolean = true,

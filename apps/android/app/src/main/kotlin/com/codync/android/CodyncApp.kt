@@ -30,7 +30,7 @@ import com.codync.android.core.CloudComputer
 import com.codync.android.core.GroupDraft
 import com.codync.android.design.*
 
-private enum class Root { Loading, AwaitingAccount, Welcome, Choose, Pairing, Tabs }
+private enum class Root { Loading, Welcome, Pairing, Tabs }
 
 /** The app's root, as iOS `RootView`: the welcome and pairing until set up, then the tabs, with every sheet on top. */
 @Composable fun CodyncApp(state: AppState, store: AppStore) {

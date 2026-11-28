@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let state = &data["state"];
+    if state.is_object() {
+        line(buf, &mut y, tr("State").into_owned(), t.bold.patch(t.panel));
+        let headline = state["headline"].as_str().unwrap_or("");
+        let task = state["task"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {task}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let launch = &data["launch"];
     if launch.is_object() {
         line(buf, &mut y, tr("Launch").into_owned(), t.bold.patch(t.panel));

@@ -1,5 +1,6 @@
 package com.codync.android
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -7,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.codync.android.core.Entry
 import com.codync.android.design.Disclosure
-import com.codync.android.design.Text
 
 /** One trace row, or a run of tool steps folded into a single "worked on N steps" line. */
 sealed interface WorkSlot {

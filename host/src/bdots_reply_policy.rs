@@ -3,8 +3,6 @@
 //! Pure helpers ported from agentes-chat's `engine/reply-policy.ts`: sentinel lines, visible text and
 //! reply verdicts. Composes helpers already ported into this host. Only `botInsights` calls this.
 
-use serde_json::Value;
-
 /// Word meaning "no reply" (NO_REPLY).
 pub const NO_REPLY: &str = "NO_REPLY";
 

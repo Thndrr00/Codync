@@ -212,7 +212,8 @@ pub fn review_decisions(tools: &[Value], levels: &Value, decided: &[String]) -> 
         .iter()
         .map(|tool| {
             let name = tool["name"].as_str().unwrap_or("");
-            let level = levels[name].as_str().map_or_else(|| tool["level"].as_str().unwrap_or(""), str::to_owned);
+            let level =
+                levels[name].as_str().map_or_else(|| tool["level"].as_str().unwrap_or("").to_owned(), str::to_owned);
             let confirmed = tool["pending"] != true || decided.iter().any(|value| value == name);
             json!({"name": name, "access": level, "label": tool["savedLabel"], "confirmed": confirmed})
         })

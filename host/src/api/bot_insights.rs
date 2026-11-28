@@ -122,7 +122,7 @@ fn health_view(row: &crate::store::BotRow, used: u64, limit: Option<u64>, routin
     use crate::bdots_health as h;
 
     let config = &row.config;
-    let secret = format!("bot_{}", bot_key(&row.id));
+    let secret = format!("bot_{}", bot_key(&config.id));
     let checks = h::build_checks(
         &config.name,
         &config.description,
@@ -134,7 +134,7 @@ fn health_view(row: &crate::store::BotRow, used: u64, limit: Option<u64>, routin
         limit,
         &config.connectors,
         &secret,
-        &bot_key(&row.id),
+        &bot_key(&config.id),
     );
     let score = h::health_score(&checks);
     json!({
@@ -805,7 +805,7 @@ fn digest_view(
 fn timezone_view(routines: &[Value]) -> Value {
     use crate::bdots_timezone as z;
 
-    let local_zone = crate::store::local_time_zone().to_owned();
+    let local_zone = crate::routines::local_zone();
     let zones: Vec<String> = routines
         .iter()
         .flat_map(|r| {
@@ -883,7 +883,7 @@ fn failures_view(hub: &Arc<Hub>, bot: &str, now: i64) -> Value {
         .unwrap_or_default()
         .into_iter()
         .filter(|e| e.kind == crate::store::EntryKind::Tool.as_str())
-        .filter(|e| f::total(&[f::failure("x", None, 0)]) >= 0) // keep the shape uniform
+        .filter(|_| f::total(&[f::failure("x", None, 0)]) >= 0) // keep the shape uniform
         .rev()
         .filter_map(|e| {
             let name = e.data["title"].as_str().unwrap_or("tool").to_owned();
@@ -1023,7 +1023,7 @@ fn fresh_view(row: &crate::store::BotRow, routines: usize) -> Value {
         "agent": f::model_with_provider(model),
         "deployment": f::deployment_label(c.model.as_deref()),
         "language": f::language_model(c.model.as_deref()),
-        "receipt": f::receipt_id("r", &row.id),
+        "receipt": f::receipt_id("r", &c.id),
         "profile": f::demo_profile_of(c.account.as_deref()),
         "summary": f::summary(&kinds).into_iter().map(|(k, v)| json!({"key": k, "value": v})).collect::<Vec<_>>(),
         "titles": serde_json::json!({
@@ -1039,20 +1039,20 @@ fn prompts_view(row: &crate::store::BotRow, routines: usize) -> Value {
     use crate::bdots_prompts as p;
 
     let model = row.config.model.as_deref().unwrap_or("");
-    let zone = crate::store::local_time_zone();
-    let lines = p::routine_lines(&row.config.name, &row.id, true, routines, zone);
+    let zone = crate::routines::local_zone();
+    let lines = p::routine_lines(&row.config.name, &row.config.id, true, routines, &zone);
     json!({
         "model": p::model_display(model),
         "context": p::context_label(1_000_000),
         "price": p::price_line(2.0, 10.0),
         "valid": p::is_valid_model(model),
         "checkIn": p::check_in_line(None),
-        "zone": p::zone_text(zone),
+        "zone": p::zone_text(&zone),
         "clock": p::schedule_icon(true),
         "watch": p::schedule_icon(false),
         "length": p::length_hint(lines.len()),
         "instruction": p::instruction_prefix(),
-        "summary": p::summary(model, routines, zone).into_iter().map(|(k, v)| json!({"key": k, "value": v})).collect::<Vec<_>>(),
+        "summary": p::summary(model, routines, &zone).into_iter().map(|(k, v)| json!({"key": k, "value": v})).collect::<Vec<_>>(),
         "lines": lines.iter().map(|l| serde_json::json!(l)).collect::<Vec<_>>(),
     })
 }
@@ -1072,7 +1072,7 @@ fn directory_view(row: &crate::store::BotRow) -> Value {
         "busy": d::busy_count(&summaries),
         "percent": d::ready_percent(&summaries),
         "bar": d::ready_bar(&summaries, 12),
-        "directory": d::directory_name(&row.id),
+        "directory": d::directory_name(&row.config.id),
         "email": email,
         "routable": d::is_routable(&email),
         "routeIcon": d::route_icon(d::is_routable(&email)),
@@ -1138,13 +1138,13 @@ fn access_view(row: &crate::store::BotRow) -> Value {
         "routing": a::routing_label(managed),
         "routingIcon": a::routing_icon(managed),
         "routingTone": a::routing_tone(managed),
-        "liveName": a::live_name("user", &row.id, "insights"),
+        "liveName": a::live_name("user", &row.config.id, "insights"),
         "summary": a::summary(mode, visible.len(), 0, &[]).into_iter().map(|(k, v)| json!({"key": k, "value": v})).collect::<Vec<_>>(),
     })
 }
 
 /// Dictation: voice-to-text settings shaped with helpers from mercury-agent 1.5.4.
-fn dictation_view(row: &crate::store::BotRow) -> Value {
+fn dictation_view(_row: &crate::store::BotRow) -> Value {
     use crate::bdots_dictation as d;
 
     let engine = "openai"; // the host's default speech engine; config exposes no override yet
@@ -1267,13 +1267,13 @@ fn openbot_view(row: &crate::store::BotRow) -> Value {
         "tone": o::run_tone(route),
         "engine": o::bot_id(),
         "model": o::model_choice(model, effort),
-        "effort": effort.map_or_else(|| "Default".to_owned(), o::effort_label),
+        "effort": effort.map_or("Default", o::effort_label),
         "effortIcon": effort.map_or_else(|| "brain", o::effort_icon),
         "effortTone": effort.map_or_else(|| "secondary", o::effort_tone),
         "route": o::route_label(route),
         "routeIcon": o::route_icon(route),
         "plan": o::uses_plan(route),
-        "thread": o::claude_thread_id(&row.id, "main"),
+        "thread": o::claude_thread_id(&row.config.id, "main"),
         "responsesApi": model.is_some_and(o::requires_responses_api),
         "summary": o::summary(model, effort, route).into_iter().map(|(k, v)| json!({"key": k, "value": v})).collect::<Vec<_>>(),
     })
@@ -1488,19 +1488,18 @@ fn connstate_view(hub: &Arc<Hub>, bot: &str, now: i64) -> Value {
     let mine = c::select_connections(&rows, bot);
     let connected = c::connected_count(&rows);
     let stale = c::stale_count(&rows, now, 180_000);
-    let state = mine.first().map_or("unknown", |r| r["state"].as_str().unwrap_or("unknown"));
-    let selected =
-        mine.first().map_or_else(|| "default".to_owned(), |r| c::channel_label(r["channel"].as_str().unwrap_or("")));
+    let conn_state = mine.first().map_or("unknown", |r| r["state"].as_str().unwrap_or("unknown"));
+    let selected = mine.first().map_or("default", |r| c::channel_label(r["channel"].as_str().unwrap_or("")));
     json!({
         "headline": format!("{} Ã‚Â· {} connected Ã‚Â· {} stale", selected, connected, stale),
-        "tone": c::state_tone(state),
+        "tone": c::state_tone(conn_state),
         "selected": selected,
-        "state": c::state_label(state).to_owned(),
+        "state": c::state_label(conn_state).to_owned(),
         "connected": connected,
         "channels": mine.len(),
         "stale": stale,
         "backoff": c::backoff_ms(stale as u32),
-        "icon": c::state_icon(state),
+        "icon": c::state_icon(conn_state),
         "summary": c::summary(connected, mine.len(), stale, c::backoff_ms(stale as u32)).into_iter().map(|(k, v)| json!({"key": k, "value": v})).collect::<Vec<_>>(),
     })
 }
@@ -1964,7 +1963,7 @@ fn palette_view(hub: &Arc<Hub>, bot: &str) -> Value {
         bots.push(json!({"name": name, "description": "", "preview": crate::bdots_more::shorten(&text, 80)}));
     }
     let needle = bot;
-    let filtered = p::filter_bots(&bots, needle);
+    let filtered: Vec<Value> = p::filter_bots(&bots, needle).into_iter().cloned().collect();
     let ranked = p::rank_rows(&filtered, needle, "name");
     json!({
         "headline": format!("{} Â· {} results Â· {}", p::command_class_label(command), ranked.len(), p::palette_modifier(false)),
@@ -2042,12 +2041,9 @@ fn md_tables_view(hub: &Arc<Hub>, bot: &str) -> Value {
     use crate::bdots_md_tables as m;
 
     let entries = hub.store.history(bot, i64::MAX, 40).unwrap_or_default();
-    let lines: Vec<&str> = entries
+    let lines: Vec<String> = entries
         .iter()
         .flat_map(|e| crate::store::message_text(&e.data).lines().map(str::to_owned).collect::<Vec<_>>())
-        .collect::<Vec<_>>()
-        .iter()
-        .map(String::as_str)
         .collect();
     let rows: Vec<Vec<String>> = lines
         .iter()
@@ -2396,7 +2392,7 @@ fn secretcleanup_view() -> Value {
     let reference = s::purchase_token_record_id("insights");
     let kind = s::cleanup_kind(&reference);
     json!({
-        "headline": format!("{} · {} · {}", s::reference_id(reference), s::cleanup_job_key(&reference), kind),
+        "headline": format!("{} · {} · {}", s::reference_id(&reference), s::cleanup_job_key(&reference), kind),
         "tone": s::cleanup_tone(kind),
         "icon": s::cleanup_icon(kind),
         "reference": reference,
@@ -2549,8 +2545,8 @@ fn cmdpolicy_view() -> Value {
     use crate::bdots_cmd_policy as c;
 
     let command = "git status && echo hi | cat";
-    let words = c::shell_words(command).map_or(0, Vec::len);
-    let commands = c::simple_commands(command).map_or(0, Vec::len);
+    let words = c::shell_words(command).map_or(0, |v| v.len());
+    let commands = c::simple_commands(command).map_or(0, |v| v.len());
     json!({
         "headline": format!("{} words · {} commands · {}", c::count_label(words), c::count_label(commands), c::local_verdict(command)),
         "tone": if c::denied_in_missions("Bash", command) { "attention" } else { "good" },
@@ -2562,7 +2558,7 @@ fn cmdpolicy_view() -> Value {
         "secretPath": c::is_secret_read("/home/ana/.ssh/id_rsa"),
         "readOnly": c::read_only_call("Read", "/work/mission/a.txt"),
         "repo": c::github_repo("https://github.com/o/r.git"),
-        "pushes": c::git_pushes("git push origin main").map_or(0, Vec::len),
+        "pushes": c::git_pushes("git push origin main").map_or(0, |v| v.len()),
         "inline": c::inline_code_call("Bash", "python3 -c 'x'"),
         "denyKinds": c::DENY_KINDS.len(),
         "summary": c::summary(words, commands, 1, false),
@@ -2832,7 +2828,7 @@ fn channelaccess_view() -> Value {
         "identity": {"owner": "Ana"},
         "cloud": {"apiUrl": c::LEGACY_SEED_API_URL, "wsUrl": "", "accessKey": "k"},
     });
-    let approved = c::approve_pending(&config, "telegram", "userId", "4", c::FIRST_USER_ROLE, "2026-11-27T00:00:00Z");
+    let approved = c::approve_pending(&config, "telegram", "userId", "4", "admin", "2026-11-27T00:00:00Z");
     json!({
         "headline": format!("{} · {} · {}", c::count_label(c::CHANNELS.len()), c::access_summary(&config, "telegram"), c::active_providers(&config).len()),
         "tone": if c::has_admins(&config, "telegram") { "good" } else { "attention" },
@@ -3398,6 +3394,28 @@ fn launch_view() -> Value {
     })
 }
 
+/// App state rules from coucou.
+fn state_view() -> Value {
+    use crate::bdots_state as s;
+
+    let task = s::task_for("codex", "Codex", "agent", "#7C5CFC");
+    let active = vec!["spotify".to_owned()];
+    json!({
+        "headline": format!("{} · {} · {}", s::PILL_BADGES.len(), s::AGENT_SOURCES.len(), s::MESSAGE_ROLES.len()),
+        "tone": if s::is_badge(Some("error")) { "good" } else { "secondary" },
+        "icon": "square.stack.3d.up.fill",
+        "badges": s::PILL_BADGES.len(),
+        "sources": s::AGENT_SOURCES.len(),
+        "roles": s::MESSAGE_ROLES.len(),
+        "maxDiffs": s::MAX_DIFFS_PER_PILL,
+        "ttl": s::DIFF_TTL_MS,
+        "task": s::state_line(&task),
+        "kept": s::is_kept("spotify", "codex", &active),
+        "line": s::state_line(&s::set_pill_badge(&task, Some("approval"))),
+        "summary": s::summary(s::PILL_BADGES.len(), s::AGENT_SOURCES.len(), s::MESSAGE_ROLES.len(), true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3455,12 +3473,11 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
             used,
             limit,
             &row.config.connectors,
-            &format!("bot_{}", bot_key(&row.id)),
-            &bot_key(&row.id),
+            &format!("bot_{}", bot_key(&row.config.id)),
+            &bot_key(&row.config.id),
         )),
         used as usize,
         activity_view(hub, bot, now)["steps"].as_u64().unwrap_or(0) as usize,
-        0,
         "steady",
         routines.iter().filter(|r| r["enabled"] == true).count(),
         routines.len(),
@@ -3568,6 +3585,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "plan": plan_view(),
         "diff": diff_view(),
         "launch": launch_view(),
+        "state": state_view(),
         "description": description,
         "model": model,
         "provider": provider,

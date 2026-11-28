@@ -141,7 +141,7 @@ pub fn work_header(work: &Value) -> Value {
 /// Strip the server's cancellation note from a body (splitCanceled).
 pub fn split_canceled(body: &str, meta: Option<&Value>) -> Value {
     let canceled = meta.and_then(|value| value.get("canceled"));
-    let Some(canceled) = canceled.filter(|value| !value.is_null() && value != false) else {
+    let Some(canceled) = canceled.filter(|value| !value.is_null() && *value != false) else {
         return json!({"body": body, "canceled": false, "byUserId": Value::Null, "note": Value::Null});
     };
     let by_user_id = canceled["byUserId"].as_str().map(str::to_owned);

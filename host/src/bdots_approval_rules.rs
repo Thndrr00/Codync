@@ -42,7 +42,8 @@ pub fn remembered_kind(value: &Value) -> Option<(String, Vec<String>, Option<Str
         return None;
     }
     let actions = value["actions"].as_array()?;
-    let list: Vec<String> = actions.iter().map(Value::as_str).collect::<Option<Vec<_>>>()?;
+    let list: Vec<String> =
+        actions.iter().map(|action| action.as_str().map(str::to_owned)).collect::<Option<Vec<_>>>()?;
     if list.iter().any(String::is_empty) {
         return None;
     }

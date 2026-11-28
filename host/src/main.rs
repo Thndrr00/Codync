@@ -113,6 +113,7 @@ mod bdots_shortcuts;
 mod bdots_shortcuts_coucou;
 mod bdots_spend;
 mod bdots_spotify;
+mod bdots_state;
 mod bdots_stream;
 mod bdots_text;
 mod bdots_textfmt;

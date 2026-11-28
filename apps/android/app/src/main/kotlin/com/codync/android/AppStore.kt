@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.serialization.json.*
 
@@ -73,6 +74,8 @@ class AppStore(application: Application) : AndroidViewModel(application) {
     internal val pendingSectionMoves = mutableListOf<SectionMove>()
     /** Queued messages taken back here, by the `rev` they had; the state leaves them out until a newer one (`withRemovals`). */
     internal val pendingRemovals = mutableMapOf<String, Long>()
+    /** The agents' order waiting to go to the host (`setUsageOrder`). */
+    internal val usageOrders = Channel<List<String>>(Channel.CONFLATED)
     internal var pluginsRefreshAgain = false
     internal var messageSpeech: MessageSpeech? = null
     internal var widgetOwner: WidgetOwner? = null

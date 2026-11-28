@@ -5,7 +5,7 @@
 //! Composes helpers already ported into this host. Only `botInsights` calls this.
 
 /// Mark a held turn's row as hidden when it carries visible text (withholdHeldRow).
-pub fn withhold_held_row(display_kind: Option<&str>, held: bool, has_visible_text: bool) -> Option<&'static str> {
+pub fn withhold_held_row(display_kind: Option<&str>, held: bool, has_visible_text: bool) -> Option<&str> {
     if held && display_kind.is_none() && has_visible_text { Some("hidden") } else { display_kind }
 }
 
