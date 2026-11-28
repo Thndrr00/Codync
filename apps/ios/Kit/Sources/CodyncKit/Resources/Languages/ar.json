@@ -19,8 +19,8 @@
   "Connected": "متصل",
   "Continue": "متابعة",
   "Copy": "نسخ",
-"Copied": "Copied",
-"The picture could not be copied": "The picture could not be copied",
+  "Copied": "Copied",
+  "The picture could not be copied": "The picture could not be copied",
   "Couldn't load the pins.": "تعذّر تحميل الرسائل المثبّتة.",
   "Default": "افتراضي",
   "Delete": "حذف",
@@ -411,8 +411,7 @@
   "Plush is shaded and rounded; Flat is even dots.": "«ناعم» مظلَّل ومستدير؛ «مسطَّح» نقاط متساوية.",
   "{who} · {author}": "{who} · {author}",
   "“Working on it…” message": "رسالة «جارٍ العمل عليه…»",
-  "A request gets it while the bot works, then the answer. Off sends only the answer.": "يصل الطلب إليها أثناء عمل المساعد، ثم يأتي الرد. أوقف هذا لإرسال الرد فقط."
-,
+  "A request gets it while the bot works, then the answer. Off sends only the answer.": "يصل الطلب إليها أثناء عمل المساعد، ثم يأتي الرد. أوقف هذا لإرسال الرد فقط.",
   "Learn skills on its own": "Learn skills on its own",
   "After a correction or a method that worked, its background review saves what it learned as a skill of its own. Off spends no tokens.": "After a correction or a method that worked, its background review saves what it learned as a skill of its own. Off spends no tokens.",
   "Anyone can write until you allow chats. After that, people you did not allow get no reply.": "Anyone can write until you allow chats. After that, people you did not allow get no reply.",
@@ -931,5 +930,9 @@
   "Learn from my browsing": "Learn from my browsing",
   "Off by default. When a browser task succeeds, the agent can remember how that site works and use it on later visits. Only changes this device.": "Off by default. When a browser task succeeds, the agent can remember how that site works and use it on later visits. Only changes this device.",
   "Mark unread": "Mark unread",
-  "Too many images. Start a new chat and ask the agent to open fewer images per step, or choose a model that reads files.": "Too many images. Start a new chat and ask the agent to open fewer images per step, or choose a model that reads files."
+  "Too many images. Start a new chat and ask the agent to open fewer images per step, or choose a model that reads files.": "Too many images. Start a new chat and ask the agent to open fewer images per step, or choose a model that reads files.",
+  "Check your connection and try again.": "تحقق من اتصالك وحاول مرة أخرى.",
+  "Restore the channel first.": "استعد القناة أولًا.",
+  "Check the chat before sending again.": "تحقق من المحادثة قبل الإرسال مرة أخرى.",
+  "Daily usage": "الاستخدام اليومي"
 }
