@@ -59,9 +59,13 @@ person does.
 | Check | `openDesignUpdateCheck {}` | The newest release the channel and pin accept, its asset name, size and whether a checksum exists; notes for the card. Nothing is downloaded. Best-effort and repeatable. |
 | Apply | `openDesignUpdateApply {version}` | Downloads the asset (kept under `~/.codync/opendesign/downloads/<version>/`), verifies its SHA-256, unpacks `.zip`/`.tar.gz` with no links, no traversal, at most 20 000 files and 512 MB unpacked, then smoke-tests. |
 | Smoke | a temporary data folder, `OD_API_TOKEN` from the vault, a free port | The candidate's `package.json` names the expected version, its entry point exists, the daemon starts, and `/api/health` answers within a minute. The test's data folder is removed. |
-| Backup | `opendesign-backups/<time>-<version>.zip` beside `opendesign/` | After smoke passes, the studio is stopped and its data folder is zipped with relative paths, no symlinks, at most 50 000 files and 2 GB. The five newest backups are kept; a failed backup leaves the running build and its data untouched. |
+| Backup | `opendesign-backups/<time>-<version>.zip` beside `opendesign/` | After smoke passes, the studio is stopped and its data folder is zipped with relative paths, no symlinks, at most 50 000 files and 2 GB. `versions/`, `downloads/` and `current` at the root are left out: a backup keeps projects and the database, not the builds. The five newest backups are kept; a failed backup leaves the running build and its data untouched. |
 | Switch | `switch_current` | Only after smoke passes and the backup is complete: the new build moves into `versions/<version>`, `current` is renamed over atomically, settings point at it, and the studio restarts. The previous `current` target is kept in memory for the length of the install. |
 | Rollback | `rollbackOpenDesign {version}` (Settings → **Rollback**) | Any other build in `versions/` with an entry point; switches `current`, stores it as the install folder and restarts. Every phase is also visible in `state()["update"]` and the `opendesign` event. |
+
+The same zip can be written on demand: `backupOpenDesign {}` refuses while the studio runs, then
+writes `opendesign-backups/<time>-manual.zip`, and `openDesignBackups {}` lists the kept zips newest
+first with size and time. Settings shows both in its **Backups** card.
 
 Failure is a no-op on the running build: a checksum mismatch, an unpack that hits a cap, a candidate
 that reports another version, dies, or never answers health leaves `current` and the settings as they

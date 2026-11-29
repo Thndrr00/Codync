@@ -119,7 +119,13 @@ export function OpenDesignAccountSection({ online }: { online: boolean }) {
         </VStack>
       ) : account.signedIn ? (
         <VStack gap={2}>
-          <ValueRow label="Account" detail={name} />
+          <ValueRow label="Account" detail={name}>
+            {account.user?.email ? (
+              <Button kind="secondary" onClick={() => window.codync.app.copy(account.user?.email ?? '')}>
+                {tr('Copy email')}
+              </Button>
+            ) : null}
+          </ValueRow>
           {account.plan ? <ValueRow label="Plan" detail={account.plan} /> : null}
           {account.balanceUsd ? <ValueRow label="Credits" detail={`$${account.balanceUsd}`} /> : null}
           <div className="settings-row">

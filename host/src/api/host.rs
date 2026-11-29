@@ -370,6 +370,8 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             hub.opendesign.configure(hub, &b).await?;
             hub.opendesign.state()
         }
+        "openDesignBackups" => hub.opendesign.backups(),
+        "backupOpenDesign" => hub.opendesign.backup_now(hub).await?,
         "openDesignUpdate" => hub.opendesign.update_info(),
         "openDesignUpdatePolicy" => hub.opendesign.update_policy(),
         "setOpenDesignUpdatePolicy" => hub.opendesign.set_update_policy(&hub.store, &b)?,
@@ -385,6 +387,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         | "openInStudio"
         | "exportStudioProject"
         | "studioComments"
+        | "studioConversations"
         | "studioCatalog"
         | "studioProjects"
         | "studioRenders" => crate::design::studio::call(hub, method, &b).await?,

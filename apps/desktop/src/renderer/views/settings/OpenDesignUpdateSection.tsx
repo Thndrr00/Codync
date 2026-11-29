@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { OpenDesignState, OpenDesignUpdateState } from '@shared/design'
+import { bytesText } from '@shared/health'
 import { Button, CardSection, DropdownMenu, Spinner, Switch, ValueRow } from '../../components/Controls'
 import { HStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
@@ -172,16 +173,21 @@ export function OpenDesignUpdateSection({
           </Button>
           {update?.available && latest ? (
             installer ? (
-              <Button
-                kind="secondary"
-                disabled={busy || !online}
-                onClick={() => {
-                  const safe = URL.canParse(installer.url) ? new URL(installer.url) : null
-                  if (safe?.protocol === 'https:') window.codync.app.openExternal(installer.url)
-                }}
-              >
-                {tr('Download installer')}
-              </Button>
+              <HStack gap={6}>
+                <Button
+                  kind="secondary"
+                  disabled={busy || !online}
+                  onClick={() => {
+                    const safe = URL.canParse(installer.url) ? new URL(installer.url) : null
+                    if (safe?.protocol === 'https:') window.codync.app.openExternal(installer.url)
+                  }}
+                >
+                  {tr('Download installer')}
+                </Button>
+                <Button kind="secondary" onClick={() => window.codync.app.copy(installer.url)}>
+                  {tr('Copy link')}
+                </Button>
+              </HStack>
             ) : (
               <Button disabled={busy || !online} onClick={() => void apply(latest)}>
                 {tr('Update to {version}').replace('{version}', latest)}
@@ -190,7 +196,22 @@ export function OpenDesignUpdateSection({
           ) : null}
         </HStack>
       </ValueRow>
-      {update?.asset ? <ValueRow label="Download" detail={update.asset.name} /> : null}
+      <ValueRow
+        label="Last checked"
+        detail={update?.checkedAt ? new Date(update.checkedAt).toLocaleString() : tr('Not checked yet')}
+      />
+      {update?.asset ? (
+        <ValueRow
+          label="Download"
+          detail={[
+            update.asset.name,
+            bytesText(update.asset.size),
+            update.asset.checksum ? tr('SHA-256') : tr('No checksum'),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        />
+      ) : null}
       {installer ? (
         <Text size="caption" tone="secondary">
           {tr(

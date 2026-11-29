@@ -30,6 +30,7 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
         "openInStudio" => open_in(hub, b).await,
         "exportStudioProject" => export_project(hub, b).await,
         "studioComments" => comments(hub, b).await,
+        "studioConversations" => conversations(hub, b).await,
         "studioCatalog" => catalog(hub).await,
         "studioProjects" => projects(hub),
         "studioRenders" => renders(hub),
@@ -152,7 +153,7 @@ async fn export_project(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     let project = b["projectId"]
         .as_str()
         .map(str::trim)
-        .filter(|id| !id.is_empty() && !id.chars().any(|c| matches!(c, '/' | '\\' | '\0')))
+        .filter(|id| !id.is_empty() && *id != "." && *id != ".." && !id.chars().any(|c| matches!(c, '/' | '\\' | '\0')))
         .context("`projectId` is required")?;
     let file = b["fileName"]
         .as_str()
@@ -236,14 +237,27 @@ fn safe_project_file(file: &str) -> bool {
         && file.split('/').all(|part| !part.is_empty() && part != "." && part != "..")
 }
 
+/// `studioConversations {projectId}`: the project's conversations, so Settings can offer the ones a
+/// comment thread belongs to. A build whose route answers a bare list or `{conversations}` works.
+async fn conversations(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
+    let project = project_id(b)?;
+    let body = source::get_json(hub, &format!("/api/projects/{}/conversations", source::urlencode(project))).await?;
+    Ok(conversations_of(body))
+}
+
+/// A studio's conversation answer as `{conversations}`: a bare list or the object that wraps it.
+fn conversations_of(body: Value) -> Value {
+    let list = match body.get("conversations") {
+        Some(value) => value.clone(),
+        None => body,
+    };
+    json!({"conversations": list})
+}
+
 /// `studioComments {projectId, conversationId}`: the comments pinned to one of the studio's project
 /// conversations, passed through as the studio sends them. 0.27 has no standalone comments route.
 async fn comments(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
-    let project = b["projectId"]
-        .as_str()
-        .map(str::trim)
-        .filter(|id| !id.is_empty() && !id.chars().any(|c| matches!(c, '/' | '\\' | '\0')))
-        .context("`projectId` is required")?;
+    let project = project_id(b)?;
     let conversation = b["conversationId"]
         .as_str()
         .map(str::trim)
@@ -264,17 +278,43 @@ async fn comments(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
 /// reports. A route the build doesn't offer stays `null` instead of failing the whole answer.
 async fn catalog(hub: &Arc<Hub>) -> Result<Value> {
     let (skills, templates, plugins, media) = tokio::join!(
-        count(hub, "/api/skills", &["skills"]),
-        count(hub, "/api/design-templates", &["designTemplates", "templates"]),
+        listing(hub, "/api/skills", &["skills"]),
+        listing(hub, "/api/design-templates", &["designTemplates", "templates"]),
         count(hub, "/api/plugins", &["plugins"]),
         media_counts(hub),
     );
     Ok(json!({
-        "skills": skills,
-        "templates": templates,
+        "skills": skills.as_ref().map(|listing| listing.len),
+        "skillNames": skills.map(|listing| listing.names).unwrap_or_default(),
+        "templates": templates.as_ref().map(|listing| listing.len),
+        "templateNames": templates.map(|listing| listing.names).unwrap_or_default(),
         "plugins": plugins,
         "media": media,
     }))
+}
+
+/// One route's list: how many entries and the first few names, for the catalog card. The shape
+/// differs between builds, so a plain string or `name`/`title` counts, and anything else is skipped.
+struct Listing {
+    len: usize,
+    names: Vec<String>,
+}
+
+async fn listing(hub: &Arc<Hub>, path: &str, keys: &[&str]) -> Option<Listing> {
+    let body = source::get_json(hub, path).await.ok()?;
+    let items = keys.iter().find_map(|key| body.get(*key).and_then(Value::as_array))?;
+    let names = items.iter().filter_map(name_of).take(30).collect();
+    Some(Listing { len: items.len(), names })
+}
+
+fn name_of(value: &Value) -> Option<String> {
+    value
+        .as_str()
+        .map(str::to_owned)
+        .or_else(|| value.get("name").and_then(Value::as_str).map(str::to_owned))
+        .or_else(|| value.get("title").and_then(Value::as_str).map(str::to_owned))
+        .map(|name| name.trim().to_owned())
+        .filter(|name| !name.is_empty())
 }
 
 async fn count(hub: &Arc<Hub>, path: &str, keys: &[&str]) -> Option<usize> {
@@ -352,6 +392,15 @@ fn renders_at(path: &Path) -> Value {
 
 fn bot_id(b: &Value) -> Result<&str> {
     b["botId"].as_str().filter(|id| !id.is_empty()).context("`botId` is required")
+}
+
+/// A project or conversation id: one non-empty folder-name-like segment, never a path.
+fn project_id(b: &Value) -> Result<&str> {
+    b["projectId"]
+        .as_str()
+        .map(str::trim)
+        .filter(|id| !id.is_empty() && *id != "." && *id != ".." && !id.chars().any(|c| matches!(c, '/' | '\\' | '\0')))
+        .context("`projectId` is required")
 }
 
 /// The project a studio share uses: the bot's own, or the studio's only project when the bot follows
@@ -489,6 +538,34 @@ mod tests {
         assert!(!safe_project_file("pages/../index.html"));
         assert!(!safe_project_file("C:\\secret.html"));
         assert!(!safe_project_file("/etc/passwd"));
+    }
+
+    #[test]
+    fn a_conversation_answer_is_a_list_either_way_the_studio_sends_it() {
+        let bare = conversations_of(json!([{"id": "c1"}]));
+        assert_eq!(bare["conversations"].as_array().map(Vec::len), Some(1));
+        let wrapped = conversations_of(json!({"conversations": [{"id": "c2"}], "total": 1}));
+        assert_eq!(wrapped["conversations"][0]["id"], "c2");
+        assert_eq!(wrapped["total"], serde_json::Value::Null);
+    }
+
+    #[test]
+    fn a_catalog_name_reads_a_string_or_a_name_field() {
+        assert_eq!(name_of(&json!("Logo kit")).as_deref(), Some("Logo kit"));
+        assert_eq!(name_of(&json!({"name": " Deck "})).as_deref(), Some("Deck"));
+        assert_eq!(name_of(&json!({"title": "Poster"})).as_deref(), Some("Poster"));
+        assert_eq!(name_of(&json!({"id": "no-name"})), None);
+        assert_eq!(name_of(&json!("  ")), None);
+    }
+
+    #[test]
+    fn a_project_id_is_one_folder_name_and_never_a_path() {
+        assert_eq!(project_id(&json!({"projectId": "acme"})).unwrap(), "acme");
+        assert!(project_id(&json!({"projectId": "acme/site"})).is_err());
+        assert!(project_id(&json!({"projectId": ".."})).is_err());
+        assert!(project_id(&json!({"projectId": "."})).is_err());
+        assert!(project_id(&json!({"projectId": " "})).is_err());
+        assert!(project_id(&json!({})).is_err());
     }
 
     #[test]

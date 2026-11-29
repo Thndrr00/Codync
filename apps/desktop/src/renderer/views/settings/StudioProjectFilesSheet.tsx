@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { StudioProject } from '@shared/design'
 import { bytesText } from '@shared/health'
-import { Button, Spinner, ValueRow } from '../../components/Controls'
+import { isGroup } from '@shared/models'
+import { Button, DropdownMenu, Spinner, ValueRow } from '../../components/Controls'
 import { ModalHeader, Sheet, SheetPage } from '../../components/Overlay'
 import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
+import { exportStudioFile, type StudioExportFormat } from '../../lib/studio-export'
 import { useTr } from '../../lib/use-language'
 import { useStore } from '../../store/context'
+import { StudioCommentsSheet } from './StudioCommentsSheet'
 
 /** One file in a studio project (`designProjectFiles`). */
 interface StudioFile {
@@ -20,6 +23,7 @@ interface StudioFile {
 /** One saved version of an HTML file (`designFileVersions`). */
 interface StudioVersion {
   id?: string
+  versionId?: string
   version?: number
   label?: string
   source?: string
@@ -42,23 +46,26 @@ export function StudioProjectFilesSheet({ project, onClose }: { project: StudioP
   const [preview, setPreview] = useState<string | null>(null)
   const [filePreview, setFilePreview] = useState<{ kind: 'text' | 'image'; value: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [exporting, setExporting] = useState<string | null>(null)
+  const [comments, setComments] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const bots = store.roster.filter((bot) => !isGroup(bot))
 
-  useEffect(() => {
-    let alive = true
-    void (async () => {
-      try {
-        const client = await store.ready()
-        const answer = await client.call<{ files?: StudioFile[] }>('designProjectFiles', { projectId: project.id })
-        if (alive) setFiles(Array.isArray(answer.files) ? answer.files : [])
-      } catch (e) {
-        if (alive) setError(e instanceof Error ? e.message : String(e))
-      }
-    })()
-    return () => {
-      alive = false
+  const loadFiles = useCallback(async () => {
+    setError(null)
+    try {
+      const client = await store.ready()
+      const answer = await client.call<{ files?: StudioFile[] }>('designProjectFiles', { projectId: project.id })
+      setFiles(Array.isArray(answer.files) ? answer.files : [])
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
     }
   }, [project.id, store])
+
+  useEffect(() => {
+    void loadFiles()
+  }, [loadFiles])
 
   const openVersions = async (next: StudioFile) => {
     const path = next.name ?? next.path
@@ -85,7 +92,8 @@ export function StudioProjectFilesSheet({ project, onClose }: { project: StudioP
 
   const openVersion = async (version: StudioVersion) => {
     const path = file?.name ?? file?.path
-    if (!path || !version.id) return
+    const versionId = version.id ?? version.versionId
+    if (!path || !versionId) return
     setBusy(true)
     setError(null)
     try {
@@ -93,7 +101,7 @@ export function StudioProjectFilesSheet({ project, onClose }: { project: StudioP
       const answer = await client.call<{ content?: string }>('designFileVersion', {
         projectId: project.id,
         path,
-        versionId: version.id,
+        versionId,
       })
       setPreview(typeof answer.content === 'string' ? answer.content : '')
     } catch (e) {
@@ -108,6 +116,7 @@ export function StudioProjectFilesSheet({ project, onClose }: { project: StudioP
     if (!path) return
     setBusy(true)
     setError(null)
+    setPreview(null)
     setFilePreview(null)
     try {
       const client = await store.ready()
@@ -125,6 +134,43 @@ export function StudioProjectFilesSheet({ project, onClose }: { project: StudioP
       setError(e instanceof Error ? e.message : String(e))
     } finally {
       setBusy(false)
+    }
+  }
+
+  const exportFile = async (entry: StudioFile, format: StudioExportFormat) => {
+    const path = entry.name ?? entry.path
+    if (!path) return
+    setExporting(path)
+    setError(null)
+    try {
+      await exportStudioFile(store, project.id, project.name, path, format)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setExporting(null)
+    }
+  }
+
+  const importPage = async (entry: StudioFile, botId: string, botName: string) => {
+    const path = entry.name ?? entry.path
+    if (!path) return
+    setExporting(path)
+    setError(null)
+    setNotice(null)
+    try {
+      const client = await store.ready()
+      const answer = await client.call<{ title?: string }>(
+        'importFromStudio',
+        { botId, projectId: project.id, path },
+        120_000,
+      )
+      setNotice(
+        tr('Imported “{title}” to {bot}.').replace('{title}', answer.title ?? path).replace('{bot}', botName),
+      )
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setExporting(null)
     }
   }
 
@@ -147,22 +193,56 @@ export function StudioProjectFilesSheet({ project, onClose }: { project: StudioP
                 {tr('Copy folder')}
               </Button>
             ) : null}
+            <Button kind="secondary" onClick={() => setComments(true)}>
+              {tr('Comments…')}
+            </Button>
+            <Button kind="secondary" onClick={() => void window.codync.opendesign.openStudioProject(project.id)}>
+              {tr('Open')}
+            </Button>
           </HStack>
           {!file ? (
-            <input
-              className="port-field"
-              aria-label={tr('Filter files')}
-              placeholder={tr('Filter files')}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
+            <HStack gap={6}>
+              <input
+                className="field-box settings-filter"
+                aria-label={tr('Filter files')}
+                placeholder={tr('Filter files')}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              <Button
+                kind="secondary"
+                disabled={!shown.length}
+                onClick={() =>
+                  window.codync.app.copy(
+                    shown
+                      .map((entry) => entry.name ?? entry.path ?? '')
+                      .filter(Boolean)
+                      .join('\n'),
+                  )
+                }
+              >
+                {tr('Copy paths')}
+              </Button>
+              <Button kind="secondary" onClick={() => void loadFiles()}>
+                {tr('Refresh')}
+              </Button>
+            </HStack>
           ) : null}
           {file ? (
-            <Button kind="secondary" onClick={() => { setFile(null); setVersions(null); setPreview(null) }}>
+            <Button
+              kind="secondary"
+              onClick={() => {
+                setFile(null)
+                setVersions(null)
+                setPreview(null)
+                setFilePreview(null)
+              }}
+            >
               {tr('← Files')}
             </Button>
           ) : null}
           {error ? <Text size="caption" tone="danger" className="selectable">{error}</Text> : null}
+          {notice ? <Text size="caption" tone="secondary">{notice}</Text> : null}
           {busy ? (
             <HStack gap={8}>
               <Spinner size={12} />
@@ -174,7 +254,7 @@ export function StudioProjectFilesSheet({ project, onClose }: { project: StudioP
               versions.length ? (
                 versions.map((version) => (
                   <ValueRow
-                    key={version.id ?? `${version.version}`}
+                    key={version.id ?? version.versionId ?? `${version.version}`}
                     label={`v${version.version ?? '?'}${version.current ? ` · ${tr('Current')}` : ''}`}
                     detail={[
                       version.label || version.source || null,
@@ -183,7 +263,11 @@ export function StudioProjectFilesSheet({ project, onClose }: { project: StudioP
                       .filter(Boolean)
                       .join(' · ')}
                   >
-                    <Button kind="secondary" disabled={busy || !version.id} onClick={() => void openVersion(version)}>
+                    <Button
+                      kind="secondary"
+                      disabled={busy || !(version.id ?? version.versionId)}
+                      onClick={() => void openVersion(version)}
+                    >
                       {tr('View')}
                     </Button>
                   </ValueRow>
@@ -209,14 +293,30 @@ export function StudioProjectFilesSheet({ project, onClose }: { project: StudioP
                       <Button kind="secondary" disabled={!path || busy} onClick={() => void previewFile(entry)}>
                         {tr('Preview')}
                       </Button>
-                      <Button kind="secondary" disabled={!path} onClick={() => window.codync.app.copy(path)}>
-                        {tr('Copy path')}
-                      </Button>
                       {html ? (
-                        <Button kind="secondary" disabled={!path} onClick={() => void openVersions(entry)}>
-                          {tr('Versions…')}
+                        <DropdownMenu
+                          title={tr('Page actions')}
+                          items={() => [
+                            { title: tr('Copy path'), action: () => window.codync.app.copy(path) },
+                            { title: tr('Versions…'), action: () => void openVersions(entry) },
+                            { title: tr('Export PDF · one page per slide'), action: () => void exportFile(entry, 'pdf') },
+                            { title: tr('Export PowerPoint · .pptx'), action: () => void exportFile(entry, 'pptx') },
+                            { title: tr('Export PNG · first screen'), action: () => void exportFile(entry, 'png') },
+                            ...bots.map((bot) => ({
+                              title: tr('Import to {bot}').replace('{bot}', bot.name),
+                              action: () => void importPage(entry, bot.id, bot.name),
+                            })),
+                          ]}
+                        >
+                          <Button kind="secondary" disabled={!path || exporting === path}>
+                            {exporting === path ? tr('Working…') : tr('Page…')}
+                          </Button>
+                        </DropdownMenu>
+                      ) : (
+                        <Button kind="secondary" disabled={!path} onClick={() => window.codync.app.copy(path)}>
+                          {tr('Copy path')}
                         </Button>
-                      ) : null}
+                      )}
                     </HStack>
                   </ValueRow>
                 )
@@ -226,6 +326,11 @@ export function StudioProjectFilesSheet({ project, onClose }: { project: StudioP
                 {query.trim() ? tr('No file matches that filter.') : tr('This project has no files.')}
               </Text>
             )
+          ) : files === null && !error ? (
+            <HStack gap={8}>
+              <Spinner size={12} />
+              <Text tone="secondary">{tr('Checking…')}</Text>
+            </HStack>
           ) : null}
           {filePreview ? (
             filePreview.kind === 'image' ? (
@@ -239,6 +344,7 @@ export function StudioProjectFilesSheet({ project, onClose }: { project: StudioP
           ) : null}
         </VStack>
       </SheetPage>
+      {comments ? <StudioCommentsSheet project={project} onClose={() => setComments(false)} /> : null}
     </Sheet>
   )
 }

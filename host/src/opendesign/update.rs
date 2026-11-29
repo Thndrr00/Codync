@@ -347,7 +347,13 @@ impl OpenDesign {
         // backup leaves the build that was running in place.
         self.note_phase(Phase::BackingUp);
         self.stop(&hub.store).await;
-        if let Err(error) = super::backup::before_update(&plan.version) {
+        let version = plan.version.clone();
+        // Zipping the data folder blocks, so it runs off the async runtime.
+        let backed = match tokio::task::spawn_blocking(move || super::backup::before_update(&version)).await {
+            Ok(result) => result,
+            Err(error) => Err(anyhow::Error::new(error).context("backing up the studio data")),
+        };
+        if let Err(error) = backed {
             self.start(hub);
             return Err(error);
         }

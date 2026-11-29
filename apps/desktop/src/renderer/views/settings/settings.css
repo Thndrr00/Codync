@@ -117,6 +117,12 @@
   object-fit: contain;
   border-radius: var(--radius-xs);
 }
+/* A filter box in a settings card: a text field, never the narrow port box. */
+.settings-filter {
+  flex: none;
+  width: 220px;
+  max-width: 100%;
+}
 /* Several lines a command printed, kept as it wrapped them. */
 .settings-output {
   white-space: pre-wrap;

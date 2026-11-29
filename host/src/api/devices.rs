@@ -109,6 +109,7 @@ const LOCAL_ONLY: &[&str] = &[
     "importFromStudio",
     "exportStudioProject",
     "studioComments",
+    "studioConversations",
     "studioCatalog",
     // The studio's project folders, its render queue and a deep link into its window belong to this computer.
     "studioProjects",
@@ -134,6 +135,9 @@ const LOCAL_ONLY: &[&str] = &[
     "setDesignWebhook",
     // Switching the pinned studio build and restarting it is a desktop action.
     "rollbackOpenDesign",
+    // Backups live beside this computer's studio data, so only it lists or writes them.
+    "openDesignBackups",
+    "backupOpenDesign",
     // Checking OpenDesign's releases, choosing a channel and installing a build are the computer's.
     "openDesignUpdatePolicy",
     "setOpenDesignUpdatePolicy",

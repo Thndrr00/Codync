@@ -6,12 +6,14 @@ import { FolderPicker } from '../../components/FolderPicker'
 import { ModalHeader, Sheet, SheetPage } from '../../components/Overlay'
 import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
+import { filterLog } from '../../lib/log-filter'
 import { lastPathComponent } from '../../lib/path'
 import { useTr } from '../../lib/use-language'
 import { StoreContext, useApp, useStore } from '../../store/context'
 import { ErrorText, Field } from '../marketplace/pieces'
 import { DesignProjectsSection } from './DesignProjectsSection'
 import { OpenDesignAccountSection } from './OpenDesignAccountSection'
+import { OpenDesignBackupsSection } from './OpenDesignBackupsSection'
 import { OpenDesignUpdateSection } from './OpenDesignUpdateSection'
 import { OpenDesignWorkspaceSection } from './OpenDesignWorkspaceSection'
 import { errorText, thisMac } from './parts'
@@ -52,6 +54,7 @@ function OpenDesignSettingsBody() {
   const [sourceError, setSourceError] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
   const [logs, setLogs] = useState(false)
+  const [logQuery, setLogQuery] = useState('')
   const [port, setPort] = useState<string>(String(store.opendesign?.port ?? 7456))
 
   useEffect(() => {
@@ -176,6 +179,7 @@ function OpenDesignSettingsBody() {
   }
 
   const dot = live?.state === 'running' ? 'running' : live?.state === 'starting' ? 'starting' : live?.state === 'error' || live?.state === 'missing' ? 'error' : 'off'
+  const shownLog = filterLog(live?.logTail ?? '', logQuery)
   const configured = source?.configured === true
   const sourceStatus = loading
     ? tr('Checking…')
@@ -243,9 +247,16 @@ function OpenDesignSettingsBody() {
         footer={live?.url ?? live?.path ?? tr('The studio ships beside this computer’s host.')}
       >
         <ValueRow label="Install folder" detail={live?.path ? lastPathComponent(live.path) : null}>
-          <Button kind="secondary" disabled={!online || busy} onClick={() => setPicking(true)}>
-            {tr('Change…')}
-          </Button>
+          <HStack gap={6}>
+            {live?.path ? (
+              <Button kind="secondary" onClick={() => window.codync.app.copy(live?.path ?? '')}>
+                {tr('Copy path')}
+              </Button>
+            ) : null}
+            <Button kind="secondary" disabled={!online || busy} onClick={() => setPicking(true)}>
+              {tr('Change…')}
+            </Button>
+          </HStack>
         </ValueRow>
         <ValueRow label="Port">
           <HStack gap={6}>
@@ -294,6 +305,13 @@ function OpenDesignSettingsBody() {
             </DropdownMenu>
           </HStack>
         </ValueRow>
+        <ValueRow label="Data folder" detail={live?.dataPath ? lastPathComponent(live.dataPath) : tr('Unknown')}>
+          {live?.dataPath ? (
+            <Button kind="secondary" onClick={() => window.codync.app.copy(live?.dataPath ?? '')}>
+              {tr('Copy folder')}
+            </Button>
+          ) : null}
+        </ValueRow>
         <ValueRow label="Space used" detail={bytesText(live?.space ?? 0)} />
       </CardSection>
       <OpenDesignUpdateSection
@@ -304,6 +322,7 @@ function OpenDesignSettingsBody() {
           setPort(String(next.port))
         }}
       />
+      <OpenDesignBackupsSection running={running || starting} />
       <OpenDesignAccountSection online={online} />
       {starting ? (
         <CardSection>
@@ -374,10 +393,28 @@ function OpenDesignSettingsBody() {
         <SheetPage>
           <ModalHeader title={tr('OpenDesign log')} onClose={() => setLogs(false)} closeTitle={tr('Close')} />
           <VStack gap={10}>
-            {live?.logTail ? (
-              <div className="settings-code settings-output">{live.logTail}</div>
+            <HStack gap={6}>
+              <input
+                className="field-box settings-filter"
+                aria-label={tr('Filter the log')}
+                placeholder={tr('Filter the log')}
+                value={logQuery}
+                onChange={(event) => setLogQuery(event.target.value)}
+              />
+              <Button
+                kind="secondary"
+                disabled={!shownLog}
+                onClick={() => window.codync.app.copy(shownLog)}
+              >
+                {tr('Copy log')}
+              </Button>
+            </HStack>
+            {shownLog ? (
+              <div className="settings-code settings-output">{shownLog}</div>
             ) : (
-              <Text tone="secondary">{tr('No output yet.')}</Text>
+              <Text tone="secondary">
+                {logQuery.trim() ? tr('No log line matches that filter.') : tr('No output yet.')}
+              </Text>
             )}
           </VStack>
         </SheetPage>

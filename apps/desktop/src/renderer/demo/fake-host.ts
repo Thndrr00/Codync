@@ -403,6 +403,31 @@ export class FakeHost {
         }
       case 'studioProjects':
         return { projects: [], dataPath: null }
+      case 'studioCatalog':
+        return { skills: 0, templates: 0, plugins: 0, media: { images: 0, videos: 0 } }
+      case 'studioConversations':
+        return { conversations: [{ id: 'demo-review', title: 'Home page review', messageCount: 2 }] }
+      case 'studioComments':
+        return {
+          comments: [
+            { id: 'demo-comment', author: 'You', text: 'Make the hero shorter.', createdAt: Date.now() },
+          ],
+        }
+      case 'openDesignBackups':
+        return {
+          backups: [],
+          path: 'C:\\Users\\You\\.codync\\opendesign-backups',
+          message: 'No studio data has been backed up yet.',
+        }
+      case 'backupOpenDesign': {
+        const name = `${Date.now()}-manual.zip`
+        const path = `C:\\Users\\You\\.codync\\opendesign-backups\\${name}`
+        return {
+          backups: [{ name, path, size: 1024, createdAt: Date.now() }],
+          path: 'C:\\Users\\You\\.codync\\opendesign-backups',
+          created: path,
+        }
+      }
       case 'studioRenders':
         return {
           renders: [],

@@ -203,6 +203,27 @@ impl OpenDesign {
         update_report(install_dir(&settings).as_deref(), &versions_root())
     }
 
+    /// `openDesignBackups {}`: the zips kept beside the data folder, newest first, with their
+    /// sizes. Reading the folder never starts or stops the studio.
+    pub fn backups(&self) -> Value {
+        backup::list()
+    }
+
+    /// `backupOpenDesign {}`: zips the data folder because the person asked. The studio has to be
+    /// stopped: its database is written while it runs, and a zip of a half-written database would
+    /// restore as a broken studio.
+    pub async fn backup_now(self: &Arc<Self>, _hub: &Arc<Hub>) -> Result<Value> {
+        ensure!(!self.active(), "Stop OpenDesign before backing up its data; a running studio keeps writing to it.");
+        // Zipping a large data folder blocks, so it runs off the async runtime.
+        let path = tokio::task::spawn_blocking(backup::now)
+            .await
+            .context("backing up the studio data")??
+            .context("The studio has no data folder to back up yet; start it once, then try again.")?;
+        let mut answer = backup::list();
+        answer["created"] = json!(path.to_string_lossy());
+        Ok(answer)
+    }
+
     /// Switches `current` to a pinned local build and restarts the studio from it
     /// (`rollbackOpenDesign`). The switch itself renames over the old link, so a half-written link
     /// is never what the next start reads.

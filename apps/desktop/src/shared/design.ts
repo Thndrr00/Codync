@@ -59,9 +59,32 @@ export interface StudioProject {
 /** `studioCatalog`: how many skills, templates, plugins and media models the studio reports. */
 export interface StudioCatalog {
   skills: number | null
+  /** The first names the studio reports, for the card's caption. */
+  skillNames?: string[]
   templates: number | null
+  templateNames?: string[]
   plugins: number | null
   media: { images: number | null; videos: number | null } | null
+}
+
+/** One zip Codync kept of the studio's data folder (`openDesignBackups`). */
+export interface OpenDesignBackup {
+  name: string
+  path: string
+  size: number
+  /** When the zip was written (ms); null when the filesystem doesn't say. */
+  createdAt: number | null
+}
+
+/** `openDesignBackups`: the five newest zips beside the data folder. */
+export interface OpenDesignBackups {
+  backups: OpenDesignBackup[]
+  /** The folder the zips live in. */
+  path?: string
+  /** One sentence when no backup exists yet or the folder can't be read. */
+  message?: string
+  /** `backupOpenDesign` only: the zip this run wrote. */
+  created?: string
 }
 
 /** `studioRenders`: the queue the studio wrote, or an empty list and one sentence. */

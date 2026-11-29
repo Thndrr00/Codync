@@ -323,10 +323,14 @@ data folder of its own), and the desktop's **Open in OpenDesign** project rows o
 `/projects/<id>`. **Files…** reads the project's file list with `designProjectFiles`, copies a file's
 project-relative path, and for an HTML file opens its read-only history with
 `designFileVersions`; **View** asks `designFileVersion` for that version's content, with its label
-and date. **Preview** reads a file with `readDesignFile` and shows text as UTF-8 or an image inline.
-The sheet also copies the project id and folder and filters the file list. **Refresh**
+and date. **Preview** reads a file with `readDesignFile` and shows text as UTF-8 or an image inline. An HTML
+page's **Page…** menu copies its path, opens its versions, exports it as a PDF, PowerPoint or PNG, or
+imports it into a bot's Library with `importFromStudio` (the 0.27 HTML bundle when the studio offers
+it). The sheet also copies the project id, folder and every shown path, opens the project in the studio,
+refreshes the list and filters it. **Refresh**
 reloads the project list and the render queue; each queued render shows its project, kind, state and
-progress instead of only a count. `openInStudio {botId, artifactId}` is the same publish as above plus the route the
+progress instead of only a count. The queue counts its running, done and failed rows, filters them by
+project, id, kind or state, copies a render id and opens its project when the entry names one. `openInStudio {botId, artifactId}` is the same publish as above plus the route the
 window opens, so a deep link and a manual share write one file and land in the same project.
 `studioRenders {}` reads `renders.json` from the studio's data folder when the studio wrote one and
 answers `{renders: [...]}`; with no file it answers an empty list and one sentence instead of an
@@ -341,11 +345,16 @@ picker yet, and restoring a version stays in the studio.
 
 **Studio catalog.** `studioCatalog {}` counts the skills, templates, plugins and media models the
 connected studio reports (`GET /api/skills`, `/api/design-templates`, `/api/plugins`,
-`/api/media/models`); a route the build lacks is `null`, not a failed whole answer. The desktop's
-Settings card shows those counts and **Refresh** rereads them with the projects and render queue.
+`/api/media/models`); a route the build lacks is `null`, not a failed whole answer. `skillNames` and
+`templateNames` carry the first 30 names (a plain string, `name` or `title`), so the card says what
+is there instead of only how many. The desktop's Settings card shows those counts and **Refresh**
+rereads them with the projects and render queue.
 
-**Studio comments.** `studioComments {projectId, conversationId}` reads the comments the studio keeps
-under `GET /api/projects/:id/conversations/:cid/comments` and passes `{comments}` through. 0.27 has
+**Studio comments.** `studioConversations {projectId}` lists a project's conversations (a bare list
+or `{conversations}`), and **Comments…** in the project files sheet shows their comments with the
+author and time, read-only, and copies the whole thread. `studioComments {projectId, conversationId}` reads the comments the
+studio keeps under `GET /api/projects/:id/conversations/:cid/comments` and passes `{comments}`
+through. 0.27 has
 no standalone `/api/comments`; a client can map these to its own review surface, and the host adds no
 second comment store.
 
@@ -381,8 +390,13 @@ A bundled studio comes from CI at a pinned upstream tag; the managed engine upda
 **Rollback** move it without a Codync release, and a build that fails verification, unpacking, its
 smoke test, the data backup or the switch never replaces the one that was running. Before the
 switch the host stops the studio and zips its data folder beside it
-(`opendesign-backups/<time>-<version>.zip`, the five newest kept), so projects and the database
-survive an update that has to be undone. `studioCapabilities` and the
+(`opendesign-backups/<time>-<version>.zip`, the five newest kept), skipping the `versions/`,
+`downloads/` and `current` builds at the root, so projects and the database survive an update that
+has to be undone. `openDesignBackups {}` lists those zips newest first with
+their size and time, and `backupOpenDesign {}` writes one on demand once the studio is stopped
+(`opendesign-backups/<time>-manual.zip`); a running studio is refused in one sentence because its
+database is still being written. Settings has a **Backups** card for both, and the **Log** sheet
+filters the daemon's output and copies what it shows. `studioCapabilities` and the
 recorded answers in `host/src/design/contract_tests.rs` are what an adapter checks before it trusts
 a route. Channels, pins, the capability table and the contract matrix are in [the updates
 plan](../plans/opendesign-updates.md).
@@ -521,6 +535,10 @@ The desktop's bot settings also offer **Import folder…** for this computer's b
 imports it with `importDesignFolder`, refreshes the catalog and selects the new system. Phones and the terminal list an
 imported system through `designSystems` like any other; they don't pick a folder because it is a path on the computer.
 
+The studio's own service surface is desktop-only: installing and updating it, its backups and log, and its project
+folders, file versions, catalog and comments read and write this computer's studio data. iPhone, Android and the
+terminal keep the bot design-system picker and the shared projects, which are ordinary host methods they can call.
+
 Implementation status: the host (catalog, validation, profile brief, profile update, API) and all four clients
 implement the picker for bots and groups. iPhone and Android still need their builds and emulator checks (they were
 written on Windows, without Xcode or an emulator); their model decoding and draft plumbing are covered by unit tests.
@@ -540,7 +558,9 @@ the prompt gallery out, and a host without it answers an unknown method. The edi
 an older host answers an unknown method, and the extra `theme`, `themes` and `contrast` keys in `designSystems` are
 ignored by a client that doesn't read them. No `minApp` change is needed. `studioCapabilities`
 and `importStudioSystem` are additive in the same way: a client hides the rows an older host can't
-answer, and a host without them leaves the studio card as it was. The extra `export`, `versions`,
+answer, and a host without them leaves the studio card as it was. `studioCatalog`,
+`studioConversations`, `openDesignBackups` and `backupOpenDesign` are new host methods with the same
+rule: the cards that read them stay out or show one sentence on an older host, and no client breaks. The extra `export`, `versions`,
 `media`, `commentsNote` and `mcp.transport` keys and the optional `projectId` in
 `importStudioSystem` are additive too; `designFileVersions` and `designFileVersion` are new host
 methods an older host answers as unknown. `importStudioSystem` keeps the project path working, and
