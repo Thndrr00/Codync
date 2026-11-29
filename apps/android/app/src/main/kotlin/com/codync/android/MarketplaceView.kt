@@ -126,10 +126,25 @@ import kotlinx.coroutines.launch
     var section by remember { mutableStateOf(ExtensionSection.Apps) }
     var appsAdded by remember { mutableStateOf(emptySet<String>()) }
     var agentsAdded by remember { mutableStateOf(emptySet<String>()) }
+    var catalog by remember { mutableStateOf<ToolCatalog?>(null) }
+    var catalogLoading by remember { mutableStateOf(false) }
+    var catalogError by remember { mutableStateOf<String?>(null) }
+    var allPrograms by remember { mutableStateOf(false) }
     val query = search.trim()
     // Nothing loads until Extensions is on screen on a phone with a computer; a sheet is already on it.
     val canLoad = everActive && (inModal || state.computers.isNotEmpty())
     fun submit() { searchToken++; if (canLoad) scope.launch { connectors.load(query) } }
+    fun scanPrograms() {
+        if (catalogLoading) return
+        scope.launch {
+            catalogLoading = true
+            catalogError = null
+            try { catalog = store.toolCatalog(scan = true) }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) { catalogError = failure.message ?: "Couldn't load the catalog." }
+            finally { catalogLoading = false }
+        }
+    }
     LaunchedEffect(canLoad, state.contextId) {
         if (!canLoad) return@LaunchedEffect
         store.refreshPlugins()
@@ -138,6 +153,16 @@ import kotlinx.coroutines.launch
     LaunchedEffect(canLoad, state.contextId) {
         if (!canLoad) return@LaunchedEffect
         connectors.load(query)
+    }
+    // Programs: the computer's catalog, once per computer and section, kept until Look again.
+    LaunchedEffect(canLoad, state.contextId, section) {
+        if (!canLoad || section != ExtensionSection.Programs || catalog != null) return@LaunchedEffect
+        catalogLoading = true
+        catalogError = null
+        try { catalog = store.toolCatalog() }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) { catalogError = failure.message ?: "Couldn't load the catalog." }
+        finally { catalogLoading = false }
     }
     LaunchedEffect(canLoad, state.contextId) {
         if (!canLoad) return@LaunchedEffect
@@ -282,6 +307,8 @@ import kotlinx.coroutines.launch
                 item(key = "skill:$title") { MarketSection(title) {} }
                 items(group, key = { it.source }) { s -> SkillEntry(s, installedSkills, busySkill) { busySkill = it } }
             }
+            ExtensionSection.Programs -> toolCatalogItems(catalog, catalogLoading, catalogError, query, allPrograms,
+                { allPrograms = it }, ::scanPrograms)
         }
     }
     @Composable fun SourceLine() {
