@@ -118,8 +118,12 @@ mod tests {
         let dest = root.with_extension("zip");
         write_zip(&root, &dest).expect("zip");
         let mut archive = zip::ZipArchive::new(File::open(&dest).expect("file")).expect("archive");
-        let mut names: Vec<String> =
-            (0..archive.len()).map(|at| archive.by_index(at).expect("entry").name().to_owned()).collect();
+        let mut names: Vec<String> = (0..archive.len())
+            .map(|at| {
+                let entry = archive.by_index(at).expect("entry");
+                entry.name().expect("name").into_owned()
+            })
+            .collect();
         names.sort();
         assert_eq!(names, ["codync.sqlite", "projects/acme/page.html"]);
         let mut page = String::new();

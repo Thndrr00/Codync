@@ -342,7 +342,7 @@ impl OpenDesign {
         // backup leaves the build that was running in place.
         self.note_phase(Phase::BackingUp);
         self.stop(&hub.store).await;
-        if let Err(error) = backup::before_update(&plan.version) {
+        if let Err(error) = super::backup::before_update(&plan.version) {
             self.start(hub);
             return Err(error);
         }
