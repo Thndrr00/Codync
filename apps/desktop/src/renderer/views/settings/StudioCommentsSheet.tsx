@@ -51,11 +51,8 @@ export function StudioCommentsSheet({ project, onClose }: { project: StudioProje
           'studioConversations',
           { projectId: project.id },
         )
-        const list = Array.isArray(answer.conversations)
-          ? answer.conversations
-          : Array.isArray(answer.conversations?.conversations)
-            ? answer.conversations.conversations
-            : []
+        const raw = answer.conversations
+        const list = Array.isArray(raw) ? raw : Array.isArray(raw?.conversations) ? raw.conversations : []
         if (alive) setConversations(list)
       } catch (e) {
         if (alive) setError(e instanceof Error ? e.message : String(e))

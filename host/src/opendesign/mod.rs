@@ -215,10 +215,8 @@ impl OpenDesign {
     pub async fn backup_now(self: &Arc<Self>, _hub: &Arc<Hub>) -> Result<Value> {
         ensure!(!self.active(), "Stop OpenDesign before backing up its data; a running studio keeps writing to it.");
         // Zipping a large data folder blocks, so it runs off the async runtime.
-        let path = tokio::task::spawn_blocking(backup::now)
-            .await
-            .context("backing up the studio data")??
-            .context("The studio has no data folder to back up yet; start it once, then try again.")?;
+        let backed = tokio::task::spawn_blocking(backup::now).await.context("backing up the studio data")?;
+        let path = backed.context("The studio has no data folder to back up yet; start it once, then try again.")?;
         let mut answer = backup::list();
         answer["created"] = json!(path.to_string_lossy());
         Ok(answer)
