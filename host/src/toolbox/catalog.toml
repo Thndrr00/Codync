@@ -1710,6 +1710,42 @@ stance = "Sí"
 note = "Libros, informes y presentaciones desde Markdown"
 commands = ["quarto"]
 
+[[area.tool]]
+id = "pikchr"
+name = "Pikchr"
+license = "BSD-2-Clause"
+mode = "binary"
+stance = "Sí"
+note = "Diagramas desde texto, pensados para Markdown"
+commands = ["pikchr"]
+
+[[area.tool]]
+id = "blockdiag"
+name = "blockdiag"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Diagramas de bloques y secuencia desde texto"
+commands = ["blockdiag"]
+
+[[area.tool]]
+id = "drawio"
+name = "draw.io"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Opcional"
+note = "Diagramas visuales que también se editan como XML"
+commands = ["drawio"]
+
+[[area.tool]]
+id = "nomnoml"
+name = "nomnoml"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Diagramas UML con una sintaxis mínima"
+commands = ["nomnoml"]
+
 [[area]]
 id = "terminal"
 number = 11
@@ -2261,6 +2297,33 @@ mode = "binary"
 stance = "Rust o JS"
 note = "Tests de JavaScript al instante"
 commands = ["vitest"]
+
+[[area.tool]]
+id = "robotframework"
+name = "Robot Framework"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Pruebas de aceptación legibles, con palabras clave"
+commands = ["robot"]
+
+[[area.tool]]
+id = "jmeter"
+name = "Apache JMeter"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Opcional"
+note = "Carga y pruebas de servicios, con informes"
+commands = ["jmeter"]
+
+[[area.tool]]
+id = "mutmut"
+name = "mutmut"
+license = "BSD-3-Clause"
+mode = "binary"
+stance = "Sí"
+note = "Mata mutaciones para saber si las pruebas sirven"
+commands = ["mutmut"]
 
 [[area]]
 id = "network-security"
@@ -3949,6 +4012,42 @@ note = "Chat de equipo; un binario, pero con base"
 commands = ["mattermost"]
 
 
+[[area.tool]]
+id = "weechat"
+name = "WeeChat"
+license = "GPL-3.0"
+mode = "binary"
+stance = "Sí"
+note = "IRC en la terminal, con scripts y muchos servidores"
+commands = ["weechat"]
+
+[[area.tool]]
+id = "irssi"
+name = "Irssi"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Opcional"
+note = "El IRC clásico de la terminal"
+commands = ["irssi"]
+
+[[area.tool]]
+id = "matrix-commander"
+name = "matrix-commander"
+license = "GPL-3.0"
+mode = "binary"
+stance = "Sí"
+note = "Matrix desde la terminal: enviar, leer y salas"
+commands = ["matrix-commander"]
+
+[[area.tool]]
+id = "matterbridge"
+name = "Matterbridge"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Opcional"
+note = "Puente entre Matrix, Slack, Discord e IRC"
+commands = ["matterbridge"]
+
 [[area]]
 id = "audio"
 number = 20
@@ -4054,6 +4153,33 @@ stance = "Solo dictado corto"
 note = "Reconocimiento en vivo de vocabulario acotado"
 commands = []
 
+
+[[area.tool]]
+id = "csound"
+name = "Csound"
+license = "LGPL-2.1"
+mode = "binary"
+stance = "Opcional"
+note = "Síntesis y composición por código"
+commands = ["csound"]
+
+[[area.tool]]
+id = "supercollider"
+name = "SuperCollider"
+license = "GPL-3.0"
+mode = "binary"
+stance = "Opcional"
+note = "Síntesis en vivo y algoritmos de sonido"
+commands = ["sclang", "scsynth"]
+
+[[area.tool]]
+id = "faust"
+name = "Faust"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Opcional"
+note = "Instrumentos y efectos escritos como DSP"
+commands = ["faust"]
 
 [[area]]
 id = "studio-image"
@@ -4572,6 +4698,24 @@ stance = "Avanzado"
 note = "El kernel trazado con una línea"
 commands = ["bpftrace"]
 
+[[area.tool]]
+id = "jaeger"
+name = "Jaeger"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Avanzado"
+note = "Trazas distribuidas en un solo binario"
+commands = ["jaeger"]
+
+[[area.tool]]
+id = "pyroscope"
+name = "Pyroscope"
+license = "AGPL-3.0"
+mode = "binary"
+stance = "Avanzado"
+note = "Perfiles de CPU y memoria, con búsqueda"
+commands = ["pyroscope"]
+
 [[area]]
 id = "databases"
 number = 24
@@ -4793,6 +4937,33 @@ mode = "binary"
 stance = "Sí"
 note = "Un informe completo de PostgreSQL en un comando"
 commands = ["pgmetrics"]
+
+[[area.tool]]
+id = "valkey-cli"
+name = "valkey-cli"
+license = "BSD-3-Clause"
+mode = "binary"
+stance = "Sí"
+note = "Cliente de Valkey y Redis, con TLS y clúster"
+commands = ["valkey-cli"]
+
+[[area.tool]]
+id = "influx"
+name = "Influx CLI"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Series temporales de InfluxDB desde la terminal"
+commands = ["influx"]
+
+[[area.tool]]
+id = "cqlsh"
+name = "cqlsh"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Sí"
+note = "CQL para Cassandra y ScyllaDB"
+commands = ["cqlsh"]
 
 [[area]]
 id = "containers"
@@ -5550,6 +5721,24 @@ stance = "Sí"
 note = "Protobuf: formato, lint y compatibilidad"
 commands = ["buf"]
 
+[[area.tool]]
+id = "evans"
+name = "Evans"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Cliente gRPC interactivo y repetible"
+commands = ["evans"]
+
+[[area.tool]]
+id = "oasdiff"
+name = "oasdiff"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Qué cambió entre dos versiones de OpenAPI"
+commands = ["oasdiff"]
+
 [[area]]
 id = "typography"
 number = 28
@@ -5891,4 +6080,31 @@ mode = "binary"
 stance = "Ocasional"
 note = "Consolas clásicas por línea de órdenes"
 commands = ["mednafen"]
+
+[[area.tool]]
+id = "hatari"
+name = "Hatari"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Ocasional"
+note = "Atari ST y TT, con disco y cartuchos"
+commands = ["hatari"]
+
+[[area.tool]]
+id = "vice"
+name = "VICE"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Ocasional"
+note = "Commodore 64, 128 y VIC-20, con unidad de disco"
+commands = ["x64sc", "x64", "c1541"]
+
+[[area.tool]]
+id = "dolphin-emu"
+name = "Dolphin"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Ocasional"
+note = "GameCube y Wii, con mando y guardado"
+commands = ["dolphin-emu"]
 
