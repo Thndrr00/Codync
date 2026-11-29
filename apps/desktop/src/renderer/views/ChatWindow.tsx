@@ -454,6 +454,7 @@ function ChatSplitView() {
             onUsage={() => setSettings('usage')}
             onN8n={() => window.codync.n8n.open()}
             onService={(id) => void window.codync.services.open(id).then((opened) => { if (!opened) setSettings('services') })}
+            services={app.local?.services ?? null}
             onBrowser={() => void window.codync.browser.open()}
             onExtensions={() => openMarketplace()}
             onSettings={() => setSettings('general')}

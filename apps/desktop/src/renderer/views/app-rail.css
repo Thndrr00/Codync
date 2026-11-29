@@ -81,6 +81,8 @@ html[data-platform='darwin'] .app-rail {
 .app-rail-dot.running { background: var(--accent); }
 .app-rail-dot.starting { background: var(--warning); animation: app-rail-pulse 1.2s ease-in-out infinite; }
 .app-rail-dot.error { background: var(--danger); }
+/* A service with a newer release published. */
+.app-rail-dot.update { background: var(--accent); }
 @keyframes app-rail-pulse {
   50% { opacity: 0.35; }
 }

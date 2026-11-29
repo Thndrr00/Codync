@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { N8nState } from '@shared/models'
+import type { N8nState, ServiceState } from '@shared/models'
 import { Icon } from '../components/Icon'
 import { useTr } from '../lib/use-language'
 import appIcon from '../../../resources/icon.png'
@@ -58,7 +58,7 @@ function n8nStatus(n8n: N8nState | null | undefined): string {
  * pages in the middle, and the account and settings at the bottom. The list
  * panel beside it changes with the page.
  */
-export function AppRail({ active, onBots, onCanvas, onUsage, onN8n, onService, onBrowser, onExtensions, onSettings, onAccount, accountOpen, update, account, n8n }: {
+export function AppRail({ active, onBots, onCanvas, onUsage, onN8n, onService, onBrowser, onExtensions, onSettings, onAccount, accountOpen, update, account, n8n, services }: {
   active: AppRailPage
   onBots: () => void
   onCanvas: () => void
@@ -73,6 +73,8 @@ export function AppRail({ active, onBots, onCanvas, onUsage, onN8n, onService, o
   update?: ReactNode
   account?: ReactNode
   n8n?: N8nState | null
+  /** Each service's state: one with an update available shows a dot. */
+  services?: Record<string, ServiceState> | null
 }) {
   const tr = useTr()
   return (
@@ -96,6 +98,7 @@ export function AppRail({ active, onBots, onCanvas, onUsage, onN8n, onService, o
             label={tr(`${service.title}: your own instance`)}
             icon={service.icon}
             onClick={() => onService(service.id)}
+            status={services?.[service.id]?.updateAvailable ? 'update' : undefined}
           />
         ))}
         <RailButton label={tr('Browser')} icon="globe" onClick={onBrowser} />
