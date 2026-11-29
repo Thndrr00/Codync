@@ -1123,6 +1123,9 @@ mode = "engine"
 stance = "Si se pide IoT"
 note = "MQTT, hardware y eventos"
 commands = ["node-red"]
+port = 1880
+run = ["--userDir", ".", "--port", "1880"]
+health = "/"
 
 [[area.tool]]
 id = "apprise"
@@ -1180,6 +1183,9 @@ mode = "engine"
 stance = "Con muchos adjuntos"
 note = "Almacenamiento S3 local para adjuntos grandes"
 commands = ["minio"]
+port = 9000
+run = ["server", "./data", "--address", ":9000"]
+health = "/minio/health/live"
 
 [[area.tool]]
 id = "windmill"
