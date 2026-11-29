@@ -97,6 +97,10 @@ The TUI connects to one host at a time, so it keeps its single roster.
 - **On-device speech** is macOS only; Linux calls use OpenAI or Gemini on the user's key.
 - **Host**: the Mac app bundles `codync-host` in `Contents/Resources`; Linux uses the installed
   host (an AppImage's mount path changes on every launch, so a service can't point into it).
+- **Open at login** is a login item on macOS and Windows, and a freedesktop autostart entry on
+  Linux (`$XDG_CONFIG_HOME/autostart/codync.desktop`, `codync-dev.desktop` for the development
+  build): the tray's checkbox writes or removes it, and its `Exec` carries `--opened-at-login`, so
+  `app_opened` can say the app came from it.
 - **Windows** (x64 or ARM64, per-user NSIS install, unsigned for now so SmartScreen warns once) bundles
   `codync-host.exe` and `codync-hostw.exe` in `resources/`. `codync-host install` writes the
   per-user Run key (`HKCU\…\Run\CodyncHost`), which starts `codync-hostw.exe` at sign-in: a
