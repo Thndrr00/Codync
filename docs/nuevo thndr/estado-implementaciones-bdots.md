@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Agentes de la isla (27 adiciones + UI en 4 clientes)
+
+`bdots_agents.rs` añade 22 helpers puros y 5 constantes portados de `island/agents.ts` de **coucou**:
+catálogo de agentes, tarjetas de aprobación, validación de ids, nombres y colores. El endpoint
+`botInsights` añade el campo `islandagents`; la sección «Island agents» se muestra en los cuatro
+clientes. Reutiliza `bdots_desk`.
+
 ## Hooks de aprobación (20 adiciones + UI en 4 clientes)
 
 `bdots_hooks.rs` añade 17 helpers puros y 3 constantes portados de `island/hooks.ts` de **coucou**:

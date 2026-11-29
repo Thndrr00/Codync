@@ -125,9 +125,20 @@ data class BotInsights(
     val settingssearch: InsightSettingsSearch = InsightSettingsSearch(),
     val fsm: InsightFsm = InsightFsm(),
     val hooks: InsightHooks = InsightHooks(),
+    val islandagents: InsightIslandAgents = InsightIslandAgents(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed island agents summary. */
+@Serializable
+data class InsightIslandAgents(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val known: Int = 0, val approvals: Int = 0, val fallbacks: Int = 0,
+    val name: String = "", val color: String = "", val pill: String = "",
+    val valid: String? = null, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed approval hooks summary. */

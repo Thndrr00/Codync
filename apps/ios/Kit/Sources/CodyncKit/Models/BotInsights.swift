@@ -122,6 +122,7 @@ public struct BotInsights: Decodable, Sendable {
     public let settingssearch: InsightSettingsSearch
     public let fsm: InsightFsm
     public let hooks: InsightHooks
+    public let islandagents: InsightIslandAgents
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -151,6 +152,22 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed island agents summary.
+public struct InsightIslandAgents: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let known: Int
+    public let approvals: Int
+    public let fallbacks: Int
+    public let name: String
+    public let color: String
+    public let pill: String
+    public let valid: String?
+    public let line: String
     public let summary: [InsightSummaryRow]
 }
 

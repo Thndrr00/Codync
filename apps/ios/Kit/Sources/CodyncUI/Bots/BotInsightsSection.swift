@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let islandagents = insights.islandagents
+                    Text(islandagents.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Name")): \(islandagents.name)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Pill")): \(islandagents.pill)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let hooks = insights.hooks
                     Text(hooks.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("View")): \(hooks.view)").font(.footnote).foregroundStyle(Palette.secondary)

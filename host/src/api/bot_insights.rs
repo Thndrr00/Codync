@@ -3528,6 +3528,26 @@ fn hooks_view() -> Value {
     })
 }
 
+/// Island agents from coucou.
+fn islandagents_view() -> Value {
+    use crate::bdots_agents as a;
+
+    json!({
+        "headline": format!("{} · {} · {}", a::KNOWN_AGENTS.len(), a::APPROVAL_AGENTS.len(), a::FALLBACK_COLORS.len()),
+        "tone": if a::takes_card(Some("codex"), None) { "good" } else { "secondary" },
+        "icon": "person.2.fill",
+        "known": a::KNOWN_AGENTS.len(),
+        "approvals": a::APPROVAL_AGENTS.len(),
+        "fallbacks": a::FALLBACK_COLORS.len(),
+        "name": a::agent_name("codex"),
+        "color": a::agent_color("codex"),
+        "pill": a::pill_id("codex"),
+        "valid": a::validate_agent(Some("custom-agent")),
+        "line": a::agent_line("codex"),
+        "summary": a::summary(a::KNOWN_AGENTS.len(), a::APPROVAL_AGENTS.len(), a::FALLBACK_COLORS.len(), true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3703,6 +3723,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "settingssearch": settings_search_view(),
         "fsm": fsm_view(),
         "hooks": hooks_view(),
+        "islandagents": islandagents_view(),
         "description": description,
         "model": model,
         "provider": provider,
