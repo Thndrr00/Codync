@@ -325,6 +325,7 @@ async fn list(hub: &Arc<Hub>, args: &Value) -> Result<Value> {
             tool.name.to_lowercase().contains(query)
                 || tool.note.to_lowercase().contains(query)
                 || tool.license.to_lowercase().contains(query)
+                || tool.stance.to_lowercase().contains(query)
                 || tool.id.contains(query)
         })
     });

@@ -174,6 +174,7 @@ Seven entries have their port today: `ollama`, `qdrant`, `meilisearch`, `victori
 ## Tests
 
 `host/src/toolbox/tests.rs` and the unit tests beside `detect.rs` and `run.rs`: the thirty areas are
-numbered once and in order, ids are unique, every `Binario` names a command, only binaries and
+numbered once and in order, ids are unique, no command names two tools (except ntfy and Apprise, which
+the document puts in two areas), every `Binario` names a command, only binaries and
 processes are runnable, the priority list names real tools once, a tool is found by id, name or command,
 arguments must be strings and are capped, and output is cut on a character boundary.
