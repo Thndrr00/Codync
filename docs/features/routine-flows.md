@@ -498,9 +498,10 @@ agent or channel each name in the file means (matched by name first, "Choose lat
 connected again, and adds the copy paused. The interface reads the file's names on this computer and calls the host
 with the chosen ids; a secret is never written to a file.
 
-## Documented handoffs
+## Connection circles and renames
 
-Two pure rules are shipped with tests but not yet drawn: `lib/flow-port-size.ts` computes the connection
-circle size at 50%/25% zoom, and `lib/rename-field.ts` decides whether a rename opens the name field
-selecting its text. Their call sites (the flow canvas and the shared name dialog) belong to other
-surfaces; existing behavior already opens the name field focused, so nothing is broken meanwhile.
+Connection hit targets stay usable when the canvas is zoomed out: `lib/v79.ts`'s `portScale` is applied
+as a CSS variable on the flow layer, full size from 50% zoom and double below 25%. A duplicate size
+helper was dropped in favor of the one already wired to the canvas. A rename opens the name dialog with
+the current name selected, while a new name starts empty (`lib/rename-field.ts`, rendered by the
+shared `NameDialog`); typing immediately replaces the old name.
