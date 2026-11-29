@@ -1,6 +1,7 @@
 import { readArtifactHTML, type Artifact, type ArtifactApproval, type ArtifactCollection, type ArtifactExport, type ArtifactLinkCheck, type ArtifactOutline, type ArtifactPublicLink, type ArtifactPublicLinkCreated, type ArtifactReviewItem, type ArtifactSearchItem, type LibraryItem } from '@shared/artifacts'
 import type { ArtifactAudit, ArtifactMetricsReport, ArtifactVisualBatch } from '@shared/artifact-audit'
 import { FILE_CHUNK_SIZE, sha256Hex } from '../../shared/files.ts'
+import { exportName, saveHostExport } from '../lib/save-export'
 import { zipArchive, zipName, type ZipEntry } from '../../shared/zip.ts'
 import type { HostClient } from '../client/host-client'
 
@@ -315,18 +316,8 @@ export class Artifacts {
     }
     this.upsert(answer.artifact)
     const title = this.byId.get(artifact.id)?.title ?? answer.artifact.title
-    const name = `${title.replace(/[/\\\x00-\x1f\x7f]/g, '-').slice(0, 190)}.${format}`
-    const handle = await window.codync.files.begin({ id: artifact.id, name, size: bytes.length, sha256: answer.sha256 })
-    if (!handle) return null
-    try {
-      for (let offset = 0; offset < bytes.length; offset += FILE_CHUNK_SIZE) {
-        await window.codync.files.write(handle, offset, bytes.subarray(offset, offset + FILE_CHUNK_SIZE))
-      }
-      await window.codync.files.finish(handle)
-    } finally {
-      await window.codync.files.cancel(handle).catch(console.error)
-    }
-    return name
+    const name = exportName(title, format)
+    return (await saveHostExport(artifact.id, name, bytes, answer.sha256)) ? name : null
   }
 
   /**
