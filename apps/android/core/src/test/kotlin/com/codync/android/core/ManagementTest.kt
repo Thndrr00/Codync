@@ -13,7 +13,7 @@ class ManagementTest {
         assertEquals(listOf(JsonPrimitive("b"), JsonPrimitive("a")), payload.getValue("members").jsonArray.toList())
         assertEquals("group", payload.getValue("kind").jsonPrimitive.content)
         for (key in listOf("backend", "cwd", "connectors", "skills", "permission", "model", "notify", "hidden")) assertFalse(key in payload)
-        assertEquals(JsonNull, payload.getValue("designSystem"), "None clears the group's inherited look")
+        assertTrue("None clears the group's inherited look", payload.getValue("designSystem") is JsonNull)
         val existing = Bot("group", "Team", kind = "group", members = listOf("a"), pinned = true, designSystem = "terminal")
         val edited = GroupDraft.from(existing).body(roster)
         assertEquals("group", edited.getValue("id").jsonPrimitive.content)

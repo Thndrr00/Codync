@@ -73,7 +73,7 @@ async fn import(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
         Some(bytes) => (bytes, true),
         None => {
             // The design source refuses anything larger, so a decoded file can't exceed it either.
-            let file = crate::design::source::call(hub, "readDesignFile", &json!({"projectId": project, "path": path}))
+            let file = source::call(hub, "readDesignFile", &json!({"projectId": project, "path": path}))
                 .await?;
             let encoded = file["data"].as_str().context("OpenDesign returned no file data")?;
             let bytes =

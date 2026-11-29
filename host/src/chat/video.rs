@@ -163,7 +163,7 @@ async fn render_video(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> 
     let stored = bins::saved(hub)?;
     let bins = bins::require_available(&stored)?;
     let frames = frame_count(duration, fps);
-    let scratch = render::Scratch::new()?;
+    let scratch = Scratch::new()?;
     // The narration is made before any frame is captured, so a provider that isn't set up stops
     // the render at once instead of after minutes of frames.
     let spoken = match narration {
@@ -237,7 +237,7 @@ async fn speak(
     hub: &Arc<Hub>,
     config: &crate::store::BotConfig,
     narration: &Narration,
-    scratch: &render::Scratch,
+    scratch: &Scratch,
 ) -> Result<PathBuf> {
     let bytes = crate::chat::audio::synthesize(hub, Some(config), &narration.text, narration.voice.as_deref())
         .await

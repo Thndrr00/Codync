@@ -240,7 +240,7 @@ mod tests {
 
     #[test]
     fn imported_systems_round_trip_and_never_send_their_brief() {
-        let store = Store::open(std::path::Path::new(":memory:")).expect("store");
+        let store = Store::open(Path::new(":memory:")).expect("store");
         save(&store, &system("brand-a", "Alfa")).expect("save");
         save(&store, &system("brand-b", "Beta")).expect("save");
         assert_eq!(get(&store, "brand-a").expect("a").name, "Alfa");
@@ -271,7 +271,7 @@ mod tests {
 
     #[test]
     fn every_save_keeps_the_previous_state_and_the_cap_drops_the_oldest() {
-        let store = Store::open(std::path::Path::new(":memory:")).expect("store");
+        let store = Store::open(Path::new(":memory:")).expect("store");
         for step in 0..12 {
             let mut next = system("brand-a", "Alfa");
             next.description = format!("Step {step}");
@@ -286,7 +286,7 @@ mod tests {
 
     #[test]
     fn restoring_a_version_saves_it_as_the_current_one_and_keeps_the_one_it_replaced() {
-        let store = Store::open(std::path::Path::new(":memory:")).expect("store");
+        let store = Store::open(Path::new(":memory:")).expect("store");
         let mut first = system("brand-a", "Alfa");
         first.description = "First".into();
         save(&store, &first).expect("save");

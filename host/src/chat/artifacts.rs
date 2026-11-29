@@ -858,7 +858,7 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
                 "artifact": artifact,
             }))
         }
-        "exportArtifactFile" => crate::chat::artifact_export::call(hub, &artifact, b).await?,
+        "exportArtifactFile" => crate::chat::artifact_export::call(hub, &artifact, b).await,
         "deleteArtifact" => {
             // A public link outlives the artifact's files, so the cloud copy goes before them.
             crate::chat::artifact_links::revoke_all(hub, bot, id).await?;

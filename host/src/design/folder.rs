@@ -67,6 +67,7 @@ async fn import(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
 
 /// What one folder held: the manifest shape the studio parser takes, its sheet and where they came
 /// from.
+#[derive(Debug)]
 struct Read {
     path: PathBuf,
     manifest: Value,

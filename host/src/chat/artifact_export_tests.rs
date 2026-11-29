@@ -2,7 +2,6 @@
 //! encoded from known bytes, so these tests never render anything.
 
 use super::*;
-use base64::Engine as _;
 use serde_json::json;
 
 fn artifact() -> Artifact {
@@ -33,16 +32,16 @@ fn a_format_is_pdf_or_png_and_nothing_else() {
 fn an_export_answer_is_base64_with_its_size_sha_and_format() {
     let bytes = b"%PDF-1.7 test".to_vec();
     let artifact = artifact();
-    let answer = answer(Format::Pdf, bytes.clone(), &artifact).unwrap();
-    assert_eq!(answer["format"], "pdf");
-    assert_eq!(answer["size"].as_u64(), Some(u64::try_from(bytes.len()).unwrap()));
-    let data = base64::engine::general_purpose::STANDARD.decode(answer["data"].as_str().unwrap()).unwrap();
+    let exported = answer(Format::Pdf, bytes.clone(), &artifact).unwrap();
+    assert_eq!(exported["format"], "pdf");
+    assert_eq!(exported["size"].as_u64(), Some(u64::try_from(bytes.len()).unwrap()));
+    let data = base64::engine::general_purpose::STANDARD.decode(exported["data"].as_str().unwrap()).unwrap();
     assert_eq!(data, bytes);
-    let sha256 = answer["sha256"].as_str().unwrap();
+    let sha256 = exported["sha256"].as_str().unwrap();
     assert_eq!(sha256.len(), 64);
     assert!(sha256.bytes().all(|byte| byte.is_ascii_hexdigit()));
     assert_eq!(digest_hex(&Sha256::digest(&bytes)), sha256);
-    assert_eq!(answer["artifact"]["id"], artifact.id.as_str());
+    assert_eq!(exported["artifact"]["id"], artifact.id.as_str());
 
     let png = answer(Format::Png, vec![0x89, b'P', b'N', b'G'], &artifact).unwrap();
     assert_eq!(png["format"], "png");
@@ -62,8 +61,8 @@ fn the_export_document_keeps_the_watermark_and_a_decks_pages() {
     let mut deck = artifact();
     deck.kind = ArtifactKind::Deck;
     deck.slides = vec![
-        crate::chat::artifacts::Slide { title: "One".into(), notes: None },
-        crate::chat::artifacts::Slide { title: "Two".into(), notes: None },
+        artifacts::Slide { title: "One".into(), notes: None },
+        artifacts::Slide { title: "Two".into(), notes: None },
     ];
     deck.watermark = Some("Draft & <review>".into());
     let html = "<!doctype html><html><head><title>Deck</title></head><body>\
