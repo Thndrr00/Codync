@@ -2956,6 +2956,5 @@
   "Too many images. Start a new chat and ask the agent to open fewer images per step, or choose a model that reads files.": "Too many images. Start a new chat and ask the agent to open fewer images per step, or choose a model that reads files.",
   "Check your connection and try again.": "Controlla la connessione e riprova.",
   "Restore the channel first.": "Ripristina prima il canale.",
-  "Check the chat before sending again.": "Controlla la chat prima di inviare di nuovo.",
-  "Daily usage": "Utilizzo giornaliero"
+  "Check the chat before sending again.": "Controlla la chat prima di inviare di nuovo."
 }

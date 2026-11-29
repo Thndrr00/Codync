@@ -2956,6 +2956,5 @@
   "Too many images. Start a new chat and ask the agent to open fewer images per step, or choose a model that reads files.": "Too many images. Start a new chat and ask the agent to open fewer images per step, or choose a model that reads files.",
   "Check your connection and try again.": "請檢查連線後再試一次。",
   "Restore the channel first.": "請先還原頻道。",
-  "Check the chat before sending again.": "重新傳送前請先查看聊天室。",
-  "Daily usage": "每日用量"
+  "Check the chat before sending again.": "重新傳送前請先查看聊天室。"
 }

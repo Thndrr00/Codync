@@ -7,6 +7,7 @@ import { prefs, usePref } from '../../lib/prefs'
 import { usePixelRatio } from '../../lib/theme'
 import { useResetLine, useTr } from '../../lib/use-language'
 import { pacePercent } from '../../lib/usage-pace'
+import { best_accounts_by_provider } from '../../lib/best-account'
 import { UsageBar } from '../usage/UsageBar'
 import { mascotDataURL } from '../usage/ProviderMascot'
 import { providerTintCSS, resetDescription, tightest, usageStatus, usedText, windowReading, windowTitle } from '../usage/usage-model'
@@ -25,12 +26,18 @@ function Mascot({ provider, size }: { provider: UsageProvider; size: number }) {
   return src ? <img src={src} alt="" width={size} height={size} className="island-mascot" /> : null
 }
 
-/** The limit closest to running out, across providers. */
+/** The limit closest to running out, one account per provider. */
 function tightestOverall(usage: UsageProvider[]): { provider: UsageProvider; window: UsageWindow } | null {
-  let best: { provider: UsageProvider; window: UsageWindow } | null = null
-  for (const provider of usage) {
+  const accounts = usage.flatMap((provider) => {
     const window = tightest(provider)
-    if (window && (!best || window.percent > best.window.percent)) best = { provider, window }
+    return window ? [{ key: provider.id, percent: usagePercent(window.percent), provider, window }] : []
+  })
+  // OpenBot 0.81.1: when the meter has room for only one of a provider's accounts, show the one with
+  // the most limit left, not the one closest to running out. Across providers, keep the tightest.
+  const shown = best_accounts_by_provider(accounts)
+  let best: { provider: UsageProvider; window: UsageWindow } | null = null
+  for (const entry of shown) {
+    if (!best || entry.window.percent > best.window.percent) best = { provider: entry.provider, window: entry.window }
   }
   return best
 }

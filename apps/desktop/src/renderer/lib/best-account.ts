@@ -19,3 +19,20 @@ export function best_account<T extends UsageAccount>(accounts: readonly T[]): T 
   }
   return best
 }
+
+/**
+ * One account per provider, for a rail that has room for only one of a provider's accounts. The
+ * chosen one is the account with the most limit left (OpenBot 0.81.1); provider order is kept.
+ */
+export function best_accounts_by_provider<T extends { key: string; percent: number }>(accounts: readonly T[]): T[] {
+  const groups = new Map<string, T[]>()
+  for (const account of accounts) {
+    const group = groups.get(account.key) ?? []
+    group.push(account)
+    groups.set(account.key, group)
+  }
+  return [...groups.values()].flatMap((group) => {
+    const chosen = best_account(group)
+    return chosen ? [chosen] : []
+  })
+}
