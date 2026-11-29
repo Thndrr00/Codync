@@ -3548,6 +3548,26 @@ fn islandagents_view() -> Value {
     })
 }
 
+/// Mochi wardrobe from coucou.
+fn wardrobe_view() -> Value {
+    use crate::bdots_wardrobe as w;
+
+    json!({
+        "headline": format!("{} · {} · {}", w::OUTFIT_SELECTIONS.len(), w::outfit_count(), w::DEFAULT_OUTFIT),
+        "tone": if w::is_default("auto") { "good" } else { "secondary" },
+        "icon": "tshirt.fill",
+        "selections": w::OUTFIT_SELECTIONS.len(),
+        "outfits": w::outfit_count(),
+        "selection": w::parse_outfit(Some("crown")),
+        "season": w::seasonal_outfit(2026, 12, 25),
+        "resolved": w::resolve_outfit("auto", 2026, 12, 25),
+        "label": w::outfit_label("crown"),
+        "header": w::wardrobe_header(None, "auto", 2026, 12, 25),
+        "line": w::outfit_line("crown"),
+        "summary": w::summary(w::OUTFIT_SELECTIONS.len(), w::outfit_count(), 5, true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3724,6 +3744,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "fsm": fsm_view(),
         "hooks": hooks_view(),
         "islandagents": islandagents_view(),
+        "wardrobe": wardrobe_view(),
         "description": description,
         "model": model,
         "provider": provider,

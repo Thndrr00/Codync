@@ -126,9 +126,20 @@ data class BotInsights(
     val fsm: InsightFsm = InsightFsm(),
     val hooks: InsightHooks = InsightHooks(),
     val islandagents: InsightIslandAgents = InsightIslandAgents(),
+    val wardrobe: InsightWardrobe = InsightWardrobe(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed Mochi wardrobe summary. */
+@Serializable
+data class InsightWardrobe(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val selections: Int = 0, val outfits: Int = 0, val selection: String = "",
+    val season: String = "", val resolved: String = "", val label: String = "",
+    val header: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed island agents summary. */

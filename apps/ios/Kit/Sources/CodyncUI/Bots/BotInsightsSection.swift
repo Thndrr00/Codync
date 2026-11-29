@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let wardrobe = insights.wardrobe
+                    Text(wardrobe.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Season")): \(wardrobe.season)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Resolved")): \(wardrobe.resolved)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let islandagents = insights.islandagents
                     Text(islandagents.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Name")): \(islandagents.name)").font(.footnote).foregroundStyle(Palette.secondary)

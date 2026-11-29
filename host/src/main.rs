@@ -130,6 +130,7 @@ mod bdots_tuning;
 mod bdots_update_state;
 mod bdots_vault;
 mod bdots_verify;
+mod bdots_wardrobe;
 mod bdots_week;
 mod bdots_whats_new;
 mod bdots_whatsapp;

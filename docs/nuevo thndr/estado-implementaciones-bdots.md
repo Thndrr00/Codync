@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Armario de Mochi (20 adiciones + UI en 4 clientes)
+
+`bdots_wardrobe.rs` añade 17 helpers puros y 3 constantes portados de `mochi/wardrobe.ts` de
+**coucou**: selecciones de atuendo, Pascua, atuendos de temporada y cabecera del armario. El endpoint
+`botInsights` añade el campo `wardrobe`; la sección «Wardrobe» se muestra en los cuatro clientes.
+Reutiliza `bdots_desk`.
+
 ## Agentes de la isla (27 adiciones + UI en 4 clientes)
 
 `bdots_agents.rs` añade 22 helpers puros y 5 constantes portados de `island/agents.ts` de **coucou**:

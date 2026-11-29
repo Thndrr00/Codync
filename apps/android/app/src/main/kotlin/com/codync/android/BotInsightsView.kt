@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val wardrobe = insights.wardrobe
+            CardSection("Wardrobe") {
+                row { Text(wardrobe.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Selection", wardrobe.selection) }
+                row { ValueRow("Season", wardrobe.season) }
+                row { ValueRow("Resolved", wardrobe.resolved) }
+            }
             val islandagents = insights.islandagents
             CardSection("Island agents") {
                 row { Text(islandagents.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -82,12 +82,12 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
-    let islandagents = &data["islandagents"];
-    if islandagents.is_object() {
-        line(buf, &mut y, tr("Island agents").into_owned(), t.bold.patch(t.panel));
-        let headline = islandagents["headline"].as_str().unwrap_or("");
-        let name = islandagents["name"].as_str().unwrap_or("");
-        line(buf, &mut y, format!("{headline} · {name}"), t.text.patch(t.panel));
+    let wardrobe = &data["wardrobe"];
+    if wardrobe.is_object() {
+        line(buf, &mut y, tr("Wardrobe").into_owned(), t.bold.patch(t.panel));
+        let headline = wardrobe["headline"].as_str().unwrap_or("");
+        let season = wardrobe["season"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {season}"), t.text.patch(t.panel));
         y += 1;
     }
 

@@ -123,6 +123,7 @@ public struct BotInsights: Decodable, Sendable {
     public let fsm: InsightFsm
     public let hooks: InsightHooks
     public let islandagents: InsightIslandAgents
+    public let wardrobe: InsightWardrobe
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -152,6 +153,22 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed Mochi wardrobe summary.
+public struct InsightWardrobe: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let selections: Int
+    public let outfits: Int
+    public let selection: String
+    public let season: String
+    public let resolved: String
+    public let label: String
+    public let header: String
+    public let line: String
     public let summary: [InsightSummaryRow]
 }
 
