@@ -72,7 +72,7 @@ The account is optional. Without one, the local studio, design systems, projects
 
 To move work between the two, **Send to OpenDesign** in an artifact's share menu writes its HTML into the bot's project folder as `artifact-<n>.html`; right-click inside the studio window (or use its **OpenDesign** menu on Windows and Linux) and pick **Import to Codync** to publish one of the studio's HTML files as an artifact in the bot you have selected. When the studio can bundle the page, Codync imports the page with its linked stylesheets and scripts inlined; images and fonts stay with the studio. The studio's agent is separate from your bots; Codync only handles the files.
 
-**Settings → OpenDesign** shows the studio's version. **Update** uses a newer pinned build already on this computer and **Rollback** goes back to an older one; neither downloads anything.
+**Settings → OpenDesign** shows the studio's version. **Update** uses a newer pinned build already on this computer and **Rollback** goes back to an older one; neither downloads anything. Before a managed update switches builds, Codync stops the studio and keeps a zip of its projects and database in `opendesign-backups/` beside its data, so an update or rollback never loses your work.
 
 ## Limits
 

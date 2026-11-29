@@ -11,6 +11,7 @@
 //! it switches `current`, and restores the build that was running when anything fails.
 
 pub mod account;
+mod backup;
 pub(crate) mod update;
 
 use crate::LockExt;

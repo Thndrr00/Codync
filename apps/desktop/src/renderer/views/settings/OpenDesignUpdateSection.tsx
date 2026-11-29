@@ -8,7 +8,7 @@ import { useStore } from '../../store/context'
 import { errorText } from './parts'
 
 /** The phases an install is in while it works; the card shows a spinner through them. */
-const WORKING: readonly string[] = ['checking', 'downloading', 'verifying', 'unpacking', 'testing', 'switching']
+const WORKING: readonly string[] = ['checking', 'downloading', 'verifying', 'unpacking', 'backingUp', 'testing', 'switching']
 
 /**
  * Settings → OpenDesign → Updates: the channel and minor pin the managed studio updates from
@@ -208,6 +208,8 @@ function phaseText(phase: string, busy: boolean): string {
       return 'Verifying the download…'
     case 'unpacking':
       return 'Unpacking the update…'
+    case 'backingUp':
+      return 'Backing up the studio’s data…'
     case 'testing':
       return 'Testing the new version…'
     case 'switching':

@@ -352,7 +352,10 @@ keeps the previous state under `systemVersions` / `restoreSystem`.
 
 A bundled studio comes from CI at a pinned upstream tag; the managed engine update (below) and
 **Rollback** move it without a Codync release, and a build that fails verification, unpacking, its
-smoke test or the switch never replaces the one that was running. `studioCapabilities` and the
+smoke test, the data backup or the switch never replaces the one that was running. Before the
+switch the host stops the studio and zips its data folder beside it
+(`opendesign-backups/<time>-<version>.zip`, the five newest kept), so projects and the database
+survive an update that has to be undone. `studioCapabilities` and the
 recorded answers in `host/src/design/contract_tests.rs` are what an adapter checks before it trusts
 a route. Channels, pins, the capability table and the contract matrix are in [the updates
 plan](../plans/opendesign-updates.md).

@@ -110,6 +110,7 @@ pub(crate) enum Phase {
     Downloading,
     Verifying,
     Unpacking,
+    BackingUp,
     Testing,
     Switching,
     Done,
@@ -124,6 +125,7 @@ impl Phase {
             Self::Downloading => "downloading",
             Self::Verifying => "verifying",
             Self::Unpacking => "unpacking",
+            Self::BackingUp => "backingUp",
             Self::Testing => "testing",
             Self::Switching => "switching",
             Self::Done => "done",
@@ -335,6 +337,15 @@ impl OpenDesign {
 
         // The build proved it runs, so it replaces any copy of that version and becomes `current`.
         place(&staging, &target)?;
+
+        // The studio is stopped for a consistent copy of its projects and database; a failed
+        // backup leaves the build that was running in place.
+        self.note_phase(Phase::BackingUp);
+        self.stop(&hub.store).await;
+        if let Err(error) = backup::before_update(&plan.version) {
+            self.start(hub);
+            return Err(error);
+        }
 
         self.note_phase(Phase::Switching);
         let previous = std::fs::read_link(current_link()).ok();

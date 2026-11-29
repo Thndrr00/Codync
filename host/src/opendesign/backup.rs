@@ -1,0 +1,166 @@
+//! The studio's data folder, zipped before a managed update replaces its build (`H5`).
+//!
+//! The backup lives beside the data, not inside it, so a backup never backs itself up. Only files
+//! under the folder are read, symlinks are skipped, and the zip is written under a temporary name
+//! and renamed only when complete. A fresh studio without a data folder has nothing to save.
+
+use anyhow::{Context, Result, ensure};
+use std::fs::File;
+use std::io::copy;
+use std::path::{Path, PathBuf};
+
+/// Backups kept beside the studio data; the oldest are removed after each successful one.
+const KEEP: usize = 5;
+/// A data folder past these limits is refused rather than silently truncated.
+const MAX_FILES: usize = 50_000;
+const MAX_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+
+/// Zips this computer's studio data before `version` replaces the running build. `Ok(None)` when
+/// there is no data folder yet.
+pub(super) fn before_update(version: &str) -> Result<Option<PathBuf>> {
+    let data = super::data_folder();
+    if !data.is_dir() {
+        return Ok(None);
+    }
+    let parent = data.parent().context("the studio data folder has no parent")?;
+    let folder = parent.join("opendesign-backups");
+    std::fs::create_dir_all(&folder).with_context(|| format!("preparing {}", folder.display()))?;
+    let path = folder.join(format!("{}-{}.zip", crate::store::now_ms(), safe(version)));
+    let partial = folder.join(format!(".partial-{}", uuid::Uuid::new_v4()));
+    if let Err(error) = write_zip(&data, &partial) {
+        let _ = std::fs::remove_file(&partial);
+        return Err(error);
+    }
+    std::fs::rename(&partial, &path).with_context(|| format!("keeping {}", path.display()))?;
+    prune(&folder)?;
+    Ok(Some(path))
+}
+
+/// One folder as a deflated zip. Every entry is read from under `root`; a symlink is never followed.
+fn write_zip(root: &Path, dest: &Path) -> Result<()> {
+    let file = File::create(dest).with_context(|| format!("creating {}", dest.display()))?;
+    let mut zip = zip::ZipWriter::new(file);
+    let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    let mut files = 0usize;
+    let mut bytes = 0u64;
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir).with_context(|| format!("reading {}", dir.display()))? {
+            let entry = entry.with_context(|| format!("reading {}", dir.display()))?;
+            let path = entry.path();
+            let meta = std::fs::symlink_metadata(&path).with_context(|| format!("reading {}", path.display()))?;
+            if meta.file_type().is_symlink() {
+                continue;
+            }
+            if meta.is_dir() {
+                stack.push(path);
+                continue;
+            }
+            if !meta.is_file() {
+                continue;
+            }
+            files += 1;
+            ensure!(files <= MAX_FILES, "the studio data has more than {MAX_FILES} files, so it wasn't updated.");
+            bytes = bytes.checked_add(meta.len()).context("the studio data is too large to back up")?;
+            ensure!(bytes <= MAX_BYTES, "the studio data is larger than 2 GB, so it wasn't updated.");
+            let name = path
+                .strip_prefix(root)
+                .with_context(|| format!("naming {}", path.display()))?
+                .to_string_lossy()
+                .replace('\\', "/");
+            zip.start_file(name, options).with_context(|| format!("writing {}", path.display()))?;
+            let mut input = File::open(&path).with_context(|| format!("opening {}", path.display()))?;
+            copy(&mut input, &mut zip).with_context(|| format!("copying {}", path.display()))?;
+        }
+    }
+    let file = zip.finish().context("finishing the studio backup")?;
+    file.sync_all().context("flushing the studio backup")?;
+    Ok(())
+}
+
+/// The five newest zips; an interrupted `.partial-` file is left for `before_update` to remove.
+fn prune(folder: &Path) -> Result<()> {
+    let mut backups: Vec<PathBuf> = std::fs::read_dir(folder)
+        .with_context(|| format!("reading {}", folder.display()))?
+        .filter_map(std::result::Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.extension()
+                .and_then(std::ffi::OsStr::to_str)
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("zip"))
+        })
+        .collect();
+    backups.sort_by(|a, b| b.file_name().cmp(&a.file_name()));
+    for old in backups.into_iter().skip(KEEP) {
+        let _ = std::fs::remove_file(old);
+    }
+    Ok(())
+}
+
+/// A version as one file-name segment.
+fn safe(version: &str) -> String {
+    let name: String =
+        version.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '-' }).collect();
+    if name.is_empty() { "build".to_owned() } else { name }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Read as _;
+
+    #[test]
+    fn a_data_folder_becomes_a_zip_with_its_relative_files() {
+        let root = std::env::temp_dir().join(format!("codync-opendesign-backup-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(root.join("projects/acme")).expect("data");
+        std::fs::write(root.join("projects/acme/page.html"), "<h1>Acme</h1>").expect("page");
+        std::fs::write(root.join("codync.sqlite"), b"sqlite").expect("database");
+        let dest = root.with_extension("zip");
+        write_zip(&root, &dest).expect("zip");
+        let mut archive = zip::ZipArchive::new(File::open(&dest).expect("file")).expect("archive");
+        let mut names: Vec<String> =
+            (0..archive.len()).map(|at| archive.by_index(at).expect("entry").name().to_owned()).collect();
+        names.sort();
+        assert_eq!(names, ["codync.sqlite", "projects/acme/page.html"]);
+        let mut page = String::new();
+        archive.by_name("projects/acme/page.html").expect("page entry").read_to_string(&mut page).expect("read");
+        assert_eq!(page, "<h1>Acme</h1>");
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_file(&dest);
+    }
+
+    #[test]
+    fn pruning_keeps_the_newest_five_and_leaves_a_partial_alone() {
+        let folder = std::env::temp_dir().join(format!("codync-opendesign-prune-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&folder).expect("folder");
+        for at in 0..7 {
+            std::fs::write(folder.join(format!("000{at}-0.27.0.zip")), b"zip").expect("backup");
+        }
+        std::fs::write(folder.join(".partial-in-progress"), b"zip").expect("partial");
+        prune(&folder).expect("prune");
+        let mut names: Vec<String> = std::fs::read_dir(&folder)
+            .expect("read")
+            .map(|entry| entry.expect("entry").file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        assert_eq!(
+            names,
+            [
+                ".partial-in-progress",
+                "0002-0.27.0.zip",
+                "0003-0.27.0.zip",
+                "0004-0.27.0.zip",
+                "0005-0.27.0.zip",
+                "0006-0.27.0.zip"
+            ]
+        );
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn a_version_is_one_safe_file_segment() {
+        assert_eq!(safe("0.27.2"), "0.27.2");
+        assert_eq!(safe("../0.27/2"), "---0.27-2");
+        assert_eq!(safe(""), "build");
+    }
+}
