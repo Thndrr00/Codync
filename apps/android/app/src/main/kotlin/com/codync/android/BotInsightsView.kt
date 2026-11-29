@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val phonechat = insights.phonechat
+            CardSection("Phone chat") {
+                row { Text(phonechat.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Id", phonechat.id) }
+                row { ValueRow("Provider", phonechat.provider ?: "-") }
+                row { ValueRow("Model", phonechat.model ?: "-") }
+            }
             val state = insights.state
             CardSection("State") {
                 row { Text(state.headline, style = Type.subheadline.semibold, color = Palette.text) }

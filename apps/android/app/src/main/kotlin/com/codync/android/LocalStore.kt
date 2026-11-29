@@ -65,6 +65,35 @@ class LocalStore(context: Context, val contextId: String = "local") {
         directory.listFiles()?.filter { it.name.startsWith("mirror-$id.") || it.name == "drafts-$id.json" }?.forEach { it.delete() }
     }
 
+    /** The result of moving the signed-out context into this one. */
+    internal data class Adoption(val computers: Int, val keys: MovedKeys)
+
+    /**
+     * Signing in: the signed-out context's computers move into this account context. A new account also takes
+     * the device identity, so the computers keep seeing this phone; otherwise they need pairing again.
+     */
+    internal fun adopt(from: LocalStore): Adoption? {
+        val moving = from.computers()
+        if (moving.isEmpty() && !from.hasIdentity()) return null
+        val own = computers()
+        // Each account scope has its own wrapping key, so an identity can't be copied between them: pair again.
+        val keys = MovedKeys.Rescan
+        val gained = moving.filter { it.id !in own.map { computer -> computer.id } }
+        saveComputers(own + gained)
+        return Adoption(gained.size, keys)
+    }
+
+    /** The computer the Usage sheet and widget show. */
+    fun lastComputer(): String? = File(directory, "last-computer").takeIf { it.exists() }?.readText()?.takeIf { it.isNotBlank() }
+    fun saveLastComputer(id: String) = write(AtomicFile(File(directory, "last-computer")), id.toByteArray())
+
+    /** The computer whose lead "Talk to Codync" calls; none is Automatic. */
+    fun shortcutLead(): String? = File(directory, "shortcut-lead").takeIf { it.exists() }?.readText()?.takeIf { it.isNotBlank() }
+    fun saveShortcutLead(id: String?) {
+        if (id == null) File(directory, "shortcut-lead").delete()
+        else write(AtomicFile(File(directory, "shortcut-lead")), id.toByteArray())
+    }
+
     fun setupComplete(): Boolean = File(directory, "setup-complete").exists()
     fun hasIdentity(): Boolean = File(directory, "identity").exists()
     fun completeSetup() = write(AtomicFile(File(directory, "setup-complete")), byteArrayOf(1))

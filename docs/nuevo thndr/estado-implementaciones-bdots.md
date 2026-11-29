@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Chat del teléfono (22 adiciones + UI en 4 clientes)
+
+`bdots_phone_chat_coucou.rs` añade 19 helpers puros y 3 constantes portados de
+`core/phone-chat.ts` de **coucou**: ids de modelo, listas permitidas y proveedores utilizables.
+El endpoint `botInsights` añade el campo `phonechat`; la sección «Phone chat» se muestra en los
+cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Estado de la app (23 adiciones + UI en 4 clientes)
 
 `bdots_state.rs` añade 16 helpers puros y 7 constantes portados de `core/state.ts` de **coucou**:

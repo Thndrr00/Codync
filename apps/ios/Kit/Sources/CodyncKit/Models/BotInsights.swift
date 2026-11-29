@@ -117,6 +117,7 @@ public struct BotInsights: Decodable, Sendable {
     public let diff: InsightDiff
     public let launch: InsightLaunch
     public let state: InsightState
+    public let phonechat: InsightPhoneChat
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -146,6 +147,22 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed phone chat summary.
+public struct InsightPhoneChat: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let allowed: Int
+    public let providers: Int
+    public let max: Int
+    public let id: String
+    public let provider: String?
+    public let model: String?
+    public let usable: Int
+    public let line: String
     public let summary: [InsightSummaryRow]
 }
 

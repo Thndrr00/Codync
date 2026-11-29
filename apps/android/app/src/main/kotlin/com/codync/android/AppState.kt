@@ -14,6 +14,10 @@ data class AppState(
     val generation: Int = 0,
     val account: AccountState = AccountState(),
     val cloudComputers: List<CloudComputer> = emptyList(),
+    /** Codync Cloud runs the paired computer: its provider, region and whether it's asleep. */
+    val cloudHosting: CloudPlacement? = null,
+    /** The Codync cloud's emergency floor for this app version (`426`). */
+    val appFloor: String? = null,
     val access: AccessTicket? = null,
     /** The account answered (or failed to) at least once, so an empty [cloudComputers] means what it says. */
     val cloudLoaded: Boolean = false,

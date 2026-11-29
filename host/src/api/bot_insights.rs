@@ -3416,6 +3416,29 @@ fn state_view() -> Value {
     })
 }
 
+/// Phone chat model catalog from coucou.
+fn phonechat_view() -> Value {
+    use crate::bdots_phone_chat_coucou as p;
+
+    let allowed = p::default_allowed();
+    let has_key = json!({"openai": true, "gemini": false});
+    let urls = json!({"custom": "http://localhost", "openrouter": ""});
+    json!({
+        "headline": format!("{} · {} · {}", p::MAX_ALLOWED, p::CHAT_PROVIDERS.len(), allowed.len()),
+        "tone": if p::has_catalog("openai") { "good" } else { "secondary" },
+        "icon": "iphone.fill",
+        "allowed": allowed.len(),
+        "providers": p::CHAT_PROVIDERS.len(),
+        "max": p::MAX_ALLOWED,
+        "id": p::model_id("openai", "gpt-5"),
+        "provider": p::provider_of("openai/gpt-5"),
+        "model": p::first_model(&allowed, "openai"),
+        "usable": p::usable_providers(&has_key, &urls).len(),
+        "line": p::chat_line(allowed.len(), p::CHAT_PROVIDERS.len()),
+        "summary": p::summary(allowed.len(), p::CHAT_PROVIDERS.len(), p::MAX_ALLOWED, false),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3586,6 +3609,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "diff": diff_view(),
         "launch": launch_view(),
         "state": state_view(),
+        "phonechat": phonechat_view(),
         "description": description,
         "model": model,
         "provider": provider,

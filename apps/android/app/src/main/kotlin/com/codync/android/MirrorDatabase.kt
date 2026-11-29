@@ -212,4 +212,11 @@ class MirrorDatabase(context: Context, directory: File, computerId: String) :
         db.beginTransaction()
         try { return block(db).also { db.setTransactionSuccessful() } } finally { db.endTransaction() }
     }
+
+    companion object {
+        /** Forgets a computer's mirror when the account forgets the computer. */
+        fun delete(directory: File, computerId: String) {
+            SQLiteDatabase.deleteDatabase(File(directory, "mirror-$computerId.db"))
+        }
+    }
 }

@@ -120,9 +120,20 @@ data class BotInsights(
     val diff: InsightDiff = InsightDiff(),
     val launch: InsightLaunch = InsightLaunch(),
     val state: InsightState = InsightState(),
+    val phonechat: InsightPhoneChat = InsightPhoneChat(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed phone chat summary. */
+@Serializable
+data class InsightPhoneChat(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val allowed: Int = 0, val providers: Int = 0, val max: Int = 0,
+    val id: String = "", val provider: String? = null, val model: String? = null,
+    val usable: Int = 0, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed app state summary. */

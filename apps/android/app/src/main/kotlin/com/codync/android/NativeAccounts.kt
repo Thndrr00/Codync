@@ -78,6 +78,19 @@ object NativeAccounts {
         if (result is ClerkResult.Failure) throw signInError(result)
     }
 
+    /** Signs in with the provider picked on the welcome screen. */
+    suspend fun signIn(provider: SignInProvider) = when (provider) {
+        SignInProvider.Apple -> signIn(apple = true)
+        SignInProvider.Google -> signIn(apple = false)
+        SignInProvider.Hosted, SignInProvider.GitHub -> hostedSignIn()
+    }
+
+    /** Deletes the signed-in user (Start over → Delete account). */
+    suspend fun deleteUser() {
+        val user = requireNotNull(Clerk.activeUser) { "Sign in again to delete your account." }
+        requireSuccess(user.delete())
+    }
+
     private fun signInError(failure: ClerkResult.Failure<com.clerk.api.network.model.error.ClerkErrorResponse>): SignInError {
         val cause = failure.throwable
         val reason = when {

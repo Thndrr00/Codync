@@ -87,6 +87,7 @@ mod bdots_notify;
 mod bdots_openbot;
 mod bdots_opendots;
 mod bdots_palette;
+mod bdots_phone_chat_coucou;
 mod bdots_picker;
 mod bdots_pills;
 mod bdots_plan;

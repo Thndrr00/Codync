@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let phonechat = &data["phonechat"];
+    if phonechat.is_object() {
+        line(buf, &mut y, tr("Phone chat").into_owned(), t.bold.patch(t.panel));
+        let headline = phonechat["headline"].as_str().unwrap_or("");
+        let id = phonechat["id"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {id}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let state = &data["state"];
     if state.is_object() {
         line(buf, &mut y, tr("State").into_owned(), t.bold.patch(t.panel));

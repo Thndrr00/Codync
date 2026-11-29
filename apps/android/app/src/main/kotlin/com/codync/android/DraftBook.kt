@@ -72,5 +72,12 @@ class DraftBook(private val directory: File, computerId: String) {
         }
     }
 
-    companion object { private const val MAX_BYTES = 8 * 1024 * 1024 }
+    companion object {
+        private const val MAX_BYTES = 8 * 1024 * 1024
+
+        /** Forgets a computer's drafts when the account forgets the computer. */
+        fun delete(directory: File, computerId: String) {
+            File(directory, "drafts-$computerId.json").delete()
+        }
+    }
 }
