@@ -70,7 +70,10 @@ function ToolsSettingsBody() {
       setBusy(true)
       setError(null)
       try {
-        setCatalog(await client.call<Catalog>(scan ? 'toolboxScan' : 'toolboxList', {}, 120_000))
+        const answer = await client.call<Catalog>(scan ? 'toolboxScan' : 'toolboxList', {}, 120_000)
+        setCatalog(answer)
+        // The first visit looks for every program once: a listing is a snapshot until the host has.
+        if (!scan && !answer.probed) setCatalog(await client.call<Catalog>('toolboxScan', {}, 120_000))
       } catch (e) {
         setError(errorText(e))
       } finally {
