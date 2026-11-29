@@ -37,6 +37,8 @@ export class FakeHost {
       immich: demoService(),
       'uptime-kuma': demoService(),
       linkding: demoService(),
+      grafana: demoService(),
+      mealie: demoService(),
     },
   }
 

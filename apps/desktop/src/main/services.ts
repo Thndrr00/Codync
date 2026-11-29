@@ -17,6 +17,8 @@ export const SERVICES: { id: string; title: string }[] = [
   { id: 'immich', title: 'Immich' },
   { id: 'uptime-kuma', title: 'Uptime Kuma' },
   { id: 'linkding', title: 'Linkding' },
+  { id: 'grafana', title: 'Grafana' },
+  { id: 'mealie', title: 'Mealie' },
 ]
 
 const windows = new Map<string, BrowserWindow>()

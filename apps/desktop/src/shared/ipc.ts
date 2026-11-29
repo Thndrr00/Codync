@@ -323,7 +323,7 @@ export interface CodyncBridge {
     /** The start page's "Open settings": the chat window shows Settings ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ n8n. */
     openSettings(): void
   }
-  /** The service windows: the user's own Penpot, Gitea, Karakeep and Outline. */
+  /** The service windows: the user's own Penpot, Gitea, Karakeep, Outline, Grafana and Mealie. */
   services: {
     /** Opens (or focuses) that service's window; false when it has no address yet (Settings asks for one). */
     open(id: string): Promise<boolean>

@@ -17,6 +17,8 @@ const SERVICES: { id: string; title: string; placeholder: string; releases: stri
   { id: 'immich', title: 'Immich', placeholder: 'https://photos.example.com', releases: 'https://github.com/immich-app/immich/releases' },
   { id: 'uptime-kuma', title: 'Uptime Kuma', placeholder: 'https://status.example.com', releases: 'https://github.com/louislam/uptime-kuma/releases' },
   { id: 'linkding', title: 'Linkding', placeholder: 'https://links.example.com', releases: 'https://github.com/sissbruecker/linkding/releases' },
+  { id: 'grafana', title: 'Grafana', placeholder: 'https://grafana.example.com', releases: 'https://github.com/grafana/grafana/releases' },
+  { id: 'mealie', title: 'Mealie', placeholder: 'https://mealie.example.com', releases: 'https://github.com/mealie-recipes/mealie/releases' },
 ]
 
 /** The user's own web services: address, how they sign in and their updates. */

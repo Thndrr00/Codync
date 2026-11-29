@@ -101,6 +101,7 @@ const map: Record<string, IconNode> = {
   'eye.slash': L.EyeOff,
   film: L.Film,
   folder: L.Folder,
+  'fork.knife': L.Utensils,
   'gauge.with.dots.needle.33percent': L.Gauge,
   gearshape: L.Settings,
   'github.logo': githubLogo,

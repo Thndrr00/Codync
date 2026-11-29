@@ -44,6 +44,8 @@ const SERVICES = [
   { id: 'immich', title: 'Immich', icon: 'photo' },
   { id: 'uptime-kuma', title: 'Uptime Kuma', icon: 'checkmark.seal' },
   { id: 'linkding', title: 'Linkding', icon: 'link' },
+  { id: 'grafana', title: 'Grafana', icon: 'chart.bar' },
+  { id: 'mealie', title: 'Mealie', icon: 'fork.knife' },
 ]
 
 function n8nStatus(n8n: N8nState | null | undefined): string {
