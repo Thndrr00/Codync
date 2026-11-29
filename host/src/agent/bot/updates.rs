@@ -263,9 +263,10 @@ impl Actor {
     /// A permission request the agent makes after its turn ended (background work): no card can wait for it, so it
     /// gets the bot's automatic answer only for one of this bot's own sessions and while its turn isn't stopped.
     async fn answer_background(&mut self, rpc_id: Value, params: Value) {
-        let own = self.conn.as_ref().is_some_and(|conn| {
-            params["sessionId"].as_str().is_some_and(|session| conn.loaded.contains_key(session))
-        });
+        let own = self
+            .conn
+            .as_ref()
+            .is_some_and(|conn| params["sessionId"].as_str().is_some_and(|session| conn.loaded.contains_key(session)));
         let allowed = self.cfg.permission == Permission::Auto && own && !self.stop_requested;
         let options = params["options"].as_array().cloned().unwrap_or_default();
         if allowed && self.pick_option(&rpc_id, &options, &["allow_once", "allow_always"], true).await {
