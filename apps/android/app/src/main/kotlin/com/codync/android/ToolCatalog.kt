@@ -40,7 +40,7 @@ internal data class ToolCatalog(
      * What the page shows: what is installed, or everything, narrowed by the search. An area with
      * nothing left drops out, as it does on the desktop.
      */
-    fun areas(query: String, all: Boolean): List<Pair<CatalogArea, List<CatalogTool>>> = areas.mapNotNull { area ->
+    fun shown(query: String, all: Boolean): List<Pair<CatalogArea, List<CatalogTool>>> = areas.mapNotNull { area ->
         val tools = area.tools.filter { tool ->
             (all || tool.installed == true) && (query.isBlank() || tool.matches(query))
         }

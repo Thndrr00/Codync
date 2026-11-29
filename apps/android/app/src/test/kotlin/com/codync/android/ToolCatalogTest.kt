@@ -40,22 +40,22 @@ class ToolCatalogTest {
     }
 
     @Test fun installedIsTheDefaultAndAnAreaWithNothingLeftDropsOut() {
-        val shown = answer.areas(query = "", all = false)
+        val shown = answer.shown(query = "", all = false)
         assertEquals(listOf("terminal", "search"), shown.map { it.first.id })
         assertEquals(listOf("fzf"), shown[0].second.map { it.id })
     }
 
     @Test fun showAllKeepsEverythingAndTheSearchMatchesWhatTheDesktopMatches() {
-        assertEquals(3, answer.areas(query = "", all = true).sumOf { it.second.size })
+        assertEquals(3, answer.shown(query = "", all = true).sumOf { it.second.size })
         // The note, the license and the verdict are searched, as on the desktop.
-        assertEquals(listOf("jq"), answer.areas(query = "JSON", all = true)[0].second.map { it.id })
-        assertEquals(listOf("ripgrep"), answer.areas(query = "grep", all = true)[0].second.map { it.id })
-        assertTrue(answer.areas(query = "nothing-like-this", all = true).isEmpty())
+        assertEquals(listOf("jq"), answer.shown(query = "JSON", all = true)[0].second.map { it.id })
+        assertEquals(listOf("ripgrep"), answer.shown(query = "grep", all = true)[0].second.map { it.id })
+        assertTrue(answer.shown(query = "nothing-like-this", all = true).isEmpty())
     }
 
     @Test fun aFailedLookStillParsesWhatCameBefore() {
         val empty = catalog("""{"areas":[],"installed":0,"runnable":0,"probed":false}""")
         assertEquals(0, empty.areas.size)
-        assertTrue(empty.areas(query = "fzf", all = true).isEmpty())
+        assertTrue(empty.shown(query = "fzf", all = true).isEmpty())
     }
 }

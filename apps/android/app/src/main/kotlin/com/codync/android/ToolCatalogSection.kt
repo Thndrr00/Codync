@@ -66,7 +66,7 @@ internal fun LazyListScope.toolCatalogItems(
         if (loading) item(key = "programs:loading") { SkeletonRows() }
         return
     }
-    val areas = catalog.areas(query, all)
+    val areas = catalog.shown(query, all)
     if (areas.isEmpty()) {
         item(key = "programs:empty") {
             Text(
