@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Tarjeta de compartir (25 adiciones + UI en 4 clientes)
+
+`bdots_share_card.rs` añade 16 helpers puros y 9 constantes portados de `recap/share.ts` de
+**coucou**: lienzo 1080×1920, paleta, detección de scripts unidos, ajuste de fuentes y badges. El
+endpoint `botInsights` añade el campo `sharecard`; la sección «Share card» se muestra en los cuatro
+clientes. Reutiliza `bdots_recap` y `bdots_desk`.
+
 ## Puerta de frames (22 adiciones + UI en 4 clientes)
 
 `bdots_frame_gate.rs` añade 18 helpers puros y 4 constantes portados de `hub/frames.ts` de **coucou**:

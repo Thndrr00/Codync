@@ -132,6 +132,7 @@ public struct BotInsights: Decodable, Sendable {
     public let subscriptions: InsightSubscriptions
     public let sounds: InsightSounds
     public let frames: InsightFrames
+    public let sharecard: InsightShareCard
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -161,6 +162,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed weekly recap share card summary.
+public struct InsightShareCard: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let width: Int
+    public let height: Int
+    public let badges: Int
+    public let line: String
     public let summary: [InsightSummaryRow]
 }
 

@@ -135,9 +135,19 @@ data class BotInsights(
     val subscriptions: InsightSubscriptions = InsightSubscriptions(),
     val sounds: InsightSounds = InsightSounds(),
     val frames: InsightFrames = InsightFrames(),
+    val sharecard: InsightShareCard = InsightShareCard(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed weekly recap share card summary. */
+@Serializable
+data class InsightShareCard(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val width: Int = 0, val height: Int = 0, val badges: Int = 0,
+    val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed hub frame gate summary. */

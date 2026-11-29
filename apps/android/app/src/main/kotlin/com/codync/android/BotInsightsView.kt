@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val sharecard = insights.sharecard
+            CardSection("Share card") {
+                row { Text(sharecard.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Canvas", "${sharecard.width}×${sharecard.height}") }
+                row { ValueRow("Badges", sharecard.badges.toString()) }
+                row { ValueRow("Week", sharecard.line) }
+            }
             val frames = insights.frames
             CardSection("Frames") {
                 row { Text(frames.headline, style = Type.subheadline.semibold, color = Palette.text) }

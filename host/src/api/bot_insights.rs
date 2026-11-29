@@ -3717,6 +3717,22 @@ fn frame_gate_view() -> Value {
     })
 }
 
+/// Weekly recap share card from coucou.
+fn share_card_view() -> Value {
+    use crate::bdots_share_card as s;
+
+    json!({
+        "headline": format!("{}×{} · {} · {}", s::SHARE_W, s::SHARE_H, s::BADGE_H as i64, s::INK),
+        "tone": if s::SHARE_W > s::SHARE_H { "secondary" } else { "good" },
+        "icon": "square.and.arrow.up",
+        "width": s::SHARE_W,
+        "height": s::SHARE_H,
+        "badges": s::badge_tops(40.0, 4).len(),
+        "line": s::share_line("2026-11-23", "2026-11-29", 12, 90),
+        "summary": s::summary(4, false, s::SHARE_W, s::SHARE_H),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3902,6 +3918,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "subscriptions": subscriptions_view(),
         "sounds": sounds_view(),
         "frames": frame_gate_view(),
+        "sharecard": share_card_view(),
         "description": description,
         "model": model,
         "provider": provider,

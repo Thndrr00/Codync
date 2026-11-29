@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let sharecard = &data["sharecard"];
+    if sharecard.is_object() {
+        line(buf, &mut y, tr("Share card").into_owned(), t.bold.patch(t.panel));
+        let headline = sharecard["headline"].as_str().unwrap_or("");
+        let line_text = sharecard["line"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {line_text}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let frames = &data["frames"];
     if frames.is_object() {
         line(buf, &mut y, tr("Frames").into_owned(), t.bold.patch(t.panel));

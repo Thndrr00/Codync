@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let sharecard = insights.sharecard
+                    Text(sharecard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Canvas")): \(sharecard.width)×\(sharecard.height)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Week")): \(sharecard.line)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let frames = insights.frames
                     Text(frames.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Viewport")): \(frames.viewport)").font(.footnote).foregroundStyle(Palette.secondary)
