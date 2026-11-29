@@ -10,7 +10,9 @@ import { ErrorText, Field, WebLink } from './pieces'
 import { HEADER_NAME_MESSAGE, invalidHeaderKey } from './header-names'
 import { usePlugins } from './plugins'
 import { signInCode } from './sign-in-code'
+import { signInAddress } from './sign-in-address'
 import { limit_note } from './mcp-limit-note'
+import { mcpTarget, urlHasToken } from './connector-url'
 import { useTr } from '../../lib/use-language'
 import { fill } from '../../lib/fill.ts'
 
@@ -26,6 +28,25 @@ export function SignInCodeDialog() {
       actions={[{ title: 'Copy and open', action: () => prompt.open() }]}
       onClose={() => prompt.close()}
     />
+  )
+}
+
+/** Fallback for a sign-in whose browser never returned to the app (OpenBot 13892). */
+export function SignInAddressDialog() {
+  const tr = useTr()
+  const prompt = useModel(signInAddress)
+  return (
+    <Dialog
+      open={prompt.open}
+      title={tr('Paste the address')}
+      message={tr('The browser did not return to the app. Paste the address it showed at the end of the sign-in.')}
+      actions={[{ title: tr('Finish sign-in'), action: () => prompt.submit() }]}
+      onClose={() => prompt.close()}
+    >
+      <Field label={tr('Address')} value={prompt.value} onChange={(value) => prompt.set(value)}
+        placeholder="https://… or codync://oauth?…" mono />
+      {prompt.error ? <ErrorText text={prompt.error} /> : null}
+    </Dialog>
   )
 }
 
@@ -141,6 +162,7 @@ export function InstallConnectorSheet({ item, requestId, addsAtOnce = true, done
         ) : null}
         {error ? <CardSection><ErrorText text={error} /></CardSection> : null}
       </CardForm>
+      <SignInAddressDialog />
     </SheetPage>
   )
 }
@@ -183,9 +205,10 @@ export function CustomConnectorSheet() {
       if (key) pairs[key] = line.slice(at + 1).trim()
     }
     try {
+      const saved = mcpTarget(target, pairs)
       const added = mode === 'config'
         ? await plugins.importConnectors(config)
-        : [await plugins.addConnector({ name, command: remote ? null : target, url: remote ? target : null, env: remote ? {} : pairs, headers: remote ? pairs : {} })]
+        : [await plugins.addConnector({ name, command: remote ? null : target, url: remote ? saved.url : null, env: remote ? {} : pairs, headers: remote ? saved.headers : {} })]
       for (const c of added) if (needsSignIn(c)) await plugins.signIn(c.id)
       dismiss()
     } catch (e) {
@@ -208,6 +231,7 @@ export function CustomConnectorSheet() {
         {mode === 'url' ? (
           <CardSection title="Headers" footer={onHost('Optional, one Name: value per line. Leave empty if the service has you sign in. Saved on {name} only.')}>
             <Field value={envText} onChange={setEnvText} placeholder="Authorization: Bearer …" lines={[2, 6]} mono />
+            {urlHasToken(target) ? <Text size="caption" tone="secondary">{tr('The full address is saved as typed. Its token stays in the address, not in a header.')}</Text> : null}
             {badHeader ? <ErrorText text={tr(HEADER_NAME_MESSAGE)} /> : null}
           </CardSection>
         ) : mode === 'command' ? (
@@ -217,6 +241,7 @@ export function CustomConnectorSheet() {
         ) : null}
         {error ? <CardSection><ErrorText text={error} /></CardSection> : null}
       </CardForm>
+      <SignInAddressDialog />
     </SheetPage>
   )
 }

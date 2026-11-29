@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { safeSignInUrl } from './sign-in-url.ts'
+import { oauthParams, safeSignInUrl } from './sign-in-url.ts'
 
 const signIn = 'https://auth.example.com/signin?client_id=app&redirect_uri=https%3A%2F%2Fcodync.dev%2Fdone'
 
@@ -15,6 +15,18 @@ test('a link that carries a token is never copied', () => {
   }
   assert.equal(safeSignInUrl(`${signIn}#token=one-time-secret`), null, 'a fragment can hide a secret too')
   assert.equal(safeSignInUrl('https://auth.example.com/callback?code=abc&state=xyz'), null, 'an OAuth code is a token')
+})
+
+test('only the first prompt parameter survives an OAuth sign-in', () => {
+  assert.deepEqual(oauthParams([['prompt', 'select_account'], ['prompt', 'login'], ['state', 's']]), [
+    ['prompt', 'select_account'],
+    ['state', 's'],
+  ])
+  const twice = 'https://auth.example.com/signin?prompt=select_account&prompt=login&state=s'
+  const once = safeSignInUrl(twice)
+  assert.equal(once, 'https://auth.example.com/signin?prompt=select_account&state=s')
+  assert.equal(safeSignInUrl('https://auth.example.com/signin?prompt=login'), 'https://auth.example.com/signin?prompt=login')
+  assert.equal(safeSignInUrl(signIn), signIn, 'an ordinary link is untouched')
 })
 
 test('an untrustworthy address is never copied', () => {

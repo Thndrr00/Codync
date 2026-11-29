@@ -24,10 +24,11 @@ seconds. `/usage` is sent only when the adapter's initialization advertises a
 stable version of at least 1.4.1. Unsupported or unknown versions receive no
 prompt. The inspection process is stopped on exit. OpenCode asks the console's
 own `GET /zen/go/v1/usage` for the credential the CLI is signed in with
-(OpenCode 2's active credential, `auth.json`'s `opencode-go` key, or
-`OPENCODE_API_KEY`); a signed-out CLI has no key and no row. Only backends that
-are installed and not explicitly signed out contribute windows, so a local
-history file cannot become a bar.
+(OpenCode 2's active credential, a key saved by the sign-in form, `auth.json`'s
+`opencode-go` key, or `OPENCODE_API_KEY`); a key saved in Settings is now used as
+well, so that account still gets its usage ring (OpenBot 16230). A signed-out CLI
+has no key and no row. Only backends that are installed and not explicitly signed
+out contribute windows, so a local history file cannot become a bar.
 
 The Antigravity report is shown as **Gemini** (the Google plan it reads); an
 isolated account uses provider ID `antigravity:<account ID>` and its saved
@@ -164,6 +165,15 @@ and one full-length retry when that read times out, so a slow new Codex account
 still shows its own models. The catalog returned for a backend also carries
 `backupModelChoices`: the shared models first, then each account's own models
 tagged with that account, so an account-only model can be a backup.
+
+Cursor's own model method can answer with an empty list once; it is read again
+once, and a second empty answer gives the plain note "Cursor returned no models.
+Check it in Settings, Providers." instead of an empty picker (OpenBot 16062).
+For the ChatGPT provider, hidden and superseded models stay available but move
+to the end of the picker under **Older models** (OpenBot 15268). A CLI that dies
+while downloading itself now says "The provider could not be downloaded. Check
+your internet connection and try again."; a processor that cannot run the CLI
+keeps its own message (OpenBot 16354).
 
 A custom provider's model id with punctuation keeps its vendor form in the bot
 and gets an escaped listed form for the agent: `@cf/openai/gpt-oss-120b` becomes

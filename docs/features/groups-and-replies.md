@@ -88,6 +88,10 @@ quotes itself.
 - Tool calls, thoughts and permission cards of a member's group turn are written to the
   group (with `author`), not to the member's own chat. One "done" push per room turn, plus
   one per late answer from a busy member.
+- When a room answers a request that came from a channel, only the first handoff replies to that
+  channel message; later answers, including a busy member's late one, stay in the room. A hidden
+  step such as a quiet run's `[[no-update]]` is skipped when the roster previews the newest real
+  message. Both decisions live in the host, so every client shows the same reply and preview.
 - Files sent to a group are kept in the group's data folder (`~/.codync/bots/<group>/uploads`);
   each member's prompt lists their paths under the user's line.
 - Voice calls work in a group: each final reply is read with its speaker's name, a member's

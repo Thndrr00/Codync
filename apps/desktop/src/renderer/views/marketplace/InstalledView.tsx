@@ -6,10 +6,12 @@ import { VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useStore } from '../../store/context'
 import { useTr } from '../../lib/use-language'
-import { errorText, needsSignIn } from './market-models'
-import { AppLogo, FormSheet, ItemGrid, ItemRow, MarketSection, ScreenHeader, ServiceLogo, SkillGlyph } from './pieces'
+import { errorText, needsSignIn, type InstalledConnector } from './market-models'
+import { connectorStatus, SIGN_IN_FIELDS_NOTE, SIGN_IN_NEEDED, signInFieldsOnFailure, verifyOutcome } from './connector-status'
+import { AppLogo, Field, FormSheet, ItemGrid, ItemRow, MarketSection, ScreenHeader, ServiceLogo, SkillGlyph } from './pieces'
 import { SkillSheet, type SkillRef } from './SkillSheet'
 import { McpToolsSheet } from './McpToolsSheet'
+import { SignInAddressDialog } from './ConnectorSheets'
 import { usePlugins } from './plugins'
 import { mcpFailureLines } from './mcp-failure-lines'
 
@@ -19,6 +21,9 @@ export function InstalledView({ back, connectorId }: { back: () => void; connect
   const plugins = usePlugins(store)
   const [removing, setRemoving] = useState<{ id: string; name: string; isSkill: boolean } | null>(null)
   const [signingIn, setSigningIn] = useState<string | null>(null)
+  const [testing, setTesting] = useState<string | null>(null)
+  const [testNote, setTestNote] = useState<{ id: string; text: string } | null>(null)
+  const [fieldValues, setFieldValues] = useState<Record<string, string>>({})
   const [tools, setTools] = useState<{ id: string; name: string } | null>(null)
   const [viewingSkill, setViewingSkill] = useState<SkillRef | null>(null)
   const targeted = plugins.installedConnectors.find((connector) => connector.id === connectorId)
@@ -33,6 +38,29 @@ export function InstalledView({ back, connectorId }: { back: () => void; connect
       store.setError(errorText(e))
     }
     setSigningIn(null)
+  }
+
+  const test = async (c: InstalledConnector) => {
+    setTesting(c.id)
+    setTestNote(null)
+    try {
+      // A saved sign-in is not a working one: ask for sign-in instead of a misleading check.
+      const ok = !connectorStatus(c).needsSignIn && (await plugins.verify(c.id)) === 'ready'
+      setTestNote({ id: c.id, text: verifyOutcome(c, ok) })
+    } catch (e) {
+      setTestNote({ id: c.id, text: errorText(e) })
+    }
+    setTesting(null)
+  }
+
+  const saveFields = async (c: InstalledConnector) => {
+    try {
+      const fields = Object.fromEntries(Object.entries(fieldValues).filter(([, value]) => value.trim()))
+      await plugins.saveFields(c.id, fields)
+      setFieldValues({})
+    } catch (e) {
+      store.setError(errorText(e))
+    }
   }
 
   const remove = async (r: { id: string; isSkill: boolean }) => {
@@ -55,21 +83,41 @@ export function InstalledView({ back, connectorId }: { back: () => void; connect
             {plugins.installedConnectors.length ? (
               <MarketSection title="Connectors">
                 <ItemGrid>
-                  {connectors.map((c) => (
-                    <ItemRow
-                      key={c.id}
-                      title={c.name}
-                      subtitle={c.lastFailure ? mcpFailureLines(c.lastFailure) : needsSignIn(c) ? 'Sign in so bots can use it' : (c.command ?? c.url ?? c.description)}
-                      icon={c.kind === 'composio' ? <AppLogo url={c.logo} name={c.name} /> : <ServiceLogo name={c.name} registryName={c.registryName} />}
-                      trailing={(
-                        <>
-                          {signingIn === c.id ? <Spinner /> : (needsSignIn(c) || c.lastFailure?.kind === 'auth') ? <Button onClick={() => void signIn(c.id)}>{c.lastFailure?.kind === 'auth' ? 'Re-authenticate' : 'Sign in'}</Button> : null}
-                          <Button kind="secondary" onClick={() => setTools(c)}>Tools &amp; requests</Button>
-                          <RemoveButton title={c.name} onClick={() => setRemoving({ id: c.id, name: c.name, isSkill: false })} />
-                        </>
-                      )}
-                    />
-                  ))}
+                  {connectors.map((c) => {
+                    const status = connectorStatus(c)
+                    const note = testNote?.id === c.id ? testNote.text : null
+                    const fields = signInFieldsOnFailure(c)
+                    return (
+                      <VStack key={c.id} gap={6}>
+                        <ItemRow
+                          title={c.name}
+                          subtitle={status.needsSignIn
+                            ? [SIGN_IN_NEEDED, ...(c.lastFailure ? mcpFailureLines(c.lastFailure) : [])]
+                            : [...(c.lastFailure ? mcpFailureLines(c.lastFailure) : note ? [status.label] : [status.label]), ...(note ? [note] : [])]}
+                          icon={c.kind === 'composio' ? <AppLogo url={c.logo} name={c.name} /> : <ServiceLogo name={c.name} registryName={c.registryName} />}
+                          trailing={(
+                            <>
+                              {signingIn === c.id ? <Spinner /> : (needsSignIn(c) || c.lastFailure?.kind === 'auth') ? <Button onClick={() => void signIn(c.id)}>{c.lastFailure?.kind === 'auth' ? 'Re-authenticate' : 'Sign in'}</Button> : null}
+                              {testing === c.id ? <Spinner /> : <Button kind="secondary" onClick={() => void test(c)}>Test connection</Button>}
+                              <Button kind="secondary" onClick={() => setTools(c)}>Tools &amp; requests</Button>
+                              <RemoveButton title={c.name} onClick={() => setRemoving({ id: c.id, name: c.name, isSkill: false })} />
+                            </>
+                          )}
+                        />
+                        {note && fields.length ? (
+                          <div className="market-signin-fields">
+                            <Text size="caption" tone="secondary">{SIGN_IN_FIELDS_NOTE}</Text>
+                            {fields.map((name) => (
+                              <Field key={name} label={name} secret value={fieldValues[name] ?? ''}
+                                onChange={(value) => setFieldValues((old) => ({ ...old, [name]: value }))} />
+                            ))}
+                            <Button kind="secondary" disabled={!Object.values(fieldValues).some((value) => value.trim())}
+                              onClick={() => void saveFields(c)}>Save sign-in fields</Button>
+                          </div>
+                        ) : null}
+                      </VStack>
+                    )
+                  })}
                 </ItemGrid>
               </MarketSection>
             ) : null}
@@ -105,6 +153,7 @@ export function InstalledView({ back, connectorId }: { back: () => void; connect
       <FormSheet open={tools !== null} onClose={() => setTools(null)}>
         {tools && <McpToolsSheet key={`${store.contextId}:${store.computer.id}:${tools.id}`} connector={tools} />}
       </FormSheet>
+      <SignInAddressDialog />
     </SheetPage>
   )
 }

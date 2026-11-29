@@ -7,6 +7,7 @@ import { Text } from '../../components/Text'
 import { useStore } from '../../store/context'
 import { useTr } from '../../lib/use-language'
 import { errorText } from './market-models'
+import { accountLabels } from './account-labels'
 import { accountAdd, signInFailureReason } from '../../lib/account-add'
 
 type RotationMode = 'manual' | 'roundRobin' | 'onRateLimit'
@@ -66,6 +67,7 @@ export function AgentAccounts({ backend, onChanged }: { backend: Backend; onChan
     return () => { cancelled = true }
   }, [backend.id, store])
 
+  const labels = accountLabels(accounts, backend.name)
   const busy = loading || adding || removing !== null || disconnecting || saving
 
   const saveRotation = async (mode: RotationMode, accountId: string | null) => {
@@ -180,7 +182,7 @@ export function AgentAccounts({ backend, onChanged }: { backend: Backend; onChan
             selection={rotation.accountId ?? ''}
             options={[
               { id: '', label: 'Default account' },
-              ...accounts.map((account) => ({ id: account.id, label: account.name })),
+              ...accounts.map((account, index) => ({ id: account.id, label: labels[index].label })),
             ]}
             onChange={(id) => { void saveRotation(rotation.mode, id || null) }}
           />
@@ -194,14 +196,15 @@ export function AgentAccounts({ backend, onChanged }: { backend: Backend; onChan
       ) : accounts.map((account, index) => (
         <HStack key={account.id} gap={10}>
           <VStack grow gap={2}>
-            <Text size="body" weight="medium" tone="text">{`${backend.name} ${index + 2}`}</Text>
+            <Text size="body" weight="medium" tone="text">{labels[index].label}</Text>
             <Text size="subheadline" tone="secondary" className="selectable">
               {account.email ? `Signed in as ${account.email} on ${host}.` : `Isolated account on ${host}.`}
+              {labels[index].sameEmailAs !== null ? ` Same email as Account ${labels[index].sameEmailAs}.` : ''}
               {account.state === 'ready' ? ' Ready.' : account.state === 'signedOut' ? ' Signed out.' : ' Resting.'}
             </Text>
           </VStack>
           <IconButton
-            title={`Remove ${backend.name} ${index + 2}`}
+            title={`Remove ${labels[index].label}`}
             icon="trash"
             disabled={busy}
             onClick={() => setConfirmRemove(account)}

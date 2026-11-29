@@ -5,6 +5,7 @@ import { Text } from '../../components/Text'
 import { useFolderPicker } from '../../store/use-folder-picker'
 import { useTr } from '../../lib/use-language'
 import { lastPathComponent } from './drafts'
+import { typed_folder } from './folder-path'
 import './folder-picker.css'
 
 /** The computer is fixed by the bot being edited; never select a path on another host. */
@@ -16,6 +17,8 @@ export function FolderPicker({ start, onPick }: { start: string | null; onPick: 
   const recent = listing?.recent?.filter((item: { path: string }) => `${item.path}`.toLocaleLowerCase().includes(filter.toLocaleLowerCase())) ?? []
   const dirs = listing?.dirs.filter((item: { name: string }) => item.name.toLocaleLowerCase().includes(filter.toLocaleLowerCase())) ?? []
   const noRecent = mode === 'recent' && !busy && !listing?.recent?.length
+  // OpenBot 15342: a typed path can name a folder the browser hides, such as `.config`.
+  const typed = typed_folder(input)
   const browse = <button className="workspace-row workspace-browse" disabled={saving} onClick={() => open(start)}><Icon name="folder" size={16} /><Text grow>{tr('Browse other folders')}</Text><Icon name="chevron.right" size={10} /></button>
   return <SheetPage>
     <ModalHeader title="Choose workspace" />
@@ -29,9 +32,9 @@ export function FolderPicker({ start, onPick }: { start: string | null; onPick: 
         <IconButton title="Parent folder" icon="arrow.up" disabled={busy || saving || listing?.parent == null} onClick={() => open(listing?.parent ?? null)} />
         <IconButton title="Enter folder path" icon="pencil" disabled={saving} onClick={() => { setInput(listing?.path ?? ''); setPathOpen(!pathOpen) }} />
       </div>}
-      {presence.mounted && <form className={`workspace-path ${presence.shown ? 'shown' : ''}`} onSubmit={e => { e.preventDefault(); if (input.trim() && !saving) open(input.trim()) }}>
-        <input aria-label={tr('Folder path')} placeholder={tr('Paste an absolute path')} value={input} onChange={e => setInput(e.target.value)} autoFocus />
-        <IconButton title="Go to folder" icon="arrow.right" disabled={!input.trim() || saving} onClick={() => open(input.trim())} />
+      {presence.mounted && <form className={`workspace-path ${presence.shown ? 'shown' : ''}`} onSubmit={e => { e.preventDefault(); if (typed && !saving) open(typed) }}>
+        <input aria-label={tr('Folder path')} placeholder={tr('Paste a folder path')} value={input} onChange={e => setInput(e.target.value)} autoFocus />
+        <IconButton title="Go to folder" icon="arrow.right" disabled={!typed || saving} onClick={() => { if (typed) open(typed) }} />
       </form>}
       {!noRecent && <>
         <SearchField value={filter} onChange={setFilter} prompt={mode === 'recent' ? 'Search recent workspaces' : 'Filter this folder'} />

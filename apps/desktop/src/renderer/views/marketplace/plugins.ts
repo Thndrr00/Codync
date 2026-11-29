@@ -2,6 +2,8 @@ import { Observable, useModel } from '../../lib/observable'
 import type { BotStore } from '../../store/bot-store'
 import { market, needsSignIn, sleep, type InstalledConnector, type InstalledSkill, type MarketApp, type MarketConnector } from './market-models'
 import { signInCode } from './sign-in-code'
+import { withoutDuplicatePrompt } from './sign-in-url'
+import { signInAddress } from './sign-in-address'
 
 /** What's installed on one computer, for the Marketplace and bot settings (kit BotStore's plugin state). */
 export class Plugins extends Observable {
@@ -118,20 +120,27 @@ export class Plugins extends Observable {
   async signIn(id: string) {
     const plan = await market.connectorSignIn(await this.store.ready(), id)
     if (!URL.canParse(plan.url)) return false
+    // A server (Microsoft 365 in particular) may already have a `prompt` param: keep one only.
+    const url = withoutDuplicatePrompt(new URL(plan.url)).toString()
     if (plan.code) {
       if (!(await signInCode.ask(plan.code))) return false
       window.codync.app.copy(plan.code)
     }
     if (plan.callback !== 'app') {
-      window.codync.app.openExternal(plan.url)
+      window.codync.app.openExternal(url)
       await this.waitForSignIn(id)
       return true
     }
     let back: string
     try {
-      back = await window.codync.app.authenticate(plan.url, window.codync.appScheme)
+      back = await window.codync.app.authenticate(url, window.codync.appScheme)
     } catch {
-      return false
+      // The browser can finish after the app stopped waiting (Gemini in particular). Let the
+      // person paste the final address; its state/code go through the same host finish method.
+      const pasted = await signInAddress.ask()
+      if (!pasted) return false
+      await this.finishConnectorSignIn(pasted.state, pasted.code, pasted.error)
+      return true
     }
     const items = new URL(back).searchParams
     await this.finishConnectorSignIn(items.get('state') ?? '', items.get('code'), items.get('error_description') ?? items.get('error'))

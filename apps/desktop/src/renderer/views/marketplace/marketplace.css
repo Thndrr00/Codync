@@ -629,3 +629,9 @@ textarea.market-field {
   flex: none;
   overflow: visible;
 }
+.market-signin-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 8px 8px;
+}

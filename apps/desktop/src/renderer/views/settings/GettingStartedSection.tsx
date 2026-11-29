@@ -1,9 +1,11 @@
+import { useEffect } from 'react'
 import { Button, CardSection, ValueRow } from '../../components/Controls'
 import { HStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
 import { useApp } from '../../store/context'
 import { useModel } from '../../lib/observable'
+import { unreadyPermission } from './computer-use-note'
 
 /**
  * The first things a computer needs, with what is missing: the host answers, an agent is installed and signed in,
@@ -13,6 +15,9 @@ export function GettingStartedSection({ onExtensions, onAccess }: { onExtensions
   const tr = useTr()
   const app = useApp()
   const local = useModel(app.local)
+  const access = useModel(app.computerAccess)
+  useEffect(() => { void access.refresh() }, [access])
+  const unready = unreadyPermission(access.screen)
   const ready = local !== null
   const backends = local?.hello?.backends ?? []
   const agent = backends.some((backend) => backend.available || backend.installed === true)
@@ -22,7 +27,7 @@ export function GettingStartedSection({ onExtensions, onAccess }: { onExtensions
     { id: 'host', title: tr('This computer’s host'), done: ready, action: null as null | (() => void), note: ready ? tr('Answering') : tr('Not running') },
     { id: 'agent', title: tr('A coding agent'), done: agent && signedIn, action: onExtensions, note: agent ? (signedIn ? tr('Installed and signed in') : tr('Installed; sign in')) : tr('None installed') },
     { id: 'bot', title: tr('A bot'), done: bots > 0, action: onExtensions, note: bots > 0 ? tr('{n} ready').replace('{n}', String(bots)) : tr('None yet') },
-    { id: 'access', title: tr('Computer access'), done: false, action: onAccess, note: tr('Grant it to let bots use apps and the screen') },
+    { id: 'access', title: tr('Computer access'), done: false, action: onAccess, note: unready ? unready.note : tr('Grant it to let bots use apps and the screen') },
   ]
   const pending = steps.filter((step) => !step.done && step.action !== null)
   if (pending.length === 0) return null

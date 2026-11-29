@@ -54,6 +54,38 @@ seen twice stays quiet. The host keeps at most 64 causes per bot for this dedup.
 A saved local server runs in each bot's working directory, so a relative path in
 its command only resolves where that file exists. The desktop MCP form and the
 tool-policy panel both show that limit (the panel's label is "Working directory").
+On Windows, an `npx`/`node` connector started from a folder whose name has
+non-ASCII characters is moved to an ASCII-only folder under the temp directory;
+other commands and other platforms are unchanged (OpenBot 16234).
+
+## Sign-in state, plain tool errors and tool catalogs (OpenBot 0.7x)
+
+A remote server whose sign-in is saved but not usable is marked **Sign-in needed**
+in the installed list. **Test connection** then asks the person to sign in instead
+of reporting a failed check; after an `auth` failure the server's own credential
+field names appear under the result, and saving them uses the existing credential
+update method. The exact labels are "Sign-in needed", "Sign in to this connection
+before checking it." and "If this server needs a sign-in app, add its client id and
+secret here.".
+
+A tool error that says a list item is missing now ends with "List the items again
+and resend the request with an id from that list." Both the local and remote MCP
+proxies add it to failed text replies; other errors and successful replies keep
+their own text. A `tools/list` reply with an array property that has no `items`
+schema loses only that tool — Gemini rejects a whole catalog for it — and the
+proxy names the dropped tool in its log rather than reporting an empty server.
+
+A URL that carries `?token=` is saved as typed: the desktop custom-connector form
+does not move that token into a `Bearer` header, and a header that would shadow it
+is dropped for that server only. On a host where Computer Use is on but one grant
+is missing, `computerTools` reports the missing permission and the Settings ›
+Computer access page where it is granted, instead of a generic "not ready".
+
+Agents also receive a fixed settings-help catalog in their MCP instructions:
+Vault/saved passwords → Settings › Marketplace › Credentials; import an agent or
+use my Claude Code setup → Settings › Import an agent; account → Settings ›
+Account; providers and usage → Settings › Providers. An unmatched question gets
+no invented path, and no new settings surface is added.
 
 ## Management and read-only recovery
 

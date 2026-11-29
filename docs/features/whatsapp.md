@@ -96,3 +96,10 @@ is saved on the computer; changing it in any client takes effect there for every
 A result routed to a bot that is waiting on a teammate is internal to the computer (OpenBot nightly
 triage-13131), so it gets no "Working on it…" line; the 👀 reaction is unchanged, and the owner's own
 messages and ordinary contact messages still get the acknowledgement.
+
+## When a post is not delivered
+
+If an answer could not be delivered to WhatsApp, a short line is placed under that answer in the
+conversation, once, instead of the failure only appearing in a log (OpenBot 14456). Adding a contact
+as a bare phone number is refused with a hint to remove it and re-add it with its country code
+(OpenBot 13597); a number that is no longer linked says that nothing was posted.

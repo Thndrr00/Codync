@@ -7,7 +7,7 @@ import { Text } from '../../components/Text'
 import { useStore } from '../../store/context'
 import { AgentSheet, AgentTile } from './AgentSheet'
 import { ComposioConnectSheet } from './ComposioViews'
-import { InstallConnectorSheet } from './ConnectorSheets'
+import { InstallConnectorSheet, SignInAddressDialog } from './ConnectorSheets'
 import {
   errorText, market, needsSignIn,
   type ComposioApp, type ConnectionRequest, type MarketConnector,
@@ -124,6 +124,7 @@ export function ConnectionRequestCard({ entry }: { entry: Entry }) {
       <FormSheet open={agent !== null} onClose={() => setAgent(null)} width={560} height={560} fixed>
         {agent ? <AgentSheet key={agent.id} initial={agent} recheck /> : null}
       </FormSheet>
+      <SignInAddressDialog />
     </VStack>
   )
 }

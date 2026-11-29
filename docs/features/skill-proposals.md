@@ -19,3 +19,7 @@ and the steps. The draft waits in an inbox. **A proposal is never an active skil
 - **Language:** the suggestion prompt follows the dominant script of the request (Chinese, Japanese,
   Korean, Russian, Arabic, Hebrew or Thai), not always English (OpenBot 0.80.0; pure
   `suggestion_language`). A short foreign word in an otherwise Latin request keeps English.
+- **Marketplace skills:** adding one whose id is already used by a skill in the bot's folder resolves
+  by that id and asks you to rename or delete the colliding skill (pure `skill_collision`). A bot at
+  its saved-skill cap is asked to make room once; further saves at the cap get a short refusal
+  instead of asking the same question again (pure `skill_cap_notice`).
