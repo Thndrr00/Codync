@@ -884,6 +884,204 @@ stance = "Si hay Go"
 note = "Revisar Go con muchos chequeos"
 commands = ["golangci-lint"]
 
+[[area.tool]]
+id = "delta"
+name = "delta"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Diffs de git legibles"
+commands = ["delta"]
+
+[[area.tool]]
+id = "lazygit"
+name = "Lazygit"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Git con interfaz en la terminal"
+commands = ["lazygit"]
+
+[[area.tool]]
+id = "gitui"
+name = "GitUI"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Git rápido en la terminal"
+commands = ["gitui"]
+
+[[area.tool]]
+id = "gh"
+name = "GitHub CLI"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "GitHub desde la terminal"
+commands = ["gh"]
+
+[[area.tool]]
+id = "glab"
+name = "GitLab CLI"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "GitLab desde la terminal"
+commands = ["glab"]
+
+[[area.tool]]
+id = "git-lfs"
+name = "Git LFS"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Archivos grandes en git sin inflar el repo"
+commands = ["git-lfs"]
+
+[[area.tool]]
+id = "hadolint"
+name = "Hadolint"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Revisar un Dockerfile"
+commands = ["hadolint"]
+
+[[area.tool]]
+id = "buildah"
+name = "Buildah"
+license = "Apache"
+mode = "binary"
+stance = "Con contenedores"
+note = "Construir imágenes sin demonio"
+commands = ["buildah"]
+
+[[area.tool]]
+id = "kubectx"
+name = "kubectx"
+license = "Apache"
+mode = "binary"
+stance = "Con K8s"
+note = "Cambiar de clúster y de namespace"
+commands = ["kubectx"]
+
+[[area.tool]]
+id = "stern"
+name = "Stern"
+license = "Apache"
+mode = "binary"
+stance = "Con K8s"
+note = "Ver los logs de varios pods a la vez"
+commands = ["stern"]
+
+[[area.tool]]
+id = "openssl"
+name = "OpenSSL"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Certificados, hashes y cifrado desde la terminal"
+commands = ["openssl"]
+
+[[area.tool]]
+id = "gpg"
+name = "GnuPG"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Firmar, cifrar y verificar"
+commands = ["gpg"]
+
+[[area.tool]]
+id = "pnpm"
+name = "pnpm"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Instalar dependencias de Node, rápido y sin duplicar"
+commands = ["pnpm"]
+
+[[area.tool]]
+id = "yarn"
+name = "Yarn"
+license = "BSD"
+mode = "binary"
+stance = "Opcional"
+note = "Instalar dependencias de Node"
+commands = ["yarn"]
+
+[[area.tool]]
+id = "bun"
+name = "Bun"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Runtime y gestor de Node en uno"
+commands = ["bun"]
+
+[[area.tool]]
+id = "deno"
+name = "Deno"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Runtime de TypeScript con permisos"
+commands = ["deno"]
+
+[[area.tool]]
+id = "uv"
+name = "uv"
+license = "MIT/Apache"
+mode = "binary"
+stance = "Sí"
+note = "Instalar y correr Python, rápido"
+commands = ["uv"]
+
+[[area.tool]]
+id = "poetry"
+name = "Poetry"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Dependencias y empaquetado de Python"
+commands = ["poetry"]
+
+[[area.tool]]
+id = "pipx"
+name = "pipx"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Herramientas de Python aisladas"
+commands = ["pipx"]
+
+[[area.tool]]
+id = "cargo-watch"
+name = "cargo-watch"
+license = "MIT"
+mode = "binary"
+stance = "Solo Rust"
+note = "Recompilar al cambiar un archivo"
+commands = ["cargo-watch"]
+
+[[area.tool]]
+id = "cargo-expand"
+name = "cargo-expand"
+license = "MIT"
+mode = "binary"
+stance = "Solo Rust"
+note = "Ver el código que generan las macros"
+commands = ["cargo-expand"]
+
+[[area.tool]]
+id = "bacon"
+name = "Bacon"
+license = "MIT"
+mode = "binary"
+stance = "Solo Rust"
+note = "Tests y errores mientras escribes"
+commands = ["bacon"]
+
 [[area]]
 id = "automation"
 number = 7
@@ -1655,6 +1853,78 @@ mode = "binary"
 stance = "Sí"
 note = "Ver procesos legibles"
 commands = ["procs"]
+
+[[area.tool]]
+id = "just"
+name = "just"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Guardar y ejecutar las tareas de un proyecto"
+commands = ["just"]
+
+[[area.tool]]
+id = "watchexec"
+name = "Watchexec"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Repetir un comando cuando cambian archivos"
+commands = ["watchexec"]
+
+[[area.tool]]
+id = "entr"
+name = "entr"
+license = "BSD"
+mode = "binary"
+stance = "Opcional"
+note = "Repetir un comando al cambiar archivos, sin demonio"
+commands = ["entr"]
+
+[[area.tool]]
+id = "direnv"
+name = "direnv"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Cargar el entorno de cada carpeta al entrar"
+commands = ["direnv"]
+
+[[area.tool]]
+id = "mise"
+name = "mise"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Versiones de lenguajes y tareas por proyecto"
+commands = ["mise"]
+
+[[area.tool]]
+id = "starship"
+name = "Starship"
+license = "ISC"
+mode = "binary"
+stance = "Opcional"
+note = "Un prompt que dice en qué proyecto estás"
+commands = ["starship"]
+
+[[area.tool]]
+id = "htop"
+name = "htop"
+license = "GPL"
+mode = "binary"
+stance = "Sí"
+note = "Ver y terminar procesos"
+commands = ["htop"]
+
+[[area.tool]]
+id = "jless"
+name = "jless"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Leer un JSON grande sin salir de la terminal"
+commands = ["jless"]
 
 [[area]]
 id = "testing"
@@ -2526,6 +2796,24 @@ stance = "Sí"
 note = "Cortar un video por escenas"
 commands = ["scenedetect"]
 
+[[area.tool]]
+id = "streamlink"
+name = "Streamlink"
+license = "BSD"
+mode = "binary"
+stance = "Sí"
+note = "Ver o grabar un directo con un reproductor"
+commands = ["streamlink"]
+
+[[area.tool]]
+id = "spotdl"
+name = "spotDL"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Bajar música de Spotify"
+commands = ["spotdl"]
+
 [[area]]
 id = "data"
 number = 15
@@ -3173,6 +3461,33 @@ mode = "engine"
 stance = "Alternativa"
 note = "Interfaz propia de imagen; mucha VRAM"
 commands = []
+
+[[area.tool]]
+id = "llm"
+name = "LLM"
+license = "Apache"
+mode = "binary"
+stance = "Sí"
+note = "Preguntar a un modelo desde la terminal"
+commands = ["llm"]
+
+[[area.tool]]
+id = "aichat"
+name = "AIChat"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Chat con modelos desde la terminal"
+commands = ["aichat"]
+
+[[area.tool]]
+id = "mods"
+name = "Mods"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Modelos para texto y para el shell"
+commands = ["mods"]
 
 [[area]]
 id = "office-mail"
@@ -4158,6 +4473,24 @@ stance = "Opcional"
 note = "Una interfaz web para una base SQLite"
 commands = []
 
+[[area.tool]]
+id = "mongosh"
+name = "mongosh"
+license = "Apache"
+mode = "binary"
+stance = "Con MongoDB"
+note = "Cliente de MongoDB"
+commands = ["mongosh"]
+
+[[area.tool]]
+id = "mysql"
+name = "MySQL CLI"
+license = "GPL"
+mode = "binary"
+stance = "Con servidor propio"
+note = "Cliente de MySQL"
+commands = ["mysql"]
+
 [[area]]
 id = "containers"
 number = 25
@@ -4406,6 +4739,42 @@ mode = "binary"
 stance = "Sí"
 note = "Copiar y firmar imágenes sin bajarlas"
 commands = ["skopeo"]
+
+[[area.tool]]
+id = "awscli"
+name = "AWS CLI"
+license = "Apache"
+mode = "binary"
+stance = "Con AWS"
+note = "Hablar con AWS desde la terminal"
+commands = ["aws"]
+
+[[area.tool]]
+id = "gcloud"
+name = "Google Cloud CLI"
+license = "Apache"
+mode = "binary"
+stance = "Con Google Cloud"
+note = "Hablar con Google Cloud desde la terminal"
+commands = ["gcloud"]
+
+[[area.tool]]
+id = "az"
+name = "Azure CLI"
+license = "MIT"
+mode = "binary"
+stance = "Con Azure"
+note = "Hablar con Azure desde la terminal"
+commands = ["az"]
+
+[[area.tool]]
+id = "doctl"
+name = "doctl"
+license = "Apache"
+mode = "binary"
+stance = "Con DigitalOcean"
+note = "Hablar con DigitalOcean desde la terminal"
+commands = ["doctl"]
 
 [[area]]
 id = "packaging"
