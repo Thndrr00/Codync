@@ -3,8 +3,20 @@ import type { OpenDesignSource, OpenDesignSources, StudioProject, StudioRenders 
 import { Button, CardSection, DropdownMenu, Spinner, ValueRow } from '../../components/Controls'
 import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
+import { exportName, saveHostExport } from '../../lib/save-export'
 import { useTr } from '../../lib/use-language'
 import { useStore } from '../../store/context'
+import { sha256Hex } from '../../../shared/files.ts'
+
+/** What the host answers for a studio project export. */
+interface StudioExport {
+  data: string
+  size: number
+  sha256: string
+  format: string
+}
+
+type ExportFormat = 'pptx' | 'pdf' | 'png'
 
 /**
  * Settings → OpenDesign: the daemons this computer can open, the managed studio's own project
@@ -16,8 +28,11 @@ export function OpenDesignWorkspaceSection({ running }: { running: boolean }) {
   const tr = useTr()
   const [sources, setSources] = useState<OpenDesignSource[]>([])
   const [projects, setProjects] = useState<StudioProject[]>([])
+  const [firstPages, setFirstPages] = useState<Record<string, string | null>>({})
   const [renders, setRenders] = useState<StudioRenders | null>(null)
   const [loading, setLoading] = useState(true)
+  const [exporting, setExporting] = useState<string | null>(null)
+  const [exportError, setExportError] = useState<string | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -31,9 +46,25 @@ export function OpenDesignWorkspaceSection({ running }: { running: boolean }) {
           client.call<StudioRenders>('studioRenders', {}).catch(() => null),
         ])
         if (!alive) return
+        const studioProjects = projectList.projects ?? []
         setSources(list.sources ?? [])
-        setProjects(projectList.projects ?? [])
+        setProjects(studioProjects)
         setRenders(queue)
+        // The export route needs the project's entry file; the studio's file list names it.
+        const pages = await Promise.all(
+          studioProjects.map(async (project) => {
+            try {
+              const answer = await client.call<{ files?: { name?: string }[] }>('designProjectFiles', {
+                projectId: project.id,
+              })
+              const file = answer.files?.find((entry) => entry.name && /\.html?$/i.test(entry.name))?.name ?? null
+              return [project.id, file] as const
+            } catch {
+              return [project.id, null] as const
+            }
+          }),
+        )
+        if (alive) setFirstPages(Object.fromEntries(pages))
       } catch {
         // The section keeps its last answer; the service card above explains a host that isn't there.
       } finally {
@@ -44,6 +75,30 @@ export function OpenDesignWorkspaceSection({ running }: { running: boolean }) {
       alive = false
     }
   }, [store, running])
+
+  const exportProject = async (project: StudioProject, format: ExportFormat) => {
+    const fileName = firstPages[project.id]
+    if (!fileName) return
+    setExporting(project.id)
+    setExportError(null)
+    try {
+      const client = await store.ready()
+      const answer = await client.call<StudioExport>(
+        'exportStudioProject',
+        { projectId: project.id, fileName, format },
+        120_000,
+      )
+      const bytes = Uint8Array.from(atob(answer.data), (byte) => byte.charCodeAt(0))
+      if (bytes.length !== answer.size || (await sha256Hex(bytes)) !== answer.sha256) {
+        throw new Error(`"${project.name}" failed its integrity check`)
+      }
+      await saveHostExport(`studio-${project.id}`, exportName(project.name, format), bytes, answer.sha256)
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setExporting(null)
+    }
+  }
 
   const activeName = sources.find((source) => source.active)?.name ?? tr('None connected')
 
@@ -103,14 +158,44 @@ export function OpenDesignWorkspaceSection({ running }: { running: boolean }) {
           {projects.length ? (
             projects.map((project) => (
               <ValueRow key={project.id} label={project.name}>
-                <Button kind="secondary" onClick={() => void window.codync.opendesign.openStudioProject(project.id)}>
-                  {tr('Open')}
-                </Button>
+                <HStack gap={6}>
+                  <Button kind="secondary" onClick={() => void window.codync.opendesign.openStudioProject(project.id)}>
+                    {tr('Open')}
+                  </Button>
+                  {firstPages[project.id] ? (
+                    <DropdownMenu
+                      title={tr('Export this studio project')}
+                      items={() => [
+                        {
+                          title: tr('PDF · one page per slide'),
+                          action: () => void exportProject(project, 'pdf'),
+                        },
+                        {
+                          title: tr('PowerPoint · .pptx'),
+                          action: () => void exportProject(project, 'pptx'),
+                        },
+                        {
+                          title: tr('PNG · first screen'),
+                          action: () => void exportProject(project, 'png'),
+                        },
+                      ]}
+                    >
+                      <Button kind="secondary" disabled={exporting === project.id}>
+                        {exporting === project.id ? tr('Exporting…') : tr('Export…')}
+                      </Button>
+                    </DropdownMenu>
+                  ) : null}
+                </HStack>
               </ValueRow>
             ))
           ) : (
             <Text tone="secondary">{tr('No project folders yet; make one in OpenDesign.')}</Text>
           )}
+          {exportError ? (
+            <Text size="caption" tone="danger" className="selectable">
+              {exportError}
+            </Text>
+          ) : null}
         </CardSection>
       ) : null}
       <CardSection title="Render queue" footer={renders?.message ?? undefined}>

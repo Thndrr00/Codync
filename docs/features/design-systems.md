@@ -344,7 +344,10 @@ projectId, fileName}`. `pptx` uses `POST /api/projects/:id/export/pptx`, `png` u
 `/export/image` (always PNG), and `pdf` uses `/export/pdf-image`, the pixel-perfect PDF; the
 vector `/export/pdf` route is desktop-runtime only in `serve`. A deck renders one page per slide;
 `deck` is passed through when the caller knows. It is local-only, reads no file of its own, and
-refuses an absolute path or one with `..`.
+refuses an absolute path or one with `..`. The desktop's Settings → OpenDesign → Projects rows load
+the project's first HTML file with `designProjectFiles` and offer **Export…** for those three
+formats; the answer is verified against its size and SHA-256 and saved through the native Save
+dialog, with the same file helper the artifact exports use.
 
 **Importing a studio design system.** `importStudioSystem {projectId?, id}` saves one of the
 studio's systems as one of Codync's imported systems. With `projectId` it reads the pair from that
