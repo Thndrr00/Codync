@@ -38,8 +38,11 @@ export class Tray {
   }
 
   private icon(alert: boolean) {
-    // Black template glyphs vanish on Windows' dark taskbar: the app icon reads on either theme.
-    if (process.platform === 'win32') return nativeImage.createFromPath(join(resources(), 'icon.png')).resize({ width: 16, height: 16 })
+    // Black template glyphs vanish on Windows' dark taskbar and on many Linux panels: the app
+    // icon reads on either theme. macOS keeps the template, which follows the menu's appearance.
+    if (process.platform === 'win32' || process.platform === 'linux') {
+      return nativeImage.createFromPath(join(resources(), 'icon.png')).resize({ width: 16, height: 16 })
+    }
     const image = nativeImage.createFromPath(join(resources(), 'tray', alert ? 'trayAlertTemplate.png' : 'trayTemplate.png'))
     image.setTemplateImage(true)
     return image
