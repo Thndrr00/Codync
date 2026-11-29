@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let updatestate = insights.updatestate
+                    Text(updatestate.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Phase")): \(updatestate.phase)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Progress")): \(updatestate.progress)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let phonechat = insights.phonechat
                     Text(phonechat.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Provider")): \(phonechat.provider ?? "-")").font(.footnote).foregroundStyle(Palette.secondary)

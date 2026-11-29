@@ -121,9 +121,20 @@ data class BotInsights(
     val launch: InsightLaunch = InsightLaunch(),
     val state: InsightState = InsightState(),
     val phonechat: InsightPhoneChat = InsightPhoneChat(),
+    val updatestate: InsightUpdateState = InsightUpdateState(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed update state summary. */
+@Serializable
+data class InsightUpdateState(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val phases: Int = 0, val checks: Int = 0, val offers: Int = 0,
+    val phase: String = "", val version: String = "", val progress: String = "",
+    val header: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed phone chat summary. */

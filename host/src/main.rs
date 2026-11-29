@@ -123,6 +123,7 @@ mod bdots_tool_labels;
 mod bdots_tool_replay;
 mod bdots_trust;
 mod bdots_tuning;
+mod bdots_update_state;
 mod bdots_vault;
 mod bdots_verify;
 mod bdots_week;

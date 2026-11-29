@@ -264,7 +264,7 @@ private val MenuShape = RoundedRectangle(26.dp)
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             if (leading != null) Symbol(leading, size = 21.dp, tint = ink)
         }
-        Text(item.shownTitle(::tr), Modifier.weight(1f), style = if (bold) Type.body.semibold else Type.body, color = ink)
+        Text(item.shownTitle { text -> tr(text) }, Modifier.weight(1f), style = if (bold) Type.body.semibold else Type.body, color = ink)
         if (item.children != null) Symbol("chevron.right", size = 16.dp, tint = Palette.secondary)
     }
 }

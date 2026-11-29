@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Estado de actualización (20 adiciones + UI en 4 clientes)
+
+`bdots_update_state.rs` añade 16 helpers puros y 4 constantes portados de `core/update.ts` de
+**coucou**: fases de actualización, ofertas, progreso y reglas para abrir la tarjeta. El endpoint
+`botInsights` añade el campo `updatestate`; la sección «Update state» se muestra en los cuatro
+clientes. Reutiliza `bdots_desk`.
+
 ## Chat del teléfono (22 adiciones + UI en 4 clientes)
 
 `bdots_phone_chat_coucou.rs` añade 19 helpers puros y 3 constantes portados de

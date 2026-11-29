@@ -96,7 +96,7 @@ import kotlinx.coroutines.delay
             Text(tr("Transcribing…"), style = Type.subheadline, color = Palette.secondary)
         } else {
             val (source, pressed) = rememberPress()
-            Box(Modifier.size(height - 8.dp).pressScale(pressed).clip(Capsule()).clickable(source, null, role = Role.Button, onClick = dictation::finish)
+            Box(Modifier.size(height - 8.dp).pressScale(pressed).clip(Capsule()).clickable(source, null, role = Role.Button, onClick = { dictation.finish() })
                 .semantics { contentDescription = "Stop dictating" }, contentAlignment = Alignment.Center) {
                 Symbol("stop.fill", size = 12.dp, tint = Palette.text)
             }

@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let updatestate = &data["updatestate"];
+    if updatestate.is_object() {
+        line(buf, &mut y, tr("Update state").into_owned(), t.bold.patch(t.panel));
+        let headline = updatestate["headline"].as_str().unwrap_or("");
+        let phase = updatestate["phase"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {phase}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let phonechat = &data["phonechat"];
     if phonechat.is_object() {
         line(buf, &mut y, tr("Phone chat").into_owned(), t.bold.patch(t.panel));

@@ -3439,6 +3439,32 @@ fn phonechat_view() -> Value {
     })
 }
 
+/// Update state from coucou.
+fn updatestate_view() -> Value {
+    use crate::bdots_update_state as u;
+
+    let status = json!({
+        "current": "2.44.1",
+        "latest": {"version": "2.45.0"},
+        "phase": {"kind": "downloading"},
+        "consent": true,
+    });
+    json!({
+        "headline": format!("{} · {} · {}", u::UPDATE_PHASES.len(), u::UPDATE_CHECKS.len(), u::UPDATE_OFFERS.len()),
+        "tone": if u::is_busy(u::phase_kind(&status)) { "good" } else { "secondary" },
+        "icon": "arrow.down.circle.fill",
+        "phases": u::UPDATE_PHASES.len(),
+        "checks": u::UPDATE_CHECKS.len(),
+        "offers": u::UPDATE_OFFERS.len(),
+        "phase": u::phase_kind(&status),
+        "version": u::display_version(&status),
+        "progress": u::progress_line(0.42),
+        "header": u::header_line(Some("Faster islands"), "2.44.1"),
+        "line": u::update_line(&status),
+        "summary": u::summary(u::UPDATE_PHASES.len(), u::UPDATE_CHECKS.len(), u::UPDATE_OFFERS.len(), true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3610,6 +3636,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "launch": launch_view(),
         "state": state_view(),
         "phonechat": phonechat_view(),
+        "updatestate": updatestate_view(),
         "description": description,
         "model": model,
         "provider": provider,
