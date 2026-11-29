@@ -127,9 +127,20 @@ data class BotInsights(
     val hooks: InsightHooks = InsightHooks(),
     val islandagents: InsightIslandAgents = InsightIslandAgents(),
     val wardrobe: InsightWardrobe = InsightWardrobe(),
+    val greeting: InsightGreeting = InsightGreeting(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed Mochi greeting summary. */
+@Serializable
+data class InsightGreeting(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val markers: Int = 0, val end: Double = 0.0, val leave: Double = 0.0,
+    val diameter: Double = 0.0, val bounds: Double = 0.0, val collapse: Double = 0.0,
+    val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed Mochi wardrobe summary. */

@@ -3568,6 +3568,26 @@ fn wardrobe_view() -> Value {
     })
 }
 
+/// Mochi greeting from coucou.
+fn greeting_view() -> Value {
+    use crate::bdots_greeting as g;
+
+    let pose = json!({"x":320.0,"y":90.0,"sx":1.0,"sy":1.0,"hb":58.0});
+    json!({
+        "headline": format!("{} · {}×{} · {}", g::TIMELINE.len(), g::GREETING_W as i64, g::GREETING_H as i64, g::ASP),
+        "tone": if g::in_greeting(g::greeting_end()) { "good" } else { "secondary" },
+        "icon": "hand.wave.fill",
+        "markers": g::TIMELINE.len(),
+        "end": g::greeting_end(),
+        "leave": g::auto_leave(),
+        "diameter": g::compact_diameter(),
+        "bounds": g::mochi_bounds(&pose)["left"],
+        "collapse": g::collapse_progress(2.6, 2.5),
+        "line": g::pose_line(&pose),
+        "summary": g::summary(g::TIMELINE.len(), g::GREETING_W as u64, g::GREETING_H as u64, true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3745,6 +3765,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "hooks": hooks_view(),
         "islandagents": islandagents_view(),
         "wardrobe": wardrobe_view(),
+        "greeting": greeting_view(),
         "description": description,
         "model": model,
         "provider": provider,

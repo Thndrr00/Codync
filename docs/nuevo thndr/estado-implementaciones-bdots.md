@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Saludo de Mochi (22 adiciones + UI en 4 clientes)
+
+`bdots_greeting.rs` añade 16 helpers puros y 6 constantes portados de `mochi/greeting.ts` de
+**coucou**: línea de tiempo del saludo, geometría de referencia, límites de Mochi y colapso. El
+endpoint `botInsights` añade el campo `greeting`; la sección «Greeting» se muestra en los cuatro
+clientes. Reutiliza `bdots_anim` y `bdots_desk`.
+
 ## Armario de Mochi (20 adiciones + UI en 4 clientes)
 
 `bdots_wardrobe.rs` añade 17 helpers puros y 3 constantes portados de `mochi/wardrobe.ts` de

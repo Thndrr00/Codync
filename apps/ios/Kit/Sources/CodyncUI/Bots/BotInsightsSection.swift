@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let greeting = insights.greeting
+                    Text(greeting.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("End")): \(greeting.end)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Auto-leave")): \(greeting.leave)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let wardrobe = insights.wardrobe
                     Text(wardrobe.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Season")): \(wardrobe.season)").font(.footnote).foregroundStyle(Palette.secondary)

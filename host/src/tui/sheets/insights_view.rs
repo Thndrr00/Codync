@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let greeting = &data["greeting"];
+    if greeting.is_object() {
+        line(buf, &mut y, tr("Greeting").into_owned(), t.bold.patch(t.panel));
+        let headline = greeting["headline"].as_str().unwrap_or("");
+        let end = greeting["end"].as_f64().unwrap_or(0.0);
+        line(buf, &mut y, format!("{headline} · {end:.2}s"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let wardrobe = &data["wardrobe"];
     if wardrobe.is_object() {
         line(buf, &mut y, tr("Wardrobe").into_owned(), t.bold.patch(t.panel));
