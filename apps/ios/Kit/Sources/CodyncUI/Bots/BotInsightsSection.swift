@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let planpills = insights.planpills
+                    Text(planpills.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Pills")): \(planpills.pills)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Mode")): \(planpills.mode)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let minibots = insights.minibots
                     Text(minibots.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Minis")): \(minibots.minis)").font(.footnote).foregroundStyle(Palette.secondary)

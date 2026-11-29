@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val planpills = insights.planpills
+            CardSection("Plan pills") {
+                row { Text(planpills.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Pills", planpills.pills.toString()) }
+                row { ValueRow("View", planpills.view) }
+                row { ValueRow("Mode", planpills.mode) }
+            }
             val minibots = insights.minibots
             CardSection("Mini bots") {
                 row { Text(minibots.headline, style = Type.subheadline.semibold, color = Palette.text) }

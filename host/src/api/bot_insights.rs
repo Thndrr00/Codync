@@ -3793,6 +3793,29 @@ fn mini_bots_view() -> Value {
     })
 }
 
+/// Plan pills from coucou.
+fn plan_pills_view() -> Value {
+    use crate::bdots_plan_pills as p;
+
+    let settings = json!({
+        "showPlanInNotch": true,
+        "planRelayInstalled": true,
+        "showPlanInCompactIsland": true,
+        "showCodexPlanInNotch": true
+    });
+    let pills = p::enabled_pills("overview", "compact", &settings);
+    json!({
+        "headline": format!("{} · {} · {}", pills.len(), p::PILL_KINDS.len(), p::STORE_KEY),
+        "tone": if p::plan_card_open(true, false, "overview", "compact", &settings) { "good" } else { "secondary" },
+        "icon": "chart.bar.fill",
+        "pills": pills.len(),
+        "view": p::OVERVIEW_VIEW,
+        "mode": p::COMPACT_MODE,
+        "color": p::open_plan_color(false, None, None, 1000),
+        "summary": p::summary("overview", "compact", &settings, true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3982,6 +4005,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "recapphone": recap_phone_view(),
         "ticker": ticker_view(),
         "minibots": mini_bots_view(),
+        "planpills": plan_pills_view(),
         "description": description,
         "model": model,
         "provider": provider,

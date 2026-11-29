@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Píldoras de plan (20 adiciones + UI en 4 clientes)
+
+`bdots_plan_pills.rs` añade 16 helpers puros y 4 constantes portados de `views/usage.ts` de
+**coucou**: visibilidad de las píldoras de Claude y Codex, tarjeta abierta y cuándo refrescar. El
+endpoint `botInsights` añade el campo `planpills`; la sección «Plan pills» se muestra en los cuatro
+clientes. Reutiliza `bdots_plan` y `bdots_desk`.
+
 ## Mini Mochis (24 adiciones + UI en 4 clientes)
 
 `bdots_mini_bots.rs` añade 20 helpers puros y 4 constantes portados de `mochi/minibots.ts` de

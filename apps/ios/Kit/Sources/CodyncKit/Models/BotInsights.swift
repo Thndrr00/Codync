@@ -136,6 +136,7 @@ public struct BotInsights: Decodable, Sendable {
     public let recapphone: InsightRecapPhone
     public let ticker: InsightTicker
     public let minibots: InsightMiniBots
+    public let planpills: InsightPlanPills
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -165,6 +166,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed plan pill summary.
+public struct InsightPlanPills: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let pills: Int
+    public let view: String
+    public let mode: String
+    public let color: String
     public let summary: [InsightSummaryRow]
 }
 

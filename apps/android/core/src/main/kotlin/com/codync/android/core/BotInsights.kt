@@ -139,9 +139,19 @@ data class BotInsights(
     val recapphone: InsightRecapPhone = InsightRecapPhone(),
     val ticker: InsightTicker = InsightTicker(),
     val minibots: InsightMiniBots = InsightMiniBots(),
+    val planpills: InsightPlanPills = InsightPlanPills(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed plan pill summary. */
+@Serializable
+data class InsightPlanPills(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val pills: Int = 0, val view: String = "", val mode: String = "",
+    val color: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed mini Mochi summary. */

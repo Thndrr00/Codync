@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let planpills = &data["planpills"];
+    if planpills.is_object() {
+        line(buf, &mut y, tr("Plan pills").into_owned(), t.bold.patch(t.panel));
+        let headline = planpills["headline"].as_str().unwrap_or("");
+        let mode = planpills["mode"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {mode}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let minibots = &data["minibots"];
     if minibots.is_object() {
         line(buf, &mut y, tr("Mini bots").into_owned(), t.bold.patch(t.panel));
