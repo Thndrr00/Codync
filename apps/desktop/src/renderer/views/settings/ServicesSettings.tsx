@@ -67,6 +67,7 @@ function ServicesSettingsBody() {
   }, [autoChecked, online, services, store])
 
   const value = (id: string) => drafts[id] ?? services[id]?.url ?? ''
+  const configured = SERVICES.filter(({ id }) => services[id]?.url).length
   const act = (id: string, method: string, body: object, wait = 20_000) =>
     store.ready().then(async (client) => {
       setBusy(id)
@@ -96,6 +97,11 @@ function ServicesSettingsBody() {
     <CardForm>
       <CardSection
         title="Services"
+        accessory={
+          <Text size="caption" tone="tertiary">
+            {configured}/{SERVICES.length}
+          </Text>
+        }
         footer="Your own instances, self-hosted or hosted. Each opens in a window of Codync; the addresses stay on this computer. Codync checks the version and the latest release, but a server it doesn't run updates on its own side."
       >
         {error ? <Text size="footnote" tone="danger" className="fade-in">{error}</Text> : null}

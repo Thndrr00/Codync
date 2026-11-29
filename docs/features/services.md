@@ -12,7 +12,7 @@ its window signs in, and the last update check; a window shows the service.
 | | |
 |---|---|
 | Rail | One icon per service, after n8n: `square.and.pencil`, `network` (Gitea and Forgejo), `book`, `doc`, `lock.shield`, `photo`, `checkmark.seal`, `link`, `chart.bar`, `fork.knife`, `chart.line.uptrend.xyaxis`. A dot marks one with a newer release out. With no address yet it opens Settings instead |
-| Settings | **Services**: per service, its address, **Save**, **Open**, how it signs in, **Check for updates** and whether it checks by itself |
+| Settings | **Services**: per service, its address, **Save**, **Open**, how it signs in, **Check for updates** and whether it checks by itself; the heading counts the ones with an address (`3/12`) |
 | Host | `service.<id>.url`, `.auth`, `.auto`, `.version`, `.latest` and `.checked` in `kv`; `servicesStatus`, `setServiceUrl`, `setServiceOption` and `serviceCheck` in `host/src/api/host.rs`, `host/src/services.rs` |
 | App | `apps/desktop/src/main/services.ts` (the windows), `views/settings/ServicesSettings.tsx`, `views/AppRail.tsx` |
 
