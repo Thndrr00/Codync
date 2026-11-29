@@ -385,6 +385,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         | "openInStudio"
         | "exportStudioProject"
         | "studioComments"
+        | "studioCatalog"
         | "studioProjects"
         | "studioRenders" => crate::design::studio::call(hub, method, &b).await?,
         "computerTools" => crate::screen::computer_tools(hub).await,

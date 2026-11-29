@@ -56,6 +56,14 @@ export interface StudioProject {
   path?: string
 }
 
+/** `studioCatalog`: how many skills, templates, plugins and media models the studio reports. */
+export interface StudioCatalog {
+  skills: number | null
+  templates: number | null
+  plugins: number | null
+  media: { images: number | null; videos: number | null } | null
+}
+
 /** `studioRenders`: the queue the studio wrote, or an empty list and one sentence. */
 export interface StudioRenders {
   renders: unknown[]

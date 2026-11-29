@@ -30,6 +30,7 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
         "openInStudio" => open_in(hub, b).await,
         "exportStudioProject" => export_project(hub, b).await,
         "studioComments" => comments(hub, b).await,
+        "studioCatalog" => catalog(hub).await,
         "studioProjects" => projects(hub),
         "studioRenders" => renders(hub),
         other => bail!("unknown OpenDesign sharing method: {other}"),
@@ -257,6 +258,36 @@ async fn comments(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
         ),
     )
     .await
+}
+
+/// `studioCatalog {}`: how many skills, templates, plugins and media models the connected studio
+/// reports. A route the build doesn't offer stays `null` instead of failing the whole answer.
+async fn catalog(hub: &Arc<Hub>) -> Result<Value> {
+    let (skills, templates, plugins, media) = tokio::join!(
+        count(hub, "/api/skills", &["skills"]),
+        count(hub, "/api/design-templates", &["designTemplates", "templates"]),
+        count(hub, "/api/plugins", &["plugins"]),
+        media_counts(hub),
+    );
+    Ok(json!({
+        "skills": skills,
+        "templates": templates,
+        "plugins": plugins,
+        "media": media,
+    }))
+}
+
+async fn count(hub: &Arc<Hub>, path: &str, keys: &[&str]) -> Option<usize> {
+    let body = source::get_json(hub, path).await.ok()?;
+    keys.iter().find_map(|key| body.get(*key).and_then(Value::as_array).map(Vec::len))
+}
+
+async fn media_counts(hub: &Arc<Hub>) -> Option<Value> {
+    let body = source::get_json(hub, "/api/media/models").await.ok()?;
+    Some(json!({
+        "images": body["image"].as_array().map(Vec::len),
+        "videos": body["video"].as_array().map(Vec::len),
+    }))
 }
 
 /// `studioProjects {}`: the project folders the running studio keeps in the data folder Codync owns.

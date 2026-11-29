@@ -109,6 +109,7 @@ const LOCAL_ONLY: &[&str] = &[
     "importFromStudio",
     "exportStudioProject",
     "studioComments",
+    "studioCatalog",
     // The studio's project folders, its render queue and a deep link into its window belong to this computer.
     "studioProjects",
     "openInStudio",

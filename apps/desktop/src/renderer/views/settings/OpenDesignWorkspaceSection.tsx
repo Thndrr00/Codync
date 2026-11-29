@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { OpenDesignSource, OpenDesignSources, StudioProject, StudioRenders } from '@shared/design'
+import type { OpenDesignSource, OpenDesignSources, StudioCatalog, StudioProject, StudioRenders } from '@shared/design'
 import { Button, CardSection, DropdownMenu, Spinner, ValueRow } from '../../components/Controls'
 import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
@@ -7,6 +7,7 @@ import { exportName, saveHostExport } from '../../lib/save-export'
 import { useTr } from '../../lib/use-language'
 import { useStore } from '../../store/context'
 import { sha256Hex } from '../../../shared/files.ts'
+import { StudioProjectFilesSheet } from './StudioProjectFilesSheet'
 
 /** What the host answers for a studio project export. */
 interface StudioExport {
@@ -29,10 +30,13 @@ export function OpenDesignWorkspaceSection({ running }: { running: boolean }) {
   const [sources, setSources] = useState<OpenDesignSource[]>([])
   const [projects, setProjects] = useState<StudioProject[]>([])
   const [firstPages, setFirstPages] = useState<Record<string, string | null>>({})
+  const [catalog, setCatalog] = useState<StudioCatalog | null>(null)
   const [renders, setRenders] = useState<StudioRenders | null>(null)
   const [loading, setLoading] = useState(true)
   const [exporting, setExporting] = useState<string | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
+  const [filesFor, setFilesFor] = useState<StudioProject | null>(null)
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
     let alive = true
@@ -40,16 +44,18 @@ export function OpenDesignWorkspaceSection({ running }: { running: boolean }) {
     void (async () => {
       try {
         const client = await store.ready()
-        const [list, projectList, queue] = await Promise.all([
+        const [list, projectList, queue, counts] = await Promise.all([
           client.call<OpenDesignSources>('openDesignSources', {}),
           client.call<{ projects?: StudioProject[] }>('studioProjects', {}).catch(() => ({ projects: [] })),
           client.call<StudioRenders>('studioRenders', {}).catch(() => null),
+          client.call<StudioCatalog>('studioCatalog', {}).catch(() => null),
         ])
         if (!alive) return
         const studioProjects = projectList.projects ?? []
         setSources(list.sources ?? [])
         setProjects(studioProjects)
         setRenders(queue)
+        setCatalog(counts)
         // The export route needs the project's entry file; the studio's file list names it.
         const pages = await Promise.all(
           studioProjects.map(async (project) => {
@@ -74,7 +80,7 @@ export function OpenDesignWorkspaceSection({ running }: { running: boolean }) {
     return () => {
       alive = false
     }
-  }, [store, running])
+  }, [store, running, reload])
 
   const exportProject = async (project: StudioProject, format: ExportFormat) => {
     const fileName = firstPages[project.id]
@@ -101,6 +107,8 @@ export function OpenDesignWorkspaceSection({ running }: { running: boolean }) {
   }
 
   const activeName = sources.find((source) => source.active)?.name ?? tr('None connected')
+  const countText = (value: number | null | undefined) =>
+    value === null || value === undefined ? tr('Not reported') : String(value)
 
   return (
     <>
@@ -125,9 +133,16 @@ export function OpenDesignWorkspaceSection({ running }: { running: boolean }) {
                     {source.active ? tr('In use') : source.healthy ? tr('Ready') : tr('Not answering')}
                   </Text>
                 </VStack>
-                <Button kind="secondary" disabled={!source.url} onClick={() => void window.codync.opendesign.open()}>
-                  {tr('Open')}
-                </Button>
+                <HStack gap={6}>
+                  {source.url ? (
+                    <Button kind="secondary" onClick={() => window.codync.app.copy(source.url ?? '')}>
+                      {tr('Copy address')}
+                    </Button>
+                  ) : null}
+                  <Button kind="secondary" disabled={!source.url} onClick={() => void window.codync.opendesign.open()}>
+                    {tr('Open')}
+                  </Button>
+                </HStack>
               </HStack>
             ))
           ) : (
@@ -161,6 +176,9 @@ export function OpenDesignWorkspaceSection({ running }: { running: boolean }) {
                 <HStack gap={6}>
                   <Button kind="secondary" onClick={() => void window.codync.opendesign.openStudioProject(project.id)}>
                     {tr('Open')}
+                  </Button>
+                  <Button kind="secondary" onClick={() => setFilesFor(project)}>
+                    {tr('Files…')}
                   </Button>
                   {firstPages[project.id] ? (
                     <DropdownMenu
@@ -196,17 +214,56 @@ export function OpenDesignWorkspaceSection({ running }: { running: boolean }) {
               {exportError}
             </Text>
           ) : null}
+          <HStack gap={6}>
+            <Button kind="secondary" disabled={loading} onClick={() => setReload((value) => value + 1)}>
+              {tr('Refresh')}
+            </Button>
+          </HStack>
         </CardSection>
       ) : null}
+      {filesFor ? <StudioProjectFilesSheet project={filesFor} onClose={() => setFilesFor(null)} /> : null}
+      <CardSection
+        title="Studio catalog"
+        footer="What the connected studio reports. Codync reads the counts; the studio window is where they are edited."
+      >
+        <ValueRow label="Skills" detail={countText(catalog?.skills)} />
+        <ValueRow label="Templates" detail={countText(catalog?.templates)} />
+        <ValueRow label="Plugins" detail={countText(catalog?.plugins)} />
+        <ValueRow label="Image models" detail={countText(catalog?.media?.images)} />
+        <ValueRow label="Video models" detail={countText(catalog?.media?.videos)} />
+      </CardSection>
       <CardSection title="Render queue" footer={renders?.message ?? undefined}>
         {renders && renders.renders.length ? (
-          <Text>
-            {renders.renders.length === 1
-              ? tr('1 render in the queue')
-              : tr('{count} renders in the queue').replace('{count}', String(renders.renders.length))}
-          </Text>
+          <>
+            {renders.renders.map((render, index) => {
+              const item = render as Record<string, unknown>
+              const state = typeof item.state === 'string' ? item.state : null
+              const kind = typeof item.kind === 'string' ? item.kind : null
+              const project = typeof item.projectName === 'string' ? item.projectName : null
+              const progress =
+                typeof item.progress === 'number' ? `${Math.round(item.progress * 100)}%` : null
+              const id = typeof item.id === 'string' || typeof item.id === 'number' ? String(item.id) : String(index)
+              return (
+                <ValueRow
+                  key={id}
+                  label={project ?? tr('Render {number}').replace('{number}', String(index + 1))}
+                  detail={[kind, state, progress].filter(Boolean).join(' · ')}
+                />
+              )
+            })}
+            <HStack gap={6}>
+              <Button kind="secondary" disabled={loading} onClick={() => setReload((value) => value + 1)}>
+                {tr('Refresh')}
+              </Button>
+            </HStack>
+          </>
         ) : (
-          <Text tone="secondary">{renders?.message ?? tr('No renders are queued.')}</Text>
+          <HStack gap={6}>
+            <Text tone="secondary">{renders?.message ?? tr('No renders are queued.')}</Text>
+            <Button kind="secondary" disabled={loading} onClick={() => setReload((value) => value + 1)}>
+              {tr('Refresh')}
+            </Button>
+          </HStack>
         )}
       </CardSection>
     </>

@@ -111,6 +111,12 @@
   background: var(--code-background);
   border-radius: var(--radius-xs);
 }
+.settings-preview {
+  max-width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  border-radius: var(--radius-xs);
+}
 /* Several lines a command printed, kept as it wrapped them. */
 .settings-output {
   white-space: pre-wrap;

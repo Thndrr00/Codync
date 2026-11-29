@@ -320,7 +320,13 @@ folder after a share; Codync does not watch it.
 **Studio projects and the render queue.** `studioProjects {}` lists the folders inside the managed
 studio's `projects/` as `{id, name, path}` (one sentence when the studio isn't running or has no
 data folder of its own), and the desktop's **Open in OpenDesign** project rows open the window at
-`/projects/<id>`. `openInStudio {botId, artifactId}` is the same publish as above plus the route the
+`/projects/<id>`. **Files…** reads the project's file list with `designProjectFiles`, copies a file's
+project-relative path, and for an HTML file opens its read-only history with
+`designFileVersions`; **View** asks `designFileVersion` for that version's content, with its label
+and date. **Preview** reads a file with `readDesignFile` and shows text as UTF-8 or an image inline.
+The sheet also copies the project id and folder and filters the file list. **Refresh**
+reloads the project list and the render queue; each queued render shows its project, kind, state and
+progress instead of only a count. `openInStudio {botId, artifactId}` is the same publish as above plus the route the
 window opens, so a deep link and a manual share write one file and land in the same project.
 `studioRenders {}` reads `renders.json` from the studio's data folder when the studio wrote one and
 answers `{renders: [...]}`; with no file it answers an empty list and one sentence instead of an
@@ -332,6 +338,11 @@ HTML file (`{file, versions: [{id, version, source, current, ...}]}`), and
 read `GET /api/projects/:id/files/:path/versions[/:versionId]`; 0.27 keeps history for HTML files
 only, so another file gets one sentence. This is a read-only bridge: no client shows a version
 picker yet, and restoring a version stays in the studio.
+
+**Studio catalog.** `studioCatalog {}` counts the skills, templates, plugins and media models the
+connected studio reports (`GET /api/skills`, `/api/design-templates`, `/api/plugins`,
+`/api/media/models`); a route the build lacks is `null`, not a failed whole answer. The desktop's
+Settings card shows those counts and **Refresh** rereads them with the projects and render queue.
 
 **Studio comments.** `studioComments {projectId, conversationId}` reads the comments the studio keeps
 under `GET /api/projects/:id/conversations/:cid/comments` and passes `{comments}` through. 0.27 has
