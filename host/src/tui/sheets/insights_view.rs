@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let keycombos = &data["keycombos"];
+    if keycombos.is_object() {
+        line(buf, &mut y, tr("Key combos").into_owned(), t.bold.patch(t.panel));
+        let headline = keycombos["headline"].as_str().unwrap_or("");
+        let combo = keycombos["combo"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {combo}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let calendar = &data["calendar"];
     if calendar.is_object() {
         line(buf, &mut y, tr("Calendar").into_owned(), t.bold.patch(t.panel));

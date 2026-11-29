@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val keycombos = insights.keycombos
+            CardSection("Key combos") {
+                row { Text(keycombos.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Max", keycombos.max.toString()) }
+                row { ValueRow("Combo", keycombos.combo) }
+                row { ValueRow("Mask", keycombos.mask.toString()) }
+            }
             val calendar = insights.calendar
             CardSection("Calendar") {
                 row { Text(calendar.headline, style = Type.subheadline.semibold, color = Palette.text) }

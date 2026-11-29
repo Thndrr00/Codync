@@ -3626,6 +3626,24 @@ fn calendar_view() -> Value {
     })
 }
 
+/// Shortcut key combos from coucou.
+fn key_combos_view() -> Value {
+    use crate::bdots_key_combos as k;
+
+    let held: Vec<String> = ["KeyS", "ControlLeft", "KeyS", "AltLeft"].iter().map(|code| (*code).to_owned()).collect();
+    let combo = k::combo_from_keys(&held);
+    json!({
+        "headline": format!("{} · {} · {}", k::MAX_COMBO, k::MODIFIER_CODES.len(), k::combo_label(&combo)),
+        "tone": if k::is_combo_full(&combo) { "good" } else { "secondary" },
+        "icon": "keyboard.fill",
+        "max": k::MAX_COMBO,
+        "codes": k::MODIFIER_CODES.len() + k::OTHER_CODES.len(),
+        "combo": k::combo_label(&combo),
+        "mask": k::modifier_mask(&combo),
+        "summary": k::summary(k::MODIFIER_CODES.len(), k::OTHER_CODES.len(), 0),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3806,6 +3824,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "greeting": greeting_view(),
         "pillcolors": pill_colors_view(),
         "calendar": calendar_view(),
+        "keycombos": key_combos_view(),
         "description": description,
         "model": model,
         "provider": provider,

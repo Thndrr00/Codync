@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Combinaciones de teclas (25 adiciones + UI en 4 clientes)
+
+`bdots_key_combos.rs` añade 22 helpers puros y 3 constantes portados de `hub/keys.ts` de **coucou**:
+códigos de teclado válidos, orden de modificadores, límite de cuatro teclas y etiquetas. El endpoint
+`botInsights` añade el campo `keycombos`; la sección «Key combos» se muestra en los cuatro clientes.
+Reutiliza `bdots_desk`.
+
 ## Calendario local (23 adiciones + UI en 4 clientes)
 
 `bdots_calendar.rs` añade 21 helpers puros y 2 constantes portados de `core/calendar.ts` de

@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let keycombos = insights.keycombos
+                    Text(keycombos.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Max")): \(keycombos.max)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Combo")): \(keycombos.combo)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let calendar = insights.calendar
                     Text(calendar.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Bookings")): \(calendar.bookings)").font(.footnote).foregroundStyle(Palette.secondary)

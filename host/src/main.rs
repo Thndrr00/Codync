@@ -69,6 +69,7 @@ mod bdots_i18n;
 mod bdots_identity;
 mod bdots_island_layout;
 mod bdots_iteration;
+mod bdots_key_combos;
 mod bdots_launch;
 mod bdots_layout_tree;
 mod bdots_library;

@@ -130,9 +130,19 @@ data class BotInsights(
     val greeting: InsightGreeting = InsightGreeting(),
     val pillcolors: InsightPillColors = InsightPillColors(),
     val calendar: InsightCalendar = InsightCalendar(),
+    val keycombos: InsightKeyCombos = InsightKeyCombos(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed shortcut key combo summary. */
+@Serializable
+data class InsightKeyCombos(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val max: Int = 0, val codes: Int = 0, val combo: String = "",
+    val mask: Int = 0,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed local calendar summary. */
