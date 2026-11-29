@@ -60,6 +60,16 @@ fn an_engine_can_be_looked_for_without_being_runnable() {
 }
 
 #[test]
+fn the_engines_the_host_starts_name_a_port() {
+    for id in
+        ["ollama", "qdrant", "meilisearch", "node-red", "victoriametrics", "syncthing", "minio", "ntfy", "mailpit"]
+    {
+        let tool = catalog::find(id).unwrap_or_else(|| panic!("{id} is not in the catalog"));
+        assert!(tool.startable(), "{id} names no port");
+    }
+}
+
+#[test]
 fn only_binaries_and_processes_are_runnable() {
     for tool in catalog::tools() {
         if tool.runnable() {
