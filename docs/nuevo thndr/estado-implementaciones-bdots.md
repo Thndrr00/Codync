@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Secuencia de subida (30 adiciones + UI en 4 clientes)
+
+`bdots_upload_sequence.rs` añade 16 helpers puros y 14 constantes portados de `upload/sequence.ts`
+de **coucou**: curva de progreso, línea de tiempo de la caída y keyframes de compresión. El endpoint
+`botInsights` añade el campo `uploadseq`; la sección «Upload sequence» se muestra en los cuatro
+clientes. Reutiliza `bdots_anim` y `bdots_desk`.
+
 ## Combinaciones de teclas (25 adiciones + UI en 4 clientes)
 
 `bdots_key_combos.rs` añade 22 helpers puros y 3 constantes portados de `hub/keys.ts` de **coucou**:

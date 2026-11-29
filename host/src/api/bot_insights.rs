@@ -3644,6 +3644,24 @@ fn key_combos_view() -> Value {
     })
 }
 
+/// Upload drop choreography from coucou.
+fn upload_seq_view() -> Value {
+    use crate::bdots_upload_sequence as u;
+
+    let t = 3.5;
+    json!({
+        "headline": format!("{} · {}×{} · {}", u::phase_count(), u::UPLOAD_W as i64, u::ISLAND_H as i64, u::phase_at(t)),
+        "tone": if u::bar_progress(t) > 0.0 { "good" } else { "secondary" },
+        "icon": "arrow.up.to.line",
+        "markers": u::phase_count(),
+        "drop": u::T_DROP,
+        "progress": u::bar_progress(t),
+        "phase": u::phase_at(t),
+        "follow": u::follow_x(u::FOLLOW_MIN),
+        "summary": u::summary(t),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3825,6 +3843,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "pillcolors": pill_colors_view(),
         "calendar": calendar_view(),
         "keycombos": key_combos_view(),
+        "uploadseq": upload_seq_view(),
         "description": description,
         "model": model,
         "provider": provider,

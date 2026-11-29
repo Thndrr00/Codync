@@ -128,6 +128,7 @@ public struct BotInsights: Decodable, Sendable {
     public let pillcolors: InsightPillColors
     public let calendar: InsightCalendar
     public let keycombos: InsightKeyCombos
+    public let uploadseq: InsightUploadSeq
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -157,6 +158,19 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed upload drop choreography summary.
+public struct InsightUploadSeq: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let markers: Int
+    public let drop: Double
+    public let progress: Double
+    public let phase: String
+    public let follow: Double
     public let summary: [InsightSummaryRow]
 }
 

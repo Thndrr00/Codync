@@ -131,9 +131,19 @@ data class BotInsights(
     val pillcolors: InsightPillColors = InsightPillColors(),
     val calendar: InsightCalendar = InsightCalendar(),
     val keycombos: InsightKeyCombos = InsightKeyCombos(),
+    val uploadseq: InsightUploadSeq = InsightUploadSeq(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed upload drop choreography summary. */
+@Serializable
+data class InsightUploadSeq(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val markers: Int = 0, val drop: Double = 0.0, val progress: Double = 0.0,
+    val phase: String = "", val follow: Double = 0.0,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed shortcut key combo summary. */

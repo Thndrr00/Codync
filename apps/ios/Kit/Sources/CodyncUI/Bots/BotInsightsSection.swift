@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let uploadseq = insights.uploadseq
+                    Text(uploadseq.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Phase")): \(uploadseq.phase)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Progress")): \(uploadseq.progress)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let keycombos = insights.keycombos
                     Text(keycombos.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Max")): \(keycombos.max)").font(.footnote).foregroundStyle(Palette.secondary)

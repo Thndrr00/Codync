@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val uploadseq = insights.uploadseq
+            CardSection("Upload sequence") {
+                row { Text(uploadseq.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Phase", uploadseq.phase) }
+                row { ValueRow("Progress", uploadseq.progress.toString()) }
+                row { ValueRow("Markers", uploadseq.markers.toString()) }
+            }
             val keycombos = insights.keycombos
             CardSection("Key combos") {
                 row { Text(keycombos.headline, style = Type.subheadline.semibold, color = Palette.text) }
