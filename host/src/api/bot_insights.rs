@@ -3606,6 +3606,26 @@ fn pill_colors_view() -> Value {
     })
 }
 
+/// Local calendar bookings from coucou.
+fn calendar_view() -> Value {
+    use crate::bdots_calendar as c;
+
+    let raw = json!([
+        {"id":"standup","title":"Standup","start":"2026-11-29T09:00:00Z","end":"2026-11-29T09:15:00Z"}
+    ]);
+    let bookings = c::bookings_or_empty(&raw);
+    json!({
+        "headline": format!("{} · {} · {}", c::booking_count(&raw), c::GRID_DAYS, c::month_label(2026, 11)),
+        "tone": if c::next_booking(&bookings).is_some() { "good" } else { "secondary" },
+        "icon": "calendar.badge.clock",
+        "bookings": c::booking_count(&raw),
+        "grid": c::GRID_DAYS,
+        "day": c::booking_day_key("2026-11-29T09:00:00Z"),
+        "next": c::next_booking(&bookings).map_or_else(String::new, |b| c::booking_line(&b)),
+        "summary": c::summary(&bookings, 2026, 11),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3785,6 +3805,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "wardrobe": wardrobe_view(),
         "greeting": greeting_view(),
         "pillcolors": pill_colors_view(),
+        "calendar": calendar_view(),
         "description": description,
         "model": model,
         "provider": provider,

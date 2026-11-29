@@ -126,6 +126,7 @@ public struct BotInsights: Decodable, Sendable {
     public let wardrobe: InsightWardrobe
     public let greeting: InsightGreeting
     public let pillcolors: InsightPillColors
+    public let calendar: InsightCalendar
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -155,6 +156,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed local calendar summary.
+public struct InsightCalendar: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let bookings: Int
+    public let grid: Int
+    public let day: String
+    public let next: String
     public let summary: [InsightSummaryRow]
 }
 

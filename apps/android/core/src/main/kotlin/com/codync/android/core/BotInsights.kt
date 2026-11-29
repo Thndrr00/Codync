@@ -129,9 +129,19 @@ data class BotInsights(
     val wardrobe: InsightWardrobe = InsightWardrobe(),
     val greeting: InsightGreeting = InsightGreeting(),
     val pillcolors: InsightPillColors = InsightPillColors(),
+    val calendar: InsightCalendar = InsightCalendar(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed local calendar summary. */
+@Serializable
+data class InsightCalendar(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val bookings: Int = 0, val grid: Int = 0, val day: String = "",
+    val next: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed per-pill colour summary. */

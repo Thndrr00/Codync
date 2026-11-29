@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Calendario local (23 adiciones + UI en 4 clientes)
+
+`bdots_calendar.rs` añade 21 helpers puros y 2 constantes portados de `core/calendar.ts` de
+**coucou**: validación de reservas, claves de día local y rejilla mensual de 42 celdas. El endpoint
+`botInsights` añade el campo `calendar`; la sección «Calendar» se muestra en los cuatro clientes.
+Reutiliza `bdots_recap` y `bdots_desk`.
+
 ## Colores de píldoras (22 adiciones + UI en 4 clientes)
 
 `bdots_pill_colors.rs` añade 20 helpers puros y 2 constantes portados de `core/pill-colors.ts` de
