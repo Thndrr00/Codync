@@ -316,6 +316,17 @@ fn newer(latest: &str, version: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn every_service_names_itself_once_and_its_repository() {
+        let mut seen = HashSet::new();
+        for (id, name, repo) in SERVICES {
+            assert!(!id.is_empty() && !name.is_empty(), "a service has no name");
+            assert!(repo.split_once('/').is_some_and(|(owner, project)| !owner.is_empty() && !project.is_empty()));
+            assert!(seen.insert(*id), "{id} appears twice");
+        }
+    }
 
     #[test]
     fn each_service_keeps_its_own_address_and_options() {
