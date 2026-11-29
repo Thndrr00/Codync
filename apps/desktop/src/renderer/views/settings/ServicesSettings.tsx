@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ServiceState, ServicesState } from '@shared/models'
-import { Button, CardForm, CardSection, Switch, ValueRow } from '../../components/Controls'
+import { Button, CardForm, CardSection, Spinner, Switch, ValueRow } from '../../components/Controls'
 import { HStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
@@ -21,6 +21,8 @@ const SERVICES: { id: string; title: string; placeholder: string; releases: stri
   { id: 'grafana', title: 'Grafana', placeholder: 'https://grafana.example.com', releases: 'https://github.com/grafana/grafana/releases' },
   { id: 'mealie', title: 'Mealie', placeholder: 'https://mealie.example.com', releases: 'https://github.com/mealie-recipes/mealie/releases' },
   { id: 'umami', title: 'Umami', placeholder: 'https://analytics.example.com', releases: 'https://github.com/umami-software/umami/releases' },
+  { id: 'paperless', title: 'Paperless-ngx', placeholder: 'https://paperless.example.com', releases: 'https://github.com/paperless-ngx/paperless-ngx/releases' },
+  { id: 'jellyfin', title: 'Jellyfin', placeholder: 'https://jellyfin.example.com', releases: 'https://github.com/jellyfin/jellyfin/releases' },
 ]
 
 /** The user's own web services: address, how they sign in and their updates. */
@@ -48,6 +50,7 @@ function ServicesSettingsBody() {
   const services = store.services ?? {}
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
+  const [checkingAll, setCheckingAll] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const online = store.connection.kind === 'online'
 
@@ -93,6 +96,24 @@ function ServicesSettingsBody() {
     })()
   }
 
+  /** Asks every instance with an address at once; each answer lands through the host's event. */
+  const checkAll = () => {
+    const ids = SERVICES.filter(({ id }) => services[id]?.url).map(({ id }) => id)
+    if (ids.length === 0) return
+    void (async () => {
+      setCheckingAll(true)
+      setError(null)
+      try {
+        const client = await store.ready()
+        await Promise.all(ids.map((id) => client.call('serviceCheck', { service: id }, 30_000).catch(() => null)))
+      } catch (e) {
+        setError(errorText(e))
+      } finally {
+        setCheckingAll(false)
+      }
+    })()
+  }
+
   return (
     <CardForm>
       <CardSection
@@ -105,6 +126,12 @@ function ServicesSettingsBody() {
         footer="Your own instances, self-hosted or hosted. Each opens in a window of Codync; the addresses stay on this computer. Codync checks the version and the latest release, but a server it doesn't run updates on its own side."
       >
         {error ? <Text size="footnote" tone="danger" className="fade-in">{error}</Text> : null}
+        <HStack gap={6}>
+          <Button kind="secondary" disabled={checkingAll || configured === 0 || !online} onClick={checkAll}>
+            {tr('Check all')}
+          </Button>
+          {checkingAll ? <Spinner size={14} /> : null}
+        </HStack>
       </CardSection>
       {SERVICES.map(({ id, title, placeholder, releases }) => {
         const live = services[id]

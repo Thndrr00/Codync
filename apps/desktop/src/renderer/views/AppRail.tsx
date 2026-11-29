@@ -48,6 +48,8 @@ const SERVICES = [
   { id: 'grafana', title: 'Grafana', icon: 'chart.bar' },
   { id: 'mealie', title: 'Mealie', icon: 'fork.knife' },
   { id: 'umami', title: 'Umami', icon: 'chart.line.uptrend.xyaxis' },
+  { id: 'paperless', title: 'Paperless-ngx', icon: 'archivebox' },
+  { id: 'jellyfin', title: 'Jellyfin', icon: 'film' },
 ]
 
 function n8nStatus(n8n: N8nState | null | undefined): string {

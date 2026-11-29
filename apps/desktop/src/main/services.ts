@@ -20,6 +20,9 @@ export const SERVICES: { id: string; title: string }[] = [
   { id: 'linkding', title: 'Linkding' },
   { id: 'grafana', title: 'Grafana' },
   { id: 'mealie', title: 'Mealie' },
+  { id: 'umami', title: 'Umami' },
+  { id: 'paperless', title: 'Paperless-ngx' },
+  { id: 'jellyfin', title: 'Jellyfin' },
 ]
 
 const windows = new Map<string, BrowserWindow>()

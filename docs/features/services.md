@@ -3,7 +3,8 @@
 The user's own web services, each in a window of Codync beside n8n's editor: **Penpot** (design),
 **Gitea** and **Forgejo** (code), **Karakeep** and **Linkding** (bookmarks), **Outline** (wiki),
 **Vaultwarden** (passwords), **Immich** (photos), **Uptime Kuma** (status), **Grafana**
-(dashboards), **Mealie** (recipes) and **Umami** (analytics). They enter as **Solo URL**: each
+(dashboards), **Mealie** (recipes), **Umami** (analytics), **Paperless-ngx** (documents) and
+**Jellyfin** (media). They enter as **Solo URL**: each
 needs its own database and stack, so the host doesn't run them. It keeps the address of each, how
 its window signs in, and the last update check; a window shows the service.
 
@@ -11,8 +12,8 @@ its window signs in, and the last update check; a window shows the service.
 
 | | |
 |---|---|
-| Rail | One icon per service, after n8n: `square.and.pencil`, `network` (Gitea and Forgejo), `book`, `doc`, `lock.shield`, `photo`, `checkmark.seal`, `link`, `chart.bar`, `fork.knife`, `chart.line.uptrend.xyaxis`. A dot marks one with a newer release out. With no address yet it opens Settings instead |
-| Settings | **Services**: per service, its address, **Save**, **Open**, how it signs in, **Check for updates** and whether it checks by itself; the heading counts the ones with an address (`3/12`) |
+| Rail | One icon per service, after n8n: `square.and.pencil`, `network` (Gitea and Forgejo), `book`, `doc`, `lock.shield`, `photo`, `checkmark.seal`, `link`, `chart.bar`, `fork.knife`, `chart.line.uptrend.xyaxis`, `archivebox` and `film`. A dot marks one with a newer release out. With no address yet it opens Settings instead |
+| Settings | **Services**: per service, its address, **Save**, **Open**, how it signs in, **Check for updates** and whether it checks by itself; the heading counts the ones with an address (`3/14`) and **Check all** asks every configured instance at once |
 | Host | `service.<id>.url`, `.auth`, `.auto`, `.version`, `.latest` and `.checked` in `kv`; `servicesStatus`, `setServiceUrl`, `setServiceOption` and `serviceCheck` in `host/src/api/host.rs`, `host/src/services.rs` |
 | App | `apps/desktop/src/main/services.ts` (the windows), `views/settings/ServicesSettings.tsx`, `views/AppRail.tsx` |
 
@@ -38,8 +39,9 @@ injected and no credentials are stored: the service's own login runs in the wind
 **Check for updates** asks the instance and the project:
 
 - The instance's version, where it says one without signing in: Gitea's and Forgejo's
-  `/api/v1/version`, Immich's `/api/server-info/version`, Grafana's `/api/health` and Mealie's
-  `/api/app/about`. The others only prove they answer.
+  `/api/v1/version`, Immich's `/api/server-info/version`, Grafana's `/api/health`, Mealie's
+  `/api/app/about`, Paperless-ngx's `/api/status/` and Jellyfin's `/System/Info/Public`. The
+  others only prove they answer.
 - The project's latest release, from its GitHub releases (`v` stripped), and whether it is later
   than the instance's version.
 

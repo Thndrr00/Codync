@@ -41,6 +41,8 @@ export class FakeHost {
       grafana: demoService(),
       mealie: demoService(),
       umami: demoService(),
+      paperless: demoService(),
+      jellyfin: demoService(),
     },
   }
 

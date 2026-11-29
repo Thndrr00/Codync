@@ -1,7 +1,7 @@
 //! The user's own web services, each in a window of Codync beside n8n's editor: Penpot, Gitea,
-//! Forgejo, Karakeep, Outline, Vaultwarden, Immich, Uptime Kuma, Linkding, Grafana, Mealie and
-//! Umami. Each needs its own database, so the host doesn't run it; it keeps the address, how the
-//! window signs in, and the last update check of each.
+//! Forgejo, Karakeep, Outline, Vaultwarden, Immich, Uptime Kuma, Linkding, Grafana, Mealie,
+//! Umami, Paperless-ngx and Jellyfin. Each needs its own database or media, so the host doesn't
+//! run it; it keeps the address, how the window signs in, and the last update check of each.
 
 use crate::LockExt;
 use crate::store::Store;
@@ -27,6 +27,8 @@ pub const SERVICES: &[(&str, &str, &str)] = &[
     ("grafana", "Grafana", "grafana/grafana"),
     ("mealie", "Mealie", "mealie-recipes/mealie"),
     ("umami", "Umami", "umami-software/umami"),
+    ("paperless", "Paperless-ngx", "paperless-ngx/paperless-ngx"),
+    ("jellyfin", "Jellyfin", "jellyfin/jellyfin"),
 ];
 
 /// How the window signs in: its own session in Codync, or the one the app already has.
@@ -255,6 +257,12 @@ async fn check(url: &str, service: &str) -> Result<(Option<String>, Option<Strin
         "grafana" => get_json(&format!("{}/api/health", url.trim_end_matches('/'))).await.map(|v| text(&v["version"])),
         "mealie" => {
             get_json(&format!("{}/api/app/about", url.trim_end_matches('/'))).await.map(|v| text(&v["version"]))
+        }
+        "paperless" => {
+            get_json(&format!("{}/api/status/", url.trim_end_matches('/'))).await.map(|v| text(&v["pngx_version"]))
+        }
+        "jellyfin" => {
+            get_json(&format!("{}/System/Info/Public", url.trim_end_matches('/'))).await.map(|v| text(&v["Version"]))
         }
         // The rest don't say their version without signing in: the check still proves it answers.
         _ => {
