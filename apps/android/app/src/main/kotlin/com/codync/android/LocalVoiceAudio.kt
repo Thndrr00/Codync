@@ -125,8 +125,11 @@ internal class LocalVoiceAudio(private val context: Context, private val picked:
         val chunks = SpokenText.chunks(text)
         speakingId = id; completion = completed; lastChunk = "codync-$id-${chunks.lastIndex}"
         val written = VoiceLanguages.spoken(text, language)
-        // A reply in a language with no installed voice would come out as noise: say what to install instead.
-        val voice = voice(written) ?: throw VoiceUnavailable("Install an offline ${PlatformSpeech.name(written)} voice in Android's text-to-speech settings to hear this reply.")
+        // A reply in a language with no offline voice is read with an installed English voice
+        // (OpenBot 0.70.0); if there is none either, say what to install instead.
+        val retry = VoiceLanguageRetry.fallback(written, voices.map { it.locale.toLanguageTag() }.toSet())
+        val chosen = retry?.let(::voice) ?: voice(written)
+        val voice = chosen ?: throw VoiceUnavailable("Install an offline ${PlatformSpeech.name(written)} voice in Android's text-to-speech settings to hear this reply.")
         check(engine.setVoice(voice) == TextToSpeech.SUCCESS)
         check(engine.setSpeechRate(rate) == TextToSpeech.SUCCESS)
         for ((index, chunk) in chunks.withIndex()) {

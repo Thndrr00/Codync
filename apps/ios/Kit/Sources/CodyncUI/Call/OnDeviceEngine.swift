@@ -337,7 +337,10 @@ final class OnDeviceEngine: VoiceEngine {
         case .simplifiedChinese: "zh-CN"
         default: language.rawValue
         }
-        let voices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(code) }
+        let installed = AVSpeechSynthesisVoice.speechVoices()
+        // A reply whose language has no offline voice is read with English instead of staying silent.
+        let wanted = VoiceLanguageRetry.fallback(for: code, installed: Set(installed.map(\.language))) ?? code
+        let voices = installed.filter { $0.language.hasPrefix(wanted) }
         // Prefer the phone's own region for the language, then the best quality installed.
         let preferred = voices.filter { $0.language == Locale.current.identifier(.bcp47) }
         return (preferred.isEmpty ? voices : preferred).max { $0.quality.rawValue < $1.quality.rawValue }
