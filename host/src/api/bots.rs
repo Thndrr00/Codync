@@ -558,6 +558,53 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             let e = hub.react(str_arg(&b, "entryId")?, str_arg(&b, "emoji")?)?;
             json!({"entry": e})
         }
+        "securityProfiles" => json!({"profiles": crate::agent::security_profile::describe_all()}),
+        // What the bot would do with a command: the same decision a real request gets, so the
+        // terminal and the desktop can edit rules without copying their logic.
+        "testApprovalRule" => {
+            let row = hub
+                .store
+                .bot(str_arg(&b, "botId")?)?
+                .filter(|row| !row.deleted)
+                .ok_or_else(|| anyhow!("unknown bot"))?;
+            let rules: Vec<crate::agent::approval_rules::ApprovalRule> = match b.get("rules") {
+                Some(list) if !list.is_null() => serde_json::from_value(list.clone())?,
+                _ => row.config.approval_rules.clone(),
+            };
+            crate::agent::approval_rules::validate(&rules)?;
+            let command = str_arg(&b, "command")?;
+            let kind = b["kind"].as_str().unwrap_or("execute");
+            let policies = match b.get("actionRules") {
+                Some(map) if map.is_object() => serde_json::from_value(map.clone())?,
+                _ => row.config.action_rules.clone(),
+            };
+            let quick_on = b["actionRulesOn"].as_bool().unwrap_or(row.config.action_rules_on);
+            let quick = if quick_on { crate::agent::approval_rules::quick_rules(&policies) } else { Vec::new() };
+            let evaluation = crate::agent::approval_rules::evaluate(
+                &rules,
+                &quick,
+                row.config.permission,
+                kind,
+                Some(command),
+                command,
+            );
+            let not_enforced: Vec<Value> = crate::agent::approval_rules::QUICK_UNENFORCED
+                .iter()
+                .map(|(class, why)| json!({"class": class, "reason": why}))
+                .collect();
+            json!({"evaluation": evaluation, "quickNotEnforced": not_enforced})
+        }
+        // The rule an "always allow" answer means, shown before it is kept.
+        "proposeRule" => {
+            let e = hub.store.entry(str_arg(&b, "entryId")?).ok_or_else(|| anyhow!("unknown card"))?;
+            if e.kind != EntryKind::Permission.as_str() {
+                bail!("That isn't an approval card");
+            }
+            match crate::agent::always_rule::propose(&e.data) {
+                Ok(rule) => json!({"rule": rule}),
+                Err(refusal) => json!({"rule": null, "refusal": refusal, "reason": refusal.reason()}),
+            }
+        }
         "respondPermission" => {
             let entry_id = str_arg(&b, "entryId")?;
             let e = hub.store.entry(entry_id).ok_or_else(|| anyhow!("unknown card"))?;
@@ -574,6 +621,10 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 }
                 Some("answered") => bail!("This approval was already answered with another choice"),
                 _ => bail!("This approval is closed: its turn ended or was stopped"),
+            }
+            // "Always allow" with a rule: check it, and keep it for the bot before the answer goes out.
+            if let Some(rule) = b.get("rule").filter(|rule| rule.is_object()) {
+                save_always_rule(hub, &e, option_id.as_deref(), rule)?;
             }
             if e.data["mcpToolCallId"].is_string() {
                 crate::market::vault::unlock(hub.clone()).await?;
@@ -592,4 +643,23 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         }
         _ => return Ok(ControlFlow::Continue(b)),
     }))
+}
+
+/// Adds the rule that goes with an "always allow" answer to the card's bot. Only `allow_always`
+/// carries one, and a rule that chains commands or allows what no bot may run is refused.
+fn save_always_rule(hub: &Hub, card: &crate::store::Entry, option_id: Option<&str>, rule: &Value) -> Result<()> {
+    let chosen_always = card.data["options"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|option| option["optionId"].as_str() == option_id && option["kind"] == "allow_always");
+    if !chosen_always {
+        bail!("A rule is saved only with \"always allow\"");
+    }
+    let rule: crate::agent::approval_rules::ApprovalRule = serde_json::from_value(rule.clone())?;
+    crate::agent::always_rule::check(&rule).map_err(|refusal| anyhow!(refusal.reason()))?;
+    let row = hub.store.bot(&card.bot_id)?.filter(|row| !row.deleted).ok_or_else(|| anyhow!("unknown bot"))?;
+    let rules = crate::agent::always_rule::added(&row.config.approval_rules, rule);
+    hub.update_bot(&json!({"id": card.bot_id, "approvalRules": rules}))?;
+    Ok(())
 }

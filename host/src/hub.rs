@@ -26,6 +26,7 @@ mod groups;
 mod lead;
 mod order;
 mod patch;
+mod profile;
 mod reactions;
 mod stop;
 mod sync;
@@ -335,6 +336,7 @@ impl Hub {
             }
         }
         crate::agent::fallback::tidy(&mut cfg);
+        Self::settle_profile(None, &mut cfg);
         cfg.section = sections::normalize_section(cfg.section.as_deref())?;
         validate(&cfg, &self.store)?;
         crate::agent::workspace::prepare(&mut cfg)?;
@@ -342,6 +344,7 @@ impl Hub {
             let _g = self.emit_lock.locked();
             self.store.save_bot(&cfg)?;
         }
+        self.set_profile_budget(&cfg);
         crate::network::publish(self);
         if !cfg.is_group() {
             self.spawn_bot(cfg.clone());
@@ -385,6 +388,8 @@ impl Hub {
             cfg.members = crate::chat::group::valid_members(&self.store, &cfg.id, &cfg.members)?;
         }
         crate::agent::fallback::tidy(&mut cfg);
+        Self::settle_profile(Some(&row.config), &mut cfg);
+        cfg.section = sections::normalize_section(cfg.section.as_deref())?;
         validate(&cfg, &self.store)?;
         let mut edit = crate::chat::instruction_history::begin(&row.config, &cfg, patch, &self.store)?;
         crate::agent::workspace::prepare(&mut cfg)?;
@@ -403,6 +408,7 @@ impl Hub {
             }
             return Err(error);
         }
+        self.set_profile_budget(&cfg);
         crate::network::publish(self);
         if !cfg.is_group() {
             if crate::chat::memory::shared(&cfg) != crate::chat::memory::shared(&before) {

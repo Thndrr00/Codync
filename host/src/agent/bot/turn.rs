@@ -499,8 +499,17 @@ impl Actor {
         self.files.cancel();
         self.flush(true);
         self.seg = Seg::None;
-        let ids: Vec<String> = self.perms.drain().map(|(k, _)| k).collect();
-        for id in ids {
+        let pending: Vec<(String, super::updates::Answer)> = self.perms.drain().collect();
+        for (id, answer) in pending {
+            // The agent would wait on a card nobody can answer once the turn ends: its request answers cancelled.
+            if let super::updates::Answer::Agent(rpc_id) = answer
+                && let Some(conn) = &self.conn
+            {
+                let acp = conn.acp.clone();
+                tokio::spawn(async move {
+                    let _ = acp.respond(rpc_id, json!({"outcome": {"outcome": "cancelled"}})).await;
+                });
+            }
             if let Some(mut e) = self.hub.store.entry(&id) {
                 e.data["status"] = "expired".into();
                 self.hub.set_entry(&id, &e.data);

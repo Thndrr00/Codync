@@ -60,8 +60,12 @@ impl Actor {
             Some(Incoming::Request { id, method, params }) => {
                 let Some(conn) = &self.conn else { return };
                 let acp = conn.acp.clone();
-                if method == "session/request_permission" && self.turn.is_some() {
-                    self.on_permission(id, params).await;
+                if method == "session/request_permission" {
+                    if self.turn.is_some() {
+                        self.on_permission(id, params).await;
+                    } else {
+                        self.answer_background(id, params).await;
+                    }
                 } else {
                     let _ = acp.respond_error(id, -32601, &format!("{method} is not supported by Codync")).await;
                 }
@@ -256,6 +260,22 @@ impl Actor {
         self.show_card(&title, data, Answer::Agent(rpc_id));
     }
 
+    /// A permission request the agent makes after its turn ended (background work): no card can wait for it, so it
+    /// gets the bot's automatic answer only for one of this bot's own sessions and while its turn isn't stopped.
+    async fn answer_background(&mut self, rpc_id: Value, params: Value) {
+        let own = self.conn.as_ref().is_some_and(|conn| {
+            params["sessionId"].as_str().is_some_and(|session| conn.loaded.contains_key(session))
+        });
+        let allowed = self.cfg.permission == Permission::Auto && own && !self.stop_requested;
+        let options = params["options"].as_array().cloned().unwrap_or_default();
+        if allowed && self.pick_option(&rpc_id, &options, &["allow_once", "allow_always"], true).await {
+            return;
+        }
+        if let Some(conn) = &self.conn {
+            let _ = conn.acp.respond(rpc_id, json!({"outcome": {"outcome": "cancelled"}})).await;
+        }
+    }
+
     /// `Cmd::Approve`: Allow or Deny on a card, with what the tool will do in its details.
     pub(super) fn ask_approval(&mut self, title: &str, detail: &str, reply: oneshot::Sender<bool>) {
         if self.turn.is_none() {
@@ -370,6 +390,9 @@ impl Actor {
     /// A `send_message`: the user's next bubble, in the turn's lane, right away. Only in the
     /// bot's own chat; a room, a bot request or a routine reads the turn's reply.
     pub(super) fn send_to_user(&mut self, text: String) -> anyhow::Result<()> {
+        if self.stop_requested {
+            anyhow::bail!("send_message isn't available after the turn was stopped");
+        }
         let Some(turn) = self.turn else { anyhow::bail!("no turn is running") };
         if self.active_request.is_some() {
             anyhow::bail!(
