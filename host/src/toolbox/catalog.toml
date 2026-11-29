@@ -1109,6 +1109,96 @@ stance = "Sí"
 note = "Estilo de Kotlin sin configuración"
 commands = ["ktlint"]
 
+[[area.tool]]
+id = "mypy"
+name = "mypy"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Tipos de Python comprobados antes de ejecutar"
+commands = ["mypy"]
+
+[[area.tool]]
+id = "pyright"
+name = "Pyright"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "El comprobador de tipos de Python de VS Code"
+commands = ["pyright"]
+
+[[area.tool]]
+id = "black"
+name = "Black"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Formato de Python sin discusión"
+commands = ["black"]
+
+[[area.tool]]
+id = "isort"
+name = "isort"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Importaciones de Python en su sitio"
+commands = ["isort"]
+
+[[area.tool]]
+id = "pylint"
+name = "Pylint"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Opcional"
+note = "Avisos y convenciones de Python"
+commands = ["pylint"]
+
+[[area.tool]]
+id = "stylelint"
+name = "Stylelint"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Errores y estilo en CSS, SCSS y menos"
+commands = ["stylelint"]
+
+[[area.tool]]
+id = "prettier"
+name = "Prettier"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Formato de JS, TS, CSS, Markdown y más"
+commands = ["prettier"]
+
+[[area.tool]]
+id = "rubocop"
+name = "RuboCop"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Estilo y avisos de Ruby"
+commands = ["rubocop"]
+
+[[area.tool]]
+id = "swiftlint"
+name = "SwiftLint"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Estilo de Swift con las reglas de la comunidad"
+commands = ["swiftlint"]
+
+[[area.tool]]
+id = "detekt"
+name = "detekt"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Complejidad y olores en Kotlin"
+commands = ["detekt"]
+
 [[area]]
 id = "automation"
 number = 7
@@ -1614,6 +1704,51 @@ stance = "Sí"
 note = "Enlaces rotos en Markdown, HTML y sitios"
 commands = ["lychee"]
 
+[[area.tool]]
+id = "alex"
+name = "alex"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Palabras y frases que marginalizan, señaladas"
+commands = ["alex"]
+
+[[area.tool]]
+id = "textlint"
+name = "textlint"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Reglas de estilo para Markdown y texto"
+commands = ["textlint"]
+
+[[area.tool]]
+id = "mdformat"
+name = "mdformat"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Markdown con un formato común y estable"
+commands = ["mdformat"]
+
+[[area.tool]]
+id = "muffet"
+name = "Muffet"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Enlaces y anclas de un sitio, a toda velocidad"
+commands = ["muffet"]
+
+[[area.tool]]
+id = "markdown-link-check"
+name = "markdown-link-check"
+license = "ISC"
+mode = "binary"
+stance = "Sí"
+note = "Enlaces rotos en un Markdown"
+commands = ["markdown-link-check"]
+
 [[area]]
 id = "diagrams"
 number = 10
@@ -2094,6 +2229,42 @@ stance = "Opcional"
 note = "El historial de la shell que entiende lo que buscas"
 commands = ["mcfly"]
 
+[[area.tool]]
+id = "bottom"
+name = "bottom"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "CPU, memoria, discos y red en una sola vista"
+commands = ["btm"]
+
+[[area.tool]]
+id = "dua-cli"
+name = "dua"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Qué ocupa el disco, carpeta a carpeta"
+commands = ["dua"]
+
+[[area.tool]]
+id = "trash-cli"
+name = "trash-cli"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Sí"
+note = "La papelera del escritorio desde la terminal"
+commands = ["trash"]
+
+[[area.tool]]
+id = "nushell"
+name = "Nushell"
+license = "MIT"
+mode = "binary"
+stance = "Opcional"
+note = "Una shell con tablas y datos de verdad"
+commands = ["nu"]
+
 [[area]]
 id = "testing"
 number = 12
@@ -2324,6 +2495,42 @@ mode = "binary"
 stance = "Sí"
 note = "Mata mutaciones para saber si las pruebas sirven"
 commands = ["mutmut"]
+
+[[area.tool]]
+id = "jest"
+name = "Jest"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Pruebas de JavaScript con snapshots"
+commands = ["jest"]
+
+[[area.tool]]
+id = "mocha"
+name = "Mocha"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Pruebas de Node con muchas formas de aserción"
+commands = ["mocha"]
+
+[[area.tool]]
+id = "tox"
+name = "tox"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Pruebas de Python en varios entornos"
+commands = ["tox"]
+
+[[area.tool]]
+id = "nox"
+name = "Nox"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Sesiones de prueba de Python, en Python"
+commands = ["nox"]
 
 [[area]]
 id = "network-security"
@@ -2715,6 +2922,42 @@ stance = "Avanzado"
 note = "Puertos en segundos y luego nmap"
 commands = ["rustscan"]
 
+[[area.tool]]
+id = "httpx"
+name = "httpx (ProjectDiscovery)"
+license = "MIT"
+mode = "binary"
+stance = "Avanzado"
+note = "Sondas HTTP masivas con título y tecnologías"
+commands = ["httpx"]
+
+[[area.tool]]
+id = "dnsx"
+name = "dnsx"
+license = "MIT"
+mode = "binary"
+stance = "Avanzado"
+note = "Consultas DNS en lote, con resolución y registros"
+commands = ["dnsx"]
+
+[[area.tool]]
+id = "katana"
+name = "Katana"
+license = "MIT"
+mode = "binary"
+stance = "Avanzado"
+note = "Rastrea un sitio y lista sus rutas"
+commands = ["katana"]
+
+[[area.tool]]
+id = "chisel"
+name = "Chisel"
+license = "MIT"
+mode = "binary"
+stance = "Avanzado"
+note = "Túneles TCP y UDP sobre HTTP"
+commands = ["chisel"]
+
 [[area]]
 id = "media"
 number = 14
@@ -3080,6 +3323,42 @@ mode = "binary"
 stance = "Opcional"
 note = "La huella de una canción, para reconocerla"
 commands = ["fpcalc"]
+
+[[area.tool]]
+id = "flac"
+name = "FLAC"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Audio sin pérdida, con verificación y etiquetas"
+commands = ["flac"]
+
+[[area.tool]]
+id = "x264"
+name = "x264"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Codificador H.264 desde la línea de órdenes"
+commands = ["x264"]
+
+[[area.tool]]
+id = "vmaf"
+name = "VMAF"
+license = "BSD-2-Clause"
+mode = "binary"
+stance = "Sí"
+note = "Mide cuánto se parece un vídeo comprimido al original"
+commands = ["vmaf"]
+
+[[area.tool]]
+id = "kid3-cli"
+name = "Kid3"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Etiquetas de audio por lotes, sin abrir ventanas"
+commands = ["kid3-cli"]
 
 [[area]]
 id = "data"
@@ -4536,6 +4815,33 @@ stance = "Avanzado"
 note = "Procesos y rastros en un volcado de memoria"
 commands = ["vol", "vol.py"]
 
+[[area.tool]]
+id = "foremost"
+name = "Foremost"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Avanzado"
+note = "Recupera archivos por su cabecera"
+commands = ["foremost"]
+
+[[area.tool]]
+id = "steghide"
+name = "Steghide"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Avanzado"
+note = "Qué hay escondido dentro de una imagen o un audio"
+commands = ["steghide"]
+
+[[area.tool]]
+id = "tfsec"
+name = "tfsec"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Errores de seguridad en Terraform"
+commands = ["tfsec"]
+
 [[area]]
 id = "observability"
 number = 23
@@ -4965,6 +5271,24 @@ stance = "Sí"
 note = "CQL para Cassandra y ScyllaDB"
 commands = ["cqlsh"]
 
+[[area.tool]]
+id = "liquibase"
+name = "Liquibase"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Migraciones con cambios reversibles y auditoría"
+commands = ["liquibase"]
+
+[[area.tool]]
+id = "etcdctl"
+name = "etcdctl"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Avanzado"
+note = "Claves y salud de etcd desde la terminal"
+commands = ["etcdctl"]
+
 [[area]]
 id = "containers"
 number = 25
@@ -5276,6 +5600,33 @@ mode = "process"
 stance = "Con K8s"
 note = "Construir y desplegar en cada cambio"
 commands = ["skaffold"]
+
+[[area.tool]]
+id = "kubens"
+name = "kubens"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Con K8s"
+note = "Cambia de espacio de nombres sin escribir kubectl"
+commands = ["kubens"]
+
+[[area.tool]]
+id = "helmfile"
+name = "Helmfile"
+license = "MIT"
+mode = "binary"
+stance = "Con K8s"
+note = "Todos los charts de un clúster en un archivo"
+commands = ["helmfile"]
+
+[[area.tool]]
+id = "opa"
+name = "Open Policy Agent"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Políticas como código, para APIs y clústeres"
+commands = ["opa"]
 
 [[area]]
 id = "packaging"
