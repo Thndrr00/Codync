@@ -151,6 +151,13 @@ export interface FlowRoutineCard {
   upcomingRuns: number[]
   /** The steps of the newest run that has any, oldest first. */
   steps: FlowStep[]
+  /** 1-based run numbers by run id, oldest first (the host's `numbered_runs`). */
+  runNumbers?: Record<string, number>
+  /** The workflow webhook's public URL and secret state; the secret itself is never projected. */
+  webhook?: { url?: string | null; localUrl?: string; connected?: boolean; hasSecret?: boolean }
+  /** Bounded event histories of this routine, newest first. */
+  githubDeliveries?: WorkflowDelivery[]
+  chatDeliveries?: WorkflowDelivery[]
 }
 
 export interface FlowCanvas {
@@ -195,11 +202,22 @@ export interface FlowCanvas {
   graphProblems?: Record<string, string>
   /** The newest history step of each portable node (`approval` steps carry `waiting`). */
   workflowSteps?: Record<string, WorkflowHistoryStep>
+  /** Drawing and read-only state the host keeps in the flow document, not in the run tables. */
+  strokes?: WorkflowStroke[]
+  nodeSizes?: Record<string, WorkflowNodeSize>
+  lockedNodes?: string[]
+  placeholderNodes?: Record<string, { kind?: string; locked?: boolean; note?: string }>
 }
 
-/** The graph a canvas shows, in either wire shape; null on an older host. */
+/**
+ * The graph a canvas shows. The host's routine-canvas projection sends the document's strokes but
+ * not its full node table; a host with the fuller `workflowGraph` sends that instead. Either way a
+ * drawing-only graph still gives the canvas its strokes and read-only node sizes.
+ */
 export function canvasGraph(canvas: FlowCanvas | null): WorkflowGraph | null {
-  return canvas?.workflowGraph ?? null
+  if (canvas?.workflowGraph) return canvas.workflowGraph
+  if (!canvas || !('strokes' in canvas)) return null
+  return { nodes: [], edges: [], strokes: canvas.strokes ?? [] }
 }
 
 /** The workflow format this client knows (host/src/routines/flow/format.rs). */

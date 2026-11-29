@@ -15,6 +15,8 @@ export interface FlowDocument {
   links: FlowEntries
   settings: FlowEntries
   groups: FlowEntries
+  /** Freehand strokes, keyed by stroke id; absent on an older document. */
+  strokes?: FlowEntries
 }
 
 /** One entry both people changed differently; a missing version means that side removed it. */
@@ -45,5 +47,7 @@ export function documentFromCanvas(canvas: FlowCanvas, groups: FlowGroup[]): Flo
   for (const media of canvas.mediaNodes) settings[media.id] = { ...media }
   const byGroup: FlowEntries = {}
   for (const group of groups) byGroup[group.id] = { ...group }
-  return { rev: canvas.rev, nodes, links, settings, groups: byGroup }
+  const strokes: FlowEntries = {}
+  for (const stroke of canvas.strokes ?? []) strokes[stroke.id] = { ...stroke }
+  return { rev: canvas.rev, nodes, links, settings, groups: byGroup, strokes }
 }

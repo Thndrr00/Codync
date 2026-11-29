@@ -16,7 +16,7 @@ import {
   type FlowCanvas, type FlowField, type FlowLink, type FlowMedia, type FlowPosition, type FlowRoutineCard,
   type FlowStep, type SettingProblem, type View, type WorkflowFolderAction, type WorkflowFields, type WorkflowGitHubHistory,
   type WorkflowGraph, type WorkflowHistoryStep, type WorkflowNode, type WorkflowNodeSize, type WorkflowRunPage,
-  type WorkflowStepSource, type WorkflowStroke, type WorkflowVersion,
+  type WorkflowStepSource, type WorkflowStroke, type WorkflowTriggerState, type WorkflowVersion,
 } from '../../../lib/routine-flow.ts'
 import { useTr } from '../../../lib/use-language'
 import { useStore } from '../../../store/context'
@@ -38,8 +38,8 @@ import { WorkflowImportDialog } from './WorkflowImportDialog'
 import { clipped, hasMore, leftmostNode, settingsOf, type FlowStepSettings } from './flow-settings'
 import { RunHistorySheet } from './RunHistorySheet'
 import {
-  decide, githubHistory, restoreVersion, retryStep, rotateWebhookSecret, runLastEvent, runs, saveGraph,
-  stepSettings, stopRun, stopStep, versionGraph, versions, type WorkflowCall,
+  decide, deliveryHistory, restoreVersion, retryStep, rotateWebhookSecret, runLastEvent, runs, saveGraph,
+  stopRun, stopStep, updateNode, versionGraph, versions, type WorkflowCall, type WorkflowScope,
 } from './workflow-host'
 import { RoutineEditorView } from '../RoutineEditorView'
 import './routine-flow.css'
@@ -264,11 +264,29 @@ export function RoutineFlowView({ botId, onExpand }: { botId: string; onExpand?:
 
   const graph = canvasGraph(canvas)
   const workflowCall: WorkflowCall = (method, body) => store.ready().then((client) => client.call(method, body))
+  // The host keys every workflow table by bot and routine id, so both travel with each call.
+  const scope = (): WorkflowScope => ({
+    botId: activeId,
+    routineId: currentWorkflowId ?? '',
+    runNumbers: Object.assign({}, ...(canvas?.routines ?? []).map((card) => card.runNumbers ?? {})),
+  })
   const stepsByNode: Record<string, WorkflowHistoryStep | null> = canvas?.workflowSteps ?? {}
+  const webhookCard = canvas?.routines.find((card) => card.routine.id === currentWorkflowId) ?? canvas?.routines[0]
+  // The host projects the webhook trigger on the routine card; a fuller host also sends its own
+  // trigger nodes. Both end up in the one list the trigger panel reads.
+  const triggerStates: WorkflowTriggerState[] = [
+    ...(canvas?.workflowTriggers ?? []),
+    ...(webhookCard?.webhook ? [{
+      nodeId: 'webhook', type: 'webhook' as const,
+      webhookUrl: webhookCard.webhook.url ?? webhookCard.webhook.localUrl ?? null,
+    }] : []),
+  ]
+  const cardDeliveries = [...(webhookCard?.githubDeliveries ?? []), ...(webhookCard?.chatDeliveries ?? [])]
+  const panelDeliveries = deliveries ?? (cardDeliveries.length > 0 ? { deliveries: cardDeliveries, runs: [] } : null)
   const graphChange = (change: (current: WorkflowGraph) => WorkflowGraph) => {
     if (!canvas || !currentWorkflowId || offline || readOnly) return
     const current = graph ?? { nodes: [], edges: [], strokes: [] }
-    void saveGraph(workflowCall, currentWorkflowId, canvas.rev, change(current)).then((answer) => {
+    void saveGraph(workflowCall, scope(), canvas.rev, change(current)).then((answer) => {
       if (answer?.ok === false) setNote(tr('This workflow changed on the host. Reload it before drawing again.'))
       else void flow.load()
     }).catch((error: unknown) => {
@@ -276,12 +294,14 @@ export function RoutineFlowView({ botId, onExpand }: { botId: string; onExpand?:
     })
   }
   const saveNode = (node: WorkflowNode, fields: WorkflowFields, size?: WorkflowNodeSize) => {
-    graphChange((current) => ({
-      ...current,
-      nodes: current.nodes.map((item) => item.id === node.id
-        ? { ...item, fields, size: size ?? item.size }
-        : item),
-    }))
+    if (!currentWorkflowId || offline || readOnly) return
+    const saved: WorkflowFields = { ...fields, ...(size ? {
+      width: size.width ?? 0, height: size.height ?? 0, font: size.font ?? 0,
+    } : {}) }
+    void updateNode(workflowCall, scope(), node, saved).then((ok) => {
+      if (ok) void flow.load()
+      else setNote(tr('This host cannot save this node yet.'))
+    }).catch(() => setNote(tr('Could not save the node.')))
   }
   const decideStep = (nodeId: string, approved: boolean) => {
     const step = stepsByNode[nodeId]
@@ -293,18 +313,18 @@ export function RoutineFlowView({ botId, onExpand }: { botId: string; onExpand?:
   }
   const loadVersions = () => {
     if (!currentWorkflowId || offline) return
-    void versions(workflowCall, currentWorkflowId).then((list) => { if (list) setWorkflowVersions(list) }).catch(() => {})
+    void versions(workflowCall, scope()).then((list) => { if (list) setWorkflowVersions(list) }).catch(() => {})
   }
   const showVersion = (version: WorkflowVersion) => {
     if (!currentWorkflowId) return
-    void versionGraph(workflowCall, currentWorkflowId, version.id).then((preview) => {
+    void versionGraph(workflowCall, scope(), version.id).then((preview) => {
       if (preview) setVersionPreview({ version, graph: preview })
     }).catch(() => setNote(tr('Could not read that version.')))
   }
   const restore = (version: WorkflowVersion) => {
     if (!currentWorkflowId || offline) return
-    void restoreVersion(workflowCall, currentWorkflowId, version.id).then((answer) => {
-      if (answer) {
+    void restoreVersion(workflowCall, scope(), version.id).then((ok) => {
+      if (ok) {
         setVersionPreview(null)
         setNote(tr('Version restored.'))
         void flow.load()
@@ -313,30 +333,35 @@ export function RoutineFlowView({ botId, onExpand }: { botId: string; onExpand?:
   }
   const loadRuns = (before: string | null) => {
     if (!currentWorkflowId || offline) return
-    void runs(workflowCall, currentWorkflowId, before, 20).then((page) => {
+    void runs(workflowCall, scope(), before, 20).then((page) => {
       if (page) {
         setRunPage((previous) => before ? { ...page, runs: [...(previous?.runs ?? []), ...page.runs] } : page)
         setRunsError(null)
-        void Promise.all(page.runs.flatMap((detail) => detail.steps.map(async (step) => {
-          const settings = await stepSettings(workflowCall, step.id).catch(() => null)
-          return [step.id, settings?.sources ?? null] as const
-        }))).then((entries) => setSourcesByStep(Object.fromEntries(entries) as Record<string, WorkflowStepSource[] | null>))
+        // The inputs each step read are saved with the run's settings on the canvas itself.
+        const entries = page.runs.flatMap((detail) => detail.steps.map((step) => {
+          const saved = canvas?.stepSettings?.[step.id]
+          return [step.id, (saved?.inputs ?? []).map((input) => ({
+            from: input.from, type: (input.picture ? 'image' : 'text') as WorkflowStepSource['type'],
+            stepId: null, attachmentId: null,
+          }))] as const
+        }))
+        setSourcesByStep(Object.fromEntries(entries) as Record<string, WorkflowStepSource[] | null>)
       }
     }).catch(() => setRunsError(tr('Could not read this page of runs.')))
   }
-  const loadDeliveries = (nodeId: string) => {
-    void githubHistory(workflowCall, nodeId).then((history) => { if (history) setDeliveries(history) }).catch(() => {})
+  const loadDeliveries = () => {
+    void deliveryHistory(workflowCall, scope()).then((history) => { if (history) setDeliveries(history) }).catch(() => {})
   }
-  const rotateSecret = (nodeId: string) => {
+  const rotateSecret = () => {
     if (!currentWorkflowId) return
-    void rotateWebhookSecret(workflowCall, currentWorkflowId, nodeId).then((secret) => {
+    void rotateWebhookSecret(workflowCall, scope()).then((secret) => {
       if (secret) setWebhookSecret(secret)
       else setNote(tr('This host cannot rotate webhook secrets yet.'))
     }).catch(() => setNote(tr('Could not rotate the secret.')))
   }
-  const replayEvent = (nodeId: string) => {
+  const replayEvent = () => {
     if (!currentWorkflowId) return
-    void runLastEvent(workflowCall, currentWorkflowId, nodeId, crypto.randomUUID()).then((detail) => {
+    void runLastEvent(workflowCall, scope()).then((detail) => {
       if (detail) {
         setNote(tr('Started a run with the last event.'))
         void flow.load()
@@ -346,8 +371,20 @@ export function RoutineFlowView({ botId, onExpand }: { botId: string; onExpand?:
 
   // --- Step fields, imported/exported workflows and pause ---------------------------------------
 
-  const fieldsFor = (nodeKey: string): FlowField[] => canvas ? fieldsForStep(canvas, nodeKey) : []
-  const problemsFor = (nodeKey: string) => canvas ? problemsForStep(canvas, nodeKey) : {}
+  // Qualify a name when two earlier steps supply it, so `{{step.name}}` picks one supplier.
+  const fieldsFor = (nodeKey: string): FlowField[] => canvas ? fieldsForStep(canvas, nodeKey, true) : []
+  const problemsFor = (nodeKey: string) => {
+    if (!canvas) return {}
+    const problems = problemsForStep(canvas, nodeKey)
+    // The host names the problem with the bare field; a qualified chip needs the same warning.
+    for (const field of fieldsFor(nodeKey)) {
+      const dot = field.name.indexOf('.')
+      if (dot > 0 && !problems[field.name] && problems[field.name.slice(dot + 1)]) {
+        problems[field.name] = problems[field.name.slice(dot + 1)]
+      }
+    }
+    return problems
+  }
   const answerFor = (nodeKey: string) => {
     const spec = canvas?.answerSpecs?.[specKeyOf(nodeKey)]
     return specText(typeof spec === 'object' ? spec : undefined, 'answer') || (typeof spec === 'string' ? spec : '')
@@ -931,9 +968,9 @@ export function RoutineFlowView({ botId, onExpand }: { botId: string; onExpand?:
                   void flow.test(id)
                 }}
                 onStop={() => void store.stop(activeId)}
-                workflow={graph || canvas.workflowTriggers || canvas.needsNewerApp ? {
-                  graph,
-                  triggers: canvas.workflowTriggers ?? [],
+                workflow={graph || triggerStates.length > 0 || canvas.needsNewerApp ? {
+                  graph: graph ?? { nodes: [], edges: [], strokes: [] },
+                  triggers: triggerStates,
                   needsNewerApp: canvas.needsNewerApp === true,
                   steps: stepsByNode,
                   onDecide: decideStep,
@@ -941,7 +978,12 @@ export function RoutineFlowView({ botId, onExpand }: { botId: string; onExpand?:
                     const node = graph?.nodes.find((item) => item.id === nodeId)
                     if (node) saveNode(node, node.fields, size)
                   },
-                  onStroke: (stroke: WorkflowStroke) => graphChange((current) => ({ ...current, strokes: [...current.strokes, stroke] })),
+                  onStroke: (stroke: WorkflowStroke) => {
+                    void saveDocument(documentFromCanvas(
+                      { ...canvas, strokes: [...(canvas.strokes ?? []), stroke] },
+                      groupsOf(canvas),
+                    ))
+                  },
                 } : undefined}
               />
               {canvas.routines.length === 0 ? (
@@ -1000,7 +1042,7 @@ export function RoutineFlowView({ botId, onExpand }: { botId: string; onExpand?:
           onRenameGroup={(id, name) => void renameGroup(id, name)}
           onToggleGroup={(id) => void toggleGroup(id)}
           onUngroup={(id) => void ungroup(id)}
-          workflow={{ graph: graph ?? { nodes: [], edges: [], strokes: [] }, triggers: canvas.workflowTriggers ?? [],
+          workflow={{ graph: graph ?? { nodes: [], edges: [], strokes: [] }, triggers: triggerStates,
             steps: stepsByNode, readOnly: readOnly || offline || model.busy, fieldsFor, problemsFor,
             answerFor, checkFor, onSaveAnswer: saveAnswer, onSaveCheck: saveCheck,
             onSaveFields: (node, fields) => saveNode(node, fields),
@@ -1008,7 +1050,7 @@ export function RoutineFlowView({ botId, onExpand }: { botId: string; onExpand?:
             onRotateSecret: rotateSecret,
             onRunLastEvent: replayEvent,
             onLoadTriggerHistory: loadDeliveries,
-            triggerHistory: deliveries,
+            triggerHistory: panelDeliveries,
             secret: webhookSecret,
           }}
         />
@@ -1186,10 +1228,7 @@ export function RoutineFlowView({ botId, onExpand }: { botId: string; onExpand?:
           void stopRun(workflowCall, runId).then((ok) => { if (ok) void flow.load() })
             .catch(() => setNote(tr('Could not stop the run.')))
         }}
-        onShowSettings={(stepId) => {
-          void stepSettings(workflowCall, stepId).then((settings) => setDetailSettings({ stepId, value: settings }))
-            .catch(() => setNote(tr('Could not read the settings of that step.')))
-        }}
+        onShowSettings={(stepId) => setDetailSettings({ stepId, value: settingsOf(canvas.stepSettings, stepId) })}
       />
       <Dialog
         open={versionPreview !== null}

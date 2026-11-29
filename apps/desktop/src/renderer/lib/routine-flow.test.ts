@@ -17,6 +17,7 @@ import {
   closeOtherWorkflows, closeWorkflow, closeWorkflowsRight, moveWorkflow, nextActiveTab, openWorkflow,
   restoreWorkflowTabs, safeWorkflowId,
 } from '../views/routines/flow/flow-tabs.ts'
+import { clampNodeSize, sampleStroke } from '../views/routines/flow/flow-settings.ts'
 
 const link = (from: string, to: string, extra: Partial<FlowLink> = {}): FlowLink =>
   ({ id: `${from}-${to}`, routineId: 'r', fromBotId: from, toBotId: to, instruction: '', createdAt: 1, ...extra })
@@ -654,4 +655,14 @@ test('a run row labels its source, number, attempt, branch and waiting state', (
   assert.equal(historyStatus('stopping'), 'running')
   assert.equal(historyStatus('stopped'), 'cancelled')
   assert.equal(historyStatus('unknown'), 'queued')
+})
+
+test('a resized node stays legible and a saved stroke drops neighbouring samples', () => {
+  assert.deepEqual(clampNodeSize({ width: 9000, height: 4, font: 99 }),
+    { width: 900, height: 120, font: 36 })
+  assert.deepEqual(clampNodeSize({}), { width: NODE_WIDTH, height: 120, font: undefined })
+  assert.deepEqual(clampNodeSize({ width: 240, height: 160, font: 18 }), { width: 240, height: 160, font: 18 })
+  const points = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 4 }, { x: 9, y: 4 }]
+  assert.deepEqual(sampleStroke(points, 2), [points[0], points[2], points[3], points[4]])
+  assert.deepEqual(sampleStroke([], 2), [])
 })
