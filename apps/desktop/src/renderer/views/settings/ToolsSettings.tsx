@@ -62,6 +62,7 @@ function ToolsSettingsBody() {
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [busy, setBusy] = useState(false)
   const [all, setAll] = useState(false)
+  const [query, setQuery] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   const load = (scan: boolean) => {
@@ -82,8 +83,20 @@ function ToolsSettingsBody() {
     load(false)
   }, [])
 
+  const needle = query.trim().toLowerCase()
   const areas = (catalog?.areas ?? [])
-    .map((area) => ({ ...area, shown: area.tools.filter((tool) => all || tool.installed === true) }))
+    .map((area) => ({
+      ...area,
+      shown: area.tools.filter(
+        (tool) =>
+          (all || tool.installed === true) &&
+          (needle === '' ||
+            tool.name.toLowerCase().includes(needle) ||
+            tool.id.includes(needle) ||
+            tool.note.toLowerCase().includes(needle) ||
+            tool.mode.toLowerCase().includes(needle)),
+      ),
+    }))
     .filter((area) => area.shown.length > 0)
 
   return (
@@ -109,6 +122,16 @@ function ToolsSettingsBody() {
           </HStack>
         </div>
         {error ? <Text size="footnote" tone="danger" className="fade-in">{error}</Text> : null}
+      </CardSection>
+      <CardSection>
+        <input
+          className="port-field"
+          type="search"
+          placeholder={tr('Search the catalog')}
+          aria-label={tr('Search the catalog')}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
       </CardSection>
       {areas.map((area) => (
         <CardSection key={area.id} title={area.title} footer={area.note}>
