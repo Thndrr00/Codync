@@ -133,6 +133,7 @@ public struct BotInsights: Decodable, Sendable {
     public let sounds: InsightSounds
     public let frames: InsightFrames
     public let sharecard: InsightShareCard
+    public let recapphone: InsightRecapPhone
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -162,6 +163,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed weekly recap sent to the phone.
+public struct InsightRecapPhone: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let week: String
+    public let sessions: String
+    public let agent: String
+    public let line: String
     public let summary: [InsightSummaryRow]
 }
 

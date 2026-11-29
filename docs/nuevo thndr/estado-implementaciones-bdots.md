@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Recap para el teléfono (25 adiciones + UI en 4 clientes)
+
+`bdots_recap_phone.rs` añade 22 helpers puros y 3 constantes portados de `recap/phone.ts` de
+**coucou**: números de la última semana, agente y proyecto principales, y privacidad de proyectos.
+El endpoint `botInsights` añade el campo `recapphone`; la sección «Phone recap» se muestra en los
+cuatro clientes. Reutiliza `bdots_recap` y `bdots_desk`.
+
 ## Tarjeta de compartir (25 adiciones + UI en 4 clientes)
 
 `bdots_share_card.rs` añade 16 helpers puros y 9 constantes portados de `recap/share.ts` de

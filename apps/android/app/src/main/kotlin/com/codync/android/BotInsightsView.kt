@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val recapphone = insights.recapphone
+            CardSection("Phone recap") {
+                row { Text(recapphone.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Week", recapphone.week) }
+                row { ValueRow("Sessions", recapphone.sessions) }
+                row { ValueRow("Top agent", recapphone.agent) }
+            }
             val sharecard = insights.sharecard
             CardSection("Share card") {
                 row { Text(sharecard.headline, style = Type.subheadline.semibold, color = Palette.text) }

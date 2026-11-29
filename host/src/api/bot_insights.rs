@@ -3733,6 +3733,30 @@ fn share_card_view() -> Value {
     })
 }
 
+/// Weekly recap sent to the phone from coucou.
+fn recap_phone_view() -> Value {
+    use crate::bdots_recap_phone as p;
+
+    let history = json!({
+        "prefs": {"hideProjects": false},
+        "turns": [
+            {"start":0,"end":60,"day":"2026-11-23","agent":"integration_claude","project":"coucou","allowed":3,"denied":1},
+            {"start":120,"end":180,"day":"2026-11-24","agent":"agent_codex","project":"codync"}
+        ]
+    });
+    let recap = p::recap_for_phone(Some(&history), "2026-11-30").unwrap_or(json!({}));
+    json!({
+        "headline": format!("{} · {} · {}", p::recap_week_key("2026-11-30"), p::sessions_label(&recap), p::minutes_label(&recap)),
+        "tone": if p::is_approval_healthy(&recap) { "good" } else { "secondary" },
+        "icon": "iphone.and.arrow.forward",
+        "week": p::recap_week_key("2026-11-30"),
+        "sessions": p::sessions_label(&recap),
+        "agent": recap["topAgent"].as_str().unwrap_or(""),
+        "line": p::recap_line(&recap),
+        "summary": p::summary(&recap),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3919,6 +3943,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "sounds": sounds_view(),
         "frames": frame_gate_view(),
         "sharecard": share_card_view(),
+        "recapphone": recap_phone_view(),
         "description": description,
         "model": model,
         "provider": provider,

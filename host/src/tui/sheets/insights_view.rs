@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let recapphone = &data["recapphone"];
+    if recapphone.is_object() {
+        line(buf, &mut y, tr("Phone recap").into_owned(), t.bold.patch(t.panel));
+        let headline = recapphone["headline"].as_str().unwrap_or("");
+        let agent = recapphone["agent"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {agent}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let sharecard = &data["sharecard"];
     if sharecard.is_object() {
         line(buf, &mut y, tr("Share card").into_owned(), t.bold.patch(t.panel));
