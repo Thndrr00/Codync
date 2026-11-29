@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Ticker de tareas (24 adiciones + UI en 4 clientes)
+
+`bdots_ticker.rs` añade 18 helpers puros y 6 constantes portados de `views/ticker.ts` de **coucou**:
+tres filas, cola de pasos, progreso de transición y commit. El endpoint `botInsights` añade el campo
+`ticker`; la sección «Ticker» se muestra en los cuatro clientes. Reutiliza `bdots_anim` y
+`bdots_desk`.
+
 ## Recap para el teléfono (25 adiciones + UI en 4 clientes)
 
 `bdots_recap_phone.rs` añade 22 helpers puros y 3 constantes portados de `recap/phone.ts` de

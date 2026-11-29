@@ -3757,6 +3757,24 @@ fn recap_phone_view() -> Value {
     })
 }
 
+/// Overview task ticker from coucou.
+fn ticker_view() -> Value {
+    use crate::bdots_ticker as t;
+
+    let steps: Vec<String> = ["a", "b", "c"].iter().map(|step| (*step).to_owned()).collect();
+    let queue = t::enqueue(&[], &steps, 7, 5);
+    json!({
+        "headline": format!("3 · {} · {}ms", t::MAX_QUEUE, t::DURATION as i64),
+        "tone": if t::is_animating(None, queue.len()) { "good" } else { "secondary" },
+        "icon": "text.lines.bullet",
+        "rows": t::rest_positions().as_array().map_or(0, Vec::len),
+        "queue": queue.len(),
+        "height": t::ROW_H,
+        "progress": t::transition_progress(t::DURATION / 2.0, 0.0),
+        "summary": t::summary(queue.len(), false, true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3944,6 +3962,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "frames": frame_gate_view(),
         "sharecard": share_card_view(),
         "recapphone": recap_phone_view(),
+        "ticker": ticker_view(),
         "description": description,
         "model": model,
         "provider": provider,

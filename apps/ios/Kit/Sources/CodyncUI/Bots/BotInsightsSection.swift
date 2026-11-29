@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let ticker = insights.ticker
+                    Text(ticker.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Rows")): \(ticker.rows)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Queue")): \(ticker.queue)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let recapphone = insights.recapphone
                     Text(recapphone.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Week")): \(recapphone.week)").font(.footnote).foregroundStyle(Palette.secondary)

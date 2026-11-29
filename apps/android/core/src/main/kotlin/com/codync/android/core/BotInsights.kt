@@ -137,9 +137,19 @@ data class BotInsights(
     val frames: InsightFrames = InsightFrames(),
     val sharecard: InsightShareCard = InsightShareCard(),
     val recapphone: InsightRecapPhone = InsightRecapPhone(),
+    val ticker: InsightTicker = InsightTicker(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed overview task ticker summary. */
+@Serializable
+data class InsightTicker(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val rows: Int = 0, val queue: Int = 0, val height: Double = 0.0,
+    val progress: Double = 0.0,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed weekly recap sent to the phone. */
