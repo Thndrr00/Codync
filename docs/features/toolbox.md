@@ -60,8 +60,10 @@ cap is 256 KiB per stream.
 3. `PATH`.
 4. The places a GUI-launched app doesn't always get: `%LOCALAPPDATA%\Microsoft\WinGet\Links`,
    `%LOCALAPPDATA%\Programs`, Scoop's `shims`, Chocolatey's `bin`, and the program folders on Windows;
-   `/opt/homebrew/bin` and `/usr/local/bin` on macOS; `/usr/local/bin` and `/snap/bin` on Linux;
-   `~/.local/bin` and `~/.cargo/bin` everywhere.
+   `/opt/homebrew/bin` and `/usr/local/bin` on macOS; `/usr/local/bin`, `/snap/bin`, Nix's
+   `/nix/var/nix/profiles/default/bin` and `/run/current-system/sw/bin`, and
+   `/home/linuxbrew/.linuxbrew/bin` on Linux; `~/.local/bin` and `~/.cargo/bin` everywhere, and
+   `~/.nix-profile/bin`, `~/.linuxbrew/bin`, `~/.guix-profile/bin` and `~/bin` on Linux.
 
 On Windows a command is also tried with each `PATHEXT`. A name with a separator is taken as a path.
 

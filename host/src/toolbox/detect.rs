@@ -126,8 +126,20 @@ fn platform_dirs() -> Vec<PathBuf> {
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
-        dirs.push(PathBuf::from("/usr/local/bin"));
-        dirs.push(PathBuf::from("/snap/bin"));
+        for dir in [
+            "/usr/local/bin",
+            "/snap/bin",
+            // Nix and NixOS put a program's own name here, so a catalog command is found as is.
+            "/nix/var/nix/profiles/default/bin",
+            "/run/current-system/sw/bin",
+            "/home/linuxbrew/.linuxbrew/bin",
+        ] {
+            dirs.push(PathBuf::from(dir));
+        }
+        dirs.push(home.join(".nix-profile").join("bin"));
+        dirs.push(home.join(".linuxbrew").join("bin"));
+        dirs.push(home.join(".guix-profile").join("bin"));
+        dirs.push(home.join("bin"));
     }
     dirs
 }
@@ -223,6 +235,17 @@ mod tests {
         let paths = Paths { dirs: vec![dir.clone()], files: vec![files] };
         assert_eq!(paths.find("hello.tool"), Some(dir.join("Hello.Tool")));
         tokio::fs::remove_dir_all(&dir).await.ok();
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    #[test]
+    fn linux_also_looks_where_nix_linuxbrew_and_guix_put_programs() {
+        let dirs = platform_dirs();
+        assert!(dirs.contains(&PathBuf::from("/nix/var/nix/profiles/default/bin")));
+        assert!(dirs.contains(&PathBuf::from("/run/current-system/sw/bin")));
+        assert!(dirs.iter().any(|dir| dir.ends_with(".linuxbrew/bin")), "{dirs:?}");
+        assert!(dirs.iter().any(|dir| dir.ends_with(".nix-profile/bin")), "{dirs:?}");
+        assert!(dirs.iter().any(|dir| dir.ends_with(".guix-profile/bin")), "{dirs:?}");
     }
 
     #[tokio::test]
