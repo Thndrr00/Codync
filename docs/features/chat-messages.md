@@ -310,3 +310,35 @@ once the turn ends, its last message's `↳ N steps` line counts them the same w
   the purge runs just after the bot row is deleted in `host/src/hub/bots.rs`.
 - **Font lists:** reopening Settings › Appearance shows the last installed-font list immediately
   from a device pref while a fresh read replaces it (OpenBot 0.80.0).
+
+## Roster tabs and selected text
+
+- The desktop roster has **All / Unread / folder** tabs above its search, each with the unread count
+  as a badge (OpenBot 0.70.0). Clicking one changes only the unread and section parts of the saved
+  view filter; the filter menu's other choices and the sort stay as they were. The pure
+  `rosterTab(counts, filter)` and `selectRosterTab()` live in `lib/roster-tabs.ts`, and
+  `views/RosterControls.tsx` derives counts from the same bots the list shows.
+- Right-clicking a selected cell of a Markdown table, or a selection that contains a link, offers
+  **Quote**, **Explain**, **Improve** and **Describe** (OpenBot 0.70.0). The answer goes back to the
+  side thread the entry came from, quoting that entry; a selection longer than 2000 characters is cut
+  before it becomes a prompt. `lib/selection-actions.ts` holds the pure decision; both message
+  bubbles in `views/thread/ChatRows.tsx` wire it to `store.send`.
+- When the agent publishes a page or leaves a web link in its answer, the composer above that
+  conversation offers **Open page** (OpenBot 0.72.0). Artifacts open in the chat's artifact tab and
+  web links in the default browser. The pure `pageNotice(entry)` in `lib/page-notice.ts` keeps the
+  originating thread id; `views/thread/Composer.tsx` renders the notice in main chats and side threads.
+- A mermaid source block taller than 16 lines is clipped with a bottom fade and a hover arrow that
+  scrolls it (OpenBot 0.73.0). `lib/mermaid-fade.ts` decides the frame; `views/thread/Markdown.tsx`
+  renders it. Underscore emphasis next to CJK text or punctuation is normalised to `*` markers so
+  **bold** works there while `snake_case` stays literal (`lib/cjk-emphasis.ts`).
+- A queued-message tray counts only messages with status `queued`; one already `sending` is in
+  flight and is not counted twice (`lib/queued-count.ts`). Sending keeps the caret in the composer
+  (`lib/composer-focus.ts`). An oversized spreadsheet card offers **Open** and **Download** instead
+  of a preview (`lib/sheet-too-large.ts`).
+
+## Where links open
+
+Settings › General has a **Links in messages** section that names each destination before a click:
+Codync links stay in the app, local HTML and PDF paths open in the built-in page preview, web
+addresses open in the default browser, and anything else opens in the computer's own app. The pure
+`linkOpenTarget(href)` in `lib/link-open-target.ts` is shared by the explanation and the click path.

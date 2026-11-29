@@ -133,3 +133,14 @@ state:
   same page-open path ACP agents use when they post one. Only a plain https link on the
   provider's own domain is opened; a link carrying a code or token is ignored. The desktop
   "Sign in" (Connect) already opens links printed in its setup terminal the same way.
+
+ - **A second Gemini account (`16306`).** With a Google account already signed in, the desktop row reads **Add account with code** and explains that the code from the new Google account is used on its sign-in page, so the first account stays signed in. `lib/account-add.ts` decides the label and detail. A failed sign-in is classified into a reason the person can act on — timed out, cancelled, that account already signed in, or another sign-in already running — by `signInFailureReason()`; an unrecognised failure keeps the host's own text. The code entry itself needs a host `accountAuthenticate` variant that takes a code; the existing account API opens a browser sign-in, so this row is the label and failure path only until that method exists.
+
+## Import and MCP errors
+
+- The bot import window keeps the exact reason on screen instead of closing on a validation error: nothing to import, no bot picked, or an import still running (`lib/import-validation.ts`). The sheet stays open with its Cancel and file buttons until the person changes the selection.
+- A saved MCP connector failure wraps over as many lines as it needs under its kind (`AUTH`, `UNREACHABLE`, `TOOL`), instead of being clipped to one row. The pure `mcpFailureLines(failure)` in `views/marketplace/mcp-failure-lines.ts` breaks long tokens so a failure cannot push the connector's buttons off the row.
+
+## Launch
+
+The launch surface stays up at least 1.5 s so a fast renderer does not flash a half-built workspace; a slower one shows the workspace as soon as it is ready, with no wait added on top of its own load. `main/splash-visible.ts` holds the pure `splashVisible` / `workspaceVisible` / `splashDelay` decisions used by the chat window's `ready-to-show` handler. Settings also says where each kind of link in a message opens (see [Chat messages](chat-messages.md#where-links-open)).

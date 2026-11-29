@@ -11,6 +11,7 @@ import { AttachmentImage, AttachmentViewer, attachmentSymbol, byteCount, SharedV
 import { AudioCard } from './AudioCard'
 import { isAudioName } from './audio'
 import { trNow } from '../../lib/l10n.ts'
+import { sheetTooLarge } from '../../lib/sheet-too-large.ts'
 import './attachments.css'
 
 /** What the download button does now (also the Library's file rows). */
@@ -34,6 +35,7 @@ export function FileDownloadCard({ entry, file, onOpen }: { entry: Entry; file: 
   const busy = state?.kind === 'downloading'
   const [action, detail] = [downloadAction(state), downloadDetail(state, file)]
   const [viewing, setViewing] = useState(false)
+  const oversizedSheet = sheetTooLarge(file.name, file.size)
   const image: ImageSource = { file, entryId: entry.id }
   // A file a media tool made shows itself: the picture at size, the clip playing in place.
   const made = entry.data.media?.kind
@@ -56,7 +58,9 @@ export function FileDownloadCard({ entry, file, onOpen }: { entry: Entry; file: 
           <Text as="div" size="subheadline" weight="semibold" truncate title={file.name}>{file.name}</Text>
         </button>
         <Text as="div" size="caption2" tone={state?.kind === 'failed' ? 'danger' : 'secondary'} role={state?.kind === 'failed' ? 'alert' : 'status'} className="file-card-detail">{detail}</Text>
+        {oversizedSheet ? <Text as="div" size="caption2" tone="secondary">{trNow('Too large to preview — open it or download it.')}</Text> : null}
       </VStack>
+      {oversizedSheet && onOpen ? <Button kind="secondary" onClick={onOpen}>{trNow('Open')}</Button> : null}
       <IconButtonBase title={action} icon={busy ? 'xmark' : 'arrow.down.to.line'} size={36} onClick={() => busy ? store.fileDownloads.cancel(file.id) : void store.fileDownloads.save(store.client, entry.id, file)} />
     </HStack>
   </VStack>

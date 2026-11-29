@@ -237,3 +237,15 @@ that bot's own file store, staged for the share and removed from staging once it
 the PNG goes to the chat. No secret is ever passed to these tools: the vault, saved logins and card
 fills are not part of this surface (see
 [OpenBot's browser tool suite on Codync](../plans/openbot-browser-suite.md#not-ported-and-why)).
+
+## HTTP Basic sign-in
+
+The Browser panel offers a **Sign in to {site}** card directly under its address bar for a page that
+needs HTTP Basic credentials (OpenBot 0.70.0). The pure `basicAuth(url, scheme, realm)` in
+`lib/basic-auth.ts` only accepts an HTTPS address with the `basic` scheme: a password is never put
+into a card for plain HTTP, another auth scheme or a malformed address. The card shows the host, the
+realm when the site sent one, a username and a password field, and **Sign in**; `basicAuthAddress()`
+keeps the page's path and query after the credentials are applied. With no host
+Basic-auth handoff yet, submitting applies the credentials to the same HTTPS address before the
+browser navigates, so the page receives them in the standard Basic header; a future host method
+should carry them without putting them in a URL. Nothing is shown for plain HTTP.

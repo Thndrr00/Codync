@@ -8,6 +8,7 @@ import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
 import { useStore } from '../../store/context'
 import { previewOf } from './queued-preview'
+import { queuedCount } from '../../lib/queued-count'
 import './queued.css'
 
 /**
@@ -22,9 +23,10 @@ export function QueuedStrip({ botId, thread = null }: { botId: string; thread?: 
   const [editing, setEditing] = useState<Entry | null>(null)
   const [draft, setDraft] = useState('')
   const bot = store.bots.get(botId)
-  const queued = store
-    .chatEntries(botId)
-    .filter((e) => (e.threadId ?? null) === thread && e.kind === 'user' && e.data.status === 'queued')
+  // An in-flight message is on its way, not waiting: only `queued` rows count in the tray.
+  const candidates = store.chatEntries(botId).filter((e) => (e.threadId ?? null) === thread && e.kind === 'user' && ['queued', 'sending'].includes(e.data.status ?? ''))
+  const queued = candidates.filter((e) => e.data.status === 'queued')
+  const waiting = queuedCount(candidates)
   const working = !!bot && isWorkingIn(bot, botId)
   const [next, ...rest] = queued
   const reveal = usePresence(!!next)
@@ -84,7 +86,7 @@ export function QueuedStrip({ botId, thread = null }: { botId: string; thread?: 
                 {rest.length ? (
                   <button className="press queued-more" onClick={() => setOpen(true)}>
                     <Icon name="rectangle.stack.fill" size={11} weight="semibold" color="var(--secondary)" />
-                    <Text size="caption" tone="secondary">{rest.length === 1 ? tr('1 more waiting') : tr('{count} more waiting').replace('{count}', `${rest.length}`)}</Text>
+                    <Text size="caption" tone="secondary">{waiting - 1 === 1 ? tr('1 more waiting') : tr('{count} more waiting').replace('{count}', `${waiting - 1}`)}</Text>
                     <Icon name="chevron.right" size={9} weight="semibold" color="var(--tertiary)" />
                   </button>
                 ) : null}

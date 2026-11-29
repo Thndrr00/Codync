@@ -1,4 +1,4 @@
-import { createContext, memo, useContext, useState, type MouseEvent, type ReactNode } from 'react'
+import { createContext, memo, useContext, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { math_blocks, parseMarkdown, type Block } from './markdown-blocks.ts'
 import { Hairline } from '../../components/Controls'
 import { Icon } from '../../components/Icon'
@@ -9,6 +9,8 @@ import { HScroll } from './HScroll.tsx'
 import { looksLikeDiff, parseDiff, type DiffRow } from './diff-rows.ts'
 import { withChatLinkSource } from './link-source.ts'
 import { chatFileLink, file_link_target, isMissingFileCandidate, linkTarget, previewKind } from '../../lib/chat-file-link.ts'
+import { mermaidFade } from '../../lib/mermaid-fade.ts'
+import { cjkEmphasis } from '../../lib/cjk-emphasis.ts'
 import { LocalFilePreviewSheet, LocalPreviewContext, type LocalPreview } from './PagePreview.tsx'
 import './markdown.css'
 
@@ -62,7 +64,7 @@ function withMath(text: string, key: string, knownPaths: readonly string[]): Rea
   const out: ReactNode[] = []
   math_blocks(text).forEach((part, i) => {
     const k = `${key}${i}`
-    if (part.kind === 'text') out.push(...emphasis(part.text, `${k}-`, knownPaths))
+    if (part.kind === 'text') out.push(...emphasis(cjkEmphasis(part.text), `${k}-`, knownPaths))
     else out.push(
       <span key={k} className={part.kind === 'block' ? 'md-math md-math-block' : 'md-math'} role="math">{part.text}</span>,
     )
@@ -173,7 +175,43 @@ const MarkdownBlock = memo(function MarkdownBlock({ block, knownPaths }: { block
 function CodeBlock({ text, language }: { text: string; language: string }) {
   const diff = looksLikeDiff(language, text) ? parseDiff(text) : null
   if (diff) return <DiffBlock rows={diff} original={text} language={language} />
+  if (language.trim().toLowerCase() === 'mermaid') return <MermaidFrame text={text} />
   return <CodeFrame label={language.trim() || 'Code'} copyText={text} />
+}
+
+/**
+ * A Mermaid source block: a tall one is clipped with a fade at the bottom and a hover arrow that
+ * scrolls it, so a long diagram doesn't own the whole chat (OpenBot 0.73.0).
+ */
+function MermaidFrame({ text }: { text: string }) {
+  const frame = mermaidFade(text.split('\n').length)
+  const scroller = useRef<HTMLDivElement>(null)
+  const [copied, setCopied] = useState(false)
+  const copy = () => {
+    void window.codync.app.copy(text)
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1500)
+  }
+  return (
+    <div className={`md-code mermaid-frame ${frame.className}`}>
+      <div className="md-code-header">
+        <Text size="caption" mono tone="secondary" className="md-code-label">mermaid</Text>
+        <button className="md-code-action" aria-label={copied ? 'Copied' : 'Copy code'} title={copied ? 'Copied' : 'Copy code'} onClick={copy}>
+          <Icon name={copied ? 'checkmark' : 'doc.on.doc'} size={12} weight="medium" />
+        </button>
+      </div>
+      <div className="mermaid-scroll" ref={scroller}>
+        <pre className="md-code-text">{text}</pre>
+      </div>
+      {frame.faded ? <div className="mermaid-fade" aria-hidden /> : null}
+      {frame.arrow ? (
+        <button className="md-code-action mermaid-next" aria-label="Scroll diagram down" title="Scroll down"
+          onClick={() => scroller.current?.scrollBy({ top: 160, behavior: 'smooth' })}>
+          <Icon name="chevron.down" size={12} weight="semibold" />
+        </button>
+      ) : null}
+    </div>
+  )
 }
 
 function CodeFrame({ label, copyText }: { label: string; copyText: string }) {

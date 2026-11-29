@@ -17,6 +17,9 @@
 .browser-tab-strip {
   overflow-x: auto;
 }
+/* HTTP Basic sign-in card, directly under the address bar. Only shown for HTTPS pages. */
+.browser-basic { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--surface); }
+.browser-basic .field-box { flex: 1; min-width: 120px; }
 
 .browser-tab {
   display: flex;

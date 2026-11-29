@@ -30,6 +30,7 @@ import { mentionSuggestions, returnMentions, withMention } from './mentions'
 import { builtInCommand, returnRuns, slashCommands, slashQuery, type SlashCommand } from './slash-commands'
 import { useVoiceShortcut } from './voice-shortcut-keys'
 import { pageNotice } from '../../lib/page-notice'
+import { composerFocusAfter } from '../../lib/composer-focus'
 
 type Trailing = 'interrupt' | 'stop' | 'call' | 'send'
 
@@ -231,7 +232,7 @@ function DestinationComposer({ botId, thread, reply, about, cancelReply, onCall,
     pasted.current = []
     setDraft('')
     setFiles([])
-    field.current?.focus()
+    if (composerFocusAfter('send')) field.current?.focus()
   }
   useVoiceShortcut(dictation, draft, submit, () => field.current?.focus())
 

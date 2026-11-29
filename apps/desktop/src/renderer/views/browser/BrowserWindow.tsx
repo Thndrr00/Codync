@@ -11,6 +11,7 @@ import {
   signInCardAction,
 } from '../../lib/browser-cards'
 import { useTr } from '../../lib/use-language'
+import { basicAuth, basicAuthAddress } from '../../lib/basic-auth.ts'
 import { useApp } from '../../store/context'
 import './browser-window.css'
 
@@ -49,6 +50,9 @@ export function BrowserWindow() {
   const [now, setNow] = useState(() => Date.now())
   const [finishOpen, setFinishOpen] = useState(false)
   const [pasted, setPasted] = useState('')
+  const [basicOpen, setBasicOpen] = useState(false)
+  const [basicUser, setBasicUser] = useState('')
+  const [basicPass, setBasicPass] = useState('')
   const active = useRef<string | null>(null)
   active.current = panel.activeId ?? null
   // The callbacks read these through refs, so they stay stable while the page renders.
@@ -228,6 +232,18 @@ export function BrowserWindow() {
   const stalled = image !== null && pageStalled(lastFrameAt, now)
   const isSignInNotice = !!notice && /sign-in/i.test(notice)
   const singleAction = signInCardAction(true, false)
+  const activeTab = panel.tabs.find((tab) => tab.id === panel.activeId)
+  // A Basic sign-in card is only offered for HTTPS; plain HTTP never gets a password field.
+  const auth = basicAuth(activeTab?.url ?? '')
+  const submitBasic = async () => {
+    if (!panel.activeId) return
+    const url = basicAuthAddress(activeTab?.url ?? '', basicUser, basicPass)
+    if (!url) return
+    await run('browserPanelNavigate', { tabId: panel.activeId, url })
+    setBasicOpen(false)
+    setBasicUser('')
+    setBasicPass('')
+  }
 
   return (
     <div className="browser-window">
@@ -257,7 +273,20 @@ export function BrowserWindow() {
             onClick={() => void (panel.activeId ? navigate() : openTab())}>{tr('Go')}</Button>
           <Button kind="secondary" disabled={busy || !panel.activeId} onClick={() => void run('browserPanelShot', { tabId: panel.activeId })}>{tr('Refresh')}</Button>
           <IconButton title={tr(compact ? 'Show the page' : 'Hide the page')} icon={compact ? 'rectangle.expand.vertical' : 'rectangle.compress.vertical'} size={16} onClick={toggleCompact} />
+          <IconButton title={tr('Sign in to this site')} icon="person.crop.circle" size={16} disabled={!auth || busy}
+            onClick={() => { setError(null); setBasicOpen((open) => !open) }} />
         </HStack>
+        {auth && basicOpen ? <div className="browser-basic" role="group" aria-label={tr('Sign in to this site')}>
+          <Text size="caption" weight="semibold">{tr(auth.title)} {auth.host}</Text>
+          {auth.realm ? <Text size="caption" tone="secondary">{auth.realm}</Text> : null}
+          <Text size="caption" tone="secondary">{tr(auth.detail)}</Text>
+          <input className="field-box" value={basicUser} spellCheck={false} autoComplete="username" aria-label={tr('Username')}
+            placeholder={tr('Username')} onChange={(e) => setBasicUser(e.target.value)} />
+          <input className="field-box" type="password" value={basicPass} autoComplete="current-password" aria-label={tr('Password')}
+            placeholder={tr('Password')} onChange={(e) => setBasicPass(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') void submitBasic() }} />
+          <Button kind="primary" disabled={!basicUser || !basicPass || busy} onClick={() => void submitBasic()}>{tr('Sign in')}</Button>
+        </div> : null}
       </header>
       {error ? <Text size="caption" role="alert" tone="danger" className="browser-error">{error}</Text> : null}
       {notice ? <div className="browser-notice" role="status">

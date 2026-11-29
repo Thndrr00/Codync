@@ -110,6 +110,13 @@
   padding: 2px 0;
   width: max-content;
 }
+/* A tall Mermaid source scrolls under a bottom fade; the arrow appears on hover. */
+.mermaid-frame { position: relative; }
+.mermaid-scroll { max-height: 320px; overflow-y: auto; }
+.mermaid-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; pointer-events: none; background: linear-gradient(transparent, var(--code-background)); }
+.mermaid-next { position: absolute; right: 6px; bottom: 6px; opacity: 0; background: var(--surface); border-radius: 8px; transition: opacity var(--hover); }
+.mermaid-frame:hover .mermaid-next, .mermaid-next:focus-visible { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .mermaid-next { transition: none; } }
 .md-code {
   background: var(--code-background);
   border-radius: 8px;
