@@ -18,6 +18,22 @@ fn tool_ids_are_unique() {
 }
 
 #[test]
+fn a_command_belongs_to_one_tool() {
+    // The document puts ntfy's server and its client in two areas, and Apprise in automation and in
+    // communication: one binary, two entries. Every other command names exactly one tool.
+    const SHARED: &[&str] = &["ntfy", "apprise"];
+    let mut seen = HashSet::new();
+    for tool in catalog::tools() {
+        for command in &tool.commands {
+            if SHARED.contains(&command.as_str()) {
+                continue;
+            }
+            assert!(seen.insert(command.as_str()), "{command} is claimed by two tools");
+        }
+    }
+}
+
+#[test]
 fn every_area_has_tools() {
     for area in catalog::areas() {
         assert!(!area.tools.is_empty(), "{} has no tools", area.id);

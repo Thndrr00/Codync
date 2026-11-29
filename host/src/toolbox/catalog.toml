@@ -1082,6 +1082,33 @@ stance = "Solo Rust"
 note = "Tests y errores mientras escribes"
 commands = ["bacon"]
 
+[[area.tool]]
+id = "clang-format"
+name = "clang-format"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Formato de C, C++ y Objective-C"
+commands = ["clang-format"]
+
+[[area.tool]]
+id = "clang-tidy"
+name = "clang-tidy"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Avisos y arreglos en C y C++"
+commands = ["clang-tidy"]
+
+[[area.tool]]
+id = "ktlint"
+name = "ktlint"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Estilo de Kotlin sin configuración"
+commands = ["ktlint"]
+
 [[area]]
 id = "automation"
 number = 7
@@ -1545,6 +1572,42 @@ stance = "Opcional"
 note = "Corrección mientras se escribe, desde el editor"
 commands = ["vale-ls"]
 
+[[area.tool]]
+id = "zk"
+name = "zk"
+license = "GPL-3.0"
+mode = "binary"
+stance = "Sí"
+note = "Notas enlazadas en Markdown, desde la terminal"
+commands = ["zk"]
+
+[[area.tool]]
+id = "proselint"
+name = "proselint"
+license = "BSD-3-Clause"
+mode = "binary"
+stance = "Sí"
+note = "Malos hábitos de escritura, señalados"
+commands = ["proselint"]
+
+[[area.tool]]
+id = "cspell"
+name = "cspell"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Ortografía en código y documentos, varios idiomas"
+commands = ["cspell"]
+
+[[area.tool]]
+id = "lychee"
+name = "lychee"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Enlaces rotos en Markdown, HTML y sitios"
+commands = ["lychee"]
+
 [[area]]
 id = "diagrams"
 number = 10
@@ -1622,6 +1685,24 @@ mode = "binary"
 stance = "Opcional"
 note = "Convertir arte ASCII en SVG"
 commands = ["svgbob"]
+
+[[area.tool]]
+id = "tectonic"
+name = "Tectonic"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "LaTeX que baja sus piezas y compila solo"
+commands = ["tectonic"]
+
+[[area.tool]]
+id = "quarto"
+name = "Quarto"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Libros, informes y presentaciones desde Markdown"
+commands = ["quarto"]
 
 [[area]]
 id = "terminal"
@@ -1925,6 +2006,51 @@ mode = "binary"
 stance = "Opcional"
 note = "Leer un JSON grande sin salir de la terminal"
 commands = ["jless"]
+
+[[area.tool]]
+id = "glow"
+name = "Glow"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Markdown en la terminal, con color y sin salir de ella"
+commands = ["glow"]
+
+[[area.tool]]
+id = "gping"
+name = "gping"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "ping con una gráfica en vivo"
+commands = ["gping"]
+
+[[area.tool]]
+id = "lf"
+name = "lf"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Archivos en la terminal, con teclas de vim"
+commands = ["lf"]
+
+[[area.tool]]
+id = "tealdeer"
+name = "tealdeer"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Las páginas tldr, sin conexión"
+commands = ["tldr"]
+
+[[area.tool]]
+id = "mcfly"
+name = "McFly"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Opcional"
+note = "El historial de la shell que entiende lo que buscas"
+commands = ["mcfly"]
 
 [[area]]
 id = "testing"
@@ -2475,6 +2601,51 @@ stance = "Avanzado"
 note = "Identificar sistemas por su tráfico"
 commands = ["p0f"]
 
+[[area.tool]]
+id = "amass"
+name = "Amass"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Avanzado"
+note = "Subdominios y superficie de un dominio"
+commands = ["amass"]
+
+[[area.tool]]
+id = "subfinder"
+name = "subfinder"
+license = "MIT"
+mode = "binary"
+stance = "Avanzado"
+note = "Subdominios por fuentes pasivas"
+commands = ["subfinder"]
+
+[[area.tool]]
+id = "naabu"
+name = "naabu"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Avanzado"
+note = "Puertos abiertos, rápido y en lote"
+commands = ["naabu"]
+
+[[area.tool]]
+id = "feroxbuster"
+name = "feroxbuster"
+license = "MIT"
+mode = "binary"
+stance = "Avanzado"
+note = "Rutas y archivos escondidos en un sitio"
+commands = ["feroxbuster"]
+
+[[area.tool]]
+id = "rustscan"
+name = "RustScan"
+license = "GPL-3.0"
+mode = "binary"
+stance = "Avanzado"
+note = "Puertos en segundos y luego nmap"
+commands = ["rustscan"]
+
 [[area]]
 id = "media"
 number = 14
@@ -2813,6 +2984,33 @@ mode = "binary"
 stance = "Opcional"
 note = "Bajar música de Spotify"
 commands = ["spotdl"]
+
+[[area.tool]]
+id = "gallery-dl"
+name = "gallery-dl"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Galerías y colecciones de imágenes de muchos sitios"
+commands = ["gallery-dl"]
+
+[[area.tool]]
+id = "beets"
+name = "beets"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Música ordenada: etiquetas, portadas y duplicados"
+commands = ["beet"]
+
+[[area.tool]]
+id = "chromaprint"
+name = "Chromaprint"
+license = "LGPL-2.1"
+mode = "binary"
+stance = "Opcional"
+note = "La huella de una canción, para reconocerla"
+commands = ["fpcalc"]
 
 [[area]]
 id = "data"
@@ -4179,6 +4377,33 @@ note = "Componentes con CVE y configuración insegura"
 commands = ["kube-bench"]
 
 
+[[area.tool]]
+id = "binwalk"
+name = "Binwalk"
+license = "MIT"
+mode = "binary"
+stance = "Avanzado"
+note = "Qué hay dentro de un firmware o una imagen"
+commands = ["binwalk"]
+
+[[area.tool]]
+id = "sleuthkit"
+name = "The Sleuth Kit"
+license = "IPL"
+mode = "binary"
+stance = "Avanzado"
+note = "Forense de disco: particiones y archivos borrados"
+commands = ["fls", "icat", "mmls", "tsk_recover"]
+
+[[area.tool]]
+id = "volatility3"
+name = "Volatility 3"
+license = "VSL"
+mode = "binary"
+stance = "Avanzado"
+note = "Procesos y rastros en un volcado de memoria"
+commands = ["vol", "vol.py"]
+
 [[area]]
 id = "observability"
 number = 23
@@ -4313,6 +4538,33 @@ mode = "binary"
 stance = "Sí"
 note = "Todo el equipo en una pantalla"
 commands = ["glances"]
+
+[[area.tool]]
+id = "telegraf"
+name = "Telegraf"
+license = "MIT"
+mode = "process"
+stance = "Con métricas"
+note = "Métricas de cualquier cosa hacia cualquier base"
+commands = ["telegraf"]
+
+[[area.tool]]
+id = "netdata"
+name = "Netdata"
+license = "GPL-3.0"
+mode = "process"
+stance = "Con métricas"
+note = "Métricas por segundo en el propio equipo"
+commands = ["netdata"]
+
+[[area.tool]]
+id = "bpftrace"
+name = "bpftrace"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Avanzado"
+note = "El kernel trazado con una línea"
+commands = ["bpftrace"]
 
 [[area]]
 id = "databases"
@@ -4490,6 +4742,51 @@ mode = "binary"
 stance = "Con servidor propio"
 note = "Cliente de MySQL"
 commands = ["mysql"]
+
+[[area.tool]]
+id = "goose"
+name = "goose"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Migraciones de SQL con subida y bajada"
+commands = ["goose"]
+
+[[area.tool]]
+id = "migrate"
+name = "golang-migrate"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Migraciones para Postgres, MySQL, SQLite y más"
+commands = ["migrate"]
+
+[[area.tool]]
+id = "flyway"
+name = "Flyway"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Opcional"
+note = "Migraciones con historial y reparación"
+commands = ["flyway"]
+
+[[area.tool]]
+id = "sqlc"
+name = "sqlc"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Consultas SQL convertidas en código tipado"
+commands = ["sqlc"]
+
+[[area.tool]]
+id = "pgmetrics"
+name = "pgmetrics"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Un informe completo de PostgreSQL en un comando"
+commands = ["pgmetrics"]
 
 [[area]]
 id = "containers"
@@ -4775,6 +5072,33 @@ mode = "binary"
 stance = "Con DigitalOcean"
 note = "Hablar con DigitalOcean desde la terminal"
 commands = ["doctl"]
+
+[[area.tool]]
+id = "buildctl"
+name = "BuildKit"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Sí"
+note = "BuildKit sin daemon: construye y cachea imágenes"
+commands = ["buildctl"]
+
+[[area.tool]]
+id = "tilt"
+name = "Tilt"
+license = "Apache-2.0"
+mode = "process"
+stance = "Con K8s"
+note = "Kubernetes en vivo mientras editas"
+commands = ["tilt"]
+
+[[area.tool]]
+id = "skaffold"
+name = "Skaffold"
+license = "Apache-2.0"
+mode = "process"
+stance = "Con K8s"
+note = "Construir y desplegar en cada cambio"
+commands = ["skaffold"]
 
 [[area]]
 id = "packaging"
@@ -5183,6 +5507,42 @@ mode = "binary"
 stance = "Opcional"
 note = "Probar gRPC desde el navegador"
 commands = ["grpcui"]
+
+[[area.tool]]
+id = "bombardier"
+name = "bombardier"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Carga HTTP en un binario, sin dependencias"
+commands = ["bombardier"]
+
+[[area.tool]]
+id = "oha"
+name = "oha"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Carga HTTP con una tabla en vivo"
+commands = ["oha"]
+
+[[area.tool]]
+id = "newman"
+name = "Newman"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Colecciones de Postman desde la terminal"
+commands = ["newman"]
+
+[[area.tool]]
+id = "buf"
+name = "Buf"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Protobuf: formato, lint y compatibilidad"
+commands = ["buf"]
 
 [[area]]
 id = "typography"
