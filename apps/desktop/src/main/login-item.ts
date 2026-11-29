@@ -9,8 +9,11 @@ const LOGIN_FLAG = '--opened-at-login'
 const options = process.platform === 'win32' ? { args: [LOGIN_FLAG] } : {}
 
 /** What the autostart entry runs: the packaged app, or Electron with this build's folder in development. */
-const loginCommand = () =>
-  [...(app.isPackaged ? [process.execPath] : [process.execPath, app.getAppPath()]), LOGIN_FLAG]
+const loginCommand = () => [
+  // An AppImage runs from a mount path that changes each launch; `APPIMAGE` is the file itself.
+  ...(app.isPackaged ? [process.env.APPIMAGE || process.execPath] : [process.execPath, app.getAppPath()]),
+  LOGIN_FLAG,
+]
 
 const linuxEntry = () => autostartFile(app.getName())
 
