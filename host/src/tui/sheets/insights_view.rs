@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let hooks = &data["hooks"];
+    if hooks.is_object() {
+        line(buf, &mut y, tr("Hooks").into_owned(), t.bold.patch(t.panel));
+        let headline = hooks["headline"].as_str().unwrap_or("");
+        let view = hooks["view"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {view}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let fsm = &data["fsm"];
     if fsm.is_object() {
         line(buf, &mut y, tr("Island FSM").into_owned(), t.bold.patch(t.panel));

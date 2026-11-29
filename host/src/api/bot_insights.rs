@@ -3508,6 +3508,26 @@ fn fsm_view() -> Value {
     })
 }
 
+/// Approval hooks from coucou.
+fn hooks_view() -> Value {
+    use crate::bdots_hooks as h;
+
+    let pending = json!({"pillId":"codex","sessionId":"s1","tool":"Bash","requestId":"r1"});
+    json!({
+        "headline": format!("{} · {} · {}", h::TURN_OVER.len(), h::POST_TOOLS.len(), h::APPROVAL_VIEWS.len()),
+        "tone": if h::turn_over("Stop") { "good" } else { "secondary" },
+        "icon": "bolt.fill",
+        "hooks": h::TURN_OVER.len(),
+        "tools": h::POST_TOOLS.len(),
+        "views": h::APPROVAL_VIEWS.len(),
+        "settled": h::settled_elsewhere(&pending, "PostToolUse", "codex", "s1", Some("Bash")),
+        "view": h::approval_view(&pending),
+        "step": h::step_label(h::prompt_step("<command-name>npm test</command-name>").as_deref()),
+        "line": h::hook_line("Stop", true),
+        "summary": h::summary(h::TURN_OVER.len(), h::POST_TOOLS.len(), h::APPROVAL_VIEWS.len(), true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3682,6 +3702,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "updatestate": updatestate_view(),
         "settingssearch": settings_search_view(),
         "fsm": fsm_view(),
+        "hooks": hooks_view(),
         "description": description,
         "model": model,
         "provider": provider,

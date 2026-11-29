@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val hooks = insights.hooks
+            CardSection("Hooks") {
+                row { Text(hooks.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("View", hooks.view) }
+                row { ValueRow("Step", hooks.step) }
+                row { ValueRow("Line", hooks.line) }
+            }
             val fsm = insights.fsm
             CardSection("Island FSM") {
                 row { Text(fsm.headline, style = Type.subheadline.semibold, color = Palette.text) }

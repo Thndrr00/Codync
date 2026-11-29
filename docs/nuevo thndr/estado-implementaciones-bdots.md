@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Hooks de aprobación (20 adiciones + UI en 4 clientes)
+
+`bdots_hooks.rs` añade 17 helpers puros y 3 constantes portados de `island/hooks.ts` de **coucou**:
+nombres de hook, resolución de aprobaciones y extracción del paso que muestra la isla. El endpoint
+`botInsights` añade el campo `hooks`; la sección «Hooks» se muestra en los cuatro clientes.
+Reutiliza `bdots_desk`.
+
 ## Máquina de estados de la isla (25 adiciones + UI en 4 clientes)
 
 `bdots_fsm.rs` añade 18 helpers puros y 7 constantes portados de `island/fsm.ts` de **coucou**:

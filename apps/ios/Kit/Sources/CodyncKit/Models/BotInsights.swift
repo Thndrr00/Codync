@@ -121,6 +121,7 @@ public struct BotInsights: Decodable, Sendable {
     public let updatestate: InsightUpdateState
     public let settingssearch: InsightSettingsSearch
     public let fsm: InsightFsm
+    public let hooks: InsightHooks
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -150,6 +151,21 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed approval hooks summary.
+public struct InsightHooks: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let hooks: Int
+    public let tools: Int
+    public let views: Int
+    public let settled: Bool
+    public let view: String
+    public let step: String
+    public let line: String
     public let summary: [InsightSummaryRow]
 }
 
