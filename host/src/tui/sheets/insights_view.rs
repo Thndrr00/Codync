@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let sounds = &data["sounds"];
+    if sounds.is_object() {
+        line(buf, &mut y, tr("Sounds").into_owned(), t.bold.patch(t.panel));
+        let headline = sounds["headline"].as_str().unwrap_or("");
+        let file = sounds["file"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {file}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let subscriptions = &data["subscriptions"];
     if subscriptions.is_object() {
         line(buf, &mut y, tr("Subscriptions").into_owned(), t.bold.patch(t.panel));

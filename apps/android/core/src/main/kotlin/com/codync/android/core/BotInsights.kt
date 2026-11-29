@@ -133,9 +133,19 @@ data class BotInsights(
     val keycombos: InsightKeyCombos = InsightKeyCombos(),
     val uploadseq: InsightUploadSeq = InsightUploadSeq(),
     val subscriptions: InsightSubscriptions = InsightSubscriptions(),
+    val sounds: InsightSounds = InsightSounds(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed built-in sound summary. */
+@Serializable
+data class InsightSounds(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val sounds: Int = 0, val mochi: Int = 0, val volume: Int = 0,
+    val file: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed subscription status summary. */

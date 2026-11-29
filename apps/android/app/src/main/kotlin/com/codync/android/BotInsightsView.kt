@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val sounds = insights.sounds
+            CardSection("Sounds") {
+                row { Text(sounds.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Sounds", sounds.sounds.toString()) }
+                row { ValueRow("Mochi", sounds.mochi.toString()) }
+                row { ValueRow("Volume", sounds.volume.toString()) }
+            }
             val subscriptions = insights.subscriptions
             CardSection("Subscriptions") {
                 row { Text(subscriptions.headline, style = Type.subheadline.semibold, color = Palette.text) }

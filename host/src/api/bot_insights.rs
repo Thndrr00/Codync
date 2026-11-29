@@ -3682,6 +3682,23 @@ fn subscriptions_view() -> Value {
     })
 }
 
+/// Built-in sounds from coucou.
+fn sounds_view() -> Value {
+    use crate::bdots_sound as s;
+
+    json!({
+        "headline": format!("{} · {} · {}%", s::sound_count(), s::sounds_in_category("mochi").len(), s::volume_percent(s::DEFAULT_VOLUME)),
+        "tone": if s::is_sound_name("greet") { "good" } else { "secondary" },
+        "icon": "speaker.wave.2.fill",
+        "sounds": s::sound_count(),
+        "mochi": s::sounds_in_category("mochi").len(),
+        "volume": s::volume_percent(s::DEFAULT_VOLUME),
+        "file": s::sound_file("greet"),
+        "line": s::sound_line("greet", &[]),
+        "summary": s::summary(&[], s::DEFAULT_VOLUME, true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3865,6 +3882,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "keycombos": key_combos_view(),
         "uploadseq": upload_seq_view(),
         "subscriptions": subscriptions_view(),
+        "sounds": sounds_view(),
         "description": description,
         "model": model,
         "provider": provider,

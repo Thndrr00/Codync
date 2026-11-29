@@ -120,6 +120,7 @@ mod bdots_session;
 mod bdots_settings_search;
 mod bdots_shortcuts;
 mod bdots_shortcuts_coucou;
+mod bdots_sound;
 mod bdots_spend;
 mod bdots_spotify;
 mod bdots_state;
