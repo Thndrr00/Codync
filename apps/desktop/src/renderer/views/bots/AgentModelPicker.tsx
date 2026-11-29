@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { IconButton, SegmentedChoice, Spinner } from '../../components/Controls'
 import { Icon } from '../../components/Icon'
 import { HStack, Spacer, VStack } from '../../components/Stack'
@@ -11,7 +11,7 @@ import { isReasoningOption, ReasoningSlider } from './ReasoningSlider'
 import { spentNote } from '../usage/usage-model'
 
 type Stage = 'closed' | 'settings' | 'agents' | 'models'
-type Choice = { id: string; label: string; leading?: ReactNode; status?: ReactNode }
+type Choice = { id: string; label: string; leading?: ReactNode; status?: ReactNode; group?: string | null }
 
 /** One compact entry for the harness, model, model options and the bot's Fast mode. */
 export function AgentModelPicker({ backend, models, selection, onChange, options: chosen, onOptionsChange,
@@ -51,7 +51,7 @@ export function AgentModelPicker({ backend, models, selection, onChange, options
   const value = selection === agentDefault?.id ? '' : (selection ?? '')
   const selected = catalog?.models.find((m) => m.id === (value || agentDefault?.id || catalog.currentModelId))
   const modelOptions = value || catalog?.defaultModelOptions ? selected?.options ?? [] : []
-  const options: Choice[] = [{ id: '', label: agentDefault?.name ?? (current ? tr('Default · {name}').replaceAll('{name}', () => current.name) : tr('Default')) }, ...available.map((m) => ({ id: m.id, label: m.name }))]
+  const options: Choice[] = [{ id: '', label: agentDefault?.name ?? (current ? tr('Default · {name}').replaceAll('{name}', () => current.name) : tr('Default')) }, ...available.map((m) => ({ id: m.id, label: m.name, group: m.group }))]
   if (value && !available.some((m) => m.id === value)) options.push({ id: value, label: value })
   const agent = agents.find((a) => a.id === backend)
   const modelName = value ? options.find((o) => o.id === value)?.label ?? value : tr('Default')
@@ -105,17 +105,21 @@ export function AgentModelPicker({ backend, models, selection, onChange, options
             {stage === 'models' && hidden.size > 0 ? <IconButton title={showHidden ? 'Hide hidden models' : 'Show hidden models'} icon={showHidden ? 'eye.slash' : 'eye'} onClick={() => setShowHidden((s) => !s)} /> : null}
           </HStack>
           <div className="agent-picker-list">
-            {choices.map((o) => <button key={o.id} className={hidden.has(o.id) ? 'agent-picker-item hidden-model' : 'agent-picker-item'} aria-pressed={o.id === (stage === 'agents' ? backend : value)} onClick={() => pick(o.id)}>
-              {o.leading}<Text className="agent-picker-result-name">{tr(o.label)}</Text><Spacer />{o.status}
-              {stage === 'models' && o.id ? (
-                <span role="button" tabIndex={0} className="agent-picker-eye" title={tr(hidden.has(o.id) ? 'Show this model' : 'Hide this model')}
-                  onClick={(e) => { e.stopPropagation(); void toggleHidden(o.id) }}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); void toggleHidden(o.id) } }}>
-                  <Icon name={hidden.has(o.id) ? 'eye.slash' : 'eye'} size={12} />
-                </span>
-              ) : null}
-              {o.id === (stage === 'agents' ? backend : value) && <Icon name="checkmark" size={12} />}
-            </button>)}
+            {choices.map((o, index) => <Fragment key={o.id}>
+              {stage === 'models' && o.group && choices[index - 1]?.group !== o.group
+                ? <div className="agent-picker-group">{tr(o.group)}</div> : null}
+              <button className={hidden.has(o.id) ? 'agent-picker-item hidden-model' : 'agent-picker-item'} aria-pressed={o.id === (stage === 'agents' ? backend : value)} onClick={() => pick(o.id)}>
+                {o.leading}<Text className="agent-picker-result-name">{tr(o.label)}</Text><Spacer />{o.status}
+                {stage === 'models' && o.id ? (
+                  <span role="button" tabIndex={0} className="agent-picker-eye" title={tr(hidden.has(o.id) ? 'Show this model' : 'Hide this model')}
+                    onClick={(e) => { e.stopPropagation(); void toggleHidden(o.id) }}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); void toggleHidden(o.id) } }}>
+                    <Icon name={hidden.has(o.id) ? 'eye.slash' : 'eye'} size={12} />
+                  </span>
+                ) : null}
+                {o.id === (stage === 'agents' ? backend : value) && <Icon name="checkmark" size={12} />}
+              </button>
+            </Fragment>)}
             {!choices.length && <Text size="caption" tone="secondary">{tr('No results')}</Text>}
           </div>
           {stage === 'models' && (backend === 'custom' || (!loading && !catalog?.models.length)) && <input className="field-box" aria-label={tr('Model')} placeholder={tr('Default')} value={selection ?? ''} onChange={(e) => onChange(e.target.value || null)} />}

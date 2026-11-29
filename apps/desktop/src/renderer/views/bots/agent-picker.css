@@ -77,3 +77,9 @@
 @media (prefers-reduced-motion: reduce) {
   .agent-picker-text-change { animation: none; }
 }
+/* Hidden and superseded models the host groups under "Older models" (OpenBot inventory B). */
+.agent-picker-group {
+  padding: 6px 8px 2px;
+  color: var(--text-secondary);
+  font-size: var(--font-caption);
+}

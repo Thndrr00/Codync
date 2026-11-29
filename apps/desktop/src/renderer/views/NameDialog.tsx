@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Dialog, DialogField } from '../components/Overlay'
 import { useTr } from '../lib/use-language'
+import { renameField } from '../lib/rename-field'
 
 /** An open name dialog: its title, the name it starts with, and what Save does with the typed one. */
 export interface Naming {
@@ -26,15 +27,16 @@ export function NameDialog({ naming, placeholder, limit, clean, onClose }: {
   // Each opening starts from its own name: empty for a new one, the current one for a rename.
   if (naming && naming !== opened) {
     setOpened(naming)
-    setName(naming.name)
+    setName(renameField(naming.name).value)
   }
+  const initial = renameField(opened?.name)
   const typed = clean(name)
   const save = () => {
     if (naming && typed) naming.save(typed)
   }
   return (
     <Dialog open={naming !== null} title={naming ? tr(naming.title) : ''} actions={[{ title: 'Save', disabled: !typed, action: save }]} onClose={onClose}>
-      <DialogField value={name} placeholder={tr(placeholder)} label={tr(placeholder)} onChange={(text) => setName(limit(text))}
+      <DialogField value={name} selectAll={initial.selectAll} placeholder={tr(placeholder)} label={tr(placeholder)} onChange={(text) => setName(limit(text))}
         onSubmit={() => {
           if (!typed) return
           onClose()

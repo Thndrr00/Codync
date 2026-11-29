@@ -933,5 +933,6 @@
   "Too many images. Start a new chat and ask the agent to open fewer images per step, or choose a model that reads files.": "Too many images. Start a new chat and ask the agent to open fewer images per step, or choose a model that reads files.",
   "Check your connection and try again.": "تحقق من اتصالك وحاول مرة أخرى.",
   "Restore the channel first.": "استعد القناة أولًا.",
-  "Check the chat before sending again.": "تحقق من المحادثة قبل الإرسال مرة أخرى."
+  "Check the chat before sending again.": "تحقق من المحادثة قبل الإرسال مرة أخرى.",
+  "Older models": "الطرازات الأقدم"
 }

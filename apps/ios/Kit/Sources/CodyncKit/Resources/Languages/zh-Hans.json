@@ -2956,5 +2956,6 @@
   "Too many images. Start a new chat and ask the agent to open fewer images per step, or choose a model that reads files.": "Too many images. Start a new chat and ask the agent to open fewer images per step, or choose a model that reads files.",
   "Check your connection and try again.": "请检查连接后重试。",
   "Restore the channel first.": "请先恢复频道。",
-  "Check the chat before sending again.": "重新发送前请查看聊天记录。"
+  "Check the chat before sending again.": "重新发送前请查看聊天记录。",
+  "Older models": "较旧的模型"
 }

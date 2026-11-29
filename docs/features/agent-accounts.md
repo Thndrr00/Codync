@@ -141,6 +141,12 @@ state:
 - The bot import window keeps the exact reason on screen instead of closing on a validation error: nothing to import, no bot picked, or an import still running (`lib/import-validation.ts`). The sheet stays open with its Cancel and file buttons until the person changes the selection.
 - A saved MCP connector failure wraps over as many lines as it needs under its kind (`AUTH`, `UNREACHABLE`, `TOOL`), instead of being clipped to one row. The pure `mcpFailureLines(failure)` in `views/marketplace/mcp-failure-lines.ts` breaks long tokens so a failure cannot push the connector's buttons off the row.
 
+## Older models
+
+The model picker shows hidden and superseded models at the end under one **Older models** heading;
+the host tags them in its catalog and the picker only renders the group it receives. The label is in
+all shared catalogs, so the heading follows the chosen language.
+
 ## Launch
 
 The launch surface stays up at least 1.5 s so a fast renderer does not flash a half-built workspace; a slower one shows the workspace as soon as it is ready, with no wait added on top of its own load. `main/splash-visible.ts` holds the pure `splashVisible` / `workspaceVisible` / `splashDelay` decisions used by the chat window's `ready-to-show` handler. Settings also says where each kind of link in a message opens (see [Chat messages](chat-messages.md#where-links-open)).

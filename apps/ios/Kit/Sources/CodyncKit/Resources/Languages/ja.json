@@ -2956,5 +2956,6 @@
   "Too many images. Start a new chat and ask the agent to open fewer images per step, or choose a model that reads files.": "Too many images. Start a new chat and ask the agent to open fewer images per step, or choose a model that reads files.",
   "Check your connection and try again.": "接続を確認して、もう一度お試しください。",
   "Restore the channel first.": "先にチャンネルを復元してください。",
-  "Check the chat before sending again.": "再送する前にチャットを確認してください。"
+  "Check the chat before sending again.": "再送する前にチャットを確認してください。",
+  "Older models": "古いモデル"
 }

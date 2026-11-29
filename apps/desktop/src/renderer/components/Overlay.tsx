@@ -233,16 +233,19 @@ export function Dialog({ open, title, message, actions, cancel = 'Cancel', onCan
 }
 
 /** A `Dialog`'s text box, focused as it opens: Return, once the IME has finished composing, runs `onSubmit`. */
-export function DialogField({ value, onChange, onSubmit, placeholder, label, inputMode }: {
+export function DialogField({ value, onChange, onSubmit, placeholder, label, inputMode, selectAll }: {
   value: string
   onChange: (value: string) => void
   onSubmit: () => void
   placeholder: string
   label: string
   inputMode?: HTMLAttributes<HTMLInputElement>['inputMode']
+  /** A rename selects the current name so typing replaces it; a new name starts with an empty field. */
+  selectAll?: boolean
 }) {
   return (
     <input className="dialog-field" data-autofocus value={value} placeholder={placeholder} aria-label={label} inputMode={inputMode} spellCheck={false}
+      onFocus={(e) => { if (selectAll) e.currentTarget.select() }}
       onChange={(e) => onChange(e.target.value)}
       onKeyDown={(e) => {
         if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.keyCode === 229) return

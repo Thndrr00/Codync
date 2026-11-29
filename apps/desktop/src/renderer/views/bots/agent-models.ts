@@ -15,7 +15,7 @@ export interface ModelOption {
 
 /** Model identifiers and display names advertised by the selected computer's ACP agent. */
 export interface AgentModels {
-  models: { id: string; name: string; description?: string | null; options?: ModelOption[]; optionsError?: string }[]
+  models: { id: string; name: string; description?: string | null; group?: string | null; options?: ModelOption[]; optionsError?: string }[]
   currentModelId?: string | null
   /** Models turned off in the picker for this provider (host-saved, shared by devices). */
   hidden?: string[]
