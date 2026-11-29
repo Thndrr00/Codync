@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Canvas de subida (26 adiciones + UI en 4 clientes)
+
+`bdots_upload_canvas.rs` añade 17 helpers puros y 9 constantes portados de `upload/canvas.ts` de
+**coucou**: ajuste de fuentes, botones, chips y el cuerpo superelíptico de Mochi. El endpoint
+`botInsights` añade el campo `uploadcanvas`; la sección «Upload canvas» se muestra en los cuatro
+clientes. Reutiliza `bdots_share_card` y `bdots_desk`.
+
 ## Píldoras de plan (20 adiciones + UI en 4 clientes)
 
 `bdots_plan_pills.rs` añade 16 helpers puros y 4 constantes portados de `views/usage.ts` de

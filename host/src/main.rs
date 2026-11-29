@@ -140,6 +140,7 @@ mod bdots_tool_replay;
 mod bdots_trust;
 mod bdots_tuning;
 mod bdots_update_state;
+mod bdots_upload_canvas;
 mod bdots_upload_sequence;
 mod bdots_vault;
 mod bdots_verify;

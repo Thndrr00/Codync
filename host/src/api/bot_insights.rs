@@ -3816,6 +3816,22 @@ fn plan_pills_view() -> Value {
     })
 }
 
+/// Upload canvas from coucou.
+fn upload_canvas_view() -> Value {
+    use crate::bdots_upload_canvas as c;
+
+    json!({
+        "headline": format!("{} · {} · {}", c::TEXT_RIGHT as i64, c::chip_count(), c::BODY_STEPS),
+        "tone": if c::button_at(120.0, 110.0) == Some("ask") { "good" } else { "secondary" },
+        "icon": "square.on.square",
+        "chips": c::chip_count(),
+        "button": c::button_at(120.0, 110.0).unwrap_or(""),
+        "font": c::font_shorthand(600, 24.0),
+        "right": c::text_right(false),
+        "summary": c::summary(c::TEXT_RIGHT, 0.5, false),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4006,6 +4022,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "ticker": ticker_view(),
         "minibots": mini_bots_view(),
         "planpills": plan_pills_view(),
+        "uploadcanvas": upload_canvas_view(),
         "description": description,
         "model": model,
         "provider": provider,

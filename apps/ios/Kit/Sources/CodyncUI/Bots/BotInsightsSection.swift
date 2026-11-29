@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let uploadcanvas = insights.uploadcanvas
+                    Text(uploadcanvas.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Chips")): \(uploadcanvas.chips)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Button")): \(uploadcanvas.button)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let planpills = insights.planpills
                     Text(planpills.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Pills")): \(planpills.pills)").font(.footnote).foregroundStyle(Palette.secondary)

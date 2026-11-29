@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val uploadcanvas = insights.uploadcanvas
+            CardSection("Upload canvas") {
+                row { Text(uploadcanvas.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Chips", uploadcanvas.chips.toString()) }
+                row { ValueRow("Button", uploadcanvas.button) }
+                row { ValueRow("Right", uploadcanvas.right.toString()) }
+            }
             val planpills = insights.planpills
             CardSection("Plan pills") {
                 row { Text(planpills.headline, style = Type.subheadline.semibold, color = Palette.text) }

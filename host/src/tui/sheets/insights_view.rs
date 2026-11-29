@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let uploadcanvas = &data["uploadcanvas"];
+    if uploadcanvas.is_object() {
+        line(buf, &mut y, tr("Upload canvas").into_owned(), t.bold.patch(t.panel));
+        let headline = uploadcanvas["headline"].as_str().unwrap_or("");
+        let button = uploadcanvas["button"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {button}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let planpills = &data["planpills"];
     if planpills.is_object() {
         line(buf, &mut y, tr("Plan pills").into_owned(), t.bold.patch(t.panel));

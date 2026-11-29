@@ -140,9 +140,19 @@ data class BotInsights(
     val ticker: InsightTicker = InsightTicker(),
     val minibots: InsightMiniBots = InsightMiniBots(),
     val planpills: InsightPlanPills = InsightPlanPills(),
+    val uploadcanvas: InsightUploadCanvas = InsightUploadCanvas(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed upload canvas summary. */
+@Serializable
+data class InsightUploadCanvas(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val chips: Int = 0, val button: String = "", val font: String = "",
+    val right: Double = 0.0,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed plan pill summary. */
