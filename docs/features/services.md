@@ -45,7 +45,8 @@ injected and no credentials are stored: the service's own login runs in the wind
 - The project's latest release, from its GitHub releases (`v` stripped), and whether it is later
   than the instance's version.
 
-The row shows `1.22.0 · up to date`, `1.22.0 → 1.23.0 · update available`, or the error. **Releases**
+The row shows `1.22.0 · up to date`, `1.22.0 → 1.23.0 · update available`, or the error, with the
+time of the last check. **Releases**
 opens the project's release page in the browser. With **Check for updates by itself** on, opening
 Services checks the ones whose last check is more than a day old, and saving a new address checks
 that instance right away. A check that failed doesn't count as done: it is tried again the next time

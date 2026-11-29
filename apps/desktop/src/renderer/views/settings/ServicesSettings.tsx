@@ -188,16 +188,18 @@ function ServicesSettingsBody() {
   )
 }
 
-/** What the last check found: both versions, whether one is newer, or why it failed. */
+/** What the last check found: both versions, whether one is newer, when it ran, or why it failed. */
 function updateDetail(live: ServiceState | undefined, tr: (text: string) => string): string {
   if (!live) return ''
   if (live.error) return live.error
+  const when = live.checkedAt ? new Date(live.checkedAt).toLocaleString() : null
+  const checked = when ? ` · ${tr('checked')} ${when}` : ''
   if (live.version && live.latest) {
     return live.updateAvailable
-      ? `${live.version} → ${live.latest} · ${tr('update available')}`
-      : `${live.version} · ${tr('up to date')}`
+      ? `${live.version} → ${live.latest} · ${tr('update available')}${checked}`
+      : `${live.version} · ${tr('up to date')}${checked}`
   }
-  if (live.latest) return `${tr('latest release')} ${live.latest}`
-  if (live.checkedAt) return tr('checked; this instance does not say its version')
+  if (live.latest) return `${tr('latest release')} ${live.latest}${checked}`
+  if (when) return `${tr('checked; this instance does not say its version')} · ${when}`
   return tr('not checked yet')
 }
