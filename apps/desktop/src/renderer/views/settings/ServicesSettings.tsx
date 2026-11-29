@@ -1,29 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { ServiceState, ServicesState } from '@shared/models'
+import { SERVICES } from '@shared/services'
 import { Button, CardForm, CardSection, Spinner, Switch, ValueRow } from '../../components/Controls'
 import { HStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
 import { StoreContext, useApp, useStore } from '../../store/context'
 import { errorText, thisMac } from './parts'
-
-/** The services with a window, their names, an address to show as a hint and their releases. */
-const SERVICES: { id: string; title: string; placeholder: string; releases: string }[] = [
-  { id: 'penpot', title: 'Penpot', placeholder: 'https://penpot.example.com', releases: 'https://github.com/penpot/penpot/releases' },
-  { id: 'gitea', title: 'Gitea', placeholder: 'https://git.example.com', releases: 'https://github.com/go-gitea/gitea/releases' },
-  { id: 'forgejo', title: 'Forgejo', placeholder: 'https://forgejo.example.com', releases: 'https://github.com/forgejo/forgejo/releases' },
-  { id: 'karakeep', title: 'Karakeep', placeholder: 'https://keep.example.com', releases: 'https://github.com/karakeep-app/karakeep/releases' },
-  { id: 'outline', title: 'Outline', placeholder: 'https://docs.example.com', releases: 'https://github.com/outline/outline/releases' },
-  { id: 'vaultwarden', title: 'Vaultwarden', placeholder: 'https://vault.example.com', releases: 'https://github.com/dani-garcia/vaultwarden/releases' },
-  { id: 'immich', title: 'Immich', placeholder: 'https://photos.example.com', releases: 'https://github.com/immich-app/immich/releases' },
-  { id: 'uptime-kuma', title: 'Uptime Kuma', placeholder: 'https://status.example.com', releases: 'https://github.com/louislam/uptime-kuma/releases' },
-  { id: 'linkding', title: 'Linkding', placeholder: 'https://links.example.com', releases: 'https://github.com/sissbruecker/linkding/releases' },
-  { id: 'grafana', title: 'Grafana', placeholder: 'https://grafana.example.com', releases: 'https://github.com/grafana/grafana/releases' },
-  { id: 'mealie', title: 'Mealie', placeholder: 'https://mealie.example.com', releases: 'https://github.com/mealie-recipes/mealie/releases' },
-  { id: 'umami', title: 'Umami', placeholder: 'https://analytics.example.com', releases: 'https://github.com/umami-software/umami/releases' },
-  { id: 'paperless', title: 'Paperless-ngx', placeholder: 'https://paperless.example.com', releases: 'https://github.com/paperless-ngx/paperless-ngx/releases' },
-  { id: 'jellyfin', title: 'Jellyfin', placeholder: 'https://jellyfin.example.com', releases: 'https://github.com/jellyfin/jellyfin/releases' },
-]
 
 /** The user's own web services: address, how they sign in and their updates. */
 export function ServicesSettings() {

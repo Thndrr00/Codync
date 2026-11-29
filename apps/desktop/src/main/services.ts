@@ -1,29 +1,14 @@
 import { BrowserWindow, ipcMain, nativeTheme, shell } from 'electron'
 import { join } from 'node:path'
+import { SERVICES } from '../shared/services'
 import type { ServicesState } from '../shared/models'
 import type { HostController } from './host-controller'
 
 /**
  * The user's own web services, each in a window of Codync, beside n8n's editor. They need their own
  * databases, so the host doesn't run them: it keeps the address of each, and these windows show them.
- * Navigation stays inside each service's origin.
+ * Navigation stays inside each service's origin. The list itself is shared with the rail and Settings.
  */
-export const SERVICES: { id: string; title: string }[] = [
-  { id: 'penpot', title: 'Penpot' },
-  { id: 'gitea', title: 'Gitea' },
-  { id: 'forgejo', title: 'Forgejo' },
-  { id: 'karakeep', title: 'Karakeep' },
-  { id: 'outline', title: 'Outline' },
-  { id: 'vaultwarden', title: 'Vaultwarden' },
-  { id: 'immich', title: 'Immich' },
-  { id: 'uptime-kuma', title: 'Uptime Kuma' },
-  { id: 'linkding', title: 'Linkding' },
-  { id: 'grafana', title: 'Grafana' },
-  { id: 'mealie', title: 'Mealie' },
-  { id: 'umami', title: 'Umami' },
-  { id: 'paperless', title: 'Paperless-ngx' },
-  { id: 'jellyfin', title: 'Jellyfin' },
-]
 
 const windows = new Map<string, BrowserWindow>()
 const origins = new Map<string, string>()

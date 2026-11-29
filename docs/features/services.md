@@ -15,7 +15,7 @@ its window signs in, and the last update check; a window shows the service.
 | Rail | One icon per service, after n8n: `square.and.pencil`, `network` (Gitea and Forgejo), `book`, `doc`, `lock.shield`, `photo`, `checkmark.seal`, `link`, `chart.bar`, `fork.knife`, `chart.line.uptrend.xyaxis`, `archivebox` and `film`. A dot marks one with a newer release out. With no address yet it opens Settings instead |
 | Settings | **Services**: per service, its address, **Save**, **Open**, how it signs in, **Check for updates** and whether it checks by itself; the heading counts the ones with an address (`3/14`) and **Check all** asks every configured instance at once |
 | Host | `service.<id>.url`, `.auth`, `.auto`, `.version`, `.latest` and `.checked` in `kv`; `servicesStatus`, `setServiceUrl`, `setServiceOption` and `serviceCheck` in `host/src/api/host.rs`, `host/src/services.rs` |
-| App | `apps/desktop/src/main/services.ts` (the windows), `views/settings/ServicesSettings.tsx`, `views/AppRail.tsx` |
+| App | `apps/desktop/src/shared/services.ts` (the one list), `main/services.ts` (the windows), `views/settings/ServicesSettings.tsx`, `views/AppRail.tsx` |
 
 `hello` carries `services` — one entry per service with `url`, `auth`, `autoUpdate`, `version`,
 `latest`, `checkedAt`, `error` and `updateAvailable` — so the rail and Settings know them as soon as
@@ -58,14 +58,13 @@ host's own update flow instead.
 
 ## Adding a service
 
-Four short lists and the demo's sample state, no other code:
+One shared list, the host's table and the demo's sample state:
 
 1. `host/src/services.rs`: `SERVICES` — the id, the name and the GitHub repository of its releases;
    its version endpoint, when it has one without signing in, goes in `check`.
-2. `apps/desktop/src/main/services.ts`: `SERVICES` — the id and the window title.
-3. `apps/desktop/src/renderer/views/AppRail.tsx`: the id, the title and the rail icon.
-4. `apps/desktop/src/renderer/views/settings/ServicesSettings.tsx`: the id, the title, a placeholder
-   address and its releases URL. `renderer/demo/fake-host.ts` gives the demo one more entry.
+2. `apps/desktop/src/shared/services.ts`: the same id, its title, rail icon, placeholder address
+   and releases URL. The rail, Settings and the windows in the main process all read this one list.
+3. `apps/desktop/src/renderer/demo/fake-host.ts`: one more sample entry for the demo.
 
 ## What it isn't
 

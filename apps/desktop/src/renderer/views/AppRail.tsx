@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { N8nState, ServiceState } from '@shared/models'
+import { SERVICES } from '@shared/services'
 import { Icon } from '../components/Icon'
 import { useTr } from '../lib/use-language'
 import appIcon from '../../../resources/icon.png'
@@ -33,24 +34,6 @@ function RailButton({ label, icon, current, onClick, children, status }: {
     </button>
   )
 }
-
-/** The services with a window, in the rail's order, with their icons. */
-const SERVICES = [
-  { id: 'penpot', title: 'Penpot', icon: 'square.and.pencil' },
-  { id: 'gitea', title: 'Gitea', icon: 'network' },
-  { id: 'forgejo', title: 'Forgejo', icon: 'network' },
-  { id: 'karakeep', title: 'Karakeep', icon: 'book' },
-  { id: 'outline', title: 'Outline', icon: 'doc' },
-  { id: 'vaultwarden', title: 'Vaultwarden', icon: 'lock.shield' },
-  { id: 'immich', title: 'Immich', icon: 'photo' },
-  { id: 'uptime-kuma', title: 'Uptime Kuma', icon: 'checkmark.seal' },
-  { id: 'linkding', title: 'Linkding', icon: 'link' },
-  { id: 'grafana', title: 'Grafana', icon: 'chart.bar' },
-  { id: 'mealie', title: 'Mealie', icon: 'fork.knife' },
-  { id: 'umami', title: 'Umami', icon: 'chart.line.uptrend.xyaxis' },
-  { id: 'paperless', title: 'Paperless-ngx', icon: 'archivebox' },
-  { id: 'jellyfin', title: 'Jellyfin', icon: 'film' },
-]
 
 function n8nStatus(n8n: N8nState | null | undefined): string {
   if (n8n?.state === 'running') return 'running'
