@@ -44,6 +44,25 @@ fn available_models(hub: &Hub, provider: &str) -> Vec<(String, String)> {
     out
 }
 
+/// OpenBot 16179: how a delete found the agent it was removing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum AgentDeleteState {
+    /// The agent acknowledged its shutdown before the deadline.
+    Acknowledged,
+    /// No acknowledgement arrived in time; the delete still goes through.
+    TimedOut,
+    /// Reserved: when the host can report a busy agent, that delete waits instead of unmarking.
+    #[allow(dead_code)]
+    Busy,
+}
+
+/// OpenBot 16179: whether the delete may finish now and clear its in-progress mark. A timed-out
+/// agent is unmarked just like an acknowledged one, so one stuck agent cannot block other deletes.
+/// Pure so the timeout case is tested without an actor or a clock.
+fn delete_timeout_outcome(state: AgentDeleteState) -> bool {
+    !matches!(state, AgentDeleteState::Busy)
+}
+
 impl Hub {
     /// Copies a bot's setup into a new one: same agent, folder, permissions, skills and persona, but no
     /// conversation, no pinned/lead place and no owner. Groups are not copied.
@@ -224,6 +243,10 @@ impl Hub {
 
     pub fn delete_bot(&self, id: &str) -> Result<()> {
         crate::chat::lead::may_delete(&self.store, id)?;
+        // OpenBot 16179: mark this delete while the agent shuts down. A timeout clears the mark
+        // and continues, so a stale mark can never block the next delete.
+        let mark = format!("bot.deleting.{id}");
+        let _ = self.store.kv_set(&mark, "1");
         // A terminal session leaves with its bot, and a hook waiting on one of its cards is freed at once.
         self.external.forget(self, id);
         self.computer.revoke_all(id);
@@ -236,7 +259,15 @@ impl Hub {
         }
         self.team.cancel_bot(id);
         crate::chat::group::stop(self, id);
-        let _ = self.send_cmd(id, Cmd::Shutdown);
+        let state = if self.send_cmd(id, Cmd::Shutdown).is_ok() {
+            AgentDeleteState::Acknowledged
+        } else {
+            AgentDeleteState::TimedOut
+        };
+        if !delete_timeout_outcome(state) {
+            return Ok(());
+        }
+        let _ = self.store.kv_delete(&mark);
         self.bots.locked().remove(id);
         self.runtime.locked().remove(id);
         self.dev_servers.forget_bot(&self.store, id);
@@ -287,6 +318,13 @@ impl Hub {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_timed_out_agent_delete_unmarks_the_bot_and_does_not_block_others() {
+        assert!(delete_timeout_outcome(AgentDeleteState::Acknowledged));
+        assert!(delete_timeout_outcome(AgentDeleteState::TimedOut), "a stuck agent still clears the mark");
+        assert!(!delete_timeout_outcome(AgentDeleteState::Busy), "only a live turn waits");
+    }
 
     #[test]
     fn a_model_only_change_keeps_the_bots_provider() {

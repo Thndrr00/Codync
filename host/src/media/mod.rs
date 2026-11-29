@@ -32,7 +32,9 @@ pub use output::{Output, decode_base64, display_name, display_name_from_prompt, 
 
 use anyhow::{Result, bail, ensure};
 use command::{Frames, Request};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::BTreeMap;
 
 /// The aspect ratios a model makes when it names none; the first is the default. Ported from
 /// `OpenBot` 0.73.0, which added 4:5 for a social post and 5:4 for a print.
@@ -47,6 +49,239 @@ pub const VOICES: [(&str, &str); 4] = [("ara", "Ara"), ("eve", "Eve"), ("leo", "
 pub const MAX_REFERENCES: usize = 14;
 /// The longest description a request may carry.
 pub const MAX_PROMPT_BYTES: usize = 8_000;
+
+/// The smallest and largest side of a custom picture, from OpenBot 0.70.0
+/// (`workflowMediaSize` / `isWorkflowMediaSide`).
+pub const MEDIA_SIZE_MIN: u32 = 64;
+pub const MEDIA_SIZE_MAX: u32 = 4096;
+/// The most provider options, mode inputs and option names/values a step may carry.
+pub const MEDIA_OPTIONS_MAX: usize = 16;
+pub const MEDIA_INPUT_LIST_MAX: usize = 16;
+pub const MEDIA_OPTION_TEXT_MAX: usize = 64;
+pub const MEDIA_STEP_LINK_MAX: usize = 200;
+
+/// The advanced inputs of an image step: an exact size, frame step links, a background, provider
+/// options and a mode that names frames, references, videos and audios. All are optional: an older
+/// step carries none and makes exactly what it made before (OpenBot 0.70.0 `WorkflowMediaSpecs`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImageInputs {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_frame: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_frame: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub options: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub frames: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub references: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub videos: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub audios: Vec<String>,
+}
+
+impl ImageInputs {
+    pub fn is_empty(&self) -> bool {
+        self.width.is_none()
+            && self.height.is_none()
+            && self.first_frame.is_none()
+            && self.last_frame.is_none()
+            && self.background.is_none()
+            && self.options.is_empty()
+            && self.mode.is_none()
+            && self.frames.is_empty()
+            && self.references.is_empty()
+            && self.videos.is_empty()
+            && self.audios.is_empty()
+    }
+
+    fn note(&self) -> String {
+        let mut words = Vec::new();
+        if let Some(mode) = &self.mode {
+            words.push(format!("Mode: {mode}."));
+        }
+        for (name, values) in [
+            ("frames", &self.frames),
+            ("references", &self.references),
+            ("videos", &self.videos),
+            ("audios", &self.audios),
+        ] {
+            if !values.is_empty() {
+                words.push(format!("{name}: {}.", values.join(", ")));
+            }
+        }
+        for (name, value) in &self.options {
+            words.push(format!("{name}: {value}."));
+        }
+        words.join(" ")
+    }
+
+    /// Applies the bounded inputs to an agent-tool request: exact pixels, a clear background the
+    /// model supports, the frames it takes and the mode's extra inputs in the description.
+    pub fn apply(&self, request: &mut Request) {
+        if request.kind == Kind::Image
+            && let (Some(width), Some(height)) = (self.width, self.height)
+        {
+            request.size = Some(size::Size { width, height });
+        }
+        if self.background.as_deref() == Some("transparent") && request.kind == Kind::Image && request.model.transparent
+        {
+            request.transparent = true;
+        }
+        if let Some(first) = &self.first_frame {
+            request.frames.first = Some(first.clone());
+        }
+        if let Some(last) = &self.last_frame {
+            request.frames.last = Some(last.clone());
+        }
+        if !self.frames.is_empty() || !self.references.is_empty() {
+            request.frames.references.extend(self.frames.iter().cloned());
+            request.frames.references.extend(self.references.iter().cloned());
+        }
+        let note = self.note();
+        if !note.is_empty() && request.prompt.len() + note.len() + 1 <= MAX_PROMPT_BYTES {
+            request.prompt.push(' ');
+            request.prompt.push_str(&note);
+        }
+    }
+
+    /// The parts a Sunra request can take: a clear background and the mode's extra inputs. Its
+    /// frames come from the connected pictures, already read from the step's body.
+    pub fn apply_sunra(&self, request: &mut sunra::Request) {
+        if self.background.as_deref() == Some("transparent") && request.plan.transparent {
+            request.transparent = true;
+        }
+        let note = self.note();
+        if !note.is_empty() && request.prompt.len() + note.len() + 1 <= MAX_PROMPT_BYTES {
+            request.prompt.push(' ');
+            request.prompt.push_str(&note);
+        }
+    }
+}
+
+/// Reads and bounds the advanced inputs of an image step. A custom size needs both sides and stays
+/// inside OpenBot's 64–4096 range; every id list is capped. Pure; an out-of-range value is refused
+/// rather than silently clamped, so a saved step cannot ask for a picture the tools cannot make.
+pub fn image_inputs(node: &Value) -> Result<ImageInputs> {
+    let fields = node.get("fields").filter(|value| !value.is_null()).unwrap_or(node);
+    let fields = fields.as_object().ok_or_else(|| anyhow::anyhow!("image inputs must be an object"))?;
+    let id = |key: &str, max: usize| -> Result<Option<String>> {
+        match fields.get(key) {
+            None | Some(Value::Null) => Ok(None),
+            Some(Value::String(text)) => {
+                ensure!(
+                    !text.is_empty() && text.chars().count() <= max && !text.chars().any(char::is_control),
+                    "`{key}` must be text of at most {max} characters"
+                );
+                Ok(Some(text.clone()))
+            }
+            _ => bail!("`{key}` must be text"),
+        }
+    };
+    let side = |key: &str| -> Result<Option<u32>> {
+        match fields.get(key) {
+            None | Some(Value::Null) => Ok(None),
+            Some(Value::Number(number)) => {
+                let value = number
+                    .as_u64()
+                    .and_then(|value| u32::try_from(value).ok())
+                    .filter(|value| (MEDIA_SIZE_MIN..=MEDIA_SIZE_MAX).contains(value));
+                value.map(Some).ok_or_else(|| anyhow::anyhow!("`{key}` must be {MEDIA_SIZE_MIN} to {MEDIA_SIZE_MAX}"))
+            }
+            _ => bail!("`{key}` must be a whole number"),
+        }
+    };
+    let background = id("background", MEDIA_OPTION_TEXT_MAX)?;
+    if let Some(value) = &background {
+        ensure!(value == "solid" || value == "transparent", "`background` must be solid or transparent");
+    }
+    let mode = id("mode", MEDIA_OPTION_TEXT_MAX)?;
+    let list = |key: &str| -> Result<Vec<String>> {
+        match fields.get(key) {
+            None | Some(Value::Null) => Ok(Vec::new()),
+            Some(Value::Array(items)) => {
+                ensure!(items.len() <= MEDIA_INPUT_LIST_MAX, "`{key}` has at most {MEDIA_INPUT_LIST_MAX} entries");
+                items
+                    .iter()
+                    .map(|item| {
+                        let text = item.as_str().ok_or_else(|| anyhow::anyhow!("`{key}` must hold text"))?;
+                        ensure!(
+                            !text.is_empty()
+                                && text.chars().count() <= MEDIA_STEP_LINK_MAX
+                                && !text.chars().any(char::is_control),
+                            "`{key}` holds text of at most {MEDIA_STEP_LINK_MAX} characters"
+                        );
+                        Ok(text.to_owned())
+                    })
+                    .collect()
+            }
+            _ => bail!("`{key}` must be a list"),
+        }
+    };
+    let mut options = BTreeMap::new();
+    if let Some(value) = fields.get("options").filter(|value| !value.is_null()) {
+        let object = value.as_object().ok_or_else(|| anyhow::anyhow!("`options` must be an object"))?;
+        ensure!(object.len() <= MEDIA_OPTIONS_MAX, "`options` has at most {MEDIA_OPTIONS_MAX} entries");
+        for (name, value) in object {
+            let text = value.as_str().ok_or_else(|| anyhow::anyhow!("option `{name}` must be text"))?;
+            ensure!(
+                !name.is_empty()
+                    && name.chars().count() <= MEDIA_OPTION_TEXT_MAX
+                    && !text.is_empty()
+                    && text.chars().count() <= MEDIA_OPTION_TEXT_MAX
+                    && !name.chars().any(char::is_control)
+                    && !text.chars().any(char::is_control),
+                "provider options have names and values of at most {MEDIA_OPTION_TEXT_MAX} characters"
+            );
+            options.insert(name.clone(), text.to_owned());
+        }
+    }
+    let (width, height) = (side("width")?, side("height")?);
+    ensure!(width.is_some() == height.is_some(), "`width` and `height` must be given together");
+    Ok(ImageInputs {
+        width,
+        height,
+        first_frame: id("firstFrame", MEDIA_STEP_LINK_MAX)?,
+        last_frame: id("lastFrame", MEDIA_STEP_LINK_MAX)?,
+        background,
+        options,
+        mode,
+        frames: list("frames")?,
+        references: list("references")?,
+        videos: list("videos")?,
+        audios: list("audios")?,
+    })
+}
+
+/// Whether a request carries any advanced image input, so an update that omits them keeps the
+/// saved ones. Pure; the host calls this before it rewrites a step's inputs.
+pub fn has_image_inputs(node: &Value) -> bool {
+    [
+        "width",
+        "height",
+        "firstFrame",
+        "lastFrame",
+        "background",
+        "options",
+        "mode",
+        "frames",
+        "references",
+        "videos",
+        "audios",
+    ]
+    .iter()
+    .any(|key| node.get(*key).is_some())
+}
 
 /// What a model makes.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, serde::Serialize)]
@@ -356,5 +591,56 @@ mod tests {
         assert_eq!(check_settings(&node).unwrap().batch, 4);
         node.batch = 0;
         assert_eq!(request(&node).unwrap().batch, 1);
+    }
+
+    #[test]
+    fn advanced_image_inputs_are_bounded_and_reach_the_request() {
+        let node = serde_json::json!({"fields": {
+            "width": 1024, "height": 1280, "background": "transparent",
+            "firstFrame": "media:m1", "lastFrame": "media:m2",
+            "options": {"style": "vivid"}, "mode": "frames",
+            "frames": ["/tmp/a.png"], "references": ["/tmp/b.png"],
+            "videos": ["/tmp/c.mp4"], "audios": ["/tmp/d.mp3"]
+        }});
+        let inputs = image_inputs(&node).unwrap();
+        assert_eq!((inputs.width, inputs.height), (Some(1024), Some(1280)));
+        assert_eq!(inputs.first_frame.as_deref(), Some("media:m1"));
+        assert_eq!(inputs.options["style"], "vivid");
+        assert!(has_image_inputs(&node));
+        assert!(!has_image_inputs(&serde_json::json!({})));
+
+        let mut request = Request {
+            model: catalog::model("gpt-image").unwrap(),
+            kind: Kind::Image,
+            prompt: "a red fox".into(),
+            aspect: "1:1".into(),
+            batch: 1,
+            duration: 6,
+            resolution: None,
+            transparent: false,
+            voice: None,
+            frames: Frames::default(),
+            size: None,
+        };
+        inputs.apply(&mut request);
+        assert_eq!(request.size, Some(size::Size { width: 1024, height: 1280 }));
+        assert!(request.frames.first.is_some() && request.frames.last.is_some());
+        assert!(request.prompt.contains("Mode: frames"), "{}", request.prompt);
+
+        let mut bad = node.clone();
+        bad["fields"]["width"] = serde_json::json!(63);
+        assert!(image_inputs(&bad).is_err(), "a side below the minimum is refused");
+        bad["fields"]["width"] = serde_json::json!(1024);
+        bad["fields"]["height"] = serde_json::json!(serde_json::Value::Null);
+        assert!(image_inputs(&bad).is_err(), "a size needs both sides");
+        bad["fields"]["height"] = serde_json::json!(1024);
+        bad["fields"]["background"] = serde_json::json!("green");
+        assert!(image_inputs(&bad).is_err(), "an unknown background is refused");
+        bad["fields"]["background"] = serde_json::json!("solid");
+        bad["fields"]["options"] = serde_json::json!({"style": "x".repeat(MEDIA_OPTION_TEXT_MAX + 1)});
+        assert!(image_inputs(&bad).is_err(), "a long option is refused");
+        bad["fields"]["options"] = serde_json::json!({});
+        bad["fields"]["frames"] = serde_json::json!(vec!["x"; MEDIA_INPUT_LIST_MAX + 1]);
+        assert!(image_inputs(&bad).is_err(), "too many frame inputs are refused");
     }
 }

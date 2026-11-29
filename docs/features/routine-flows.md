@@ -160,6 +160,47 @@ Workflows that a mention starts still hand that mention to the bound bot's own c
 suppresses that conversation, which needs changes outside this slice (chat routing and history), so
 it is deliberately left alone here.
 
+## Workflow node kinds
+
+Besides bots and picture/clip steps, a canvas can hold the workflow nodes of OpenBot 0.70.0. Each
+is a bounded map of fields kept beside the flow (`host/src/routines/flow/nodes.rs`) and named by a
+node key such as `llm:<id>`; the decisions that read them are pure and tested before an API or the
+engine calls them.
+
+- A **model step** (`llm`) runs a model with no bot of its own: `provider`, `model`, `effort`,
+  `prompt`, `system` and a `answer` field spec. The host runs it through the same bot request path a
+  hand-off uses, with the model and effort of the step, and checks the reply against its answer spec.
+- A **condition** (`condition`) has a `check` and two routed outputs. Its edges carry `branch:
+  "yes"` or `"no"` (`FlowLink.branch`); a run follows only the matching branch and records which
+  one it took on the step. An edge from any other kind with a branch is refused on save.
+- An **approval** (`approval`) pauses a run and posts a permission card in the owner's chat. The
+  host method `decideWorkflowStep` takes `{stepId, approved}`; approval settles the card and wakes
+  the waiting engine, which records the decision and continues the flow. The card shape is the one
+  every client already uses for an approval.
+- An **output** (`output`) carries a `target` (`notify`, `channel`, `file`, `github`, `discord`,
+  `telegram`, `slack`, `chat-channel`) and an `action` (`comment`, `label`, `assign`, `review`,
+  `close`, `react`, `post`, `reply`), with `emoji` for a reaction, `reason` for a close, `item`
+  (`event`/`input`) and `labelsFrom` (`agent`/`list`). Notification, chat-channel and file targets
+  are delivered by the host through its existing notice, output and shared-file paths; a connector
+  target names the connector and is not claimed as sent. The pure `output_action` decision checks
+  every value, and `setRoutineFlowOutput` accepts the same fields for the workflow's output step.
+- **Annotations** (`text`, `prompt`, `note`, `shape`) are drawing only. They keep their position,
+  `size` (width, height, font) and lock on the canvas but never become links or steps.
+- An **asset** (`asset: {fileId}`) finds a shared file in the owner's chat and hands its name and
+  file path to the next step on a text, image or file port.
+- A **trigger node** (`trigger`) is projected on the canvas from the routine's triggers with their
+  `event`, `filters`, `connectionId`, `placeId`, `roles`, `text` and `answer`, plus live
+  `state.nextDueAt` and `state.webhookUrl`. The host owns the schedule; a saved node can only
+  overlay the fields, never the state.
+- An **image step** can add an exact `width`/`height` (64–4096), `firstFrame`/`lastFrame` step links,
+  a `background` (`solid`/`transparent`), provider `options`, a `mode` and its `frames`,
+  `references`, `videos` and `audios`. The pure `image_inputs` decision bounds them when the step is
+  saved; a frame link is resolved to the file a finished step published before the model is asked.
+
+The node methods are `createRoutineFlowNode`, `updateRoutineFlowNode`,
+`removeRoutineFlowNode` and `decideWorkflowStep`. A merged canvas save keeps these nodes in one
+bounded kv blob per routine, so they survive a collaborative edit and a transfer.
+
 ## Running a flow
 
 A routine's card on the canvas shows **Run** while it has no run in flight and **Stop** while one is

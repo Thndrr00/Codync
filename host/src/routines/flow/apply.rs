@@ -77,6 +77,11 @@ fn node(position: &Value, key: &str, state: &mut RunnableFlow) -> Result<()> {
         bail!("{where_} has an invalid `size`");
     }
     state.positions.push(FlowPosition { node_key: key.to_owned(), x, y });
+    // OpenBot 0.70.0 annotation kinds are drawing only: their position and size are kept on the
+    // document, but they never become a placed bot or a runnable step (no `placed` handling).
+    if nodes::annotation_kind(&Value::String(key.to_owned())).is_some() {
+        return Ok(());
+    }
     if format::node_locked(entry) {
         // A locked node is a newer kind's placeholder: it is drawn, never handed work.
         return Ok(());
@@ -495,6 +500,19 @@ mod tests {
 
         document.nodes.insert("bot:bad".into(), json!({"x": 1.0, "y": 2.0, "size": {"width": 0.0}}));
         assert!(runnable("owner", &document).is_err(), "an invalid size is refused");
+    }
+
+    #[test]
+    fn an_annotation_is_drawn_with_its_size_but_never_placed() {
+        let mut document = sample();
+        document.nodes.insert(
+            "note:n1".into(),
+            json!({"x": 3.0, "y": 4.0, "placed": true, "size": {"width": 320.0, "font": 14.0}}),
+        );
+        let state = runnable("owner", &document).expect("a note on the canvas");
+        assert_eq!(state.positions.len(), 3, "its place survives");
+        assert!(state.placed.is_empty(), "an annotation is drawing only");
+        assert!(state.links.iter().all(|link| link.to_bot_id != "note:n1"));
     }
 
     #[test]

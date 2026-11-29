@@ -102,6 +102,9 @@ fn nodes_key(routine_id: &str) -> String {
     format!("{NODES_PREFIX}{routine_id}")
 }
 
+/// kv prefix of a media step's advanced image inputs, followed by its node id.
+const MEDIA_INPUTS_PREFIX: &str = "routineflow.media-inputs.";
+
 /// The caps a merged document's shapes must respect, mirroring the document's own caps. Each write
 /// is checked again here so a store call can never grow a table past what a canvas can hold.
 const MERGE_LINKS_CAP: usize = 1000;
@@ -495,6 +498,19 @@ impl Store {
             all.extend(self.flow_links(id)?);
         }
         Ok(all)
+    }
+
+    /// The advanced inputs of one media step. A step saved before them has no blob and reads as
+    /// `None`, so it asks for exactly what it asked for before (OpenBot 0.70.0 image inputs).
+    pub fn flow_media_inputs(&self, id: &str) -> Result<Option<crate::media::ImageInputs>> {
+        let raw = self.kv_get(&format!("{MEDIA_INPUTS_PREFIX}{id}"));
+        Ok(raw.and_then(|raw| serde_json::from_str(&raw).ok()))
+    }
+
+    /// Saves the inputs after the API has bounded them; an empty set clears the slot.
+    pub fn flow_set_media_inputs(&self, id: &str, inputs: &crate::media::ImageInputs) -> Result<()> {
+        let key = format!("{MEDIA_INPUTS_PREFIX}{id}");
+        if inputs.is_empty() { self.kv_delete(&key) } else { self.kv_set(&key, &serde_json::to_string(inputs)?) }
     }
 
     /// The non-bot workflow nodes of one routine, oldest first.

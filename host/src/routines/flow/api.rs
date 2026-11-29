@@ -215,6 +215,15 @@ fn node_exists(hub: &Hub, key: &str) -> Result<()> {
     Ok(())
 }
 
+/// A locked node is read-only in the model: a locked placeholder of a newer kind must not be moved
+/// or removed by a client that cannot draw it.
+fn locked_node(hub: &Hub, bot: &str, key: &str) -> Result<bool> {
+    Ok(document::history(&hub.store, bot)
+        .last()
+        .and_then(|snapshot| snapshot.document.nodes.get(key))
+        .is_some_and(|node| format::node_locked(node)))
+}
+
 /// The groups a request saves: a checked list, every member naming a node that still exists.
 fn groups_arg(hub: &Hub, b: &Value) -> Result<Vec<FlowGroup>> {
     let Some(value) = b.get("groups") else { bail!("`groups` is required") };
@@ -429,6 +438,16 @@ fn model_for(b: &Value, kind: crate::media::Kind) -> Result<&'static crate::medi
     Ok(model)
 }
 
+/// Stores the advanced image inputs only when the request named any: an update that leaves them
+/// out keeps what the step already had. The pure decision bounds every field before the write.
+fn save_media_inputs(hub: &Hub, b: &Value, id: &str) -> Result<()> {
+    if !crate::media::has_image_inputs(b) {
+        return Ok(());
+    }
+    let inputs = crate::media::image_inputs(b)?;
+    hub.store.flow_set_media_inputs(id, &inputs)
+}
+
 pub(super) fn add_media(hub: &Hub, b: &Value) -> Result<Value> {
     let routine_id = id_arg(b, "routineId")?;
     let r = routine(hub, routine_id)?;
@@ -448,6 +467,7 @@ pub(super) fn add_media(hub: &Hub, b: &Value) -> Result<Value> {
     apply_settings(b, &mut node)?;
     crate::media::check_settings(&node)?;
     hub.emit_flow_change(|| Ok(((), Some(hub.store.flow_add_media(&node)?))))?;
+    save_media_inputs(hub, b, &node.id)?;
     Ok(json!({"media": node}))
 }
 
@@ -468,6 +488,7 @@ fn update_media(hub: &Hub, b: &Value) -> Result<Value> {
         let change = hub.store.flow_update_media(&node)?;
         Ok((change.is_some(), change))
     })?;
+    save_media_inputs(hub, b, &node.id)?;
     Ok(json!({"media": node, "changed": changed}))
 }
 
@@ -788,6 +809,9 @@ pub fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Option<Value>> {
             canvas_bot(hub, bot)?;
             let key = id_arg(b, "nodeKey")?;
             node_exists(hub, key)?;
+            if locked_node(hub, bot, key)? {
+                bail!("that node is locked and cannot be moved");
+            }
             let (x, y) = (f64_arg(b, "x")?, f64_arg(b, "y")?);
             hub.emit_flow_change(|| Ok(((), Some(hub.store.flow_save_position(bot, key, x, y)?))))?;
             json!({"ok": true})
@@ -795,6 +819,9 @@ pub fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Option<Value>> {
         "removeRoutineFlowPosition" => {
             let (bot, key) = (id_arg(b, "botId")?, id_arg(b, "nodeKey")?);
             canvas_bot(hub, bot)?;
+            if locked_node(hub, bot, key)? {
+                bail!("that node is locked and cannot be removed");
+            }
             hub.emit_flow_change(|| Ok(((), hub.store.flow_remove_position(bot, key)?)))?;
             json!({"ok": true})
         }

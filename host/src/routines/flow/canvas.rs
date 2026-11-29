@@ -1,7 +1,7 @@
 //! One bot's canvas as clients load it: its routines and those whose flow passes through it, the
 //! links, where the nodes sit and the bots placed before any link reaches them.
 
-use super::{document, folders, format, groups, output_template, pause, trigger_fields};
+use super::{document, folders, format, groups, nodes, output_template, pause, trigger_fields};
 use crate::LockExt;
 use crate::hub::{Hub, flows::flow_event};
 use crate::routines::{Routine, Routines, Run, public};
@@ -38,6 +38,7 @@ impl Routines {
                 step_settings.insert(step.id.clone(), settings);
             }
         }
+        let webhook = self.webhook_status(hub, &r.bot_id, &r.id);
         Ok(json!({
             "routine": public(r),
             "paused": pause::is_paused(store, &r.id),
@@ -56,7 +57,9 @@ impl Routines {
             "githubDeliveries": self.github_history(&r.bot_id, &r.id)["deliveries"],
             "chatDeliveries": self.chat_history(&r.bot_id, &r.id)["deliveries"],
             // The webhook trigger node's URL. Its secret is never projected: rotation returns it once.
-            "webhook": self.webhook_status(hub, &r.bot_id, &r.id),
+            "webhook": webhook.clone(),
+            // Trigger nodes on the canvas: one per saved trigger, with its fields and live state.
+            "triggerNodes": trigger_nodes(store, r, now, webhook["url"].as_str())?,
         }))
     }
 
@@ -72,6 +75,34 @@ impl Routines {
             .filter_map(|id| state.routines.iter().find(|r| r.id == *id && !r.deleted));
         Ok(own.chain(others).cloned().collect())
     }
+}
+
+/// The trigger nodes of one workflow, from the routine's triggers (the host owns their schedule)
+/// overlaid with any fields the person saved on a `trigger:<n>` node. The state is live: `nextDueAt`
+/// comes from the schedule and `webhookUrl` from the routine's webhook, never from untrusted fields.
+fn trigger_nodes(store: &Store, routine: &Routine, now: i64, webhook_url: Option<&str>) -> Result<Vec<Value>> {
+    let saved = store.flow_nodes(&routine.id).unwrap_or_default();
+    let mut projected = Vec::new();
+    for (index, trigger) in routine.triggers.iter().enumerate() {
+        let id = format!("t{index}");
+        let url = if matches!(trigger, crate::routines::Trigger::Webhook) { webhook_url } else { None };
+        let mut node = nodes::trigger_node_fields(trigger, now, url);
+        if let Some(saved) = saved.iter().find(|saved| saved.kind == "trigger" && saved.id == id)
+            && let Some(object) = node.as_object_mut()
+        {
+            for key in ["event", "filters", "connectionId", "placeId", "roles", "text", "answer"] {
+                if let Some(value) = saved.fields.get(key) {
+                    object.insert(key.to_owned(), value.clone());
+                }
+            }
+        }
+        if let Some(object) = node.as_object_mut() {
+            object.insert("nodeId".to_owned(), json!(format!("trigger:{id}")));
+            object.insert("routineId".to_owned(), json!(routine.id));
+        }
+        projected.push(node);
+    }
+    Ok(projected)
 }
 
 pub(super) fn canvas(hub: &Hub, bot: &str) -> Result<Value> {

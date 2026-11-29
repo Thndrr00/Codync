@@ -350,6 +350,20 @@ pub(super) fn build_llm_request(spec: &nodes::LlmStepSpec, values: &BTreeMap<Str
     }
 }
 
+/// The path a finished step published in its result text (`name (path)`). Pure; a frame step link
+/// names a step id, and the engine resolves it to this path before asking a model to use it.
+pub(super) fn step_file_path(output: &str) -> Option<&str> {
+    for line in output.lines() {
+        let Some(open) = line.rfind('(') else { continue };
+        let Some(close) = line.rfind(')').filter(|close| *close > open) else { continue };
+        let path = &line[open + 1..close];
+        if path.contains(std::path::MAIN_SEPARATOR) || path.contains('/') {
+            return Some(path);
+        }
+    }
+    None
+}
+
 /// The text an `asset` step hands on: the shared file's name and where the next step reads it. Pure.
 pub(super) fn asset_output(source: &nodes::AssetSource, owner: &str) -> String {
     let root = crate::chat::files::root(owner);
@@ -1499,7 +1513,7 @@ async fn make(hub: &Arc<Hub>, start: &Start, pending: MediaPending, cancel: watc
     }
     // A Sunra model is generated through the installed Sunra MCP connector, not the user's own
     // agent CLI (OpenBot nightly's Sunra media provider). Everything else keeps the CLI path.
-    let request = if sunra {
+    let mut request = if sunra {
         let mut request = match crate::media::sunra::Request::from_node(&pending.node) {
             Ok(request) => request,
             Err(error) => {
@@ -1522,6 +1536,25 @@ async fn make(hub: &Arc<Hub>, start: &Start, pending: MediaPending, cancel: watc
             }
         }
     };
+    // OpenBot 0.70.0 advanced image inputs: a step link names an earlier step whose file becomes
+    // the first or last frame; the rest of the inputs are bounded when the step was saved.
+    if let Ok(Some(mut inputs)) = hub.store.flow_media_inputs(&pending.node.id) {
+        let steps = hub.store.flow_run_steps(&start.run_id).unwrap_or_default();
+        for link in [&mut inputs.first_frame, &mut inputs.last_frame] {
+            let resolved = link
+                .as_deref()
+                .and_then(|id| steps.iter().find(|step| step.bot_id == id))
+                .and_then(|step| step.output.as_deref())
+                .and_then(step_file_path)
+                .filter(|path| std::path::Path::new(*path).is_file())
+                .map(str::to_owned);
+            *link = resolved;
+        }
+        match &mut request {
+            MediaRequest::Sunra(media) => inputs.apply_sunra(media),
+            MediaRequest::Agent(media) => inputs.apply(media),
+        }
+    }
     let batch = crate::media::media_batch(pending.node.batch);
     let mut settings = pending.settings;
     let mut succeeded = BTreeSet::new();
@@ -1931,6 +1964,14 @@ pub fn spawn(hub: &Arc<Hub>, start: Start) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_frame_step_link_resolves_to_the_file_an_earlier_step_published() {
+        let output = "Made for \"a fox\":\nfox.png (C:/pictures/fox.png)";
+        assert_eq!(step_file_path(output), Some("C:/pictures/fox.png"));
+        assert_eq!(step_file_path("no file here"), None);
+        assert_eq!(step_file_path("picture.png (relative.png)"), None, "a relative name is not a path");
+    }
 
     #[test]
     fn an_old_step_reads_as_one_result_and_a_batch_saves_one_status_each() {

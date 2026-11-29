@@ -115,13 +115,22 @@ fn export_data(hub: &Hub, r: &crate::routines::Routine) -> Result<portable::Work
         }
     }
     for node in hub.store.flow_media(&r.id)? {
-        let saved: BTreeMap<String, Value> = serde_json::to_value(&node)
+        let mut saved: BTreeMap<String, Value> = serde_json::to_value(&node)
             .context("a media step cannot be serialized")?
             .as_object()
             .context("a media step is an object")?
             .clone()
             .into_iter()
             .collect();
+        // Advanced image inputs live beside the media row; carry them in the file too.
+        if let Ok(Some(inputs)) = hub.store.flow_media_inputs(&node.id)
+            && let Ok(value) = serde_json::to_value(inputs)
+            && let Some(object) = value.as_object()
+        {
+            for (name, field) in object {
+                saved.insert(name.clone(), field.clone());
+            }
+        }
         steps.push(portable::WorkflowStep {
             name: if node.name.trim().is_empty() { format!("{} step", node.kind) } else { node.name.trim().to_owned() },
             kind: "media".into(),
@@ -294,6 +303,11 @@ fn import_steps(
             let node = media_from_file(step, routine_id, bot)?;
             let key = crate::store::flow_media::key(&node.id);
             hub.store.flow_add_media(&node)?;
+            let fields = Value::Object(step.settings.clone().into_iter().collect());
+            if crate::media::has_image_inputs(&fields) {
+                let inputs = crate::media::image_inputs(&fields)?;
+                hub.store.flow_set_media_inputs(&node.id, &inputs)?;
+            }
             key
         } else {
             (*mapped.get(&step.name).with_context(|| format!("no agent or channel was chosen for {}", step.name))?)
@@ -371,6 +385,12 @@ fn import(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
             title: step.settings.get("title").and_then(Value::as_str).map(str::to_owned),
             labels: step.settings.get("labels").and_then(Value::as_str).map(str::to_owned),
             person: step.settings.get("person").and_then(Value::as_str).map(str::to_owned),
+            target: step.settings.get("target").and_then(Value::as_str).map(str::to_owned),
+            action: step.settings.get("action").and_then(Value::as_str).map(str::to_owned),
+            emoji: step.settings.get("emoji").and_then(Value::as_str).map(str::to_owned),
+            reason: step.settings.get("reason").and_then(Value::as_str).map(str::to_owned),
+            item: step.settings.get("item").and_then(Value::as_str).map(str::to_owned),
+            labels_from: step.settings.get("labelsFrom").and_then(Value::as_str).map(str::to_owned),
         };
         if !template.is_empty() {
             output_template::save(&hub.store, &routine_id, &template)?;
@@ -433,6 +453,12 @@ fn set_output(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
         title: optional_text(b, "title")?,
         labels: optional_text(b, "labels")?,
         person: optional_text(b, "person")?,
+        target: optional_text(b, "target")?,
+        action: optional_text(b, "action")?,
+        emoji: optional_text(b, "emoji")?,
+        reason: optional_text(b, "reason")?,
+        item: optional_text(b, "item")?,
+        labels_from: optional_text(b, "labelsFrom")?,
     };
     output_template::check(&template)?;
     output_template::save(&hub.store, routine_id, &template)?;

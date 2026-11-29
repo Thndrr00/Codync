@@ -168,6 +168,27 @@ pub const KNOWN_SETTING_KEYS: &[&str] = &[
     "answer",
     "check",
     "timeZone",
+    // OpenBot 0.70.0 node fields: a routed edge, a node's own fields, output actions and the
+    // advanced inputs of an image step are settings this host can read and keep on a merge.
+    "branch",
+    "fields",
+    "target",
+    "action",
+    "emoji",
+    "reason",
+    "item",
+    "labelsFrom",
+    "width",
+    "height",
+    "firstFrame",
+    "lastFrame",
+    "background",
+    "options",
+    "mode",
+    "frames",
+    "references",
+    "videos",
+    "audios",
 ];
 
 /// The keys this host can read, as a set.

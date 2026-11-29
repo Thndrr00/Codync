@@ -6,7 +6,7 @@
 //! The template is saved per workflow in one kv slot, so an older host without the field simply
 //! sends the workflow result as before; every decision here is pure and tested.
 
-use super::answers;
+use super::{answers, nodes};
 use crate::remote::push::AlertKind;
 use crate::store::Store;
 use anyhow::{Result, bail};
@@ -29,14 +29,44 @@ pub struct OutputTemplate {
     pub labels: Option<String>,
     #[serde(default)]
     pub person: Option<String>,
+    /// Where an output step sends: notify, channel, file, github, discord, telegram or slack.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+    /// The action at that target: comment, label, assign, review, close, react, post or reply.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub emoji: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub labels_from: Option<String>,
 }
 
 impl OutputTemplate {
     /// Whether every field is empty, in which case the slot can be removed.
     pub fn is_empty(&self) -> bool {
-        [&self.message, &self.title, &self.labels, &self.person]
-            .iter()
-            .all(|field| field.as_deref().is_none_or(str::is_empty))
+        [
+            &self.message,
+            &self.title,
+            &self.labels,
+            &self.person,
+            &self.target,
+            &self.action,
+            &self.emoji,
+            &self.reason,
+            &self.item,
+            &self.labels_from,
+        ]
+        .iter()
+        .all(|field| field.as_deref().is_none_or(str::is_empty))
+    }
+
+    /// The routed action of this output, checked by the same pure decision an output node uses.
+    pub fn routed_action(&self) -> Result<nodes::OutputAction> {
+        nodes::output_action(&serde_json::to_value(self)?)
     }
 }
 
@@ -50,11 +80,18 @@ pub fn check(template: &OutputTemplate) -> Result<()> {
         ("title", &template.title),
         ("labels", &template.labels),
         ("person", &template.person),
+        ("target", &template.target),
+        ("action", &template.action),
+        ("emoji", &template.emoji),
+        ("reason", &template.reason),
+        ("item", &template.item),
+        ("labelsFrom", &template.labels_from),
     ] {
         if field.as_deref().is_some_and(|text| text.chars().count() > MAX_FIELD_CHARS) {
             bail!("`{name}` must be at most {MAX_FIELD_CHARS} characters");
         }
     }
+    template.routed_action()?;
     Ok(())
 }
 
@@ -222,6 +259,25 @@ mod tests {
         let template = OutputTemplate { title: Some("x".repeat(MAX_FIELD_CHARS + 1)), ..OutputTemplate::default() };
         let error = check(&template).expect_err("a long title is refused");
         assert!(error.to_string().contains("title"));
+    }
+
+    #[test]
+    fn a_target_and_action_are_checked_like_an_output_nodes() {
+        let template = OutputTemplate {
+            target: Some("github".into()),
+            action: Some("react".into()),
+            emoji: Some("👍".into()),
+            item: Some("event".into()),
+            ..OutputTemplate::default()
+        };
+        check(&template).expect("a known target and action");
+        assert_eq!(template.routed_action().unwrap().target, "github");
+        let mut bad = template.clone();
+        bad.target = Some("nowhere".into());
+        assert!(check(&bad).is_err(), "an unknown target is refused");
+        let mut bad = template;
+        bad.emoji = Some("not-an-emoji".into());
+        assert!(check(&bad).is_err(), "an unknown emoji is refused");
     }
 
     #[test]

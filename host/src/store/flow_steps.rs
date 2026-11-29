@@ -517,4 +517,41 @@ mod tests {
         assert_eq!(read.results.unwrap().len(), 2);
         assert_eq!(serde_json::to_value(&read).unwrap()["results"][0]["status"], json!("succeeded"));
     }
+
+    #[test]
+    fn a_run_source_is_decided_from_its_trigger_and_a_retry_bumps_one_attempt() {
+        assert_eq!(run_source("cron"), "schedule");
+        assert_eq!(run_source("Interval"), "schedule");
+        assert_eq!(run_source("webhook"), "webhook");
+        assert_eq!(run_source("GitHub"), "github");
+        assert_eq!(run_source("manual"), "manual");
+        assert_eq!(run_source("a trigger we do not know"), "manual");
+        assert_eq!(retry_attempt(1), 2);
+        assert_eq!(retry_attempt(MAX_ATTEMPTS), MAX_ATTEMPTS);
+        assert_eq!(retry_attempt(u32::MAX), MAX_ATTEMPTS, "a broken loop cannot number forever");
+    }
+
+    #[test]
+    fn history_is_numbered_bounded_and_linked_by_a_cursor() {
+        let run = |id: &str, at: i64| FlowRun {
+            run_id: id.to_owned(),
+            routine_id: "r".to_owned(),
+            owner_bot_id: "a".to_owned(),
+            run_at: at,
+            source: "manual".to_owned(),
+        };
+        let entries = vec![(run("r3", 3), vec![]), (run("r2", 2), vec![]), (run("r1", 1), vec![])];
+        let runs: Vec<FlowRun> = entries.iter().map(|(run, _)| run.clone()).collect();
+        assert_eq!(numbered_runs(&runs)["r1"], 1, "numbering starts at the oldest run");
+        assert_eq!(numbered_runs(&runs)["r3"], 3);
+
+        let first = paginate_runs(&entries, None, 2);
+        assert_eq!(first.entries.len(), 2);
+        assert_eq!(first.next_before.as_deref(), Some("r2"));
+        let second = paginate_runs(&entries, first.next_before.as_deref(), 2);
+        assert_eq!(second.entries.len(), 1);
+        assert_eq!(second.entries[0].0.run_id, "r1");
+        assert_eq!(second.next_before, None, "the last page has no cursor");
+        assert!(paginate_runs(&entries, None, 1_000).entries.len() <= MAX_RUN_PAGE);
+    }
 }
