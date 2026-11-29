@@ -42,7 +42,7 @@ process to every session.
 |---|---|
 | `list_tools {area?, query?, installed?, limit?}` | The catalog by area with each tool's mode, the document's verdict, one line on what it brings and the release's own priority. `installed` defaults to true: only programs on this computer — a `Binario` it can run, or a `Motor` it can't start yet but can see — and the first call looks for all of them once. `installed: false` shows the whole menu, with what each entry would add. |
 | `run_tool {tool, args?, folder?, stdin?, timeoutSeconds?}` | Runs one installed program with exactly those arguments in the bot's project (or `folder`, relative to it) and answers with its exit code, stdout, stderr and how long it took. |
-| `start_tool {tool}` | Starts an engine whose entry names a port (Ollama, Qdrant, Meilisearch, VictoriaMetrics, Syncthing, ntfy, Mailpit) and waits until it answers, up to 45 s. Under Ask it waits on a card first. |
+| `start_tool {tool}` | Starts an engine whose entry names a port (Ollama, Qdrant, Meilisearch, Node-RED, VictoriaMetrics, Syncthing, MinIO, ntfy, Mailpit) and waits until it answers, up to 45 s. Under Ask it waits on a card first. |
 | `stop_tool {tool}` | Stops one this host started, with everything it started. |
 
 A bot hears about them in one line of its instructions (`BRIEF`), next to dev servers: check the list
