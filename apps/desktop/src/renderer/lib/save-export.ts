@@ -21,6 +21,10 @@ export async function saveHostExport(id: string, name: string, bytes: Uint8Array
 
 /** A title as one safe file name, with the format's extension. */
 export function exportName(title: string, extension: string): string {
-  const safe = title.replace(/[/\\\x00-\x1f\x7f]/g, '-').trim().slice(0, 170)
+  const safe = title
+    .replace(/[/\\:*?"<>|\x00-\x1f\x7f]/g, '-')
+    .trim()
+    .replace(/[. ]+$/, '')
+    .slice(0, 170)
   return `${safe || 'OpenDesign'}.${extension}`
 }
