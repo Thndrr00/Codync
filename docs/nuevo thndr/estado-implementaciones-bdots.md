@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Mini Mochis (24 adiciones + UI en 4 clientes)
+
+`bdots_mini_bots.rs` añade 20 helpers puros y 4 constantes portados de `mochi/minibots.ts` de
+**coucou**: tamaño del canvas, límite de DPR, poda y sincronización de estados. El endpoint
+`botInsights` añade el campo `minibots`; la sección «Mini bots» se muestra en los cuatro clientes.
+Reutiliza `bdots_desk`.
+
 ## Ticker de tareas (24 adiciones + UI en 4 clientes)
 
 `bdots_ticker.rs` añade 18 helpers puros y 6 constantes portados de `views/ticker.ts` de **coucou**:

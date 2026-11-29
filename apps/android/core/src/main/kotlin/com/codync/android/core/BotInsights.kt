@@ -138,9 +138,19 @@ data class BotInsights(
     val sharecard: InsightShareCard = InsightShareCard(),
     val recapphone: InsightRecapPhone = InsightRecapPhone(),
     val ticker: InsightTicker = InsightTicker(),
+    val minibots: InsightMiniBots = InsightMiniBots(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed mini Mochi summary. */
+@Serializable
+data class InsightMiniBots(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val minis: Int = 0, val body: Double = 0.0, val canvas: Int = 0,
+    val state: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed overview task ticker summary. */

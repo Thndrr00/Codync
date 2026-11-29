@@ -3775,6 +3775,24 @@ fn ticker_view() -> Value {
     })
 }
 
+/// Mini Mochis from coucou.
+fn mini_bots_view() -> Value {
+    use crate::bdots_mini_bots as m;
+
+    let entries = [json!({"taskId":"a","state":"idle","color":"#000000"})];
+    let dims = m::canvas_dimensions(22.0, 2.0);
+    json!({
+        "headline": format!("{} · {} · {}", m::mini_bot_count(&entries), m::css_label(m::engine_size(22.0)), m::effective_dpr(3.0)),
+        "tone": if m::mini_bot_count(&entries) > 0 { "good" } else { "secondary" },
+        "icon": "figure.wave",
+        "minis": m::mini_bot_count(&entries),
+        "body": m::slot_size(22.0),
+        "canvas": dims["px"],
+        "state": m::state_for(&entries[0]),
+        "summary": m::summary(&entries, 2.0, 22.0),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3963,6 +3981,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "sharecard": share_card_view(),
         "recapphone": recap_phone_view(),
         "ticker": ticker_view(),
+        "minibots": mini_bots_view(),
         "description": description,
         "model": model,
         "provider": provider,

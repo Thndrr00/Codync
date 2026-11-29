@@ -1,6 +1,17 @@
 // The read-only bdots-inspired insights a host serves for one bot. The host computes every value;
 // clients only render it.
 
+export interface InsightMiniBots {
+  headline: string
+  tone: string
+  icon: string
+  minis: number
+  body: number
+  canvas: number
+  state: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightTicker {
   headline: string
   tone: string
@@ -2097,6 +2108,7 @@ export interface BotInsights {
   sharecard: InsightShareCard
   recapphone: InsightRecapPhone
   ticker: InsightTicker
+  minibots: InsightMiniBots
   routines: InsightRoutine[]
   usage: {
     used: number

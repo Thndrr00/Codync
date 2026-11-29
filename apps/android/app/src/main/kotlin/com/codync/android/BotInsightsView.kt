@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val minibots = insights.minibots
+            CardSection("Mini bots") {
+                row { Text(minibots.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Minis", minibots.minis.toString()) }
+                row { ValueRow("Body", minibots.body.toString()) }
+                row { ValueRow("Canvas", minibots.canvas.toString()) }
+            }
             val ticker = insights.ticker
             CardSection("Ticker") {
                 row { Text(ticker.headline, style = Type.subheadline.semibold, color = Palette.text) }

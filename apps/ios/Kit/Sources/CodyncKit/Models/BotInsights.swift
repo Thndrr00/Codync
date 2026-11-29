@@ -135,6 +135,7 @@ public struct BotInsights: Decodable, Sendable {
     public let sharecard: InsightShareCard
     public let recapphone: InsightRecapPhone
     public let ticker: InsightTicker
+    public let minibots: InsightMiniBots
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -164,6 +165,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed mini Mochi summary.
+public struct InsightMiniBots: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let minis: Int
+    public let body: Double
+    public let canvas: Int
+    public let state: String
     public let summary: [InsightSummaryRow]
 }
 

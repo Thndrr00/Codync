@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let minibots = &data["minibots"];
+    if minibots.is_object() {
+        line(buf, &mut y, tr("Mini bots").into_owned(), t.bold.patch(t.panel));
+        let headline = minibots["headline"].as_str().unwrap_or("");
+        let state = minibots["state"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {state}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let ticker = &data["ticker"];
     if ticker.is_object() {
         line(buf, &mut y, tr("Ticker").into_owned(), t.bold.patch(t.panel));
