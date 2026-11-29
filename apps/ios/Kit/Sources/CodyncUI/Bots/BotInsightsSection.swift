@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let pillcolors = insights.pillcolors
+                    Text(pillcolors.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Palette")): \(pillcolors.palette)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Color")): \(pillcolors.color)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let greeting = insights.greeting
                     Text(greeting.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("End")): \(greeting.end)").font(.footnote).foregroundStyle(Palette.secondary)

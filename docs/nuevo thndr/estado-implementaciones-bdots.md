@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Colores de píldoras (22 adiciones + UI en 4 clientes)
+
+`bdots_pill_colors.rs` añade 20 helpers puros y 2 constantes portados de `core/pill-colors.ts` de
+**coucou**: paleta, normalización hexadecimal, preferencia por píldora y color por defecto. El
+endpoint `botInsights` añade el campo `pillcolors`; la sección «Pill colors» se muestra en los cuatro
+clientes. Reutiliza `bdots_desk`.
+
 ## Saludo de Mochi (22 adiciones + UI en 4 clientes)
 
 `bdots_greeting.rs` añade 16 helpers puros y 6 constantes portados de `mochi/greeting.ts` de

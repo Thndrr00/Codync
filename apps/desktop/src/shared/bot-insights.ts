@@ -1,6 +1,18 @@
 // The read-only bdots-inspired insights a host serves for one bot. The host computes every value;
 // clients only render it.
 
+export interface InsightPillColors {
+  headline: string
+  tone: string
+  icon: string
+  palette: number
+  colored: number
+  color: string
+  nearest: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightGreeting {
   headline: string
   tone: string
@@ -1973,6 +1985,7 @@ export interface BotInsights {
   islandagents: InsightIslandAgents
   wardrobe: InsightWardrobe
   greeting: InsightGreeting
+  pillcolors: InsightPillColors
   routines: InsightRoutine[]
   usage: {
     used: number

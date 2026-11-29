@@ -3588,6 +3588,24 @@ fn greeting_view() -> Value {
     })
 }
 
+/// Per-pill colours from coucou.
+fn pill_colors_view() -> Value {
+    use crate::bdots_pill_colors as p;
+
+    let colors = json!({"mochi": "#f4505e"});
+    json!({
+        "headline": format!("{} · {} · {}", p::palette_count(), p::color_count(&colors), p::DEFAULT_PILL_COLOR),
+        "tone": if p::readable_on_dark(p::DEFAULT_PILL_COLOR) { "good" } else { "secondary" },
+        "icon": "paintbrush.fill",
+        "palette": p::palette_count(),
+        "colored": p::color_count(&colors),
+        "color": p::pill_color("mochi", "#FFFFFF", &colors),
+        "nearest": p::nearest_palette_color("#000001"),
+        "line": p::line("mochi", "#FFFFFF", &json!({})),
+        "summary": p::summary(&colors, 12),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3766,6 +3784,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "islandagents": islandagents_view(),
         "wardrobe": wardrobe_view(),
         "greeting": greeting_view(),
+        "pillcolors": pill_colors_view(),
         "description": description,
         "model": model,
         "provider": provider,

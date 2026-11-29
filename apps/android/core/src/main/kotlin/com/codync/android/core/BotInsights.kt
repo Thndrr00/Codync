@@ -128,9 +128,19 @@ data class BotInsights(
     val islandagents: InsightIslandAgents = InsightIslandAgents(),
     val wardrobe: InsightWardrobe = InsightWardrobe(),
     val greeting: InsightGreeting = InsightGreeting(),
+    val pillcolors: InsightPillColors = InsightPillColors(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed per-pill colour summary. */
+@Serializable
+data class InsightPillColors(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val palette: Int = 0, val colored: Int = 0, val color: String = "",
+    val nearest: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed Mochi greeting summary. */
