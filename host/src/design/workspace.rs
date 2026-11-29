@@ -265,7 +265,9 @@ mod tests {
         elsewhere.id = "b2".into();
         assert_eq!(resolve(&store, &elsewhere), Some(("editorial".into(), Source::Workspace)));
         // With no group and no workspace pin, there is nothing to follow.
-        assert_eq!(resolve(&store, &bot(None, "/work/other")), None);
+        let mut alone = bot(None, "/work/other");
+        alone.id = "b2".into();
+        assert_eq!(resolve(&store, &alone), None);
     }
 
     #[test]

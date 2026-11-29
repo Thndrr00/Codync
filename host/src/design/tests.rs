@@ -521,6 +521,7 @@ fn a_group_can_pin_a_system_and_validate_it_like_a_bot() {
         "designSystem": "terminal",
     }))
     .expect("a group");
+    store.save_bot(&group).expect("save");
     assert!(validate(&store, &group).is_ok());
     assert_eq!(effective_system(&store, &bot(json!({}))), Some("terminal".into()));
     let mut unknown = group;

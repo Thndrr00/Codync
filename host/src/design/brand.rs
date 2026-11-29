@@ -203,7 +203,7 @@ pub(crate) fn font_families(html: &str, limit: usize) -> Vec<String> {
 }
 
 /// CSS variables with a color or a font value, in the order the page declares them.
-fn css_variables(html: &str) -> Vec<(String, String)> {
+pub(crate) fn css_variables(html: &str) -> Vec<(String, String)> {
     let lower = html.to_ascii_lowercase();
     let mut tokens: Vec<(String, String)> = Vec::new();
     let mut from = 0;

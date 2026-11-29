@@ -436,22 +436,10 @@ fn raw_color(manifest: &Value, tokens: Option<&str>, names: &[&str], variables: 
             }
         }
     }
+    let variables_in_sheet = tokens.map(super::brand::css_variables).unwrap_or_default();
     for variable in variables {
-        if let Some(value) = tokens.and_then(|css| css_variable(css, variable)) {
-            return Some(value);
-        }
-    }
-    None
-}
-
-/// One `--name: value;` declaration, without its semicolon.
-fn css_variable(css: &str, name: &str) -> Option<String> {
-    for line in css.lines() {
-        let Some(rest) = line.trim().strip_prefix(name) else { continue };
-        let Some(rest) = rest.strip_prefix(':') else { continue };
-        let value = rest.trim().trim_end_matches(';').trim();
-        if !value.is_empty() {
-            return Some(value.to_owned());
+        if let Some((_, value)) = variables_in_sheet.iter().find(|(name, _)| name == variable) {
+            return Some(value.clone());
         }
     }
     None
