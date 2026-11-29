@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let frames = &data["frames"];
+    if frames.is_object() {
+        line(buf, &mut y, tr("Frames").into_owned(), t.bold.patch(t.panel));
+        let headline = frames["headline"].as_str().unwrap_or("");
+        let gate = frames["gate"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {gate}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let sounds = &data["sounds"];
     if sounds.is_object() {
         line(buf, &mut y, tr("Sounds").into_owned(), t.bold.patch(t.panel));

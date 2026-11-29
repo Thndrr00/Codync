@@ -131,6 +131,7 @@ public struct BotInsights: Decodable, Sendable {
     public let uploadseq: InsightUploadSeq
     public let subscriptions: InsightSubscriptions
     public let sounds: InsightSounds
+    public let frames: InsightFrames
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -160,6 +161,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed hub frame gate summary.
+public struct InsightFrames: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let viewport: String
+    public let onscreen: Bool
+    public let pixels: Double
+    public let gate: String
     public let summary: [InsightSummaryRow]
 }
 

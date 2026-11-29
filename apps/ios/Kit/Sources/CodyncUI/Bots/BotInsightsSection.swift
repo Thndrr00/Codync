@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let frames = insights.frames
+                    Text(frames.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Viewport")): \(frames.viewport)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Gate")): \(frames.gate)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let sounds = insights.sounds
                     Text(sounds.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Mochi")): \(sounds.mochi)").font(.footnote).foregroundStyle(Palette.secondary)

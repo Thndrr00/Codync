@@ -58,6 +58,7 @@ mod bdots_eval_extra;
 mod bdots_extra;
 mod bdots_failures;
 mod bdots_fallbacks;
+mod bdots_frame_gate;
 mod bdots_fresh;
 mod bdots_fsm;
 mod bdots_github;

@@ -3699,6 +3699,24 @@ fn sounds_view() -> Value {
     })
 }
 
+/// Hub frame gate from coucou.
+fn frame_gate_view() -> Value {
+    use crate::bdots_frame_gate as f;
+
+    let box_value = f::read_box(&json!({"top":10,"left":20,"bottom":110,"right":220,"width":200,"height":100}))
+        .unwrap_or(json!({}));
+    json!({
+        "headline": format!("{} · {} · {}", f::BOX_FIELDS.len(), f::VIEWPORT.0, f::gate_reason(1, "visible", true)),
+        "tone": if f::should_animate(1, "visible", true) { "good" } else { "secondary" },
+        "icon": "rectangle.on.rectangle",
+        "viewport": format!("{}×{}", f::VIEWPORT.0, f::VIEWPORT.1),
+        "onscreen": f::on_screen(&box_value, f::VIEWPORT.0 as f64, f::VIEWPORT.1 as f64),
+        "pixels": f::visible_pixels(&box_value, f::VIEWPORT.0 as f64, f::VIEWPORT.1 as f64),
+        "gate": f::gate_reason(1, "visible", true),
+        "summary": f::summary(1, 1, "visible", true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3883,6 +3901,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "uploadseq": upload_seq_view(),
         "subscriptions": subscriptions_view(),
         "sounds": sounds_view(),
+        "frames": frame_gate_view(),
         "description": description,
         "model": model,
         "provider": provider,

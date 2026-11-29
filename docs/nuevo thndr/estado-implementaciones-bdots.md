@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Puerta de frames (22 adiciones + UI en 4 clientes)
+
+`bdots_frame_gate.rs` añade 18 helpers puros y 4 constantes portados de `hub/frames.ts` de **coucou**:
+cuándo dibujar los canvas, visibilidad de página y recorte de cajas. El endpoint `botInsights`
+añade el campo `frames`; la sección «Frames» se muestra en los cuatro clientes. Reutiliza
+`bdots_desk`.
+
 ## Sonidos (26 adiciones + UI en 4 clientes)
 
 `bdots_sound.rs` añade 21 helpers puros y 5 constantes portados de `core/sound.ts` de **coucou**:

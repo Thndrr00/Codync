@@ -134,9 +134,19 @@ data class BotInsights(
     val uploadseq: InsightUploadSeq = InsightUploadSeq(),
     val subscriptions: InsightSubscriptions = InsightSubscriptions(),
     val sounds: InsightSounds = InsightSounds(),
+    val frames: InsightFrames = InsightFrames(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed hub frame gate summary. */
+@Serializable
+data class InsightFrames(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val viewport: String = "", val onscreen: Boolean = false, val pixels: Double = 0.0,
+    val gate: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed built-in sound summary. */
