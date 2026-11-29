@@ -5,16 +5,59 @@ use super::{document, folders, format, groups, nodes, output_template, pause, tr
 use crate::LockExt;
 use crate::hub::{Hub, flows::flow_event};
 use crate::routines::{Routine, Routines, Run, public};
-use crate::store::{Store, flow_steps, now_ms};
+use crate::store::{FlowPosition, Store, flow_steps, now_ms};
 use anyhow::Result;
 use serde_json::{Value, json};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 /// Runs shown per routine, newest first.
 const RECENT_RUNS: usize = 10;
 const UPCOMING_WINDOW_MS: i64 = 7 * 24 * 60 * 60 * 1000;
 /// A routine every few seconds fires far more often than a canvas can show.
 const UPCOMING_LIMIT: usize = 400;
+
+/**
+ * The saved document as the graph the canvas draws. A node keeps its kind, saved fields, size and
+ * lock; its position comes from the runnable position table, not from untrusted document fields.
+ * Links keep their typed port and branch. Unknown kinds arrive here already replaced by locked
+ * placeholders (`format::project_unknown`), so a newer workflow stays readable as drawing only.
+ */
+pub fn workflow_graph(
+    nodes: &BTreeMap<String, Value>,
+    links: &BTreeMap<String, Value>,
+    positions: &[FlowPosition],
+    strokes: Vec<Value>,
+) -> Value {
+    let points = nodes
+        .iter()
+        .map(|(key, node)| {
+            let at = positions.iter().find(|position| position.node_key == *key);
+            json!({
+                "id": key,
+                "kind": node.get("kind").and_then(Value::as_str).unwrap_or("note"),
+                "at": { "x": at.map(|position| position.x).unwrap_or(0.0), "y": at.map(|position| position.y).unwrap_or(0.0) },
+                "size": serde_json::to_value(format::node_size(node)).unwrap_or(Value::Null),
+                "locked": format::node_locked(node),
+                "fields": node.get("fields").cloned().unwrap_or_else(|| node.clone()),
+            })
+        })
+        .collect::<Vec<_>>();
+    let edges = links
+        .iter()
+        .filter_map(|(key, link)| {
+            let from = link.get("from")?.as_str()?;
+            let to = link.get("to")?.as_str()?;
+            Some(json!({
+                "id": key,
+                "from": from,
+                "to": to,
+                "type": link.get("type").and_then(Value::as_str).unwrap_or("text"),
+                "branch": link.get("branch").cloned().unwrap_or(Value::Null),
+            }))
+        })
+        .collect::<Vec<_>>();
+    json!({ "nodes": points, "edges": edges, "strokes": strokes })
+}
 
 impl Routines {
     fn flow_routine(&self, hub: &Hub, store: &Store, r: &Routine, now: i64) -> Result<Value> {
@@ -127,11 +170,18 @@ pub(super) fn canvas(hub: &Hub, bot: &str) -> Result<Value> {
     // and flagged, so the rest of the canvas stays usable instead of the whole workflow failing.
     let stored = document::history(store, bot).last().map(|snapshot| snapshot.document.clone()).unwrap_or_default();
     let (nodes, needs_newer) = format::project_unknown(&stored.nodes);
+    let strokes = document::strokes(&stored);
     if let Some(object) = canvas.as_object_mut() {
         object.insert("nodeSizes".to_owned(), serde_json::to_value(document::node_sizes(&stored))?);
         object.insert("lockedNodes".to_owned(), serde_json::to_value(document::locked_nodes(&stored))?);
-        object.insert("strokes".to_owned(), serde_json::to_value(document::strokes(&stored))?);
+        object.insert("strokes".to_owned(), serde_json::to_value(&strokes)?);
         object.insert("placeholderNodes".to_owned(), serde_json::to_value(nodes)?);
+        // The full node table, so a client can draw and edit llm/condition/approval/output nodes
+        // instead of only the bots and media steps the runnable tables know about.
+        object.insert(
+            "workflowGraph".to_owned(),
+            workflow_graph(&stored.nodes, &stored.links, &store.flow_positions(bot)?, strokes),
+        );
         if needs_newer {
             object.insert("needsNewerApp".to_owned(), json!(true));
         }
@@ -170,4 +220,44 @@ fn upcoming(r: &Routine, from: i64) -> Vec<i64> {
 /// The `routineFlow` events a client's catch-up holds: every canvas changed after `since`.
 pub fn catch_up(store: &Store, since: i64) -> Vec<Value> {
     store.flow_revs_since(since).into_iter().map(|(bot, rev)| flow_event(rev, &[bot])).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn the_workflow_graph_keeps_saved_nodes_links_and_positions() {
+        let nodes = BTreeMap::from([
+            ("llm:1".to_owned(), json!({"kind": "llm", "fields": {"model": "gpt"}})),
+            ("future:2".to_owned(), json!({"kind": "future", "locked": true, "note": "newer app"})),
+        ]);
+        let links = BTreeMap::from([
+            ("e1".to_owned(), json!({"from": "llm:1", "to": "future:2", "type": "image", "branch": "yes"})),
+            ("bad".to_owned(), json!({"from": "llm:1"})),
+        ]);
+        let positions = vec![FlowPosition { node_key: "llm:1".to_owned(), x: 10.0, y: 20.0 }];
+        let graph = workflow_graph(
+            &nodes,
+            &links,
+            &positions,
+            vec![json!({"id": "s", "brush": "pen", "color": "ink", "width": 2, "points": []})],
+        );
+        let drawn = graph["nodes"].as_array().expect("nodes");
+        assert_eq!(drawn.len(), 2);
+        let llm = drawn.iter().find(|node| node["id"] == "llm:1").expect("the model node");
+        assert_eq!(llm["kind"], "llm");
+        assert_eq!(llm["at"]["x"], json!(10.0));
+        assert_eq!(llm["at"]["y"], json!(20.0));
+        assert_eq!(llm["fields"]["model"], "gpt");
+        assert_eq!(llm["locked"], false);
+        let newer = drawn.iter().find(|node| node["id"] == "future:2").expect("the placeholder");
+        assert_eq!(newer["locked"], true);
+        let edges = graph["edges"].as_array().expect("edges");
+        assert_eq!(edges.len(), 1, "a link without both ends cannot be drawn");
+        assert_eq!(edges[0]["type"], "image");
+        assert_eq!(edges[0]["branch"], "yes");
+        assert_eq!(graph["strokes"].as_array().expect("strokes").len(), 1);
+    }
 }

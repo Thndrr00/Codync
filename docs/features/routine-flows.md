@@ -505,3 +505,9 @@ as a CSS variable on the flow layer, full size from 50% zoom and double below 25
 helper was dropped in favor of the one already wired to the canvas. A rename opens the name dialog with
 the current name selected, while a new name starts empty (`lib/rename-field.ts`, rendered by the
 shared `NameDialog`); typing immediately replaces the old name.
+
+The host also projects the saved document as `workflowGraph`: every stored node (including llm,
+condition, approval, output and annotation kinds), its position, size and lock, plus typed links and
+strokes. Unknown kinds arrive as locked placeholders, so a newer workflow is still drawn and never
+rewritten by an older client. The canvas reads this graph directly; the runnable tables stay the
+host's own.
