@@ -81,6 +81,44 @@ pub struct AnswerSource {
     pub fields: Vec<AnswerField>,
 }
 
+/// The qualified name the editor inserts when two steps give the same field (OpenBot section A.23).
+pub fn qualified_name(step: &str, field: &str) -> String {
+    format!("{step}.{field}")
+}
+
+/// A supplier's field is reachable by its node id and by the `A`/`B` style label the editor shows
+/// for that step, so a chip inserted from the canvas resolves in the run as well.
+fn qualified_aliases(step: &str, field: &str) -> Vec<String> {
+    let mut chars = step.chars();
+    let label = chars
+        .next()
+        .map(|first| format!("{}{}", first.to_ascii_uppercase(), chars.as_str()))
+        .unwrap_or_else(|| step.to_owned());
+    let mut names = vec![qualified_name(step, field)];
+    if label != step {
+        names.push(qualified_name(&label, field));
+    }
+    names
+}
+
+/// Whether a reference names this field, bare or qualified by its supplier. The qualifier is matched
+/// without case: the editor labels steps `A`, `B`, … while node ids are lower case.
+fn names_field(name: &str, source: &AnswerSource, field: &AnswerField) -> bool {
+    field.name == name
+        || qualified_aliases(&source.node_id, &field.name).iter().any(|alias| alias.eq_ignore_ascii_case(name))
+}
+
+fn source_fields_named<'a>(name: &str, source: &'a AnswerSource) -> Vec<&'a AnswerField> {
+    source.fields.iter().filter(|field| names_field(name, source, field)).collect()
+}
+
+/// Case-insensitive lookup for a qualified reference, so `{{B.count}}` finds the `b.count` alias.
+fn fields_for<'a>(available: &'a BTreeMap<String, Vec<AnswerField>>, name: &str) -> Option<&'a Vec<AnswerField>> {
+    available
+        .get(name)
+        .or_else(|| available.iter().find(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, fields)| fields))
+}
+
 /// The edges that can carry a value into a fresh step. Loop-backs are excluded: the first pass of
 /// a loop has no value from the step that will run again later.
 pub fn forward_edges(graph: &Graph) -> Vec<GraphEdge> {
@@ -189,6 +227,9 @@ pub fn input_fields(graph: &Graph, edges: &[GraphEdge], node_id: &str) -> BTreeM
     let mut found = BTreeMap::new();
     for source in answer_sources(graph, edges, node_id) {
         for field in source.fields {
+            for alias in qualified_aliases(&source.node_id, &field.name) {
+                found.entry(alias).or_insert_with(Vec::new).push(field.clone());
+            }
             found.entry(field.name.clone()).or_insert_with(Vec::new).push(field);
         }
     }
@@ -270,12 +311,12 @@ fn problems_of(graph: &Graph, edges: Option<&[GraphEdge]>, node: &GraphNode) -> 
     let conflicts = BTreeSet::new();
     let mut conflicts = conflicts;
     let field_of = |name: &str| -> Option<Option<AnswerField>> {
-        let options = available.get(name)?;
+        let options = fields_for(&available, name)?;
         let kinds: BTreeSet<String> = options.iter().map(|field| kind_key(field)).collect();
         if kinds.len() == 1 { options.first().cloned().map(Some) } else { Some(None) }
     };
     for name in &template_names {
-        if !available.contains_key(name) {
+        if fields_for(&available, name).is_none() {
             problems.push(GraphProblem::Template {
                 node: node.id.clone(),
                 field: "instruction".to_owned(),
@@ -289,7 +330,7 @@ fn problems_of(graph: &Graph, edges: Option<&[GraphEdge]>, node: &GraphNode) -> 
     }
     if let Some(check) = check {
         for test in check.iter().flatten() {
-            if !available.contains_key(&test.name) {
+            if fields_for(&available, &test.name).is_none() {
                 problems.push(GraphProblem::Field { node: node.id.clone(), name: test.name.clone() });
                 continue;
             }
@@ -308,10 +349,10 @@ fn problems_of(graph: &Graph, edges: Option<&[GraphEdge]>, node: &GraphNode) -> 
     names.sort();
     names.dedup();
     let reached: Vec<String> =
-        names.into_iter().filter(|name| available.contains_key(name) && !conflicts.contains(name)).collect();
+        names.into_iter().filter(|name| fields_for(&available, name).is_some() && !conflicts.contains(name)).collect();
     let required: BTreeSet<String> = reached
         .iter()
-        .filter(|name| available.get(*name).is_some_and(|fields| fields.iter().any(|field| !field.optional)))
+        .filter(|name| fields_for(&available, name).is_some_and(|fields| fields.iter().any(|field| !field.optional)))
         .cloned()
         .collect();
     if reached.is_empty() {
@@ -401,9 +442,9 @@ pub fn step_answer_gap(graph: &Graph, node_id: &str, statuses: &BTreeMap<String,
         .into_iter()
         .filter(|name| {
             let giving: Vec<&AnswerSource> =
-                sources.iter().filter(|source| source.fields.iter().any(|field| &field.name == name)).collect();
+                sources.iter().filter(|source| !source_fields_named(name, source).is_empty()).collect();
             !giving.is_empty()
-                && giving.iter().any(|source| source.fields.iter().any(|field| &field.name == name && !field.optional))
+                && giving.iter().any(|source| source_fields_named(name, source).iter().any(|field| !field.optional))
                 && giving.iter().all(|source| ended(source))
         })
         .collect();
@@ -516,7 +557,7 @@ pub fn name_path_problems(
             for name in names {
                 let count = sources
                     .iter()
-                    .filter(|source| source.fields.iter().any(|field| &field.name == name) && runs(&source.node_id))
+                    .filter(|source| !source_fields_named(name, source).is_empty() && runs(&source.node_id))
                     .count();
                 by_name.insert(name.as_str(), count);
             }
@@ -711,7 +752,13 @@ pub fn answers_from(
         let (answer, _) = answers::check_answer(&source.fields, &value, ExtraKeys::Ignore);
         for field in &source.fields {
             if let Some(value) = answer.get(&field.name) {
-                found.insert(field.name.clone(), (field.clone(), value.clone()));
+                // Both the bare name and each qualified alias carry this supplier's value, so a
+                // chip written as `{{B.count}}` resolves instead of staying literal at run time.
+                let mut names = qualified_aliases(&source.node_id, &field.name);
+                names.push(field.name.clone());
+                for name in names {
+                    found.insert(name, (field.clone(), value.clone()));
+                }
             }
         }
     }

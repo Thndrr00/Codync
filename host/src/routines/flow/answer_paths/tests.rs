@@ -251,3 +251,49 @@ fn answers_from_finished_suppliers_are_merged_for_templates() {
     let person = template_values(&values, true);
     assert_eq!(person["name"], "Ada", "a person sees plain text");
 }
+
+#[test]
+fn a_qualified_field_name_resolves_to_its_supplier_instead_of_staying_literal() {
+    // OpenBot inventory A.23: two steps give `count`, so the editor writes `{{B.count}}`. The host
+    // must resolve that chip to B's value, both in the editor check and in the run's instruction.
+    assert_eq!(answers::template_names("Use {{B.count}} now"), vec!["B.count".to_owned()]);
+    assert!(answers::valid_reference("B.count"));
+    assert!(!answers::valid_reference("A.B.count"), "only one qualifier is allowed");
+    let check = answers::parse_check("B.count > 2").expect("a qualified check");
+    assert_eq!(check[0][0].name, "B.count");
+
+    let sources = [
+        AnswerSource {
+            node_id: "a".to_owned(),
+            fields: answers::fields_of(&NodeSpec { answer: "count: int".to_owned(), check: String::new() }),
+        },
+        AnswerSource {
+            node_id: "b".to_owned(),
+            fields: answers::fields_of(&NodeSpec { answer: "count: int".to_owned(), check: String::new() }),
+        },
+    ];
+    let outputs =
+        BTreeMap::from([("a".to_owned(), "{\"count\":1}".to_owned()), ("b".to_owned(), "{\"count\":9}".to_owned())]);
+    let by_name = answers_from(&sources, &outputs);
+    assert_eq!(by_name["a.count"].1, answers::AnswerValue::Integer(1));
+    assert_eq!(by_name["b.count"].1, answers::AnswerValue::Integer(9));
+    assert_eq!(by_name["B.count"].1, answers::AnswerValue::Integer(9), "the editor's label resolves too");
+    let model = template_values(&by_name, false);
+    assert_eq!(answers::fill_template("Use {{B.count}}", &model), "Use 9");
+    assert_eq!(answers::fill_template("Use {{b.count}}", &model), "Use 9");
+
+    let mut graph = Graph::default();
+    graph.nodes.insert("a".to_owned(), node("a", NodeKind::Agent, "count: int", "", ""));
+    graph.nodes.insert("b".to_owned(), node("b", NodeKind::Agent, "count: int", "", ""));
+    graph.nodes.insert("c".to_owned(), node("c", NodeKind::Agent, "", "", "Use {{B.count}}"));
+    graph.edges.push(edge("a", "c"));
+    graph.edges.push(edge("b", "c"));
+    let problems = graph_problems(&graph);
+    assert!(
+        !problems.iter().any(|p| matches!(p, GraphProblem::Template { .. } | GraphProblem::Repeated { .. })),
+        "{problems:?}"
+    );
+    assert!(
+        step_answer_gap(&graph, "c", &status(&[("a", StepStatus::Succeeded), ("b", StepStatus::Succeeded)])).is_none()
+    );
+}

@@ -162,6 +162,16 @@ fn valid_name(name: &str) -> bool {
         && bytes[1..].iter().all(|b| b.is_ascii_alphanumeric() || *b == b'_')
 }
 
+/// A field reference in an instruction or check. A single qualifier disambiguates two steps that
+/// give the same field (`{{B.count}}`); declarations keep the stricter [`valid_name`] rule.
+pub fn valid_reference(name: &str) -> bool {
+    if valid_name(name) {
+        return true;
+    }
+    let Some((step, field)) = name.split_once('.') else { return false };
+    name.len() <= 80 && valid_name(step) && valid_name(field)
+}
+
 fn parse_type(text: &str) -> Option<(AnswerType, Vec<String>)> {
     let word = text.to_ascii_lowercase().split_whitespace().collect::<Vec<_>>().join(" ");
     let known = match word.as_str() {
@@ -459,7 +469,7 @@ pub fn template_names(text: &str) -> Vec<String> {
         let end = value_start + space;
         if end + 1 < bytes.len() && bytes[end + 1] == b'}' {
             let name = text[value_start..end].trim();
-            if valid_name(name) && !names.iter().any(|known: &String| known == name) {
+            if valid_reference(name) && !names.iter().any(|known: &String| known == name) {
                 names.push(name.to_owned());
             }
             at = end + 2;
@@ -606,7 +616,7 @@ fn parse_test(text: &str) -> Option<CheckTest> {
         Some(rest) => (true, rest.trim()),
         None => (false, text),
     };
-    if valid_name(rest) {
+    if valid_reference(rest) {
         return Some(CheckTest {
             name: rest.to_owned(),
             operator: if not { CheckOperator::Unset } else { CheckOperator::Set },
@@ -618,7 +628,7 @@ fn parse_test(text: &str) -> Option<CheckTest> {
     }
     if let Some(at) = text.find(|c: char| "=<>!".contains(c)) {
         let name = text[..at].trim();
-        if !valid_name(name) {
+        if !valid_reference(name) {
             return None;
         }
         let rest = &text[at..];
@@ -643,7 +653,7 @@ fn parse_test(text: &str) -> Option<CheckTest> {
         if let Some(at) = find_ascii_ci(text, word) {
             let name = &text[..at];
             let value = unquote(text[at + word.len()..].trim());
-            if valid_name(name) && !value.is_empty() {
+            if valid_reference(name) && !value.is_empty() {
                 return Some(CheckTest { name: name.to_owned(), operator, value });
             }
         }

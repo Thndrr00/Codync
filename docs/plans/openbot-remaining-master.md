@@ -8,8 +8,11 @@ packaging, performance-only internals.
 
 ## State
 
-In progress. Batches by disjoint domain below. Priorities: (1) workflow parity, which the user wants
-exactly as OpenBot has it; (2) every other portable fragment. Nothing was compiled or run end to end.
+All portable items are integrated. A final re-audit found one partial gap, A.23: the editor emitted
+`{{B.count}}` chips but the host left them literal at run time. `answers::valid_reference` now accepts
+one qualifier, `answer_paths` carries qualified aliases (`b.count`, `B.count`) through graph checks,
+answers and templates, and a test covers two suppliers of one field. The rest of A and B was verified
+against the code and its commits. Nothing was compiled or run end to end.
 
 ## A — Workflow parity (23 capabilities)
 
