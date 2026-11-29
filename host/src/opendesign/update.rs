@@ -237,18 +237,22 @@ impl OpenDesign {
                     format!("No OpenDesign release matches the {} channel{}.", policy.channel.name(), pin_hint(&policy))
                 })?
                 .clone();
-            let asset = asset_for(&release)
-                .with_context(|| format!("The {} release has no OpenDesign daemon download.", release.version))?
-                .clone();
+            let (asset, manual) = match asset_for(&release) {
+                Some(asset) => (asset.clone(), false),
+                None => match installer_for(&release) {
+                    Some(asset) => (asset.clone(), true),
+                    None => bail!("The {} release has no OpenDesign download for this computer.", release.version),
+                },
+            };
             let checksum = match checksum_asset(&release) {
                 Some(checksums) => Some(fetch_text(&checksums.url).await?),
                 None => None,
             };
-            Ok::<_, anyhow::Error>((release, asset, checksum))
+            Ok::<_, anyhow::Error>((release, asset, checksum, manual))
         }
         .await;
         match found {
-            Ok((release, asset, checksum)) => {
+            Ok((release, asset, checksum, manual)) => {
                 {
                     let mut updater = self.update.locked();
                     updater.latest = Some(release.version);
@@ -258,6 +262,7 @@ impl OpenDesign {
                         "url": asset.url,
                         "size": asset.size,
                         "checksum": checksum.is_some(),
+                        "manual": manual,
                     }));
                     updater.phase = Phase::Idle;
                     updater.error = None;
@@ -610,6 +615,24 @@ fn asset_for(release: &Release) -> Option<&Asset> {
     best.map(|(asset, _)| asset)
 }
 
+/// A desktop installer cut for this computer, when the release has no daemon archive (0.27 ships
+/// `.dmg`/`.exe` only). It is reported for a manual install, never downloaded and unpacked.
+fn installer_for(release: &Release) -> Option<&Asset> {
+    let mut best: Option<(&Asset, u8)> = None;
+    for asset in release.assets.iter().filter(|asset| is_installer_asset(&asset.name)) {
+        let score = platform_score(&asset.name);
+        if best.is_none_or(|(_, top)| score > top) {
+            best = Some((asset, score));
+        }
+    }
+    best.map(|(asset, _)| asset)
+}
+
+fn is_installer_asset(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    name.ends_with(".dmg") || name.ends_with(".exe") || name.ends_with(".appimage")
+}
+
 /// The file that lists every asset's SHA-256, when the release carries one.
 fn checksum_asset(release: &Release) -> Option<&Asset> {
     release.assets.iter().find(|asset| is_checksum_asset(&asset.name))
@@ -666,9 +689,13 @@ fn is_sha256(hash: &str) -> bool {
 
 /// The asset and checksum an install needs; a release without a checksum is never installed.
 fn plan(release: &Release, checksums: Option<&str>) -> Result<Plan> {
-    let asset = asset_for(release)
-        .cloned()
-        .with_context(|| format!("The {} release has no OpenDesign daemon download.", release.version))?;
+    let asset = asset_for(release).cloned().with_context(|| match installer_for(release) {
+        Some(installer) => format!(
+            "OpenDesign {} ships a desktop installer ({}), not a daemon archive; download and install it, then point Settings → OpenDesign at it.",
+            release.version, installer.name
+        ),
+        None => format!("The {} release has no OpenDesign download for this computer.", release.version),
+    })?;
     ensure!(asset.url.starts_with("https://"), "The {} download isn't an https address.", release.version);
     let checksum = checksums.and_then(|text| checksum_for(text, &asset.name)).with_context(|| {
         format!(

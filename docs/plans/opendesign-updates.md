@@ -31,7 +31,9 @@ Releases come from `https://api.github.com/repos/nexu-io/open-design/releases` (
 `OD_RELEASE_API` for a mirror or a test) through `egress::Policy::Public`: https only, no loopback.
 The asset is the daemon archive for this OS and architecture (`opendesign-daemon-*` or `od-*` as
 `.zip`/`.tar.gz`/`.tgz`), and a release without a matching entry in its checksum file is never
-installed.
+installed. When a release ships only a desktop installer (`.dmg`, `.exe`, `.AppImage`), the check
+reports it with `asset.manual: true`: the card links to the installer and Apply refuses with one
+sentence instead of unpacking it.
 
 ## The pin
 
@@ -68,9 +70,11 @@ were, and the update view carries one sentence (`phase: "failed"`, `error`). `se
 update replaced the bundle.
 
 The upstream 0.27 releases publish desktop installers (`.dmg`, `.exe`), not the daemon archive
-(`opendesign-daemon-*` / `od-*` as `.zip`/`.tar.gz`) this updater verifies and switches to. Until a
-daemon archive is published, `openDesignUpdateCheck` names no compatible asset and the bundled or
-pinned build stays; packaging the daemon archive in CI is what makes `auto` install 0.27.
+(`opendesign-daemon-*` / `od-*` as `.zip`/`.tar.gz`) this updater verifies and switches to. The check
+now reports the installer as a manual download, so the card can send the person to the release;
+`openDesignUpdateApply` refuses it with a sentence. The bundled or pinned build stays until a daemon
+archive is published or the person installs the desktop app and points Settings → OpenDesign at it;
+packaging the daemon archive in CI is what makes `auto` install 0.27.
 
 ## Capability detection
 

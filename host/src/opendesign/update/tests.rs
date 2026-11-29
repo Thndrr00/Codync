@@ -131,6 +131,31 @@ fn the_release_downloads_the_archive_cut_for_this_computer() {
 }
 
 #[test]
+fn a_desktop_installer_is_reported_for_a_manual_install() {
+    let [os, arch] = platform_tokens();
+    let extension = if cfg!(windows) {
+        "exe"
+    } else if cfg!(target_os = "macos") {
+        "dmg"
+    } else {
+        "AppImage"
+    };
+    let installer = format!("open-design-0.27.2-{}-{}.{extension}", os[0], arch[0]);
+    let list = releases(vec![release_json(
+        "v0.27.2",
+        false,
+        false,
+        &[(&installer, &format!("https://example.com/{installer}"))],
+    )]);
+    let release = &list[0];
+    assert!(asset_for(release).is_none(), "0.27 has no daemon archive");
+    assert_eq!(installer_for(release).expect("an installer").name, installer);
+    assert!(is_installer_asset(&installer));
+    let error = plan(release, Some(HASH)).expect_err("an installer isn't unpacked").to_string();
+    assert!(error.contains("desktop installer"), "{error}");
+}
+
+#[test]
 fn a_checksum_line_is_read_for_its_asset() {
     let text = format!(
         "{HASH}  opendesign-daemon-linux-x64.tar.gz\n{}\nSHA256 (opendesign-daemon-macos-arm64.tar.gz) = {}\n",

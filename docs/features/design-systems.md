@@ -405,8 +405,10 @@ absolute paths, size caps), then starts it on a free port with the vault token a
 from it; the previous build stays in `versions/`. Any failure leaves `current` where it was and
 answers one sentence, which the card also keeps as `update.error`. Automatic updates run a minute
 after the host starts and once a day while `auto` is on: a patch or minor step on the installed
-major, inside the pin, never a major. Channels, caps, smoke-test steps and what one upstream
-release adopts are in [the updates plan](../plans/opendesign-updates.md).
+major, inside the pin, never a major. A release that ships only a desktop installer is reported as
+`asset.manual`, and the card offers **Download installer** instead of **Update**; Apply refuses it
+with one sentence. Channels, caps, smoke-test steps and what one upstream release adopts are in
+[the updates plan](../plans/opendesign-updates.md).
 
 Local pinned builds, unchanged: `openDesignUpdate {}` reports the version in the installed
 `package.json` and lists the builds already under `~/.codync/opendesign/versions`, naming the

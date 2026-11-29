@@ -115,6 +115,7 @@ export function OpenDesignUpdateSection({
   const channel = update?.channel === 'prerelease' ? tr('Prerelease') : tr('Stable')
   const notes = update?.notes?.trim() ?? ''
   const latest = update?.latest ?? null
+  const installer = update?.asset?.manual && update.asset ? update.asset : null
 
   // A host without the updater keeps the card off; the studio still starts and rolls back locally.
   if (!update) return null
@@ -170,13 +171,33 @@ export function OpenDesignUpdateSection({
             {tr('Check now')}
           </Button>
           {update?.available && latest ? (
-            <Button disabled={busy || !online} onClick={() => void apply(latest)}>
-              {tr('Update to {version}').replace('{version}', latest)}
-            </Button>
+            installer ? (
+              <Button
+                kind="secondary"
+                disabled={busy || !online}
+                onClick={() => {
+                  const safe = URL.canParse(installer.url) ? new URL(installer.url) : null
+                  if (safe?.protocol === 'https:') window.codync.app.openExternal(installer.url)
+                }}
+              >
+                {tr('Download installer')}
+              </Button>
+            ) : (
+              <Button disabled={busy || !online} onClick={() => void apply(latest)}>
+                {tr('Update to {version}').replace('{version}', latest)}
+              </Button>
+            )
           ) : null}
         </HStack>
       </ValueRow>
       {update?.asset ? <ValueRow label="Download" detail={update.asset.name} /> : null}
+      {installer ? (
+        <Text size="caption" tone="secondary">
+          {tr(
+            'This release ships a desktop installer instead of a daemon archive. Download and install it, then point Settings → OpenDesign at the installed folder.',
+          )}
+        </Text>
+      ) : null}
       {working ? (
         <HStack gap={8}>
           <Spinner size={14} />

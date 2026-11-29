@@ -104,7 +104,8 @@ export interface OpenDesignUpdateState {
   /** The release's notes, for the card. */
   notes: string | null
   /** The archive an install downloads; `checksum` says the release carries one. */
-  asset: { name: string; url: string; size: number; checksum?: boolean } | null
+  /** `manual`: the release ships a desktop installer Codync can't unpack; the card links to it. */
+  asset: { name: string; url: string; size: number; checksum?: boolean; manual?: boolean } | null
   phase: OpenDesignUpdatePhase
   /** One sentence from the last failed check or install. */
   error: string | null
