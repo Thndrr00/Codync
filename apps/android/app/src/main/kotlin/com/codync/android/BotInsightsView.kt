@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val subscriptions = insights.subscriptions
+            CardSection("Subscriptions") {
+                row { Text(subscriptions.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("On", subscriptions.on.toString()) }
+                row { ValueRow("Ready", subscriptions.ready.toString()) }
+                row { ValueRow("Chip", subscriptions.chip) }
+            }
             val uploadseq = insights.uploadseq
             CardSection("Upload sequence") {
                 row { Text(uploadseq.headline, style = Type.subheadline.semibold, color = Palette.text) }

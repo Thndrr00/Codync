@@ -3662,6 +3662,26 @@ fn upload_seq_view() -> Value {
     })
 }
 
+/// Subscription rows and model chips from coucou.
+fn subscriptions_view() -> Value {
+    use crate::bdots_subscriptions as s;
+
+    let rows = s::read_subscriptions(&json!([
+        {"provider":"anthropic","tool":"claude_code","installed":true,"on":true}
+    ]));
+    json!({
+        "headline": format!("{} · {} · {}", s::on_count(&rows), s::installed_count(&rows), s::ready_count(&rows)),
+        "tone": if s::ready_count(&rows) > 0 { "good" } else { "secondary" },
+        "icon": "checkmark.seal.fill",
+        "providers": rows.len(),
+        "on": s::on_count(&rows),
+        "ready": s::ready_count(&rows),
+        "chip": s::chip_label(&rows, "anthropic", "Opus"),
+        "first": s::first_ready_provider(&rows).unwrap_or_default(),
+        "summary": s::summary(&rows),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3844,6 +3864,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "calendar": calendar_view(),
         "keycombos": key_combos_view(),
         "uploadseq": upload_seq_view(),
+        "subscriptions": subscriptions_view(),
         "description": description,
         "model": model,
         "provider": provider,

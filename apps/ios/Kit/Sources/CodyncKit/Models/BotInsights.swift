@@ -129,6 +129,7 @@ public struct BotInsights: Decodable, Sendable {
     public let calendar: InsightCalendar
     public let keycombos: InsightKeyCombos
     public let uploadseq: InsightUploadSeq
+    public let subscriptions: InsightSubscriptions
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -158,6 +159,19 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed subscription status summary.
+public struct InsightSubscriptions: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let providers: Int
+    public let on: Int
+    public let ready: Int
+    public let chip: String
+    public let first: String
     public let summary: [InsightSummaryRow]
 }
 

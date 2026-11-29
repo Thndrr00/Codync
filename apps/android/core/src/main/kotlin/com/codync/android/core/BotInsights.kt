@@ -132,9 +132,19 @@ data class BotInsights(
     val calendar: InsightCalendar = InsightCalendar(),
     val keycombos: InsightKeyCombos = InsightKeyCombos(),
     val uploadseq: InsightUploadSeq = InsightUploadSeq(),
+    val subscriptions: InsightSubscriptions = InsightSubscriptions(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed subscription status summary. */
+@Serializable
+data class InsightSubscriptions(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val providers: Int = 0, val on: Int = 0, val ready: Int = 0,
+    val chip: String = "", val first: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed upload drop choreography summary. */

@@ -124,6 +124,7 @@ mod bdots_spend;
 mod bdots_spotify;
 mod bdots_state;
 mod bdots_stream;
+mod bdots_subscriptions;
 mod bdots_text;
 mod bdots_textfmt;
 mod bdots_timezone;

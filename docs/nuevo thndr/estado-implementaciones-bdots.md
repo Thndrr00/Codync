@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Suscripciones (20 adiciones + UI en 4 clientes)
+
+`bdots_subscriptions.rs` añade 17 helpers puros y 3 constantes portados de `core/subscriptions.ts` de
+**coucou**: filas de suscripción, proveedores activos y etiqueta del chip de modelo. El endpoint
+`botInsights` añade el campo `subscriptions`; la sección «Subscriptions» se muestra en los cuatro
+clientes. Reutiliza `bdots_providers` y `bdots_desk`.
+
 ## Secuencia de subida (30 adiciones + UI en 4 clientes)
 
 `bdots_upload_sequence.rs` añade 16 helpers puros y 14 constantes portados de `upload/sequence.ts`

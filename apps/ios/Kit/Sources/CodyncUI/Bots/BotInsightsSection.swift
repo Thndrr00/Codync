@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let subscriptions = insights.subscriptions
+                    Text(subscriptions.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Ready")): \(subscriptions.ready)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Chip")): \(subscriptions.chip)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let uploadseq = insights.uploadseq
                     Text(uploadseq.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Phase")): \(uploadseq.phase)").font(.footnote).foregroundStyle(Palette.secondary)
