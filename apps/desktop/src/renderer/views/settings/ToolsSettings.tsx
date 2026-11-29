@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Button, CardForm, CardSection, Spinner, ValueRow } from '../../components/Controls'
+import { Button, CardForm, CardSection, SearchField, Spinner, ValueRow } from '../../components/Controls'
 import { HStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
@@ -126,14 +126,7 @@ function ToolsSettingsBody() {
         {error ? <Text size="footnote" tone="danger" className="fade-in">{error}</Text> : null}
       </CardSection>
       <CardSection>
-        <input
-          className="port-field"
-          type="search"
-          placeholder={tr('Search the catalog')}
-          aria-label={tr('Search the catalog')}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+        <SearchField value={query} onChange={setQuery} prompt="Search the catalog" />
       </CardSection>
       {areas.map((area) => {
         const installed = area.tools.filter((tool) => tool.installed === true).length
