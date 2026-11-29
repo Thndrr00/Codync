@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val fonts = insights.fonts
+            CardSection("Fonts") {
+                row { Text(fonts.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Families", fonts.families.toString()) }
+                row { ValueRow("Windows", fonts.windows.toString()) }
+                row { ValueRow("Linux", fonts.linux.toString()) }
+            }
             val uploadcanvas = insights.uploadcanvas
             CardSection("Upload canvas") {
                 row { Text(uploadcanvas.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -3832,6 +3832,23 @@ fn upload_canvas_view() -> Value {
     })
 }
 
+/// Script font stacks from coucou.
+fn fonts_view() -> Value {
+    use crate::bdots_fonts as f;
+
+    json!({
+        "headline": format!("{} · {} · {}", f::family_count(), f::WINDOWS_FAMILIES.len(), f::LINUX_FAMILIES.len()),
+        "tone": if f::has_family("Noto Sans Arabic") { "good" } else { "secondary" },
+        "icon": "textformat.size",
+        "families": f::family_count(),
+        "windows": f::WINDOWS_FAMILIES.len(),
+        "linux": f::LINUX_FAMILIES.len(),
+        "script": f::font_for_locale("zh-Hans"),
+        "font": f::font_shorthand(600, 24, &f::system_font_stack()),
+        "summary": f::summary("zh-Hans", "你好"),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4023,6 +4040,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "minibots": mini_bots_view(),
         "planpills": plan_pills_view(),
         "uploadcanvas": upload_canvas_view(),
+        "fonts": fonts_view(),
         "description": description,
         "model": model,
         "provider": provider,

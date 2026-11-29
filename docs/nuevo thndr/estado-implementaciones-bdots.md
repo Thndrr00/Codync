@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Fuentes por script (22 adiciones + UI en 4 clientes)
+
+`bdots_fonts.rs` añade 17 helpers puros y 5 constantes portados de `core/fonts.ts` de **coucou**:
+familias para Devanagari, CJK y árabe, pilas del sistema y shorthand CSS. El endpoint `botInsights`
+añade el campo `fonts`; la sección «Fonts» se muestra en los cuatro clientes. Reutiliza
+`bdots_i18n`, `bdots_share_card` y `bdots_desk`.
+
 ## Canvas de subida (26 adiciones + UI en 4 clientes)
 
 `bdots_upload_canvas.rs` añade 17 helpers puros y 9 constantes portados de `upload/canvas.ts` de

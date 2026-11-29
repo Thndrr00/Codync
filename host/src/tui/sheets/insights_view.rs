@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let fonts = &data["fonts"];
+    if fonts.is_object() {
+        line(buf, &mut y, tr("Fonts").into_owned(), t.bold.patch(t.panel));
+        let headline = fonts["headline"].as_str().unwrap_or("");
+        let script = fonts["script"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {script}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let uploadcanvas = &data["uploadcanvas"];
     if uploadcanvas.is_object() {
         line(buf, &mut y, tr("Upload canvas").into_owned(), t.bold.patch(t.panel));

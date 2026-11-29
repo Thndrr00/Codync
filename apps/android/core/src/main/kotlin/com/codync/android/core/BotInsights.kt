@@ -141,9 +141,19 @@ data class BotInsights(
     val minibots: InsightMiniBots = InsightMiniBots(),
     val planpills: InsightPlanPills = InsightPlanPills(),
     val uploadcanvas: InsightUploadCanvas = InsightUploadCanvas(),
+    val fonts: InsightFonts = InsightFonts(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed script font stack summary. */
+@Serializable
+data class InsightFonts(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val families: Int = 0, val windows: Int = 0, val linux: Int = 0,
+    val script: String = "", val font: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed upload canvas summary. */
