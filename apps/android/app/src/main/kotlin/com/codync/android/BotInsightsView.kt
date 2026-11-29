@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val fsm = insights.fsm
+            CardSection("Island FSM") {
+                row { Text(fsm.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("State", fsm.state) }
+                row { ValueRow("Entered", fsm.entered) }
+                row { ValueRow("Left", fsm.left) }
+            }
             val settingssearch = insights.settingssearch
             CardSection("Settings search") {
                 row { Text(settingssearch.headline, style = Type.subheadline.semibold, color = Palette.text) }

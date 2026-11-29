@@ -123,9 +123,20 @@ data class BotInsights(
     val phonechat: InsightPhoneChat = InsightPhoneChat(),
     val updatestate: InsightUpdateState = InsightUpdateState(),
     val settingssearch: InsightSettingsSearch = InsightSettingsSearch(),
+    val fsm: InsightFsm = InsightFsm(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed island FSM summary. */
+@Serializable
+data class InsightFsm(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val states: Int = 0, val homeDelay: Double = 0.0, val petitDelay: Double = 0.0,
+    val state: String = "", val entered: String = "", val left: String = "",
+    val due: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed settings search summary. */

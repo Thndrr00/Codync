@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let fsm = insights.fsm
+                    Text(fsm.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("State")): \(fsm.state)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Entered")): \(fsm.entered)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let settingssearch = insights.settingssearch
                     Text(settingssearch.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Hit")): \(settingssearch.hit)").font(.footnote).foregroundStyle(Palette.secondary)

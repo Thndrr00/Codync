@@ -124,6 +124,12 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Máquina de estados de la isla (25 adiciones + UI en 4 clientes)
+
+`bdots_fsm.rs` añade 18 helpers puros y 7 constantes portados de `island/fsm.ts` de **coucou**:
+transiciones, retardos, entradas de ratón y reglas de hover/alerta. El endpoint `botInsights` añade
+el campo `fsm`; la sección «Island FSM» se muestra en los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Búsqueda de ajustes (22 adiciones + UI en 4 clientes)
 
 `bdots_settings_search.rs` añade 19 helpers puros y 3 constantes portados de `hub/search.ts` de

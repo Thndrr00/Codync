@@ -120,6 +120,7 @@ public struct BotInsights: Decodable, Sendable {
     public let phonechat: InsightPhoneChat
     public let updatestate: InsightUpdateState
     public let settingssearch: InsightSettingsSearch
+    public let fsm: InsightFsm
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -149,6 +150,22 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed island FSM summary.
+public struct InsightFsm: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let states: Int
+    public let homeDelay: Double
+    public let petitDelay: Double
+    public let state: String
+    public let entered: String
+    public let left: String
+    public let due: String
+    public let line: String
     public let summary: [InsightSummaryRow]
 }
 

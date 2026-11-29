@@ -3487,6 +3487,27 @@ fn settings_search_view() -> Value {
     })
 }
 
+/// Island state machine from coucou.
+fn fsm_view() -> Value {
+    use crate::bdots_fsm as f;
+
+    let due = f::collapse_due(1_000.0, f::HOME_DELAY);
+    json!({
+        "headline": format!("{} · {} · {}", f::FSM_STATES.len(), f::HOME_DELAY as i64, f::PETIT_DELAY as i64),
+        "tone": if f::can_collapse("home", false) { "good" } else { "secondary" },
+        "icon": "switch.2",
+        "states": f::FSM_STATES.len(),
+        "homeDelay": f::HOME_DELAY,
+        "petitDelay": f::PETIT_DELAY,
+        "state": f::transition("hidden", "petit"),
+        "entered": f::mouse_entered("hidden", false, false),
+        "left": f::mouse_left("coucou", false),
+        "due": format!("{:.0}", due),
+        "line": f::fsm_line("home", true),
+        "summary": f::summary(f::FSM_STATES.len(), 6, 3, true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3660,6 +3681,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "phonechat": phonechat_view(),
         "updatestate": updatestate_view(),
         "settingssearch": settings_search_view(),
+        "fsm": fsm_view(),
         "description": description,
         "model": model,
         "provider": provider,

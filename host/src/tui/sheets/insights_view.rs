@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let fsm = &data["fsm"];
+    if fsm.is_object() {
+        line(buf, &mut y, tr("Island FSM").into_owned(), t.bold.patch(t.panel));
+        let headline = fsm["headline"].as_str().unwrap_or("");
+        let state = fsm["state"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {state}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let settingssearch = &data["settingssearch"];
     if settingssearch.is_object() {
         line(buf, &mut y, tr("Settings search").into_owned(), t.bold.patch(t.panel));
