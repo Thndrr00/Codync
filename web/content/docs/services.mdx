@@ -1,0 +1,30 @@
+You already run some web services yourself, on this computer or on a server: your own design tool, your git server, your passwords. Codync doesn't run them and doesn't replace them. The desktop app gives each one a window of its own, beside n8n's editor, and keeps its address.
+
+The services with a window are **Penpot** (design), **Gitea** (code), **Karakeep** and **Linkding** (bookmarks), **Outline** (wiki), **Vaultwarden** (passwords), **Immich** (photos), **Uptime Kuma** (status), **Grafana** (dashboards) and **Mealie** (recipes).
+
+## Add one
+
+1. Open **Settings → Services** and find the service's row.
+2. Type its address, such as `https://git.example.com`, and choose **Save**.
+3. Choose **Open**, or the service's icon in the sidebar, to open its window.
+
+The window loads the instance as it is. A link that leaves the service's own site opens in your browser instead.
+
+## Sign-in
+
+Each service picks how its window signs in:
+
+- **Its own** keeps a session for that service alone. What you sign in there never touches the session the rest of Codync uses, and it stays signed in between runs.
+- **The app's** uses the session the rest of Codync already has.
+
+Nothing is injected and no password is stored: the service's own sign-in page runs in the window, as in a browser. Changing the choice closes that service's window so the next open starts with the other session.
+
+## Updates
+
+**Check for updates** asks your instance its version, where it tells one without signing in, and the project its latest release. The row then says `1.22.0 · up to date` or `1.22.0 → 1.23.0 · update available`, and **Releases** opens the project's release page. The sidebar icon gets a dot when there is a newer release.
+
+Codync doesn't update a server it doesn't run: that stays with the instance's own admin page, package or container. With **Check for updates by itself** on, opening Services checks the ones whose last check is more than a day old.
+
+## What stays where
+
+The addresses, the sign-in choice and the last check stay on this computer, in the host's store. The windows talk to your instances directly; Codync's cloud isn't in between.

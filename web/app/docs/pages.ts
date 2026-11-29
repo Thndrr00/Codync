@@ -86,6 +86,12 @@ export const docSections: { title: string; pages: DocPage[] }[] = [
           "Let a bot use the programs already on your computer, from Codync's open catalog: ffmpeg, ripgrep, jq, Tesseract and more.",
       },
       {
+        slug: "services",
+        title: "Your own services",
+        description:
+          "Open your own Penpot, Gitea, Grafana and other self-hosted services in a window of Codync, with their own sign-in and update check.",
+      },
+      {
         slug: "artifacts",
         title: "Artifacts and the Library",
         description:
