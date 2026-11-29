@@ -29,6 +29,7 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
         "importFromStudio" => import(hub, b).await,
         "openInStudio" => open_in(hub, b).await,
         "exportStudioProject" => export_project(hub, b).await,
+        "studioComments" => comments(hub, b).await,
         "studioProjects" => projects(hub),
         "studioRenders" => renders(hub),
         other => bail!("unknown OpenDesign sharing method: {other}"),
@@ -232,6 +233,30 @@ fn safe_project_file(file: &str) -> bool {
         && !file.chars().any(|c| matches!(c, '\\' | '\0'))
         && !file.starts_with('/')
         && file.split('/').all(|part| !part.is_empty() && part != "." && part != "..")
+}
+
+/// `studioComments {projectId, conversationId}`: the comments pinned to one of the studio's project
+/// conversations, passed through as the studio sends them. 0.27 has no standalone comments route.
+async fn comments(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
+    let project = b["projectId"]
+        .as_str()
+        .map(str::trim)
+        .filter(|id| !id.is_empty() && !id.chars().any(|c| matches!(c, '/' | '\\' | '\0')))
+        .context("`projectId` is required")?;
+    let conversation = b["conversationId"]
+        .as_str()
+        .map(str::trim)
+        .filter(|id| !id.is_empty() && !id.chars().any(|c| matches!(c, '/' | '\\' | '\0')))
+        .context("`conversationId` is required")?;
+    source::get_json(
+        hub,
+        &format!(
+            "/api/projects/{}/conversations/{}/comments",
+            source::urlencode(project),
+            source::urlencode(conversation)
+        ),
+    )
+    .await
 }
 
 /// `studioProjects {}`: the project folders the running studio keeps in the data folder Codync owns.

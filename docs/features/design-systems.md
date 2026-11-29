@@ -333,6 +333,11 @@ read `GET /api/projects/:id/files/:path/versions[/:versionId]`; 0.27 keeps histo
 only, so another file gets one sentence. This is a read-only bridge: no client shows a version
 picker yet, and restoring a version stays in the studio.
 
+**Studio comments.** `studioComments {projectId, conversationId}` reads the comments the studio keeps
+under `GET /api/projects/:id/conversations/:cid/comments` and passes `{comments}` through. 0.27 has
+no standalone `/api/comments`; a client can map these to its own review surface, and the host adds no
+second comment store.
+
 **Exporting a studio project file.** `exportStudioProject {projectId, fileName, format, deck?}`
 asks the running studio to render a project file and answers `{data, size, sha256, format,
 projectId, fileName}`. `pptx` uses `POST /api/projects/:id/export/pptx`, `png` uses
