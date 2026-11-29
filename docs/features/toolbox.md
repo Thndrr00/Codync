@@ -107,6 +107,10 @@ heading counts what this computer has of it (`3/40`). A search field filters by 
 license or verdict, and areas with nothing left drop out. It is read-only: running a program and
 starting an engine happen through a bot's tools or `codync-host tools`.
 
+On iPhone and Android, the computer's **Extensions** page has a **Programs** tab with the same
+catalog, the same search, **Show all** and **Look again**, and each area's count. It is read-only
+there too; programs run on the computer, never on the phone.
+
 ## The CLI
 
 ```console
