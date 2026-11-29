@@ -4,6 +4,7 @@ import { bytesText } from '@shared/health'
 import { Button, CardSection, Spinner, ValueRow } from '../../components/Controls'
 import { HStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
+import { backupLabel } from '../../lib/backup-label'
 import { useTr } from '../../lib/use-language'
 import { useStore } from '../../store/context'
 import { errorText } from './parts'
@@ -85,7 +86,7 @@ export function OpenDesignBackupsSection({ running }: { running: boolean }) {
         rows.map((backup) => (
           <ValueRow
             key={backup.path}
-            label={backup.name}
+            label={backupLabel(backup.name)}
             detail={[
               bytesText(backup.size),
               typeof backup.createdAt === 'number' ? new Date(backup.createdAt).toLocaleString() : null,
