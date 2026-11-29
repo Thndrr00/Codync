@@ -1,5 +1,5 @@
 import type { CallError } from '@shared/ipc'
-import { isChat, isReplyable, normalizeBot, quoteOf, type N8nState, type ServicesState, type Bot, type BotDraft, type Entry, type GroupDraft } from '@shared/models'
+import { isChat, isReplyable, normalizeBot, quoteOf, type N8nState, type ServiceState, type ServicesState, type Bot, type BotDraft, type Entry, type GroupDraft } from '@shared/models'
 import * as story from './story'
 
 // An in-memory codync-host for the website demo: the methods the renderer calls, with the
@@ -9,6 +9,11 @@ import * as story from './story'
 const TYPING_MS = 1500
 
 export const DEMO_UNAVAILABLE = 'Not available in the web demo. Install Codync to use this.'
+
+/** A service the demo hasn't set up yet. */
+function demoService(): ServiceState {
+  return { url: null, auth: 'own', autoUpdate: true, version: null, latest: null, checkedAt: null, error: null, updateAvailable: false }
+}
 
 export class FakeHost {
   readonly hostId = 'demo-host'
@@ -23,7 +28,16 @@ export class FakeHost {
   private analytics = true
   private n8n: N8nState = { enabled: false, state: 'stopped', error: null, url: null, port: 5679, path: null, mcp: false, auth: null }
   private services: ServicesState = {
-    services: { penpot: null, gitea: null, karakeep: null, outline: null, vaultwarden: null, immich: null, 'uptime-kuma': null, linkding: null },
+    services: {
+      penpot: demoService(),
+      gitea: demoService(),
+      karakeep: demoService(),
+      outline: demoService(),
+      vaultwarden: demoService(),
+      immich: demoService(),
+      'uptime-kuma': demoService(),
+      linkding: demoService(),
+    },
   }
 
   constructor(
@@ -322,7 +336,21 @@ export class FakeHost {
       case 'setServiceUrl': {
         const id = String(b.service ?? '')
         const url = typeof b.url === 'string' && b.url.trim().length > 0 ? b.url.trim() : null
-        this.services = { services: { ...this.services.services, [id]: url } }
+        this.services = { services: { ...this.services.services, [id]: { ...demoService(), ...this.services.services[id], url } } }
+        return this.services
+      }
+      case 'setServiceOption': {
+        const id = String(b.service ?? '')
+        const current = this.services.services[id] ?? demoService()
+        const auth = b.auth === 'app' ? 'app' : b.auth === 'own' ? 'own' : current.auth
+        const autoUpdate = typeof b.autoUpdate === 'boolean' ? b.autoUpdate : current.autoUpdate
+        this.services = { services: { ...this.services.services, [id]: { ...current, auth, autoUpdate } } }
+        return this.services
+      }
+      case 'serviceCheck': {
+        const id = String(b.service ?? '')
+        const current = this.services.services[id] ?? demoService()
+        this.services = { services: { ...this.services.services, [id]: { ...current, checkedAt: Date.now() } } }
         return this.services
       }
       case 'n8nStart': {

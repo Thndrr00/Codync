@@ -1,60 +1,143 @@
-//! The user's own web services, opened in windows of the app: Penpot, Gitea, Karakeep and Outline.
-//! Each needs its own database, so the host doesn't run them; it keeps the address of each, and a
-//! window shows it. Penpot's window came first, beside n8n's editor, and the rest follow it.
+//! The user's own web services, each in a window of Codync beside n8n's editor: Penpot, Gitea,
+//! Karakeep, Outline, Vaultwarden, Immich, Uptime Kuma and Linkding. Each needs its own database,
+//! so the host doesn't run it; it keeps the address, how the window signs in, and the last update
+//! check of each.
 
 use crate::LockExt;
 use crate::store::Store;
 use anyhow::{Context, Result, bail};
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
+use std::time::Duration;
 
-/// The services with a window, in the rail's order: the id used everywhere, and the name.
-pub const SERVICES: &[(&str, &str)] = &[
-    ("penpot", "Penpot"),
-    ("gitea", "Gitea"),
-    ("karakeep", "Karakeep"),
-    ("outline", "Outline"),
-    ("vaultwarden", "Vaultwarden"),
-    ("immich", "Immich"),
-    ("uptime-kuma", "Uptime Kuma"),
-    ("linkding", "Linkding"),
+/// The services with a window, in the rail's order: the id used everywhere, the name, and the
+/// GitHub repository whose releases are their updates.
+pub const SERVICES: &[(&str, &str, &str)] = &[
+    ("penpot", "Penpot", "penpot/penpot"),
+    ("gitea", "Gitea", "go-gitea/gitea"),
+    ("karakeep", "Karakeep", "karakeep-app/karakeep"),
+    ("outline", "Outline", "outline/outline"),
+    ("vaultwarden", "Vaultwarden", "dani-garcia/vaultwarden"),
+    ("immich", "Immich", "immich-app/immich"),
+    ("uptime-kuma", "Uptime Kuma", "louislam/uptime-kuma"),
+    ("linkding", "Linkding", "sissbruecker/linkding"),
 ];
 
-/// `service.<id>.url` holds one.
-fn key(service: &str) -> String {
-    format!("service.{service}.url")
+/// How the window signs in: its own session in Codync, or the one the app already has.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Auth {
+    /// A session of its own, kept for that service: signing in there never touches the app's.
+    #[default]
+    Own,
+    /// The app's session: a service already signed in another window opens signed in here.
+    App,
+}
+
+impl Auth {
+    fn parse(text: &str) -> Option<Self> {
+        match text {
+            "own" => Some(Self::Own),
+            "app" => Some(Self::App),
+            _ => None,
+        }
+    }
+
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Own => "own",
+            Self::App => "app",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+struct Entry {
+    url: Option<String>,
+    auth: Auth,
+    auto_update: bool,
+    version: Option<String>,
+    latest: Option<String>,
+    checked_at: Option<i64>,
+    error: Option<String>,
+}
+
+impl Entry {
+    fn update_available(&self) -> bool {
+        match (&self.version, &self.latest) {
+            (Some(version), Some(latest)) => newer(latest, version),
+            _ => false,
+        }
+    }
+
+    fn wire(&self) -> Value {
+        json!({
+            "url": self.url,
+            "auth": self.auth.name(),
+            "autoUpdate": self.auto_update,
+            "version": self.version,
+            "latest": self.latest,
+            "checkedAt": self.checked_at,
+            "error": self.error,
+            "updateAvailable": self.update_available(),
+        })
+    }
 }
 
 #[derive(Default)]
 pub struct Services {
-    urls: Mutex<BTreeMap<&'static str, String>>,
+    entries: Mutex<BTreeMap<&'static str, Entry>>,
 }
 
 impl Services {
     pub fn new(store: &Store) -> Self {
-        let urls = SERVICES.iter().filter_map(|(id, _)| store.kv_get(&key(id)).map(|url| (*id, url))).collect();
-        Self { urls: Mutex::new(urls) }
+        let mut entries = BTreeMap::new();
+        for (id, _, _) in SERVICES {
+            let entry = Entry {
+                url: store.kv_get(&key(id, "url")),
+                auth: store.kv_get(&key(id, "auth")).as_deref().and_then(Auth::parse).unwrap_or_default(),
+                auto_update: store.kv_get(&key(id, "auto")).as_deref() != Some("off"),
+                version: store.kv_get(&key(id, "version")),
+                latest: store.kv_get(&key(id, "latest")),
+                checked_at: store.kv_get(&key(id, "checked")).and_then(|value| value.parse().ok()),
+                error: None,
+            };
+            entries.insert(*id, entry);
+        }
+        Self { entries: Mutex::new(entries) }
     }
 
-    /// What clients show: each service's address, when it has one.
+    /// What clients show: each service's address, how it signs in, and its last check.
     pub fn state(&self) -> Value {
-        let urls = self.urls.locked();
+        let entries = self.entries.locked();
         let services: serde_json::Map<String, Value> =
-            SERVICES.iter().map(|(id, _)| ((*id).to_owned(), urls.get(id).map_or(Value::Null, |url| json!(url)))).collect();
+            entries.iter().map(|(id, entry)| ((*id).to_owned(), entry.wire())).collect();
         json!({ "services": services })
     }
 
-    /// Saves one service's address; an empty one clears it.
+    pub fn url(&self, service: &str) -> Option<String> {
+        self.entries.locked().get(service).and_then(|entry| entry.url.clone())
+    }
+
+    pub fn auth(&self, service: &str) -> Auth {
+        self.entries.locked().get(service).map_or_default(|entry| entry.auth)
+    }
+
+    /// Saves one service's address; an empty one clears it and what was known of it.
     pub fn set_url(&self, store: &Store, service: &str, url: &str) -> Result<Value> {
-        let Some((id, _)) = SERVICES.iter().find(|(id, _)| *id == service) else {
-            let names: Vec<&str> = SERVICES.iter().map(|(id, _)| *id).collect();
-            bail!("`{service}` isn't one of the services: {}", names.join(", "));
-        };
+        let id = known(service)?;
         let url = url.trim();
         if url.is_empty() {
-            store.kv_delete(&key(id))?;
-            self.urls.locked().remove(id);
+            store.kv_delete(&key(id, "url"))?;
+            {
+                let mut entries = self.entries.locked();
+                let entry = entries.entry(id).or_default();
+                entry.url = None;
+                entry.version = None;
+                entry.error = None;
+            }
             return Ok(self.state());
         }
         let parsed = url::Url::parse(url).with_context(|| format!("`url` must be a full address, like https://{id}.example.com"))?;
@@ -62,15 +145,129 @@ impl Services {
             bail!("`url` must start with http:// or https://");
         }
         let url = parsed.to_string();
-        store.kv_set(&key(id), &url)?;
-        self.urls.locked().insert(id, url);
+        store.kv_set(&key(id, "url"), &url)?;
+        self.entries.locked().entry(id).or_default().url = Some(url);
         Ok(self.state())
     }
 
-    /// The address the window opens, if it is set.
-    pub fn url(&self, service: &str) -> Option<String> {
-        self.urls.locked().get(service).cloned()
+    /// Saves how it signs in and whether it looks for updates by itself.
+    pub fn set_options(&self, store: &Store, service: &str, auth: Option<Auth>, auto_update: Option<bool>) -> Result<Value> {
+        let id = known(service)?;
+        if let Some(auth) = auth {
+            store.kv_set(&key(id, "auth"), auth.name())?;
+            self.entries.locked().entry(id).or_default().auth = auth;
+        }
+        if let Some(auto) = auto_update {
+            if auto {
+                store.kv_set(&key(id, "auto"), "on")?;
+            } else {
+                store.kv_set(&key(id, "auto"), "off")?;
+            }
+            self.entries.locked().entry(id).or_default().auto_update = auto;
+        }
+        Ok(self.state())
     }
+
+    /// Asks the instance its version, and the project its latest release.
+    pub async fn check(&self, store: &Store, service: &str) -> Result<Value> {
+        let id = known(service)?;
+        let url = self.url(id).with_context(|| format!("{service} has no address yet"))?;
+        let outcome = check(&url, id).await;
+        {
+            let mut entries = self.entries.locked();
+            let entry = entries.entry(id).or_default();
+            match outcome {
+                Ok((version, latest)) => {
+                    entry.version = version;
+                    entry.latest = latest;
+                    entry.error = None;
+                    if let Some(version) = &entry.version {
+                        store.kv_set(&key(id, "version"), version)?;
+                    }
+                    if let Some(latest) = &entry.latest {
+                        store.kv_set(&key(id, "latest"), latest)?;
+                    }
+                }
+                Err(error) => entry.error = Some(format!("{error:#}")),
+            }
+            entry.checked_at = Some(crate::store::now_ms());
+            let checked = entry.checked_at.unwrap_or_default();
+            store.kv_set(&key(id, "checked"), &checked.to_string())?;
+        }
+        Ok(self.state())
+    }
+}
+
+fn key(service: &str, field: &str) -> String {
+    format!("service.{service}.{field}")
+}
+
+fn known(service: &str) -> Result<&'static str> {
+    SERVICES.iter().find(|(id, _, _)| *id == service).map(|(id, _, _)| *id).ok_or_else(|| {
+        let names: Vec<&str> = SERVICES.iter().map(|(id, _, _)| *id).collect();
+        anyhow::anyhow!("`{service}` isn't one of the services: {}", names.join(", "))
+    })
+}
+
+/// The instance's version (when it tells one) and the project's latest release.
+async fn check(url: &str, service: &str) -> Result<(Option<String>, Option<String>)> {
+    let version = match service {
+        "gitea" => get_json(&format!("{}/api/v1/version", url.trim_end_matches('/'))).await.map(|v| text(&v["version"])),
+        "immich" => get_json(&format!("{}/api/server-info/version", url.trim_end_matches('/')))
+            .await
+            .map(|v| text(&v["major"]).zip(text(&v["minor"])).zip(text(&v["patch"])).map(|((a, b), c)| format!("{a}.{b}.{c}"))),
+        // The rest don't say their version without signing in: the check still proves it answers.
+        _ => {
+            crate::http()
+                .get(url)
+                .timeout(Duration::from_secs(8))
+                .send()
+                .await
+                .with_context(|| format!("asking {url}"))?;
+            Ok(None)
+        }
+    }
+    .unwrap_or(None);
+    let repo = SERVICES.iter().find(|(id, _, _)| *id == service).map(|(_, _, repo)| *repo).unwrap_or_default();
+    let latest = get_json(&format!("https://api.github.com/repos/{repo}/releases/latest")).await.ok().and_then(|v| {
+        let tag = text(&v["tag_name"])?;
+        Some(tag.trim_start_matches('v').to_owned())
+    });
+    Ok((version, latest))
+}
+
+async fn get_json(url: &str) -> Result<Value> {
+    let response = crate::http()
+        .get(url)
+        .header("user-agent", "codync")
+        .timeout(Duration::from_secs(8))
+        .send()
+        .await
+        .with_context(|| format!("asking {url}"))?;
+    if !response.status().is_success() {
+        bail!("{url} answered {}", response.status());
+    }
+    response.json().await.with_context(|| format!("reading {url}"))
+}
+
+fn text(value: &Value) -> Option<String> {
+    match value {
+        Value::String(text) if !text.is_empty() => Some(text.clone()),
+        Value::Number(number) => Some(number.to_string()),
+        _ => None,
+    }
+}
+
+/// Whether `latest` is a later version than `version`, comparing the numbers in order.
+fn newer(latest: &str, version: &str) -> bool {
+    let numbers = |text: &str| -> Vec<u64> {
+        text.split(|c: char| !c.is_ascii_digit()).filter(|part| !part.is_empty()).filter_map(|part| part.parse().ok()).collect()
+    };
+    let (a, b) = (numbers(latest), numbers(version));
+    if a.is_empty() || b.is_empty() {
+        return false;
+    }
+    a > b
 }
 
 #[cfg(test)]
@@ -78,7 +275,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn each_service_keeps_its_own_address() {
+    fn each_service_keeps_its_own_address_and_options() {
         let store = Store::open(std::path::Path::new(":memory:")).expect("a store in memory");
         let services = Services::new(&store);
         assert!(services.set_url(&store, "not-a-service", "https://x.test").is_err(), "unknown services are refused");
@@ -86,12 +283,24 @@ mod tests {
         assert!(services.set_url(&store, "gitea", "file:///etc/passwd").is_err(), "only http and https");
         services.set_url(&store, "gitea", " https://git.example.com/ ").expect("a real address");
         services.set_url(&store, "penpot", "https://design.example.com").expect("a real address");
-        assert_eq!(services.state()["services"]["gitea"], "https://git.example.com/");
-        assert_eq!(services.state()["services"]["penpot"], "https://design.example.com");
-        assert_eq!(services.state()["services"]["outline"], Value::Null);
-        assert_eq!(services.url("gitea").as_deref(), Some("https://git.example.com/"));
+        services.set_options(&store, "gitea", Some(Auth::App), Some(false)).expect("options");
+        let state = services.state();
+        assert_eq!(state["services"]["gitea"]["url"], "https://git.example.com/");
+        assert_eq!(state["services"]["gitea"]["auth"], "app");
+        assert_eq!(state["services"]["gitea"]["autoUpdate"], false);
+        assert_eq!(state["services"]["penpot"]["auth"], "own");
+        assert_eq!(services.state()["services"]["outline"]["url"], Value::Null);
         services.set_url(&store, "gitea", "").expect("clearing it");
-        assert_eq!(services.state()["services"]["gitea"], Value::Null);
-        assert_eq!(store.kv_get(&key("gitea")), None);
+        assert_eq!(services.state()["services"]["gitea"]["url"], Value::Null);
+        assert_eq!(store.kv_get(&key("gitea", "url")), None);
+    }
+
+    #[test]
+    fn a_later_version_is_newer() {
+        assert!(newer("1.23.0", "1.22.1"));
+        assert!(newer("2.0", "1.99.99"));
+        assert!(!newer("1.22.0", "1.22.0"));
+        assert!(!newer("1.21.9", "1.22.0"));
+        assert!(!newer("", "1.0"));
     }
 }

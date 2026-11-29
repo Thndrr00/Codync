@@ -360,6 +360,24 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             let _ = hub.events.send(json!({"type": "services", "services": state.clone()}));
             state
         }
+        "setServiceOption" => {
+            let service = str_arg(&b, "service")?;
+            let auth = match b["auth"].as_str() {
+                None => None,
+                Some("own") => Some(crate::services::Auth::Own),
+                Some("app") => Some(crate::services::Auth::App),
+                Some(other) => bail!("`auth` must be own or app, not {other}"),
+            };
+            let auto_update = b["autoUpdate"].as_bool();
+            let state = hub.services.set_options(&hub.store, service, auth, auto_update)?;
+            let _ = hub.events.send(json!({"type": "services", "services": state.clone()}));
+            state
+        }
+        "serviceCheck" => {
+            let state = hub.services.check(&hub.store, str_arg(&b, "service")?).await?;
+            let _ = hub.events.send(json!({"type": "services", "services": state.clone()}));
+            state
+        }
         "computerTools" => crate::screen::computer_tools(hub).await,
         "computerCall" => {
             let args = b.get("arguments").filter(|a| a.is_object()).cloned().unwrap_or_else(|| json!({}));

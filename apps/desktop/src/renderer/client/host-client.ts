@@ -4,6 +4,7 @@ import {
   normalizeScreen,
   type AccessRequest,
   type N8nState,
+  type ServiceState,
   type ServicesState,
   type Bot,
   type CloudStatus,
@@ -194,12 +195,21 @@ export function normalizeN8n(raw: N8nState | undefined): N8nState | null {
   }
 }
 
-/** The host's service addresses; null on a host that predates them. */
+/** The host's services; null on a host that predates them. */
 export function normalizeServices(raw: ServicesState | undefined): ServicesState | null {
   if (!raw || typeof raw.services !== 'object' || raw.services === null) return null
-  const services: Record<string, string | null> = {}
-  for (const [id, url] of Object.entries(raw.services)) {
-    services[id] = typeof url === 'string' && url.length > 0 ? url : null
+  const services: Record<string, ServiceState> = {}
+  for (const [id, value] of Object.entries(raw.services as Record<string, Partial<ServiceState>>)) {
+    services[id] = {
+      url: typeof value?.url === 'string' && value.url.length > 0 ? value.url : null,
+      auth: value?.auth === 'app' ? 'app' : 'own',
+      autoUpdate: value?.autoUpdate !== false,
+      version: typeof value?.version === 'string' ? value.version : null,
+      latest: typeof value?.latest === 'string' ? value.latest : null,
+      checkedAt: typeof value?.checkedAt === 'number' ? value.checkedAt : null,
+      error: typeof value?.error === 'string' ? value.error : null,
+      updateAvailable: value?.updateAvailable === true,
+    }
   }
   return { services }
 }

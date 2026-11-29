@@ -3,43 +3,61 @@
 The user's own web services, each in a window of Codync beside n8n's editor: **Penpot** (design),
 **Gitea** (code), **Karakeep** and **Linkding** (bookmarks), **Outline** (wiki), **Vaultwarden**
 (passwords), **Immich** (photos) and **Uptime Kuma** (status). They enter as **Solo URL**: each
-needs its own database and stack, so the host doesn't run them. It keeps the address of each, and a
-window shows it.
-
-Penpot came first, as the Figma-like tool the catalog lists; the other three follow the same shape.
+needs its own database and stack, so the host doesn't run them. It keeps the address of each, how
+its window signs in, and the last update check; a window shows the service.
 
 ## Where it is
 
 | | |
 |---|---|
 | Rail | One icon per service, after n8n: `square.and.pencil`, `network`, `book`, `doc`, `lock.shield`, `photo`, `checkmark.seal`, `link`. With no address yet it opens Settings instead |
-| Settings | **Services**: a row per service with its address, **Save** and **Open** |
-| Host | `service.<id>.url` in `kv`; `servicesStatus` and `setServiceUrl` in `host/src/api/host.rs`, `host/src/services.rs` |
+| Settings | **Services**: per service, its address, **Save**, **Open**, how it signs in, **Check for updates** and whether it checks by itself |
+| Host | `service.<id>.url`, `.auth`, `.auto`, `.version`, `.latest` and `.checked` in `kv`; `servicesStatus`, `setServiceUrl`, `setServiceOption` and `serviceCheck` in `host/src/api/host.rs`, `host/src/services.rs` |
 | App | `apps/desktop/src/main/services.ts` (the windows), `views/settings/ServicesSettings.tsx`, `views/AppRail.tsx` |
 
-`hello` carries `services` — one entry per service, each an address or `null` — so
-the rail and Settings know them as soon as a window opens. `setServiceUrl` takes `service` and `url`,
-validates `http`/`https`, saves, answers with the whole state and sends a `services` event; an empty
+`hello` carries `services` — one entry per service with `url`, `auth`, `autoUpdate`, `version`,
+`latest`, `checkedAt`, `error` and `updateAvailable` — so the rail and Settings know them as soon as
+a window opens. Every change answers with the whole state and sends a `services` event; an empty
 `url` clears that service.
 
-## The windows
+## Sign-in
 
-- One `BrowserWindow` per service, 1280×820, titled with its name, with the app's preload, `sandbox`
-  and no Node in the page — like n8n's editor.
-- It loads the saved address. Navigation and redirects stay inside that address's origin; a link
-  anywhere else opens in the system browser.
-- No cookies are injected and no credentials are kept: each service's own login runs inside its
-  window, in the app's session, as it would in a browser.
-- Closing a window forgets it; opening again loads the address afresh.
+Each service picks how its window signs in:
+
+- **Its own**: a session of its own in Codync (`persist:service-<id>`), kept for that service. What
+  you sign in there never touches the app's session, and it stays signed in between runs.
+- **The app's**: the session the rest of Codync uses, so a service you already signed in elsewhere
+  opens signed in here.
+
+Changing it closes that service's window so the next open starts with the other session. Nothing is
+injected and no credentials are stored: the service's own login runs in the window, as in a browser.
+
+## Updates
+
+**Check for updates** asks the instance and the project:
+
+- The instance's version, where it says one without signing in: Gitea's `/api/v1/version` and
+  Immich's `/api/server-info/version`. The others only prove they answer.
+- The project's latest release, from its GitHub releases (`v` stripped), and whether it is later
+  than the instance's version.
+
+The row shows `1.22.0 · up to date`, `1.22.0 → 1.23.0 · update available`, or the error. **Releases**
+opens the project's release page in the browser. With **Check for updates by itself** on, opening
+Services checks the ones whose last check is more than a day old.
+
+Codync does not replace a server it doesn't run: the update itself is the instance's own (its admin
+page, its package or its container). A service the host starts — n8n today — updates through the
+host's own update flow instead.
 
 ## Adding a service
 
-Three short lists, no other code:
+Four short lists, no other code:
 
-1. `host/src/services.rs`: `SERVICES` — the id and the name.
+1. `host/src/services.rs`: `SERVICES` — the id, the name and the GitHub repository of its releases.
 2. `apps/desktop/src/main/services.ts`: `SERVICES` — the id and the window title.
-3. `apps/desktop/src/renderer/views/AppRail.tsx` and `views/settings/ServicesSettings.tsx`: the id,
-   the title, the rail icon and a placeholder address.
+3. `apps/desktop/src/renderer/views/AppRail.tsx`: the id, the title and the rail icon.
+4. `apps/desktop/src/renderer/views/settings/ServicesSettings.tsx`: the id, the title, a placeholder
+   address and its releases URL.
 
 ## What it isn't
 

@@ -88,7 +88,7 @@ export class BotMirror extends Observable {
   /** This computer's n8n instance; null on a host that predates it. */
   n8n: N8nState | null = null
   /** The user's own web services, by id; null until known. */
-  services: Record<string, string | null> | null = null
+  services: Record<string, import('@shared/models').ServiceState> | null = null
   /** This computer's WhatsApp link; null until known. */
   whatsapp: import('@shared/models').WhatsAppState | null = null
   accessRequests: AccessRequest[] = []

@@ -628,9 +628,22 @@ export interface N8nState {
   auth: string | null
 }
 
-/** The user's own web services, by id: the address each window opens. */
+/** One service: its address, how its window signs in, and its last update check. */
+export interface ServiceState {
+  url: string | null
+  /** `own`: a session of its own in Codync; `app`: the one the app already has. */
+  auth: 'own' | 'app'
+  autoUpdate: boolean
+  version: string | null
+  latest: string | null
+  checkedAt: number | null
+  error: string | null
+  updateAvailable: boolean
+}
+
+/** The user's own web services, by id. */
 export interface ServicesState {
-  services: Record<string, string | null>
+  services: Record<string, ServiceState>
 }
 
 export interface Hello {

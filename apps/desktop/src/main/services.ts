@@ -21,6 +21,8 @@ export const SERVICES: { id: string; title: string }[] = [
 
 const windows = new Map<string, BrowserWindow>()
 const origins = new Map<string, string>()
+/** The session each window was opened with: `''` is the app's own, otherwise a partition of its own. */
+const partitions = new Map<string, string>()
 
 let chatAllowed: (() => BrowserWindow | null) | null = null
 
@@ -47,7 +49,7 @@ export function registerServices(host: HostController, chatWindow: () => Browser
     }
   }
 
-  function createWindow(id: string, title: string) {
+  function createWindow(id: string, title: string, partition: string) {
     const window = new BrowserWindow({
       width: 1280,
       height: 820,
@@ -59,12 +61,15 @@ export function registerServices(host: HostController, chatWindow: () => Browser
       webPreferences: {
         preload: join(__dirname, '../preload/index.js'), sandbox: true, contextIsolation: true,
         nodeIntegration: false, webSecurity: true,
+        // A session of its own keeps that service's sign-in apart from the app's, and remembers it.
+        ...(partition ? { partition } : {}),
       },
     })
     window.on('ready-to-show', () => window.show())
     window.on('closed', () => {
       windows.delete(id)
       origins.delete(id)
+      partitions.delete(id)
     })
     window.webContents.setIgnoreMenuShortcuts(true)
     // Links inside the service (its docs, its help) go to the system browser.
@@ -72,15 +77,22 @@ export function registerServices(host: HostController, chatWindow: () => Browser
       if (/^https?:/i.test(url)) void shell.openExternal(url)
       return { action: 'deny' }
     })
+    // The first load is ours: it may follow the service's own redirects (a canonical host, a
+    // sign-in). Once loaded, navigation stays inside the address's origin.
+    let loaded = false
+    window.webContents.on('did-finish-load', () => {
+      loaded = true
+    })
     window.webContents.on('will-navigate', (event, destination) => {
-      if (!allowed(id, destination)) event.preventDefault()
+      if (loaded && !allowed(id, destination)) event.preventDefault()
     })
     window.webContents.on('will-redirect', (event, destination) => {
-      if (!allowed(id, destination)) event.preventDefault()
+      if (loaded && !allowed(id, destination)) event.preventDefault()
     })
     // The taskbar keeps the service's name while it sets its own document title.
     window.webContents.on('page-title-updated', (event) => event.preventDefault())
     windows.set(id, window)
+    partitions.set(id, partition)
     return window
   }
 
@@ -89,17 +101,21 @@ export function registerServices(host: HostController, chatWindow: () => Browser
     const service = SERVICES.find((s) => s.id === id)
     if (!service) throw new Error('Unknown service.')
     const s = await status()
-    const url = s?.services?.[id] ?? null
+    const entry = s?.services?.[id] ?? null
+    const url = entry?.url ?? null
     if (!url) return false
+    const partition = entry?.auth === 'app' ? '' : `persist:service-${id}`
     origins.set(id, new URL(url).origin)
     const existing = windows.get(id)
-    if (existing && !existing.isDestroyed()) {
+    if (existing && !existing.isDestroyed() && partitions.get(id) === partition) {
       existing.show()
       existing.focus()
       if (existing.webContents.getURL() !== url) await existing.loadURL(url)
       return true
     }
-    const window = createWindow(id, service.title)
+    // The other session was chosen meanwhile: the window starts again with this one.
+    if (existing && !existing.isDestroyed()) existing.destroy()
+    const window = createWindow(id, service.title, partition)
     if (window.isDestroyed()) return false
     await window.loadURL(url)
     return true
