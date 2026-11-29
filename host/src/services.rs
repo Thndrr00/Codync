@@ -337,6 +337,31 @@ mod tests {
     }
 
     #[test]
+    fn a_new_address_forgets_what_was_known_of_the_old_one() {
+        let store = Store::open(std::path::Path::new(":memory:")).expect("a store in memory");
+        store.kv_set(&key("gitea", "url"), "https://git.example.com/").expect("a stored address");
+        store.kv_set(&key("gitea", "version"), "1.22.0").expect("a stored version");
+        store.kv_set(&key("gitea", "latest"), "1.23.0").expect("a stored release");
+        store.kv_set(&key("gitea", "checked"), "1234").expect("a stored check");
+        let services = Services::new(&store);
+        assert_eq!(services.state()["services"]["gitea"]["updateAvailable"], true);
+
+        // The same address, however written, is the same instance: nothing is forgotten.
+        services.set_url(&store, "gitea", "https://git.example.com").expect("the same address");
+        assert_eq!(services.state()["services"]["gitea"]["version"], "1.22.0");
+
+        services.set_url(&store, "gitea", "https://other.example.com").expect("another address");
+        let state = services.state();
+        assert_eq!(state["services"]["gitea"]["version"], Value::Null);
+        assert_eq!(state["services"]["gitea"]["latest"], Value::Null);
+        assert_eq!(state["services"]["gitea"]["checkedAt"], Value::Null);
+        assert_eq!(state["services"]["gitea"]["updateAvailable"], false);
+        assert_eq!(store.kv_get(&key("gitea", "version")), None);
+        assert_eq!(store.kv_get(&key("gitea", "latest")), None);
+        assert_eq!(store.kv_get(&key("gitea", "checked")), None);
+    }
+
+    #[test]
     fn a_later_version_is_newer() {
         assert!(newer("1.23.0", "1.22.1"));
         assert!(newer("2.0", "1.99.99"));
