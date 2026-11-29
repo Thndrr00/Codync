@@ -111,7 +111,8 @@ read-only: running a program and starting an engine happen through a bot's tools
 
 On iPhone and Android, the computer's **Extensions** page has a **Programs** tab with the same
 catalog, the same search, **Show all** and **Look again**, and each area's count. It is read-only
-there too; programs run on the computer, never on the phone.
+there too; programs run on the computer, never on the phone. On the desktop, hovering a program's
+version says where it is on this computer.
 
 ## The CLI
 

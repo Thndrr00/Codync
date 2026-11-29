@@ -150,7 +150,11 @@ function ToolsSettingsBody() {
                 label={tool.name}
                 detail={[tool.mode, tool.license, tool.stance].filter(Boolean).join(' · ')}
               >
-                <Text size="caption" tone={tool.installed === true ? 'secondary' : 'tertiary'}>
+                <Text
+                  size="caption"
+                  tone={tool.installed === true ? 'secondary' : 'tertiary'}
+                  title={tool.path ?? undefined}
+                >
                   {tool.installed === true ? (tool.version ? tool.version : tr('Installed')) : tr('Not installed')}
                 </Text>
               </ValueRow>
