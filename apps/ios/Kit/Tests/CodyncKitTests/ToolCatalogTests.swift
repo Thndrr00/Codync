@@ -40,5 +40,6 @@ private let answer = Data(#"""
     #expect(catalog.shown(query: "", all: true).flatMap(\.tools).count == 3)
     #expect(catalog.shown(query: "JSON", all: true).first?.tools.map(\.id) == ["jq"])
     #expect(catalog.shown(query: "grep", all: true).first?.tools.map(\.id) == ["ripgrep"])
+    #expect(catalog.shown(query: "terminal", all: false).first?.tools.map(\.id) == ["fzf"])
     #expect(catalog.shown(query: "nothing-like-this", all: true).isEmpty)
 }

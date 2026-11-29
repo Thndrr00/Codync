@@ -103,8 +103,9 @@ program that doesn't answer one is still found.
 
 **Settings → Tools** lists the catalog area by area: each program's mode, the document's verdict, its
 version when known and whether it is installed, with **Look again** and **Show all**. Each area's
-heading counts what this computer has of it (`3/40`). A search field filters by name, id, note, mode,
-license or verdict, and areas with nothing left drop out. The first visit looks for every program
+heading counts what this computer has of it (`3/40`). A search field filters by area, name, id, note,
+mode, license or verdict, and areas with nothing left drop out — searching `terminal` keeps the whole
+Terminal area, even programs whose own line doesn't say it. The first visit looks for every program
 once, which can take a couple of minutes on a full machine; **Look again** repeats it. It is
 read-only: running a program and starting an engine happen through a bot's tools or
 `codync-host tools`.

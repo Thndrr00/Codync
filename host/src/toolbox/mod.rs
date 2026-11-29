@@ -212,7 +212,7 @@ pub fn tools() -> Vec<Value> {
                 "type": "object",
                 "properties": {
                     "area": {"type": "string", "description": "One area id, e.g. media, documents-vision, search."},
-                    "query": {"type": "string", "description": "Words to match in a tool's name, note or license."},
+                    "query": {"type": "string", "description": "Words to match in a tool's name, note, license, verdict or area."},
                     "installed": {"type": "boolean", "description": "Default true: only programs on this computer."},
                     "limit": {"type": "integer", "description": "Default 40, at most 200."},
                 },
@@ -327,6 +327,9 @@ async fn list(hub: &Arc<Hub>, args: &Value) -> Result<Value> {
                 || tool.license.to_lowercase().contains(query)
                 || tool.stance.to_lowercase().contains(query)
                 || tool.id.contains(query)
+                || catalog::area_of(tool).is_some_and(|area| {
+                    area.title.to_lowercase().contains(query) || area.note.to_lowercase().contains(query)
+                })
         })
     });
     let tools = listed(hub, picked, limit);

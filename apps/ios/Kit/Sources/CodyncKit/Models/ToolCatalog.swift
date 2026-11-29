@@ -43,9 +43,13 @@ public struct ToolCatalog: Codable, Sendable, Equatable {
     public func shown(query: String, all: Bool) -> [ShownArea] {
         let needle = query.trimmingCharacters(in: .whitespaces)
         return areas.compactMap { area in
+            // An area's own name keeps its tools: "Terminal" should find them even when no
+            // program's line says it.
+            let inArea = !needle.isEmpty
+                && (area.title.localizedCaseInsensitiveContains(needle) || area.note.localizedCaseInsensitiveContains(needle))
             let tools = area.tools.filter { tool in
                 (all || tool.installed == true)
-                    && (needle.isEmpty || [tool.name, tool.id, tool.note, tool.mode, tool.license, tool.stance]
+                    && (needle.isEmpty || inArea || [tool.name, tool.id, tool.note, tool.mode, tool.license, tool.stance]
                         .contains { $0.localizedCaseInsensitiveContains(needle) })
             }
             return tools.isEmpty ? nil : ShownArea(area: area, tools: tools)

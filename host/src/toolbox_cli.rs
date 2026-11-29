@@ -26,7 +26,7 @@ enum Action {
         /// One area, by id (media, search, security…).
         #[arg(long)]
         area: Option<String>,
-        /// Words to match in a name, note or license.
+        /// Words to match in a name, note, license, verdict or area.
         #[arg(long)]
         query: Option<String>,
         /// The host's answer as it is.
@@ -145,6 +145,10 @@ fn print(snapshot: &Value, all: bool, area: Option<&str>, query: Option<&str>) {
         if area.is_some_and(|id| block["id"].as_str() != Some(id)) {
             continue;
         }
+        // An area's own name keeps its tools, as on the phone and in Settings → Tools.
+        let area_match = query.as_ref().is_none_or(|query| {
+            ["title", "note"].iter().any(|key| block[*key].as_str().unwrap_or_default().to_lowercase().contains(query))
+        });
         let tools: Vec<&Value> = block["tools"]
             .as_array()
             .into_iter()
@@ -152,9 +156,11 @@ fn print(snapshot: &Value, all: bool, area: Option<&str>, query: Option<&str>) {
             .filter(|tool| all || tool["installed"] == true)
             .filter(|tool| {
                 query.as_ref().is_none_or(|query| {
-                    ["name", "note", "license", "id", "stance"]
-                        .iter()
-                        .any(|key| tool[*key].as_str().unwrap_or_default().to_lowercase().contains(query))
+                    area_match || {
+                        ["name", "note", "license", "id", "stance"]
+                            .iter()
+                            .any(|key| tool[*key].as_str().unwrap_or_default().to_lowercase().contains(query))
+                    }
                 })
             })
             .collect();

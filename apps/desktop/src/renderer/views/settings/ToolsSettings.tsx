@@ -94,6 +94,8 @@ function ToolsSettingsBody() {
         (tool) =>
           (all || tool.installed === true) &&
           (needle === '' ||
+            area.title.toLowerCase().includes(needle) ||
+            area.note.toLowerCase().includes(needle) ||
             tool.name.toLowerCase().includes(needle) ||
             tool.id.includes(needle) ||
             tool.note.toLowerCase().includes(needle) ||

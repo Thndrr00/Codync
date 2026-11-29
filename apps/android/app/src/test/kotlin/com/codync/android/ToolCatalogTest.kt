@@ -50,6 +50,8 @@ class ToolCatalogTest {
         // The note, the license and the verdict are searched, as on the desktop.
         assertEquals(listOf("jq"), answer.shown(query = "JSON", all = true)[0].second.map { it.id })
         assertEquals(listOf("ripgrep"), answer.shown(query = "grep", all = true)[0].second.map { it.id })
+        // An area's own name keeps its tools: "Terminal" doesn't appear in fzf's line.
+        assertEquals(listOf("fzf"), answer.shown(query = "terminal", all = false)[0].second.map { it.id })
         assertTrue(answer.shown(query = "nothing-like-this", all = true).isEmpty())
     }
 
