@@ -97,6 +97,13 @@ program that doesn't answer one is still found.
 - `toolboxRun`, `toolboxList` and `toolboxScan` are local-only (`api/devices.rs`): a paired phone
   can't launch programs on the computer.
 
+## In the app
+
+**Settings → Tools** lists the catalog area by area: each program's mode, the document's verdict, its
+version when known and whether it is installed, with **Look again** and **Show all**. A search field
+filters by name, id, note or mode, and areas with nothing left drop out. It is read-only: running a
+program and starting an engine happen through a bot's tools or `codync-host tools`.
+
 ## The CLI
 
 ```console
