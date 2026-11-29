@@ -333,6 +333,14 @@ read `GET /api/projects/:id/files/:path/versions[/:versionId]`; 0.27 keeps histo
 only, so another file gets one sentence. This is a read-only bridge: no client shows a version
 picker yet, and restoring a version stays in the studio.
 
+**Exporting a studio project file.** `exportStudioProject {projectId, fileName, format, deck?}`
+asks the running studio to render a project file and answers `{data, size, sha256, format,
+projectId, fileName}`. `pptx` uses `POST /api/projects/:id/export/pptx`, `png` uses
+`/export/image` (always PNG), and `pdf` uses `/export/pdf-image`, the pixel-perfect PDF; the
+vector `/export/pdf` route is desktop-runtime only in `serve`. A deck renders one page per slide;
+`deck` is passed through when the caller knows. It is local-only, reads no file of its own, and
+refuses an absolute path or one with `..`.
+
 **Importing a studio design system.** `importStudioSystem {projectId?, id}` saves one of the
 studio's systems as one of Codync's imported systems. With `projectId` it reads the pair from that
 project (`design-systems/<id>/manifest.json` and the `tokens.css` beside it; the older

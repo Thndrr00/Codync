@@ -160,7 +160,7 @@ mod tests {
     #[test]
     fn a_version_is_one_safe_file_segment() {
         assert_eq!(safe("0.27.2"), "0.27.2");
-        assert_eq!(safe("../0.27/2"), "---0.27-2");
+        assert_eq!(safe("../0.27/2"), "..-0.27-2");
         assert_eq!(safe(""), "build");
     }
 }

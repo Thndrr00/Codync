@@ -14,17 +14,21 @@ use crate::hub::Hub;
 use anyhow::{Context, Result, bail, ensure};
 use base64::Engine as _;
 use serde_json::{Value, json};
+use sha2::{Digest as _, Sha256};
 use std::path::{Component, Path};
 use std::sync::Arc;
 
 /// Where a studio file waits while it is published: beside the studio's own data, not the bot's workspace.
 const IMPORT_FOLDER: &str = "imports";
+/// The largest project export the host answers; a base64 answer is larger than the file.
+const MAX_EXPORT_BYTES: usize = 64 * 1024 * 1024;
 
 pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
     match method {
         "publishToStudio" => publish(hub, b).await,
         "importFromStudio" => import(hub, b).await,
         "openInStudio" => open_in(hub, b).await,
+        "exportStudioProject" => export_project(hub, b).await,
         "studioProjects" => projects(hub),
         "studioRenders" => renders(hub),
         other => bail!("unknown OpenDesign sharing method: {other}"),
@@ -73,8 +77,7 @@ async fn import(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
         Some(bytes) => (bytes, true),
         None => {
             // The design source refuses anything larger, so a decoded file can't exceed it either.
-            let file = source::call(hub, "readDesignFile", &json!({"projectId": project, "path": path}))
-                .await?;
+            let file = source::call(hub, "readDesignFile", &json!({"projectId": project, "path": path})).await?;
             let encoded = file["data"].as_str().context("OpenDesign returned no file data")?;
             let bytes =
                 base64::engine::general_purpose::STANDARD.decode(encoded).context("decoding the studio file")?;
@@ -138,6 +141,97 @@ async fn open_in(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
         "name": shared["name"],
         "bytes": shared["bytes"],
     }))
+}
+
+/// `exportStudioProject {projectId, fileName, format: "pptx"|"pdf"|"png", deck?}`: asks the studio
+/// to render one of its project files and answers the bytes. `pdf` uses the pixel-perfect
+/// `/export/pdf-image` route, because `/export/pdf` is desktop-only in the `serve` runtime.
+async fn export_project(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
+    let project = b["projectId"]
+        .as_str()
+        .map(str::trim)
+        .filter(|id| !id.is_empty() && !id.chars().any(|c| matches!(c, '/' | '\\' | '\0')))
+        .context("`projectId` is required")?;
+    let file = b["fileName"]
+        .as_str()
+        .map(str::trim)
+        .filter(|file| safe_project_file(file))
+        .context("`fileName` must be a project-relative file")?;
+    let format = ExportFormat::parse(b.get("format"))?;
+    let mut body = json!({"fileName": file});
+    if let Some(deck) = b.get("deck").and_then(Value::as_bool) {
+        body["deck"] = json!(deck);
+    }
+    if format == ExportFormat::Png {
+        body["imageFormat"] = json!("png");
+    }
+    let route = format!("/api/projects/{}/export/{}", source::urlencode(project), format.route());
+    let Some(bytes) = source::post_opt(hub, &route, &body, MAX_EXPORT_BYTES).await? else {
+        bail!("This OpenDesign studio doesn't export {}.", format.label());
+    };
+    ensure!(!bytes.is_empty(), "OpenDesign answered an empty {}", format.label());
+    let size = u64::try_from(bytes.len()).context("the export is too large")?;
+    let sha256 = crate::chat::files::digest_hex(&Sha256::digest(&bytes));
+    Ok(json!({
+        "data": base64::engine::general_purpose::STANDARD.encode(&bytes),
+        "size": size,
+        "sha256": sha256,
+        "format": format.as_str(),
+        "projectId": project,
+        "fileName": file,
+    }))
+}
+
+/// What a project export may ask for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ExportFormat {
+    Pptx,
+    Pdf,
+    Png,
+}
+
+impl ExportFormat {
+    fn parse(value: Option<&Value>) -> Result<Self> {
+        match value.and_then(Value::as_str).map(str::trim).map(str::to_ascii_lowercase).as_deref() {
+            Some("pptx") => Ok(Self::Pptx),
+            Some("pdf") | Some("pdf-image") => Ok(Self::Pdf),
+            Some("png") | Some("image") => Ok(Self::Png),
+            _ => bail!("`format` must be \"pptx\", \"pdf\" or \"png\""),
+        }
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Pptx => "pptx",
+            Self::Pdf => "pdf",
+            Self::Png => "png",
+        }
+    }
+
+    fn route(self) -> &'static str {
+        match self {
+            Self::Pptx => "pptx",
+            Self::Pdf => "pdf-image",
+            Self::Png => "image",
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Pptx => "PowerPoint",
+            Self::Pdf => "PDF",
+            Self::Png => "PNG",
+        }
+    }
+}
+
+/// A file the studio can export: a project-relative path with no parent, empty segment or
+/// Windows separator.
+fn safe_project_file(file: &str) -> bool {
+    !file.is_empty()
+        && !file.chars().any(|c| matches!(c, '\\' | '\0'))
+        && !file.starts_with('/')
+        && file.split('/').all(|part| !part.is_empty() && part != "." && part != "..")
 }
 
 /// `studioProjects {}`: the project folders the running studio keeps in the data folder Codync owns.
@@ -322,6 +416,23 @@ mod tests {
         let long = format!("<title>{}</title>", "x".repeat(300));
         assert_eq!(title_for(long.as_bytes(), "a.html").len(), 200);
         assert!(clamp_title("\n\t ").is_none());
+    }
+
+    #[test]
+    fn a_project_export_names_a_format_and_a_relative_file() {
+        assert_eq!(ExportFormat::parse(Some(&json!("PPTX"))).unwrap(), ExportFormat::Pptx);
+        assert_eq!(ExportFormat::parse(Some(&json!("pdf"))).unwrap(), ExportFormat::Pdf);
+        assert_eq!(ExportFormat::parse(Some(&json!("pdf-image"))).unwrap(), ExportFormat::Pdf);
+        assert_eq!(ExportFormat::parse(Some(&json!(" png "))).unwrap(), ExportFormat::Png);
+        assert!(ExportFormat::parse(Some(&json!("jpg"))).is_err());
+        assert_eq!(ExportFormat::Pptx.route(), "pptx");
+        assert_eq!(ExportFormat::Pdf.route(), "pdf-image");
+        assert_eq!(ExportFormat::Png.route(), "image");
+        assert!(safe_project_file("pages/index.html"));
+        assert!(!safe_project_file("../secret.html"));
+        assert!(!safe_project_file("pages/../index.html"));
+        assert!(!safe_project_file("C:\\secret.html"));
+        assert!(!safe_project_file("/etc/passwd"));
     }
 
     #[test]

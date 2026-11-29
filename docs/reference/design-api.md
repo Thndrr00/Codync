@@ -69,6 +69,7 @@ studio; the projects shared on this computer are stored in the host's kv table.
 | `designFileVersions` | `{projectId, path}` | The studio's history for an HTML file: `{file, versions}`; other files answer one sentence |
 | `designFileVersion` | `{projectId, path, versionId}` | `{version, content}` for one HTML version |
 | `readDesignFile` | `{projectId, path}` | `{data, size}` with `data` base64; `path` may not leave the project |
+| `exportStudioProject` | `{projectId, fileName, format: "pptx" \| "pdf" \| "png", deck?}` | `{data, size, sha256, format, projectId, fileName}`: the studio renders the file; `pdf` uses its pixel-perfect `pdf-image` route and `png` its image route. Local only. |
 | `designProjectsShared` | `{}` | `{projects: [{id, name, path, members: [{id, name}], artifactCount, at}]}`, newest first |
 | `shareDesignProject` | `{path, name, addBotIds?, removeBotIds?}` | `{project}` |
 

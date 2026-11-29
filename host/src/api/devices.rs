@@ -107,6 +107,7 @@ const LOCAL_ONLY: &[&str] = &[
     // Sharing with the studio reads and writes this computer's folders, so only it shares.
     "publishToStudio",
     "importFromStudio",
+    "exportStudioProject",
     // The studio's project folders, its render queue and a deep link into its window belong to this computer.
     "studioProjects",
     "openInStudio",
