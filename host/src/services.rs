@@ -122,7 +122,7 @@ impl Services {
     }
 
     pub fn auth(&self, service: &str) -> Auth {
-        self.entries.locked().get(service).map_or_default(|entry| entry.auth)
+        self.entries.locked().get(service).map_or(Auth::Own, |entry| entry.auth)
     }
 
     /// Saves one service's address; an empty one clears it and what was known of it.
@@ -140,7 +140,8 @@ impl Services {
             }
             return Ok(self.state());
         }
-        let parsed = url::Url::parse(url).with_context(|| format!("`url` must be a full address, like https://{id}.example.com"))?;
+        let parsed = url::Url::parse(url)
+            .with_context(|| format!("`url` must be a full address, like https://{id}.example.com"))?;
         if !matches!(parsed.scheme(), "http" | "https") {
             bail!("`url` must start with http:// or https://");
         }
@@ -151,7 +152,13 @@ impl Services {
     }
 
     /// Saves how it signs in and whether it looks for updates by itself.
-    pub fn set_options(&self, store: &Store, service: &str, auth: Option<Auth>, auto_update: Option<bool>) -> Result<Value> {
+    pub fn set_options(
+        &self,
+        store: &Store,
+        service: &str,
+        auth: Option<Auth>,
+        auto_update: Option<bool>,
+    ) -> Result<Value> {
         let id = known(service)?;
         if let Some(auth) = auth {
             store.kv_set(&key(id, "auth"), auth.name())?;
@@ -212,10 +219,12 @@ fn known(service: &str) -> Result<&'static str> {
 /// The instance's version (when it tells one) and the project's latest release.
 async fn check(url: &str, service: &str) -> Result<(Option<String>, Option<String>)> {
     let version = match service {
-        "gitea" => get_json(&format!("{}/api/v1/version", url.trim_end_matches('/'))).await.map(|v| text(&v["version"])),
-        "immich" => get_json(&format!("{}/api/server-info/version", url.trim_end_matches('/')))
-            .await
-            .map(|v| text(&v["major"]).zip(text(&v["minor"])).zip(text(&v["patch"])).map(|((a, b), c)| format!("{a}.{b}.{c}"))),
+        "gitea" => {
+            get_json(&format!("{}/api/v1/version", url.trim_end_matches('/'))).await.map(|v| text(&v["version"]))
+        }
+        "immich" => get_json(&format!("{}/api/server-info/version", url.trim_end_matches('/'))).await.map(|v| {
+            text(&v["major"]).zip(text(&v["minor"])).zip(text(&v["patch"])).map(|((a, b), c)| format!("{a}.{b}.{c}"))
+        }),
         // The rest don't say their version without signing in: the check still proves it answers.
         _ => {
             crate::http()
@@ -261,7 +270,10 @@ fn text(value: &Value) -> Option<String> {
 /// Whether `latest` is a later version than `version`, comparing the numbers in order.
 fn newer(latest: &str, version: &str) -> bool {
     let numbers = |text: &str| -> Vec<u64> {
-        text.split(|c: char| !c.is_ascii_digit()).filter(|part| !part.is_empty()).filter_map(|part| part.parse().ok()).collect()
+        text.split(|c: char| !c.is_ascii_digit())
+            .filter(|part| !part.is_empty())
+            .filter_map(|part| part.parse().ok())
+            .collect()
     };
     let (a, b) = (numbers(latest), numbers(version));
     if a.is_empty() || b.is_empty() {

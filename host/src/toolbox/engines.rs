@@ -53,11 +53,7 @@ impl Engines {
             bail!("{} is a {}, not an engine", tool.name, tool.mode.label());
         }
         let Some(port) = tool.port else {
-            bail!(
-                "{} can't be started by this host yet: its catalog entry has no port. {}",
-                tool.name,
-                tool.note
-            );
+            bail!("{} can't be started by this host yet: its catalog entry has no port. {}", tool.name, tool.note);
         };
         let existing = {
             let running = self.running.locked();
@@ -93,9 +89,8 @@ impl Engines {
         let file = std::fs::File::create(&log).with_context(|| format!("writing {}", log.display()))?;
         command.stdout(file.try_clone()?);
         command.stderr(file);
-        let child = Arc::new(AsyncMutex::new(
-            command.spawn().with_context(|| format!("starting {}", program.display()))?,
-        ));
+        let child =
+            Arc::new(AsyncMutex::new(command.spawn().with_context(|| format!("starting {}", program.display()))?));
         let deadline = Instant::now() + READY;
         loop {
             if tokio::net::TcpStream::connect(("127.0.0.1", port)).await.is_ok() {
@@ -112,9 +107,7 @@ impl Engines {
             }
             tokio::time::sleep(POLL).await;
         }
-        self.running
-            .locked()
-            .insert(tool.id.clone(), Running { child, port, since: crate::store::now_ms() });
+        self.running.locked().insert(tool.id.clone(), Running { child, port, since: crate::store::now_ms() });
         Ok(self.state(tool))
     }
 
