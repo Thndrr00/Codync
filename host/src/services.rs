@@ -1,7 +1,7 @@
 //! The user's own web services, each in a window of Codync beside n8n's editor: Penpot, Gitea,
-//! Karakeep, Outline, Vaultwarden, Immich, Uptime Kuma, Linkding, Grafana and Mealie. Each needs
-//! its own database, so the host doesn't run it; it keeps the address, how the window signs in,
-//! and the last update check of each.
+//! Forgejo, Karakeep, Outline, Vaultwarden, Immich, Uptime Kuma, Linkding, Grafana, Mealie and
+//! Umami. Each needs its own database, so the host doesn't run it; it keeps the address, how the
+//! window signs in, and the last update check of each.
 
 use crate::LockExt;
 use crate::store::Store;
@@ -17,6 +17,7 @@ use std::time::Duration;
 pub const SERVICES: &[(&str, &str, &str)] = &[
     ("penpot", "Penpot", "penpot/penpot"),
     ("gitea", "Gitea", "go-gitea/gitea"),
+    ("forgejo", "Forgejo", "forgejo/forgejo"),
     ("karakeep", "Karakeep", "karakeep-app/karakeep"),
     ("outline", "Outline", "outline/outline"),
     ("vaultwarden", "Vaultwarden", "dani-garcia/vaultwarden"),
@@ -25,6 +26,7 @@ pub const SERVICES: &[(&str, &str, &str)] = &[
     ("linkding", "Linkding", "sissbruecker/linkding"),
     ("grafana", "Grafana", "grafana/grafana"),
     ("mealie", "Mealie", "mealie-recipes/mealie"),
+    ("umami", "Umami", "umami-software/umami"),
 ];
 
 /// How the window signs in: its own session in Codync, or the one the app already has.
@@ -244,7 +246,7 @@ fn known(service: &str) -> Result<&'static str> {
 /// The instance's version (when it tells one) and the project's latest release.
 async fn check(url: &str, service: &str) -> Result<(Option<String>, Option<String>)> {
     let version = match service {
-        "gitea" => {
+        "gitea" | "forgejo" => {
             get_json(&format!("{}/api/v1/version", url.trim_end_matches('/'))).await.map(|v| text(&v["version"]))
         }
         "immich" => get_json(&format!("{}/api/server-info/version", url.trim_end_matches('/'))).await.map(|v| {

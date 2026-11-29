@@ -11,6 +11,7 @@ import type { HostController } from './host-controller'
 export const SERVICES: { id: string; title: string }[] = [
   { id: 'penpot', title: 'Penpot' },
   { id: 'gitea', title: 'Gitea' },
+  { id: 'forgejo', title: 'Forgejo' },
   { id: 'karakeep', title: 'Karakeep' },
   { id: 'outline', title: 'Outline' },
   { id: 'vaultwarden', title: 'Vaultwarden' },

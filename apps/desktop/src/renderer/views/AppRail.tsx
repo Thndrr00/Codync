@@ -38,6 +38,7 @@ function RailButton({ label, icon, current, onClick, children, status }: {
 const SERVICES = [
   { id: 'penpot', title: 'Penpot', icon: 'square.and.pencil' },
   { id: 'gitea', title: 'Gitea', icon: 'network' },
+  { id: 'forgejo', title: 'Forgejo', icon: 'network' },
   { id: 'karakeep', title: 'Karakeep', icon: 'book' },
   { id: 'outline', title: 'Outline', icon: 'doc' },
   { id: 'vaultwarden', title: 'Vaultwarden', icon: 'lock.shield' },
@@ -46,6 +47,7 @@ const SERVICES = [
   { id: 'linkding', title: 'Linkding', icon: 'link' },
   { id: 'grafana', title: 'Grafana', icon: 'chart.bar' },
   { id: 'mealie', title: 'Mealie', icon: 'fork.knife' },
+  { id: 'umami', title: 'Umami', icon: 'chart.line.uptrend.xyaxis' },
 ]
 
 function n8nStatus(n8n: N8nState | null | undefined): string {

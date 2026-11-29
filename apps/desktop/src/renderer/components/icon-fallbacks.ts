@@ -56,6 +56,7 @@ const map: Record<string, IconNode> = {
   calendar: L.Calendar,
   'chart.bar': L.ChartColumn,
   'chart.bar.doc.horizontal': L.FileChartColumn,
+  'chart.line.uptrend.xyaxis': L.TrendingUp,
   checklist: L.ListChecks,
   checkmark: L.Check,
   'checkmark.circle': L.CircleCheck,

@@ -31,6 +31,7 @@ export class FakeHost {
     services: {
       penpot: demoService(),
       gitea: demoService(),
+      forgejo: demoService(),
       karakeep: demoService(),
       outline: demoService(),
       vaultwarden: demoService(),
@@ -39,6 +40,7 @@ export class FakeHost {
       linkding: demoService(),
       grafana: demoService(),
       mealie: demoService(),
+      umami: demoService(),
     },
   }
 

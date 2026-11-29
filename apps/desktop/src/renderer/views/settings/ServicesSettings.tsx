@@ -11,6 +11,7 @@ import { errorText, thisMac } from './parts'
 const SERVICES: { id: string; title: string; placeholder: string; releases: string }[] = [
   { id: 'penpot', title: 'Penpot', placeholder: 'https://penpot.example.com', releases: 'https://github.com/penpot/penpot/releases' },
   { id: 'gitea', title: 'Gitea', placeholder: 'https://git.example.com', releases: 'https://github.com/go-gitea/gitea/releases' },
+  { id: 'forgejo', title: 'Forgejo', placeholder: 'https://forgejo.example.com', releases: 'https://github.com/forgejo/forgejo/releases' },
   { id: 'karakeep', title: 'Karakeep', placeholder: 'https://keep.example.com', releases: 'https://github.com/karakeep-app/karakeep/releases' },
   { id: 'outline', title: 'Outline', placeholder: 'https://docs.example.com', releases: 'https://github.com/outline/outline/releases' },
   { id: 'vaultwarden', title: 'Vaultwarden', placeholder: 'https://vault.example.com', releases: 'https://github.com/dani-garcia/vaultwarden/releases' },
@@ -19,6 +20,7 @@ const SERVICES: { id: string; title: string; placeholder: string; releases: stri
   { id: 'linkding', title: 'Linkding', placeholder: 'https://links.example.com', releases: 'https://github.com/sissbruecker/linkding/releases' },
   { id: 'grafana', title: 'Grafana', placeholder: 'https://grafana.example.com', releases: 'https://github.com/grafana/grafana/releases' },
   { id: 'mealie', title: 'Mealie', placeholder: 'https://mealie.example.com', releases: 'https://github.com/mealie-recipes/mealie/releases' },
+  { id: 'umami', title: 'Umami', placeholder: 'https://analytics.example.com', releases: 'https://github.com/umami-software/umami/releases' },
 ]
 
 /** The user's own web services: address, how they sign in and their updates. */
