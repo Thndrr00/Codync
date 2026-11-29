@@ -92,6 +92,15 @@ stance = "Sí"
 note = "Cambiar de modelo sin reiniciar el servidor"
 commands = ["llama-swap"]
 
+[[area.tool]]
+id = "mistralrs"
+name = "mistral.rs"
+license = "MIT"
+mode = "engine"
+stance = "Con GPU"
+note = "Modelos en Rust, con servidor compatible OpenAI"
+commands = ["mistralrs"]
+
 [[area]]
 id = "local-voice"
 number = 2
@@ -715,6 +724,42 @@ mode = "binary"
 stance = "Sí"
 note = "Leer fuentes RSS sin navegador"
 commands = ["newsboat"]
+
+[[area.tool]]
+id = "lynx"
+name = "Lynx"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Sí"
+note = "La web en texto, sin distracciones"
+commands = ["lynx"]
+
+[[area.tool]]
+id = "w3m"
+name = "w3m"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Navegador de terminal con tablas e imágenes"
+commands = ["w3m"]
+
+[[area.tool]]
+id = "aria2"
+name = "aria2"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Descargas por trozos, con varios espejos"
+commands = ["aria2c"]
+
+[[area.tool]]
+id = "wget2"
+name = "Wget2"
+license = "GPL-3.0"
+mode = "binary"
+stance = "Sí"
+note = "El wget de nueva generación, en paralelo"
+commands = ["wget2"]
 
 [[area]]
 id = "code-quality"
@@ -3360,6 +3405,15 @@ stance = "Sí"
 note = "Etiquetas de audio por lotes, sin abrir ventanas"
 commands = ["kid3-cli"]
 
+[[area.tool]]
+id = "audio-separator"
+name = "audio-separator"
+license = "MIT"
+mode = "binary"
+stance = "Si hay música"
+note = "Separa voces e instrumentos de una canción"
+commands = ["audio-separator"]
+
 [[area]]
 id = "data"
 number = 15
@@ -3572,6 +3626,24 @@ mode = "binary"
 stance = "Sí"
 note = "Ver un CSV grande sin cargarlo entero"
 commands = ["csvlens"]
+
+[[area.tool]]
+id = "gojq"
+name = "gojq"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "jq en Go: rápido y con más números"
+commands = ["gojq"]
+
+[[area.tool]]
+id = "gron"
+name = "gron"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "JSON convertido en líneas que se pueden grep"
+commands = ["gron"]
 
 [[area]]
 id = "desktop-mobile"
@@ -3803,6 +3875,78 @@ mode = "binary"
 stance = "Con hardware"
 note = "Pasar un USB a otro equipo o a WSL"
 commands = ["usbipd"]
+
+[[area.tool]]
+id = "grim"
+name = "grim"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Capturas de pantalla en Wayland"
+commands = ["grim"]
+
+[[area.tool]]
+id = "slurp"
+name = "slurp"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Elegir una región de la pantalla para grim"
+commands = ["slurp"]
+
+[[area.tool]]
+id = "wf-recorder"
+name = "wf-recorder"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Grabar la pantalla en Wayland"
+commands = ["wf-recorder"]
+
+[[area.tool]]
+id = "wl-clipboard"
+name = "wl-clipboard"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Copiar y pegar en Wayland desde la terminal"
+commands = ["wl-copy", "wl-paste"]
+
+[[area.tool]]
+id = "xclip"
+name = "xclip"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Opcional"
+note = "El portapapeles de X11 desde la terminal"
+commands = ["xclip"]
+
+[[area.tool]]
+id = "playerctl"
+name = "playerctl"
+license = "LGPL-2.1"
+mode = "binary"
+stance = "Sí"
+note = "Controlar el reproductor que suena"
+commands = ["playerctl"]
+
+[[area.tool]]
+id = "xdotool"
+name = "xdotool"
+license = "BSD-3-Clause"
+mode = "binary"
+stance = "Opcional"
+note = "Teclas, clics y ventanas de X11 por órdenes"
+commands = ["xdotool"]
+
+[[area.tool]]
+id = "wmctrl"
+name = "wmctrl"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Opcional"
+note = "Mover y listar ventanas de X11"
+commands = ["wmctrl"]
 
 [[area]]
 id = "generative-models"
@@ -4229,6 +4373,42 @@ mode = "binary"
 stance = "Sí"
 note = "Contactos CardDAV desde la terminal"
 commands = ["khard"]
+
+[[area.tool]]
+id = "groff"
+name = "groff"
+license = "GPL-3.0"
+mode = "binary"
+stance = "Sí"
+note = "Manuscritos y páginas desde troff"
+commands = ["groff"]
+
+[[area.tool]]
+id = "enscript"
+name = "GNU enscript"
+license = "GPL-3.0"
+mode = "binary"
+stance = "Opcional"
+note = "Texto a PostScript con cabeceras y columnas"
+commands = ["enscript"]
+
+[[area.tool]]
+id = "a2ps"
+name = "a2ps"
+license = "GPL-3.0"
+mode = "binary"
+stance = "Opcional"
+note = "Código y texto listos para imprimir"
+commands = ["a2ps"]
+
+[[area.tool]]
+id = "unoconv"
+name = "unoconv"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Documentos de LibreOffice convertidos por lotes"
+commands = ["unoconv"]
 
 [[area]]
 id = "communication"
@@ -5022,6 +5202,24 @@ stance = "Avanzado"
 note = "Perfiles de CPU y memoria, con búsqueda"
 commands = ["pyroscope"]
 
+[[area.tool]]
+id = "thanos"
+name = "Thanos"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Avanzado"
+note = "Métricas de Prometheus guardadas para siempre"
+commands = ["thanos"]
+
+[[area.tool]]
+id = "amtool"
+name = "amtool"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Avanzado"
+note = "Alertas de Alertmanager desde la terminal"
+commands = ["amtool"]
+
 [[area]]
 id = "databases"
 number = 24
@@ -5769,6 +5967,42 @@ stance = "Sí"
 note = "Generar instaladores de un crate"
 commands = ["cargo-dist"]
 
+[[area.tool]]
+id = "goreleaser"
+name = "GoReleaser"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Publicar un binario de Go con firmas y notas"
+commands = ["goreleaser"]
+
+[[area.tool]]
+id = "dpkg-deb"
+name = "dpkg-deb"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Con Linux"
+note = "Paquetes .deb desde una carpeta"
+commands = ["dpkg-deb"]
+
+[[area.tool]]
+id = "rpmbuild"
+name = "rpmbuild"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Con Linux"
+note = "Paquetes .rpm desde un spec"
+commands = ["rpmbuild"]
+
+[[area.tool]]
+id = "checkinstall"
+name = "CheckInstall"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Con Linux"
+note = "Convierte un make install en un paquete"
+commands = ["checkinstall"]
+
 [[area]]
 id = "api-testing"
 number = 27
@@ -6090,6 +6324,24 @@ stance = "Sí"
 note = "Qué cambió entre dos versiones de OpenAPI"
 commands = ["oasdiff"]
 
+[[area.tool]]
+id = "graphqurl"
+name = "Graphqurl"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Consultas GraphQL con autocompletado"
+commands = ["graphqurl"]
+
+[[area.tool]]
+id = "get-graphql-schema"
+name = "get-graphql-schema"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "El esquema de un servidor GraphQL a un archivo"
+commands = ["get-graphql-schema"]
+
 [[area]]
 id = "typography"
 number = 28
@@ -6380,6 +6632,24 @@ mode = "binary"
 stance = "Opcional"
 note = "Aplicaciones gráficas por SSH"
 commands = ["waypipe"]
+
+[[area.tool]]
+id = "input-leap"
+name = "Input Leap"
+license = "GPL-2.0"
+mode = "process"
+stance = "Sí"
+note = "Un teclado y un ratón para varios equipos"
+commands = ["input-leap"]
+
+[[area.tool]]
+id = "warpinator"
+name = "Warpinator"
+license = "GPL-3.0"
+mode = "process"
+stance = "Opcional"
+note = "Archivos entre equipos de la misma red"
+commands = ["warpinator"]
 
 [[area]]
 id = "retro"
