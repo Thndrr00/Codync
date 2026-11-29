@@ -37,7 +37,16 @@ html[data-platform='darwin'] .app-rail {
   flex-direction: column;
   align-items: center;
   gap: 6px;
+  min-height: 0;
   -webkit-app-region: no-drag;
+}
+/* The pages scroll when services and extensions don't fit; the account stays at the bottom. */
+.app-rail > .app-rail-group:not(.app-rail-bottom) {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.app-rail > .app-rail-group:not(.app-rail-bottom)::-webkit-scrollbar {
+  width: 0;
 }
 .app-rail-bottom {
   margin-top: auto;
