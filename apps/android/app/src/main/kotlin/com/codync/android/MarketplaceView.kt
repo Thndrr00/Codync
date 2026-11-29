@@ -126,10 +126,10 @@ import kotlinx.coroutines.launch
     var section by remember { mutableStateOf(ExtensionSection.Apps) }
     var appsAdded by remember { mutableStateOf(emptySet<String>()) }
     var agentsAdded by remember { mutableStateOf(emptySet<String>()) }
-    var catalog by remember { mutableStateOf<ToolCatalog?>(null) }
-    var catalogLoading by remember { mutableStateOf(false) }
-    var catalogError by remember { mutableStateOf<String?>(null) }
-    var allPrograms by remember { mutableStateOf(false) }
+    var catalog by remember(state.contextId) { mutableStateOf<ToolCatalog?>(null) }
+    var catalogLoading by remember(state.contextId) { mutableStateOf(false) }
+    var catalogError by remember(state.contextId) { mutableStateOf<String?>(null) }
+    var allPrograms by remember(state.contextId) { mutableStateOf(false) }
     val query = search.trim()
     // Nothing loads until Extensions is on screen on a phone with a computer; a sheet is already on it.
     val canLoad = everActive && (inModal || state.computers.isNotEmpty())
