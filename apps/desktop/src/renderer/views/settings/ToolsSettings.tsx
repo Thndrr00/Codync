@@ -150,7 +150,11 @@ function ToolsSettingsBody() {
       ))}
       {catalog && areas.length === 0 ? (
         <CardSection>
-          <Text tone="secondary">{tr('Nothing from the catalog is installed on this computer yet.')}</Text>
+          <Text tone="secondary">
+            {needle
+              ? tr(`Nothing matches “${query.trim()}” in the catalog.`)
+              : tr('Nothing from the catalog is installed on this computer yet.')}
+          </Text>
         </CardSection>
       ) : null}
     </CardForm>

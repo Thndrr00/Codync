@@ -72,6 +72,14 @@ impl Entry {
         }
     }
 
+    /// What was known of an instance stops applying when its address changes.
+    fn forget(&mut self) {
+        self.version = None;
+        self.latest = None;
+        self.checked_at = None;
+        self.error = None;
+    }
+
     fn wire(&self) -> Value {
         json!({
             "url": self.url,
@@ -129,14 +137,15 @@ impl Services {
     pub fn set_url(&self, store: &Store, service: &str, url: &str) -> Result<Value> {
         let id = known(service)?;
         let url = url.trim();
+        let previous = self.entries.locked().get(id).and_then(|entry| entry.url.clone());
         if url.is_empty() {
             store.kv_delete(&key(id, "url"))?;
+            forget(store, id)?;
             {
                 let mut entries = self.entries.locked();
                 let entry = entries.entry(id).or_default();
                 entry.url = None;
-                entry.version = None;
-                entry.error = None;
+                entry.forget();
             }
             return Ok(self.state());
         }
@@ -147,6 +156,11 @@ impl Services {
         }
         let url = parsed.to_string();
         store.kv_set(&key(id, "url"), &url)?;
+        // Another instance: what was known of the old one doesn't apply.
+        if previous.as_deref() != Some(url.as_str()) {
+            forget(store, id)?;
+            self.entries.locked().entry(id).or_default().forget();
+        }
         self.entries.locked().entry(id).or_default().url = Some(url);
         Ok(self.state())
     }
@@ -207,6 +221,14 @@ impl Services {
 
 fn key(service: &str, field: &str) -> String {
     format!("service.{service}.{field}")
+}
+
+/// Drops what was known of an instance from the store.
+fn forget(store: &Store, id: &'static str) -> Result<()> {
+    for field in ["version", "latest", "checked"] {
+        store.kv_delete(&key(id, field))?;
+    }
+    Ok(())
 }
 
 fn known(service: &str) -> Result<&'static str> {
