@@ -94,7 +94,9 @@ function ToolsSettingsBody() {
             tool.name.toLowerCase().includes(needle) ||
             tool.id.includes(needle) ||
             tool.note.toLowerCase().includes(needle) ||
-            tool.mode.toLowerCase().includes(needle)),
+            tool.mode.toLowerCase().includes(needle) ||
+            tool.license.toLowerCase().includes(needle) ||
+            tool.stance.toLowerCase().includes(needle)),
       ),
     }))
     .filter((area) => area.shown.length > 0)
@@ -133,21 +135,33 @@ function ToolsSettingsBody() {
           onChange={(e) => setQuery(e.target.value)}
         />
       </CardSection>
-      {areas.map((area) => (
-        <CardSection key={area.id} title={area.title} footer={area.note}>
-          {area.shown.map((tool) => (
-            <ValueRow
-              key={tool.id}
-              label={tool.name}
-              detail={[tool.mode, tool.license, tool.stance].filter(Boolean).join(' · ')}
-            >
-              <Text size="caption" tone={tool.installed === true ? 'secondary' : 'tertiary'}>
-                {tool.installed === true ? (tool.version ? tool.version : tr('Installed')) : tr('Not installed')}
+      {areas.map((area) => {
+        const installed = area.tools.filter((tool) => tool.installed === true).length
+        return (
+          <CardSection
+            key={area.id}
+            title={area.title}
+            footer={area.note}
+            accessory={
+              <Text size="caption" tone="tertiary">
+                {installed}/{area.tools.length}
               </Text>
-            </ValueRow>
-          ))}
-        </CardSection>
-      ))}
+            }
+          >
+            {area.shown.map((tool) => (
+              <ValueRow
+                key={tool.id}
+                label={tool.name}
+                detail={[tool.mode, tool.license, tool.stance].filter(Boolean).join(' · ')}
+              >
+                <Text size="caption" tone={tool.installed === true ? 'secondary' : 'tertiary'}>
+                  {tool.installed === true ? (tool.version ? tool.version : tr('Installed')) : tr('Not installed')}
+                </Text>
+              </ValueRow>
+            ))}
+          </CardSection>
+        )
+      })}
       {catalog && areas.length === 0 ? (
         <CardSection>
           <Text tone="secondary">
