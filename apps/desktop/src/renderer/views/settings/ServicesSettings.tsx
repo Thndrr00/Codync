@@ -68,19 +68,24 @@ function ServicesSettingsBody() {
       setBusy(id)
       setError(null)
       try {
-        await client.call<ServicesState>(method, { service: id, ...body }, wait)
+        return await client.call<ServicesState>(method, { service: id, ...body }, wait)
       } catch (e) {
         setError(errorText(e))
+        return null
       } finally {
         setBusy(null)
       }
     })
 
   const save = (id: string) => {
-    void act(id, 'setServiceUrl', { url: value(id) }).then(() => {
-      // A new address is a new instance: check its version right away when the service checks by itself.
-      if (value(id).trim() !== '' && (services[id]?.autoUpdate ?? true)) void act(id, 'serviceCheck', {}, 30_000)
-    })
+    void (async () => {
+      const next = await act(id, 'setServiceUrl', { url: value(id) })
+      const live = next?.services[id]
+      if (!next || !live) return
+      // The host's copy is the one kept (a trailing slash, a canonical host): show that, and check it.
+      setDrafts((current) => ({ ...current, [id]: live.url ?? '' }))
+      if (live.url && live.autoUpdate) void act(id, 'serviceCheck', {}, 30_000)
+    })()
   }
 
   return (
