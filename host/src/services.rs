@@ -208,12 +208,13 @@ impl Services {
                     if let Some(latest) = &entry.latest {
                         store.kv_set(&key(id, "latest"), latest)?;
                     }
+                    // Only a check that worked counts as done: a failed one is tried again next time.
+                    let checked = crate::store::now_ms();
+                    entry.checked_at = Some(checked);
+                    store.kv_set(&key(id, "checked"), &checked.to_string())?;
                 }
                 Err(error) => entry.error = Some(format!("{error:#}")),
             }
-            entry.checked_at = Some(crate::store::now_ms());
-            let checked = entry.checked_at.unwrap_or_default();
-            store.kv_set(&key(id, "checked"), &checked.to_string())?;
         }
         Ok(self.state())
     }

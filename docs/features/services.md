@@ -44,8 +44,9 @@ injected and no credentials are stored: the service's own login runs in the wind
 The row shows `1.22.0 · up to date`, `1.22.0 → 1.23.0 · update available`, or the error. **Releases**
 opens the project's release page in the browser. With **Check for updates by itself** on, opening
 Services checks the ones whose last check is more than a day old, and saving a new address checks
-that instance right away. Changing the address forgets what was known of the old one: its version,
-its latest release and its last check.
+that instance right away. A check that failed doesn't count as done: it is tried again the next time
+the page opens. Changing the address forgets what was known of the old one: its version, its latest
+release and its last check.
 
 Codync does not replace a server it doesn't run: the update itself is the instance's own (its admin
 page, its package or its container). A service the host starts — n8n today — updates through the
