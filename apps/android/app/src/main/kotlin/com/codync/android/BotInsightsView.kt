@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val settingssearch = insights.settingssearch
+            CardSection("Settings search") {
+                row { Text(settingssearch.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Hit", settingssearch.hit) }
+                row { ValueRow("Label", settingssearch.label) }
+                row { ValueRow("Words", settingssearch.words.toString()) }
+            }
             val updatestate = insights.updatestate
             CardSection("Update state") {
                 row { Text(updatestate.headline, style = Type.subheadline.semibold, color = Palette.text) }

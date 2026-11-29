@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let settingssearch = insights.settingssearch
+                    Text(settingssearch.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Hit")): \(settingssearch.hit)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Words")): \(settingssearch.words)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let updatestate = insights.updatestate
                     Text(updatestate.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Phase")): \(updatestate.phase)").font(.footnote).foregroundStyle(Palette.secondary)

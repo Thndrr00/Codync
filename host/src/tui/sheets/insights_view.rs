@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let settingssearch = &data["settingssearch"];
+    if settingssearch.is_object() {
+        line(buf, &mut y, tr("Settings search").into_owned(), t.bold.patch(t.panel));
+        let headline = settingssearch["headline"].as_str().unwrap_or("");
+        let hit = settingssearch["hit"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {hit}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let updatestate = &data["updatestate"];
     if updatestate.is_object() {
         line(buf, &mut y, tr("Update state").into_owned(), t.bold.patch(t.panel));

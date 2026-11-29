@@ -110,6 +110,7 @@ mod bdots_search_extra;
 mod bdots_secret_cleanup;
 mod bdots_service;
 mod bdots_session;
+mod bdots_settings_search;
 mod bdots_shortcuts;
 mod bdots_shortcuts_coucou;
 mod bdots_spend;

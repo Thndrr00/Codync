@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Búsqueda de ajustes (22 adiciones + UI en 4 clientes)
+
+`bdots_settings_search.rs` añade 19 helpers puros y 3 constantes portados de `hub/search.ts` de
+**coucou**: normalización sin acentos, palabras de consulta, coincidencias y rango de resultados.
+El endpoint `botInsights` añade el campo `settingssearch`; la sección «Settings search» se muestra en
+los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Estado de actualización (20 adiciones + UI en 4 clientes)
 
 `bdots_update_state.rs` añade 16 helpers puros y 4 constantes portados de `core/update.ts` de

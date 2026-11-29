@@ -3465,6 +3465,28 @@ fn updatestate_view() -> Value {
     })
 }
 
+/// Settings search from coucou.
+fn settings_search_view() -> Value {
+    use crate::bdots_settings_search as s;
+
+    let entries = s::default_entries();
+    let hits = s::search("sound", &entries);
+    json!({
+        "headline": format!("{} · {} · {}", s::SETTINGS_PAGES.len(), s::MATCH_KINDS.len(), s::MAX_HITS),
+        "tone": if s::has_words(&s::words("sound")) { "good" } else { "secondary" },
+        "icon": "magnifyingglass",
+        "pages": s::SETTINGS_PAGES.len(),
+        "kinds": s::MATCH_KINDS.len(),
+        "hits": hits.len(),
+        "words": s::word_count("Sound  Volume"),
+        "first": s::first_word("Sound Volume"),
+        "hit": s::hit_line(&hits[0]),
+        "label": s::hit_label(&hits[0]),
+        "line": s::normalize("  Café  "),
+        "summary": s::summary(s::SETTINGS_PAGES.len(), s::MATCH_KINDS.len(), hits.len(), hits.is_empty()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -3637,6 +3659,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "state": state_view(),
         "phonechat": phonechat_view(),
         "updatestate": updatestate_view(),
+        "settingssearch": settings_search_view(),
         "description": description,
         "model": model,
         "provider": provider,
