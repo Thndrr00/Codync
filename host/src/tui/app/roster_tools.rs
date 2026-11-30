@@ -57,6 +57,15 @@ pub fn project(bot: &Bot) -> &str {
     }
 }
 
+/// The folder's own name, not its whole nested path: a long path heading must not cover the
+/// first chat under it (OpenBot triage-17992). Grouping still uses `project`'s full path.
+pub fn project_label(bot: &Bot) -> &str {
+    if bot.group || bot.cwd.is_empty() {
+        return project(bot);
+    }
+    bot.cwd.rsplit(['/', '\\']).next().filter(|name| !name.is_empty()).unwrap_or(&bot.cwd)
+}
+
 #[derive(Default)]
 pub struct RosterTools {
     pub query: Editor,
@@ -310,6 +319,17 @@ mod tests {
         app.roster_tools.collapsed.insert("/a/project".into());
         assert_eq!(app.navigable_roster().iter().map(|b| b.id.as_str()).collect::<Vec<_>>(), ["b"]);
         assert_eq!(app.roster().len(), 2);
+    }
+
+    #[test]
+    fn a_nested_folder_is_named_by_its_own_folder_not_its_whole_path() {
+        let bot = Bot::parse(&json!({"id":"a","name":"A","cwd":"/work/clients/acme"})).unwrap();
+        assert_eq!(project(&bot), "/work/clients/acme", "the key stays the full path");
+        assert_eq!(project_label(&bot), "acme");
+        let windows = Bot::parse(&json!({"id":"b","name":"B","cwd":"C:\\work\\acme"})).unwrap();
+        assert_eq!(project_label(&windows), "acme");
+        let group = Bot::parse(&json!({"id":"g","name":"G","kind":"group"})).unwrap();
+        assert_eq!(project_label(&group), "Group chats");
     }
 
     #[test]

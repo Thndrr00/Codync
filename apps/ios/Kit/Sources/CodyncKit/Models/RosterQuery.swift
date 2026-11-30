@@ -33,6 +33,15 @@ public extension Bot {
         return cwd.isEmpty ? "No project" : cwd
     }
 
+    /// The folder's own name for a row or heading, not its whole nested path (OpenBot triage-17992).
+    /// `rosterProject` stays the full path, so same-named folders never merge.
+    var rosterProjectName: String {
+        if isGroup { return "Group chats" }
+        if cwd.isEmpty { return "No project" }
+        // A computer may report a Windows path, so split on both separators instead of Foundation's `/` only.
+        return cwd.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? cwd
+    }
+
     var rosterFast: String? {
         guard !isGroup, fastMode else { return nil }
         return switch fastModeSupport {

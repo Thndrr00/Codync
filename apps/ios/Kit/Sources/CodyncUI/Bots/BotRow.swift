@@ -57,7 +57,7 @@ public struct BotRow: View {
                     }
                 }
                 if !bot.isGroup {
-                    Text([model.backendName(bot.backend), bot.rosterProject, bot.rosterFast].compactMap { $0 }.joined(separator: " · "))
+                    Text([model.backendName(bot.backend), bot.rosterProjectName, bot.rosterFast].compactMap { $0 }.joined(separator: " · "))
                         .font(.caption).foregroundStyle(Palette.tertiary).lineLimit(1)
                 }
                 if bot.isWorking {

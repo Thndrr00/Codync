@@ -63,7 +63,7 @@ pub(super) fn roster(buf: &mut Buffer, r: Rect, app: &mut App, narrow: bool) {
         if app.roster_tools.by_project {
             let project = super::super::app::roster_tools::project(b);
             if i == 0 || super::super::app::roster_tools::project(&bots[i - 1]) != project {
-                rows.push((y, Some(project.to_owned()), None));
+                rows.push((y, Some(super::super::app::roster_tools::project_label(b).to_owned()), None));
                 y += 1;
             }
             if app.roster_tools.collapsed.contains(project) {

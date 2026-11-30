@@ -126,7 +126,9 @@ struct BotListView: View {
             return heading + projectOrder.flatMap { project -> [RosterLine] in
                 let key = projectKey(id, project)
                 let bots = folded.contains(key) ? [] : (projects[project] ?? []).map { RosterLine.bot($0, store) }
-                return [.project(key, project)] + bots
+                // The folder's own name: a nested path would be long enough to cover the first chat.
+                let title = projects[project]?.first?.bot.rosterProjectName ?? project
+                return [.project(key, title)] + bots
             }
         }
     }

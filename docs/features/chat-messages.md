@@ -318,6 +318,11 @@ once the turn ends, its last message's `↳ N steps` line counts them the same w
   view filter; the filter menu's other choices and the sort stay as they were. The pure
   `rosterTab(counts, filter)` and `selectRosterTab()` live in `lib/roster-tabs.ts`, and
   `views/RosterControls.tsx` derives counts from the same bots the list shows.
+- A folder's roster heading names the folder itself, not its whole nested path, so a long nested
+  name cannot cover the first chat under it in the Unread filter (OpenBot triage-17992). The
+  grouping key stays the full path, so same-named folders on different projects never merge. The
+  iPhone and terminal name the leaf (`rosterProjectName`, `project_label`); Android already grouped
+  by its leaf name.
 - Right-clicking a selected cell of a Markdown table, or a selection that contains a link, offers
   **Quote**, **Explain**, **Improve** and **Describe** (OpenBot 0.70.0). The answer goes back to the
   side thread the entry came from, quoting that entry; a selection longer than 2000 characters is cut
