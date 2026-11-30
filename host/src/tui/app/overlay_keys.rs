@@ -177,6 +177,7 @@ impl App {
             Overlay::Skill(s) => self.skill_key(s, k),
             Overlay::Plugin(p) => self.plugin_key(p, k),
             Overlay::Prompts(p) => self.prompts_key(p, k),
+            Overlay::Replies(s) => self.replies_key(s, k),
             Overlay::Studio(s) => self.studio_key(s, k),
             Overlay::DesignProjects(p) => self.design_projects_key(p, k),
             Overlay::Services(s) => self.services_key(s, k),

@@ -156,6 +156,10 @@ impl App {
     }
 
     fn on_reply(&mut self, after: After, r: Result<Value, String>) {
+        if let After::Replies(bot) = after {
+            self.replies_loaded(&bot, r);
+            return;
+        }
         if let After::RosterStopped(id) = after {
             if let Err(error) = r {
                 self.roster_tools.stopping.remove(&id);
@@ -243,7 +247,8 @@ impl App {
             }
         };
         match after {
-            After::Nothing
+            After::Replies(_)
+            | After::Nothing
             | After::Tracked
             | After::Answered(_)
             | After::Sheet(_)

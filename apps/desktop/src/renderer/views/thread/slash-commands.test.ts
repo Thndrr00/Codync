@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { groupFastMode } from '../../../shared/fast-mode.ts'
 import { normalizeBot } from '../../../shared/models.ts'
-import { builtInCommand, returnRuns, slashCommands, slashQuery } from './slash-commands.ts'
+import { builtInCommand, returnRuns, slashCommands as allSlashCommands, slashQuery } from './slash-commands.ts'
+
+const slashCommands = (...args: Parameters<typeof allSlashCommands>) => allSlashCommands(...args).filter((c) => c.name !== 'replies')
 
 const installed = [
   { id: 'pdf', name: 'PDF', description: 'PDFs' },
@@ -61,4 +63,12 @@ test('Return runs the highlighted command, but sends a skill already typed out',
   assert.equal(returnRuns(fast!, '/'), true)
   assert.equal(returnRuns(pdf!, '/pd'), true)
   assert.equal(returnRuns(pdf!, '/pdf'), false)
+})
+
+test('saved replies can be opened from slash or the send button without an agent turn', () => {
+  const bot = normalizeBot({ id: 'b', fastModeSupport: 'unsupported' })
+  const replies = allSlashCommands(bot, 'repl', []).find((c) => c.name === 'replies')
+  assert.equal(replies?.action.kind, 'replies')
+  assert.equal(builtInCommand(bot, '/replies')?.action.kind, 'replies')
+  assert.equal(returnRuns(replies!, '/replies'), true)
 })

@@ -17,6 +17,7 @@ mod navigate;
 mod new_bot;
 mod overlay_keys;
 pub mod proposals;
+pub mod replies;
 mod roster_preferences;
 pub mod roster_tools;
 mod rules;

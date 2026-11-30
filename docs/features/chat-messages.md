@@ -140,3 +140,25 @@ once the turn ends, its last message's `↳ N steps` line counts them the same w
   opacity and a small scale change together. The transition honors Reduce Motion and reverses
   when work restarts during an exit. iPhone conversation insertion, removal and scrolling
   keep their existing animations.
+
+## Saved replies
+
+`/replies` opens the saved-reply picker in desktop (macOS, Linux and Windows), iPhone,
+Android and terminal. The graphical composers also expose **Saved replies** in **+**.
+Selecting a reply inserts its exact text into the draft and never sends a message.
+An existing draft is retained; a bare slash command is replaced by the reply.
+
+Save text, prompts or fenced code in the picker with a name and scope: **This bot** or
+**Global** (every bot on this computer). Edit and delete use the same picker. Search
+on graphical clients matches both name and body. In the terminal, arrows select,
+Enter inserts, `n` creates, `e` edits, `d` deletes, and `r` retries. When editing, Tab
+moves between name, body, scope and Save; Ctrl-J inserts a newline. Escape closes.
+
+The host stores the text in SQLite kv (`saved-replies.v1`), atomically under its database
+lock. Names contain 1–80 characters and are unique within a scope, case-insensitively.
+Text is preserved verbatim, limited to 64 KiB; the computer keeps up to 200 replies.
+Loading and errors are shown, with Retry; old hosts report that saved replies are
+unavailable. This is additive and does not raise `minApp` or `minHost`.
+
+Pins still keep messages at the top of a chat, bookmarks still retain message previews
+and notes, and roster sections still organize bots. None becomes a saved reply.

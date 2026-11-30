@@ -19,12 +19,12 @@ private let installed = [("pdf", "PDF"), ("code-review", "Code Review"), ("xlsx"
 
 @Test func builtInCommandsComeFirstThenOnlyTheBotsOwnSkills() throws {
     let offered = try bot(#"{"id":"b","skills":["pdf","code-review"],"fastModeSupport":"offered"}"#)
-    #expect(SlashCommands.list(for: offered, query: "", skills: installed).map(\.name) == ["fast", "pdf", "code-review"])
-    #expect(SlashCommands.list(for: offered, query: "review", skills: installed).map(\.name) == ["code-review"])
-    #expect(SlashCommands.list(for: offered, query: "new", skills: installed).isEmpty, "a new session is in the bot's menu")
-    #expect(SlashCommands.list(for: try bot(#"{"id":"b","skills":["pdf"]}"#), query: "xl", skills: installed).isEmpty)
-    #expect(SlashCommands.list(for: try bot(#"{"id":"b"}"#), query: "", skills: []).map(\.name) == ["fast"], "offered until the agent says otherwise")
-    #expect(SlashCommands.list(for: try bot(#"{"id":"b","fastModeSupport":"unsupported"}"#), query: "", skills: []).isEmpty, "no Fast mode on offer")
+    #expect(SlashCommands.list(for: offered, query: "", skills: installed).filter { $0.name != "replies" }.map(\.name) == ["fast", "pdf", "code-review"])
+    #expect(SlashCommands.list(for: offered, query: "review", skills: installed).filter { $0.name != "replies" }.map(\.name) == ["code-review"])
+    #expect(SlashCommands.list(for: offered, query: "new", skills: installed).filter { $0.name != "replies" }.isEmpty, "a new session is in the bot's menu")
+    #expect(SlashCommands.list(for: try bot(#"{"id":"b","skills":["pdf"]}"#), query: "xl", skills: installed).filter { $0.name != "replies" }.isEmpty)
+    #expect(SlashCommands.list(for: try bot(#"{"id":"b"}"#), query: "", skills: []).filter { $0.name != "replies" }.map(\.name) == ["fast"], "offered until the agent says otherwise")
+    #expect(SlashCommands.list(for: try bot(#"{"id":"b","fastModeSupport":"unsupported"}"#), query: "", skills: []).filter { $0.name != "replies" }.isEmpty, "no Fast mode on offer")
 }
 
 @Test func aGroupListsItsMembersFastModeAndTheirSkills() throws {
@@ -32,13 +32,13 @@ private let installed = [("pdf", "PDF"), ("code-review", "Code Review"), ("xlsx"
     let a = try bot(#"{"id":"a","name":"Ann","skills":["pdf"],"fastModeSupport":"offered"}"#)
     let b = try bot(#"{"id":"b","name":"Bo","skills":["xlsx","pdf"],"fastModeSupport":"offered"}"#)
     let none = try bot(#"{"id":"c","name":"Cy","fastModeSupport":"unsupported"}"#)
-    let list = SlashCommands.list(for: group, members: [a, b, none], query: "", skills: installed)
+    let list = SlashCommands.list(for: group, members: [a, b, none], query: "", skills: installed).filter { $0.name != "replies" }
     #expect(list.map(\.name) == ["fast", "pdf", "xlsx"], "Fast mode, then every member's skills once")
     #expect(list.first?.detail == "Turn on for every bot here: faster replies and more usage")
     let skilledOnly = try bot(#"{"id":"d","skills":["code-review"],"fastModeSupport":"unsupported"}"#)
-    #expect(SlashCommands.list(for: group, members: [none, skilledOnly], query: "", skills: installed).map(\.name) == ["code-review"],
+    #expect(SlashCommands.list(for: group, members: [none, skilledOnly], query: "", skills: installed).filter { $0.name != "replies" }.map(\.name) == ["code-review"],
             "no member shows Fast mode: only skills")
-    #expect(SlashCommands.list(for: group, members: [none], query: "", skills: installed).isEmpty)
+    #expect(SlashCommands.list(for: group, members: [none], query: "", skills: installed).filter { $0.name != "replies" }.isEmpty)
     #expect(SlashCommands.builtIn(for: group, members: [a, b], draft: "/fast")?.action == .fast)
     #expect(SlashCommands.builtIn(for: group, members: [none], draft: "/fast") == nil)
 }
@@ -56,7 +56,7 @@ private let installed = [("pdf", "PDF"), ("code-review", "Code Review"), ("xlsx"
     #expect(GroupFastMode([on, refused]).detail.hasPrefix("Di: The agent turned it off: requires extra usage"))
     #expect(GroupFastMode([hidden]).state == .off)
     let group = try bot(#"{"id":"g","kind":"group","members":["a","d"]}"#)
-    #expect(SlashCommands.list(for: group, members: [on, refused], query: "", skills: []).first?.warning == true)
+    #expect(SlashCommands.list(for: group, members: [on, refused], query: "", skills: []).filter { $0.name != "replies" }.first?.warning == true)
 }
 
 @Test func sendingJustABuiltInCommandRunsIt() throws {
@@ -77,4 +77,10 @@ private let installed = [("pdf", "PDF"), ("code-review", "Code Review"), ("xlsx"
     }
     #expect(height(2) < 140, "two rows, not the 280-point cap")
     #expect(height(20) == 280)
+}
+
+@Test func savedRepliesAreAvailableWithoutFastModeOrSkills() throws {
+    let plain = try bot(#"{"id":"b","fastModeSupport":"unsupported"}"#)
+    #expect(SlashCommands.list(for: plain, query: "repl", skills: []).map(\.name) == ["replies"])
+    #expect(SlashCommands.builtIn(for: plain, draft: "/replies")?.action == .replies)
 }

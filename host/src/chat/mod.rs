@@ -14,6 +14,7 @@ pub mod artifact_versions;
 pub mod artifact_view;
 pub mod artifacts;
 pub mod assets;
+pub mod attention;
 pub mod audio;
 pub mod calls;
 pub mod collections;

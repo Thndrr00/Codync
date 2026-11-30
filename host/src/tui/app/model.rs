@@ -35,6 +35,7 @@ pub enum Msg {
 /// What to do with a command's reply.
 #[derive(Clone)]
 pub enum After {
+    Replies(String),
     Roster(u64, super::roster_tools::RosterRead),
     RosterStopped(String),
     Nothing,
