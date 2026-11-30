@@ -25,4 +25,14 @@ extension BotStore {
             return nil
         }
     }
+
+    /// The services this computer runs (`servicesOverview`); nil from an older host.
+    public func loadServicesOverview() async -> ServicesOverview? {
+        guard let client else { return nil }
+        do {
+            return try await client.servicesOverview()
+        } catch {
+            return nil
+        }
+    }
 }

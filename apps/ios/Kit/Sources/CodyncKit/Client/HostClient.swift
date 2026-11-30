@@ -527,6 +527,13 @@ public extension HostClient {
         return StudioOverview.decode(in: data)
     }
 
+    /// The services this computer runs (`servicesOverview`): n8n and OpenDesign, sanitized for a
+    /// phone. Nil from an older host.
+    func servicesOverview() async throws -> ServicesOverview? {
+        let data = try await transport.call("servicesOverview", body: try Self.encoder.encode(Empty()), timeout: 20)
+        return ServicesOverview.decode(in: data)
+    }
+
     /// The design projects shared with this computer's team (`designProjectsShared`): the folders member bots read
     /// as a reference. None from an older host, so the list stays out.
     func designProjectsShared() async throws -> [SharedDesignProject] {

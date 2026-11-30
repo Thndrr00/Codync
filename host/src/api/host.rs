@@ -331,6 +331,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             hub.screen.set_enabled(&hub.store, b["enabled"].as_bool().unwrap_or(false)).await?;
             hub.screen.state()
         }
+        "servicesOverview" => services_overview(hub),
         "n8nStatus" => hub.n8n.state(),
         "n8nStart" => {
             hub.n8n.enable(hub)?;
@@ -399,6 +400,34 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         }
         _ => return Ok(ControlFlow::Continue(b)),
     }))
+}
+
+/// `servicesOverview {}`: the services this computer runs, sanitized for a phone or the terminal.
+/// No install paths, logs or loopback URLs cross it; actions stay on the desktop.
+fn services_overview(hub: &Arc<Hub>) -> Value {
+    let n8n = hub.n8n.state();
+    let studio = hub.opendesign.state();
+    let n8n_version = n8n["update"]["installed"].clone();
+    json!({
+        "services": [
+            {
+                "id": "n8n",
+                "name": "n8n",
+                "enabled": n8n["enabled"],
+                "state": n8n["state"],
+                "port": n8n["port"],
+                "version": n8n_version,
+            },
+            {
+                "id": "opendesign",
+                "name": "OpenDesign",
+                "enabled": studio["enabled"],
+                "state": studio["state"],
+                "port": studio["port"],
+                "version": studio["version"],
+            },
+        ],
+    })
 }
 
 fn term_size(b: &Value) -> (u16, u16) {

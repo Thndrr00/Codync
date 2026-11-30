@@ -352,6 +352,11 @@ path before answering, so a paired phone sees what the studio is doing without r
 Phones show it from Computer management → OpenDesign, and the terminal from its actions menu. Starting,
 updating, exporting, browsing files and writing a backup remain on the desktop.
 
+**Services on every client.** `servicesOverview {}` returns n8n and OpenDesign as
+`{id, name, enabled, state, port, version}`, with no install paths, logs or loopback URLs.
+iPhone and Android show it under Computer management → Services, and the terminal from its actions
+menu; starting, stopping, ports and updates stay in Settings on the desktop.
+
 **Studio catalog.** `studioCatalog {}` counts the skills, templates, plugins and media models the
 connected studio reports (`GET /api/skills`, `/api/design-templates`, `/api/plugins`,
 `/api/media/models`); a route the build lacks is `null`, not a failed whole answer. `skillNames` and

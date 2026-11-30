@@ -249,6 +249,15 @@ impl App {
                     }
                 }
             }
+            Reply::Services => {
+                for o in &mut self.overlays {
+                    if let Overlay::Services(s) = o {
+                        s.error = None;
+                        s.scroll = 0;
+                        s.data = Some(v.clone());
+                    }
+                }
+            }
             Reply::PluginScaffolded => {
                 if let Some(i) = self.overlays.iter().rposition(|o| matches!(o, Overlay::Fields(_))) {
                     self.overlays.truncate(i);
@@ -426,6 +435,14 @@ impl App {
                 for o in &mut self.overlays {
                     if let Overlay::RoutineCalendar(c) = o {
                         c.error = Some(e.clone());
+                    }
+                }
+            }
+            // An older host has no services overview: the page says so.
+            Reply::Services => {
+                for o in &mut self.overlays {
+                    if let Overlay::Services(s) = o {
+                        s.error = Some(e.clone());
                     }
                 }
             }

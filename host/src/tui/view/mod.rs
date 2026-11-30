@@ -34,6 +34,7 @@ mod roster;
 mod roster_tools;
 mod routine_calendar;
 mod rules;
+mod services;
 mod skill;
 mod studio;
 mod style;

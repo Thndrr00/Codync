@@ -37,6 +37,7 @@ mod replies;
 mod review;
 mod routine_calendar;
 mod routines;
+mod services;
 mod skill;
 mod studio;
 mod when;
@@ -64,6 +65,7 @@ pub use plugin::PluginSheet;
 pub use prompts::Prompts;
 pub use review::Review;
 pub use routine_calendar::RoutineCalendar;
+pub use services::Services;
 pub use skill::SkillSheet;
 pub use studio::Studio;
 pub use when::complete_zone;
@@ -188,6 +190,8 @@ pub enum Reply {
     DesignProjects,
     /// The next seven days of a bot's routines (`routineCalendar`).
     RoutineCalendar,
+    /// The services this computer runs (`servicesOverview`), read-only.
+    Services,
 
     /// `pluginScaffold` wrote a minimal plugin: its folder and files.
     PluginScaffolded,

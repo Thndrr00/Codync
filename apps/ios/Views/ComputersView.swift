@@ -141,8 +141,8 @@ struct ComputersView: View {
 
 /// A computer this iPhone can use, as the rows of its card: its connection and whether it's in the account,
 /// then Extensions, Voice chat (its keys live on the computer), Image generation, OpenDesign (read-only),
-/// Design projects, Screen, whether it sends push alerts here, how it's reached, the Codync it runs (and its
-/// update) and, for a stale pairing, Remove.
+/// Design projects, Services, Screen, whether it sends push alerts here, how it's reached, the Codync it
+/// runs (and its update) and, for a stale pairing, Remove.
 private struct ComputerRows: View {
     let store: BotStore
     let inAccount: CloudComputer?
@@ -160,6 +160,7 @@ private struct ComputerRows: View {
     @State private var networkSheet = false
     @State private var studio = false
     @State private var designProjects = false
+    @State private var services = false
 
     var body: some View {
         summary
@@ -173,6 +174,8 @@ private struct ComputerRows: View {
             Button { studio = true } label: { RowLabel("OpenDesign", systemImage: "paintpalette", chevron: true) }
                 .buttonStyle(.plain)
             Button { designProjects = true } label: { RowLabel("Design projects", systemImage: "folder", chevron: true) }
+                .buttonStyle(.plain)
+            Button { services = true } label: { RowLabel("Services", systemImage: "server.rack", chevron: true) }
                 .buttonStyle(.plain)
             if store.screen != nil {
                 Button(action: openScreen) { RowLabel("Screen", systemImage: "display", chevron: true) }
@@ -225,6 +228,7 @@ private struct ComputerRows: View {
                 items.append(MenuItem("Image generation", icon: "photo") { imageSettings = true })
                 items.append(MenuItem("OpenDesign", icon: "paintpalette") { studio = true })
                 items.append(MenuItem("Design projects", icon: "folder") { designProjects = true })
+                items.append(MenuItem("Services", icon: "server.rack") { services = true })
             }
             if store.screen != nil, store.connection == .online {
                 items.append(MenuItem("Screen", icon: "display", action: openScreen))
@@ -244,6 +248,7 @@ private struct ComputerRows: View {
         .codyncSheet(isPresented: $imageSettings) { ImageGenerationSettings().environment(store) }
         .codyncSheet(isPresented: $studio) { StudioOverviewView().environment(store) }
         .codyncSheet(isPresented: $designProjects) { DesignProjectsView().environment(store) }
+        .codyncSheet(isPresented: $services) { ServicesView().environment(store) }
         .codyncSheet(isPresented: $networkSheet) { NetworkSheet().environment(store) }
         .codyncOverlay(isPresented: $coloring) { close in
             ZStack {

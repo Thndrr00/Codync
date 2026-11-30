@@ -59,6 +59,7 @@ import kotlinx.serialization.json.put
     var image by remember { mutableStateOf(false) }
     var studio by remember { mutableStateOf(false) }
     var designProjects by remember { mutableStateOf(false) }
+    var services by remember { mutableStateOf(false) }
     var network by remember { mutableStateOf(false) }
     LaunchedEffect(state.contextId) { store.refreshCloud() }
     Column(Modifier.fillMaxSize().background(Palette.background)) {
@@ -70,7 +71,7 @@ import kotlinx.serialization.json.put
                 CardSection {
                     computerRows(state, store, inAccount != null, ComputerActions(extensions, store::openScreen, voice = { voice = true },
                         image = { image = true }, studio = { studio = true }, designProjects = { designProjects = true },
-                        network = { network = true }, color = { coloring = true },
+                        services = { services = true }, network = { network = true }, color = { coloring = true },
                         ask = inAccount?.let { c -> { ask(c) } },
                         revoke = inAccount?.takeIf { it.isGranted }?.let { c -> { confirmRevoke = c } }) { confirmForget = true })
                 }
@@ -103,6 +104,7 @@ import kotlinx.serialization.json.put
     CodyncSheet(image, { image = false }) { ImageGenerationSettings(state, store) }
     CodyncSheet(studio, { studio = false }) { StudioOverviewSheet(store) }
     CodyncSheet(designProjects, { designProjects = false }) { DesignProjectsSheet(store) }
+    CodyncSheet(services, { services = false }) { ServicesSheet(store) }
     CodyncSheet(network, { network = false }) { state.network?.let { NetworkSheet(it, store::refreshNetwork) } }
     SwatchPanel(coloring, paired?.color, { coloring = false }, store::setColor)
     CodyncDialog(tr("Remove {name}?").replace("{name}", paired?.name ?: "computer"), confirmForget, { confirmForget = false },
@@ -117,14 +119,14 @@ import kotlinx.serialization.json.put
 
 /** What the paired computer's row and its menu open; `revoke` is set when this phone's account access can be revoked. */
 private class ComputerActions(val extensions: () -> Unit, val screen: () -> Unit, val voice: () -> Unit, val image: () -> Unit,
-    val studio: () -> Unit, val designProjects: () -> Unit, val network: () -> Unit, val color: () -> Unit,
-    val ask: (() -> Unit)?, val revoke: (() -> Unit)?, val remove: () -> Unit)
+    val studio: () -> Unit, val designProjects: () -> Unit, val services: () -> Unit, val network: () -> Unit,
+    val color: () -> Unit, val ask: (() -> Unit)?, val revoke: (() -> Unit)?, val remove: () -> Unit)
 
 /**
  * The paired computer as the rows of its card: its connection and whether it's in the account, then
  * Extensions, Voice chat (its keys live on the computer), Image generation, OpenDesign (read-only), Design projects,
- * Screen, whether it sends push alerts here (saved with the computer, so another account's computer keeps its own),
- * how it's reached, the Codync it runs (and its update) and, for a stale pairing, Remove (iOS `ComputerRows`).
+ * Services, Screen, whether it sends push alerts here (saved with the computer, so another account's computer keeps
+ * its own), how it's reached, the Codync it runs (and its update) and, for a stale pairing, Remove (iOS `ComputerRows`).
  */
 private fun CardRows.computerRows(state: AppState, store: AppStore, inAccount: Boolean, actions: ComputerActions) {
     row { ComputerSummary(state, inAccount, actions) }
@@ -134,6 +136,7 @@ private fun CardRows.computerRows(state: AppState, store: AppStore, inAccount: B
         row { RowLabel("Image generation", "photo", chevron = true, modifier = Modifier.plainButton(action = actions.image)) }
         row { RowLabel("OpenDesign", "paintpalette", chevron = true, modifier = Modifier.plainButton(action = actions.studio)) }
         row { RowLabel("Design projects", "folder", chevron = true, modifier = Modifier.plainButton(action = actions.designProjects)) }
+        row { RowLabel("Services", "server.rack", chevron = true, modifier = Modifier.plainButton(action = actions.services)) }
         if (state.screen != null) row { RowLabel("Screen", "display", chevron = true, modifier = Modifier.plainButton(action = actions.screen)) }
         if (state.network?.shown == true) row { RowLabel("Network", NETWORK_ICON, chevron = true, modifier = Modifier.plainButton(action = actions.network)) }
     }
@@ -164,6 +167,7 @@ private fun CardRows.computerRows(state: AppState, store: AppStore, inAccount: B
             if (online) MenuItem("Image generation", icon = "photo", action = actions.image) else null,
             if (online) MenuItem("OpenDesign", icon = "paintpalette", action = actions.studio) else null,
             if (online) MenuItem("Design projects", icon = "folder", action = actions.designProjects) else null,
+            if (online) MenuItem("Services", icon = "server.rack", action = actions.services) else null,
             if (online && state.screen != null) MenuItem("Screen", icon = "display", action = actions.screen) else null,
             if (online && state.network?.shown == true) MenuItem("Network", icon = NETWORK_ICON, action = actions.network) else null,
             actions.revoke?.let { MenuItem("Revoke this phone's access", icon = "lock.slash", destructive = true, divider = true, action = it) },

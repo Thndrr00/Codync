@@ -175,10 +175,10 @@ trimestre o más.
 
 ## G. Servicios y extensiones
 
-31. **Gestor de servicios** — n8n, ComfyUI y OpenDesign con arranque/parada, puerto, logs, backups y
-    actualización en una sola vista; el móvil muestra estado y enlaces. **Clientes:** desktop
-    completo; iPhone/Android/TUI estado. **Reutiliza:** las tarjetas de servicio ya existentes.
-    **Tamaño:** M · **P1**.
+31. **ComfyUI como servicio gestionado** — instalación, arranque/parada, puerto, modelos, cola y
+    actualización con backup, igual que n8n y OpenDesign; el móvil muestra estado y la cola.
+    **Clientes:** desktop completo; iPhone/Android/TUI estado. **Reutiliza:** el patrón de n8n/OpenDesign,
+    el gestor de servicios y los backups. **Tamaño:** L · **P2**.
 
 32. **Centro de salud de MCP y conectores** — herramientas, último error, autenticación, probar,
     desactivar y reinstalar. **Clientes:** los cuatro. **Reutiliza:** `McpTools`, plugin manager y
@@ -285,6 +285,8 @@ trimestre o más.
 - Rutinas, flujos, webhooks, recibos, Usage, memoria/beliefs, voz, pantalla remota, red de
   computadoras, cloud assistants, widgets, Live Activities, demo mode y analytics.
 - Calendario de rutinas de los próximos siete días en desktop, iPhone, Android y terminal.
+- Servicios (n8n y OpenDesign) en estado read-only desde iPhone, Android y terminal; el escritorio
+  conserva el arranque, los puertos y la actualización.
 
 ## Regla de aceptación para las 50
 
