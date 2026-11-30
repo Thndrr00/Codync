@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Crédito de lanzamiento de AppuBot (21 adiciones + UI en 4 clientes)
+
+`bdots_credit.rs` añade 17 helpers puros y 4 constantes adaptados de
+`apps/desktop/src/main/core/services/credit.ts` de **AppuBot** (Apache 2.0): agente AppuBot AI,
+reglas de modelo, estado del crédito, porcentajes y entorno de Claude Code. El endpoint
+`botInsights` añade el campo `credit`; la sección «Launch credit» se muestra en los cuatro clientes.
+Reutiliza `bdots_desk`.
+
 ## Plan de correo (23 adiciones + UI en 4 clientes)
 
 `bdots_mail_plan.rs` añade 18 helpers puros y 5 constantes portados de `views/mailplan.ts` de

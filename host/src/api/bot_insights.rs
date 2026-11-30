@@ -4176,6 +4176,22 @@ fn mail_plan_view() -> Value {
     })
 }
 
+/// Launch credit from AppuBot.
+fn credit_view() -> Value {
+    use crate::bdots_credit as c;
+
+    let state = c::credit_state(true, Some("token"), Some("https://gateway"), None);
+    json!({
+        "headline": format!("{} · {} · {}", c::APPUBOT_AI_ID, state, c::PROMO_AGENT_NAME),
+        "tone": if c::is_active(true, Some("token"), Some("https://gateway")) { "good" } else { "secondary" },
+        "icon": "creditcard.fill",
+        "state": state,
+        "line": c::status_line(state, 25, 100),
+        "models": c::ENV_KEYS.len(),
+        "summary": c::summary(state, 25, 100),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4385,6 +4401,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "cloudcache": cloud_cache_view(),
         "ogg": ogg_view(),
         "mailplan": mail_plan_view(),
+        "credit": credit_view(),
         "description": description,
         "model": model,
         "provider": provider,

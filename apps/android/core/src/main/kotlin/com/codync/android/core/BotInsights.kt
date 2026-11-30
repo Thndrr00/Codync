@@ -159,9 +159,18 @@ data class BotInsights(
     val cloudcache: InsightCloudCache = InsightCloudCache(),
     val ogg: InsightOgg = InsightOgg(),
     val mailplan: InsightMailPlan = InsightMailPlan(),
+    val credit: InsightCredit = InsightCredit(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed launch credit summary. */
+@Serializable
+data class InsightCredit(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val state: String = "", val line: String = "", val models: Int = 0,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed mail plan summary. */

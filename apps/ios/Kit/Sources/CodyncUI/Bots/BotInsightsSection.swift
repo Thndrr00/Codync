@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let credit = insights.credit
+                    Text(credit.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("State")): \(credit.state)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Line")): \(credit.line)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let mailplan = insights.mailplan
                     Text(mailplan.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Phase")): \(mailplan.phase)").font(.footnote).foregroundStyle(Palette.secondary)

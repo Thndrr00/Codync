@@ -156,6 +156,7 @@ public struct BotInsights: Decodable, Sendable {
     public let cloudcache: InsightCloudCache
     public let ogg: InsightOgg
     public let mailplan: InsightMailPlan
+    public let credit: InsightCredit
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -185,6 +186,17 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed launch credit summary.
+public struct InsightCredit: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let state: String
+    public let line: String
+    public let models: Int
     public let summary: [InsightSummaryRow]
 }
 

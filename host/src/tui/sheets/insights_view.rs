@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let credit = &data["credit"];
+    if credit.is_object() {
+        line(buf, &mut y, tr("Launch credit").into_owned(), t.bold.patch(t.panel));
+        let headline = credit["headline"].as_str().unwrap_or("");
+        let line_text = credit["line"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {line_text}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let mailplan = &data["mailplan"];
     if mailplan.is_object() {
         line(buf, &mut y, tr("Mail plan").into_owned(), t.bold.patch(t.panel));

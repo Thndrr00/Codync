@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val credit = insights.credit
+            CardSection("Launch credit") {
+                row { Text(credit.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("State", credit.state) }
+                row { ValueRow("Line", credit.line) }
+                row { ValueRow("Models", credit.models.toString()) }
+            }
             val mailplan = insights.mailplan
             CardSection("Mail plan") {
                 row { Text(mailplan.headline, style = Type.subheadline.semibold, color = Palette.text) }
