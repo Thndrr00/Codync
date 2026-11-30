@@ -153,9 +153,18 @@ data class BotInsights(
     val liveframes: InsightLiveFrames = InsightLiveFrames(),
     val appaccounts: InsightAppAccounts = InsightAppAccounts(),
     val mcpbridge: InsightMcpBridge = InsightMcpBridge(),
+    val pcmaudio: InsightPcmAudio = InsightPcmAudio(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed PCM/WAV audio summary. */
+@Serializable
+data class InsightPcmAudio(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val header: Int = 0, val rate: Int = 0, val duration: Int = 0, val downmix: Int = 0,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed MCP bridge summary. */

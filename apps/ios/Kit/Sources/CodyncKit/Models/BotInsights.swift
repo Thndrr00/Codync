@@ -150,6 +150,7 @@ public struct BotInsights: Decodable, Sendable {
     public let liveframes: InsightLiveFrames
     public let appaccounts: InsightAppAccounts
     public let mcpbridge: InsightMcpBridge
+    public let pcmaudio: InsightPcmAudio
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -179,6 +180,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed PCM/WAV audio summary.
+public struct InsightPcmAudio: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let header: Int
+    public let rate: Int
+    public let duration: Int
+    public let downmix: Int
     public let summary: [InsightSummaryRow]
 }
 

@@ -1,6 +1,17 @@
 // The read-only bdots-inspired insights a host serves for one bot. The host computes every value;
 // clients only render it.
 
+export interface InsightPcmAudio {
+  headline: string
+  tone: string
+  icon: string
+  header: number
+  rate: number
+  duration: number
+  downmix: number
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightMcpBridge {
   headline: string
   tone: string
@@ -2277,6 +2288,7 @@ export interface BotInsights {
   liveframes: InsightLiveFrames
   appaccounts: InsightAppAccounts
   mcpbridge: InsightMcpBridge
+  pcmaudio: InsightPcmAudio
   routines: InsightRoutine[]
   usage: {
     used: number

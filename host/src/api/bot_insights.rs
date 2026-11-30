@@ -4063,6 +4063,23 @@ fn mcp_bridge_view() -> Value {
     })
 }
 
+/// PCM and WAV helpers from AppuBot.
+fn pcm_audio_view() -> Value {
+    use crate::bdots_pcm_audio as p;
+
+    let header = p::wav_header(320, p::DEFAULT_RATE);
+    json!({
+        "headline": format!("{} · {} Hz · {} bit", header.len(), p::DEFAULT_RATE, p::BITS),
+        "tone": if p::is_wav(&header) { "good" } else { "secondary" },
+        "icon": "waveform",
+        "header": header.len(),
+        "rate": p::DEFAULT_RATE,
+        "duration": p::duration_ms(16_000, p::DEFAULT_RATE),
+        "downmix": p::downmix(&[100, 200, 300, 400], 2).len(),
+        "summary": p::summary(320, p::DEFAULT_RATE, p::CHANNELS),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4266,6 +4283,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "liveframes": live_frames_view(),
         "appaccounts": app_accounts_view(),
         "mcpbridge": mcp_bridge_view(),
+        "pcmaudio": pcm_audio_view(),
         "description": description,
         "model": model,
         "provider": provider,

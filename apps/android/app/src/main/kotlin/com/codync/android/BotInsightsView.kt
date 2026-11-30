@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val pcmaudio = insights.pcmaudio
+            CardSection("PCM audio") {
+                row { Text(pcmaudio.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Header", pcmaudio.header.toString()) }
+                row { ValueRow("Rate", pcmaudio.rate.toString()) }
+                row { ValueRow("Duration", pcmaudio.duration.toString()) }
+            }
             val mcpbridge = insights.mcpbridge
             CardSection("MCP bridge") {
                 row { Text(mcpbridge.headline, style = Type.subheadline.semibold, color = Palette.text) }

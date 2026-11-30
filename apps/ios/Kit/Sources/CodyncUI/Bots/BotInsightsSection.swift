@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let pcmaudio = insights.pcmaudio
+                    Text(pcmaudio.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Rate")): \(pcmaudio.rate)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Duration")): \(pcmaudio.duration)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let mcpbridge = insights.mcpbridge
                     Text(mcpbridge.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Keys")): \(mcpbridge.keys)").font(.footnote).foregroundStyle(Palette.secondary)
