@@ -630,10 +630,14 @@ export interface N8nState {
 
 /** One service: its address, how its window signs in, and its last update check. */
 export interface ServiceState {
+  /** The name from the host's table; missing from hosts that predate it. */
+  name?: string
   url: string | null
   /** `own`: a session of its own in Codync; `app`: the one the app already has. */
   auth: 'own' | 'app'
   autoUpdate: boolean
+  /** The line this instance's update runs on this computer; null until one is saved. */
+  update?: string | null
   version: string | null
   latest: string | null
   checkedAt: number | null

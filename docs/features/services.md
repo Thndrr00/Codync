@@ -56,9 +56,22 @@ that instance right away. A check that failed doesn't count as done: it is tried
 the page opens. Changing the address forgets what was known of the old one: its version, its latest
 release and its last check.
 
-Codync does not replace a server it doesn't run: the update itself is the instance's own (its admin
-page, its package or its container). A service the host starts — n8n today — updates through the
-host's own update flow instead.
+Codync does not replace a server it doesn't run by itself, but it can run the update the person
+writes for it.
+
+## Updating from Codync
+
+Each service can carry an **Update command**, a line typed on the computer, such as
+`cd /srv/gitea && docker compose pull && docker compose up -d`. When a check finds a newer release,
+**Update** asks once and runs that line on the computer, as the user, with the user's files and
+network — a shell, as in a terminal, not a sandbox — with a ten-minute limit; its output opens in a
+dialog and Codync asks the instance its version again afterwards. **Update all** runs every service
+that has a newer release and a command, one after another, and reports each result.
+
+Without a command there is nothing to run: **Releases** opens the project's page and the update
+stays with the instance's own admin page, package or container. The phones can check and open a
+service, but the command and the update itself stay on the computer: `setServiceUpdate` and
+`serviceUpdate` are local-only.
 
 ## Adding a service
 

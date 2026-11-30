@@ -2,11 +2,20 @@ import { useEffect, useState } from 'react'
 import type { ServiceState, ServicesState } from '@shared/models'
 import { SERVICES } from '@shared/services'
 import { Button, CardForm, CardSection, Spinner, Switch, ValueRow } from '../../components/Controls'
+import { Dialog } from '../../components/Overlay'
 import { HStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
 import { StoreContext, useApp, useStore } from '../../store/context'
 import { errorText, thisMac } from './parts'
+
+/** The host's answer to one update: its output, and whether the time limit stopped it. */
+interface UpdateAnswer {
+  code: number | null
+  stdout: string
+  stderr: string
+  timedOut: boolean
+}
 
 /** The user's own web services: address, how they sign in and their updates. */
 export function ServicesSettings() {
@@ -34,6 +43,11 @@ function ServicesSettingsBody() {
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [checkingAll, setCheckingAll] = useState(false)
+  const [updateDrafts, setUpdateDrafts] = useState<Record<string, string>>({})
+  const [updating, setUpdating] = useState<string | null>(null)
+  const [confirm, setConfirm] = useState<{ id: string; name: string; command: string } | null>(null)
+  const [confirmAll, setConfirmAll] = useState(false)
+  const [output, setOutput] = useState<{ title: string; text: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const online = store.connection.kind === 'online'
 
@@ -97,6 +111,65 @@ function ServicesSettingsBody() {
     })()
   }
 
+  const updateValue = (id: string) => updateDrafts[id] ?? services[id]?.update ?? ''
+  const saveUpdate = (id: string) => {
+    void (async () => {
+      const next = await act(id, 'setServiceUpdate', { command: updateValue(id) })
+      const live = next?.services[id]
+      if (live) setUpdateDrafts((current) => ({ ...current, [id]: live.update ?? '' }))
+    })()
+  }
+
+  /** Services with a newer release and a line to apply it. */
+  const updatable = SERVICES.filter(({ id }) => {
+    const live = services[id]
+    return Boolean(live?.url && live.updateAvailable && live.update)
+  })
+
+  const runUpdate = async (id: string, name: string) => {
+    setUpdating(id)
+    setError(null)
+    try {
+      const client = await store.ready()
+      const answer = await client.call<UpdateAnswer>('serviceUpdate', { service: id }, 620_000)
+      const text = [answer.stdout, answer.stderr].filter((part) => part.trim() !== '').join('\n').trim()
+      setOutput({
+        title: name,
+        text: answer.timedOut ? tr('The update took too long and was stopped.') : text || tr('The update finished without output.'),
+      })
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      setUpdating(null)
+    }
+  }
+
+  /** One after another, so two containers that share a host don't update at once. */
+  const runAll = async () => {
+    setUpdating('*')
+    setError(null)
+    const lines: string[] = []
+    try {
+      const client = await store.ready()
+      for (const { id, title } of updatable) {
+        try {
+          const answer = await client.call<UpdateAnswer>('serviceUpdate', { service: id }, 620_000)
+          const result = answer.timedOut
+            ? tr('stopped after 10 minutes')
+            : answer.code === 0
+              ? tr('updated')
+              : `${tr('exit')} ${answer.code ?? '?'}`
+          lines.push(`${title}: ${result}`)
+        } catch (e) {
+          lines.push(`${title}: ${errorText(e)}`)
+        }
+      }
+      setOutput({ title: tr('Updates'), text: lines.join('\n') })
+    } finally {
+      setUpdating(null)
+    }
+  }
+
   return (
     <CardForm>
       <CardSection
@@ -106,14 +179,20 @@ function ServicesSettingsBody() {
             {configured}/{SERVICES.length}
           </Text>
         }
-        footer="Your own instances, self-hosted or hosted. Each opens in a window of Codync; the addresses stay on this computer. Codync checks the version and the latest release, but a server it doesn't run updates on its own side."
+        footer="Your own instances, self-hosted or hosted. Each opens in a window of Codync; the addresses stay on this computer. Codync checks the version and the latest release, and with an update command it applies the new version from here."
       >
         {error ? <Text size="footnote" tone="danger" className="fade-in">{error}</Text> : null}
         <HStack gap={6}>
           <Button kind="secondary" disabled={checkingAll || configured === 0 || !online} onClick={checkAll}>
             {tr('Check all')}
           </Button>
+          {updatable.length > 0 ? (
+            <Button kind="secondary" disabled={updating !== null || !online} onClick={() => setConfirmAll(true)}>
+              {updating === '*' ? tr('Updating…') : tr('Update all')}
+            </Button>
+          ) : null}
           {checkingAll ? <Spinner size={14} /> : null}
+          {updating ? <Spinner size={14} /> : null}
         </HStack>
       </CardSection>
       {SERVICES.map(({ id, title, placeholder, releases }) => {
@@ -168,8 +247,43 @@ function ServicesSettingsBody() {
                 <Button kind="secondary" disabled={busy === id || !live?.url} onClick={() => void act(id, 'serviceCheck', {}, 30_000)}>
                   {tr('Check for updates')}
                 </Button>
+                {live?.updateAvailable ? (
+                  <Button
+                    kind="secondary"
+                    disabled={updating !== null || busy === id || !live.update}
+                    onClick={() => {
+                      if (live.update) setConfirm({ id, name: live.name ?? title, command: live.update })
+                    }}
+                  >
+                    {updating === id ? tr('Updating…') : tr('Update')}
+                  </Button>
+                ) : null}
                 <Button kind="secondary" onClick={() => window.codync.app.openExternal(releases)}>
                   {tr('Releases')}
+                </Button>
+              </HStack>
+            </ValueRow>
+            <ValueRow
+              label={tr('Update command')}
+              detail={tr('The line this computer runs when you update. It runs as you, with your files and network; leave it empty to only open the release page.')}
+            >
+              <HStack gap={6}>
+                <input
+                  className="port-field"
+                  type="text"
+                  spellCheck={false}
+                  autoComplete="off"
+                  placeholder="cd /srv/app && docker compose pull && docker compose up -d"
+                  aria-label={`${title} update command`}
+                  value={updateValue(id)}
+                  disabled={busy === id || !online}
+                  onChange={(e) => setUpdateDrafts((current) => ({ ...current, [id]: e.target.value }))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && updateValue(id) !== (live?.update ?? '')) saveUpdate(id)
+                  }}
+                />
+                <Button kind="secondary" disabled={busy === id || !online || updateValue(id) === (live?.update ?? '')} onClick={() => saveUpdate(id)}>
+                  {tr('Save')}
                 </Button>
               </HStack>
             </ValueRow>
@@ -184,6 +298,46 @@ function ServicesSettingsBody() {
           </CardSection>
         )
       })}
+      <Dialog
+        open={confirm !== null}
+        title={tr('Update {name}?').replace('{name}', confirm?.name ?? '')}
+        message={confirm ? `${tr('This runs on this computer:')} ${confirm.command}` : null}
+        actions={[{
+          title: tr('Update'),
+          destructive: true,
+          action: () => {
+            const target = confirm
+            setConfirm(null)
+            if (target) void runUpdate(target.id, target.name)
+          },
+        }]}
+        cancel={tr('Cancel')}
+        onClose={() => setConfirm(null)}
+      />
+      <Dialog
+        open={confirmAll}
+        title={tr('Update all services?')}
+        message={updatable.length > 0 ? `${tr('These run on this computer, one after another:')} ${updatable.map((service) => service.title).join(', ')}` : null}
+        actions={[{
+          title: tr('Update all'),
+          destructive: true,
+          action: () => {
+            setConfirmAll(false)
+            void runAll()
+          },
+        }]}
+        cancel={tr('Cancel')}
+        onClose={() => setConfirmAll(false)}
+      />
+      <Dialog
+        open={output !== null}
+        title={output?.title ?? ''}
+        actions={[{ title: tr('Done'), action: () => setOutput(null) }]}
+        cancel={null}
+        onClose={() => setOutput(null)}
+      >
+        <pre style={{ whiteSpace: 'pre-wrap', maxHeight: 260, overflow: 'auto', margin: 0, fontSize: 12 }}>{output?.text}</pre>
+      </Dialog>
     </CardForm>
   )
 }

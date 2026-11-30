@@ -64,6 +64,8 @@ struct Entry {
     url: Option<String>,
     auth: Auth,
     auto_update: bool,
+    /** The line this instance's update runs on the computer, typed in Settings. */
+    update: Option<String>,
     version: Option<String>,
     latest: Option<String>,
     checked_at: Option<i64>,
@@ -92,6 +94,7 @@ impl Entry {
             "url": self.url,
             "auth": self.auth.name(),
             "autoUpdate": self.auto_update,
+            "update": self.update,
             "version": self.version,
             "latest": self.latest,
             "checkedAt": self.checked_at,
@@ -114,6 +117,7 @@ impl Services {
                 url: store.kv_get(&key(id, "url")),
                 auth: store.kv_get(&key(id, "auth")).as_deref().and_then(Auth::parse).unwrap_or_default(),
                 auto_update: store.kv_get(&key(id, "auto")).as_deref() != Some("off"),
+                update: store.kv_get(&key(id, "update")),
                 version: store.kv_get(&key(id, "version")),
                 latest: store.kv_get(&key(id, "latest")),
                 checked_at: store.kv_get(&key(id, "checked")).and_then(|value| value.parse().ok()),
@@ -196,6 +200,66 @@ impl Services {
         Ok(self.state())
     }
 
+    /// Saves the line this instance's update runs; an empty one takes it away.
+    pub fn set_update(&self, store: &Store, service: &str, command: &str) -> Result<Value> {
+        let id = known(service)?;
+        let command = command.trim();
+        {
+            let mut entries = self.entries.locked();
+            let entry = entries.entry(id).or_default();
+            entry.update = (!command.is_empty()).then(|| command.to_owned());
+        }
+        if command.is_empty() {
+            store.kv_delete(&key(id, "update"))?;
+        } else {
+            store.kv_set(&key(id, "update"), command)?;
+        }
+        Ok(self.state())
+    }
+
+    /// Runs the update line on this computer, then asks the instance its version again.
+    pub async fn update(&self, store: &Store, service: &str) -> Result<Value> {
+        let id = known(service)?;
+        let command = self
+            .entries
+            .locked()
+            .get(id)
+            .and_then(|entry| entry.update.clone())
+            .with_context(|| format!("{service} has no update command yet: set one in Settings → Services"))?;
+        let shell = crate::shell::line(&command);
+        let mut process = shell.tokio();
+        process
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .kill_on_drop(true);
+        #[cfg(windows)]
+        {
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            process.creation_flags(CREATE_NO_WINDOW);
+        }
+        let started = std::time::Instant::now();
+        let output = tokio::time::timeout(std::time::Duration::from_secs(600), process.output()).await;
+        let (code, stdout, stderr, timed_out) = match output {
+            Err(_) => (None, String::new(), String::new(), true),
+            Ok(Err(error)) => return Err(error).with_context(|| format!("running `{command}`")),
+            Ok(Ok(output)) => (output.status.code(), cut(&output.stdout), cut(&output.stderr), false),
+        };
+        // What the instance says now matters even when the command failed.
+        let state = match self.check(store, id).await {
+            Ok(state) => state,
+            Err(_) => self.state(),
+        };
+        Ok(json!({
+            "code": code,
+            "stdout": stdout,
+            "stderr": stderr,
+            "timedOut": timed_out,
+            "ms": u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
+            "services": state,
+        }))
+    }
+
     /// Asks the instance its version, and the project its latest release.
     pub async fn check(&self, store: &Store, service: &str) -> Result<Value> {
         let id = known(service)?;
@@ -234,6 +298,16 @@ fn key(service: &str, field: &str) -> String {
 /// The name shown for a service, from the one table.
 fn name_of(id: &'static str) -> &'static str {
     SERVICES.iter().find(|(service, _, _)| *service == id).map(|(_, name, _)| *name).unwrap_or(id)
+}
+
+/// A command's output, at most 64 KiB and cut on a character boundary.
+fn cut(bytes: &[u8]) -> String {
+    const MAX: usize = 64 * 1024;
+    let text = String::from_utf8_lossy(bytes);
+    if text.len() <= MAX {
+        return text.into_owned();
+    }
+    format!("{}\n[output cut]", &text[..text.floor_char_boundary(MAX)])
 }
 
 /// Drops what was known of an instance from the store.
@@ -387,6 +461,21 @@ mod tests {
         assert_eq!(store.kv_get(&key("gitea", "version")), None);
         assert_eq!(store.kv_get(&key("gitea", "latest")), None);
         assert_eq!(store.kv_get(&key("gitea", "checked")), None);
+    }
+
+    #[test]
+    fn an_update_command_is_kept_and_can_be_cleared() {
+        let store = Store::open(std::path::Path::new(":memory:")).expect("a store in memory");
+        let services = Services::new(&store);
+        services.set_update(&store, "gitea", "  docker compose pull && docker compose up -d  ").expect("a command");
+        assert_eq!(services.state()["services"]["gitea"]["update"], "docker compose pull && docker compose up -d");
+        assert_eq!(
+            store.kv_get(&key("gitea", "update")),
+            Some("docker compose pull && docker compose up -d".to_owned())
+        );
+        services.set_update(&store, "gitea", " ").expect("clearing it");
+        assert_eq!(services.state()["services"]["gitea"]["update"], Value::Null);
+        assert_eq!(store.kv_get(&key("gitea", "update")), None);
     }
 
     #[test]

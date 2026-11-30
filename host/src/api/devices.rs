@@ -71,6 +71,9 @@ const LOCAL_ONLY: &[&str] = &[
     // addresses and the programs themselves stay on the computer.
     "setServiceUrl",
     "setServiceOption",
+    // An update command runs a shell line on this computer, so only the computer sets and runs it.
+    "setServiceUpdate",
+    "serviceUpdate",
     "teamCall",
     "agentCall",
     "manageCall",

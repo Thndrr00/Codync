@@ -23,7 +23,7 @@ Nothing is injected and no password is stored: the service's own sign-in page ru
 
 **Check for updates** asks your instance its version, where it tells one without signing in, and the project its latest release. The row then says `1.22.0 · up to date` or `1.22.0 → 1.23.0 · update available`, with the time of the check, and **Releases** opens the project's release page. The sidebar icon gets a dot when there is a newer release. **Check all** asks every instance with an address at once.
 
-Codync doesn't update a server it doesn't run: that stays with the instance's own admin page, package or container. With **Check for updates by itself** on, opening Services checks the ones whose last check is more than a day old.
+Codync doesn't install a server it doesn't run, but it can run the update line you write for it: **Update command** on each service (for example `cd /srv/gitea && docker compose pull && docker compose up -d`). When a newer release is out, **Update** asks once and runs that line on the computer, as you, in a shell with your files and network; its output opens in a dialog and the version is checked again. **Update all** does the same for every service that has a newer release and a command, one after another. Without a command, **Releases** opens the project's page and the update stays with the instance's own admin page, package or container. With **Check for updates by itself** on, opening Services checks the ones whose last check is more than a day old.
 
 ## What stays where
 

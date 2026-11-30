@@ -378,6 +378,20 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             let _ = hub.events.send(json!({"type": "services", "services": state.clone()}));
             state
         }
+        "setServiceUpdate" => {
+            let service = str_arg(&b, "service")?;
+            let command = b["command"].as_str().context("`command` must be a string")?;
+            let state = hub.services.set_update(&hub.store, service, command)?;
+            let _ = hub.events.send(json!({"type": "services", "services": state.clone()}));
+            state
+        }
+        "serviceUpdate" => {
+            let answer = hub.services.update(&hub.store, str_arg(&b, "service")?).await?;
+            if let Some(state) = answer.get("services") {
+                let _ = hub.events.send(json!({"type": "services", "services": state.clone()}));
+            }
+            answer
+        }
         "computerTools" => crate::screen::computer_tools(hub).await,
         "computerCall" => {
             let args = b.get("arguments").filter(|a| a.is_object()).cloned().unwrap_or_else(|| json!({}));
