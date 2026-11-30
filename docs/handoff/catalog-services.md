@@ -8,7 +8,7 @@ pero el host, Android e iOS no se han compilado.
 
 | Rama | Base | Commits | Contenido |
 |---|---|---|---|
-| `feat/services-panel` | 2.48 (`feat/openbot-marketplace`) | 26 | Catálogo, Tools, 14 servicios con comprobación y actualización, Android/iOS Programs y Services, Linux (autostart, bandeja, detección) |
+| `feat/services-panel` | 2.48 (`feat/openbot-marketplace`) | 29 | Catálogo, Tools, 14 servicios con comprobación y actualización, Android/iOS Programs y Services, Linux (autostart, bandeja, detección) |
 | `feat/open-toolbox` | 2.54 (`upstream/dev`) | 11 | Catálogo de 752 entradas, detección Nix/Linuxbrew/Guix, 9 motores arrancables, búsqueda por área |
 
 Las dos tienen el mismo `catalog.toml` (hash idéntico) y árbol limpio. No se hizo push.
