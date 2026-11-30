@@ -19,6 +19,9 @@ impl DesignProjects {
     pub fn rows(&self) -> Vec<(String, String)> {
         let Some(projects) = &self.projects else { return Vec::new() };
         let mut rows = Vec::new();
+        if projects.is_empty() {
+            rows.push(("No folder is shared yet".into(), String::new()));
+        }
         for project in projects {
             let name = project["name"].as_str().filter(|name| !name.is_empty()).unwrap_or("Design project");
             rows.push((name.to_owned(), String::new()));
