@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let calendardetail = &data["calendardetail"];
+    if calendardetail.is_object() {
+        line(buf, &mut y, tr("Calendar detail").into_owned(), t.bold.patch(t.panel));
+        let headline = calendardetail["headline"].as_str().unwrap_or("");
+        let day = calendardetail["day"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {day}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let whatsnewview = &data["whatsnewview"];
     if whatsnewview.is_object() {
         line(buf, &mut y, tr("What's new").into_owned(), t.bold.patch(t.panel));

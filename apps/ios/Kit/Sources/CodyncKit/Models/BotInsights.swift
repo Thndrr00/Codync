@@ -146,6 +146,7 @@ public struct BotInsights: Decodable, Sendable {
     public let integrationcards: InsightIntegrationCards
     public let forgecard: InsightForgeCard
     public let whatsnewview: InsightWhatsNewView
+    public let calendardetail: InsightCalendarDetail
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -175,6 +176,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed calendar detail summary.
+public struct InsightCalendarDetail: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let levels: Int
+    public let bookings: Int
+    public let day: String
+    public let range: String
     public let summary: [InsightSummaryRow]
 }
 

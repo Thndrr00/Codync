@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val calendardetail = insights.calendardetail
+            CardSection("Calendar detail") {
+                row { Text(calendardetail.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Bookings", calendardetail.bookings.toString()) }
+                row { ValueRow("Day", calendardetail.day) }
+                row { ValueRow("Range", calendardetail.range) }
+            }
             val whatsnewview = insights.whatsnewview
             CardSection("What's new") {
                 row { Text(whatsnewview.headline, style = Type.subheadline.semibold, color = Palette.text) }

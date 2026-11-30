@@ -149,9 +149,19 @@ data class BotInsights(
     val integrationcards: InsightIntegrationCards = InsightIntegrationCards(),
     val forgecard: InsightForgeCard = InsightForgeCard(),
     val whatsnewview: InsightWhatsNewView = InsightWhatsNewView(),
+    val calendardetail: InsightCalendarDetail = InsightCalendarDetail(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed calendar detail summary. */
+@Serializable
+data class InsightCalendarDetail(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val levels: Int = 0, val bookings: Int = 0, val day: String = "",
+    val range: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed what's-new card summary. */

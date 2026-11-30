@@ -3972,6 +3972,31 @@ fn whats_new_view() -> Value {
     })
 }
 
+/// Calendar detail card from coucou.
+fn calendar_detail_view() -> Value {
+    use crate::bdots_calendar_detail as c;
+
+    let from = crate::bdots_calendar::days_from_civil(2026, 11, 1) * 86_400_000;
+    let until = crate::bdots_calendar::days_from_civil(2026, 11, 30) * 86_400_000;
+    let data = json!({
+        "rangeStart": from,
+        "rangeEnd": until,
+        "bookings": [{"id":"a","title":"Standup","start":"2026-11-23T09:00:00Z","end":"2026-11-23T09:30:00Z"}]
+    });
+    let state = c::read_detail(&data).unwrap_or(json!({}));
+    let bookings = state["bookings"].as_array().cloned().unwrap_or_default();
+    json!({
+        "headline": format!("{} · {} · {}", c::DETAIL_LEVELS.len(), bookings.len(), state["firstDay"].as_str().unwrap_or("")),
+        "tone": if bookings.is_empty() { "secondary" } else { "good" },
+        "icon": "calendar.day.timeline.leading",
+        "levels": c::DETAIL_LEVELS.len(),
+        "bookings": bookings.len(),
+        "day": state["firstDay"].as_str().unwrap_or(""),
+        "range": c::time_range_line(&bookings.first().cloned().unwrap_or(json!({})), true),
+        "summary": c::summary(&bookings, 30, "month"),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4171,6 +4196,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "integrationcards": integration_cards_view(),
         "forgecard": forge_card_view(),
         "whatsnewview": whats_new_view(),
+        "calendardetail": calendar_detail_view(),
         "description": description,
         "model": model,
         "provider": provider,

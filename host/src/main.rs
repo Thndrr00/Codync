@@ -31,6 +31,7 @@ mod bdots_blueprint;
 mod bdots_bot_store;
 mod bdots_brain_picker;
 mod bdots_calendar;
+mod bdots_calendar_detail;
 mod bdots_channel_access;
 mod bdots_closed;
 mod bdots_cmd_policy;

@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Detalle del calendario (21 adiciones + UI en 4 clientes)
+
+`bdots_calendar_detail.rs` añade 18 helpers puros y 3 constantes portados de `views/calendar.ts` de
+**coucou**: validación de la respuesta, navegación mes/día/reserva, rejilla y rangos horarios. El
+endpoint `botInsights` añade el campo `calendardetail`; la sección «Calendar detail» se muestra en
+los cuatro clientes. Reutiliza `bdots_calendar` y `bdots_desk`.
+
 ## Tarjeta «Qué hay de nuevo» (22 adiciones + UI en 4 clientes)
 
 `bdots_whats_new_view.rs` añade 18 helpers puros y 4 constantes portados de `views/whatsnew.ts` de

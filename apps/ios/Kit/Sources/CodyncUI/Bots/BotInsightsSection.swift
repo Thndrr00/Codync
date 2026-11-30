@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let calendardetail = insights.calendardetail
+                    Text(calendardetail.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Bookings")): \(calendardetail.bookings)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Range")): \(calendardetail.range)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let whatsnewview = insights.whatsnewview
                     Text(whatsnewview.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Items")): \(whatsnewview.items)").font(.footnote).foregroundStyle(Palette.secondary)
