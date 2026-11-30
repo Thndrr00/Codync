@@ -13,7 +13,8 @@ import type { BotStore } from '../../store/bot-store'
 import { StoreContext, useApp } from '../../store/context'
 import { ComputerBadge } from '../ComputerBadge'
 import { PairingCode } from '../PairingCode'
-import { AuthorizedDevicesSection } from './AuthorizedDevicesSection'
+import { PrivacyDataMapSection } from './PrivacyDataMapSection'
+import { SecurityCenterSection } from './SecurityCenterSection'
 import { ComputersUsedSection } from './ComputersUsedSection'
 import { devicesLoseAccess } from '../../lib/account-copy'
 import { cloudStatusLine } from '../../lib/relay-copy'
@@ -274,7 +275,8 @@ function ManagedComputerCard({ store, ssh: overSSH, nested = false }: { store: B
         <ComputersUsedSection store={store} details={(computer) => <ManagedComputerCard store={computer} ssh nested />} />
       ) : null}
 
-      {nested ? null : <AuthorizedDevicesSection store={store} />}
+      {nested ? null : <SecurityCenterSection store={store} />}
+      {nested ? null : <PrivacyDataMapSection store={store} />}
 
       <Sheet open={showVoice} onClose={() => setShowVoice(false)}>
         <StoreContext.Provider value={store}>

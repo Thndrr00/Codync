@@ -20,6 +20,9 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         "diagnostics" => crate::diagnostics::snapshot(hub)?,
         // The security decisions made on this computer.
         "auditLog" => crate::audit::list(hub),
+        "privacyDataMap" => crate::privacy::data_map(),
+        "securityCenter" => super::security_center::overview(hub, caller)?,
+        "revokeSecurityDevice" => super::security_center::revoke(hub, caller, &b)?,
         "enterpriseStatus" => crate::enterprise::status(&hub.store)?,
         "setEnterprise" => crate::enterprise::set(hub, &b).await?,
         "disconnectEnterprise" => crate::enterprise::disconnect(&hub.store)?,

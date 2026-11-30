@@ -45,6 +45,7 @@ mod n8n;
 mod network;
 mod network_cli;
 mod opendesign;
+mod privacy;
 mod proactive;
 mod prompt;
 mod providers;

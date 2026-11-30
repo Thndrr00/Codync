@@ -1,0 +1,56 @@
+package com.codync.android
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import com.codync.android.core.PrivacyDataMap
+import com.codync.android.design.*
+import kotlinx.coroutines.CancellationException
+
+@Composable internal fun PrivacyDataMapSheet(store: AppStore) {
+    var data by remember { mutableStateOf<PrivacyDataMap?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var attempt by remember { mutableIntStateOf(0) }
+    val uri = LocalUriHandler.current
+    LaunchedEffect(store, attempt) {
+        loading = true
+        error = null
+        try { data = store.privacyDataMap() }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) { error = failure.message ?: "Couldn't read the data map." }
+        finally { loading = false }
+    }
+    Column(Modifier.fillMaxSize().background(Palette.background)) {
+        ModalHeader({ Text(tr("Data and privacy"), style = Type.body.semibold, color = Palette.text) },
+            trailing = { IconButton("Refresh", "arrow.clockwise") { attempt++ } })
+        CardForm {
+            when {
+                loading -> CardSection { row { Spinner() } }
+                error != null -> CardSection(footer = error) {
+                    row { SecondaryButton("Try again", action = { attempt++ }) }
+                }
+                data != null -> {
+                    if (data!!.entries.isEmpty()) CardSection {
+                        row { Text(tr("No data categories reported by this computer."), color = Palette.secondary) }
+                    }
+                    for (entry in data!!.entries) CardSection(entry.title) {
+                        row { Text(tr("Stored") + ": " + tr(entry.location), color = Palette.text, style = Type.body) }
+                        row { Text(tr("Kept") + ": " + tr(entry.retention), color = Palette.secondary, style = Type.body) }
+                        row { Text(tr("Leaves the computer") + ": " + tr(entry.egress), color = Palette.secondary, style = Type.body) }
+                        row { SecondaryButton("Export or remove this data", action = { uri.openUri(entry.manageUrl) }) }
+                    }
+                    PolicyLink(data!!.policyUrl, uri::openUri)
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun PolicyLink(url: String, open: (String) -> Unit) {
+    CardSection { row { SecondaryButton("Privacy policy", action = { open(url) }) } }
+}

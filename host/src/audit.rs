@@ -14,7 +14,7 @@ pub fn action(method: &str) -> Option<&'static str> {
     Some(match method {
         "pair" => "A device paired",
         "decideAccessRequest" => "An access request was decided",
-        "revokeDevice" => "A device was revoked",
+        "revokeDevice" | "revokeSecurityDevice" | "forgetDevice" => "A device was revoked",
         "decidePairing" => "A pairing request was decided",
         "setCloud" | "setCloudUrl" => "The cloud connection changed",
         "networkJoin" => "This computer joined a network",
@@ -58,7 +58,7 @@ pub fn detail(method: &str, body: &Value) -> String {
         "setEnterprise" => at("issuer"),
         "disconnectEnterprise" | "rotateScim" | "removeMember" => String::new(),
         "addMember" => at("email"),
-        "revokeDevice" => at("key"),
+        "revokeDevice" | "revokeSecurityDevice" => at("key"),
         _ => {
             [at("peer"), at("computer"), at("key"), at("name")].into_iter().find(|v| !v.is_empty()).unwrap_or_default()
         }
@@ -95,6 +95,8 @@ fn append(hub: &Hub, action: &str, detail: &str) -> Result<()> {
 /// The log, newest first.
 pub fn list(hub: &Hub) -> Value {
     let mut lines = read(hub);
+    let now = crate::store::now_ms();
+    lines.retain(|line| line["at"].as_i64().is_some_and(|at| at <= now && now.saturating_sub(at) <= KEEP_MS));
     lines.reverse();
     json!({"lines": lines})
 }

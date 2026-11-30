@@ -16,6 +16,8 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Artifact 審閱新增「要求修改」；目前版本需核准後才能匯出或建立公開連結。
 - 在聊天輸入 `/replies` 或從「+」開啟「Saved replies」，儲存、編輯並插入文字、提示或程式碼；可供單一 Bot 或這台電腦的所有 Bot 使用，插入後由你決定送出。
 - 搜尋對話現在也能找到通話逐字稿與你確認的通話決定。
+- 「電腦管理」新增「Security center」：查看每台裝置的公鑰、權限、最後存取時間與警示，並可撤銷這支手機的存取權。
+- 「電腦管理」新增「Data and privacy」：查看資料儲存位置、保留時間、離開電腦的內容，以及匯出與刪除說明。
 - 新的「Artifacts」小工具：在主畫面上看到所選電腦最新的三個 artifact，以及等待你審閱的數量，點一下即可開啟。
 - 現在可以直接在 artifact 上用觸控筆或手指標註，並把畫面和說明一起留言給 Bot。
 - 從其他 App 分享圖片或連結到 Codync 時，可以先選 Bot，再決定是否送出。
@@ -30,6 +32,8 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Request changes during artifact review. Approve the current revision before exporting or publishing a public link.
 - Type `/replies` or use + to save, edit and insert text, prompts or code for one bot or every bot on this computer. Inserting a reply keeps it in the draft until you send.
 - Conversation search now finds call transcripts and your confirmed call decisions.
+- Computer management now includes a Security center: each device's public key, scopes, last access and warnings, and revoking this phone's access.
+- Computer management now includes Data and privacy: storage locations, retention, what leaves your computer, and export and deletion guidance.
 - A new Artifacts widget shows the three newest artifacts of your selected computer and how many wait for your review; tap one to open it.
 - Annotate an artifact with your stylus or finger and send the drawing with a note to the bot in one comment.
 - Sharing an image or a link to Codync from another app now lets you pick the bot first and send when you are ready.

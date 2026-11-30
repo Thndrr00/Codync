@@ -260,6 +260,27 @@ impl App {
                     }
                 }
             }
+            Reply::Privacy => {
+                for o in &mut self.overlays {
+                    if let Overlay::Privacy(s) = o {
+                        s.error = None;
+                        s.scroll = 0;
+                        s.data = Some(v.clone());
+                    }
+                }
+            }
+            Reply::SecurityCenter => {
+                for o in &mut self.overlays {
+                    if let Overlay::SecurityCenter(s) = o {
+                        s.error = None;
+                        s.scroll = 0;
+                        s.data = Some(v.clone());
+                    }
+                }
+            }
+            Reply::SecurityRevoked => {
+                self.sheet("securityCenter", json!({}), Reply::SecurityCenter);
+            }
             Reply::PluginScaffolded => {
                 if let Some(i) = self.overlays.iter().rposition(|o| matches!(o, Overlay::Fields(_))) {
                     self.overlays.truncate(i);
@@ -444,6 +465,20 @@ impl App {
             Reply::Services => {
                 for o in &mut self.overlays {
                     if let Overlay::Services(s) = o {
+                        s.error = Some(e.clone());
+                    }
+                }
+            }
+            Reply::Privacy => {
+                for o in &mut self.overlays {
+                    if let Overlay::Privacy(s) = o {
+                        s.error = Some(e.clone());
+                    }
+                }
+            }
+            Reply::SecurityCenter | Reply::SecurityRevoked => {
+                for o in &mut self.overlays {
+                    if let Overlay::SecurityCenter(s) = o {
                         s.error = Some(e.clone());
                     }
                 }

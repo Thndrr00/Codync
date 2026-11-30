@@ -745,20 +745,6 @@ export interface AccessRequest {
   expiresAt?: number | null
 }
 
-/** A device the host authorized (loopback `devices`). */
-export interface AuthorizedDevice {
-  key: string
-  name: string
-  platform?: string | null
-  /** `local` (QR) or `account`. */
-  source: string
-  scopes?: string[]
-  leaseUntil?: number | null
-  createdAt?: number | null
-  lastSeenAt?: number | null
-  connected?: boolean | null
-}
-
 export interface CloudOwner {
   userId: string
   email?: string | null
