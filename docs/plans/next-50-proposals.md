@@ -4,6 +4,8 @@ Estado: **propuestas**, 2026-11-30. Revisa el estado real antes de empezar cada 
 incluye la vista read-only del estudio OpenDesign, los proyectos de diseño compartidos en iPhone,
 Android y TUI, los backups del estudio y el explorador de archivos del escritorio.
 
+Parte de implementación: [estado de las 50 propuestas](proposals-50-status.md).
+
 ## Cómo leerlas
 
 Cada propuesta es una unidad de producto, no una pantalla suelta:
