@@ -557,6 +557,15 @@ stance = "Con repos grandes"
 note = "Índice de código para buscar al instante"
 commands = ["zoekt-index"]
 
+[[area.tool]]
+id = "recoll"
+name = "Recoll"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Busca dentro de tus documentos, con índice propio"
+commands = ["recoll", "recollindex"]
+
 [[area]]
 id = "web-research"
 number = 5
@@ -760,6 +769,24 @@ mode = "binary"
 stance = "Sí"
 note = "El wget de nueva generación, en paralelo"
 commands = ["wget2"]
+
+[[area.tool]]
+id = "carbonyl"
+name = "Carbonyl"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Chromium dentro de la terminal, con imágenes"
+commands = ["carbonyl"]
+
+[[area.tool]]
+id = "browsh"
+name = "Browsh"
+license = "GPL-3.0"
+mode = "binary"
+stance = "Opcional"
+note = "Una página web como texto en la terminal"
+commands = ["browsh"]
 
 [[area]]
 id = "code-quality"
@@ -1244,6 +1271,24 @@ stance = "Sí"
 note = "Complejidad y olores en Kotlin"
 commands = ["detekt"]
 
+[[area.tool]]
+id = "sonar-scanner"
+name = "SonarScanner"
+license = "LGPL-3.0"
+mode = "binary"
+stance = "Sí"
+note = "Envía el análisis a SonarQube o SonarCloud"
+commands = ["sonar-scanner"]
+
+[[area.tool]]
+id = "infer"
+name = "Infer"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Encuentra fallos en C, Java y Objective-C antes de ejecutar"
+commands = ["infer"]
+
 [[area]]
 id = "automation"
 number = 7
@@ -1375,6 +1420,15 @@ mode = "binary"
 stance = "Opcional"
 note = "Vigilar que un cron siga corriendo"
 commands = ["cronitor"]
+
+[[area.tool]]
+id = "watchman"
+name = "Watchman"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Vigila archivos y avisa de cada cambio"
+commands = ["watchman"]
 
 [[area]]
 id = "url-services"
@@ -2577,6 +2631,24 @@ stance = "Sí"
 note = "Sesiones de prueba de Python, en Python"
 commands = ["nox"]
 
+[[area.tool]]
+id = "cypress"
+name = "Cypress"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Pruebas de navegador con una ventana que se ve"
+commands = ["cypress"]
+
+[[area.tool]]
+id = "cucumber"
+name = "Cucumber"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Pruebas escritas como conversaciones"
+commands = ["cucumber"]
+
 [[area]]
 id = "network-security"
 number = 13
@@ -3003,6 +3075,24 @@ stance = "Avanzado"
 note = "Túneles TCP y UDP sobre HTTP"
 commands = ["chisel"]
 
+[[area.tool]]
+id = "netexec"
+name = "NetExec"
+license = "BSD-2-Clause"
+mode = "binary"
+stance = "Avanzado"
+note = "Redes de Windows y Active Directory desde la terminal"
+commands = ["nxc"]
+
+[[area.tool]]
+id = "responder"
+name = "Responder"
+license = "GPL-3.0"
+mode = "binary"
+stance = "Avanzado"
+note = "Escucha y responde en una red local"
+commands = ["Responder.py", "responder"]
+
 [[area]]
 id = "media"
 number = 14
@@ -3414,6 +3504,24 @@ stance = "Si hay música"
 note = "Separa voces e instrumentos de una canción"
 commands = ["audio-separator"]
 
+[[area.tool]]
+id = "ffsubsync"
+name = "ffsubsync"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Sincroniza los subtítulos con el audio"
+commands = ["ffsubsync"]
+
+[[area.tool]]
+id = "alass"
+name = "alass"
+license = "GPL-3.0"
+mode = "binary"
+stance = "Sí"
+note = "Ajusta los tiempos de un subtítulo a otro"
+commands = ["alass"]
+
 [[area]]
 id = "data"
 number = 15
@@ -3644,6 +3752,15 @@ mode = "binary"
 stance = "Sí"
 note = "JSON convertido en líneas que se pueden grep"
 commands = ["gron"]
+
+[[area.tool]]
+id = "benthos"
+name = "Benthos"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Flujos de datos entre colas, archivos y APIs"
+commands = ["benthos"]
 
 [[area]]
 id = "desktop-mobile"
@@ -3947,6 +4064,33 @@ mode = "binary"
 stance = "Opcional"
 note = "Mover y listar ventanas de X11"
 commands = ["wmctrl"]
+
+[[area.tool]]
+id = "maim"
+name = "maim"
+license = "GPL-3.0"
+mode = "binary"
+stance = "Opcional"
+note = "Capturas de X11 con la región que elijas"
+commands = ["maim"]
+
+[[area.tool]]
+id = "flameshot"
+name = "Flameshot"
+license = "GPL-3.0"
+mode = "binary"
+stance = "Sí"
+note = "Capturas con anotaciones y subida"
+commands = ["flameshot"]
+
+[[area.tool]]
+id = "brightnessctl"
+name = "brightnessctl"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "El brillo de la pantalla desde la terminal"
+commands = ["brightnessctl"]
 
 [[area]]
 id = "generative-models"
@@ -5022,6 +5166,24 @@ stance = "Sí"
 note = "Errores de seguridad en Terraform"
 commands = ["tfsec"]
 
+[[area.tool]]
+id = "zaproxy"
+name = "ZAP"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Avanzado"
+note = "El escáner web de OWASP, con proxy"
+commands = ["zap.sh", "zap"]
+
+[[area.tool]]
+id = "wpscan"
+name = "WPScan"
+license = "WPScan"
+mode = "binary"
+stance = "Avanzado"
+note = "Vulnerabilidades de un WordPress"
+commands = ["wpscan"]
+
 [[area]]
 id = "observability"
 number = 23
@@ -5219,6 +5381,24 @@ mode = "binary"
 stance = "Avanzado"
 note = "Alertas de Alertmanager desde la terminal"
 commands = ["amtool"]
+
+[[area.tool]]
+id = "parca"
+name = "Parca"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Avanzado"
+note = "Perfiles de CPU guardados y consultables"
+commands = ["parca"]
+
+[[area.tool]]
+id = "tempo"
+name = "Grafana Tempo"
+license = "AGPL-3.0"
+mode = "binary"
+stance = "Avanzado"
+note = "Trazas distribuidas, con almacenamiento propio"
+commands = ["tempo"]
 
 [[area]]
 id = "databases"
@@ -5826,6 +6006,24 @@ stance = "Sí"
 note = "Políticas como código, para APIs y clústeres"
 commands = ["opa"]
 
+[[area.tool]]
+id = "kubeshark"
+name = "Kubeshark"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Con K8s"
+note = "El tráfico de un clúster, paquete a paquete"
+commands = ["kubeshark"]
+
+[[area.tool]]
+id = "devcontainer"
+name = "Dev Container CLI"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Abre un proyecto en su contenedor de desarrollo"
+commands = ["devcontainer"]
+
 [[area]]
 id = "packaging"
 number = 26
@@ -6002,6 +6200,24 @@ mode = "binary"
 stance = "Con Linux"
 note = "Convierte un make install en un paquete"
 commands = ["checkinstall"]
+
+[[area.tool]]
+id = "flatpak-builder"
+name = "flatpak-builder"
+license = "LGPL-2.1"
+mode = "binary"
+stance = "Con Linux"
+note = "Empaqueta una aplicación como Flatpak"
+commands = ["flatpak-builder"]
+
+[[area.tool]]
+id = "snapcraft"
+name = "Snapcraft"
+license = "GPL-3.0"
+mode = "binary"
+stance = "Con Linux"
+note = "Empaqueta y publica un snap"
+commands = ["snapcraft"]
 
 [[area]]
 id = "api-testing"
@@ -6342,6 +6558,24 @@ stance = "Sí"
 note = "El esquema de un servidor GraphQL a un archivo"
 commands = ["get-graphql-schema"]
 
+[[area.tool]]
+id = "restish"
+name = "Restish"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Cliente HTTP con descubrimiento de APIs"
+commands = ["restish"]
+
+[[area.tool]]
+id = "httpyac"
+name = "httpyac"
+license = "MIT"
+mode = "binary"
+stance = "Sí"
+note = "Peticiones HTTP en archivos, con pruebas"
+commands = ["httpyac"]
+
 [[area]]
 id = "typography"
 number = 28
@@ -6491,6 +6725,15 @@ mode = "binary"
 stance = "Con fuente propia"
 note = "Compilar una fuente desde su código"
 commands = ["fontmake"]
+
+[[area.tool]]
+id = "fontbakery"
+name = "Font Bakery"
+license = "Apache-2.0"
+mode = "binary"
+stance = "Sí"
+note = "Revisa una fuente antes de publicarla"
+commands = ["fontbakery"]
 
 [[area]]
 id = "remote-desktop"
@@ -6728,4 +6971,13 @@ mode = "binary"
 stance = "Ocasional"
 note = "GameCube y Wii, con mando y guardado"
 commands = ["dolphin-emu"]
+
+[[area.tool]]
+id = "flycast"
+name = "Flycast"
+license = "GPL-2.0"
+mode = "binary"
+stance = "Ocasional"
+note = "Dreamcast y Naomi, con mando y guardado"
+commands = ["flycast"]
 
