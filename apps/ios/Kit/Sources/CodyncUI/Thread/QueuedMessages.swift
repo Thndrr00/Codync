@@ -4,7 +4,7 @@ import SwiftUI
 /// The messages waiting behind the running turn, as Android `QueuedStrip` and the desktop `QueuedStrip`: the next
 /// one over the message box with Edit, Steer and Delete, and the whole queue in a sheet. Steer hands one to the agent
 /// now (host `steer`) instead of after the turn; Edit and Delete only change what waits.
-struct QueuedMessages: View {
+struct QueuedMessagesCard: View {
     let botId: String
     /// The side conversation (`doc:<id>`) the composer writes to; nil in the chat itself.
     var thread: String?
@@ -185,6 +185,9 @@ private struct EditQueuedSheet: View {
             if await model.editQueued(entry, text: trimmed) { dismiss() }
             saving = false
         }
+    }
+}
+
 /// The user's messages waiting behind the bot's work, above the composer: each one line, sent now into the running
 /// turn (`steer`) or taken back. An older computer has neither action, so the rows only show.
 struct QueuedMessages: View {

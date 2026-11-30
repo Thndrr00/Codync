@@ -57,9 +57,11 @@ behavior.
 A routine or workflow run does not start without a slow app's tools (OpenBot
 `triage-16316`). Before a run's Claude session opens, `settle_mcp_apps` asks each
 connector with a recorded failure again, for about 30 seconds, then starts the
-run whether or not it answered. A chat is never held up, and a run whose apps are
-healthy starts at once. The wait is decided by `waits_for_mcp_app` in
-`host/src/agent/bot/mcp_start.rs`.
+run whether or not it answered. A session that still reports a declared app missing
+is opened again, up to the same 30 seconds, and the chat is told only if the run
+starts without it. A chat is never held up, and a run whose apps are healthy
+starts at once. The wait is decided by `waits_for_mcp_app` and
+`open_session_with_tools` in `host/src/agent/bot/mcp_start.rs`.
 
 A server that failed to start also gets one plain notice in the bot's chat, on
 every provider, not just Pi and custom endpoints (plan 003). The notice names the

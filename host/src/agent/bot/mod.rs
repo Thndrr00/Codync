@@ -17,7 +17,7 @@
 //! from a session of its own (see `session`).
 
 mod approval_age;
-mod approval_visibility;
+pub(crate) mod approval_visibility;
 mod background_work;
 mod channel_input;
 mod cmd;

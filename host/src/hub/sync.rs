@@ -94,7 +94,12 @@ impl Hub {
         } else if rt.status == BotStatus::NeedsInput || unread > 0 {
             let approvals = self.store.pending_approvals(&cfg.id).unwrap_or_default();
             let threads = self.store.thread_roots(&cfg.id).unwrap_or_default();
-            let waiting: Vec<String> = threads.into_iter().filter(|id| self.store.thread_unread(id) > 0).collect();
+            // A channel's own thread is that channel's wait, not the agent's (OpenBot triage-18405).
+            let waiting: Vec<String> = threads
+                .into_iter()
+                .filter(|id| !crate::agent::bot::approval_visibility::is_messaging_thread(Some(id)))
+                .filter(|id| self.store.thread_unread(id) > 0)
+                .collect();
             let approval_threads: Vec<Option<String>> = approvals.iter().map(|entry| entry.thread_id.clone()).collect();
             (needs_you(rt.status, approvals.len(), waiting.len()), waiting_thread(&approval_threads, &waiting))
         } else {
@@ -205,6 +210,21 @@ mod tests {
         let card = hub.bot_value_for_test("b");
         assert_eq!(card["needsYou"], true);
         assert_eq!(card["needsYouThread"], "routine:1");
+
+        // A messaging thread waits in its channel, not on the agent's roster row.
+        let slack = json!({"id": "s", "name": "s", "backend": "claude", "cwd": "/tmp"});
+        hub.store.save_bot(&serde_json::from_value(slack).unwrap()).unwrap();
+        hub.store
+            .insert_entry(
+                &crate::store::Lane::in_thread("s", "slack-C1"),
+                crate::store::EntryKind::Agent,
+                1,
+                &json!({"final": true, "text": "Done"}),
+            )
+            .unwrap();
+        let card = hub.bot_value_for_test("s");
+        assert_eq!(card["needsYou"], false);
+        assert!(card["needsYouThread"].is_null());
 
         std::fs::remove_dir_all(&dir).ok();
     }

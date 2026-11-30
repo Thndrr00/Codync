@@ -106,7 +106,7 @@ struct Composer: View {
             }
             // The messages waiting behind the running turn, with what can be done with the next one.
             if bot != nil {
-                QueuedMessages(botId: botId, thread: thread, working: working)
+                QueuedMessagesCard(botId: botId, thread: thread, working: working)
             }
             field
         }

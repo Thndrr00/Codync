@@ -28,15 +28,13 @@ export function connectorStatus(c: InstalledConnector): ConnectorStatus {
 
 /**
  * OpenBot 17363: Test connection also asks the sign-in server whether it can register Codync. Its
- * refusal is worded by the host ("refused the registration", "doesn't let new apps sign in", or
- * "add a sign-in app to it"), and those words select the sign-in app form instead of a plain
- * "Sign-in needed". Only the host's own phrases count; no page text reaches this decision.
+ * refusal is worded by the host ("refused the registration" or "doesn't let new apps sign in"),
+ * and those words select the sign-in app form instead of a plain "Sign-in needed". Only the host's
+ * own refusal phrases count; no page text reaches this decision.
  */
 export function signInAppRefused(message: string | null | undefined): boolean {
   const text = (message ?? '').toLowerCase()
-  return text.includes('refused the registration')
-    || text.includes("doesn't let new apps sign in")
-    || text.includes('add a sign-in app to it')
+  return text.includes('refused the registration') || text.includes("doesn't let new apps sign in")
 }
 
 /**
