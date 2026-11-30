@@ -33,6 +33,7 @@ use tokio::sync::mpsc;
 
 mod agent;
 mod models;
+mod provider_save;
 mod proxied;
 pub use agent::authenticate;
 use agent::start;
@@ -174,6 +175,19 @@ pub fn env_names(store: &Store, backend: &str, bot: &str) -> Result<Value> {
 /// Runs a check and returns `{signedIn, detail, methods, savedEnv}`.
 pub async fn check(store: &Store, backend: &str) -> Result<Value> {
     let mut status = probe(store, backend).await?;
+    // OpenBot triage-18655: Gemini's saved Google sign-in can work once the connection is ready,
+    // even when the host's first look came too early. Ask once more after a short wait, and stop
+    // as soon as it answers, so a real sign-out costs this host run one wait, not every look.
+    if backends::take_first_sign_in_recheck(backend) {
+        for attempt in 0.. {
+            let Some(wait) = backends::sign_in_recheck(backend, attempt, status.signed_in) else { break };
+            tokio::time::sleep(wait).await;
+            status = probe(store, backend).await?;
+            if status.signed_in != Some(false) {
+                break;
+            }
+        }
+    }
     // Where a session proves nothing, a check that can't tell keeps what the last sign-in
     // showed, or what the agent's own credential files say.
     if status.signed_in.is_none() && !backends::session_proves_sign_in(backend) {
@@ -218,6 +232,11 @@ async fn probe(store: &Store, backend: &str) -> Result<Status> {
         Ok(Ok(signed_in)) => (signed_in, None),
         Ok(Err(e)) => match e.downcast_ref::<RpcError>() {
             Some(r) if r.code == AUTH_REQUIRED => (Some(false), Some(r.message.clone())),
+            // OpenBot triage-16817: ChatGPT refused the selected workspace. It is a sign-in the
+            // person must choose again, so the agent shows as signed out, not as an odd error.
+            _ if backends::workspace_not_accepted(&format!("{e:#}")) => {
+                (Some(false), Some(backends::WORKSPACE_NOT_ACCEPTED.to_owned()))
+            }
             _ => (None, Some(format!("{e:#}"))),
         },
         Err(_) => (None, None),
@@ -342,11 +361,19 @@ pub fn terminal_command(backend: &str, method: &str) -> Option<String> {
 }
 
 /// Saves the keys for an env-var method (empty values remove them), then re-checks.
-pub async fn set_env(store: &Store, backend: &str, bot: Option<&str>, vars: &Map<String, Value>) -> Result<Value> {
-    save_env(store, backend, bot, vars)?;
+pub async fn set_env(
+    hub: &std::sync::Arc<crate::hub::Hub>,
+    backend: &str,
+    bot: Option<&str>,
+    vars: &Map<String, Value>,
+) -> Result<Value> {
+    save_env(&hub.store, backend, bot, vars)?;
     // New keys are a new sign-in: the prompt the old ones got refused no longer counts.
     backends::clear_prompt_refused(backend);
-    check(store, backend).await
+    if provider_save::restarts(backend) {
+        provider_save::restart_bots(hub, backend, bot);
+    }
+    check(&hub.store, backend).await
 }
 
 /// Only persist this scope's overrides. Copying the merged launch environment into a bot's

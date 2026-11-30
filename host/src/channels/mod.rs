@@ -6,6 +6,37 @@ use serde_json::Value;
 
 pub(crate) mod voice_notes;
 
+/// The largest event body a channel's local receiver takes. Slack events can carry a long
+/// message with files, so they may reach 512 KiB (OpenBot `t3-slack-events-over-64k`); every
+/// other source keeps its existing 64 KiB guard.
+pub(crate) const SLACK_EVENT_BYTES: usize = 512 * 1024;
+pub(crate) const OTHER_EVENT_BYTES: usize = 64 * 1024;
+
+pub(crate) fn event_body_limit(source: &str) -> usize {
+    if source == "slack" { SLACK_EVENT_BYTES } else { OTHER_EVENT_BYTES }
+}
+
+/// Whether a body of `bytes` may enter the local receiver.
+pub(crate) fn accepts_event_body(source: &str, bytes: usize) -> bool {
+    bytes <= event_body_limit(source)
+}
+
+#[cfg(test)]
+mod event_size_tests {
+    use super::*;
+
+    #[test]
+    fn slack_events_may_reach_512_kib_while_other_sources_keep_64_kib() {
+        assert_eq!(event_body_limit("slack"), 512 * 1024);
+        assert_eq!(event_body_limit("telegram"), 64 * 1024);
+        assert_eq!(event_body_limit("routine"), 64 * 1024);
+        assert!(accepts_event_body("slack", 512 * 1024));
+        assert!(!accepts_event_body("slack", 512 * 1024 + 1));
+        assert!(accepts_event_body("telegram", 64 * 1024));
+        assert!(!accepts_event_body("telegram", 64 * 1024 + 1));
+    }
+}
+
 /// A file a person attached to a message. Only its name travels for now: the host does not download it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FileRef {

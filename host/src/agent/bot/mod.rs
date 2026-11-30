@@ -29,6 +29,7 @@ mod files;
 mod idle_progress;
 mod launch;
 mod lifecycle;
+mod mcp_start;
 mod memory_rules;
 mod model_override;
 mod modes;
@@ -187,11 +188,15 @@ fn spawn_inner(hub: Arc<Hub>, base: BotConfig, resume: bool) -> BotHandle {
         self_checks: 0,
         self_check_request: None,
         self_check: None,
+        checking: false,
         stop_requested: false,
         cancel_deadline: None,
         exit_tail: None,
         tools_changed: false,
+        mcp_tools_retry_at: None,
+        mcp_tools_retry_wait: mcp_start::MCP_TOOLS_RETRY,
         restart_after_turn: false,
+        stop_process_after_turn: false,
         stop_owner_after_turn: false,
         fast_support,
         idle_checked: Instant::now(),
@@ -206,6 +211,8 @@ fn spawn_inner(hub: Arc<Hub>, base: BotConfig, resume: bool) -> BotHandle {
         no_answer_noticed: false,
         retry_warning: None,
         turn_replayed_result: false,
+        resume_after_restart: false,
+        resume_previous_answer: None,
         background_children: false,
         recovery_announced: false,
     };
@@ -422,6 +429,8 @@ struct Actor {
     self_check_request: Option<String>,
     /// A check to run as the next hidden turn once this one has finished (`self_check`).
     self_check: Option<self_check::SelfCheck>,
+    /// This turn is an automatic continuation (a bounded check) rather than the person's message.
+    checking: bool,
     stop_requested: bool,
     /// A cancelled turn still running past this stops its agent process.
     cancel_deadline: Option<Instant>,
@@ -430,8 +439,14 @@ struct Actor {
     /// Connectors changed: restart the agent before the next turn so the
     /// session is resumed with the new MCP servers.
     tools_changed: bool,
+    /// When a Claude session that lost an MCP app may try to get its tools back (`mcp_start`).
+    mcp_tools_retry_at: Option<Instant>,
+    /// How long that next retry waits: one minute, doubling to 30.
+    mcp_tools_retry_wait: Duration,
     /// A change that restarts the agent (`restart_agent`) came during a turn: it restarts once the turn ends.
     restart_after_turn: bool,
+    /// A saved provider waits for a running turn to stop, then only the process restarts.
+    stop_process_after_turn: bool,
     /// Stop releases the native execution owner but keeps resumable conversation ids.
     stop_owner_after_turn: bool,
     /// What the agent says about Fast mode; clients see it in the bot's runtime.
@@ -462,6 +477,12 @@ struct Actor {
     /// The messages this turn answers include a teammate result that restart recovery gave again after its
     /// provider turn had started (OpenBot nightly triage-14330). An empty replay then ends quietly.
     turn_replayed_result: bool,
+    /// This turn is the hidden resume after a host restart (OpenBot triage-17984): an answer identical to
+    /// the one already in the chat is kept once, not appended again.
+    resume_after_restart: bool,
+    /// The answer (a draft or a final one) already in the chat when a restart resumed the turn: its
+    /// entry id and text, so a repeated answer leaves that one copy final.
+    resume_previous_answer: Option<(String, String)>,
     /// The turn left work running detached, so a process exit needs a recovery turn (triage-15555).
     background_children: bool,
     /// The recovery turn for this user request was already scheduled, so an exit cannot start another.
@@ -493,7 +514,15 @@ impl Actor {
         }
         // OpenBot nightly triage-13142: a completed own-chat turn with steps but no text says so and keeps its work;
         // one that did nothing is handed to the backup model; a turn that started background work is left alone.
+        // mobile-triage-18675: a turn with steps continues through the bounded check instead, and the notice only
+        // shows when no continuation starts.
         let done = match self.no_answer_decision(&done).await {
+            Some(turn_rules::NoAnswer::ContinueCheck) => {
+                let request = self.turn_text.clone().or_else(|| self.self_check_request.clone()).unwrap_or_default();
+                let steps = self.self_check_steps();
+                self.schedule_self_check(request, steps, String::new(), false);
+                done
+            }
             Some(turn_rules::NoAnswer::BackupTakesOver) => {
                 self.no_answer_empty = true;
                 Err(acp::Failure::error(acp::FailureKind::Exited, "the agent ended its turn with no answer"))

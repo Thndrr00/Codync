@@ -310,6 +310,11 @@ pub fn of_rpc(r: &RpcError) -> Option<Reason> {
     if r.code == AUTH_REQUIRED {
         return Some(Reason::SignedOut);
     }
+    // Hermes says it cannot resolve the bot's model (OpenBot triage-18647): a setup issue, so the
+    // next backup model takes the turn and the chat says which model was not offered.
+    if r.kind.as_deref() == Some("model_resolution_failed") || r.message.contains("model_resolution_failed") {
+        return Some(Reason::ModelMissing);
+    }
     // A retired model answers 410 Gone (OpenBot 0.75.0, #12998). An adapter may report that as the
     // JSON-RPC code or only in its message, so check both before any other cause.
     if r.code == GONE || gone_text(&r.message) {
@@ -400,6 +405,11 @@ mod tests {
         assert_eq!(of(&rpc(-32603, "Internal error", Some("server_overloaded"))), Some(Reason::Overloaded));
         assert_eq!(of(&rpc(AUTH_REQUIRED, "Authentication required", None)), Some(Reason::SignedOut));
         assert_eq!(of(&rpc(-32603, "Internal error", Some("model_not_found"))), Some(Reason::ModelMissing));
+        assert_eq!(
+            of(&rpc(-32603, "Internal error (model_resolution_failed)", Some("model_resolution_failed"))),
+            Some(Reason::ModelMissing),
+            "Hermes's unresolved model is a setup issue, not an internal error"
+        );
         let gone = Failure::error(FailureKind::Exited, "agent process exited");
         assert_eq!(of(&gone.context("prompting")), Some(Reason::NotStarting));
         let no_model = Failure::error(FailureKind::NoModel, "Couldn't select model gpt-5.5: not supported");

@@ -33,9 +33,11 @@ pub(crate) use mistral::{TOOL_HUNG_MESSAGE, mistral_tool_hung};
 pub use pi::restart_with_history as pi_restart_with_history;
 pub use search_path::{hydrate_path, on_path, which};
 pub use sign_in::{
-    SignInCheck, agent_checks_off, apply_prompt_refusal, clear_prompt_refused, cli_signed_in, from_files_first, merged,
-    note_prompt_refused, refresh_sign_in, set_signed_in, sign_in_page_available, signed_in,
+    SignInCheck, WORKSPACE_NOT_ACCEPTED, agent_checks_off, apply_prompt_refusal, clear_prompt_refused, cli_signed_in,
+    from_files_first, merged, note_prompt_refused, refresh_sign_in, set_signed_in, sign_in_page_available, signed_in,
+    workspace_not_accepted,
 };
+pub(crate) use sign_in::{sign_in_recheck, take_first_sign_in_recheck};
 pub use workbuddy::{apply_process_env, move_saved_session_aside, session_proves_sign_in};
 
 pub struct Harness {

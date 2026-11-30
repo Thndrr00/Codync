@@ -81,7 +81,7 @@ Read from the ACP answer: the JSON-RPC code, the adapter's category (Claude's `d
 | `signedOut` | ACP `-32000`, `authentication_failed`, CodeBuddy's `auth` category | Until it's signed in, looking again after 1 h; an agent Codync can't sign in to (no sign-in card): 10 min. The chat of each bot that moves past it gets the agent's sign-in card (holding no message: the fallback answers it), and signing in there brings the bot back |
 | `refusedKey` | The provider refuses a saved API key or sign-in, not just a missing login: "Invalid API key · Please run /login", `custom_model_auth`, and similar (OpenBot nightly triage-14253) | 10, 20, 40, then at most 60 min for refusals in a row; a turn that succeeds on that agent starts over. The chat says the key was refused and to replace or remove it in Settings. Signing in again or replacing the key ends the hold at once, so the next message tries it |
 | `notStarting` | `FailureKind::NotSetUp`, `Timeout`, `Exited`. An ACP agent silent for 5 min while its session is opened is ended with "did not answer in time", so the start fails and queued work is freed; agents with one process per session (Mistral, Antigravity) keep their behavior (OpenBot 0.75.0, #12871) | 5 min |
-| `modelMissing` | `model_not_found`, HTTP 410 Gone or a retired model ("model … is no longer available/supported", "models/<id> is not found"), or the agent refusing the step's model (`FailureKind::NoModel`) (OpenBot 0.75.0, #12998) | None: it's the bot's setup, not the agent's. The bot skips that step until its settings change |
+| `modelMissing` | `model_not_found`, HTTP 410 Gone or a retired model ("model … is no longer available/supported", "models/<id> is not found"), the agent refusing the step's model (`FailureKind::NoModel`) (OpenBot 0.75.0, #12998), or Hermes's `model_resolution_failed` details code (OpenBot `triage-18647`) | None: it's the bot's setup, not the agent's. The bot skips that step until its settings change |
 
 An unusable reply is not a user-visible answer and has no reason of its own (OpenBot triage-15839). With automatic backups and a backup left, the bot moves to its next backup before the agent starts work, on the same transient path an internal/server error already takes; the pure `invalid_reply_fallback` decision in `host/src/agent/fallback/reason.rs` is wired into `Actor::fall_back` in `host/src/agent/bot/fallback.rs`. A plain answer, an internal error and a bot with no backups keep their existing behavior, and the capacity move and the resting/model-less skip rules are unchanged.
 
@@ -92,6 +92,40 @@ on, apart from the unusable reply below. CodeBuddy's CLI (CodeBuddy Code, WorkBu
 `_meta["codebuddy.ai/errorMessage"]`: that one counts as the error it holds (`acp::codebuddy::prompt_result`), so a
 signed-out WorkBuddy moves on. codex-acp still sends its 429s and overloads as reply text ([codex-acp#647](https://github.com/agentclientprotocol/codex-acp/issues/647)),
 so only its usage limit moves a Codex bot on today.
+
+## Provider setup that keeps a turn on its agent
+
+These fixes keep a provider usable, so a turn does not fail and fall back for a setup problem that
+is not the agent's own:
+
+- **Grok's saved sign-in wins.** When `XAI_API_KEY` is also set, a Grok agent that has its own
+  `auth.json` uses the saved Grok sign-in, not the environment key (OpenBot `mobile-triage-18687`).
+  `saved_sign_in_outranks_key` in `host/src/agent/account.rs` decides it for the computer's own
+  sign-in and for an isolated account alike.
+- **Gemini is checked once more.** A first sign-in check at host start that finds Gemini signed out
+  is repeated after 5, 10 and 20 seconds (OpenBot `triage-18655`), so a saved Google sign-in that
+  was not ready yet is not shown as "Sign in with Google" for the life of the process.
+  `sign_in_recheck` in `host/src/agent/backends/sign_in.rs` decides the waits; only the first look
+  of each host run waits, so a genuinely signed-out person is not delayed on every look.
+- **ChatGPT's refused workspace asks for a new sign-in.** The raw "selected workspace missing from
+  routing discovery" is now a signed-out agent whose detail says to sign in again and choose the
+  personal account or another workspace (OpenBot `triage-16817`); Connect opens the existing
+  sign-in. `workspace_not_accepted` and `WORKSPACE_NOT_ACCEPTED` live in
+  `host/src/agent/backends/sign_in.rs`, and the same text replaces the raw failure in the chat.
+- **A saved OpenCode provider restarts the old process.** Saving agent environment for OpenCode
+  sends `Cmd::RestartAgent` (OpenBot `triage-16776`): a running turn keeps its process until it
+  stops, an idle one stops now and its next message starts a process that knows the provider. A
+  start that still fails keeps its ordinary error. `provider_save::restarts` in
+  `host/src/agent/auth/provider_save.rs` decides which agents restart.
+- **Small runtime downloads retry.** A provider download that stops because the connection drops
+  is tried twice more before "A runtime file did not download. Check the internet connection, then
+  try again." (OpenBot `triage-18394`; `retries_download` in `host/src/agent/registry.rs`).
+- **Devin's new download layout is accepted.** Devin 3000.15.14 keeps its program under `libexec`;
+  the installer now looks there too instead of reporting an invalid installation (OpenBot
+  `triage-16857`; `program_roots` in `host/src/agent/registry.rs`).
+- **Live voice start errors are plain.** An OpenAI realtime 404 says the problem is on OpenAI's
+  side; another unknown start failure says to try later or turn live voice off, with the reason in
+  the log (OpenBot `triage-17951` and `triage-17452`; `live_start_failure` in `host/src/voice.rs`).
 
 Following OpenBot's nightly rules, a completed turn in the bot's own chat that ends with no answer text also uses this
 chain: if it did steps, the work stays and a notice asks the person to check what it did before repeating the request;

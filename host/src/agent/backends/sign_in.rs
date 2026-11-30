@@ -12,6 +12,38 @@ pub fn agent_checks_off() -> bool {
     std::env::var("CODYNC_AGENT_CHECKS").is_ok_and(|value| value == "off")
 }
 
+/// How long to wait before asking a Google-backed agent again when the host opened without a
+/// connection to Google (OpenBot `triage-18655`). Its saved sign-in can still work once the
+/// connection is ready, and a first check must not leave Gemini at "Sign in with Google".
+const SIGN_IN_RECHECK_DELAYS: [Duration; 3] =
+    [Duration::from_secs(5), Duration::from_secs(10), Duration::from_secs(20)];
+
+/// The wait before `attempt`'s recheck of `backend`'s saved sign-in, or `None` when the agent
+/// should keep its current state. Only Google-backed agents that answered "signed out" recheck.
+pub(crate) fn sign_in_recheck(backend: &str, attempt: usize, signed_in: Option<bool>) -> Option<Duration> {
+    if !matches!(backend, "gemini" | "antigravity") || signed_in != Some(false) {
+        return None;
+    }
+    SIGN_IN_RECHECK_DELAYS.get(attempt).copied()
+}
+
+/// Backends whose one delayed recheck of this host run was already used.
+static RECHECKED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Whether this host run's first check of `backend` should schedule its delayed recheck. Only
+/// once per process, so a person who is really signed out waits for it once, not on every look.
+pub(crate) fn take_first_sign_in_recheck(backend: &str) -> bool {
+    if !matches!(backend, "gemini" | "antigravity") {
+        return false;
+    }
+    let mut checked = RECHECKED.locked();
+    if checked.iter().any(|known| known == backend) {
+        return false;
+    }
+    checked.push(backend.to_owned());
+    true
+}
+
 /// `<bin> <args>`, judged by exit code and stdout.
 #[derive(Clone, Copy)]
 pub struct SignInCheck {
@@ -34,6 +66,17 @@ pub(super) fn qoder_signed_in(_: bool, out: &str) -> bool {
 pub(super) fn says_logged_in(_: bool, out: &str) -> bool {
     let out = out.to_lowercase();
     out.contains("logged in") && !out.contains("not logged in")
+}
+
+/// ChatGPT refused the workspace selected for a Codex account (OpenBot `triage-16817`). The
+/// person signs in again and picks their personal account or another workspace.
+pub const WORKSPACE_NOT_ACCEPTED: &str = "ChatGPT did not accept the workspace that you selected. Sign in again and select your personal account or a different workspace.";
+
+/// Whether `message` is ChatGPT's routing refusal for the selected workspace. Pure, tested.
+pub fn workspace_not_accepted(message: &str) -> bool {
+    let lower = message.to_ascii_lowercase();
+    lower.contains("selected workspace missing from routing discovery")
+        || (lower.contains("workspace") && lower.contains("not accept"))
 }
 
 /// The sign-in page a CLI printed, when it is a plain https link on the provider's own domain.
@@ -228,6 +271,33 @@ async fn check_with(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn chatgpt_that_refuses_a_workspace_asks_for_a_new_sign_in_choice() {
+        // OpenBot triage-16817: the raw routing text says nothing a person can do.
+        for text in
+            ["selected workspace missing from routing discovery", "ChatGPT: the workspace is not accepted for Codex"]
+        {
+            assert!(workspace_not_accepted(text), "{text}");
+        }
+        assert!(!workspace_not_accepted("workspace files are fine"));
+        assert!(!workspace_not_accepted("selected model missing"));
+        assert!(WORKSPACE_NOT_ACCEPTED.contains("Sign in again"));
+        assert!(WORKSPACE_NOT_ACCEPTED.contains("personal account"));
+        assert!(!WORKSPACE_NOT_ACCEPTED.contains("routing discovery"));
+    }
+
+    #[test]
+    fn a_google_agent_that_looks_signed_out_is_checked_again_after_a_short_wait() {
+        // OpenBot triage-18655: the saved Google sign-in may work once the connection is ready.
+        assert_eq!(sign_in_recheck("gemini", 0, Some(false)), Some(Duration::from_secs(5)));
+        assert_eq!(sign_in_recheck("antigravity", 1, Some(false)), Some(Duration::from_secs(10)));
+        assert_eq!(sign_in_recheck("gemini", 2, Some(false)), Some(Duration::from_secs(20)));
+        assert_eq!(sign_in_recheck("gemini", 3, Some(false)), None, "three looks are enough");
+        assert_eq!(sign_in_recheck("gemini", 0, Some(true)), None, "a working sign-in needs no recheck");
+        assert_eq!(sign_in_recheck("gemini", 0, None), None, "a check that can't tell stays as it is");
+        assert_eq!(sign_in_recheck("claude", 0, Some(false)), None, "only Google's sign-in rechecks");
+    }
 
     #[test]
     fn a_refused_prompt_outranks_an_account_that_still_looks_signed_in() {

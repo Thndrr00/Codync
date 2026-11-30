@@ -1,10 +1,29 @@
 //! Bot snapshots shared by full, incremental and live synchronization.
 
-use super::Hub;
+use super::{BotStatus, Hub};
 use crate::LockExt;
 use crate::store::BotRow;
 use anyhow::Result;
 use serde_json::{Value, json};
+
+/// The thread a bot's row opens: its main chat while a card waits there, else the newest thread
+/// that waits for the person (an open approval first, then unread replies). `None` is the main chat.
+///
+/// OpenBot triage-18405: a question, approval or takeover in a side thread must give the agent its
+/// "Needs you" state, and opening the agent must land on that thread. The main chat keeps priority,
+/// as in OpenBot, so a person is never taken away from an older card in the chat itself.
+pub(crate) fn waiting_thread(approval_threads: &[Option<String>], unread_threads: &[String]) -> Option<String> {
+    if approval_threads.iter().any(Option::is_none) {
+        return None;
+    }
+    approval_threads.iter().flatten().next().cloned().or_else(|| unread_threads.first().cloned())
+}
+
+/// Whether a bot's roster row says it needs the person: the host already says `needsInput`, or a
+/// thread waits with a card or unread replies the runtime hasn't folded into the main status.
+pub(crate) fn needs_you(status: BotStatus, approvals: usize, unread_threads: usize) -> bool {
+    status == BotStatus::NeedsInput || approvals > 0 || unread_threads > 0
+}
 
 impl Hub {
     pub fn bot_json(&self, row: &BotRow) -> Value {
@@ -64,8 +83,25 @@ impl Hub {
             v["resting"] = json!(crate::agent::fallback::resting(&self.store, cfg, crate::store::now_ms()));
         }
         v["fastModeIssue"] = rt.fast_mode.issue().into();
-        v["unread"] = self.store.unread(&cfg.id, row.read_rev).into();
+        let unread = self.store.unread(&cfg.id, row.read_rev);
+        v["unread"] = unread.into();
         v["readRev"] = row.read_rev.into();
+        // OpenBot triage-18405: a wait in a side thread belongs to its agent too, and opening it
+        // lands on that thread. A group has no agent of its own, so its row keeps the runtime state.
+        // A thread wait is unread by the store's own count, so an idle, read bot costs no extra query.
+        let (needs_you, needs_you_thread) = if cfg.is_group() {
+            (rt.status == BotStatus::NeedsInput, None)
+        } else if rt.status == BotStatus::NeedsInput || unread > 0 {
+            let approvals = self.store.pending_approvals(&cfg.id).unwrap_or_default();
+            let threads = self.store.thread_roots(&cfg.id).unwrap_or_default();
+            let waiting: Vec<String> = threads.into_iter().filter(|id| self.store.thread_unread(id) > 0).collect();
+            let approval_threads: Vec<Option<String>> = approvals.iter().map(|entry| entry.thread_id.clone()).collect();
+            (needs_you(rt.status, approvals.len(), waiting.len()), waiting_thread(&approval_threads, &waiting))
+        } else {
+            (false, None)
+        };
+        v["needsYou"] = needs_you.into();
+        v["needsYouThread"] = needs_you_thread.into();
         let preview = last.as_ref().map(|l| match &l.author {
             // A group names who spoke.
             Some(author) if cfg.is_group() => format!("{}: {}", self.bot_name(author), l.text),
@@ -113,6 +149,76 @@ mod tests {
         let gemini = hub.bot_value_for_test("g");
         assert!(gemini["compaction"].is_null() && gemini["compactionTokens"].is_null(), "Codync can't compact it");
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn a_wait_in_a_thread_lights_the_agent_and_opens_that_thread() {
+        let dir = std::env::temp_dir().join(format!("codync-thread-attention-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = Store::open(&dir.join("t.db")).unwrap();
+        let bot = json!({"id": "b", "name": "b", "backend": "claude", "cwd": "/tmp"});
+        store.save_bot(&serde_json::from_value(bot).unwrap()).unwrap();
+        let hub = Hub::new(store, "test".into(), Identity::load_or_create(&dir).unwrap(), "token".into(), 0);
+
+        let thread = crate::store::Lane::in_thread("b", "doc:review");
+        hub.store
+            .insert_entry(
+                &thread,
+                crate::store::EntryKind::Permission,
+                1,
+                &json!({"status": "pending", "title": "Approve"}),
+            )
+            .unwrap();
+        let card = hub.bot_value_for_test("b");
+        assert_eq!(card["needsYou"], true);
+        assert_eq!(card["needsYouThread"], "doc:review");
+
+        // The main chat keeps priority: a card there opens the chat, never a thread.
+        hub.store
+            .insert_entry(
+                &crate::store::Lane::main("b"),
+                crate::store::EntryKind::Permission,
+                1,
+                &json!({"status": "pending"}),
+            )
+            .unwrap();
+        let card = hub.bot_value_for_test("b");
+        assert_eq!(card["needsYou"], true);
+        assert!(card["needsYouThread"].is_null());
+
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn an_unread_thread_waits_for_the_person_even_without_a_card() {
+        let dir = std::env::temp_dir().join(format!("codync-thread-unread-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = Store::open(&dir.join("t.db")).unwrap();
+        let bot = json!({"id": "b", "name": "b", "backend": "claude", "cwd": "/tmp"});
+        store.save_bot(&serde_json::from_value(bot).unwrap()).unwrap();
+        let hub = Hub::new(store, "test".into(), Identity::load_or_create(&dir).unwrap(), "token".into(), 0);
+
+        let thread = crate::store::Lane::in_thread("b", "routine:1");
+        hub.store
+            .insert_entry(&thread, crate::store::EntryKind::Agent, 1, &json!({"final": true, "text": "Done"}))
+            .unwrap();
+        let card = hub.bot_value_for_test("b");
+        assert_eq!(card["needsYou"], true);
+        assert_eq!(card["needsYouThread"], "routine:1");
+
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn waiting_thread_prefers_a_card_and_falls_back_to_the_newest_unread_thread() {
+        assert_eq!(
+            waiting_thread(&[Some("doc:a".into())], &["routine:b".into()]),
+            Some("doc:a".into()),
+            "an approval is the wait to open"
+        );
+        assert_eq!(waiting_thread(&[None], &["doc:a".into()]), None, "the main chat keeps priority");
+        assert_eq!(waiting_thread(&[], &["routine:b".into()]), Some("routine:b".into()));
+        assert_eq!(waiting_thread(&[], &[]), None);
     }
 
     #[test]

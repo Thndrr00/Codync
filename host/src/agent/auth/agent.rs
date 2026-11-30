@@ -80,7 +80,7 @@ async fn start_candidates(
                 continue;
             }
         };
-        let (acp, mut rx) = match Acp::spawn(&cmd.acp(), &dir.to_string_lossy(), &env) {
+        let (acp, mut rx) = match Acp::spawn_for(backend, &cmd.acp(), &dir.to_string_lossy(), &env) {
             Ok(v) => v,
             Err(e) => {
                 last = Some(e);

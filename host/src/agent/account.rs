@@ -162,17 +162,33 @@ pub fn supports(backend: &str) -> bool {
     backends::profile_home(backend).is_some()
 }
 
+/// Whether a saved provider sign-in outranks an ambient key on this computer (OpenBot
+/// `mobile-triage-18687`). Grok's own `auth.json` (its subscription sign-in) wins over
+/// `XAI_API_KEY`; every other harness keeps the keys it was configured with.
+pub(super) fn saved_sign_in_outranks_key(backend: &str, key: &str, saved_sign_in: bool) -> bool {
+    backend == "grok" && key == "XAI_API_KEY" && saved_sign_in
+}
+
+/// Whether the Grok process about to start has its own saved sign-in: the profile's `GROK_HOME`
+/// or the computer's `~/.grok` holds `auth.json`.
+fn grok_saved_sign_in(env: &[(String, String)]) -> bool {
+    env.iter()
+        .find(|(key, value)| key == "GROK_HOME" && !value.is_empty())
+        .map(|(_, value)| PathBuf::from(value))
+        .or_else(|| dirs::home_dir().map(|home| home.join(".grok")))
+        .is_some_and(|home| home.join("auth.json").is_file())
+}
+
 /// Personal OAuth profiles cannot borrow ambient API keys or another credential directory.
-pub(super) fn isolate_process_env(process: &mut tokio::process::Command, env: &[(String, String)]) {
+/// Grok also ignores an ambient `XAI_API_KEY` once its own sign-in is saved.
+pub(super) fn isolate_process_env(process: &mut tokio::process::Command, backend: &str, env: &[(String, String)]) {
     let dedicated = env.iter().any(|(key, _)| {
         matches!(
             key.as_str(),
             "GEMINI_HOME" | "CLAUDE_CONFIG_DIR" | "CODEX_HOME" | "GROK_HOME" | "GEMINI_CLI_HOME" | "XDG_DATA_HOME"
         )
     });
-    if !dedicated {
-        return;
-    }
+    let saved_grok = grok_saved_sign_in(env);
     for key in [
         "GEMINI_API_KEY",
         "GOOGLE_API_KEY",
@@ -189,7 +205,12 @@ pub(super) fn isolate_process_env(process: &mut tokio::process::Command, env: &[
         "XAI_API_KEY",
         "OPENCODE_API_KEY",
     ] {
-        process.env_remove(key);
+        if dedicated || saved_sign_in_outranks_key(backend, key, saved_grok) {
+            process.env_remove(key);
+        }
+    }
+    if !dedicated {
+        return;
     }
     for key in [
         // Another harness's profile must not point this one at its credentials.
@@ -576,7 +597,7 @@ mod tests {
         let mut env = profile_env("antigravity", Path::new("isolated-profile"));
         env.push(("GEMINI_API_KEY".into(), "saved-key".into()));
         process.envs(env.iter().map(|(key, value)| (key, value)));
-        isolate_process_env(&mut process, &env);
+        isolate_process_env(&mut process, "antigravity", &env);
         let vars: std::collections::BTreeMap<_, _> = process.as_std().get_envs().collect();
         for key in [
             "GEMINI_API_KEY",
@@ -599,13 +620,21 @@ mod tests {
         let mut process = tokio::process::Command::new("unused-test-executable");
         let env = vec![("GEMINI_API_KEY".into(), "configured-key".into())];
         process.envs(env.iter().map(|(key, value)| (key, value)));
-        isolate_process_env(&mut process, &env);
+        isolate_process_env(&mut process, "gemini", &env);
         let vars: std::collections::BTreeMap<_, _> = process.as_std().get_envs().collect();
         assert_eq!(vars.len(), 1);
         assert_eq!(
             vars.get(std::ffi::OsStr::new("GEMINI_API_KEY")),
             Some(&Some(std::ffi::OsStr::new("configured-key")))
         );
+    }
+
+    #[test]
+    fn a_saved_grok_sign_in_outranks_an_ambient_xai_key() {
+        assert!(saved_sign_in_outranks_key("grok", "XAI_API_KEY", true));
+        assert!(!saved_sign_in_outranks_key("grok", "XAI_API_KEY", false), "no saved sign-in: the key is used");
+        assert!(!saved_sign_in_outranks_key("grok", "OPENAI_API_KEY", true), "only Grok's own key");
+        assert!(!saved_sign_in_outranks_key("claude", "XAI_API_KEY", true), "another agent keeps its keys");
     }
 
     #[test]
@@ -616,7 +645,7 @@ mod tests {
         process.envs(env.iter().map(|(key, value)| (key, value)));
         process.env("ANTHROPIC_API_KEY", "ambient");
         process.env("CLAUDE_CONFIG_DIR", "/another/profile");
-        isolate_process_env(&mut process, &env);
+        isolate_process_env(&mut process, "gemini", &env);
         let vars: std::collections::BTreeMap<_, _> = process.as_std().get_envs().collect();
         assert_eq!(
             vars.get(std::ffi::OsStr::new("GEMINI_CLI_HOME")),

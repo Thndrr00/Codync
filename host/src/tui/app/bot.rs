@@ -98,6 +98,10 @@ pub struct Bot {
     pub activity: String,
     pub started_at: Option<i64>,
     pub unread: i64,
+    /// A thread waits for the person, not only the main chat (host `needsYou`, OpenBot triage-18405).
+    pub needs_you: bool,
+    /// The thread to open for that wait; `None` when the main chat is where it waits.
+    pub needs_you_thread: Option<String>,
     pub last_message: String,
     pub last_at: i64,
     /// A group chat: several bots and the user, no agent of its own.
@@ -254,6 +258,8 @@ impl Bot {
             activity: s("activity"),
             started_at: v["startedAt"].as_i64(),
             unread: v["unread"].as_i64().unwrap_or(0),
+            needs_you: v["needsYou"].as_bool().unwrap_or(false),
+            needs_you_thread: v["needsYouThread"].as_str().map(str::to_owned),
             last_message: s("lastMessage"),
             last_at: v["lastAt"].as_i64().unwrap_or(0),
             group: v["kind"] == "group",
@@ -294,6 +300,9 @@ impl Bot {
     }
 
     pub fn mark(&self) -> Mark {
+        if self.needs_you {
+            return Mark::Need;
+        }
         match self.status {
             Status::NeedsInput => Mark::Need,
             Status::Error => Mark::Error,
@@ -319,6 +328,20 @@ mod tests {
         .expect("a bot");
         assert_eq!((bot.verify_command.as_str(), bot.background_model.as_str()), ("npm test", "haiku"));
         assert_eq!(bot.personality, ["s".to_owned(), "p".to_owned(), String::new()]);
+    }
+
+    #[test]
+    fn a_thread_that_waits_marks_the_agent_as_needing_you() {
+        let bot = Bot::parse(&json!({
+            "id": "b", "name": "B", "status": "idle", "needsYou": true, "needsYouThread": "doc:review"
+        }))
+        .expect("a bot");
+        assert_eq!(bot.mark(), Mark::Need);
+        assert_eq!(bot.needs_you_thread.as_deref(), Some("doc:review"));
+        // An older host sends neither: its runtime status still marks the row.
+        let older = Bot::parse(&json!({"id": "b", "name": "B", "status": "needsInput"})).expect("a bot");
+        assert_eq!(older.mark(), Mark::Need);
+        assert!(older.needs_you_thread.is_none());
     }
 
     #[test]

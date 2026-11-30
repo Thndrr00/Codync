@@ -269,6 +269,8 @@ pub fn render(store: &Store, cfg: &BotConfig) -> String {
             .to_owned(),
     );
     lines.push(String::new());
+    lines.push(crate::agent::autonomy::INSTRUCTIONS.to_owned());
+    lines.push(String::new());
     lines.push(format!("Workspace: your default working directory is {}. {} Keep your own files and outputs there. For another project, use explicit paths or change directory for that command; don't change your bot configuration to work elsewhere. This directory is not a sandbox or a grant of access: follow the user's instructions and your permissions, and don't assume other bots' files are yours.", cfg.cwd, if crate::agent::workspace::is_managed(cfg) { "Codync allocated it for you alone." } else { "The user chose this project folder." }));
     lines.push(String::new());
     lines.push(crate::dev_servers::BRIEF.to_owned());
@@ -413,6 +415,14 @@ mod tests {
         assert!(system.contains("New chat"), "{system}");
         assert!(system.contains("search_history"), "{system}");
         assert!(system.contains("on demand"), "{system}");
+    }
+
+    #[test]
+    fn instructions_say_a_short_style_never_shrinks_the_work() {
+        let system = render(&store(), &cfg("Worker", ""));
+        assert!(system.contains(crate::agent::autonomy::INSTRUCTIONS), "{system}");
+        assert!(system.contains("A short or brief reply style changes only the wording"), "{system}");
+        assert!(system.contains("small details yourself"), "{system}");
     }
 
     #[test]

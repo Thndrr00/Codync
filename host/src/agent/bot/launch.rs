@@ -188,8 +188,14 @@ pub(crate) async fn start_first<F: Future<Output = Result<Conn>>>(
 }
 
 /// Spawns an ACP agent and completes the `initialize` handshake.
-pub(crate) async fn start_agent(command: &str, cwd: &str, env: &[(String, String)], budget: Duration) -> Result<Conn> {
-    let (acp, rx) = Acp::spawn(command, cwd, env)?;
+pub(crate) async fn start_agent(
+    backend: &str,
+    command: &str,
+    cwd: &str,
+    env: &[(String, String)],
+    budget: Duration,
+) -> Result<Conn> {
+    let (acp, rx) = Acp::spawn_for(backend, command, cwd, env)?;
     let init = tokio::time::timeout(
         budget,
         acp.request(
@@ -320,7 +326,7 @@ mod tests {
                 let Candidate::Ready(Cmd { program: version, .. }) = candidate else { unreachable!() };
                 anyhow::ensure!(version != "broken", "didn't start");
                 let command = format!("sh -c '{}' {version}", AGENT.replace('\'', "'\\''"));
-                start_agent(&command, "/tmp", &env, Duration::from_secs(10)).await
+                start_agent("opencode", &command, "/tmp", &env, Duration::from_secs(10)).await
             }
         })
         .await

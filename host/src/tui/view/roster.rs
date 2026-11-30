@@ -189,7 +189,13 @@ fn preview_raw(b: &Bot) -> (String, Style) {
     let t = theme();
     match b.mark() {
         Mark::Need => (
-            if b.activity.is_empty() { tr("Needs your approval").into_owned() } else { tr(&b.activity).into_owned() },
+            if !b.activity.is_empty() {
+                tr(&b.activity).into_owned()
+            } else if b.needs_you_thread.is_some() {
+                tr("Needs you in a thread").into_owned()
+            } else {
+                tr("Needs your approval").into_owned()
+            },
             t.amber,
         ),
         Mark::Work => (

@@ -565,6 +565,16 @@ impl App {
         }
     }
 
+    /// Opens a roster row: its main chat, or the thread that waits for the person there
+    /// (OpenBot triage-18405). The host names that thread in `needsYouThread`, so every client lands
+    /// in the same place.
+    fn open_bot(&mut self, id: &str) {
+        self.select(id);
+        if let Some(thread) = self.bots.get(id).and_then(|b| b.needs_you_thread.clone()) {
+            self.open_thread(id, &thread);
+        }
+    }
+
     fn move_bot(&mut self, delta: isize) {
         let ids: Vec<String> = self.navigable_roster().iter().map(|b| b.id.clone()).collect();
         if ids.is_empty() {

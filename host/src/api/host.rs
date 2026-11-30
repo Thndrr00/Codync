@@ -373,7 +373,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 }
                 _ => {
                     let vars = b["vars"].as_object().ok_or_else(|| anyhow!("`vars` is required"))?;
-                    crate::agent::auth::set_env(&hub.store, backend, b["botId"].as_str(), vars).await?
+                    crate::agent::auth::set_env(hub, backend, b["botId"].as_str(), vars).await?
                 }
             };
             // Chats that asked the user to sign in get their messages answered now.

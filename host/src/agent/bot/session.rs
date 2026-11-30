@@ -2,6 +2,7 @@
 
 use super::fast_mode::Listing;
 use super::launch::{claude_meta, launch_commands, select_model, start_agent, start_first, system_prompt};
+use super::mcp_start;
 use super::{Actor, Adapter, Conn, Instructions, codex_names, pi_tools};
 use crate::agent::acp::{self, Incoming};
 use crate::agent::own_memory;
@@ -16,34 +17,6 @@ use std::time::{Duration, Instant};
 /// The session a scheduled check-in uses when the bot has a background model: the model is fixed when a session
 /// starts, so a check-in can only run on it from a session of its own.
 const CHECK_IN_SLOT: &str = "check-in";
-
-/// OpenBot triage-15811: server names a `session/new` reply says it loaded, when the agent
-/// reports them at all. An agent that doesn't report stays unjudged rather than crying wolf.
-/// Only names are read — no tool or page content reaches here. Pure.
-fn reply_servers(reply: &Value) -> Option<Vec<String>> {
-    match reply.get("mcpServers")? {
-        Value::Object(map) => Some(map.keys().cloned().collect()),
-        Value::Array(items) => Some(
-            items
-                .iter()
-                .filter_map(|item| item["name"].as_str().or_else(|| item.as_str()).map(str::to_owned))
-                .collect(),
-        ),
-        _ => None,
-    }
-}
-
-/// The names Codync declared in `mcpServers` for the session. Pure.
-fn declared_servers(servers: &Value) -> Vec<String> {
-    servers.as_array().into_iter().flatten().filter_map(|server| server["name"].as_str().map(str::to_owned)).collect()
-}
-
-/// OpenBot triage-15811: whether every declared tool was advertised as loaded. An agent that
-/// doesn't advertise its servers is left alone; one that reports fewer did not load them and
-/// must be re-declared on the next message. Pure.
-fn tools_loaded(advertised: Option<&[String]>, expected: &[String]) -> bool {
-    advertised.is_none_or(|names| expected.iter().all(|name| names.contains(name)))
-}
 
 impl Actor {
     /// Whether the running turn is a scheduled check-in that has a background model to run on.
@@ -225,7 +198,7 @@ impl Actor {
         let mut command = [candidate.resolve(progress).await?.acp()];
         self.hub.set_runtime(&self.id(), |r| r.activity = "Starting agent…".into());
         own_memory::apply(&self.cfg, &mut env, &mut command).await;
-        let conn = start_agent(&command[0], &self.cfg.cwd, &env, budget).await.inspect_err(|e| {
+        let conn = start_agent(&self.cfg.backend, &command[0], &self.cfg.cwd, &env, budget).await.inspect_err(|e| {
             tracing::info!(command = command[0].as_str(), error = format!("{e:#}"), "agent failed to start");
         })?;
         self.hub.dev_servers.agent_started(&self.cfg.id, &conn.acp, &self.cfg.backend, &command[0]);
@@ -259,12 +232,16 @@ impl Actor {
             crate::market::vault::unlock(self.hub.clone()).await?;
         }
         // An agent that can't resume keeps its session; its next new session gets the new tools.
-        if std::mem::take(&mut self.tools_changed)
+        let tools_changed = std::mem::take(&mut self.tools_changed);
+        if tools_changed
             && self.conn.as_ref().is_some_and(|c| c.sessions.reopen.is_some())
             && let Some(c) = self.conn.take()
         {
             c.acp.kill().await;
         }
+        // OpenBot triage-16316: a routine run's Claude session waits about 30 s for an app that
+        // did not answer, instead of starting without its tools. A chat is never held up.
+        self.settle_mcp_apps().await;
         let mut servers = self.mcp_servers()?;
         // pi gets its servers when it starts (`pi_tools`), so they take pi's names before that.
         let pi = self.cfg.backend == "pi";
@@ -445,6 +422,26 @@ impl Actor {
                     }
                     self.finish_session_model(&sid).await?;
                     self.turn_session = Some(sid);
+                    // OpenBot triage-18683: a Claude session that lost an MCP app during the chat
+                    // gets its tools again on the next message once the app is ready.
+                    let advertised = mcp_start::reply_servers(&res);
+                    let expected = mcp_start::declared_servers(&servers);
+                    if mcp_start::retry_tools_after_reopen(
+                        &self.cfg.backend,
+                        advertised.as_deref(),
+                        &expected,
+                        tools_changed,
+                        self.mcp_tools_retry_at,
+                        Instant::now(),
+                    ) {
+                        self.tools_changed = true;
+                        self.mcp_tools_retry_wait = mcp_start::next_tools_retry(self.mcp_tools_retry_wait);
+                        self.mcp_tools_retry_at = Some(Instant::now() + self.mcp_tools_retry_wait);
+                        self.notice_tools_missing(&sid);
+                    } else if mcp_start::tools_loaded(advertised.as_deref(), &expected) {
+                        self.mcp_tools_retry_at = None;
+                        self.mcp_tools_retry_wait = mcp_start::MCP_TOOLS_RETRY;
+                    }
                     return Ok(());
                 }
                 Err(e) => {
@@ -477,17 +474,22 @@ impl Actor {
             .ok_or_else(|| anyhow!("agent returned no sessionId"))?
             .to_owned();
         // OpenBot triage-15811: read what the reply reports before it is parked as a model probe.
-        let advertised = reply_servers(&res);
-        let expected = declared_servers(&servers);
+        let advertised = mcp_start::reply_servers(&res);
+        let expected = mcp_start::declared_servers(&servers);
         conn.loaded.insert(sid.clone(), Instant::now());
         conn.renamed.insert(sid.clone(), renamed);
         conn.allocation_uncertain = false;
         conn.pending_models.insert(sid.clone(), res);
         self.set_session(slot, Some(&sid));
-        if !tools_loaded(advertised.as_deref(), &expected) {
+        if mcp_start::tools_loaded(advertised.as_deref(), &expected) {
+            self.mcp_tools_retry_at = None;
+            self.mcp_tools_retry_wait = mcp_start::MCP_TOOLS_RETRY;
+        } else {
             // Say so plainly in this chat, and open a fresh session with the tools next message.
             self.notice_tools_missing(&sid);
             self.tools_changed = true;
+            self.mcp_tools_retry_wait = mcp_start::MCP_TOOLS_RETRY;
+            self.mcp_tools_retry_at = Some(Instant::now() + self.mcp_tools_retry_wait);
         }
         self.session_fresh = true;
         self.turn_session = Some(sid.clone());
@@ -583,41 +585,6 @@ impl Actor {
 
 /// How long opening a session (`session/new`, `session/load`, `session/resume`) may take.
 const SESSION_TIMEOUT: Duration = Duration::from_mins(3);
-
-#[cfg(test)]
-mod tools_tests {
-    use super::*;
-
-    #[test]
-    fn a_reply_with_every_declared_tool_is_loaded() {
-        let expected = vec!["chat".to_owned(), "team".to_owned()];
-        let advertised = vec!["extra".to_owned(), "team".to_owned(), "chat".to_owned()];
-        assert!(tools_loaded(Some(&advertised), &expected));
-        assert!(tools_loaded(None, &expected), "an agent that doesn't report isn't judged");
-        assert!(tools_loaded(None, &[]), "nothing declared");
-    }
-
-    #[test]
-    fn a_reply_missing_a_declared_tool_is_not_loaded() {
-        let expected = vec!["chat".to_owned(), "team".to_owned()];
-        assert!(!tools_loaded(Some(&["chat".to_owned()]), &expected));
-        assert!(!tools_loaded(Some(&[]), &expected), "an empty report means none loaded");
-        assert!(tools_loaded(Some(&[]), &[]), "no tools declared means nothing to check");
-    }
-
-    #[test]
-    fn only_server_names_are_read_from_a_reply() {
-        let object = json!({"sessionId": "s", "mcpServers": {"chat": {}, "team": {}}});
-        assert_eq!(reply_servers(&object), Some(vec!["chat".to_owned(), "team".to_owned()]));
-        let array = json!({"mcpServers": [{"name": "chat"}, {"name": "team"}]});
-        assert_eq!(reply_servers(&array), Some(vec!["chat".to_owned(), "team".to_owned()]));
-        assert_eq!(reply_servers(&json!({"sessionId": "s"})), None, "no report is not a failure");
-        assert_eq!(
-            declared_servers(&json!([{"name": "chat"}, {"name": "team"}])),
-            vec!["chat".to_owned(), "team".to_owned()]
-        );
-    }
-}
 
 /// OpenBot 0.70.0 (`triage-15917`): the config Codex gets for one session. The bot's chosen effort
 /// is written as `model_reasoning_effort`; a saved config's other keys stay, but a conflicting

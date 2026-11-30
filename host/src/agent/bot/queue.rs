@@ -54,6 +54,13 @@ impl Actor {
             Cmd::RefreshTools => {
                 self.tools_changed = true;
             }
+            Cmd::RestartAgent => {
+                if self.turn.is_some() {
+                    self.stop_process_after_turn = true;
+                } else {
+                    self.stop_agent_process().await;
+                }
+            }
             Cmd::FreeMemory => self.free_memory().await,
             Cmd::KeeperRestarted => self.keeper_restarted().await,
             Cmd::Routine(id) => self.enqueue(Queued::Routine(id), done_tx).await,
@@ -323,6 +330,15 @@ impl Actor {
         self.queue.push_front(Queued::Prompt { text: EXIT_RECOVERY_PROMPT.to_owned(), call: None });
     }
 
+    /// Stops the running agent without forgetting its sessions: the next message starts a process
+    /// that reads a provider saved since it started (OpenBot triage-16776). A resumable agent
+    /// reopens the same conversation; one that cannot start fresh.
+    pub(super) async fn stop_agent_process(&mut self) {
+        if let Some(conn) = self.conn.take() {
+            conn.acp.kill().await;
+        }
+    }
+
     /// A new agent, model, command, folder or memory: the agent starts again with a fresh context.
     pub(super) async fn restart_agent(&mut self) {
         self.files.cancel();
@@ -338,6 +354,9 @@ impl Actor {
     pub(super) async fn next_in_queue(&mut self, done_tx: &mpsc::UnboundedSender<Done>) {
         if self.turn.is_none() {
             self.close_stopped_owner().await;
+        }
+        if self.turn.is_none() && std::mem::take(&mut self.stop_process_after_turn) {
+            self.stop_agent_process().await;
         }
         if self.turn.is_none() && std::mem::take(&mut self.restart_after_turn) {
             self.restart_agent().await;
@@ -778,8 +797,24 @@ impl Actor {
         } else {
             RESUME_PROMPT.to_owned()
         };
+        // OpenBot triage-17984: the draft or answer the interrupted turn already left in the chat,
+        // so the resumed turn does not add the same answer again.
+        let previous_answer = self
+            .hub
+            .store
+            .last_of_kind(&lane, crate::store::EntryKind::Agent, 0)
+            .filter(|e| e.data["final"] != true)
+            .and_then(|e| {
+                e.data["text"]
+                    .as_str()
+                    .filter(|text| !text.trim().is_empty())
+                    .map(|text| (e.id.clone(), text.to_owned()))
+            });
         if let Err(e) = self.start_turn(lane, &[], &prompt, true, done_tx).await {
             self.start_failed(&e);
+        } else {
+            self.resume_after_restart = true;
+            self.resume_previous_answer = previous_answer;
         }
     }
 

@@ -12,9 +12,11 @@ cannot overwrite the host's order.
   bounded context window for the selected main-chat or thread message. It never
   inserts disconnected history windows into the continuous mirror.
 - **18:** All, Unread, Needs attention, Working and Pinned select independent
-  presentation filters. Needs attention includes errors and requests for input;
-  it does not mean a permission can be approved. Android List and Constellation
-  use the same selected bots; the latter labels a filtered figure.
+  presentation filters. Needs attention includes errors, requests for input and a
+  thread waiting for the person; it does not mean a permission can be approved.
+  Opening such a bot opens that thread, not only its main chat (OpenBot
+  triage-18405). Android List and Constellation use the same selected bots; the
+  latter labels a filtered figure.
 - **19:** horizontal gestures reveal explicit actions. Stop requires a button
   press. Context menus and keyboard controls remain available. Actions use the
   existing host commands; failures retain confirmed host state.

@@ -94,6 +94,14 @@ and a longer recording no longer fails the provider's length limit. The parts ar
 at a time and joined in order, and a tail under half a second stays with the part before. The split
 and the PCM loudness are pure (`DictationSplit` on both phones) and tested without a microphone.
 
+An on-device dictation model hears a turn once (OpenBot triage-16938). The iPhone's
+`SFSpeechRecognizer` and Android's platform recognizer or bundled Vosk model stream their partial
+results into the live caption as the person speaks; a provider recording is transcribed only after
+the pill's stop. Neither phone re-runs the whole growing recording every second while the person
+speaks, so CPU stays down and the turn ends as soon as the last words are in. Composer dictation
+does not need a separate preview pass. The terminal UI has no microphone, so this does not apply
+there.
+
 Press Enter while a dictation is still recording or transcribing to send it (OpenBot 0.74.0):
 the mic has turned into the recording pill, and Return now takes the place of the send button,
 waiting for the last words on the desktop and sending the box as it is on the phones. Without a

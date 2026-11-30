@@ -49,7 +49,9 @@ fn agent_prompt(message: &crate::channels::Incoming) -> String {
 }
 
 pub(crate) async fn receive(State(hub): State<Arc<Hub>>, headers: HeaderMap, body: Bytes) -> Response {
-    if body.len() > 256 * 1024 {
+    // Slack's own retries stop once this accepts the event; other sources keep 64 KiB
+    // (OpenBot t3-slack-events-over-64k).
+    if !crate::channels::accepts_event_body("slack", body.len()) {
         return StatusCode::PAYLOAD_TOO_LARGE.into_response();
     }
     let result = (|| -> Result<Response> {

@@ -297,6 +297,19 @@ link; when a check does send it back, the prompt says the user already has the l
 findings, or one short line when they confirm it. An older background job or teammate request no longer idles a
 later turn (`agent/bot/idle_progress.rs`): only work the running turn started holds its continuation.
 
+The check also reads the answer itself. A long answer keeps its start and its end, with the middle marked as left
+out, so a complete long reply is not taken for a cut-off one and is not continued again (`answer_part`, OpenBot
+triage-17655). A turn that did steps and then ended with no answer continues through the same bounded check instead
+of showing the "check what it did" notice; the notice appears only when no check can run (`NoAnswer::ContinueCheck`,
+mobile-triage-18675). An automatic continuation that only writes text, uses no tools and names no next step stops
+after that message and leaves the "Keep working" state, so a pending status does not loop (`continuation_status_only`
+and `names_next_step`, triage-17534). A teammate update that needs no answer ends quietly, without the no-answer
+notice and without a backup run (`NoAnswerTurn.teammate_update`, triage-17362). A Claude answer the host had to send
+again after a restart is kept once: the resumed turn drops only the identical new copy (`duplicate_after_resume`,
+triage-17984). A short or Brief reply style changes only the wording, and the request's items and steps stay the
+same (`agent/autonomy.rs`); a small detail such as a name, format or order is the agent's choice, said in the answer
+instead of asked as a question (OpenBot v0.81.3).
+
 Two more nightly turn rules (pure decisions in `agent/bot/plan_continuation.rs` and `team_rules.rs`). A short final
 answer that only promises work — "I'll research the options now", "vou pesquisar isso agora" — in a turn that used
 no tool gets the same bounded completion check, so the request does not end on the promise; a short closing

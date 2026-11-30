@@ -42,6 +42,106 @@ const WAITING: [&str; 14] = [
     "volto",
 ];
 
+/// Verbs that begin work the agent itself does next. A status about someone else's work ("I'll share
+/// it when it is ready") names no step the agent can start, so it is not here; that narrower match is
+/// what stops a repeated pending note from earning another automatic continuation (triage-17534).
+const NEXT_STEP_VERBS: &[&str] = &[
+    "run",
+    "rerun",
+    "check",
+    "test",
+    "fix",
+    "update",
+    "edit",
+    "write",
+    "create",
+    "add",
+    "build",
+    "install",
+    "open",
+    "read",
+    "look",
+    "search",
+    "inspect",
+    "review",
+    "verify",
+    "start",
+    "try",
+    "apply",
+    "implement",
+    "rename",
+    "move",
+    "refactor",
+    "debug",
+    "finish",
+    "continue",
+    "configure",
+    "generate",
+    "download",
+    "compile",
+    "patch",
+    "query",
+    "consult",
+    "fetch",
+    "retrieve",
+    "pull",
+    "ver",
+    "olhar",
+    "rodar",
+    "executar",
+    "verificar",
+    "checar",
+    "conferir",
+    "testar",
+    "corrigir",
+    "atualizar",
+    "editar",
+    "escrever",
+    "criar",
+    "adicionar",
+    "instalar",
+    "abrir",
+    "ler",
+    "procurar",
+    "buscar",
+    "pesquisar",
+    "revisar",
+    "analisar",
+    "investigar",
+    "consultar",
+    "baixar",
+    "listar",
+    "aplicar",
+    "implementar",
+    "renomear",
+    "mover",
+    "refatorar",
+    "depurar",
+    "validar",
+    "tentar",
+    "começar",
+    "configurar",
+    "gerar",
+];
+
+/// Words that make a promise a wait on the person or on time, not a step the agent can take now.
+const NEXT_STEP_WAITS: &[&str] = &[
+    "when you",
+    "if you",
+    "once you",
+    "after you",
+    "unless you",
+    "until you",
+    "as soon as you",
+    "your approval",
+    "your confirmation",
+    "your permission",
+    "later",
+    "tomorrow",
+    "next week",
+    "mais tarde",
+];
+
 /// Filler a promise may carry between the marker and the verb ("I'll *now* check…").
 const FILLER: [&str; 10] = ["now", "first", "next", "then", "also", "quickly", "agora", "já", "primeiro", "logo"];
 
@@ -169,20 +269,21 @@ fn refused_before(sentence: &str, at: usize) -> bool {
     sentence[..at].trim_end().rsplit_whitespace().next().is_some_and(|w| REFUSAL.contains(&w))
 }
 
-/// Whether one promise marker in `sentence` is followed by a verb (and not a "wait" word or a
-/// refusal). Mirrors OpenBot's `PROMISES_WORK` without pulling in a regex crate.
-fn matches_promise(sentence: &str, marker: &str) -> bool {
-    for (at, _) in sentence.match_indices(marker) {
+/// The verb after each usable occurrence of `marker` in `sentence`, in order. The marker must start
+/// a word, must not be followed by a "wait" word or a Portuguese refusal, and may carry filler before
+/// the verb ("I'll *now* check…").
+fn verbs_after<'a>(sentence: &'a str, marker: &'a str) -> impl Iterator<Item = String> + 'a {
+    sentence.match_indices(marker).filter_map(move |(at, _)| {
         // The marker must start a word, not sit inside one ("will" in "willingly").
         if sentence[..at].chars().next_back().is_some_and(|c| c.is_alphabetic() || c == '\'') {
-            continue;
+            return None;
         }
         let rest = &sentence[at + marker.len()..];
         if !rest.starts_with(|c: char| c.is_whitespace()) {
-            continue;
+            return None;
         }
         if (marker.starts_with("vou") || marker.contains("irei")) && refused_before(sentence, at) {
-            continue;
+            return None;
         }
         let mut words = rest.split_whitespace();
         let mut word = words.next().unwrap_or("");
@@ -190,12 +291,35 @@ fn matches_promise(sentence: &str, marker: &str) -> bool {
             word = words.next().unwrap_or("");
         }
         let verb: String = word.chars().take_while(|c: &char| c.is_alphabetic()).collect();
-        if verb.is_empty() || WAITING.contains(&verb.as_str()) {
-            continue;
-        }
-        return true;
+        (!verb.is_empty()).then_some(verb)
+    })
+}
+
+/// Whether one promise marker in `sentence` is followed by a verb that is not a "wait" word. Mirrors
+/// OpenBot's `PROMISES_WORK` without pulling in a regex crate.
+fn matches_promise(sentence: &str, marker: &str) -> bool {
+    verbs_after(sentence, marker).any(|verb| !WAITING.contains(&verb.as_str()))
+}
+
+/// Whether one promise marker names a next step the agent can start now.
+fn matches_next_step(sentence: &str, marker: &str) -> bool {
+    verbs_after(sentence, marker).any(|verb| NEXT_STEP_VERBS.contains(&verb.as_str()))
+}
+
+/// Whether the last sentence names a next step the agent itself will take ("Next, I'll write the
+/// report file"). A status about someone else's pending work ("I'll share it when it is ready") and
+/// a promise that waits on the person do not name one, so an automatic continuation that only wrote
+/// such a status stops instead of repeating it (triage-17534). Pure, so every case has a test.
+pub(super) fn names_next_step(answer: &str) -> bool {
+    let text = answer.trim();
+    if text.is_empty() || text.chars().count() > NEXT_STEP_ANSWER_MAX || waits_for_user(text) {
+        return false;
     }
-    false
+    let sentence = normalised(&last_sentence(text));
+    if NEXT_STEP_WAITS.iter().any(|wait| sentence.contains(*wait)) {
+        return false;
+    }
+    PROMISES.iter().any(|marker| matches_next_step(&sentence, marker))
 }
 
 /// Whether a short final answer promises work in a turn that used no tool, so the bounded
@@ -283,5 +407,33 @@ mod tests {
     fn a_long_answer_is_not_scanned_for_a_promise() {
         let long = format!("{} I'll research it.", "x ".repeat(NEXT_STEP_ANSWER_MAX));
         assert!(!promises_work(&long), "a pasted document must not become a promise");
+    }
+
+    #[test]
+    fn a_next_step_is_one_the_agent_starts_itself() {
+        // triage-17534: only these keep an automatic continuation going.
+        assert!(names_next_step("Next, I'll write the report file."));
+        assert!(names_next_step("Now let me update the tests."));
+        assert!(names_next_step("I'll check the logs now."));
+        assert!(names_next_step("**I'll** review the last two files."));
+        assert!(names_next_step("Vou verificar isso agora."));
+        assert!(names_next_step("Deixa eu corrigir o teste."), "a Portuguese next step");
+    }
+
+    #[test]
+    fn a_pending_status_or_a_wait_names_no_next_step() {
+        assert!(
+            !names_next_step("Reviser is still preparing the file. I'll share it when it is ready."),
+            "waiting on a teammate's work is not the agent's next step"
+        );
+        assert!(!names_next_step("Still pending: the revised file is not ready yet."));
+        assert!(!names_next_step("I'll check it when you approve the plan."), "a wait on the person");
+        assert!(!names_next_step("I'll check it later."));
+        assert!(!names_next_step("Let me know if you need anything else."));
+        assert!(!names_next_step("Vou aguardar sua resposta."));
+        assert!(!names_next_step("Should I continue?"), "a question is not a step");
+        assert!(!names_next_step(""));
+        let long = format!("{} Next, I'll write the report.", "x ".repeat(NEXT_STEP_ANSWER_MAX));
+        assert!(!names_next_step(&long), "a pasted document names no step");
     }
 }

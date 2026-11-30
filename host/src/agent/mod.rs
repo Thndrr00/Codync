@@ -6,6 +6,7 @@ pub mod acp;
 pub mod always_rule;
 pub mod approval_rules;
 pub mod auth;
+pub mod autonomy;
 pub mod backends;
 pub mod blocklist;
 pub mod bot;

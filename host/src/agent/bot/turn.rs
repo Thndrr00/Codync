@@ -214,6 +214,9 @@ impl Actor {
         self.task_started = false;
         self.no_answer_empty = false;
         self.no_answer_noticed = false;
+        self.checking = false;
+        self.resume_after_restart = false;
+        self.resume_previous_answer = None;
         self.plan_entry = None;
         self.last_text = None;
         self.sent.clear();
@@ -362,6 +365,17 @@ impl Actor {
         })
     }
 
+    /// Whether this turn's tools include a failed subagent, so its alert is not lost when the turn
+    /// ends normally at the same moment (OpenBot v0.81.3).
+    fn failed_subagent(&self) -> bool {
+        self.tools.values().filter_map(|id| self.hub.store.entry(id)).any(|e| {
+            super::turn_rules::failed_subagent_tool(
+                e.data["title"].as_str().unwrap_or_default(),
+                e.data["status"].as_str().unwrap_or_default(),
+            )
+        })
+    }
+
     /// The no-answer rule for a completed turn in the bot's own chat that wrote no text (OpenBot nightly
     /// triage-13142). Rooms, requests, routines, hidden and host turns keep their own rules.
     pub(super) async fn no_answer_decision(&self, done: &Done) -> Option<super::turn_rules::NoAnswer> {
@@ -371,7 +385,14 @@ impl Actor {
             || self.active_routine.is_some()
             || self.proactive_turn
             || self.stop_requested
+            // A card is the answer it waits for, so no work is missing.
+            || !self.perms.is_empty()
         {
+            return None;
+        }
+        // triage-17534: an automatic continuation that stayed silent did no work, so another check
+        // would only repeat it. One that used tools keeps its bounded continuation.
+        if self.checking && self.watchdog.tool_calls() == 0 {
             return None;
         }
         let Ok(value) = done else { return None };
@@ -393,7 +414,16 @@ impl Actor {
         // (OpenBot nightly t3-fix-agent-idle-progress).
         let background = super::idle_progress::background_holds(self.task_started, detached);
         let has_backup = crate::agent::fallback::steps(&self.base) > 1;
-        Some(super::turn_rules::no_answer_action(self.watchdog.tool_calls(), background, has_backup))
+        let can_continue = self.self_checks < super::self_check::MAX_SELF_CHECKS
+            && (self.turn_text.is_some() || self.self_check_request.is_some());
+        Some(super::turn_rules::no_answer_action(&super::turn_rules::NoAnswerTurn {
+            steps: self.watchdog.tool_calls(),
+            background,
+            has_backup,
+            can_continue,
+            // triage-17362: a turn carrying a teammate's reply only delivers an update; it owes no answer.
+            teammate_update: self.reply_hops.is_some(),
+        }))
     }
 
     pub(super) fn finish_turn(&mut self, done: &Result<Value>) {
@@ -421,6 +451,10 @@ impl Actor {
             *used = Instant::now();
         }
         let stopped = self.stop_requested || matches!(&done, Ok(v) if v["stopReason"] == "cancelled");
+        // OpenBot triage-17984: only the hidden turn that resumes a request after a restart may find
+        // its answer already written in the chat.
+        let resumed = std::mem::take(&mut self.resume_after_restart);
+        let previous_answer = self.resume_previous_answer.take();
         // Captured before `close_attempt` drains the cards and `set_runtime` clears NeedsInput: a question,
         // approval or permission card still waiting wins over a completion check.
         let pending_input = !self.perms.is_empty() || self.hub.runtime(&self.id()).status == BotStatus::NeedsInput;
@@ -439,12 +473,38 @@ impl Actor {
         if !self.joined && (!sent.is_empty() || !matches!(reacted, Reacted::No)) {
             self.last_text = None;
         }
+        let mut repeated_answer = false;
         if let Some(id) = self.last_text.take().filter(|_| !stopped)
             && let Some(mut e) = self.hub.store.entry(&id)
         {
             let text = e.data["text"].as_str().map(str::to_owned);
+            // OpenBot triage-17984: a resumed turn that writes the answer the chat already has keeps
+            // the one copy, instead of appending a second after the restart.
+            let repeated = super::turn_rules::duplicate_after_resume(
+                resumed,
+                previous_answer.as_ref().map(|(_, text)| text.as_str()),
+                text.as_deref().unwrap_or_default(),
+            );
+            repeated_answer = repeated;
+            if repeated {
+                final_text = text;
+                if !delegated {
+                    // The copy already in the chat becomes the answer; the new one is dropped.
+                    if let Some((old_id, _)) = &previous_answer
+                        && let Some(mut old) = self.hub.store.entry(old_id)
+                    {
+                        old.data["final"] = true.into();
+                        if self.lane.thread.is_some() {
+                            old.data["routineRunId"] = json!(self.active_routine);
+                        }
+                        self.hub.set_entry(old_id, &old.data);
+                    }
+                    if let Err(error) = self.hub.delete_entry(&id) {
+                        tracing::warn!(bot = %self.cfg.id, %error, "couldn't drop a repeated answer after restart");
+                    }
+                }
             // A pass stays in the trace: neither a room nor the user sees it (a bot request's reply goes back as it is).
-            if (delegated || !text.as_deref().is_none_or(crate::chat::group::is_pass))
+            } else if (delegated || !text.as_deref().is_none_or(crate::chat::group::is_pass))
                 && !(self.proactive_turn && text.as_deref().is_none_or(super::proactive::is_silent))
             {
                 // A bot request's answer belongs to the bot that sent it and the exchange notice.
@@ -463,6 +523,8 @@ impl Actor {
         if final_text.is_none() {
             final_text = self.files.summary.take();
         }
+        // triage-17362: a teammate's update that needs no answer ends quietly, with no "Finished" alert.
+        let quiet_update = self.reply_hops.is_some() && final_text.is_none();
         let stop_reason = match &done {
             Ok(v) => v["stopReason"].as_str().unwrap_or("end_turn").to_owned(),
             Err(_) => "error".into(),
@@ -492,7 +554,13 @@ impl Actor {
         // no tool still gets the bounded check, so the request does not end on the promise. A short
         // closing ("Let me know…") is not a promise and ends the request.
         let promised = final_text.as_deref().is_some_and(super::plan_continuation::promises_work);
-        if !grouped
+        // triage-17534: an automatic continuation that only writes a status line, uses no tool and
+        // names no next step ends the chain here, instead of repeating itself up to the check limit.
+        let stops_continuation =
+            self.checking && super::turn_rules::continuation_status_only(tool_calls, final_text.as_deref());
+        if !stops_continuation
+            && !repeated_answer
+            && !grouped
             && !delegated
             && !self.proactive_turn
             && !self.task_started
@@ -507,15 +575,25 @@ impl Actor {
         {
             let request = self.turn_text.clone().unwrap_or_default();
             let steps = self.self_check_steps();
-            self.schedule_self_check(request, steps, narrated);
-        } else if !grouped && !delegated && !self.proactive_turn && !self.task_started && !stopped && !pending_input {
+            let answer = final_text.clone().unwrap_or_default();
+            self.schedule_self_check(request, steps, answer, narrated);
+        } else if !stops_continuation
+            && !repeated_answer
+            && !grouped
+            && !delegated
+            && !self.proactive_turn
+            && !self.task_started
+            && !stopped
+            && !pending_input
+        {
             // A short "continue" from the person is not a new request: carry on with the same
             // bounded self-check instead of a second agent loop (OpenBot nightly).
             let text = self.turn_text.clone().unwrap_or_default();
             if super::self_check::continuation_uses_self_check(&text, self.self_checks) {
                 let request = self.self_check_request.clone().unwrap_or(text);
                 let steps = self.self_check_steps();
-                self.schedule_self_check(request, steps, narrated);
+                let answer = final_text.clone().unwrap_or_default();
+                self.schedule_self_check(request, steps, answer, narrated);
             }
         }
         // A turn that went well and used several kinds of tool may become a proposed skill (it waits in an inbox).
@@ -564,8 +642,18 @@ impl Actor {
                         super::turn_rules::NO_ANSWER_EMPTY.to_owned()
                     } else {
                         // OpenBot 0.78.0: a Codex settings read that failed with "invalid data" says
-                        // what the person can do instead of naming a serde detail.
-                        let error = crate::agent::fallback::reason::settings_failure_message(&format!("{e}"));
+                        // what the person can do instead of naming a serde detail. Hermes's
+                        // unresolved model says which model it does not offer (triage-18647).
+                        let error = crate::agent::hermes::model_resolution_message(
+                            &self.cfg.backend,
+                            self.cfg.model.as_deref(),
+                            e,
+                        )
+                        .or_else(|| {
+                            crate::agent::backends::workspace_not_accepted(&format!("{e}"))
+                                .then(|| crate::agent::backends::WORKSPACE_NOT_ACCEPTED.to_owned())
+                        })
+                        .unwrap_or_else(|| crate::agent::fallback::reason::settings_failure_message(&format!("{e}")));
                         format!("The agent failed: {error}{detail}")
                     };
                     self.failure_notice(e, &text);
@@ -573,8 +661,10 @@ impl Actor {
             }
             (_, "cancelled") | (Err(_), _) => self.notice("Stopped.", NoticeStyle::Info),
             // Half done is not done: a card says so and offers to go on — unless the turn started a long task,
-            // whose own work carries on and would be redone by a continuation (OpenBot nightly triage-13050).
-            _ if verdict.unfinished() && !self.task_started => self.pause_card(verdict),
+            // whose own work carries on and would be redone by a continuation (OpenBot nightly triage-13050),
+            // or the automatic continuation only repeated a status and must leave the "Keep working" state
+            // (triage-17534).
+            _ if verdict.unfinished() && !self.task_started && !stops_continuation => self.pause_card(verdict),
             _ if verdict.unfinished() => {}
             (_, "refusal") => self.notice("The agent declined to continue.", NoticeStyle::Info),
             (Ok(_), "end_turn") if !stopped => {
@@ -656,6 +746,7 @@ impl Actor {
         }
         self.turn = None;
         self.reply_hops = None;
+        self.checking = false;
         // A call's opening is heard on the call: no alert.
         let opening = std::mem::take(&mut self.active_prompt);
         if self.routine_completion.is_none() {
@@ -687,21 +778,35 @@ impl Actor {
         self.hub.team.end_turn(&self.cfg.id);
         // A room turn's news comes from the group once the room is done (see `group`).
         let more = self.queue.iter().any(|q| matches!(q, Queued::User { .. }));
+        // OpenBot v0.81.3: a failed child is its own alert, kept even when this turn ends normally now.
+        let subagent_failed = self.failed_subagent();
         // It held back its only answer, a reaction: it said nothing, so there is nothing to tell either.
         let held_back = final_text.is_none() && matches!(reacted, Reacted::Refused);
+        // mobile-triage-18675: a check that takes over a turn with no answer speaks next, so this turn
+        // is not "Finished." on its own.
+        let continues_empty = self.self_check.is_some() && final_text.is_none();
         if !self.stop_requested
             && !delegated
             && !grouped
             && !opening
-            && let Some(kind) =
-                turn_alert(failed, &stop_reason, more || held_back || silent_check_in, self.proactive_turn)
+            && let Some(kind) = turn_alert(
+                failed,
+                subagent_failed,
+                &stop_reason,
+                more || held_back || silent_check_in || continues_empty || quiet_update,
+                self.proactive_turn,
+            )
         {
-            let body = final_text.unwrap_or_else(|| match (kind, reacted) {
-                (AlertKind::Done, Reacted::With(emoji)) => format!("Reacted {emoji} to your message"),
-                (AlertKind::Done, _) => "Finished.".into(),
-                (AlertKind::Paused, _) => "Paused halfway. Open the chat to continue.".into(),
-                _ => "The agent didn't finish.".into(),
-            });
+            let body = if subagent_failed {
+                "A subagent could not finish. Partial work may have happened.".to_owned()
+            } else {
+                final_text.unwrap_or_else(|| match (kind, reacted) {
+                    (AlertKind::Done, Reacted::With(emoji)) => format!("Reacted {emoji} to your message"),
+                    (AlertKind::Done, _) => "Finished.".into(),
+                    (AlertKind::Paused, _) => "Paused halfway. Open the chat to continue.".into(),
+                    _ => "The agent didn't finish.".into(),
+                })
+            };
             push::notify(&self.hub, &self.cfg, None, &self.cfg.name, &body, kind);
         }
     }
@@ -779,11 +884,18 @@ impl Actor {
 
 /// A finished turn alerts once the user's work is done: not when it's `quiet` (their next message
 /// is already queued, or it said nothing on purpose). A turn that ended short of `end_turn` always
-/// reports the failure. A scheduled check-in (`check_in`) that stopped half done has nothing to tell yet: it stays
-/// private, like one that said nothing.
-fn turn_alert(failed: bool, stop_reason: &str, quiet: bool, check_in: bool) -> Option<AlertKind> {
+/// reports the failure, and so does a failed subagent it started (OpenBot v0.81.3), even when the
+/// turn itself ends normally in the same moment. A scheduled check-in (`check_in`) that stopped half
+/// done has nothing to tell yet: it stays private, like one that said nothing.
+fn turn_alert(
+    failed: bool,
+    subagent_failed: bool,
+    stop_reason: &str,
+    quiet: bool,
+    check_in: bool,
+) -> Option<AlertKind> {
     use super::verdict::TurnVerdict;
-    if failed {
+    if failed || subagent_failed {
         return Some(AlertKind::Failed);
     }
     match TurnVerdict::of(stop_reason) {
@@ -801,22 +913,35 @@ mod tests {
 
     #[test]
     fn only_finished_tasks_alert() {
-        assert_eq!(turn_alert(false, "end_turn", false, false), Some(AlertKind::Done));
-        assert_eq!(turn_alert(false, "end_turn", true, false), None, "next message queued, or a reaction held back");
-        assert_eq!(turn_alert(false, "cancelled", false, false), None);
-        assert_eq!(turn_alert(false, "max_turn_requests", false, false), Some(AlertKind::Paused));
-        assert_eq!(turn_alert(false, "max_turn_requests", false, true), None, "a half-done check-in stays private");
+        assert_eq!(turn_alert(false, false, "end_turn", false, false), Some(AlertKind::Done));
         assert_eq!(
-            turn_alert(true, "error", false, true),
+            turn_alert(false, false, "end_turn", true, false),
+            None,
+            "next message queued, or a reaction held back"
+        );
+        assert_eq!(turn_alert(false, false, "cancelled", false, false), None);
+        assert_eq!(turn_alert(false, false, "max_turn_requests", false, false), Some(AlertKind::Paused));
+        assert_eq!(
+            turn_alert(false, false, "max_turn_requests", false, true),
+            None,
+            "a half-done check-in stays private"
+        );
+        assert_eq!(
+            turn_alert(true, false, "error", false, true),
             Some(AlertKind::Failed),
             "an error in a check-in is still told"
         );
         assert_eq!(
-            turn_alert(false, "max_tokens", true, false),
+            turn_alert(false, false, "max_tokens", true, false),
             Some(AlertKind::Paused),
             "a queued message doesn't hide a pause"
         );
-        assert_eq!(turn_alert(false, "refusal", false, false), Some(AlertKind::Failed));
-        assert_eq!(turn_alert(true, "error", true, false), Some(AlertKind::Failed));
+        assert_eq!(turn_alert(false, false, "refusal", false, false), Some(AlertKind::Failed));
+        assert_eq!(turn_alert(true, false, "error", true, false), Some(AlertKind::Failed));
+        assert_eq!(
+            turn_alert(false, true, "end_turn", true, false),
+            Some(AlertKind::Failed),
+            "a failed subagent alert survives a normal turn end at the same moment"
+        );
     }
 }

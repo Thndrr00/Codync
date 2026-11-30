@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 
-use super::super::app::{App, Bot, Entry};
+use super::super::app::{App, Bot, Entry, Kind};
 use super::super::l10n::tr;
 use super::super::md::truncate;
 use super::buffer::{put, rput, u};
@@ -19,7 +19,16 @@ pub(super) fn queue_band(buf: &mut Buffer, r: Rect, app: &App, bot: &Bot, box_to
         (true, false) => QueueKeys::Ready,
         (true, true) => QueueKeys::AfterEsc,
     };
-    let rows = queued_rows(&app.queued(&bot.id), keys);
+    // An earlier message of the person's that did not go holds the queue behind it
+    // (OpenBot triage-17727): the next waiting message says why it waits.
+    let unsent = app
+        .lane(&bot.id)
+        .into_iter()
+        .filter(|e| e.kind == Kind::User && e.data["status"] == "cancelled")
+        .map(|e| e.seq)
+        .max();
+    let held = unsent.is_some_and(|seq| app.queued(&bot.id).first().is_some_and(|e| e.seq > seq));
+    let rows = queued_rows(&app.queued(&bot.id), keys, held);
     let strip_top = box_top.saturating_sub(u(rows.len()));
     for (i, (text, hint)) in rows.iter().enumerate() {
         let y = strip_top + u(i);
@@ -41,7 +50,7 @@ enum QueueKeys {
 
 /// The queue band's rows, (text, keys): up to three messages, oldest first (more are counted), `S` beside the first
 /// (it goes next) and `D` beside the last.
-fn queued_rows(queued: &[&Entry], keys: QueueKeys) -> Vec<(String, String)> {
+fn queued_rows(queued: &[&Entry], keys: QueueKeys, held: bool) -> Vec<(String, String)> {
     let label = |e: &Entry| {
         let text = super::roster::plain(e.text().lines().next().unwrap_or_default());
         let files: Vec<String> = e.attachments().iter().map(|(name, _)| format!("▤ {name}")).collect();
@@ -56,7 +65,11 @@ fn queued_rows(queued: &[&Entry], keys: QueueKeys) -> Vec<(String, String)> {
     };
     // `first`: the band's label leads.
     let hint = |first: bool, said: &[&str]| {
-        let mut parts: Vec<Cow<str>> = if first { vec![tr("queued")] } else { vec![] };
+        let mut parts: Vec<Cow<str>> = if first {
+            vec![tr(if held { "waits for the message that was not sent" } else { "queued" })]
+        } else {
+            vec![]
+        };
         match keys {
             QueueKeys::Hidden => {}
             QueueKeys::Ready => parts.extend(said.iter().map(|s| tr(s))),
@@ -92,23 +105,26 @@ mod tests {
         };
         let one = entry("1", serde_json::json!({"text": "first\nmore", "status": "queued"}));
         let file = entry("2", serde_json::json!({"attachments": [{"name": "a.png", "size": 1}], "status": "queued"}));
-        assert_eq!(queued_rows(&[], QueueKeys::Ready), Vec::<(String, String)>::new());
+        assert_eq!(queued_rows(&[], QueueKeys::Ready, false), Vec::<(String, String)>::new());
         assert_eq!(
-            queued_rows(&[&one], QueueKeys::Ready),
+            queued_rows(&[&one], QueueKeys::Ready, false),
             [("› first".to_owned(), "queued · S sends now · D removes".to_owned())]
         );
         assert_eq!(
-            queued_rows(&[&one, &file], QueueKeys::AfterEsc),
+            queued_rows(&[&one, &file], QueueKeys::AfterEsc, false),
             [
                 ("› first".to_owned(), "queued · esc · S sends this now".to_owned()),
                 ("› ▤ a.png".to_owned(), "esc · D removes the last".to_owned())
             ]
         );
-        let rows = queued_rows(&[&one, &one, &one, &file], QueueKeys::Ready);
+        let rows = queued_rows(&[&one, &one, &one, &file], QueueKeys::Ready, false);
         assert_eq!(rows.len(), 3);
         assert_eq!(rows[2], ("  +2 more".to_owned(), "D removes the last".to_owned()));
         // An older host takes neither key: the band only says what waits.
-        let rows = queued_rows(&[&one, &file], QueueKeys::Hidden);
+        let rows = queued_rows(&[&one, &file], QueueKeys::Hidden, false);
         assert_eq!((rows[0].1.as_str(), rows[1].1.as_str()), ("queued", ""));
+        // The queue behind a message that was not sent says why it waits.
+        let rows = queued_rows(&[&one], QueueKeys::Ready, true);
+        assert_eq!(rows[0].1, "waits for the message that was not sent · S sends now · D removes");
     }
 }

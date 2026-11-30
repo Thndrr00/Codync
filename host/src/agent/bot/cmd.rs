@@ -18,6 +18,10 @@ pub enum Cmd {
         user: Option<String>,
     },
     RefreshTools,
+    /// A provider's own configuration was saved: stop the old agent and start it again so the
+    /// new provider's models appear (OpenBot `triage-16776`). A running task keeps it until it
+    /// stops, as every restart does.
+    RestartAgent,
     /// The computer is short of memory: an idle agent gives its memory back now, without waiting out its idle time.
     FreeMemory,
     /// A cloud computer's keeper started again, forgetting the grants the agent was started with.

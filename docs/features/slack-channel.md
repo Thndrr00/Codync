@@ -41,7 +41,10 @@ The receiver checks raw-body HMAC-SHA256, unique signature/timestamp headers and
 a five-minute timestamp window before parsing/acknowledging. Workspace, channel
 and user allowlist must match. Bots/subtypes are ignored. Mentions and configured
 DM channels open conversations; ordinary channel messages do not wake a bot.
-Unmentioned replies are accepted only inside already mapped threads.
+Unmentioned replies are accepted only inside already mapped threads. Slack events
+may carry up to 512 KiB, so Slack stops resending an event it could not deliver;
+other local event sources keep their 64 KiB guard (OpenBot
+`t3-slack-events-over-64k`; `event_body_limit` in `host/src/channels/mod.rs`).
 
 Deliveries persist before acknowledgement. Event IDs and stable message IDs
 deduplicate retries and overlapping mention/message events. Queued messages may

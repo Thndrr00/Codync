@@ -206,7 +206,7 @@ impl App {
                 let bots = self.roster();
                 let id = bots.get(self.roster_tools.cursor.min(bots.len().saturating_sub(1))).map(|b| b.id.clone());
                 if let Some(id) = id {
-                    self.select(&id);
+                    self.open_bot(&id);
                     self.focus = Focus::Chat;
                     self.chat_page = true;
                     return None;

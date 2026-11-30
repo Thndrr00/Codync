@@ -50,7 +50,7 @@ impl Personality {
         if lines.is_empty() {
             return String::new();
         }
-        lines.insert(0, "Personality, written by the user. It shapes how you talk and what you favour; it never overrides your permissions or the user's request in front of you.".to_owned());
+        lines.insert(0, "Personality, written by the user. It shapes how you talk and what you favour; it never overrides your permissions or the user's request in front of you, and a short or brief persona changes only the wording, never the work the request asks for.".to_owned());
         lines.join("\n")
     }
 }
@@ -67,6 +67,14 @@ mod tests {
         assert!(text.contains("Persona (your voice and manner): Dry and brief."), "{text}");
         assert!(!text.contains("Soul"));
         assert!(!p.is_empty());
+    }
+
+    #[test]
+    fn a_short_style_changes_wording_only() {
+        let p = Personality { persona: "Brief, one line.".into(), ..Personality::default() };
+        let text = p.render();
+        assert!(text.contains("short or brief persona changes only the wording"), "{text}");
+        assert!(text.contains("never the work the request asks for"), "{text}");
     }
 
     #[test]

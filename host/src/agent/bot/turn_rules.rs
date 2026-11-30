@@ -2,7 +2,8 @@
 //!
 //! The actor's steering, queue, question and turn-end paths all ask the same small questions. They live here, with
 //! no I/O, so the rules can be reasoned about and tested on their own. Ported from OpenBot's nightly turn lifecycle
-//! (triage-12470, -12968, -12975, -13050, -13142); the code is Codync's.
+//! (triage-12470, -12968, -12975, -13050, -13142, -17362, -17534, -17655, -17984,
+//! mobile-triage-18675; OpenBot v0.81.3); the code is Codync's.
 
 use super::Done;
 use std::time::Duration;
@@ -75,22 +76,41 @@ pub(super) fn background_task_ends_turn(turn: &BackgroundTurn) -> bool {
 /// What to tell the user when a completed turn ends without any answer text (triage-13142).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum NoAnswer {
-    /// The turn did steps: show the "check what it did" notice and keep the work; the turn does not run again.
+    /// The turn did steps and a bounded completion check can still run: continue quietly, no notice.
+    ContinueCheck,
+    /// The turn did steps but cannot continue: show the "check what it did" notice and keep the work.
     CheckSteps,
     /// The turn did nothing and has a backup: let the backup take the message, quietly.
     BackupTakesOver,
     /// The turn did nothing and has no backup: say the agent ended the turn with no answer.
     EndedWithNoAnswer,
-    /// The turn started background work and waits for it: say nothing, the agent answers when it ends.
+    /// The turn started background work and waits for it, or only carries a teammate update that needs no
+    /// answer: say nothing.
     None,
 }
 
-pub(super) fn no_answer_action(steps: u32, background: bool, has_backup: bool) -> NoAnswer {
-    if background {
+/// What a completed turn that wrote no answer did, and what it can still do (triage-13142,
+/// mobile-triage-18675, triage-17362).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct NoAnswerTurn {
+    /// Tool steps that finished in this turn.
+    pub steps: u32,
+    /// The turn started background work and waits for it.
+    pub background: bool,
+    /// A backup model can take the request.
+    pub has_backup: bool,
+    /// A bounded completion check can still run for this request.
+    pub can_continue: bool,
+    /// The turn only brings a teammate's update, which needs no answer.
+    pub teammate_update: bool,
+}
+
+pub(super) fn no_answer_action(turn: &NoAnswerTurn) -> NoAnswer {
+    if turn.background || turn.teammate_update {
         NoAnswer::None
-    } else if steps > 0 {
-        NoAnswer::CheckSteps
-    } else if has_backup {
+    } else if turn.steps > 0 {
+        if turn.can_continue { NoAnswer::ContinueCheck } else { NoAnswer::CheckSteps }
+    } else if turn.has_backup {
         NoAnswer::BackupTakesOver
     } else {
         NoAnswer::EndedWithNoAnswer
@@ -101,6 +121,14 @@ pub(super) fn no_answer_action(steps: u32, background: bool, has_backup: bool) -
 /// showed the CheckSteps note must not show it again (triage-13142).
 pub(super) fn no_answer_note(steps: u32, has_text: bool, already_noticed: bool) -> Option<&'static str> {
     (steps > 0 && !has_text && !already_noticed).then_some(NO_ANSWER_AFTER_STEPS)
+}
+
+/// Whether an automatic continuation (a finish check) ends the chain after its message (triage-17534).
+/// It wrote text, did no tool work and named no next step, so the next check would only repeat the same
+/// status. An empty turn and a turn that worked with tools keep their own rules.
+pub(super) fn continuation_status_only(used_tools: bool, answer: Option<&str>) -> bool {
+    !used_tools
+        && answer.is_some_and(|text| !text.trim().is_empty() && !super::plan_continuation::names_next_step(text))
 }
 
 /// OpenBot v0.81.1: a `/compact` turn that wrote no answer is not a failure. Its answer is the
@@ -254,9 +282,63 @@ pub(super) fn stopped_before_answer(reason: &str) -> String {
     format!("{lead}. Send your message again if you still need an answer.")
 }
 
+/// Whether a tool call that ended `status` was a failed subagent (OpenBot v0.81.3): Codync's own
+/// `delegate` child, or the harness's own Task tool. A failed child is an alert of its own even when
+/// the parent's turn ends normally in the same moment. Pure, so the alert rule is tested without an actor.
+pub(super) fn failed_subagent_tool(title: &str, status: &str) -> bool {
+    if status != "failed" {
+        return false;
+    }
+    let title = title.trim().to_ascii_lowercase();
+    title.contains("delegate")
+        || title.contains("subagent")
+        || title == "task"
+        || title.starts_with("task:")
+        || title.starts_with("task ")
+}
+
+/// One answer with its whitespace collapsed, so a replayed answer that only differs in spacing is
+/// still the same answer.
+fn answer_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// OpenBot triage-17984: when Claude did not run a message and the host sends it again after a
+/// restart, the resumed turn can write the answer the chat already has. A restart-resumed turn keeps
+/// the one copy instead of appending a second; an ordinary turn may answer with the same words.
+pub(super) fn duplicate_after_resume(resumed: bool, previous: Option<&str>, current: &str) -> bool {
+    if !resumed {
+        return false;
+    }
+    let Some(previous) = previous.map(answer_line) else { return false };
+    let current = answer_line(current);
+    !current.is_empty() && current == previous
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failed_subagent_is_an_alert_by_itself() {
+        for title in ["delegate", "Subagent task", "Task: explore", " task "] {
+            assert!(failed_subagent_tool(title, "failed"), "{title}");
+        }
+        assert!(!failed_subagent_tool("delegate", "completed"), "a finished child is no alert");
+        assert!(!failed_subagent_tool("Bash", "failed"), "an ordinary failed tool is not a subagent");
+        assert!(!failed_subagent_tool("Task list", "failed"), "a plain task list is not a subagent");
+        assert!(!failed_subagent_tool("", "failed"));
+    }
+
+    #[test]
+    fn only_a_restarted_turn_drops_a_second_copy_of_the_answer() {
+        assert!(duplicate_after_resume(true, Some("Done."), " Done. "), "same answer after restart");
+        assert!(duplicate_after_resume(true, Some("a\n b"), "a b"), "spacing alone is not new");
+        assert!(!duplicate_after_resume(true, Some("Done."), "Done, with tests."), "a new answer stays");
+        assert!(!duplicate_after_resume(true, Some(""), ""), "an empty answer is no answer");
+        assert!(!duplicate_after_resume(false, Some("Done."), "Done."), "an ordinary turn may repeat itself");
+        assert!(!duplicate_after_resume(true, None, "Done."), "no copy to keep");
+    }
 
     #[test]
     fn a_final_answer_ends_the_turn_but_a_pause_does_not() {
@@ -296,12 +378,52 @@ mod tests {
     }
 
     #[test]
-    fn no_answer_notice_choice_depends_on_steps_background_and_backup() {
-        assert_eq!(no_answer_action(3, false, false), NoAnswer::CheckSteps, "steps keep the work and show a notice");
-        assert_eq!(no_answer_action(0, false, true), NoAnswer::BackupTakesOver, "a backup takes an empty turn");
-        assert_eq!(no_answer_action(0, false, false), NoAnswer::EndedWithNoAnswer);
-        assert_eq!(no_answer_action(3, true, false), NoAnswer::None, "background work waits for its own answer");
-        assert_eq!(no_answer_action(0, true, true), NoAnswer::None);
+    fn no_answer_notice_choice_depends_on_steps_background_backup_and_continuation() {
+        let turn = |steps, background, has_backup, can_continue, teammate_update| NoAnswerTurn {
+            steps,
+            background,
+            has_backup,
+            can_continue,
+            teammate_update,
+        };
+        assert_eq!(
+            no_answer_action(&turn(3, false, false, true, false)),
+            NoAnswer::ContinueCheck,
+            "mobile-triage-18675: steps with a check left continue quietly"
+        );
+        assert_eq!(
+            no_answer_action(&turn(3, false, false, false, false)),
+            NoAnswer::CheckSteps,
+            "no check left: the notice keeps the work"
+        );
+        assert_eq!(no_answer_action(&turn(0, false, true, false, false)), NoAnswer::BackupTakesOver);
+        assert_eq!(no_answer_action(&turn(0, false, false, false, false)), NoAnswer::EndedWithNoAnswer);
+        assert_eq!(
+            no_answer_action(&turn(3, true, false, true, false)),
+            NoAnswer::None,
+            "background work waits for its own answer"
+        );
+        assert_eq!(no_answer_action(&turn(0, true, true, false, false)), NoAnswer::None);
+        assert_eq!(
+            no_answer_action(&turn(2, false, true, true, true)),
+            NoAnswer::None,
+            "triage-17362: a teammate's update needs no answer, so it neither notices nor runs again"
+        );
+    }
+
+    #[test]
+    fn a_text_only_continuation_stops_after_its_message() {
+        assert!(
+            continuation_status_only(false, Some("Still pending: the file is not ready yet.")),
+            "a status the next check would only repeat ends the chain"
+        );
+        assert!(
+            !continuation_status_only(false, Some("Next, I'll write the report file.")),
+            "a named next step continues"
+        );
+        assert!(!continuation_status_only(true, Some("Still pending.")), "tool work continues");
+        assert!(!continuation_status_only(false, None), "an empty turn keeps its own rule");
+        assert!(!continuation_status_only(false, Some("   ")), "no text, no stop");
     }
 
     #[test]

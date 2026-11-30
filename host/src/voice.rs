@@ -30,6 +30,61 @@ use std::time::Duration;
 const TIMEOUT: Duration = Duration::from_secs(15);
 /// Speech to text: keep the speaker's language and script, and coding terms as written.
 const TRANSCRIBE_HINT: &str = "Keep the speaker's language and script. Keep code, file and product names as written.";
+/// How much of an unknown start failure reaches the panel; the whole text stays in the log.
+const START_REASON_LIMIT: usize = 160;
+
+/// What the voice panel says when a live call cannot start (OpenBot `triage-17951` and
+/// `triage-17452`). A 404 from OpenAI's realtime service is OpenAI's problem; any other unknown
+/// failure says to try later or talk by voice, with a short reason. `None` keeps the provider's
+/// own message, as for a refused key. Pure, tested.
+pub(crate) fn live_start_failure(status: Option<u16>, detail: &str) -> Option<String> {
+    // This runs only for a live call's credential, so a 404 there is OpenAI's realtime service.
+    if status == Some(404) {
+        return Some("OpenAI could not start live voice. The problem is on OpenAI's side. Try again later.".to_owned());
+    }
+    let lower = detail.to_ascii_lowercase();
+    let live = lower.contains("realtime") || lower.contains("live voice") || lower.contains("websocket");
+    if !live {
+        return None;
+    }
+    match status {
+        Some(401 | 403) => None,
+        _ => {
+            let reason: String = detail.trim().chars().take(START_REASON_LIMIT).collect();
+            Some(format!(
+                "Live voice could not start. Try again later, or turn off live voice in Settings to talk by voice. Reason: {reason}"
+            ))
+        }
+    }
+}
+
+/// [`send`] for a live call's credential: a start failure becomes the plain advice, while the
+/// full provider answer stays in the log.
+async fn send_live(p: Provider, req: reqwest::RequestBuilder) -> Result<Value> {
+    let res = req.timeout(TIMEOUT).send().await.map_err(|error| {
+        let detail = format!("live voice: {error}");
+        let text = live_start_failure(None, &detail).unwrap_or_else(|| format!("Can't reach {}.", p.name()));
+        tracing::warn!(provider = p.id(), reason = %detail, "live voice could not start");
+        anyhow!(text)
+    })?;
+    let status = res.status();
+    let raw = res.text().await.unwrap_or_default();
+    let v: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
+    if !status.is_success() {
+        let detail = format!("{raw} {v}");
+        if let Some(text) = live_start_failure(Some(status.as_u16()), &detail) {
+            tracing::warn!(
+                provider = p.id(),
+                status = status.as_u16(),
+                reason = detail.chars().take(1_000).collect::<String>(),
+                "live voice could not start"
+            );
+            return Err(anyhow!(text));
+        }
+        return Err(provider_error(p, status, &v));
+    }
+    Ok(v)
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Provider {
@@ -161,7 +216,7 @@ async fn mint(p: Provider, access: &Access, model: &str, voice: &str) -> Result<
             });
             // A compatible server on this computer has no Realtime credential minting.
             realtime_url(openai_base()?.as_ref())?;
-            send(p, access.request(p, Method::POST, "/v1/realtime/client_secrets").json(&body)).await?
+            send_live(p, access.request(p, Method::POST, "/v1/realtime/client_secrets").json(&body)).await?
         }
         Provider::Gemini => {
             let now = chrono::Utc::now();
@@ -502,6 +557,24 @@ fn wav(pcm: &[u8], rate: u32) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_live_voice_start_failure_is_plain_and_says_whose_problem_it_is() {
+        let not_found = "unexpected status 404 Not Found: realtime websocket handshake failed";
+        assert_eq!(
+            live_start_failure(Some(404), not_found).as_deref(),
+            Some("OpenAI could not start live voice. The problem is on OpenAI's side. Try again later.")
+        );
+        assert!(live_start_failure(Some(404), "unexpected status 404 Not Found").is_some(), "a bare 404 too");
+        let unknown = live_start_failure(Some(500), "realtime session failed: overloaded").expect("advice");
+        assert!(unknown.contains("Try again later"));
+        assert!(unknown.contains("turn off live voice in Settings"));
+        assert!(unknown.contains("Reason: realtime session failed: overloaded"));
+        assert_eq!(live_start_failure(Some(401), "realtime: invalid API key"), None, "a refused key keeps its text");
+        assert_eq!(live_start_failure(Some(500), "the model list is unavailable"), None, "not a live voice failure");
+        let timeout = live_start_failure(None, "realtime connect timed out").expect("advice");
+        assert!(timeout.chars().count() < 400, "the reason is shortened, not the advice");
+    }
 
     fn ids(p: Provider, ids: &[&str]) -> (Vec<String>, Vec<String>, Vec<String>) {
         let models: Vec<Model> = ids

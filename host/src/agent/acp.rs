@@ -207,6 +207,16 @@ impl Acp {
         cwd: &str,
         env: &[(String, String)],
     ) -> Result<(Arc<Self>, mpsc::UnboundedReceiver<Incoming>)> {
+        Self::spawn_for("", command, cwd, env)
+    }
+
+    /// [`Self::spawn`] for a known backend, so its saved sign-in can outrank an ambient key.
+    pub fn spawn_for(
+        backend: &str,
+        command: &str,
+        cwd: &str,
+        env: &[(String, String)],
+    ) -> Result<(Arc<Self>, mpsc::UnboundedReceiver<Incoming>)> {
         let mut process = crate::shell::exec(command).tokio();
         process
             .envs(env.iter().map(|(k, v)| (k, v)))
@@ -217,7 +227,7 @@ impl Acp {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .kill_on_drop(true);
-        super::account::isolate_process_env(&mut process, env);
+        super::account::isolate_process_env(&mut process, backend, env);
         // So `kill` can stop everything it started.
         super::process::own_tree(&mut process);
         let mut child = process.spawn().with_context(|| format!("starting `{command}`"))?;

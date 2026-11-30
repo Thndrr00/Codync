@@ -185,11 +185,30 @@ tests (`host/src/agent/bot/turn_rules.rs`):
   `background_answer_seen` in `agent/bot/turn_rules.rs`). A message read by a busy Claude whose
   session then closes is requeued instead of lost, while a self-continued background reply still
   reaches the chat (triage-16361/16364; `late_message_action`).
+- A short or Brief reply style changes only the wording: the bounded completion check still counts
+  every item and step the request asked for, and a short answer that drops some is unfinished work
+  (`agent::autonomy::FINISH_CHECK`, v0.81.3). The persona note in `agent/personality.rs` says the
+  same, and every bot's instructions carry the rule. When the request leaves a small choice — a
+  name, a file format, an order — the agent chooses it and says what it chose instead of stopping
+  to ask (`agent::autonomy::INSTRUCTIONS`; OpenBot v0.81.3).
+- A failed subagent is an alert of its own: it is not lost when the parent's turn ends normally at
+  the same moment, because the failure already in the turn's tools makes the turn alert as failed
+  (`failed_subagent_tool` in `agent/bot/turn_rules.rs`, v0.81.3).
+- A Claude answer the host had to send again after a restart is not appended twice: the resumed
+  turn keeps the copy already in the chat and drops only the identical new one
+  (`duplicate_after_resume` in `agent/bot/turn_rules.rs`, triage-17984).
 - A turn that settles drops any stale "Waiting for background work…" line before it frees the queue,
   so a queued message never opens on the old restart line (`clear_stale_waiting`). A completed turn
-  that did steps but wrote no answer gets one plain note, never a duplicate CheckSteps note
-  (`no_answer_note`, `NO_ANSWER_AFTER_STEPS`). A provider retry shown as a warning is taken out of
-  the chat once the agent answers (`retry_cleared`); a real stop or refusal stays.
+  that did steps but wrote no answer continues through the bounded check instead of stopping, and
+  the plain CheckSteps note shows only when no check can run (`no_answer_action`,
+  `NoAnswer::ContinueCheck`, `no_answer_note`; mobile-triage-18675). A check that only writes a
+  status line, uses no tool and names no next step ends the chain there (`continuation_status_only`,
+  `names_next_step`; triage-17534). The check reads the answer it judges: a long answer keeps its
+  start and its end within one budget, so a complete review's closing summary is seen and it is not
+  continued again (`answer_part` in `agent/bot/self_check.rs`, triage-17655). A turn that only
+  carries a teammate's update needs no answer: it neither shows the no-answer notice nor runs again
+  on the backup (`NoAnswerTurn::teammate_update`; triage-17362). A provider retry shown as a warning
+  is taken out of the chat once the agent answers (`retry_cleared`); a real stop or refusal stays.
 - A write denied by a profile short of Full carries the hint "Workspace only blocks this. Try Full
   access." (`blocked_write_hint` in `agent/security_profile.rs`). A provider key saved after an auth
   refusal is used by the next agent launch, so the queued message reaches the provider with it

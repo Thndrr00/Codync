@@ -184,9 +184,9 @@ pub async fn command(agent: &Value, progress: impl Fn(&str)) -> Result<Cmd> {
             let target = &d["binary"][platform];
             let cmd =
                 target["cmd"].as_str().and_then(contained).ok_or_else(|| anyhow!("registry entry has a bad cmd"))?;
-            let dir = install_binary(agent, target, cmd, &progress).await?;
+            let program = install_binary(agent, target, cmd, &progress).await?;
             Ok(Cmd {
-                program: format!("{}{}", env_prefix(&target["env"]), shell::quote(&dir.join(cmd).to_string_lossy())),
+                program: format!("{}{}", env_prefix(&target["env"]), shell::quote(&program.to_string_lossy())),
                 args: args_of(target),
             })
         }
@@ -301,9 +301,73 @@ fn binary_dir(agent: &Value) -> Result<PathBuf> {
     Ok(crate::service::data_dir().join("agents").join(id).join(version))
 }
 
+/// The top-level folders a provider's download may carry its programs in. Devin 3000.15.14 added
+/// `libexec`, so its new archive is valid too (OpenBot triage-16857). Pure, tested.
+pub(crate) fn program_roots(provider: &str) -> &'static [&'static str] {
+    if provider == "devin" { &["bin", "libexec", "share"] } else { &["bin", "share"] }
+}
+
+/// The program a download carries: where the registry names it, or the same file under one of
+/// its roots when the vendor moved it. `None` means the download is not a usable installation.
+fn installed_program(dir: &Path, cmd: &Path, provider: &str) -> Option<PathBuf> {
+    let direct = dir.join(cmd);
+    if direct.is_file() {
+        return Some(direct);
+    }
+    let name = cmd.file_name()?;
+    program_roots(provider).iter().map(|root| dir.join(root).join(name)).find(|path| path.is_file())
+}
+
 /// Starting this agent would first install its current build, and with it remove the one before.
 pub fn update_pending(agent: &Value) -> bool {
     launch_kind(agent) == Some(Launch::Download) && binary_dir(agent).is_ok_and(|dir| !dir.join(".installed").exists())
+}
+
+/// The plain text when a small runtime file still did not download after its retries
+/// (OpenBot `triage-18394`).
+pub(crate) const RUNTIME_FILE_FAILURE: &str =
+    "A runtime file did not download. Check the internet connection, then try again.";
+
+/// Whether a download may be tried again. Two retries cover a connection that stops or drops;
+/// a refused answer or a bad checksum is final. Pure so the rule is tested.
+pub(crate) fn retries_download(attempt: usize, retryable: bool) -> bool {
+    retryable && attempt < 2
+}
+
+/// Whether `error` is a connection that stopped or dropped, rather than an answer to trust.
+fn transient_download(error: &anyhow::Error) -> bool {
+    error
+        .chain()
+        .filter_map(|cause| cause.downcast_ref::<reqwest::Error>())
+        .any(|error| error.is_timeout() || error.is_connect() || error.is_request() || error.is_body())
+}
+
+/// One small runtime file, tried again when its connection stopped or dropped.
+async fn fetch_runtime_file(url: &str, id: &str) -> Result<Vec<u8>> {
+    for attempt in 0..=2 {
+        let result = async {
+            let response = crate::egress::get_following(crate::egress::Policy::Public, url, Duration::from_mins(10))
+                .await?
+                .error_for_status()?;
+            Ok::<Vec<u8>, anyhow::Error>(response.bytes().await?.to_vec())
+        }
+        .await;
+        match result {
+            Ok(bytes) => return Ok(bytes),
+            Err(error) if retries_download(attempt, transient_download(&error)) => {
+                tracing::info!(
+                    provider = id,
+                    attempt = attempt + 1,
+                    error = format!("{error:#}"),
+                    "a runtime file download stopped; trying again"
+                );
+                tokio::time::sleep(Duration::from_secs(1_u64 << attempt)).await;
+            }
+            Err(error) if transient_download(&error) => return Err(anyhow!(RUNTIME_FILE_FAILURE)),
+            Err(error) => return Err(error),
+        }
+    }
+    Err(anyhow!(RUNTIME_FILE_FAILURE))
 }
 
 /// Downloads + extracts a binary distribution into [`binary_dir`].
@@ -313,28 +377,23 @@ async fn install_binary(agent: &Value, target: &Value, cmd: &Path, progress: &im
     // ponytail: one lock for every agent's install, as npx has. Per agent if one big download holding up another hurts.
     static INSTALLING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let dir = binary_dir(agent)?;
+    let id = agent["id"].as_str().unwrap_or("agent");
     let installed = async || tokio::fs::try_exists(dir.join(".installed")).await.unwrap_or(false);
     if installed().await {
-        return Ok(dir);
+        return installed_program(&dir, cmd, id).context("The provider download does not contain a valid installation");
     }
     let _one_at_a_time = INSTALLING.lock().await;
     if installed().await {
-        return Ok(dir);
+        return installed_program(&dir, cmd, id).context("The provider download does not contain a valid installation");
     }
-    let id = agent["id"].as_str().unwrap_or("agent");
     let url = target["archive"].as_str().ok_or_else(|| anyhow!("registry entry has no archive"))?;
     if !url.starts_with("https://") {
         bail!("refusing a non-HTTPS download for {id}");
     }
     progress(&format!("Downloading {}…", agent["name"].as_str().unwrap_or(id)));
     // The registry is untrusted: the archive (and every redirect) must be a public HTTPS host.
-    let bytes = crate::egress::get_following(crate::egress::Policy::Public, url, Duration::from_mins(10))
-        .await
-        .with_context(|| format!("downloading {id}"))?
-        .error_for_status()?
-        .bytes()
-        .await
-        .with_context(|| format!("downloading {id}"))?;
+    // A connection that stops mid-file gets two more tries before its plain advice (triage-18394).
+    let bytes = fetch_runtime_file(url, id).await.with_context(|| format!("downloading {id}"))?;
     if let Some(want) = target["sha256"].as_str()
         && !sha256_hex(&bytes).eq_ignore_ascii_case(want)
     {
@@ -344,6 +403,7 @@ async fn install_binary(agent: &Value, target: &Value, cmd: &Path, progress: &im
     let file_name =
         url.rsplit('/').next().and_then(|f| f.split('?').next()).and_then(safe_component).unwrap_or("download");
     let (dir2, file_name, cmd) = (dir.clone(), file_name.to_owned(), cmd.to_owned());
+    let provider = id.to_owned();
     // #15: a registry build may carry more than one program; every one of them needs the
     // executable bit on Unix, not only the main `cmd` the agent is started with.
     #[cfg(unix)]
@@ -358,26 +418,34 @@ async fn install_binary(agent: &Value, target: &Value, cmd: &Path, progress: &im
         }
         all
     };
-    tokio::task::spawn_blocking(move || -> Result<()> {
+    let program = tokio::task::spawn_blocking(move || -> Result<PathBuf> {
         let _ = std::fs::remove_dir_all(&dir2);
         std::fs::create_dir_all(&dir2)?;
         let archive = dir2.join(file_name);
         std::fs::write(&archive, &bytes)?;
         extract(&archive, &dir2, &cmd)?;
+        // Devin's download may keep its program under a top-level folder other than `bin`.
+        let program = installed_program(&dir2, &cmd, &provider)
+            .context("The provider download does not contain a valid installation")?;
         #[cfg(unix)]
-        for program in crate::agent::acp::binaries::binaries_to_mark(&programs) {
-            let path = dir2.join(program);
-            if path.is_file() {
-                chmod_x(&path)?;
+        {
+            for relative in crate::agent::acp::binaries::binaries_to_mark(&programs) {
+                let path = dir2.join(relative);
+                if path.is_file() {
+                    chmod_x(&path)?;
+                }
+            }
+            if program.is_file() {
+                chmod_x(&program)?;
             }
         }
         std::fs::write(dir2.join(".installed"), "")?;
         remove_other_versions(&dir2);
-        Ok(())
+        Ok(program)
     })
     .await?
     .with_context(|| format!("installing {id}"))?;
-    Ok(dir)
+    Ok(program)
 }
 
 /// Registry builds update often; keep only the version just installed.
@@ -439,6 +507,34 @@ fn chmod_x(path: &Path) -> Result<()> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn devins_download_may_keep_its_program_under_libexec() {
+        // OpenBot triage-16857: Devin 3000.15.14 added `libexec` to its download.
+        assert!(program_roots("devin").contains(&"libexec"));
+        assert!(!program_roots("claude").contains(&"libexec"));
+        let dir = std::env::temp_dir().join(format!("codync-devin-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(dir.join("libexec")).unwrap();
+        assert!(installed_program(&dir, Path::new("bin/devin"), "devin").is_none());
+        std::fs::write(dir.join("libexec/devin"), "bin").unwrap();
+        let found = installed_program(&dir, Path::new("bin/devin"), "devin").expect("the moved program");
+        assert_eq!(found, dir.join("libexec/devin"));
+        assert!(
+            installed_program(&dir, Path::new("bin/devin"), "claude").is_none(),
+            "another provider's moved file is not accepted"
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_runtime_file_gets_two_more_tries_only_for_a_dropped_connection() {
+        assert!(retries_download(0, true));
+        assert!(retries_download(1, true));
+        assert!(!retries_download(2, true), "two retries, then the plain advice");
+        assert!(!retries_download(0, false), "a refused answer is final");
+        assert!(RUNTIME_FILE_FAILURE.contains("A runtime file did not download"));
+        assert!(RUNTIME_FILE_FAILURE.contains("Check the internet connection"));
+    }
 
     #[test]
     fn npx_command_is_quoted() {

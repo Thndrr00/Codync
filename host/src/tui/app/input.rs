@@ -259,7 +259,8 @@ impl App {
             KeyCode::Char('i') if !roster_page => self.start_typing(),
             KeyCode::Enter => {
                 if roster_page || self.focus == Focus::Roster {
-                    if self.selected.is_some() {
+                    if let Some(id) = self.selected.clone() {
+                        self.open_bot(&id);
                         self.chat_page = true;
                         self.focus = Focus::Chat;
                         self.start_typing();
@@ -438,7 +439,7 @@ impl App {
                     Some(Click::LeadAgent) => self.overlays.push(Overlay::LeadAgent(0)),
                     Some(Click::Bot(id)) => {
                         self.overlays.clear();
-                        self.select(&id);
+                        self.open_bot(&id);
                         self.focus = Focus::Roster;
                         if self.width == Width::Narrow {
                             self.chat_page = true;
