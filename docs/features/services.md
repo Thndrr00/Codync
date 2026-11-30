@@ -22,6 +22,9 @@ its window signs in, and the last update check; a window shows the service.
 a window opens. Every change answers with the whole state and sends a `services` event; an empty
 `url` clears that service.
 
+On iPhone and Android, the computer's **Extensions → Services** lists the ones with an address,
+opens one in the browser and asks for its check; the address itself is still set on the computer.
+
 ## Sign-in
 
 Each service picks how its window signs in:

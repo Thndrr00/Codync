@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -93,6 +94,7 @@ import kotlinx.coroutines.launch
 ) {
     val dismiss = LocalDismissModal.current
     val scope = rememberCoroutineScope()
+    val uri = LocalUriHandler.current
     var everActive by rememberSaveable { mutableStateOf(inModal) }
     if (active || inModal) everActive = true
     var search by remember { mutableStateOf("") }
@@ -130,6 +132,10 @@ import kotlinx.coroutines.launch
     var catalogLoading by remember(state.contextId) { mutableStateOf(false) }
     var catalogError by remember(state.contextId) { mutableStateOf<String?>(null) }
     var allPrograms by remember(state.contextId) { mutableStateOf(false) }
+    var services by remember(state.contextId) { mutableStateOf<List<ServiceEntry>?>(null) }
+    var servicesLoading by remember(state.contextId) { mutableStateOf(false) }
+    var servicesChecking by remember(state.contextId) { mutableStateOf<String?>(null) }
+    var servicesError by remember(state.contextId) { mutableStateOf<String?>(null) }
     val query = search.trim()
     // Nothing loads until Extensions is on screen on a phone with a computer; a sheet is already on it.
     val canLoad = everActive && (inModal || state.computers.isNotEmpty())
@@ -143,6 +149,31 @@ import kotlinx.coroutines.launch
             catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) { catalogError = failure.message ?: "Couldn't load the catalog." }
             finally { catalogLoading = false }
+        }
+    }
+    fun loadServices(check: String?) {
+        if (servicesLoading) return
+        scope.launch {
+            servicesLoading = true
+            servicesError = null
+            servicesChecking = check
+            try {
+                if (check == null) {
+                    services = store.services()
+                } else {
+                    var next = services ?: store.services()
+                    val ids = if (check == "*") next.filter { it.url != null }.map { it.id } else listOf(check)
+                    for (id in ids) next = store.checkService(id)
+                    services = next
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                servicesError = failure.message ?: "Couldn't check the services."
+            } finally {
+                servicesLoading = false
+                servicesChecking = null
+            }
         }
     }
     LaunchedEffect(canLoad, state.contextId) {
@@ -163,6 +194,16 @@ import kotlinx.coroutines.launch
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { catalogError = failure.message ?: "Couldn't load the catalog." }
         finally { catalogLoading = false }
+    }
+    // Services: the addresses and last checks the computer keeps.
+    LaunchedEffect(canLoad, state.contextId, section) {
+        if (!canLoad || section != ExtensionSection.Services || services != null) return@LaunchedEffect
+        servicesLoading = true
+        servicesError = null
+        try { services = store.services() }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) { servicesError = failure.message ?: "Couldn't load the services." }
+        finally { servicesLoading = false }
     }
     LaunchedEffect(canLoad, state.contextId) {
         if (!canLoad) return@LaunchedEffect
@@ -309,6 +350,8 @@ import kotlinx.coroutines.launch
             }
             ExtensionSection.Programs -> toolCatalogItems(catalog, catalogLoading, catalogError, query, allPrograms,
                 { allPrograms = it }, ::scanPrograms)
+            ExtensionSection.Services -> serviceItems(services, servicesLoading, servicesChecking, servicesError,
+                open = { uri.openUri(it) }, reload = { loadServices(null) }, check = ::loadServices)
         }
     }
     @Composable fun SourceLine() {

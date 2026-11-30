@@ -33,6 +33,7 @@ internal enum class ExtensionSection(val title: String, val icon: String, val so
     Clis("CLIs", "command", "The coding agents (ACPs) that run bots on {name}. Install one and sign in."),
     Skills("Skills", "book.pages", "Skills install on {name} and every bot can use them."),
     Programs("Programs", "shippingbox", "Programs installed on {name}, from Codync's open catalog. Bots run them; this page reads."),
+    Services("Services", "network", "Your own instances on {name}. Open one in the browser or ask for its update check; the addresses stay on the computer."),
 }
 
 /** The marketplace categories, in tab order, with their names (iOS `MarketCategories`). */

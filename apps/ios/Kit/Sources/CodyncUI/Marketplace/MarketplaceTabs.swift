@@ -37,6 +37,7 @@ extension MarketplaceView {
             case .agents: agentsTab
             case .skills: skillsTab
             case .programs: ToolsTab(query: query).id(model.hello?.hostId)
+            case .services: ServicesTab().id(model.hello?.hostId)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

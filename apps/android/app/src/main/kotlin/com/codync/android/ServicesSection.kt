@@ -1,0 +1,126 @@
+package com.codync.android
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.codync.android.design.CardSection
+import com.codync.android.design.Palette
+import com.codync.android.design.SecondaryButton
+import com.codync.android.design.Spinner
+import com.codync.android.design.Type
+import com.codync.android.design.ValueRow
+import com.codync.android.design.tr
+import java.text.DateFormat
+import java.util.Date
+
+/**
+ * The user's own web services on the computer (iOS `ServicesTab`): the address each has, the last
+ * update check and a way to open one in the browser. Editing an address stays on the computer.
+ */
+internal fun LazyListScope.serviceItems(
+    services: List<ServiceEntry>?,
+    loading: Boolean,
+    checking: String?,
+    error: String?,
+    open: (String) -> Unit,
+    reload: () -> Unit,
+    check: (String?) -> Unit,
+) {
+    val configured = services.orEmpty().filter { it.url != null }
+    item(key = "services:summary") {
+        CardSection(
+            title = tr("Services"),
+            footer = tr("Your own instances, on this computer. Open one in the browser or ask for its update check; the addresses stay on the computer."),
+        ) {
+            row {
+                ValueRow(
+                    tr("With an address"),
+                    if (services != null) "${configured.size}/${services.size}" else tr("Looking for the services…"),
+                )
+            }
+            row {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SecondaryButton(tr("Check all"), enabled = configured.isNotEmpty() && !loading) { check("*") }
+                    SecondaryButton(tr("Look again"), enabled = !loading) { reload() }
+                    if (loading) Spinner()
+                }
+            }
+        }
+    }
+    error?.let {
+        item(key = "services:error") { Text(it, style = Type.footnote, color = Palette.danger) }
+    }
+    if (services == null) {
+        if (loading) item(key = "services:loading") { SkeletonRows() }
+        return
+    }
+    if (configured.isEmpty()) {
+        item(key = "services:empty") {
+            Text(
+                tr("No service has an address yet. Add them in Settings → Services on the computer."),
+                style = Type.body,
+                color = Palette.secondary,
+            )
+        }
+        return
+    }
+    for (service in configured) {
+        item(key = "service:${service.id}") {
+            CardSection(title = service.name, footer = null) {
+                row {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            service.url.orEmpty(),
+                            style = Type.body,
+                            color = Palette.secondary,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        SecondaryButton(tr("Open")) { service.url?.let(open) }
+                    }
+                }
+                row {
+                    ValueRow(tr("Updates"), detail = updateLine(service)) {
+                        if (loading && (checking == service.id || checking == "*")) {
+                            Spinner()
+                        } else {
+                            SecondaryButton(tr("Check"), enabled = !loading) { check(service.id) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** What the last check found: both versions, whether one is newer, when it ran, or why it failed. */
+@Composable
+private fun updateLine(service: ServiceEntry): String {
+    service.error?.let { return it }
+    val when_ = service.checkedAt?.let {
+        " · " + tr("checked") + " " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it))
+    }.orEmpty()
+    return when {
+        service.version != null && service.latest != null ->
+            if (service.updateAvailable) {
+                "${service.version} → ${service.latest} · ${tr("update available")}$when_"
+            } else {
+                "${service.version} · ${tr("up to date")}$when_"
+            }
+        service.latest != null -> "${tr("latest release")} ${service.latest}$when_"
+        service.checkedAt != null -> "${tr("checked; this instance does not say its version")} · ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(service.checkedAt))}"
+        else -> tr("not checked yet")
+    }
+}

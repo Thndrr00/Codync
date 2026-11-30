@@ -243,7 +243,7 @@ public struct MarketplaceView: View {
 }
 
 enum ExtensionSection: String, CaseIterable, Identifiable {
-    case apps, agents, skills, programs
+    case apps, agents, skills, programs, services
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -251,6 +251,7 @@ enum ExtensionSection: String, CaseIterable, Identifiable {
         case .agents: "Agents"
         case .skills: "Skills"
         case .programs: "Programs"
+        case .services: "Services"
         }
     }
     var icon: String {
@@ -259,6 +260,7 @@ enum ExtensionSection: String, CaseIterable, Identifiable {
         case .agents: "terminal"
         case .skills: "book.pages"
         case .programs: "shippingbox"
+        case .services: "network"
         }
     }
     var source: String {
@@ -267,6 +269,7 @@ enum ExtensionSection: String, CaseIterable, Identifiable {
         case .agents: "Ready-made agents come with their instructions, skills and routines. Add one to {name}."
         case .skills: "Skills install on {name} and every bot can use them."
         case .programs: "Programs installed on {name}, from Codync's open catalog. Bots run them; this page reads."
+        case .services: "Your own instances on {name}. Open one in the browser or ask for its update check; the addresses stay on the computer."
         }
     }
 }

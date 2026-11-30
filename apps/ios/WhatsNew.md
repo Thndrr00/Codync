@@ -12,11 +12,13 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - 搜尋也能找到 Bot 的記憶：筆記和它與你共用的記憶都會出現在結果裡，點一下就能讀。
 - 可以只看主要對話或只看各個討論串，頁面和記憶都歸類在「全部」。
 - 延伸功能新增「程式」分頁：看看每部電腦的 Codync 開放目錄裝了哪些程式，可搜尋、只顯示已安裝，並讀到版本與每個領域的數量。
+- 延伸功能新增「服務」分頁：列出這部電腦設定的服務，可直接在瀏覽器開啟或請它檢查更新；網址仍留在電腦上。
 
 ### en-US
 - Search now reaches into the bot's memory too: its notes, and the shared ones, show up in the results and open with a tap.
 - Keep just the main chat or just the threads; pages and memory stay under "Everything".
 - Extensions has a Programs tab: see what each computer has from Codync's open catalog, search it, show only what's installed, and read each program's version and its area's count.
+- Extensions has a Services tab: see the instances set up on the computer, open one in the browser and ask for its update check; the addresses stay on the computer.
 
 ## 2.47.0
 
