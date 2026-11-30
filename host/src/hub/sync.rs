@@ -93,12 +93,16 @@ impl Hub {
             (rt.status == BotStatus::NeedsInput, None)
         } else if rt.status == BotStatus::NeedsInput || unread > 0 {
             let approvals = self.store.pending_approvals(&cfg.id).unwrap_or_default();
-            let threads = self.store.thread_roots(&cfg.id).unwrap_or_default();
+            // Open threads only: an archived thread keeps its unread count out of the roster.
             // A channel's own thread is that channel's wait, not the agent's (OpenBot triage-18405).
-            let waiting: Vec<String> = threads
+            let waiting: Vec<String> = self
+                .store
+                .threads(&cfg.id, false)
+                .unwrap_or_default()
                 .into_iter()
+                .filter(|thread| thread.unread > 0)
+                .map(|thread| thread.id)
                 .filter(|id| !crate::agent::bot::approval_visibility::is_messaging_thread(Some(id)))
-                .filter(|id| self.store.thread_unread(id) > 0)
                 .collect();
             let approval_threads: Vec<Option<String>> = approvals.iter().map(|entry| entry.thread_id.clone()).collect();
             (needs_you(rt.status, approvals.len(), waiting.len()), waiting_thread(&approval_threads, &waiting))
