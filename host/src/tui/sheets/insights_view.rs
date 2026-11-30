@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let flow = &data["flow"];
+    if flow.is_object() {
+        line(buf, &mut y, tr("Flow").into_owned(), t.bold.patch(t.panel));
+        let headline = flow["headline"].as_str().unwrap_or("");
+        let clock = flow["clock"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {clock}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let viewrules = &data["viewrules"];
     if viewrules.is_object() {
         line(buf, &mut y, tr("View rules").into_owned(), t.bold.patch(t.panel));

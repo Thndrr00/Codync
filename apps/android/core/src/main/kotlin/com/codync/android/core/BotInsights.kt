@@ -145,9 +145,19 @@ data class BotInsights(
     val hubthemes: InsightHubThemes = InsightHubThemes(),
     val desktopframes: InsightDesktopFrames = InsightDesktopFrames(),
     val viewrules: InsightViewRules = InsightViewRules(),
+    val flow: InsightFlow = InsightFlow(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed Flow dictation summary. */
+@Serializable
+data class InsightFlow(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val keys: Int = 0, val id: String = "", val clock: String = "",
+    val speaker: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed view and ticker rules summary. */

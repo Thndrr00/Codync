@@ -3899,6 +3899,23 @@ fn view_rules_view() -> Value {
     })
 }
 
+/// Flow dictation keys from coucou.
+fn flow_view() -> Value {
+    use crate::bdots_flow as f;
+
+    let id = f::flow_key_id("custom", &["ControlLeft".to_owned(), "KeyF".to_owned()]);
+    json!({
+        "headline": format!("{} · {} · {}", f::FLOW_KEYS.len(), f::EDGES.len(), f::STYLES.len()),
+        "tone": if f::is_custom_key(&id) { "good" } else { "secondary" },
+        "icon": "waveform.path.ecg",
+        "keys": f::FLOW_KEYS.len(),
+        "id": id,
+        "clock": f::clock(3725.0),
+        "speaker": f::speaker_color(0),
+        "summary": f::summary("right_ctrl", 3, "natural", true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4094,6 +4111,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "hubthemes": hub_themes_view(),
         "desktopframes": desktop_frames_view(),
         "viewrules": view_rules_view(),
+        "flow": flow_view(),
         "description": description,
         "model": model,
         "provider": provider,

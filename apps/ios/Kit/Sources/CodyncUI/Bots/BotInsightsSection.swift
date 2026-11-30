@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let flow = insights.flow
+                    Text(flow.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Key id")): \(flow.id)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Clock")): \(flow.clock)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let viewrules = insights.viewrules
                     Text(viewrules.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Views")): \(viewrules.views)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -142,6 +142,7 @@ public struct BotInsights: Decodable, Sendable {
     public let hubthemes: InsightHubThemes
     public let desktopframes: InsightDesktopFrames
     public let viewrules: InsightViewRules
+    public let flow: InsightFlow
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -171,6 +172,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed Flow dictation summary.
+public struct InsightFlow: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let keys: Int
+    public let id: String
+    public let clock: String
+    public let speaker: String
     public let summary: [InsightSummaryRow]
 }
 
