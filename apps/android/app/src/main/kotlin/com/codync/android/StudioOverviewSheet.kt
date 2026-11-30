@@ -40,6 +40,7 @@ import kotlin.math.roundToInt
  */
 @Composable internal fun StudioOverviewSheet(store: AppStore) {
     val scope = rememberCoroutineScope()
+    var browsing by remember { mutableStateOf(false) }
     var overview by remember { mutableStateOf<StudioOverview?>(null) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -61,6 +62,7 @@ import kotlin.math.roundToInt
 
     LaunchedEffect(store) { load() }
 
+    com.codync.android.design.CodyncSheet(browsing, { browsing = false }) { StudioBrowserSheet(store) }
     Column(Modifier.fillMaxSize().background(Palette.background)) {
         ModalHeader({
             Symbol("paintpalette", size = 24.dp, tint = Palette.text)
@@ -75,6 +77,7 @@ import kotlin.math.roundToInt
             if (current != null) {
                 studio(current)
                 catalog(current)
+                CardSection { row { com.codync.android.design.SecondaryButton("Browse studio files and comments") { browsing = true } } }
                 projects(current.projects)
                 renders(current.renders)
                 backups(current)

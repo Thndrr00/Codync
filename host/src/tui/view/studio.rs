@@ -19,7 +19,7 @@ pub(super) fn studio(buf: &mut Buffer, area: Rect, _app: &App, s: &Studio) {
             error: s.error.as_deref(),
             loading: s.overview.is_none(),
             scroll: s.scroll,
-            footer: " ↑↓ scroll · r refresh · esc close",
+            footer: " ↑↓ select/scroll · b browse · ↵ open · backspace back · r refresh · esc close",
         },
     );
 }

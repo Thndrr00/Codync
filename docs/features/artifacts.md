@@ -526,3 +526,20 @@ collections remain saved. Save the same name with new rules to edit it; Delete
 removes the saved filter. Smart membership cannot be changed with Add/Remove.
 API: `setCollection` also accepts `rules` separately; `collections` returns the
 saved `rules` and current `artifactIds`, preserving the manual collection shape.
+
+
+## Read-only studio browser
+
+On iPhone and Android open Computer management → OpenDesign → Browse studio
+files and comments. In the terminal open OpenDesign and press `b`; use arrows
+and Enter to open an item, Backspace to go back, and `r` to refresh. Browse studio
+projects, their files, saved HTML revisions and conversation comments. Text is
+selectable and HTML is shown as source, without running studio scripts. Binary
+files report that they cannot be read as text. Editing, restoring and rendering
+stay in the desktop studio; its existing file/history/comments browser is unchanged.
+
+`studioBrowse` accepts only the opaque navigation requests returned in each
+`items[].request` and returns `{title, items: [{id, label, detail, request}], content?}`.
+The host resolves file/version handles against the studio's current listings,
+allowlists metadata, rejects traversal and sanitizes upstream error messages.
+No daemon token, local file path or mutation method is exposed by this API.

@@ -455,6 +455,24 @@ pub const OPENAPI: &str = r##"{
         "type": "string",
         "enum": ["page", "deck"]
       },
+      "StudioBrowseRequest": {
+        "type": "object",
+        "description": "Pass an items[].request from studioBrowse; omit fields to list projects. Read-only; file and version handles are opaque.",
+        "properties": {
+          "projectId": {"type": "string"}, "fileId": {"type": "string"},
+          "versionId": {"type": "string"}, "conversationId": {"type": "string"}, "section": {"type": "string"}
+        }
+      },
+      "StudioBrowseResponse": {
+        "type": "object", "required": ["title", "items"],
+        "properties": {
+          "title": {"type": "string"}, "content": {"type": ["string", "null"]},
+          "items": {"type": "array", "items": {
+            "type": "object", "required": ["id", "label", "detail", "request"],
+            "properties": {"id": {"type": "string"}, "label": {"type": "string"}, "detail": {"type": "string"}, "request": {"$ref": "#/components/schemas/StudioBrowseRequest"}}
+          }}
+        }
+      },
       "Approval": {
         "type": "string",
         "enum": ["draft", "in_review", "changes_requested", "approved"]

@@ -14,6 +14,8 @@ pub struct Studio {
     /// Why it didn't come, when it didn't.
     pub error: Option<String>,
     pub scroll: usize,
+    pub request: Option<Value>,
+    pub history: Vec<Option<Value>>,
 }
 
 impl Studio {
@@ -21,6 +23,23 @@ impl Studio {
     pub fn rows(&self) -> Vec<(String, String)> {
         let Some(v) = &self.overview else { return Vec::new() };
         let mut rows = Vec::new();
+        if self.request.is_some() {
+            if let Some(items) = v["items"].as_array() {
+                for item in items {
+                    rows.push((
+                        item["label"].as_str().unwrap_or_default().into(),
+                        item["detail"].as_str().unwrap_or_default().into(),
+                    ));
+                }
+                if let Some(content) = v["content"].as_str() {
+                    rows.extend(content.lines().map(|line| (line.to_owned(), String::new())));
+                }
+                if rows.is_empty() {
+                    rows.push(("No items here yet.".into(), String::new()));
+                }
+            }
+            return rows;
+        }
         rows.push(("State".into(), state_label(v["state"].as_str().unwrap_or("stopped")).into()));
         if let Some(version) = v["version"].as_str().filter(|version| !version.is_empty()) {
             rows.push(("Version".into(), version.into()));
@@ -87,7 +106,13 @@ impl App {
     /// Opens the studio page; an older host answers an unknown method and the page says so.
     pub fn open_studio(&mut self) {
         self.sheet("studioOverview", json!({}), Reply::Studio);
-        self.overlays.push(Overlay::Studio(Studio { overview: None, error: None, scroll: 0 }));
+        self.overlays.push(Overlay::Studio(Studio {
+            overview: None,
+            error: None,
+            scroll: 0,
+            request: None,
+            history: vec![],
+        }));
     }
 
     pub(in crate::tui) fn studio_key(&mut self, mut s: Studio, k: KeyEvent) -> Option<Overlay> {
@@ -98,8 +123,46 @@ impl App {
             KeyCode::Up | KeyCode::Char('k') => s.scroll = s.scroll.saturating_sub(1),
             KeyCode::PageDown => s.scroll = (s.scroll + 10).min(n.saturating_sub(1)),
             KeyCode::PageUp => s.scroll = s.scroll.saturating_sub(10),
+            KeyCode::Char('b') if s.request.is_none() => {
+                s.history.push(None);
+                s.request = Some(json!({}));
+                s.overview = None;
+                s.error = None;
+                self.sheet("studioBrowse", json!({}), Reply::Studio);
+            }
+            KeyCode::Backspace => {
+                if let Some(previous) = s.history.pop() {
+                    s.request = previous;
+                    s.overview = None;
+                    s.error = None;
+                    self.sheet(
+                        if s.request.is_some() { "studioBrowse" } else { "studioOverview" },
+                        s.request.clone().unwrap_or_else(|| json!({})),
+                        Reply::Studio,
+                    );
+                }
+            }
+            KeyCode::Enter if s.request.is_some() => {
+                if let Some(next) = s
+                    .overview
+                    .as_ref()
+                    .and_then(|v| v["items"].as_array())
+                    .and_then(|items| items.get(s.scroll))
+                    .map(|item| item["request"].clone())
+                {
+                    s.history.push(s.request.clone());
+                    s.request = Some(next.clone());
+                    s.overview = None;
+                    s.error = None;
+                    self.sheet("studioBrowse", next, Reply::Studio);
+                }
+            }
             KeyCode::Char('r') => {
-                self.sheet("studioOverview", json!({}), Reply::Studio);
+                self.sheet(
+                    if s.request.is_some() { "studioBrowse" } else { "studioOverview" },
+                    s.request.clone().unwrap_or_else(|| json!({})),
+                    Reply::Studio,
+                );
                 s.overview = None;
                 s.error = None;
             }
@@ -168,6 +231,8 @@ mod tests {
             })),
             error: None,
             scroll: 0,
+            request: None,
+            history: vec![],
         };
         let rows = s.rows();
         assert!(rows.iter().any(|(label, detail)| label.as_str() == "  Acme" && detail.as_str() == "acme"));

@@ -10,6 +10,7 @@ public struct StudioOverviewView: View {
     @State private var overview: StudioOverview?
     @State private var loading = true
     @State private var error: String?
+    @State private var browsing = false
 
     public init() {}
 
@@ -27,6 +28,10 @@ public struct StudioOverviewView: View {
                 if let overview {
                     status(overview)
                     catalog(overview)
+                    CardSection {
+                        Button("Browse studio files and comments") { withAnimation(Motion.layout) { browsing = true } }
+                            .buttonStyle(.secondary)
+                    }
                     projects(overview.projects)
                     renders(overview.renders)
                     backups(overview)
@@ -47,6 +52,7 @@ public struct StudioOverviewView: View {
         }
         .background(Palette.background)
         .task { await load() }
+        .codyncSheet(isPresented: $browsing) { StudioBrowserView().environment(store) }
     }
 
     private func status(_ overview: StudioOverview) -> some View {
