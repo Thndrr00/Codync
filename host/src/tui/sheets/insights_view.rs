@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let authreturn = &data["authreturn"];
+    if authreturn.is_object() {
+        line(buf, &mut y, tr("Auth return").into_owned(), t.bold.patch(t.panel));
+        let headline = authreturn["headline"].as_str().unwrap_or("");
+        let path = authreturn["path"].as_str().unwrap_or("/");
+        line(buf, &mut y, format!("{headline} · {path}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let pcmaudio = &data["pcmaudio"];
     if pcmaudio.is_object() {
         line(buf, &mut y, tr("PCM audio").into_owned(), t.bold.patch(t.panel));

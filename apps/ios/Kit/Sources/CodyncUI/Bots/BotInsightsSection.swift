@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let authreturn = insights.authreturn
+                    Text(authreturn.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Port")): \(authreturn.port)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Path")): \(authreturn.path)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let pcmaudio = insights.pcmaudio
                     Text(pcmaudio.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Rate")): \(pcmaudio.rate)").font(.footnote).foregroundStyle(Palette.secondary)

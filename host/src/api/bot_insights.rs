@@ -4080,6 +4080,25 @@ fn pcm_audio_view() -> Value {
     })
 }
 
+/// OAuth loopback returns from AppuBot.
+fn auth_return_view() -> Value {
+    use crate::bdots_auth_return as a;
+
+    let auth = "https://auth.example/authorize?redirect_uri=http%3A%2F%2Flocalhost%3A4317%2Fcallback&state=abc123";
+    let expected = a::loopback_return(auth).unwrap_or(json!({}));
+    let valid = a::check_return("http://localhost:4317/callback?code=xyz&state=abc123", &expected).is_none();
+    json!({
+        "headline": format!("{} · {} · {}", a::LOOPBACK_HOSTS.len(), expected["port"].as_u64().unwrap_or(0), expected["path"].as_str().unwrap_or("/")),
+        "tone": if valid { "good" } else { "secondary" },
+        "icon": "arrow.uturn.backward.circle",
+        "port": expected["port"].as_u64().unwrap_or(0),
+        "path": expected["path"].as_str().unwrap_or("/"),
+        "hosts": a::DELIVER_HOSTS.len(),
+        "state": expected["state"].as_str().unwrap_or(""),
+        "summary": a::summary(&expected),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4284,6 +4303,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "appaccounts": app_accounts_view(),
         "mcpbridge": mcp_bridge_view(),
         "pcmaudio": pcm_audio_view(),
+        "authreturn": auth_return_view(),
         "description": description,
         "model": model,
         "provider": provider,

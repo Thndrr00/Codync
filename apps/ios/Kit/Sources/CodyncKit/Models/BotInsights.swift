@@ -151,6 +151,7 @@ public struct BotInsights: Decodable, Sendable {
     public let appaccounts: InsightAppAccounts
     public let mcpbridge: InsightMcpBridge
     public let pcmaudio: InsightPcmAudio
+    public let authreturn: InsightAuthReturn
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -180,6 +181,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed OAuth loopback return summary.
+public struct InsightAuthReturn: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let port: Int
+    public let path: String
+    public let hosts: Int
+    public let state: String
     public let summary: [InsightSummaryRow]
 }
 

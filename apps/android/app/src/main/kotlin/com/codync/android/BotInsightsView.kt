@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val authreturn = insights.authreturn
+            CardSection("Auth return") {
+                row { Text(authreturn.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Port", authreturn.port.toString()) }
+                row { ValueRow("Path", authreturn.path) }
+                row { ValueRow("Hosts", authreturn.hosts.toString()) }
+            }
             val pcmaudio = insights.pcmaudio
             CardSection("PCM audio") {
                 row { Text(pcmaudio.headline, style = Type.subheadline.semibold, color = Palette.text) }

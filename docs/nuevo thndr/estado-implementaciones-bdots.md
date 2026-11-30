@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Retorno de login de AppuBot (25 adiciones + UI en 4 clientes)
+
+`bdots_auth_return.rs` añade 20 helpers puros y 5 constantes adaptados de
+`apps/desktop/src/main/core/services/authReturn.ts` de **AppuBot** (Apache 2.0): retorno OAuth por
+loopback, normalización de direcciones y validación de `state`/`code`/`error`. El endpoint
+`botInsights` añade el campo `authreturn`; la sección «Auth return» se muestra en los cuatro
+clientes. Reutiliza `bdots_desk`.
+
 ## Audio PCM de AppuBot (26 adiciones + UI en 4 clientes)
 
 `bdots_pcm_audio.rs` añade 20 helpers puros y 6 constantes adaptados de
