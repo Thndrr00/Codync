@@ -60,6 +60,8 @@ import kotlinx.serialization.json.put
     var studio by remember { mutableStateOf(false) }
     var designProjects by remember { mutableStateOf(false) }
     var services by remember { mutableStateOf(false) }
+    var privacy by remember { mutableStateOf(false) }
+    var security by remember { mutableStateOf(false) }
     var network by remember { mutableStateOf(false) }
     LaunchedEffect(state.contextId) { store.refreshCloud() }
     Column(Modifier.fillMaxSize().background(Palette.background)) {
@@ -71,7 +73,7 @@ import kotlinx.serialization.json.put
                 CardSection {
                     computerRows(state, store, inAccount != null, ComputerActions(extensions, store::openScreen, voice = { voice = true },
                         image = { image = true }, studio = { studio = true }, designProjects = { designProjects = true },
-                        services = { services = true }, network = { network = true }, color = { coloring = true },
+                        services = { services = true }, privacy = { privacy = true }, security = { security = true }, network = { network = true }, color = { coloring = true },
                         ask = inAccount?.let { c -> { ask(c) } },
                         revoke = inAccount?.takeIf { it.isGranted }?.let { c -> { confirmRevoke = c } }) { confirmForget = true })
                 }
@@ -104,6 +106,8 @@ import kotlinx.serialization.json.put
     CodyncSheet(image, { image = false }) { ImageGenerationSettings(state, store) }
     CodyncSheet(studio, { studio = false }) { StudioOverviewSheet(store) }
     CodyncSheet(designProjects, { designProjects = false }) { DesignProjectsSheet(store) }
+    CodyncSheet(security, { security = false }) { SecurityCenterSheet(store) }
+    CodyncSheet(privacy, { privacy = false }) { PrivacyDataMapSheet(store) }
     CodyncSheet(services, { services = false }) { ServicesSheet(store) }
     CodyncSheet(network, { network = false }) { state.network?.let { NetworkSheet(it, store::refreshNetwork) } }
     SwatchPanel(coloring, paired?.color, { coloring = false }, store::setColor)
@@ -119,7 +123,7 @@ import kotlinx.serialization.json.put
 
 /** What the paired computer's row and its menu open; `revoke` is set when this phone's account access can be revoked. */
 private class ComputerActions(val extensions: () -> Unit, val screen: () -> Unit, val voice: () -> Unit, val image: () -> Unit,
-    val studio: () -> Unit, val designProjects: () -> Unit, val services: () -> Unit, val network: () -> Unit,
+    val studio: () -> Unit, val designProjects: () -> Unit, val services: () -> Unit, val privacy: () -> Unit, val security: () -> Unit, val network: () -> Unit,
     val color: () -> Unit, val ask: (() -> Unit)?, val revoke: (() -> Unit)?, val remove: () -> Unit)
 
 /**
@@ -136,6 +140,8 @@ private fun CardRows.computerRows(state: AppState, store: AppStore, inAccount: B
         row { RowLabel("Image generation", "photo", chevron = true, modifier = Modifier.plainButton(action = actions.image)) }
         row { RowLabel("OpenDesign", "paintpalette", chevron = true, modifier = Modifier.plainButton(action = actions.studio)) }
         row { RowLabel("Design projects", "folder", chevron = true, modifier = Modifier.plainButton(action = actions.designProjects)) }
+        row { RowLabel("Security center", "lock.shield", chevron = true, modifier = Modifier.plainButton(action = actions.security)) }
+        row { RowLabel("Data and privacy", "hand.raised", chevron = true, modifier = Modifier.plainButton(action = actions.privacy)) }
         row { RowLabel("Services", "server.rack", chevron = true, modifier = Modifier.plainButton(action = actions.services)) }
         if (state.screen != null) row { RowLabel("Screen", "display", chevron = true, modifier = Modifier.plainButton(action = actions.screen)) }
         if (state.network?.shown == true) row { RowLabel("Network", NETWORK_ICON, chevron = true, modifier = Modifier.plainButton(action = actions.network)) }

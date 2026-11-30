@@ -24,6 +24,7 @@ mod recipe;
 mod remote;
 mod roster;
 mod saved_searches;
+mod security_center;
 
 pub use events::{events_stream, term_events};
 pub use http::router;

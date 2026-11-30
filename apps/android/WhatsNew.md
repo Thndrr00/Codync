@@ -10,6 +10,8 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 ## 2.54.0
 
 ### zh-Hant
+- 「電腦管理」新增「Security center」：查看每台裝置的公鑰、權限、最後存取時間與警示，並可撤銷這支手機的存取權。
+- 「電腦管理」新增「Data and privacy」：查看資料儲存位置、保留時間、離開電腦的內容，以及匯出與刪除說明。
 - 新的「Artifacts」小工具：在主畫面上看到所選電腦最新的三個 artifact，以及等待你審閱的數量，點一下即可開啟。
 - 現在可以直接在 artifact 上用觸控筆或手指標註，並把畫面和說明一起留言給 Bot。
 - 從其他 App 分享圖片或連結到 Codync 時，可以先選 Bot，再決定是否送出。
@@ -18,6 +20,8 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 「電腦管理」新增「Services」：唯讀查看這台電腦的 n8n 與 OpenDesign 是否執行、版本與連接埠。
 
 ### en-US
+- Computer management now includes a Security center: each device's public key, scopes, last access and warnings, and revoking this phone's access.
+- Computer management now includes Data and privacy: storage locations, retention, what leaves your computer, and export and deletion guidance.
 - A new Artifacts widget shows the three newest artifacts of your selected computer and how many wait for your review; tap one to open it.
 - Annotate an artifact with your stylus or finger and send the drawing with a note to the bot in one comment.
 - Sharing an image or a link to Codync from another app now lets you pick the bot first and send when you are ready.

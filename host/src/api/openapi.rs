@@ -42,7 +42,7 @@ pub const OPENAPI: &str = r##"{
     "/api/{method}": {
       "post": {
         "summary": "Run one host method",
-        "description": "The method names the operation and the body carries its arguments. The method table below maps each documented method to its request and answer schema.\n\n| Method | Request | Answer |\n| --- | --- | --- |\n| `designSystems` | `EmptyRequest` | `DesignSystemsResponse` |\n| `designTemplates` | `EmptyRequest` | `DesignTemplatesResponse` |\n| `designPrompts` | `EmptyRequest` | `DesignPromptsResponse` |\n| `designProjects` | `EmptyRequest` | `DesignProjectsResponse` |\n| `designProjectFiles` | `StudioProjectRequest` | `DesignProjectFilesResponse` |\n| `readDesignFile` | `ReadDesignFileRequest` | `ReadDesignFileResponse` |\n| `designSource`, `designStudio` | `EmptyRequest` | `DesignSourceStatus` |\n| `designProjectsShared` | `EmptyRequest` | `DesignProjectsSharedResponse` |\n| `shareDesignProject` | `ShareDesignProjectRequest` | `ShareDesignProjectResponse` |\n| `library` | `LibraryRequest` | `LibraryResponse` |\n| `readArtifact` | `ReadArtifactRequest` | `ReadArtifactResponse` |\n| `exportArtifact` | `ArtifactRequest` | `ExportArtifactResponse` |\n| `exportArtifactFile` | `ExportArtifactFileRequest` | `ExportArtifactFileResponse` |\n| `artifactVersions` | `ArtifactRequest` | `ArtifactVersionsResponse` |\n| `reviewItems` | `ReviewItemsRequest` | `ReviewItemsResponse` |\n| `chatCall` | `ChatCallRequest` | `PublishArtifactResponse` or `ListArtifactsResponse` |\n| `plugins` | `EmptyRequest` | `PluginsResponse` |\n| `installPlugin` | `InstallPluginRequest` | `InstallPluginResponse` |\n| `approvePlugin` | `ApprovePluginRequest` | `ApprovePluginResponse` |\n| `revokePlugin` | `RevokePluginRequest` | `RevokePluginResponse` |\n| `pluginScaffold` | `PluginScaffoldRequest` | `PluginCheckResponse` |\n| `pluginValidate` | `PluginValidateRequest` | `PluginCheckResponse` |",
+        "description": "The method names the operation and the body carries its arguments. The method table below maps each documented method to its request and answer schema.\n\n| Method | Request | Answer |\n| --- | --- | --- |\n| `privacyDataMap` | `EmptyRequest` | `PrivacyDataMap` |\n| `designSystems` | `EmptyRequest` | `DesignSystemsResponse` |\n| `designTemplates` | `EmptyRequest` | `DesignTemplatesResponse` |\n| `designPrompts` | `EmptyRequest` | `DesignPromptsResponse` |\n| `designProjects` | `EmptyRequest` | `DesignProjectsResponse` |\n| `designProjectFiles` | `StudioProjectRequest` | `DesignProjectFilesResponse` |\n| `readDesignFile` | `ReadDesignFileRequest` | `ReadDesignFileResponse` |\n| `designSource`, `designStudio` | `EmptyRequest` | `DesignSourceStatus` |\n| `designProjectsShared` | `EmptyRequest` | `DesignProjectsSharedResponse` |\n| `shareDesignProject` | `ShareDesignProjectRequest` | `ShareDesignProjectResponse` |\n| `library` | `LibraryRequest` | `LibraryResponse` |\n| `readArtifact` | `ReadArtifactRequest` | `ReadArtifactResponse` |\n| `exportArtifact` | `ArtifactRequest` | `ExportArtifactResponse` |\n| `exportArtifactFile` | `ExportArtifactFileRequest` | `ExportArtifactFileResponse` |\n| `artifactVersions` | `ArtifactRequest` | `ArtifactVersionsResponse` |\n| `reviewItems` | `ReviewItemsRequest` | `ReviewItemsResponse` |\n| `chatCall` | `ChatCallRequest` | `PublishArtifactResponse` or `ListArtifactsResponse` |\n| `plugins` | `EmptyRequest` | `PluginsResponse` |\n| `installPlugin` | `InstallPluginRequest` | `InstallPluginResponse` |\n| `approvePlugin` | `ApprovePluginRequest` | `ApprovePluginResponse` |\n| `revokePlugin` | `RevokePluginRequest` | `RevokePluginResponse` |\n| `pluginScaffold` | `PluginScaffoldRequest` | `PluginCheckResponse` |\n| `pluginValidate` | `PluginValidateRequest` | `PluginCheckResponse` |",
         "parameters": [
           {
             "name": "method",
@@ -154,10 +154,59 @@ pub const OPENAPI: &str = r##"{
         "properties": { "error": { "type": "string" } },
         "additionalProperties": false
       },
+      "PrivacyDataMap": {
+        "type": "object", "required": ["policyUrl", "entries"],
+        "properties": {
+          "policyUrl": { "type": "string", "format": "uri" },
+          "entries": { "type": "array", "items": {
+            "type": "object", "required": ["id", "title", "location", "retention", "egress", "manageUrl"],
+            "properties": {
+              "id": { "type": "string" }, "title": { "type": "string" },
+              "location": { "type": "string" }, "retention": { "type": "string" },
+              "egress": { "type": "string" }, "manageUrl": { "type": "string", "format": "uri" }
+            }
+          } }
+        }
+      },
+      "SecurityCenter": {
+        "type": "object", "required": ["signKey", "boxKey", "devices", "activity", "revocationNotice", "activityNotice"],
+        "properties": {
+          "signKey": { "type": "string" }, "boxKey": { "type": "string" },
+          "devices": { "type": "array", "items": {
+            "type": "object",
+            "required": ["key", "name", "platform", "source", "scopes", "createdAt", "connected", "isCurrent", "canRevoke", "alerts"],
+            "properties": {
+              "key": { "type": "string" }, "name": { "type": "string" }, "platform": { "type": "string" },
+              "source": { "type": "string", "enum": ["local", "account"] },
+              "scopes": { "type": "array", "items": { "type": "string", "enum": ["control", "screen"] } },
+              "createdAt": { "type": "integer" }, "lastSeenAt": { "type": ["integer", "null"] },
+              "leaseUntil": { "type": ["integer", "null"] }, "connected": { "type": "boolean" },
+              "isCurrent": { "type": "boolean" }, "canRevoke": { "type": "boolean" },
+              "alerts": { "type": "array", "items": { "type": "string" } }
+            }
+          } },
+          "activity": { "type": "array", "items": {
+            "type": "object", "required": ["at", "action"],
+            "properties": { "at": { "type": "integer" }, "action": { "type": "string" } }
+          } },
+          "revocationNotice": { "type": "string" }, "activityNotice": { "type": "string" }
+        }
+      },
+      "DeviceKeyRequest": {
+        "type": "object", "required": ["key"],
+        "properties": { "key": { "type": "string", "description": "The device's public key." } },
+        "additionalProperties": false
+      },
+      "OkResponse": {
+        "type": "object", "properties": { "ok": { "type": "boolean" } }
+      },
       "Method": {
         "type": "string",
         "description": "The documented methods. Other methods answer on the same endpoint with their own shapes.",
         "enum": [
+          "privacyDataMap",
+          "securityCenter",
+          "revokeSecurityDevice",
           "designSystems",
           "designTemplates",
           "designPrompts",
@@ -912,6 +961,9 @@ mod tests {
         assert!(document["paths"]["/api/openapi.json"]["get"].is_object());
         let methods = document["components"]["schemas"]["Method"]["enum"].as_array().expect("a method enum");
         for method in [
+            "privacyDataMap",
+            "securityCenter",
+            "revokeSecurityDevice",
             "designSystems",
             "designProjects",
             "designTemplates",
@@ -930,6 +982,8 @@ mod tests {
             assert!(methods.iter().any(|value| value.as_str() == Some(method)), "{method} is documented");
         }
         for schema in [
+            "PrivacyDataMap",
+            "SecurityCenter",
             "DesignSystemsResponse",
             "DesignTemplatesResponse",
             "DesignPromptsResponse",

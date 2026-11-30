@@ -28,6 +28,8 @@ mod overlay;
 mod pair;
 mod permission;
 mod plugin;
+mod privacy;
+mod security_center;
 mod prompts;
 mod proposals;
 mod roster;

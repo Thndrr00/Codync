@@ -32,6 +32,8 @@ mod network_rules;
 mod network_setup;
 mod pages;
 mod plugin;
+mod privacy;
+mod security_center;
 mod prompts;
 mod replies;
 mod review;
@@ -62,6 +64,8 @@ pub use network_rules::{RuleField, RuleForm};
 pub use network_setup::{CONNECTORS, Setup, SetupField};
 pub use pages::Page;
 pub use plugin::PluginSheet;
+pub use privacy::Privacy;
+pub use security_center::SecurityCenter;
 pub use prompts::Prompts;
 pub use review::Review;
 pub use routine_calendar::RoutineCalendar;
@@ -192,6 +196,9 @@ pub enum Reply {
     RoutineCalendar,
     /// The services this computer runs (`servicesOverview`), read-only.
     Services,
+    Privacy,
+    SecurityCenter,
+    SecurityRevoked,
 
     /// `pluginScaffold` wrote a minimal plugin: its folder and files.
     PluginScaffolded,

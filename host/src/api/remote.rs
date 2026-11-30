@@ -138,7 +138,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
 }
 
 /// Removes a device, and its cloud grant when it was approved through the account.
-fn revoke(hub: &Arc<Hub>, key: &str) -> Result<Value> {
+pub(super) fn revoke(hub: &Arc<Hub>, key: &str) -> Result<Value> {
     let device = hub.store.device(key).ok_or_else(|| anyhow!("unknown device"))?;
     hub.revoke_device(key)?;
     if let Some(grant) = device.grant_id.filter(|_| device.source == DeviceSource::Account) {
