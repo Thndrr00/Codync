@@ -131,7 +131,7 @@ pub async fn generate(
             async move {
                 let mut command = [candidate.resolve(|_| {}).await?.acp()];
                 crate::agent::own_memory::turn_off(backend, &workspace, &mut env, &mut command).await;
-                crate::agent::bot::start_agent(&command[0], &workspace, &env, Duration::from_mins(1)).await
+                crate::agent::bot::start_agent(backend, &command[0], &workspace, &env, Duration::from_mins(1)).await
             }
         })
         .await?;

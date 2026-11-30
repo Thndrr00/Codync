@@ -362,7 +362,7 @@ mod tests {
 
     #[test]
     fn a_narrated_answer_gets_a_check_that_demands_real_evidence() {
-        assert!(may_check(false, false, true, false, false, 0), "a plain no-tool answer still ends");
+        assert!(!may_check(false, false, true, false, false, 0), "a plain no-tool answer still ends");
         let check = SelfCheck {
             request: "Fix the login bug".into(),
             steps: Vec::new(),
