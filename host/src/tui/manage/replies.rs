@@ -240,6 +240,15 @@ impl App {
                     }
                 }
             }
+            Reply::RoutineCalendar => {
+                for o in &mut self.overlays {
+                    if let Overlay::RoutineCalendar(c) = o {
+                        c.error = None;
+                        c.scroll = 0;
+                        c.data = Some(v.clone());
+                    }
+                }
+            }
             Reply::PluginScaffolded => {
                 if let Some(i) = self.overlays.iter().rposition(|o| matches!(o, Overlay::Fields(_))) {
                     self.overlays.truncate(i);
@@ -409,6 +418,14 @@ impl App {
                 for o in &mut self.overlays {
                     if let Overlay::DesignProjects(p) = o {
                         p.error = Some(e.clone());
+                    }
+                }
+            }
+            // An older host has no routine calendar: the page says so.
+            Reply::RoutineCalendar => {
+                for o in &mut self.overlays {
+                    if let Overlay::RoutineCalendar(c) = o {
+                        c.error = Some(e.clone());
                     }
                 }
             }

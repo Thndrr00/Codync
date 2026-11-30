@@ -534,6 +534,7 @@ pub enum Overlay {
     /// A read-only conversation between two bots.
     BotChat(BotChatSheet),
     Routines(RoutineList),
+    RoutineCalendar(super::super::manage::RoutineCalendar),
     Flow(Box<FlowSheet>),
     Routine(Box<RoutineForm>),
     Library(Library),

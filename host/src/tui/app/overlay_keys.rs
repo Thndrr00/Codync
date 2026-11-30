@@ -160,6 +160,7 @@ impl App {
             Overlay::Documents(sheet) => self.documents_key(sheet, k),
             Overlay::BotChat(c) => Self::bot_chat_key(c, k),
             Overlay::Routines(l) => self.routines_key(l, k),
+            Overlay::RoutineCalendar(c) => self.routine_calendar_key(c, k),
             Overlay::Routine(f) => self.routine_key(f, k),
             Overlay::Flow(f) => self.flow_key(f, k),
             Overlay::Library(l) => self.library_key(l, k),

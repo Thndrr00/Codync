@@ -108,6 +108,62 @@ public struct RoutineListing: Codable, Sendable {
     public var runs: [RoutineRun]
 }
 
+/// `routineCalendar {botId, from, to}`: the runs in the window plus the clock occurrences still to
+/// come. The host returns both lists; `entries` merges them so a run and its occurrence are one row.
+public struct RoutineCalendar: Codable, Sendable {
+    public struct Scheduled: Codable, Hashable, Sendable {
+        public var routineId: String
+        public var at: Int64
+    }
+
+    public struct Entry: Identifiable, Hashable, Sendable {
+        public var id: String
+        public var routineId: String
+        public var name: String
+        public var at: Int64
+        public var status: String
+        public var runId: String?
+        public var isRun: Bool
+    }
+
+    public var routines: [Routine]
+    public var runs: [RoutineRun]
+    public var scheduled: [Scheduled]
+
+    /// One row per occurrence: a run stands for its scheduled moment when it has one.
+    public func entries() -> [Entry] {
+        let names = Dictionary(uniqueKeysWithValues: routines.map { ($0.id, $0.name) })
+        var byKey: [String: Entry] = [:]
+        for run in runs {
+            let at = run.scheduledFor ?? run.createdAt
+            let key = "\(run.routineId)-\(at)"
+            byKey[key] = Entry(
+                id: run.id,
+                routineId: run.routineId,
+                name: names[run.routineId] ?? run.routineId,
+                at: at,
+                status: run.label,
+                runId: run.id,
+                isRun: true
+            )
+        }
+        for scheduled in scheduled {
+            let key = "\(scheduled.routineId)-\(scheduled.at)"
+            if byKey[key] != nil { continue }
+            byKey[key] = Entry(
+                id: key,
+                routineId: scheduled.routineId,
+                name: names[scheduled.routineId] ?? scheduled.routineId,
+                at: scheduled.at,
+                status: "Scheduled",
+                runId: nil,
+                isRun: false
+            )
+        }
+        return byKey.values.sorted { $0.at == $1.at ? $0.name < $1.name : $0.at < $1.at }
+    }
+}
+
 /// A routine's webhook: `url` is public through the Codync cloud (nil while the cloud is off),
 /// `localUrl` works on the host itself.
 public struct RoutineWebhook: Codable, Sendable, Equatable {
@@ -121,6 +177,12 @@ extension HostClient {
     public func routines(botId: String) async throws -> RoutineListing {
         struct Body: Encodable { let botId: String }
         return try await call("routines", Body(botId: botId))
+    }
+
+    /// The bot's runs and clock occurrences between two Unix millisecond instants.
+    public func routineCalendar(botId: String, from: Int64, to: Int64) async throws -> RoutineCalendar {
+        struct Body: Encodable { let botId: String; let from: Int64; let to: Int64 }
+        return try await call("routineCalendar", Body(botId: botId, from: from, to: to))
     }
 
     public func routineAction(_ method: String, botId: String, id: String, enabled: Bool? = nil) async throws {

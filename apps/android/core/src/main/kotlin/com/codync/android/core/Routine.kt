@@ -82,6 +82,60 @@ import java.time.format.FormatStyle
     }
 }
 
+/**
+ * `routineCalendar {botId, from, to}`: the runs in the window plus the clock occurrences still to
+ * come. [entries] merges a run with the occurrence it stood for.
+ */
+@Serializable data class RoutineCalendar(
+    val routines: List<Routine>,
+    val runs: List<RoutineRun>,
+    val scheduled: List<Scheduled>,
+) {
+    @Serializable data class Scheduled(val routineId: String, val at: Long)
+
+    data class Entry(
+        val id: String,
+        val routineId: String,
+        val name: String,
+        val at: Long,
+        val status: String,
+        val runId: String?,
+        val isRun: Boolean,
+    )
+
+    fun entries(): List<Entry> {
+        val names = routines.associate { it.id to it.name }
+        val byKey = LinkedHashMap<String, Entry>()
+        for (run in runs) {
+            val at = run.scheduledFor ?: run.createdAt
+            val key = "${run.routineId}-$at"
+            byKey[key] = Entry(
+                id = run.id,
+                routineId = run.routineId,
+                name = names[run.routineId] ?: run.routineId,
+                at = at,
+                status = run.label,
+                runId = run.id,
+                isRun = true,
+            )
+        }
+        for (occurrence in scheduled) {
+            val key = "${occurrence.routineId}-${occurrence.at}"
+            if (byKey.containsKey(key)) continue
+            byKey[key] = Entry(
+                id = key,
+                routineId = occurrence.routineId,
+                name = names[occurrence.routineId] ?: occurrence.routineId,
+                at = occurrence.at,
+                status = "Scheduled",
+                runId = null,
+                isRun = false,
+            )
+        }
+        return byKey.values.sortedWith(compareBy({ it.at }, { it.name }))
+    }
+}
+
 @Serializable data class RoutineListing(val routines: List<Routine>, val runs: List<RoutineRun>) {
     fun summary(routine: Routine): String {
         runs.firstOrNull { it.routineId == routine.id && it.isActive }?.let { return it.label }

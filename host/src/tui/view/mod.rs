@@ -32,6 +32,7 @@ mod prompts;
 mod proposals;
 mod roster;
 mod roster_tools;
+mod routine_calendar;
 mod rules;
 mod skill;
 mod studio;

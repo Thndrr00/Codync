@@ -15,6 +15,7 @@ struct RoutinesView: View {
     @State private var busy = false
     @State private var error: String?
     @State private var loadError: String?
+    @State private var mode: RoutineMode = .list
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -29,7 +30,15 @@ struct RoutinesView: View {
             }
             if let loadError { Text(loadError).font(.caption).foregroundStyle(Palette.danger) }
             if let error { Text(L10n.tr(error)).font(.caption).foregroundStyle(.red).textSelection(.enabled) }
-            listing
+            SegmentedChoice(selection: $mode, options: [
+                (id: RoutineMode.list, label: L10n.tr("List")),
+                (id: RoutineMode.calendar, label: L10n.tr("Calendar")),
+            ])
+            if mode == .calendar {
+                RoutineCalendarView(botId: botId)
+            } else {
+                listing
+            }
         }
         .foregroundStyle(Palette.text)
         .font(.system(size: 13))
@@ -156,6 +165,11 @@ struct RoutinesView: View {
             loadError = nil
         } catch is CancellationError {} catch { self.loadError = error.localizedDescription }
     }
+}
+
+private enum RoutineMode: Hashable {
+    case list
+    case calendar
 }
 
 struct EditorTarget: Identifiable {

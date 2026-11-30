@@ -155,6 +155,22 @@ import Testing
     #expect(restored.windowEnd == 1080)
 }
 
+@Test func aRoutineCalendarMergesRunsWithTheirOccurrence() throws {
+    let data = Data(#"""
+    {"routines":[{"id":"r","botId":"b","name":"Morning","instruction":"Check","triggers":[],"enabled":true,
+                   "createdAt":0,"updatedAt":0,"triggerDescriptions":[]}],
+     "runs":[{"id":"run","routineId":"r","botId":"b","status":"failed","createdAt":10,"scheduledFor":1000}],
+     "scheduled":[{"routineId":"r","at":1000},{"routineId":"r","at":2000}]}
+    """#.utf8)
+    let calendar = try JSONDecoder().decode(RoutineCalendar.self, from: data)
+    let entries = calendar.entries()
+    #expect(entries.count == 2)
+    #expect(entries[0].runId == "run")
+    #expect(entries[0].status == "Failed")
+    #expect(entries[1].status == "Scheduled")
+    #expect(entries[0].name == "Morning")
+}
+
 @Test func aRoutineDecodesItsPoliciesWhenTheHostSendsThem() throws {
     let with = Data(#"{"id":"r","botId":"b","name":"Check","instruction":"Check","triggers":[],"enabled":true,"createdAt":0,"updatedAt":0,"triggerDescriptions":[],"missedPolicy":"runOnce","limitPolicy":"skip"}"#.utf8)
     #expect(try JSONDecoder().decode(Routine.self, from: with).missedPolicy == "runOnce")

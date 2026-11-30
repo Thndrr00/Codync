@@ -64,6 +64,11 @@ impl App {
                 })));
                 return None;
             }
+            (KeyCode::Char('v'), _) => {
+                self.overlays.push(Overlay::Routines(l));
+                self.open_routine_calendar(bot);
+                return None;
+            }
             (KeyCode::Char('c'), _) => {
                 // Or ask the bot to set one up: start the ask in its chat.
                 let draft = self.drafts.entry(bot).or_default();

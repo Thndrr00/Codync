@@ -76,7 +76,7 @@ import kotlinx.coroutines.launch
     val busy = "routines:${bot.id}" in state.busy
     // The open editor: on a routine (its id), or "" setting up a new one.
     var editing by remember(bot.id) { mutableStateOf(initialId) }
-    var flow by remember(bot.id) { mutableStateOf(false) }
+    var mode by remember(bot.id) { mutableStateOf("list") }
     var runHistory by remember(bot.id) { mutableStateOf<Map<String, RoutineHistorySelection>>(emptyMap()) }
     LaunchedEffect(bot.id, online) { if (online) while (true) { store.loadRoutines(bot.id); delay(3_000) } }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -85,27 +85,31 @@ import kotlinx.coroutines.launch
             IconButton("Ask the bot for a routine", "text.bubble", enabled = online) { store.editDraft(bot.id, null, "I want a routine that "); leave() }
             IconButton("Set up a routine", "plus", enabled = online) { editing = "" }
         }
-        SegmentedChoice(flow, listOf(false to tr("List"), true to tr("Flow")), { flow = it })
-        if (flow) RoutineFlowView(bot, state, store) else {
-        val routines = listing?.routines.orEmpty()
-        if (routines.isEmpty()) Text(tr(if (listing != null) "No routines yet. Ask the bot for one, or set it up yourself with +." else "Loading routines…"),
-            Modifier.outlinedCard(vertical = 14.dp), style = Type.system(12f).copy(lineHeight = Type.system(12f).lineHeight * 1.25f), color = Palette.secondary)
-        else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (routine in routines) {
-                Row(Modifier.outlinedCard(vertical = 0.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.weight(1f).plainButton { editing = routine.id }.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(routine.name, style = Type.system(13f), color = Palette.text)
-                        Text(listing?.summary(routine).orEmpty(), style = Type.caption, color = if (routine.lastError == null) Palette.secondary else Palette.danger)
+        SegmentedChoice(mode, listOf("list" to tr("List"), "flow" to tr("Flow"), "calendar" to tr("Calendar")), { mode = it })
+        when (mode) {
+            "flow" -> RoutineFlowView(bot, state, store)
+            "calendar" -> RoutineCalendarView(bot, store)
+            else -> {
+                val routines = listing?.routines.orEmpty()
+                if (routines.isEmpty()) Text(tr(if (listing != null) "No routines yet. Ask the bot for one, or set it up yourself with +." else "Loading routines…"),
+                    Modifier.outlinedCard(vertical = 14.dp), style = Type.system(12f).copy(lineHeight = Type.system(12f).lineHeight * 1.25f), color = Palette.secondary)
+                else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (routine in routines) {
+                        Row(Modifier.outlinedCard(vertical = 0.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(Modifier.weight(1f).plainButton { editing = routine.id }.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(routine.name, style = Type.system(13f), color = Palette.text)
+                                Text(listing?.summary(routine).orEmpty(), style = Type.caption, color = if (routine.lastError == null) Palette.secondary else Palette.danger)
+                            }
+                            CodyncSwitch(routine.enabled, { store.routineAction(bot.id, routine.id, "setRoutineEnabled", it) },
+                                Modifier.width(34.dp).semantics { contentDescription = routine.name }, enabled = online && !busy) {}
+                        }
+                        RoutineRunHistory(routine.name, listing?.runs.orEmpty().filter { it.routineId == routine.id },
+                            runHistory[routine.id] ?: RoutineHistorySelection()) { selection ->
+                            runHistory = runHistory + (routine.id to selection)
+                        }
                     }
-                    CodyncSwitch(routine.enabled, { store.routineAction(bot.id, routine.id, "setRoutineEnabled", it) },
-                        Modifier.width(34.dp).semantics { contentDescription = routine.name }, enabled = online && !busy) {}
-                }
-                RoutineRunHistory(routine.name, listing?.runs.orEmpty().filter { it.routineId == routine.id },
-                    runHistory[routine.id] ?: RoutineHistorySelection()) { selection ->
-                    runHistory = runHistory + (routine.id to selection)
                 }
             }
-        }
         }
     }
     // Item-based, so the editor always gets the routine it was opened on; it opens once that routine is listed.

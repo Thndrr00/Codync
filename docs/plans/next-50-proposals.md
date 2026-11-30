@@ -34,9 +34,9 @@ trimestre o más.
    [threads-for-teams](../plans/threads-for-teams.md), el fork de sesión y el resumen de turnos.
    **Tamaño:** L · **P2**.
 
-3. **Mensajes y artifacts fijados** — fijar un mensaje, archivo o artifact a un bot, con una pestaña
-   “Fijados” buscable y salto directo al punto original. **Clientes:** los cuatro.
-   **Reutiliza:** el modelo de mensajes, `readArtifact`, las colecciones y el buscador.
+3. **Respuestas guardadas y snippets** — guardar un texto, un prompt o un bloque de código y
+   insertarlo desde el compositor con `/`, por bot o global. **Clientes:** los cuatro.
+   **Reutiliza:** el compositor, los comandos `/`, las plantillas de bot y la búsqueda.
    **Tamaño:** M · **P1**.
 
 4. **Mapa de la conversación** — un outline lateral con turnos del usuario, herramientas, artifacts,
@@ -44,10 +44,9 @@ trimestre o más.
    **Clientes:** desktop y TUI completos; iPhone/Android con una versión compacta.
    **Reutiliza:** el trace, `usage` y los eventos ya emitidos por el turno. **Tamaño:** M · **P2**.
 
-5. **Secciones del roster** — secciones creadas por el usuario, arrastrar bots entre ellas, plegar,
-   filtrar y sincronizar el orden entre dispositivos. **Clientes:** los cuatro.
-   **Reutiliza:** [roster-sections](../plans/roster-sections.md), el orden ya sincronizado y los
-   componentes de roster. **Tamaño:** M · **P2**.
+5. **Filtros y vistas guardadas del roster** — vistas por no leídos, atención, trabajando, modelo,
+   sección o computadora, guardadas por dispositivo y con un badge. **Clientes:** los cuatro.
+   **Reutiliza:** los filtros y secciones existentes y el orden del roster. **Tamaño:** M · **P2**.
 
 ## B. Equipos y control
 
@@ -78,9 +77,10 @@ trimestre o más.
 
 ## C. Rutinas y automatización
 
-11. **Calendario de rutinas** — vista mes/semana/lista con próximas ejecuciones, conflictos de hora,
-    pausas y reprogramación en lote. **Clientes:** los cuatro. **Reutiliza:** `routines`, la
-    programación por cron/intervalo y el calendario del sistema. **Tamaño:** L · **P1**.
+11. **Planificador de carga de rutinas** — detectar ejecuciones solapadas, bots/modelos saturados y
+    ventanas de uso, y proponer reprogramar o mover la rutina a otro bot; aplica el cambio en lote.
+    **Clientes:** los cuatro. **Reutiliza:** `routineCalendar` (ya en los cuatro), `usage`, el
+    editor de horarios y la salud del computador. **Tamaño:** L · **P1**.
 
 12. **Pipelines entre rutinas** — una rutina produce un artifact o un resultado y dispara la
     siguiente; condiciones, reintentos, saltos y cancelación en cascada. **Clientes:** los cuatro.

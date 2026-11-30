@@ -21,7 +21,9 @@ the selected type and keeps them until Schedule or Webhook replaces them. The TU
 in a time zone that Tab completes) offers the same actions.
 A saved webhook routine's form shows its public URL and key (copy, reveal, replace
 with confirmation; TUI `w` copies a curl command and `W` replaces the
-key). Creation/update notices open the routine.
+key). Creation/update notices open the routine. **List / Calendar** on desktop, iPhone and Android
+shows the next seven days grouped by day, with each clock occurrence and the run that stood for it;
+the terminal's routines sheet opens the same read-only calendar with `v`.
 
 ## Apple setup interface
 
@@ -220,6 +222,7 @@ All normal methods use the existing authenticated host API / authorized E2E chan
 | Method | Body |
 |---|---|
 | `routines` | `botId` |
+| `routineCalendar` | `botId`, `from`, `to` in Unix ms (at most 60 days): the runs in the window, the definitions, and the clock occurrences still to come |
 | `routineSchedule` | `triggers` + preferred `timeZone` to load, or `draft` to preview; returns hydrated form, validated triggers, summary, warning, next run |
 | `saveRoutine` | `botId`, optional `id`, `name`, `instruction`, `schedule` form or `triggers`, optional `enabled`, `timeoutSeconds` |
 | `setRoutineEnabled` | `botId`, `id`, `enabled` |

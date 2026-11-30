@@ -35,6 +35,7 @@ mod plugin;
 mod prompts;
 mod replies;
 mod review;
+mod routine_calendar;
 mod routines;
 mod skill;
 mod studio;
@@ -62,6 +63,7 @@ pub use pages::Page;
 pub use plugin::PluginSheet;
 pub use prompts::Prompts;
 pub use review::Review;
+pub use routine_calendar::RoutineCalendar;
 pub use skill::SkillSheet;
 pub use studio::Studio;
 pub use when::complete_zone;
@@ -184,6 +186,9 @@ pub enum Reply {
     Studio,
     /// The design projects shared on this computer (`designProjectsShared`), read-only.
     DesignProjects,
+    /// The next seven days of a bot's routines (`routineCalendar`).
+    RoutineCalendar,
+
     /// `pluginScaffold` wrote a minimal plugin: its folder and files.
     PluginScaffolded,
     Auth(String),
