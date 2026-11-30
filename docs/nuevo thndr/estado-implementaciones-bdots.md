@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Caché cloud de AppuBot (22 adiciones + UI en 4 clientes)
+
+`bdots_cloud_cache.rs` añade 17 helpers puros y 5 constantes adaptados de
+`apps/desktop/src/main/core/services/cloudCache.ts` de **AppuBot** (Apache 2.0): claves y nombres de
+archivo, dueños y poda de computadoras que dejan de ser de la persona. El endpoint `botInsights`
+añade el campo `cloudcache`; la sección «Cloud cache» se muestra en los cuatro clientes. Reutiliza
+`bdots_desk`.
+
 ## Tarjeta de diff (21 adiciones + UI en 4 clientes)
 
 `bdots_diff_card.rs` añade 18 helpers puros y 3 constantes portados de `views/diff.ts` de **coucou**:

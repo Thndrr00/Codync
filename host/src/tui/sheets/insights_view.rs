@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let cloudcache = &data["cloudcache"];
+    if cloudcache.is_object() {
+        line(buf, &mut y, tr("Cloud cache").into_owned(), t.bold.patch(t.panel));
+        let headline = cloudcache["headline"].as_str().unwrap_or("");
+        let file = cloudcache["file"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {file}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let diffcard = &data["diffcard"];
     if diffcard.is_object() {
         line(buf, &mut y, tr("Diff card").into_owned(), t.bold.patch(t.panel));

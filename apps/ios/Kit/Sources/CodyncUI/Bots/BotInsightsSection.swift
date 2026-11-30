@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let cloudcache = insights.cloudcache
+                    Text(cloudcache.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Keys")): \(cloudcache.keys)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Pruned")): \(cloudcache.pruned)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let diffcard = insights.diffcard
                     Text(diffcard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("File")): \(diffcard.file)").font(.footnote).foregroundStyle(Palette.secondary)

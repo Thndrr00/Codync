@@ -4121,6 +4121,27 @@ fn diff_card_view() -> Value {
     })
 }
 
+/// Cloud-computer cache from AppuBot.
+fn cloud_cache_view() -> Value {
+    use crate::bdots_cloud_cache as c;
+
+    let keys = vec![c::cache_key(None), c::cache_key(Some("a")), c::cache_key(Some("b"))];
+    let view = json!({
+        "signedIn": true, "read": true, "accountStatus": "active", "ownState": "ready",
+        "teams": [{"id":"a","state":"ready"},{"id":"b","state":"lost"}]
+    });
+    let pruned = c::pruned_keys(&view, &keys);
+    json!({
+        "headline": format!("{} · {} · {}", c::CACHE_DIR, keys.len(), pruned.len()),
+        "tone": if pruned.is_empty() { "good" } else { "secondary" },
+        "icon": "externaldrive.badge.icloud",
+        "keys": keys.len(),
+        "pruned": pruned.len(),
+        "file": c::file_name(&c::cache_key(Some("a"))),
+        "summary": c::summary(&view, &keys),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4327,6 +4348,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "pcmaudio": pcm_audio_view(),
         "authreturn": auth_return_view(),
         "diffcard": diff_card_view(),
+        "cloudcache": cloud_cache_view(),
         "description": description,
         "model": model,
         "provider": provider,

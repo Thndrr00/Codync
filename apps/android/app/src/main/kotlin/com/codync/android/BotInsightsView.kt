@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val cloudcache = insights.cloudcache
+            CardSection("Cloud cache") {
+                row { Text(cloudcache.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Keys", cloudcache.keys.toString()) }
+                row { ValueRow("Pruned", cloudcache.pruned.toString()) }
+                row { ValueRow("File", cloudcache.file) }
+            }
             val diffcard = insights.diffcard
             CardSection("Diff card") {
                 row { Text(diffcard.headline, style = Type.subheadline.semibold, color = Palette.text) }

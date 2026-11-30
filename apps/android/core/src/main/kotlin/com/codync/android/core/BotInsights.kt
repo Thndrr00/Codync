@@ -156,9 +156,18 @@ data class BotInsights(
     val pcmaudio: InsightPcmAudio = InsightPcmAudio(),
     val authreturn: InsightAuthReturn = InsightAuthReturn(),
     val diffcard: InsightDiffCard = InsightDiffCard(),
+    val cloudcache: InsightCloudCache = InsightCloudCache(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed cloud-computer cache summary. */
+@Serializable
+data class InsightCloudCache(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val keys: Int = 0, val pruned: Int = 0, val file: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed diff card summary. */
