@@ -284,6 +284,7 @@ trimestre o más.
 - Diseño: design systems, grupos, proyectos compartidos (lectura en móvil/TUI), brand assets.
 - Rutinas, flujos, webhooks, recibos, Usage, memoria/beliefs, voz, pantalla remota, red de
   computadoras, cloud assistants, widgets, Live Activities, demo mode y analytics.
+- Calendario de rutinas de los próximos siete días en desktop, iPhone, Android y terminal.
 
 ## Regla de aceptación para las 50
 
