@@ -7,6 +7,7 @@
 
 mod analytics;
 pub mod apps;
+mod attention;
 mod bots;
 mod computer_activity;
 mod devices;
@@ -16,7 +17,6 @@ pub mod flow_steps;
 pub mod flows;
 mod inflight;
 pub(crate) mod mcp_policies;
-mod attention;
 mod memory;
 pub(crate) mod message_search;
 mod model;

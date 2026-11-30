@@ -15,8 +15,8 @@ mod file_tools;
 pub mod files;
 mod import;
 mod tools;
-pub(crate) mod workbench;
 pub mod turns;
+pub(crate) mod workbench;
 
 pub use agent_import::import as import_agent_memory;
 pub use api::call;

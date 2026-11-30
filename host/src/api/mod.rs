@@ -3,8 +3,8 @@
 //! direct end-to-end encrypted channel phones use (see `channel`).
 
 mod apps_bridge;
-mod attention;
 pub mod apps_runtime;
+mod attention;
 mod bots;
 mod catalog;
 mod computer_activity;
