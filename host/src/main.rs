@@ -90,6 +90,7 @@ mod bdots_live_frames;
 mod bdots_liveness;
 mod bdots_localfmt;
 mod bdots_mail;
+mod bdots_mail_plan;
 mod bdots_mailtext;
 mod bdots_markdown;
 mod bdots_mcp_bridge;

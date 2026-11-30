@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let mailplan = insights.mailplan
+                    Text(mailplan.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Phase")): \(mailplan.phase)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Status")): \(mailplan.status)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let ogg = insights.ogg
                     Text(ogg.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Pages")): \(ogg.pages)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val mailplan = insights.mailplan
+            CardSection("Mail plan") {
+                row { Text(mailplan.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Phase", mailplan.phase) }
+                row { ValueRow("Status", mailplan.status) }
+                row { ValueRow("Run", mailplan.run) }
+            }
             val ogg = insights.ogg
             CardSection("Ogg/Opus") {
                 row { Text(ogg.headline, style = Type.subheadline.semibold, color = Palette.text) }

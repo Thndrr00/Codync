@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let mailplan = &data["mailplan"];
+    if mailplan.is_object() {
+        line(buf, &mut y, tr("Mail plan").into_owned(), t.bold.patch(t.panel));
+        let headline = mailplan["headline"].as_str().unwrap_or("");
+        let status = mailplan["status"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {status}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let ogg = &data["ogg"];
     if ogg.is_object() {
         line(buf, &mut y, tr("Ogg/Opus").into_owned(), t.bold.patch(t.panel));

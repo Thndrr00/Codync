@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Plan de correo (23 adiciones + UI en 4 clientes)
+
+`bdots_mail_plan.rs` añade 18 helpers puros y 5 constantes portados de `views/mailplan.ts` de
+**coucou**: nombres de archivo, notas del plan, líneas de acciones, estados y controles por fase. El
+endpoint `botInsights` añade el campo `mailplan`; la sección «Mail plan» se muestra en los cuatro
+clientes. Reutiliza `bdots_desk`.
+
 ## Ogg/Opus de AppuBot (30 adiciones + UI en 4 clientes)
 
 `bdots_ogg.rs` añade 21 helpers puros y 9 constantes adaptados de

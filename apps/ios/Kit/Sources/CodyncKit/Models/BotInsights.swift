@@ -155,6 +155,7 @@ public struct BotInsights: Decodable, Sendable {
     public let diffcard: InsightDiffCard
     public let cloudcache: InsightCloudCache
     public let ogg: InsightOgg
+    public let mailplan: InsightMailPlan
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -184,6 +185,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed mail plan summary.
+public struct InsightMailPlan: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let phase: String
+    public let status: String
+    public let run: String
+    public let file: String
     public let summary: [InsightSummaryRow]
 }
 

@@ -4159,6 +4159,23 @@ fn ogg_view() -> Value {
     })
 }
 
+/// Mail plan card from coucou.
+fn mail_plan_view() -> Value {
+    use crate::bdots_mail_plan as m;
+
+    let phase = json!({"kind":"countdown","seconds":5});
+    json!({
+        "headline": format!("{} · {} · {}", m::PLAN_TITLE, m::NOTE_KINDS.len(), m::COUNTDOWN_SECONDS),
+        "tone": if m::is_idle_phase("ready") { "good" } else { "secondary" },
+        "icon": "envelope.badge",
+        "phase": "countdown",
+        "status": m::status_text(&phase, false, None),
+        "run": m::run_label(3),
+        "file": m::file_name("C:\\mail\\plan.pdf"),
+        "summary": m::summary("countdown", 3, 2),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4367,6 +4384,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "diffcard": diff_card_view(),
         "cloudcache": cloud_cache_view(),
         "ogg": ogg_view(),
+        "mailplan": mail_plan_view(),
         "description": description,
         "model": model,
         "provider": provider,

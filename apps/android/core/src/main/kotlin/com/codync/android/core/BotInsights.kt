@@ -158,9 +158,19 @@ data class BotInsights(
     val diffcard: InsightDiffCard = InsightDiffCard(),
     val cloudcache: InsightCloudCache = InsightCloudCache(),
     val ogg: InsightOgg = InsightOgg(),
+    val mailplan: InsightMailPlan = InsightMailPlan(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed mail plan summary. */
+@Serializable
+data class InsightMailPlan(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val phase: String = "", val status: String = "", val run: String = "",
+    val file: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed Ogg/Opus framing summary. */
