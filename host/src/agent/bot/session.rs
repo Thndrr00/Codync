@@ -466,16 +466,11 @@ impl Actor {
             Instructions::SystemPrompt => params["systemPrompt"] = system_prompt(&system),
             Instructions::FirstMessage => {}
         }
-        let res = self.session_request("session/new", params).await?;
+        let res = self.session_request("session/new", params.clone()).await?;
+        // OpenBot triage-15811/16316: read what the reply reports before it is parked as a model
+        // probe; a routine run opens it again while a declared app is missing.
+        let (res, sid, advertised, expected) = self.open_session_with_tools(res, &params).await?;
         let Some(conn) = self.conn.as_mut() else { bail!("agent not running") };
-        let sid = res["sessionId"]
-            .as_str()
-            .filter(|sid| !sid.is_empty())
-            .ok_or_else(|| anyhow!("agent returned no sessionId"))?
-            .to_owned();
-        // OpenBot triage-15811: read what the reply reports before it is parked as a model probe.
-        let advertised = mcp_start::reply_servers(&res);
-        let expected = mcp_start::declared_servers(&servers);
         conn.loaded.insert(sid.clone(), Instant::now());
         conn.renamed.insert(sid.clone(), renamed);
         conn.allocation_uncertain = false;

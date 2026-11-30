@@ -50,6 +50,7 @@ export function AgentAccounts({ backend, onChanged }: { backend: Backend; onChan
 
   useEffect(() => {
     let cancelled = false
+    const loadedAt = saveSequence.current
     setLoading(true)
     setError(null)
     const client = store.ready()
@@ -59,7 +60,8 @@ export function AgentAccounts({ backend, onChanged }: { backend: Backend; onChan
     ])).then(([states, policy]) => {
       if (!cancelled) {
         setAccounts(states.accounts)
-        setRotation(policy.rotation)
+        // A choice made while the first read was on its way stays selected.
+        if (saveSequence.current === loadedAt) setRotation(policy.rotation)
       }
     }).catch((cause: unknown) => {
       if (!cancelled) setError(`Couldn't load accounts: ${errorText(cause)}`)

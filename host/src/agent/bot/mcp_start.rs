@@ -6,7 +6,8 @@
 //! losing its tools.
 
 use super::Actor;
-use serde_json::Value;
+use anyhow::{Result, anyhow};
+use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
 /// How long a routine run waits for an MCP app that did not answer.
@@ -76,6 +77,36 @@ pub(super) fn retry_tools_after_reopen(
 }
 
 impl Actor {
+    /// Opens a routine run's session again while a declared app is missing, for about
+    /// [`MCP_START_WAIT`] (OpenBot triage-16316). Returns the reply, its session id and what it
+    /// reported as loaded; a chat, another agent or a complete report keeps the first reply.
+    pub(super) async fn open_session_with_tools(
+        &mut self,
+        initial: Value,
+        params: &Value,
+    ) -> Result<(Value, String, Option<Vec<String>>, Vec<String>)> {
+        let expected = declared_servers(&params["mcpServers"]);
+        let mut res = initial;
+        let mut sid = session_id(&res)?;
+        let mut advertised = reply_servers(&res);
+        let started = Instant::now();
+        while !tools_loaded(advertised.as_deref(), &expected) {
+            let waited = started.elapsed();
+            if !waits_for_mcp_app(&self.cfg.backend, self.active_routine.is_some(), waited) {
+                break;
+            }
+            // The reply's session already exists; close it before opening another.
+            if self.conn.as_ref().is_some_and(|conn| conn.sessions.close) {
+                let _ = self.request_with_timeout("session/close", json!({"sessionId": sid})).await;
+            }
+            tokio::time::sleep(MCP_START_RETRY.min(MCP_START_WAIT.saturating_sub(waited))).await;
+            res = self.session_request("session/new", params.clone()).await?;
+            sid = session_id(&res)?;
+            advertised = reply_servers(&res);
+        }
+        Ok((res, sid, advertised, expected))
+    }
+
     /// Before a routine or workflow run's session opens, ask each app that did not answer once
     /// more, for up to [`MCP_START_WAIT`] (OpenBot triage-16316). A chat is never held up, and a
     /// run whose apps are all healthy starts at once.
@@ -124,6 +155,14 @@ impl Actor {
             tokio::time::sleep(MCP_START_RETRY.min(MCP_START_WAIT.saturating_sub(started.elapsed()))).await;
         }
     }
+}
+
+fn session_id(reply: &Value) -> Result<String> {
+    reply["sessionId"]
+        .as_str()
+        .filter(|sid| !sid.is_empty())
+        .map(str::to_owned)
+        .ok_or_else(|| anyhow!("agent returned no sessionId"))
 }
 
 /// The wait before another retry: one minute, doubling to at most 30 minutes. Kept pure so the

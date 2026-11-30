@@ -6,8 +6,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SendOrderTest {
-    private fun send(nonce: String, at: Long, status: SendStatus, bot: String = "bot", thread: String? = null) =
-        PendingSend(nonce, bot, nonce, at, status, threadId = thread)
+    private fun send(nonce: String, at: Long, status: SendStatus, bot: String = "bot", thread: String? = null,
+        call: String? = null) = PendingSend(nonce, bot, nonce, at, status, threadId = thread, call = call)
 
     @Test fun `a message waits behind an earlier one that did not go`() {
         val failed = send("failed", 1, SendStatus.Failed)
@@ -24,6 +24,10 @@ class SendOrderTest {
         assertFalse(heldByUnsent(send("other-thread", 2, SendStatus.Waiting, thread = "doc:x"), listOf(failed)))
         assertTrue(heldByUnsent(send("same-thread", 2, SendStatus.Waiting, thread = "doc:x"),
             listOf(send("failed", 1, SendStatus.Failed, thread = "doc:x"))))
+        // A call's failed message never holds a chat message, or the reverse.
+        val call = send("call", 1, SendStatus.Failed, call = "call")
+        assertTrue(heldByUnsent(send("in-call", 2, SendStatus.Waiting, call = "call"), listOf(call)))
+        assertFalse(heldByUnsent(send("chat", 2, SendStatus.Waiting), listOf(call)))
     }
 
     @Test fun `only what comes after the unsent message waits`() {
