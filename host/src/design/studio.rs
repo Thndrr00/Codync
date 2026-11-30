@@ -31,6 +31,7 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
         "exportStudioProject" => export_project(hub, b).await,
         "studioComments" => comments(hub, b).await,
         "studioConversations" => conversations(hub, b).await,
+        "studioOverview" => overview(hub).await,
         "studioCatalog" => catalog(hub).await,
         "studioProjects" => projects(hub),
         "studioRenders" => renders(hub),
@@ -272,6 +273,106 @@ async fn comments(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
         ),
     )
     .await
+}
+
+/// `studioOverview {}`: one read-only answer for every client, with no local paths: the studio's
+/// state and version, its projects, catalog, render queue, kept backups and update status. A phone
+/// reads it through its encrypted channel; only the desktop reads files, comments or backs up.
+async fn overview(hub: &Arc<Hub>) -> Result<Value> {
+    let state = hub.opendesign.state();
+    let running = state["state"] == "running";
+    let projects = if running { projects(hub).map(public_projects).unwrap_or_else(|_| json!([])) } else { json!([]) };
+    let catalog = if running { catalog(hub).await.unwrap_or_else(|_| json!({})) } else { json!({}) };
+    let renders = public_renders(renders(hub));
+    let backups = public_backups(hub.opendesign.backups()["backups"].clone());
+    let backups_message = if backups.as_array().is_none_or(|rows| rows.is_empty()) {
+        Some("No studio data has been backed up yet; Codync writes one before each managed update.")
+    } else {
+        None
+    };
+    let update = hub.opendesign.update_policy();
+    // The state's own error can name the install or data folder, so a phone gets one fixed sentence.
+    let error = match state["state"].as_str() {
+        Some("missing") => Some("OpenDesign isn't installed on this computer."),
+        Some("error") => Some("OpenDesign isn't running; check it in Settings on the computer."),
+        _ => None,
+    };
+    Ok(json!({
+        "state": state["state"],
+        "version": state["version"],
+        "space": state["space"],
+        "error": error,
+        "projects": projects,
+        "catalog": catalog,
+        "renders": renders,
+        "backups": backups,
+        "backupsMessage": backups_message,
+        "update": {
+            "installed": update["installed"],
+            "latest": update["latest"],
+            "available": update["available"],
+            "phase": update["phase"],
+        },
+    }))
+}
+
+/// The projects a phone may see: ids and names, never the folder each one lives in.
+fn public_projects(value: Value) -> Value {
+    let projects: Vec<Value> = value["projects"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|project| {
+            let id = project["id"].as_str()?;
+            Some(json!({"id": id, "name": project["name"].as_str().unwrap_or(id)}))
+        })
+        .collect();
+    json!(projects)
+}
+
+/// The render queue without any local path an entry may carry.
+fn public_renders(value: Value) -> Value {
+    let renders: Vec<Value> = value["renders"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .map(|(index, row)| {
+            let id = row["id"]
+                .as_str()
+                .map(str::to_owned)
+                .or_else(|| row["id"].as_u64().map(|id| id.to_string()))
+                .or_else(|| row["renderId"].as_str().map(str::to_owned))
+                .unwrap_or_else(|| index.to_string());
+            json!({
+                "id": id,
+                "projectName": row["projectName"].as_str().or_else(|| row["project"].as_str()),
+                "projectId": row["projectId"].as_str(),
+                "kind": row["kind"].as_str().or_else(|| row["format"].as_str()).or_else(|| row["type"].as_str()),
+                "state": row["state"].as_str().or_else(|| row["status"].as_str()),
+                "progress": row["progress"].as_f64(),
+            })
+        })
+        .collect();
+    json!(renders)
+}
+
+/// The kept backups without their full paths.
+fn public_backups(value: Value) -> Value {
+    let backups: Vec<Value> = value
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|backup| {
+            let name = backup["name"].as_str()?;
+            Some(json!({
+                "name": name,
+                "size": backup["size"].as_u64(),
+                "createdAt": backup["createdAt"].as_u64(),
+            }))
+        })
+        .collect();
+    json!(backups)
 }
 
 /// `studioCatalog {}`: how many skills, templates, plugins and media models the connected studio
@@ -547,6 +648,27 @@ mod tests {
         let wrapped = conversations_of(json!({"conversations": [{"id": "c2"}], "total": 1}));
         assert_eq!(wrapped["conversations"][0]["id"], "c2");
         assert_eq!(wrapped["total"], serde_json::Value::Null);
+    }
+
+    #[test]
+    fn a_phone_overview_names_projects_renders_and_backups_without_paths() {
+        let projects = public_projects(json!({"projects": [
+            {"id": "acme", "name": "Acme", "path": "/home/me/opendesign/acme"}
+        ]}));
+        assert_eq!(projects[0]["name"], "Acme");
+        assert!(projects[0].get("path").is_none());
+
+        let renders = public_renders(json!({"renders": [
+            {"id": 7, "projectName": "Acme", "kind": "pdf", "state": "running", "progress": 0.5,
+             "path": "/home/me/opendesign/acme/out.pdf"}
+        ]}));
+        assert_eq!(renders[0]["id"], "7");
+        assert_eq!(renders[0]["progress"].as_f64(), Some(0.5));
+        assert!(renders[0].get("path").is_none());
+
+        let backups = public_backups(json!([{"name": "1-manual.zip", "path": "/secret", "size": 9}]));
+        assert_eq!(backups[0]["name"], "1-manual.zip");
+        assert!(backups[0].get("path").is_none());
     }
 
     #[test]

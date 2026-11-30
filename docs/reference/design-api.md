@@ -70,6 +70,7 @@ studio; the projects shared on this computer are stored in the host's kv table.
 | `designFileVersion` | `{projectId, path, versionId}` | `{version, content}` for one HTML version |
 | `readDesignFile` | `{projectId, path}` | `{data, size}` with `data` base64; `path` may not leave the project |
 | `exportStudioProject` | `{projectId, fileName, format: "pptx" \| "pdf" \| "png", deck?}` | `{data, size, sha256, format, projectId, fileName}`: the studio renders the file; `pdf` uses its pixel-perfect `pdf-image` route and `png` its image route. Local only. |
+| `studioOverview` | `{}` | `{state, version, space, error, projects: [{id, name}], catalog: {skills, skillNames, templates, templateNames, plugins, media}, renders: [{id, projectName, projectId, kind, state, progress}], backups: [{name, size, createdAt}], backupsMessage, update: {installed, latest, available, phase}}`. Read-only and safe for every paired client: no local paths. |
 | `studioConversations` | `{projectId}` | `{conversations}`, the project's conversations (a bare list or `{conversations}` from the studio). Local only. |
 | `studioComments` | `{projectId, conversationId}` | The studio's `{comments}` for that project conversation, passed through. Local only. |
 | `studioCatalog` | `{}` | `{skills, skillNames, templates, templateNames, plugins, media: {images, videos}}`; counts are `null` when that route is absent. Local only. |

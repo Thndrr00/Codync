@@ -36,6 +36,7 @@ mod replies;
 mod review;
 mod routines;
 mod skill;
+mod studio;
 mod when;
 
 pub use analytics::AnalyticsSheet;
@@ -60,6 +61,7 @@ pub use plugin::PluginSheet;
 pub use prompts::Prompts;
 pub use review::Review;
 pub use skill::SkillSheet;
+pub use studio::Studio;
 pub use when::complete_zone;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -176,6 +178,8 @@ pub enum Reply {
     Plugins,
     /// The image prompt catalog (`designPrompts`), for the prompts page.
     Prompts,
+    /// The OpenDesign studio overview (`studioOverview`), for the read-only studio page.
+    Studio,
     /// `pluginScaffold` wrote a minimal plugin: its folder and files.
     PluginScaffolded,
     Auth(String),

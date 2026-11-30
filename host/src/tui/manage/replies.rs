@@ -221,6 +221,15 @@ impl App {
                     }
                 }
             }
+            Reply::Studio => {
+                for o in &mut self.overlays {
+                    if let Overlay::Studio(s) = o {
+                        s.error = None;
+                        s.scroll = 0;
+                        s.overview = Some(v.clone());
+                    }
+                }
+            }
             Reply::PluginScaffolded => {
                 if let Some(i) = self.overlays.iter().rposition(|o| matches!(o, Overlay::Fields(_))) {
                     self.overlays.truncate(i);
@@ -374,6 +383,14 @@ impl App {
                 for o in &mut self.overlays {
                     if let Overlay::Prompts(p) = o {
                         p.error = Some(e.clone());
+                    }
+                }
+            }
+            // An older host has no studio overview: the page says so.
+            Reply::Studio => {
+                for o in &mut self.overlays {
+                    if let Overlay::Studio(s) = o {
+                        s.error = Some(e.clone());
                     }
                 }
             }

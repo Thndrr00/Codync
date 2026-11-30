@@ -12,11 +12,13 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - 新的「Artifacts」小工具：在主畫面上看到所選電腦最新的三個 artifact，以及等待你審閱的數量，點一下即可開啟。
 - 匯出或算圖時，「即時動態」會在鎖定畫面與動態島顯示進度，完成後自動結束。
 - 現在可以直接在 artifact 上用 Apple Pencil 或手指標註，並把畫面和說明一起留言給 Bot。
+- 「電腦管理」新增「OpenDesign」：唯讀查看工作室是否執行、版本與空間、技能與範本數量、專案、算圖佇列、備份與更新狀態。
 
 ### en-US
 - A new Artifacts widget shows the three newest artifacts of your selected computer and how many wait for your review; tap one to open it.
 - A Live Activity follows exports and renders on the Lock Screen and Dynamic Island, then ends when the work is done.
 - Annotate an artifact with Apple Pencil or your finger and send the drawing with a note to the bot in one comment.
+- Computer management has a read-only OpenDesign row: whether the studio runs, its version and space, catalog counts, projects, render queue, backups and update status.
 
 ## 2.30.0
 

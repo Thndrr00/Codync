@@ -34,7 +34,10 @@ logTail, space}`;
 shape. `restart` is the Update button: the daemon stops and starts again from the files on disk,
 which is what an app update needs. The service starts with the host when it is on.
 
-States: `stopped`, `starting`, `running`, `missing`, `error`.
+States: `stopped`, `starting`, `running`, `missing`, `error`. `studioOverview {}` is the same
+service as one read-only answer for iPhone, Android and the terminal: state, version, space, catalog,
+projects, renders, kept backups and update status, with no local paths. Only the desktop starts,
+updates, browses files or writes a backup.
 
 Sharing and versions: `publishToStudio {botId, artifactId}` writes one artifact into the studio's
 project folder (one sentence when the daemon doesn't keep a shareable data folder);

@@ -13,11 +13,13 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 新的「Artifacts」小工具：在主畫面上看到所選電腦最新的三個 artifact，以及等待你審閱的數量，點一下即可開啟。
 - 現在可以直接在 artifact 上用觸控筆或手指標註，並把畫面和說明一起留言給 Bot。
 - 從其他 App 分享圖片或連結到 Codync 時，可以先選 Bot，再決定是否送出。
+- 「電腦管理」新增「OpenDesign」：唯讀查看工作室是否執行、版本與空間、技能與範本數量、專案、算圖佇列、備份與更新狀態。
 
 ### en-US
 - A new Artifacts widget shows the three newest artifacts of your selected computer and how many wait for your review; tap one to open it.
 - Annotate an artifact with your stylus or finger and send the drawing with a note to the bot in one comment.
 - Sharing an image or a link to Codync from another app now lets you pick the bot first and send when you are ready.
+- Computer management has a read-only OpenDesign row: whether the studio runs, its version and space, catalog counts, projects, render queue, backups and update status.
 
 ## 2.39.0
 

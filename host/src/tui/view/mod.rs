@@ -32,6 +32,7 @@ mod roster;
 mod roster_tools;
 mod rules;
 mod skill;
+mod studio;
 mod style;
 mod time;
 mod trace;

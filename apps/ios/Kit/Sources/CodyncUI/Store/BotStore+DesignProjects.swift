@@ -14,4 +14,15 @@ extension BotStore {
         guard let client else { return [] }
         return (try? await client.designProjectsShared()) ?? []
     }
+
+    /// The computer's OpenDesign studio as every client can read it (`studioOverview`). Nil when it
+    /// can't be reached or the host predates the method.
+    public func loadStudioOverview() async -> StudioOverview? {
+        guard let client else { return nil }
+        do {
+            return try await client.studioOverview()
+        } catch {
+            return nil
+        }
+    }
 }

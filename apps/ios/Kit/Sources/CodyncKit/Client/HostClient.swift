@@ -520,6 +520,13 @@ public extension HostClient {
         return DesignProject.list(in: data)
     }
 
+    /// A read-only view of the OpenDesign studio this computer runs (`studioOverview`): state, catalog,
+    /// projects, render queue, backups and update status. No paths; older hosts have none.
+    func studioOverview() async throws -> StudioOverview? {
+        let data = try await transport.call("studioOverview", body: try Self.encoder.encode(Empty()), timeout: 20)
+        return StudioOverview.decode(in: data)
+    }
+
     /// The design projects shared with this computer's team (`designProjectsShared`): the folders member bots read
     /// as a reference. None from an older host, so the list stays out.
     func designProjectsShared() async throws -> [SharedDesignProject] {

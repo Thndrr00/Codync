@@ -343,6 +343,13 @@ read `GET /api/projects/:id/files/:path/versions[/:versionId]`; 0.27 keeps histo
 only, so another file gets one sentence. This is a read-only bridge: no client shows a version
 picker yet, and restoring a version stays in the studio.
 
+**Studio overview on every client.** `studioOverview {}` is one read-only answer for iPhone,
+Android and the terminal: `state`, `version`, `space`, `error`, the studio's `projects` (ids and
+names), `catalog`, `renders`, kept `backups` with size and time, and `update`. It strips every local
+path before answering, so a paired phone sees what the studio is doing without reading its files.
+Phones show it from Computer management → OpenDesign, and the terminal from its actions menu. Starting,
+updating, exporting, browsing files and writing a backup remain on the desktop.
+
 **Studio catalog.** `studioCatalog {}` counts the skills, templates, plugins and media models the
 connected studio reports (`GET /api/skills`, `/api/design-templates`, `/api/plugins`,
 `/api/media/models`); a route the build lacks is `null`, not a failed whole answer. `skillNames` and
@@ -535,9 +542,11 @@ The desktop's bot settings also offer **Import folder…** for this computer's b
 imports it with `importDesignFolder`, refreshes the catalog and selects the new system. Phones and the terminal list an
 imported system through `designSystems` like any other; they don't pick a folder because it is a path on the computer.
 
-The studio's own service surface is desktop-only: installing and updating it, its backups and log, and its project
-folders, file versions, catalog and comments read and write this computer's studio data. iPhone, Android and the
-terminal keep the bot design-system picker and the shared projects, which are ordinary host methods they can call.
+The studio's own service surface is desktop-only except its read-only overview: installing and updating it, its
+backups and log, and its project folders, file versions, catalog details and comments read and write this
+computer's studio data. iPhone, Android and the terminal show `studioOverview` (state, catalog, projects, renders,
+backups and update status) and keep the bot design-system picker and the shared projects, which are ordinary host
+methods they can call.
 
 Implementation status: the host (catalog, validation, profile brief, profile update, API) and all four clients
 implement the picker for bots and groups. iPhone and Android still need their builds and emulator checks (they were
@@ -559,8 +568,10 @@ an older host answers an unknown method, and the extra `theme`, `themes` and `co
 ignored by a client that doesn't read them. No `minApp` change is needed. `studioCapabilities`
 and `importStudioSystem` are additive in the same way: a client hides the rows an older host can't
 answer, and a host without them leaves the studio card as it was. `studioCatalog`,
-`studioConversations`, `openDesignBackups` and `backupOpenDesign` are new host methods with the same
-rule: the cards that read them stay out or show one sentence on an older host, and no client breaks. The extra `export`, `versions`,
+`studioConversations`, `openDesignBackups`, `backupOpenDesign` and `studioOverview` are new host methods with
+the same rule: the cards that read them stay out or show one sentence on an older host, and no client breaks.
+`studioOverview` is additive for phones and the terminal too: an older host answers an unknown method and the
+sheet stays empty. The extra `export`, `versions`,
 `media`, `commentsNote` and `mcp.transport` keys and the optional `projectId` in
 `importStudioSystem` are additive too; `designFileVersions` and `designFileVersion` are new host
 methods an older host answers as unknown. `importStudioSystem` keeps the project path working, and

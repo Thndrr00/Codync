@@ -181,6 +181,10 @@ object HostClient {
     suspend fun designProjectsShared(channel: EncryptedChannel): List<SharedDesignProject> =
         SharedDesignProject.list(channel.call("designProjectsShared"))
 
+    /** A read-only view of the computer's OpenDesign studio (`studioOverview`); older hosts have none. */
+    suspend fun studioOverview(channel: EncryptedChannel): StudioOverview? =
+        StudioOverview.from(channel.call("studioOverview"))
+
     /** The files the user marked as a bot's design reference (`designReferences`). */
     suspend fun designReferences(channel: EncryptedChannel, botId: String): List<DesignReference> =
         json.decodeFromJsonElement(channel.call("designReferences", buildJsonObject { put("botId", botId) }).jsonObject.getValue("references"))
