@@ -96,8 +96,9 @@ program that doesn't answer one is still found.
 - A run is a child of the host, in the host's tree, and is killed with it. It is not isolated: it runs
   as the user, with the user's files and network, exactly as the document's "binario invocado" mode
   says. A tool that needs isolation (a container, a VM) is a catalog entry of its own.
-- `toolboxRun`, `toolboxList` and `toolboxScan` are local-only (`api/devices.rs`): a paired phone
-  can't launch programs on the computer.
+- `toolboxRun`, `toolboxStart` and `toolboxStop` are local-only (`api/devices.rs`): a paired phone
+  can't launch or stop programs on the computer. `toolboxList` and the first `toolboxScan` are
+  read-only, so the phone's Programs tab may ask for them.
 
 ## In the app
 

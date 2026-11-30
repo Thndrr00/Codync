@@ -64,15 +64,13 @@ const LOCAL_ONLY: &[&str] = &[
     "computerCall",
     "computerTools",
     "chatCall",
-    "toolboxList",
-    "toolboxScan",
     "toolboxRun",
     "toolboxStart",
     "toolboxStop",
-    "servicesStatus",
+    // A phone reads the catalog and the services, and may ask for a service check, but the
+    // addresses and the programs themselves stay on the computer.
     "setServiceUrl",
     "setServiceOption",
-    "serviceCheck",
     "teamCall",
     "agentCall",
     "manageCall",
@@ -307,6 +305,13 @@ mod tests {
         }
         assert!(permit(&both, "send").is_ok());
         assert!(permit(&both, "networkView").is_ok(), "phones read the network");
+        assert!(permit(&both, "toolboxList").is_ok(), "phones read the catalog");
+        assert!(permit(&both, "toolboxScan").is_ok(), "a phone may ask for the first scan");
+        assert!(permit(&both, "toolboxRun").is_err(), "phones don't launch programs");
+        assert!(permit(&both, "toolboxStart").is_err());
+        assert!(permit(&both, "servicesStatus").is_ok(), "phones see the services' addresses and updates");
+        assert!(permit(&both, "serviceCheck").is_ok());
+        assert!(permit(&both, "setServiceUrl").is_err(), "addresses are set on the computer");
         assert!(permit(&both, "screenOffer").is_ok());
         assert!(permit(&both, "screenPrepare").is_ok());
         assert!(permit(&control, "screenPrepare").is_err());

@@ -86,8 +86,9 @@ impl Entry {
         self.error = None;
     }
 
-    fn wire(&self) -> Value {
+    fn wire(&self, name: &str) -> Value {
         json!({
+            "name": name,
             "url": self.url,
             "auth": self.auth.name(),
             "autoUpdate": self.auto_update,
@@ -127,7 +128,7 @@ impl Services {
     pub fn state(&self) -> Value {
         let entries = self.entries.locked();
         let services: serde_json::Map<String, Value> =
-            entries.iter().map(|(id, entry)| ((*id).to_owned(), entry.wire())).collect();
+            entries.iter().map(|(id, entry)| ((*id).to_owned(), entry.wire(name_of(*id)))).collect();
         json!({ "services": services })
     }
 
@@ -228,6 +229,11 @@ impl Services {
 
 fn key(service: &str, field: &str) -> String {
     format!("service.{service}.{field}")
+}
+
+/// The name shown for a service, from the one table.
+fn name_of(id: &'static str) -> &'static str {
+    SERVICES.iter().find(|(service, _, _)| *service == id).map(|(_, name, _)| *name).unwrap_or(id)
 }
 
 /// Drops what was known of an instance from the store.
@@ -347,6 +353,7 @@ mod tests {
         services.set_url(&store, "penpot", "https://design.example.com").expect("a real address");
         services.set_options(&store, "gitea", Some(Auth::App), Some(false)).expect("options");
         let state = services.state();
+        assert_eq!(state["services"]["gitea"]["name"], "Gitea");
         assert_eq!(state["services"]["gitea"]["url"], "https://git.example.com/");
         assert_eq!(state["services"]["gitea"]["auth"], "app");
         assert_eq!(state["services"]["gitea"]["autoUpdate"], false);
