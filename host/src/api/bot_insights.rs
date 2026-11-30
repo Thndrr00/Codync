@@ -4208,6 +4208,27 @@ fn analytics_view() -> Value {
     })
 }
 
+/// Cloud file copies from AppuBot.
+fn cloud_files_view() -> Value {
+    use crate::bdots_cloud_files as c;
+
+    let entries = json!([
+        {"computer":"own","dir":"/r/own/a","size":1048576,"at":10},
+        {"computer":"team-x","dir":"/r/team-x/b","size":2097152,"at":20}
+    ]);
+    let all = entries.as_array().cloned().unwrap_or_default();
+    let total = c::total_bytes(&all);
+    json!({
+        "headline": format!("{} · {} · {}", all.len(), c::size_label(total), c::CLOUD_FILES_DIR),
+        "tone": if c::over_budget(total, c::copy_bytes(None)) { "secondary" } else { "good" },
+        "icon": "folder.badge.gearshape",
+        "copies": all.len(),
+        "size": c::size_label(total),
+        "budget": c::size_label(c::copy_bytes(None)),
+        "summary": c::summary(&all, c::copy_bytes(None)),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4419,6 +4440,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "mailplan": mail_plan_view(),
         "credit": credit_view(),
         "analytics": analytics_view(),
+        "cloudfiles": cloud_files_view(),
         "description": description,
         "model": model,
         "provider": provider,

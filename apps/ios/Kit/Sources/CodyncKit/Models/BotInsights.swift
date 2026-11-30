@@ -158,6 +158,7 @@ public struct BotInsights: Decodable, Sendable {
     public let mailplan: InsightMailPlan
     public let credit: InsightCredit
     public let analytics: InsightAnalytics
+    public let cloudfiles: InsightCloudFiles
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -187,6 +188,17 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed cloud file copies summary.
+public struct InsightCloudFiles: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let copies: Int
+    public let size: String
+    public let budget: String
     public let summary: [InsightSummaryRow]
 }
 

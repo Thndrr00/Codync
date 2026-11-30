@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val cloudfiles = insights.cloudfiles
+            CardSection("Cloud files") {
+                row { Text(cloudfiles.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Copies", cloudfiles.copies.toString()) }
+                row { ValueRow("Size", cloudfiles.size) }
+                row { ValueRow("Budget", cloudfiles.budget) }
+            }
             val analytics = insights.analytics
             CardSection("Analytics") {
                 row { Text(analytics.headline, style = Type.subheadline.semibold, color = Palette.text) }

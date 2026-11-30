@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let cloudfiles = insights.cloudfiles
+                    Text(cloudfiles.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Copies")): \(cloudfiles.copies)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Size")): \(cloudfiles.size)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let analytics = insights.analytics
                     Text(analytics.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Queued")): \(analytics.queued)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let cloudfiles = &data["cloudfiles"];
+    if cloudfiles.is_object() {
+        line(buf, &mut y, tr("Cloud files").into_owned(), t.bold.patch(t.panel));
+        let headline = cloudfiles["headline"].as_str().unwrap_or("");
+        let size = cloudfiles["size"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {size}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let analytics = &data["analytics"];
     if analytics.is_object() {
         line(buf, &mut y, tr("Analytics").into_owned(), t.bold.patch(t.panel));

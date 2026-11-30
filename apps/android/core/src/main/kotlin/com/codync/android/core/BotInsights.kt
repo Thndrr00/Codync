@@ -161,9 +161,18 @@ data class BotInsights(
     val mailplan: InsightMailPlan = InsightMailPlan(),
     val credit: InsightCredit = InsightCredit(),
     val analytics: InsightAnalytics = InsightAnalytics(),
+    val cloudfiles: InsightCloudFiles = InsightCloudFiles(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed cloud file copies summary. */
+@Serializable
+data class InsightCloudFiles(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val copies: Int = 0, val size: String = "", val budget: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed anonymous analytics summary. */
