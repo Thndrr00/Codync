@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let whatsnewview = insights.whatsnewview
+                    Text(whatsnewview.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Items")): \(whatsnewview.items)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Stat")): \(whatsnewview.stat)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let forgecard = insights.forgecard
                     Text(forgecard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Providers")): \(forgecard.providers)").font(.footnote).foregroundStyle(Palette.secondary)

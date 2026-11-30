@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val whatsnewview = insights.whatsnewview
+            CardSection("What's new") {
+                row { Text(whatsnewview.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Items", whatsnewview.items.toString()) }
+                row { ValueRow("Stat", whatsnewview.stat) }
+                row { ValueRow("Button", whatsnewview.button) }
+            }
             val forgecard = insights.forgecard
             CardSection("Forge card") {
                 row { Text(forgecard.headline, style = Type.subheadline.semibold, color = Palette.text) }

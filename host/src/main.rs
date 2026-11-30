@@ -154,6 +154,7 @@ mod bdots_view_rules;
 mod bdots_wardrobe;
 mod bdots_week;
 mod bdots_whats_new;
+mod bdots_whats_new_view;
 mod bdots_whatsapp;
 mod bdots_work;
 mod bdots_workspace;

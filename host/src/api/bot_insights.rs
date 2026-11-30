@@ -3953,6 +3953,25 @@ fn forge_card_view() -> Value {
     })
 }
 
+/// What's-new card from coucou.
+fn whats_new_view() -> Value {
+    use crate::bdots_whats_new_view as w;
+
+    let release = json!({"items":[
+        {"title":{"en":"Fast"},"detail":{"en":"Quicker"},"icon":"sparkles"}
+    ]});
+    let items = w::visible_items(&release, "en");
+    json!({
+        "headline": format!("{} · {} · {}", w::MAX_ITEMS, w::BUTTON_KINDS.len(), items.len()),
+        "tone": if w::should_rebuild("2.45.1:1:en", "") { "good" } else { "secondary" },
+        "icon": "gift.fill",
+        "items": items.len(),
+        "stat": w::stat_line("calls", 2),
+        "button": w::button("Buy", "primary")["class"],
+        "summary": w::summary("2.45.1", items.len(), 1, "en"),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4151,6 +4170,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "flow": flow_view(),
         "integrationcards": integration_cards_view(),
         "forgecard": forge_card_view(),
+        "whatsnewview": whats_new_view(),
         "description": description,
         "model": model,
         "provider": provider,

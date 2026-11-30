@@ -145,6 +145,7 @@ public struct BotInsights: Decodable, Sendable {
     public let flow: InsightFlow
     public let integrationcards: InsightIntegrationCards
     public let forgecard: InsightForgeCard
+    public let whatsnewview: InsightWhatsNewView
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -174,6 +175,17 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed what's-new card summary.
+public struct InsightWhatsNewView: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let items: Int
+    public let stat: String
+    public let button: String
     public let summary: [InsightSummaryRow]
 }
 

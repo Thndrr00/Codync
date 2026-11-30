@@ -148,9 +148,18 @@ data class BotInsights(
     val flow: InsightFlow = InsightFlow(),
     val integrationcards: InsightIntegrationCards = InsightIntegrationCards(),
     val forgecard: InsightForgeCard = InsightForgeCard(),
+    val whatsnewview: InsightWhatsNewView = InsightWhatsNewView(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed what's-new card summary. */
+@Serializable
+data class InsightWhatsNewView(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val items: Int = 0, val stat: String = "", val button: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed forge card summary. */

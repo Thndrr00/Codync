@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Tarjeta «Qué hay de nuevo» (22 adiciones + UI en 4 clientes)
+
+`bdots_whats_new_view.rs` añade 18 helpers puros y 4 constantes portados de `views/whatsnew.ts` de
+**coucou**: cuadrícula de novedades, etiquetas y valores de estadísticas, botones y clave de
+reconstrucción. El endpoint `botInsights` añade el campo `whatsnewview`; la sección «What's new» se
+muestra en los cuatro clientes. Reutiliza `bdots_whats_new`, `bdots_recap` y `bdots_desk`.
+
 ## Tarjeta de forge (23 adiciones + UI en 4 clientes)
 
 `bdots_forge_card.rs` añade 19 helpers puros y 4 constantes portados de `views/github.ts` de
