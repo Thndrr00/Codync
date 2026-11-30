@@ -200,7 +200,11 @@
 }
 .thread-new-rule { flex: 1; height: 1px; background: color-mix(in srgb, var(--accent) 40%, transparent); }
 /* The inspector's threads card. */
-.threads-panel { display: flex; flex-direction: column; gap: 10px; }
+.threads-panel { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+/* The card stops at the window's height (lib/thread-card.ts); only its list scrolls, so "New thread"
+   and the Open/Archived tabs stay in place. */
+.threads-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.threads-scroll::-webkit-scrollbar { display: none; }
 .threads-title { font-size: var(--text-title3); font-weight: 600; flex: 1; }
 .threads-row { display: flex; align-items: center; gap: 6px; }
 .threads-open {

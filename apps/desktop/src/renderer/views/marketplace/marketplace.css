@@ -169,6 +169,28 @@
 .market-row-added {
   color: var(--secondary);
 }
+/* A title with a short state next to it ("Off"), which never squeezes the name out. */
+.market-row-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.market-row-tag {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--bubble-agent);
+  color: var(--secondary);
+  font-size: var(--text-caption);
+  font-weight: 500;
+}
+.market-connector-state {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+}
 
 /* Logo tiles (ServiceLogo, AppLogo); size and corner radius follow the size prop. */
 .market-logo {
@@ -552,6 +574,9 @@ textarea.market-field {
 
 
 .whatsapp-qr{border-radius:12px;background:#fff;padding:8px;align-self:center}
+/* A long group name or number ends inside the card; the Remove and Allow buttons stay in view. */
+.whatsapp-place-row { min-width: 0; }
+.whatsapp-add-row .field-box { flex: 1; min-width: 0; width: 0; }
 .comfy-thumb{max-width:100%;max-height:220px;border-radius:12px;align-self:flex-start}
 
 /* Extensions' Agents tab: the group and CLI sidebar beside the catalog; each side scrolls. */

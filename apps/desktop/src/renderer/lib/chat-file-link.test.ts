@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { chatFileHref, chatFileLink, file_link_target, fileReferenceName, hash_target, isAbsoluteDocumentPath, isKnownFileReference, isMissingFileCandidate, linkTarget, match_file_link, previewKind } from './chat-file-link.ts'
+import { chatFileHref, chatFileLink, file_link_target, fileHrefFragment, fileReferenceName, hash_target, isAbsoluteDocumentPath, isKnownFileReference, isMissingFileCandidate, linkTarget, match_file_link, previewKind, split_fragment } from './chat-file-link.ts'
 
 test('a full path to any document opens as a file link, including docx, pages and rtf', () => {
   for (const path of ['/Users/e/Documents/Informe.docx', 'C:\\Users\\e\\Notes.pages', '/home/e/notes.rtf', '/Users/e/report.pdf']) {
@@ -99,4 +99,16 @@ test('a file target carries a line and column without losing folders or a drive'
   assert.equal(file_link_target('report.md:0'), null, 'lines start at one')
   assert.equal(file_link_target('report.md:99999999'), null, 'an absurd line is refused')
   assert.equal(file_link_target(''), null)
+})
+
+test('a link to a part of a file keeps the part out of the file name', () => {
+  assert.deepEqual(file_link_target('guide.md#install'), { path: 'guide.md', fragment: 'install' })
+  assert.deepEqual(file_link_target('/work/docs/guide.md#install'), { path: '/work/docs/guide.md', fragment: 'install' })
+  assert.deepEqual(file_link_target('C:\\work\\guide.md:12#setup'), { path: 'C:\\work\\guide.md', line: 12, fragment: 'setup' })
+  assert.equal(chatFileLink(file_link_target('guide.md#install')!.path, ['/work/docs/guide.md'])?.path, '/work/docs/guide.md')
+  assert.deepEqual(split_fragment('page.html#/route'), { path: 'page.html#/route' })
+  assert.deepEqual(split_fragment('page.html#top.old'), { path: 'page.html#top.old' })
+  assert.equal(fileHrefFragment('file:///work/docs/guide.html', 'install'), 'file:///work/docs/guide.html#install')
+  assert.equal(fileHrefFragment('file:///work/docs/guide.html#old', 'install'), 'file:///work/docs/guide.html#install')
+  assert.equal(fileHrefFragment('file:///work/docs/guide.html', null), 'file:///work/docs/guide.html')
 })

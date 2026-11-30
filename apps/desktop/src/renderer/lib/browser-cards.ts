@@ -15,6 +15,8 @@ export const SIGN_IN_PAGE_UNAVAILABLE =
   'The sign-in page could not load. Check the internet connection and open the sign-in window again.'
 export const SIGN_IN_ON_THIS_COMPUTER = 'Sign in on this computer'
 export const SIGN_IN_FROM_DESKTOP = 'Sign in from the desktop app'
+/** A new tab, and a panel reopened after its last tab closed, start blank (OpenBot triage-16888). */
+export const EMPTY_TAB = 'about:blank'
 
 /** A page quiet for this long may be stalled, below the 30 s a chat tool call has. */
 export const STALL_MS = 20_000
@@ -57,6 +59,14 @@ export function signInCardAction(serverRefused: boolean, web: boolean): SignInCa
   return web
     ? { action: 'signInFromDesktop', label: SIGN_IN_FROM_DESKTOP, showOpen: false }
     : { action: 'signInOnThisComputer', label: SIGN_IN_ON_THIS_COMPUTER, showOpen: false }
+}
+
+/**
+ * What a new tab opens: the address the person typed, or a blank page. Closing an agent's last tab
+ * never leaves a search page (Google in particular) behind for the panel's next open.
+ */
+export function newTabUrl(address: string | null | undefined): string {
+  return address?.trim() || EMPTY_TAB
 }
 
 /** Whether a tab that has sent no frame for a while should offer a Reload action. */

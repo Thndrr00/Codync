@@ -8,7 +8,9 @@ import { moveInOrder } from '../lib/computer-roster'
 import { manual_drop_target } from '../lib/manual-drop-target.ts'
 import { pointerDrag, type Point } from '../lib/pointer-drag'
 import { prefs, usePref } from '../lib/prefs'
+import { roster_drop_target, roster_order_changed } from '../lib/roster-drop.ts'
 import { sameRosterGroup, sectionDepth, sectionLeaf } from '../lib/roster-sections'
+import { waiting_thread } from '../lib/waiting-thread.ts'
 import { reduceMotion } from '../lib/theme'
 import { useSlide } from '../lib/slide'
 import { sameRef, refKey, type RosterItem } from '../store/app-model'
@@ -185,7 +187,7 @@ export function BotRoster({ roster, compact, onContext, onSectionContext, openEx
     const item = row && itemsByKey.current.get(row.dataset.rosterRow!)
     if (!current || !row || !item || current.item.ref.computerId !== item.ref.computerId) return
     // A row still sliding out of the way would be hit again where it was.
-    if (item.bot.id === current.item.bot.id || !sameRosterGroup(item.bot, current.item.bot) || row.getAnimations().length) return
+    if (!roster_drop_target(current.item.bot.id, item.bot.id) || !sameRosterGroup(item.bot, current.item.bot) || row.getAnimations().length) return
     setBotDrag({ ...current, ids: moveInOrder(current.ids, current.item.bot.id, item.bot.id) })
   }
 
@@ -207,7 +209,7 @@ export function BotRoster({ roster, compact, onContext, onSectionContext, openEx
     const target = manual_drop_target(current.item.bot.id, current.ids.indexOf(current.item.bot.id))
     const order = [...current.ids]
     order.splice(target.position, 0, ...order.splice(order.indexOf(current.item.bot.id), 1))
-    if (order.some((id, index) => id !== current.item.store.roster[index]?.id)) current.item.store.reorder(order)
+    if (order.some((id, index) => id !== current.item.store.roster[index]?.id) && roster_order_changed(order, current.ids)) current.item.store.reorder(order)
     const row = rowElement(current.item)
     for (const animation of row?.getAnimations() ?? []) animation.finish()
     settleInto(row)
@@ -235,6 +237,8 @@ export function BotRoster({ roster, compact, onContext, onSectionContext, openEx
     const name = agent ? `${item.bot.name}, ${item.store.backendName(agent)}` : item.bot.name
     const expanded = !compact && expandedThreads === key
     const threads = compact ? noThreads : roster.threadsFor(item)
+    // A thread of this agent that waits for an answer or approval opens from the row (OpenBot 0.81.3).
+    const waiting = waiting_thread(item.store.allEntries(item.bot.id), item.bot.id)
     const toggleThreads = () => {
       if (expanded) return setExpandedThreads(null)
       setExpandedThreads(key)
@@ -252,9 +256,14 @@ export function BotRoster({ roster, compact, onContext, onSectionContext, openEx
         dragKey={key}
         onHover={(on) => setHovered((h) => (on ? key : h === key ? null : h))}
         onClick={() => {
+          app.select(item.ref)
+          // An agent whose side thread waits opens that thread, where the question is.
+          if (waiting) {
+            setThreadOpen({ botId: item.bot.id, store: item.store, threadId: waiting.threadId })
+            return
+          }
           // Selecting an already-open bot is a no-op; close its side thread so the click still
           // takes the person back to that bot's main chat.
-          app.select(item.ref)
           if (threadOpen?.store === item.store && threadOpen.botId === item.bot.id) setThreadOpen(null)
         }}
         onContext={(x, y) => onContext(item.bot, item.store, x, y)}
@@ -270,7 +279,7 @@ export function BotRoster({ roster, compact, onContext, onSectionContext, openEx
         {renameKey === key && renaming ? (
           <RosterNameEditor bot={renaming.item.bot} store={renaming.store} onDone={() => setRenaming(null)} />
         ) : (
-          <RosterBotRow item={item} compact={compact} agent={agent} />
+          <RosterBotRow item={item} compact={compact} agent={agent} waiting={waiting !== null} />
         )}
       </RosterRow>
       {!compact ? <button className="roster-thread-disclosure press" aria-expanded={expanded}
@@ -278,7 +287,7 @@ export function BotRoster({ roster, compact, onContext, onSectionContext, openEx
         title={`${expanded ? 'Hide' : 'Show'} threads`} onClick={toggleThreads}>
         <span className={`roster-thread-chevron ${expanded ? 'expanded' : ''}`}><Icon name="chevron.right" size={9} /></span>
       </button> : null}
-      {!compact ? <RosterThreads bot={item.bot} store={item.store} threads={threads} open={expanded}
+      {!compact ? <RosterThreads bot={item.bot} store={item.store} threads={threads} open={expanded} waitingId={waiting?.threadId ?? null}
         onOpen={(thread) => {
           app.select(item.ref)
           setThreadOpen({ botId: item.bot.id, store: item.store, threadId: thread.id })
@@ -396,8 +405,8 @@ function logoAgent(item: RosterItem, logos: boolean): string | null {
   return logos && !isGroup(item.bot) && item.store.mixesAgents ? runningAgent(item.bot) : null
 }
 
-function RosterBotRow({ item, compact, agent }: { item: RosterItem; compact: boolean; agent: string | null }) {
-  return <BotRow bot={item.bot} store={item.store} compact={compact} usingComputer={item.store.screen?.agentBot === item.bot.id} members={isGroup(item.bot) ? item.store.members(item.bot) : noMembers} agent={agent} />
+function RosterBotRow({ item, compact, agent, waiting = false }: { item: RosterItem; compact: boolean; agent: string | null; waiting?: boolean }) {
+  return <BotRow bot={item.bot} store={item.store} compact={compact} usingComputer={item.store.screen?.agentBot === item.bot.id} members={isGroup(item.bot) ? item.store.members(item.bot) : noMembers} agent={agent} waiting={waiting} />
 }
 
 /** One roster button: drags to reorder, and slides when the others move. */

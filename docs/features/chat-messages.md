@@ -335,6 +335,45 @@ once the turn ends, its last message's `↳ N steps` line counts them the same w
   flight and is not counted twice (`lib/queued-count.ts`). Sending keeps the caret in the composer
   (`lib/composer-focus.ts`). An oversized spreadsheet card offers **Open** and **Download** instead
   of a preview (`lib/sheet-too-large.ts`).
+- A thread waiting for an answer or approval puts its agent in **Needs you** and opening the row
+  goes to that thread, not only the main chat (OpenBot triage-18405). The host decides it once
+  (`needsYou`, `needsYouThread` in `hub/sync.rs`; an approval in the main chat keeps priority) and
+  the iPhone, Android and terminal rows use the same thread id. The pure `waiting_thread` and
+  `needs_you` rules are tested there; the phone filters and the TUI `mark()` are unit-tested.
+- A message waiting on a phone behind one whose send failed says **Waits for the message that was
+  not sent** instead of looking sent (OpenBot triage-17727). Each lane stops at its first failed
+  message, so later sends never overtake it; **Resend** or **Delete** on that message releases the
+  ones behind it in order. The pure `heldByUnsent` lives in iOS `SendOrder.swift` and Android
+  `SendOrder.kt`, with the TUI queue band saying the same for a message behind a cancelled one.
+
+## OpenBot 0.81.3 chat details
+
+- An agent's thread card is at most 480 px tall and never past the window's bottom edge. Only the
+  list scrolls, so **New thread** and the Open/Archived tabs stay in place. The pure
+  `thread_card_max_height(viewportHeight)` lives in `lib/thread-card.ts`.
+- A chat scrolled up while a page in it has the pointer keeps its place when a new message, a
+  routine result or a page resize arrives. A page frame under the pointer also counts as the
+  reader when the wheel stayed inside it, and only the end brings following back
+  (`lib/chat-scroll.ts`). A pin opens its message once; if the chat cannot draw that old row, the
+  request ends after a few frames instead of pulling the chat up on every later message.
+- A chat picture retries a short failed load after 1 s, 3 s and 10 s, showing its loading frame;
+  **Image unavailable** appears only after the last try, about 15 seconds in (`lib/image-retry.ts`).
+- Chat rows follow the host's sequence, so a reply stays below the message it answers. When the
+  turn's final reply is on screen, the activity and **Thinking** row leave at once
+  (`lib/chat-order.ts`).
+- An agent whose side thread waits for an answer or approval shows that wait on its roster row and
+  opens that thread when clicked; the expanded thread list marks it amber
+  (`lib/waiting-thread.ts`). The agent dock's main-window hand-off is still the island's generic
+  conversation opener; it does not carry a thread id yet.
+- A drag that ends on the row it started from is not a reorder, so a click with a little pointer
+  movement leaves the agent where it was (`lib/roster-drop.ts`).
+- A queued message behind one that was not sent says **Waits for the message that was not sent**;
+  **Retry** or **Dismiss** on the failed message lets the rest move (`lib/queue-wait.ts`).
+  `guide.md#install` opens `guide.md` and keeps `#install` for a preview or the system app, instead
+  of reporting a missing file (`lib/chat-file-link.ts`).
+- A computer that draws on the CPU (a VM or remote desktop) marks the body once at start
+  (`lib/software-rendering.ts`); menus, popovers and the model picker then stay solid instead of
+  showing the text behind them.
 
 ## Where links open
 

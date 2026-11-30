@@ -14,7 +14,7 @@ import { RosterElapsed } from './RosterElapsed'
 
 /** A roster row: avatar with status, name, and the live activity or last message (Grok Bot's desktop sidebar).
  * `agent` is the one whose logo marks the avatar, if any. */
-export const BotRow = memo(function BotRow({ bot, store, compact, usingComputer, members, agent }: { bot: Bot; store: BotStore; compact: boolean; usingComputer: boolean; members: Bot[]; agent: string | null }) {
+export const BotRow = memo(function BotRow({ bot, store, compact, usingComputer, members, agent, waiting = false }: { bot: Bot; store: BotStore; compact: boolean; usingComputer: boolean; members: Bot[]; agent: string | null; waiting?: boolean }) {
   // The cached roster paints before hello names the agents. Follow the store so that arrival replaces "Custom agent".
   useModel(store)
   // Ported from OpenBot 0.72.0: with only the avatars showing, the pointer names the agent, its purpose and
@@ -35,7 +35,7 @@ export const BotRow = memo(function BotRow({ bot, store, compact, usingComputer,
         </HStack>
         <HStack gap={6} shrink>
           <HStack align="stretch" grow>
-            <Preview bot={bot} store={store} />
+            <Preview bot={bot} store={store} waiting={waiting} />
           </HStack>
           {bot.unread > 0 ? <span className="unread-badge">{bot.unread}</span> : null}
         </HStack>
@@ -46,14 +46,14 @@ export const BotRow = memo(function BotRow({ bot, store, compact, usingComputer,
 })
 
 /** Live activity while working, otherwise the last message (Grok Bot row behavior). */
-function Preview({ bot, store }: { bot: Bot; store: BotStore }) {
+function Preview({ bot, store, waiting }: { bot: Bot; store: BotStore; waiting: boolean }) {
   const tr = useTr()
   const place = bot.managedWorkspace ? tr('Personal workspace') : folderName(bot)
-  if (needsInput(bot)) {
+  if (needsInput(bot) || waiting) {
     return (
       <HStack as="span" gap={6} shrink>
         <ThinkingOrb state="listening" size={16} color="var(--warning)" />
-        <Text size="callout" tone="attention" truncate>{tr(bot.activity || 'Needs your approval')}</Text>
+        <Text size="callout" tone="attention" truncate>{tr(needsInput(bot) ? bot.activity || 'Needs your approval' : 'Needs your approval')}</Text>
       </HStack>
     )
   }

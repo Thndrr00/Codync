@@ -107,6 +107,8 @@ export interface FileLinkTarget {
   path: string
   line?: number
   column?: number
+  /** A `#part` after the path (`guide.md#install`): the place to read, not part of the name. */
+  fragment?: string
 }
 
 const MAX_LINE = 1_000_000
@@ -115,12 +117,14 @@ const MAX_LINE = 1_000_000
  * Parse a written file target into the path to open and the line/column to show (OpenBot 0.78.0).
  * The last one or two colon-separated numbers are the position, so `C:/a/report.md:26:5` and
  * `/a/report.md:26` keep their drive and folders. A missing, non-numeric or absurd position leaves
- * just the path; there is no line to scroll to. Pure, tested.
+ * just the path; there is no line to scroll to. A `#part` suffix (`guide.md#install`, OpenBot
+ * 0.81.3) names a place inside the file and is kept apart from its name. Pure, tested.
  */
 export function file_link_target(text: string): FileLinkTarget | null {
   const value = text.trim()
   if (!value || CONTROL.test(value)) return null
-  const parts = value.split(':')
+  const { path: base, fragment } = split_fragment(value)
+  const parts = base.split(':')
   const numbers: number[] = []
   while (parts.length > 1) {
     const last = parts.at(-1)!
@@ -138,7 +142,26 @@ export function file_link_target(text: string): FileLinkTarget | null {
   }
   const path = parts.join(':')
   if (!path) return null
-  return numbers.length === 2 ? { path, line: numbers[0], column: numbers[1] } : numbers.length === 1 ? { path, line: numbers[0] } : { path }
+  const at = numbers.length === 2 ? { line: numbers[0], column: numbers[1] } : numbers.length === 1 ? { line: numbers[0] } : {}
+  return { path, ...at, ...(fragment ? { fragment } : {}) }
+}
+
+/**
+ * A path and its `#part`. Only a plain anchor name is a part; `#/route` or `#a.b` is not a file
+ * fragment, so a written target with one of those keeps its `#`. Pure.
+ */
+export function split_fragment(text: string): { path: string; fragment?: string } {
+  const hash = text.indexOf('#')
+  if (hash <= 0) return { path: text }
+  const fragment = text.slice(hash + 1)
+  if (!/^[\p{L}\p{N}_-]+$/u.test(fragment)) return { path: text }
+  return { path: text.slice(0, hash), fragment }
+}
+
+/** A file href with its `#part` appended, or the href alone when there is none. */
+export function fileHrefFragment(href: string, fragment?: string | null): string {
+  const part = fragment?.trim()
+  return part && /^[\p{L}\p{N}_-]+$/u.test(part) ? `${href.split('#')[0]}#${part}` : href
 }
 
 /** The target of `[label](target)`; CommonMark needs `<…>` when the target holds spaces. */

@@ -19,7 +19,7 @@ function pinner(tr: ReturnType<typeof useTr>, pinner: Pinner, agent: string) {
  * The chat's pinned messages, newest first, across the chat and its threads. A pin opens its thread;
  * the agent's pins are taken back here like its own tool takes them back.
  */
-export function PinsSheet({ botId, close, openThread }: { botId: string; close: () => void; openThread: (root: string) => void }) {
+export function PinsSheet({ botId, close, openThread, openMessage }: { botId: string; close: () => void; openThread: (root: string) => void; openMessage?: (messageId: string) => void }) {
   const store = useStore()
   const tr = useTr()
   const [pins, setPins] = useState<PinnedMessage[] | null>(null)
@@ -77,6 +77,7 @@ export function PinsSheet({ botId, close, openThread }: { botId: string; close: 
               className="pin-main press"
               onClick={() => {
                 if (pin.threadId) openThread(pin.threadId)
+                else openMessage?.(pin.messageId)
                 close()
               }}
             >

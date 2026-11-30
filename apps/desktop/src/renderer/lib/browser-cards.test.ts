@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  EMPTY_TAB,
   MAX_SIGN_IN_URL,
   PAGE_NOT_ANSWERING,
   SIGN_IN_FROM_DESKTOP,
@@ -12,6 +13,7 @@ import {
   cardLife,
   cardStaysOpen,
   finishSignInAddress,
+  newTabUrl,
   pageStalled,
   signInCardAction,
   START_NEW_SIGN_IN,
@@ -46,6 +48,15 @@ test('a refused sign-in card has one action and never opens the server page', ()
     label: SIGN_IN_FROM_DESKTOP,
     showOpen: false,
   })
+})
+
+test('a new tab is blank, never a search page, and keeps a typed address', () => {
+  assert.equal(newTabUrl(null), EMPTY_TAB)
+  assert.equal(newTabUrl('   '), EMPTY_TAB)
+  assert.equal(newTabUrl('https://example.com/a'), 'https://example.com/a')
+  assert.equal(newTabUrl('  example.com  '), 'example.com')
+  assert.equal(EMPTY_TAB, 'about:blank')
+  assert.ok(!newTabUrl(null).includes('google'), 'closing the last tab never leaves Google behind')
 })
 
 test('a page is stalled only after a whole silent window', () => {

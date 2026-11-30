@@ -115,6 +115,8 @@ export interface LocalPreview {
   /** `report.md:26` names a place to read; the sandboxed frame cannot scroll a foreign document. */
   line?: number
   column?: number
+  /** `guide.md#install` names a part of the file (OpenBot 0.81.3). */
+  fragment?: string
 }
 
 /**
@@ -135,9 +137,9 @@ export function LocalFilePreviewSheet({ preview, close }: { preview: LocalPrevie
   const position = preview?.line ? `${preview.line}${preview.column ? `:${preview.column}` : ''}` : ''
   // OpenBot 0.70.0: the fragment belongs to this preview document. Joining it through the pure
   // decision keeps an in-page link inside the frame and replaces any fragment the href already had.
-  const src = preview
-    ? (position ? hash_target(`#line=${preview.line}`, preview.href) ?? preview.href : preview.href)
-    : ''
+  const part = preview?.fragment
+  const fragment = part ? `#${part}` : position ? `#line=${preview?.line}` : ''
+  const src = preview ? (fragment ? hash_target(fragment, preview.href) ?? preview.href : preview.href) : ''
   return (
     <Sheet open={preview !== null} onClose={close} width={880} maxHeight="82vh" dismissOnDim>
       {preview ? (

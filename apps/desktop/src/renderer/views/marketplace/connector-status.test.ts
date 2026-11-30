@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { connectorStatus, SIGN_IN_NEEDED, signInFieldsOnFailure, verifyOutcome } from './connector-status.ts'
+import {
+  connectorStatus,
+  SIGN_IN_APP_NEEDED,
+  SIGN_IN_NEEDED,
+  signInAppRefused,
+  signInFieldsOnFailure,
+  verifyOutcome,
+} from './connector-status.ts'
 import type { InstalledConnector } from './market-models'
 
 function connector(patch: Partial<InstalledConnector> = {}): InstalledConnector {
@@ -35,4 +42,29 @@ test('a check on a signed-out server asks for sign-in instead of claiming failur
   assert.match(verifyOutcome(connector({ auth: 'signedOut' }), false), /Sign in/)
   assert.equal(verifyOutcome(connector(), true), 'Connected')
   assert.match(verifyOutcome(connector(), false), /failed/)
+})
+
+test('a sign-in server that refuses to register Codync needs a sign-in app', () => {
+  assert.equal(
+    signInAppRefused('Asana refused the registration (400). Save that server in Marketplace, Apps, then add a sign-in app to it.'),
+    true,
+  )
+  assert.equal(
+    signInAppRefused("Asana doesn't let new apps sign in on their own. Save that server in Marketplace, Apps, then add a sign-in app to it."),
+    true,
+  )
+  assert.equal(signInAppRefused('Could not reach the sign-in server.'), false)
+  assert.equal(signInAppRefused(null), false, 'a missing failure is not a refusal')
+
+  const signedOut = connector({ auth: 'signedOut' })
+  assert.equal(verifyOutcome(signedOut, false, 'Asana refused the registration (400).'), SIGN_IN_APP_NEEDED)
+  assert.equal(verifyOutcome(signedOut, false), 'Sign in to this connection before checking it.')
+  assert.equal(verifyOutcome(connector(), false, 'connection refused'), 'Test connection failed. Check the server and its sign-in.')
+})
+
+test("the sign-in app form shows a remote server's saved keys, even without an auth failure", () => {
+  const saved = connector({ url: 'https://x.test/mcp', keys: ['token', 'client_id'] })
+  assert.deepEqual(signInFieldsOnFailure(saved), [], 'a plain saved server has no form')
+  assert.deepEqual(signInFieldsOnFailure(saved, true), ['client_id', 'token'])
+  assert.deepEqual(signInFieldsOnFailure({ ...saved, url: null }, true), [], 'a local server has no sign-in app')
 })

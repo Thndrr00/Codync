@@ -321,3 +321,13 @@ body[data-blur='off'] *::after {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+
+/* A computer drawing on the CPU (a virtual machine or remote desktop) keeps the floating
+   surfaces solid: a backdrop blur there shows the text behind them instead of hiding it. */
+body[data-render='cpu'] .anchored-panel,
+body[data-render='cpu'] .agent-picker-panel,
+body[data-render='cpu'] .menu-panel {
+  background: var(--bubble-agent);
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}

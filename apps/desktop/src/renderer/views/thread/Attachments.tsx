@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { isImageName, isVideoName, type Attachment, type SharedFile } from '@shared/models'
 import { Button } from '../../components/Controls'
 import { Icon } from '../../components/Icon'
@@ -7,6 +7,7 @@ import { IconButtonBase, ModalHeader, Sheet, SheetPage } from '../../components/
 import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { copyPicture } from '../../lib/copy-image'
+import { image_retry_delay } from '../../lib/image-retry.ts'
 import { useTr } from '../../lib/use-language'
 import { useStoreRef } from '../../store/context'
 import type { BotStore } from '../../store/bot-store'
@@ -149,14 +150,37 @@ export function AttachmentImage({ source, fit }: { source: ImageSource; fit: 'ic
   const tr = useTr()
   const [url, setUrl] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
+  // A short download failure is retried 1 s, 3 s and 10 s later (OpenBot 0.81.3, triage-18302).
+  const [attempt, setAttempt] = useState(0)
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // A late answer for a picture the chat no longer shows must not mark the new one unavailable.
+  const sourceId = useRef(source.file.id)
+  sourceId.current = source.file.id
+  const later = (retry: () => void) => {
+    const delay = image_retry_delay(attempt)
+    if (delay === null) {
+      setFailed(true)
+      return
+    }
+    if (retryTimer.current) clearTimeout(retryTimer.current)
+    retryTimer.current = setTimeout(retry, delay)
+  }
   useEffect(() => {
     setFailed(false)
+    setAttempt(0)
+    setUrl(null)
+  }, [source.file.id])
+  useEffect(() => {
     let revoked = false
     let made: string | null = null
     const read = () => {
       const data = 'entryId' in source ? store.sharedFileData(source.file, source.entryId) : store.attachmentData(source.file.id, source.botId)
       void data.then((data) => {
-        if (!data || revoked || made) return
+        if (revoked || made || sourceId.current !== source.file.id) return
+        if (!data) {
+          later(() => setAttempt((value) => value + 1))
+          return
+        }
         made = URL.createObjectURL(new Blob([data as BlobPart], { type: source.file.name.toLowerCase().endsWith('.svg') ? 'image/svg+xml' : '' }))
         setUrl(made)
       })
@@ -172,10 +196,15 @@ export function AttachmentImage({ source, fit }: { source: ImageSource; fit: 'ic
     return () => {
       revoked = true
       stop()
+      if (retryTimer.current) {
+        clearTimeout(retryTimer.current)
+        retryTimer.current = null
+      }
       if (made) URL.revokeObjectURL(made)
     }
     // A file's id names its bytes for good; `source` is a new object every render.
-  }, [store, source.file.id])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store, source.file.id, attempt])
   if (failed) {
     // An unreadable format (or a file that is not really a picture) names the file so it can be found.
     return (
@@ -193,7 +222,11 @@ export function AttachmentImage({ source, fit }: { source: ImageSource; fit: 'ic
       </div>
     )
   }
-  return <img src={url} alt="" className={`attachment-image ${fit}`} onError={() => setFailed(true)} />
+  return <img src={url} alt="" className={`attachment-image ${fit}`} onError={() => {
+    // The bytes arrived but the image cannot decode yet: retry the whole read, then say unavailable.
+    setUrl(null)
+    later(() => setAttempt((value) => value + 1))
+  }} />
 }
 
 /** What a clip's bytes are, by its extension, so the browser can play them. */

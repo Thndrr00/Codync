@@ -4,9 +4,11 @@ import { ModalHeader, Sheet, SheetPage } from '../../components/Overlay'
 import { HStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import {
+  EMPTY_TAB,
   PAGE_NOT_ANSWERING,
   browserNotice,
   finishSignInAddress,
+  newTabUrl,
   pageStalled,
   signInCardAction,
 } from '../../lib/browser-cards'
@@ -105,7 +107,8 @@ export function BrowserWindow() {
     started.current = true
     void (async () => {
       try {
-        setPanel(await call('browserPanelOpen'))
+        // Reopening after the last tab closed starts blank: never a search page (OpenBot triage-16888).
+        setPanel(await call('browserPanelOpen', { url: EMPTY_TAB }))
       } catch (reason) {
         fail(reason)
       }
@@ -259,7 +262,7 @@ export function BrowserWindow() {
             </div>
           ))}
           <IconButton title={tr('New tab')} icon="plus" size={16} disabled={busy}
-            onClick={() => void run('browserPanelOpen', { url: address.trim() ? address.trim() : 'about:blank' }).then(() => setAddress(''))} />
+            onClick={() => void run('browserPanelOpen', { url: newTabUrl(address) }).then(() => setAddress(''))} />
           <IconButton title={tr('Close all tabs')} icon="trash" size={16} disabled={busy || !panel.open}
             onClick={() => void run('browserPanelShutdown')} />
           <IconButton title={tr('Finish a sign-in from another device')} icon="key" size={16}

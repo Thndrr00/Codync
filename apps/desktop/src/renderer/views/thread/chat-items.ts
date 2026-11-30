@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import type { Entry } from '@shared/models'
+import { chat_order } from '../../lib/chat-order.ts'
 import { groupExchanges, type BotExchange, type ChatSlot } from './bot-exchange.ts'
 
 export type ChatItem =
@@ -16,7 +17,9 @@ export function buildChat(entries: Entry[]): ChatItem[] {
   const out: ChatItem[] = []
   let lastDate: number | null = null
   let lastAuthor: string | null = null
-  const slots: ChatSlot[] = groupExchanges(entries)
+  // The host's sequence keeps a reply under the message it answers, even when a newer row reached
+  // the store first (OpenBot 0.81.2).
+  const slots: ChatSlot[] = groupExchanges(chat_order(entries))
   for (const { entry: e, exchanges } of slots) {
     const id = e.kind === 'user' && e.data.clientNonce ? `user-${e.data.clientNonce}` : e.id
     if (lastDate === null || e.createdAt - lastDate > 3_600_000) {

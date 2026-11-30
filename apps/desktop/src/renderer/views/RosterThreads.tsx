@@ -13,11 +13,13 @@ import { relativeTime } from './thread/chat-items'
  * A bot's recent threads under its roster row: the same live list the chat's Threads tab shows,
  * indented and limited to a handful. Opening one is handled by the roster, over the chat.
  */
-export function RosterThreads({ bot, store, threads, open, onOpen }: {
+export function RosterThreads({ bot, store, threads, open, waitingId = null, onOpen }: {
   bot: Bot
   store: BotStore
   threads: ThreadInfo[]
   open: boolean
+  /** The thread waiting for an answer or approval, marked amber (OpenBot 0.81.3). */
+  waitingId?: string | null
   onOpen: (thread: ThreadInfo) => void
 }) {
   const tr = useTr()
@@ -32,7 +34,8 @@ export function RosterThreads({ bot, store, threads, open, onOpen }: {
         {threads.slice(0, RECENT).map((thread) => {
           const unread = thread.unread > 0
           const working = active === thread.id
-          const label = `${threadName(thread)}${unread ? `, ${thread.unread} unread` : ''}${working ? `, ${tr('Working')}` : ''}`
+          const waiting = waitingId === thread.id
+          const label = `${threadName(thread)}${unread ? `, ${thread.unread} unread` : ''}${working ? `, ${tr('Working')}` : ''}${waiting ? `, ${tr('Needs you')}` : ''}`
           return (
             <button key={thread.id} className="roster-thread-row press" aria-label={label}
               onClick={() => onOpen(thread)}>
@@ -47,7 +50,8 @@ export function RosterThreads({ bot, store, threads, open, onOpen }: {
                     : relativeTime.day(thread.updatedAt)}
                 </Text>
               </VStack>
-              {working ? <span className="roster-thread-working" role="img" aria-label={tr('Working')} title={tr('Working')}><ThinkingOrb size={12} color="var(--secondary)" /></span> : null}
+              {waiting ? <span className="roster-thread-working" role="img" aria-label={tr('Needs you')} title={tr('Needs you')}><ThinkingOrb state="listening" size={12} color="var(--warning)" /></span> : null}
+              {working && !waiting ? <span className="roster-thread-working" role="img" aria-label={tr('Working')} title={tr('Working')}><ThinkingOrb size={12} color="var(--secondary)" /></span> : null}
               {unread ? <span className="unread-badge">{thread.unread}</span> : null}
               <Icon name="chevron.right" size={9} className="roster-thread-open" />
             </button>

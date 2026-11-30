@@ -9,6 +9,8 @@ export interface InstalledConnector {
   name: string
   description: string
   registryName?: string | null
+  /** The marketplace app it was installed from, when it came from the Apps tab. */
+  catalog?: string | null
   /** `local` (a command the agent starts), `remote` (a URL) or `composio` (an app connected through Composio). */
   kind: string
   command?: string | null

@@ -208,7 +208,7 @@ function AllowedChats({ me, allowed, readOnly, onSet }: {
       </Text>
       {places.map((place) => (
         <VStack key={place.id} gap={4}>
-          <HStack gap={8}>
+          <HStack gap={8} className="whatsapp-place-row">
             <Text grow size="caption" mono>{place.own ? tr('Message yourself') : place.id}</Text>
             {place.own
               ? <Text size="caption" tone="secondary">{tr('This chat still reaches the bot.')}</Text>
@@ -224,7 +224,7 @@ function AllowedChats({ me, allowed, readOnly, onSet }: {
           )}
         </VStack>
       ))}
-      <HStack gap={8}>
+      <HStack gap={8} className="whatsapp-add-row">
         <input className="field-box" value={jid} placeholder="5215555555555@s.whatsapp.net" onChange={(e) => setJid(e.target.value)} />
         <Button kind="secondary" disabled={!jid.trim()} onClick={add}>{tr('Allow')}</Button>
       </HStack>

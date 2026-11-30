@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Backend } from '@shared/models'
 import { Button, CardSection, ChoicePicker, IconButton, SegmentedChoice, Spinner } from '../../components/Controls'
 import { Dialog } from '../../components/Overlay'
@@ -9,6 +9,7 @@ import { useTr } from '../../lib/use-language'
 import { errorText } from './market-models'
 import { accountLabels } from './account-labels'
 import { accountAdd, signInFailureReason } from '../../lib/account-add'
+import { chosenRotation, settledRotation } from './account-rotation'
 
 type RotationMode = 'manual' | 'roundRobin' | 'onRateLimit'
 
@@ -43,6 +44,7 @@ export function AgentAccounts({ backend, onChanged }: { backend: Backend; onChan
   const [disconnecting, setDisconnecting] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const saveSequence = useRef(0)
   const [confirmRemove, setConfirmRemove] = useState<AccountRow | null>(null)
   const [confirmSignOut, setConfirmSignOut] = useState(false)
 
@@ -71,6 +73,11 @@ export function AgentAccounts({ backend, onChanged }: { backend: Backend; onChan
   const busy = loading || adding || removing !== null || disconnecting || saving
 
   const saveRotation = async (mode: RotationMode, accountId: string | null) => {
+    // OpenBot triage-18351: show the saved choice at once; an older answer or a refresh must not snap it back.
+    const before = rotation
+    const picked = chosenRotation(rotation, mode, accountId)
+    const sequence = ++saveSequence.current
+    setRotation(picked)
     setSaving(true)
     setError(null)
     try {
@@ -80,12 +87,17 @@ export function AgentAccounts({ backend, onChanged }: { backend: Backend; onChan
         mode,
         accountId,
       })
-      setRotation(saved.rotation)
-      onChanged()
+      const latest = sequence === saveSequence.current
+      setRotation((current) => settledRotation(current, saved.rotation, latest))
+      if (latest) onChanged()
     } catch (cause) {
-      setError(`Couldn't save the rotation: ${errorText(cause)}`)
+      if (sequence === saveSequence.current) {
+        setRotation(before)
+        setError(`Couldn't save the rotation: ${errorText(cause)}`)
+      }
+    } finally {
+      if (sequence === saveSequence.current) setSaving(false)
     }
-    setSaving(false)
   }
 
   const add = async () => {

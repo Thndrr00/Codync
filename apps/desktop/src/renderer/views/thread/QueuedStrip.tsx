@@ -9,6 +9,7 @@ import { useTr } from '../../lib/use-language'
 import { useStore } from '../../store/context'
 import { previewOf } from './queued-preview'
 import { queuedCount } from '../../lib/queued-count'
+import { queue_held_by } from '../../lib/queue-wait.ts'
 import './queued.css'
 
 /**
@@ -24,8 +25,12 @@ export function QueuedStrip({ botId, thread = null }: { botId: string; thread?: 
   const [draft, setDraft] = useState('')
   const bot = store.bots.get(botId)
   // An in-flight message is on its way, not waiting: only `queued` rows count in the tray.
-  const candidates = store.chatEntries(botId).filter((e) => (e.threadId ?? null) === thread && e.kind === 'user' && ['queued', 'sending'].includes(e.data.status ?? ''))
+  const threadEntries = store.chatEntries(botId).filter((e) => (e.threadId ?? null) === thread)
+  const candidates = threadEntries.filter((e) => e.kind === 'user' && ['queued', 'sending'].includes(e.data.status ?? ''))
   const queued = candidates.filter((e) => e.data.status === 'queued')
+  // A queued message behind one that was not sent says so, and Retry or Dismiss on that one lets
+  // the rest move (OpenBot 0.81.3, triage-17727).
+  const heldBy = queue_held_by(threadEntries, thread)
   const waiting = queuedCount(candidates)
   const working = !!bot && isWorkingIn(bot, botId)
   const [next, ...rest] = queued
@@ -64,10 +69,24 @@ export function QueuedStrip({ botId, thread = null }: { botId: string; thread?: 
             <div className="queued-strip">
               <VStack gap={2} className="queued-card">
                 <VStack gap={1} className="queued-next">
-                  <Text size="caption2" tone="tertiary">{tr('Waiting to be sent')}</Text>
+                  <Text size="caption2" tone="tertiary">
+                    {heldBy ? tr('Waits for the message that was not sent') : tr('Waiting to be sent')}
+                  </Text>
                   <Text size="subheadline" tone="text" lines={2}>{previewOf(next)}</Text>
                 </VStack>
                 <HStack gap={2} className="queued-actions">
+                  {heldBy ? (
+                    <>
+                      <button className="press queued-action accent" onClick={() => store.retry(heldBy)}>
+                        <Icon name="arrow.clockwise" size={11} weight="semibold" color="var(--accent)" />
+                        {tr('Retry')}
+                      </button>
+                      <button className="press queued-action" onClick={() => store.discard(heldBy)}>
+                        <Icon name="trash" size={11} weight="semibold" color="var(--secondary)" />
+                        {tr('Dismiss')}
+                      </button>
+                    </>
+                  ) : null}
                   <button className="press queued-action" onClick={() => edit(next)}>
                     <Icon name="pencil" size={11} weight="semibold" color="var(--secondary)" />
                     {tr('Edit')}

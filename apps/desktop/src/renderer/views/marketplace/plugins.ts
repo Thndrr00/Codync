@@ -63,6 +63,14 @@ export class Plugins extends Observable {
     return result.status
   }
 
+  /**
+   * Test connection asks the sign-in server whether it can register Codync (OpenBot 17363). The
+   * host answers with a plan or refuses; no browser opens until `signIn` uses the plan.
+   */
+  async probeSignIn(id: string) {
+    return market.connectorSignIn(await this.store.ready(), id)
+  }
+
   /** Saves values for the keys a remote connector already declared; it never adds a new key. */
   async saveFields(id: string, fields: Record<string, string>) {
     await this.after(market.updateConnectorCredentials(await this.store.ready(), id, fields))

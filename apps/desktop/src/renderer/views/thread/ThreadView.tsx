@@ -40,6 +40,8 @@ import { PresenceRow } from './PresenceRow'
 import { QueuedMessages } from './QueuedMessages'
 import { fill } from '../../lib/fill.ts'
 import { newFinalAnswerAtEnd, type AnswerRow } from '../../lib/chat-answer-placement.ts'
+import { message_focus_step, reader_left_latest, reader_reached_end } from '../../lib/chat-scroll.ts'
+import { working_row_visible } from '../../lib/chat-order.ts'
 import { outsideQueue } from './queued-messages'
 import { ChatSidePanel } from './ChatSidePanel'
 import { DetailsPanel, type DetailsTab } from './DetailsPanel'
@@ -109,6 +111,8 @@ export const ThreadView = memo(function ThreadView({ botId }: { botId: string })
   const [showOlder, setShowOlder] = useState(false)
   /** The chat's pin list. */
   const [showPins, setShowPins] = useState(false)
+  /** A message a pin asked the chat to show once. */
+  const [focusMessage, setFocusMessage] = useState<string | null>(null)
   const [replyTo, setReplyTo] = useState<Entry | null>(null)
   const cancelReply = useCallback(() => setReplyTo(null), [])
   const [botChat, setBotChat] = useState<string | null>(null)
@@ -347,7 +351,7 @@ export const ThreadView = memo(function ThreadView({ botId }: { botId: string })
           </button>
         </div>
         {/* An update card takes the composer's place, so there's nothing to reply with. */}
-        <Transcript botId={botId} openTrace={openTrace} onReply={store.mismatch ? undefined : setReplyTo} openForward={store.mismatch ? undefined : openForward} openFile={openFile} openRoutine={presentRoutine} openAgent={presentAgent} openBotChat={setBotChat} openApp={setActiveApp} openArtifact={openArtifact} openCall={setCallLine} openThread={openThread} onBranch={store.mismatch ? undefined : openBranch} />
+        <Transcript botId={botId} focus={focusMessage} onFocused={() => setFocusMessage(null)} openTrace={openTrace} onReply={store.mismatch ? undefined : setReplyTo} openForward={store.mismatch ? undefined : openForward} openFile={openFile} openRoutine={presentRoutine} openAgent={presentAgent} openBotChat={setBotChat} openApp={setActiveApp} openArtifact={openArtifact} openCall={setCallLine} openThread={openThread} onBranch={store.mismatch ? undefined : openBranch} />
         <div className="composer-dock" ref={dock}>
           {/* v0.80: fill behind the composer only while threads scroll under a transparent window. */}
           <div className={composer_fill((prefs.openTabsByChat.get()[chatKey(chatRef)]?.tabs?.length ?? 0) > 1, prefs.transparentWindow.get()) ? 'composer-fade composer-fade-filled' : 'composer-fade'} />
@@ -440,7 +444,7 @@ export const ThreadView = memo(function ThreadView({ botId }: { botId: string })
         <TraceView botId={botId} />
       </Sheet>
       <Sheet open={showPins} onClose={() => setShowPins(false)} width={460} height={520}>
-        {showPins ? <PinsSheet botId={botId} close={() => setShowPins(false)} openThread={openThread} /> : null}
+        {showPins ? <PinsSheet botId={botId} close={() => setShowPins(false)} openThread={openThread} openMessage={setFocusMessage} /> : null}
       </Sheet>
       <Sheet open={showOlder} onClose={() => setShowOlder(false)} width={560} height={620} dismissOnDim>
         <SheetPage>
@@ -519,11 +523,11 @@ const PAGE = 40
 /** Breathing room above a long new answer placed at the top of the view. */
 const ANSWER_START_GAP = 16
 
-const Transcript = memo(function Transcript({ botId, openTrace, onReply, openForward, openFile, openRoutine, openAgent, openBotChat, openApp, openArtifact, openCall, openThread, onBranch }: { botId: string; openTrace: () => void; onReply?: (e: Entry) => void; openForward?: (e: Entry) => void; openFile?: (e: Entry, file: SharedFile) => void; openRoutine: (id: string | null) => void; openAgent: (botId: string) => void; openBotChat: (peerId: string) => void; openApp?: (app: BotApp) => void; openArtifact: (artifactId: string) => void; openCall: (lineId: string) => void; openThread: (rootId: string) => void; onBranch?: (e: Entry) => void }) {
+const Transcript = memo(function Transcript({ botId, focus, onFocused, openTrace, onReply, openForward, openFile, openRoutine, openAgent, openBotChat, openApp, openArtifact, openCall, openThread, onBranch }: { botId: string; focus?: string | null; onFocused?: () => void; openTrace: () => void; onReply?: (e: Entry) => void; openForward?: (e: Entry) => void; openFile?: (e: Entry, file: SharedFile) => void; openRoutine: (id: string | null) => void; openAgent: (botId: string) => void; openBotChat: (peerId: string) => void; openApp?: (app: BotApp) => void; openArtifact: (artifactId: string) => void; openCall: (lineId: string) => void; openThread: (rootId: string) => void; onBranch?: (e: Entry) => void }) {
   const store = useStore()
   const tr = useTr()
   const bot = store.bots.get(botId) ?? null
-  const live = !!bot && isWorkingIn(bot, botId) && !store.isOffline
+  const botLive = !!bot && isWorkingIn(bot, botId) && !store.isOffline
   // Rebuilt only when this chat changes: the store replaces a chat's list on every change.
   const entries = store.chatEntries(botId)
   // What voice calls carried shows in each call's conversation, not in the chat; what waits for the bot, in the queue.
@@ -539,6 +543,10 @@ const Transcript = memo(function Transcript({ botId, openTrace, onReply, openFor
   const start = found >= 0 ? found : Math.max(0, all.length - PAGE)
   const items = all.slice(start)
   const more = start > 0 || store.canLoadOlder(botId)
+  // Once this turn's final reply is on screen, its activity and "Thinking" row are gone (OpenBot 0.81.2).
+  const tail = items[items.length - 1]
+  const lastEntry = tail?.kind === 'entry' ? tail.entry : null
+  const live = botLive && working_row_visible(working, lastEntry ? { kind: lastEntry.kind, final: lastEntry.data.final, createdAt: lastEntry.createdAt } : null, bot?.startedAt)
   // Following the newest message, or reading history: scrolling up releases the bottom,
   // arriving back at the end (or Jump to latest) restores it. Content growth alone never changes it.
   const [following, setFollowing] = useState(true)
@@ -549,6 +557,10 @@ const Transcript = memo(function Transcript({ botId, openTrace, onReply, openFor
   const keepPlace = useRef<number | null>(null)
   const seenRows = useRef<string[] | null>(null)
   const placedAnswer = useRef<string | null>(null)
+  // A pin's focus happens once; four frames are enough for rows or a history page to appear.
+  const focusFrames = useRef(0)
+  const focusRequest = useRef<string | null>(null)
+  const [focusTick, setFocusTick] = useState(0)
   const last = items[items.length - 1]
   const jump = usePresence(!following && items.length > 0, 200)
   const arrivals = useArrivals([...items.map((i) => i.id), ...(live ? ['working'] : [])], following)
@@ -579,6 +591,44 @@ const Transcript = memo(function Transcript({ botId, openTrace, onReply, openFor
     if (at > 0) setFirstShown(list[Math.max(0, at - PAGE)]!.id)
     setLoadingEarlier(false)
   }
+
+  // A pin goes to its message once (OpenBot 0.81.3, triage-18201). If the row never appears - an old
+  // message outside the loaded page, or a question the chat cannot draw - the request ends after a
+  // few frames instead of re-running on every new message and pulling the chat up again.
+  const focusDone = useRef<(() => void) | null>(null)
+  focusDone.current = onFocused ?? null
+  useLayoutEffect(() => {
+    if (!focus) {
+      focusRequest.current = null
+      focusFrames.current = 0
+      return
+    }
+    if (focusRequest.current !== focus) {
+      focusRequest.current = focus
+      focusFrames.current = 0
+    }
+    const el = scroller.current
+    if (!el) return
+    const row = el.querySelector<HTMLElement>(`[data-chat-message-id="${CSS.escape(focus)}"]`)
+    const step = message_focus_step(!!row, focusFrames.current)
+    if (step === 'scroll') {
+      focusRequest.current = null
+      setFollowing(false)
+      row?.scrollIntoView({ block: 'center' })
+      focusDone.current?.()
+      return
+    }
+    if (step === 'done') {
+      focusRequest.current = null
+      focusDone.current?.()
+      return
+    }
+    const frame = requestAnimationFrame(() => {
+      focusFrames.current += 1
+      setFocusTick((tick) => tick + 1)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [focus, focusTick])
 
   // Earlier messages going in above keep the reader's place; a follower stays at the bottom.
   // A long final answer that arrives whole is the one exception: show its start instead (OpenBot
@@ -644,8 +694,12 @@ const Transcript = memo(function Transcript({ botId, openTrace, onReply, openFor
         onScroll={(e) => {
           const el = e.currentTarget
           const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 8
-          if (el.scrollTop < lastScrollTop.current - 1 && !atEnd) setFollowing(false)
-          else if (atEnd) setFollowing(true)
+          const moved = el.scrollTop - lastScrollTop.current
+          // A page shown in the chat keeps the wheel inside its frame; its chained scroll still
+          // reaches this handler, and the frame under the pointer is what tells them apart.
+          const frameUnderPointer = el.querySelector('iframe:hover') !== null
+          if (reader_left_latest({ moved, atEnd, following: followingRef.current, frameUnderPointer })) setFollowing(false)
+          else if (reader_reached_end(moved, atEnd, frameUnderPointer)) setFollowing(true)
           lastScrollTop.current = el.scrollTop
           if (more && el.scrollTop < 200 && !loadingEarlier) void showEarlier()
         }}

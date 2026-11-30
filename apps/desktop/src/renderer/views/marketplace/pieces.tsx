@@ -69,8 +69,10 @@ export function MarketRow({ title, subtitle, added, busy = false, addLabel = 'Ad
 }
 
 /** An `ItemGrid` row: icon, title and subtitle, then `trailing`; `onOpen` makes the whole row a button. */
-export function ItemRow({ title, subtitle, icon, trailing, onOpen }: {
+export function ItemRow({ title, tag, subtitle, icon, trailing, onOpen }: {
   title: string
+  /** A short state next to the title, such as "Off". */
+  tag?: string
   /** One line, or a wrapped error where every line is shown. */
   subtitle: string | string[]
   icon: ReactNode
@@ -93,7 +95,10 @@ export function ItemRow({ title, subtitle, icon, trailing, onOpen }: {
     >
       <div className="market-row-icon">{icon}</div>
       <VStack gap={2} grow>
-        <Text size="body" weight="medium" tone="text" truncate title={title}>{title}</Text>
+        <div className="market-row-title-row">
+          <Text size="body" weight="medium" tone="text" truncate title={title}>{title}</Text>
+          {tag ? <span className="market-row-tag">{tag}</span> : null}
+        </div>
         {Array.isArray(subtitle)
           ? subtitle.map((line, i) => <Text key={i} size="subheadline" tone="secondary" className="market-row-error-line">{line}</Text>)
           : <Text size="subheadline" tone="secondary" truncate title={subtitle}>{subtitle}</Text>}

@@ -8,7 +8,7 @@ import { highlightSpans } from './code-highlight.ts'
 import { HScroll } from './HScroll.tsx'
 import { looksLikeDiff, parseDiff, type DiffRow } from './diff-rows.ts'
 import { withChatLinkSource } from './link-source.ts'
-import { chatFileLink, file_link_target, isMissingFileCandidate, linkTarget, previewKind } from '../../lib/chat-file-link.ts'
+import { chatFileLink, file_link_target, fileHrefFragment, isMissingFileCandidate, linkTarget, previewKind } from '../../lib/chat-file-link.ts'
 import { mermaidFade } from '../../lib/mermaid-fade.ts'
 import { cjkEmphasis } from '../../lib/cjk-emphasis.ts'
 import { LocalFilePreviewSheet, LocalPreviewContext, type LocalPreview } from './PagePreview.tsx'
@@ -29,18 +29,18 @@ export const FileCandidatesContext = createContext<readonly string[]>([])
  * URLs keep opening in the computer's own app. A full path in a code span (including .docx /
  * .pages / .rtf) is a file, while commands stay plain code (OpenBot nightly triage-12380).
  */
-function FileAnchor({ path, href, label, line, column }: { path: string; href: string; label: ReactNode; line?: number; column?: number }) {
+function FileAnchor({ path, href, label, line, column, fragment }: { path: string; href: string; label: ReactNode; line?: number; column?: number; fragment?: string }) {
   const preview = useContext(LocalPreviewContext)
   const knownPaths = useContext(FileCandidatesContext)
   const open = (e: MouseEvent) => {
     e.preventDefault()
     // Only a written path that still resolves can preview; a bare name needs a known file.
     const kind = chatFileLink(path, knownPaths) ? previewKind(path) : null
-    if (kind) preview({ path, href, kind, line, column })
-    else window.codync.app.openExternal(href)
+    if (kind) preview({ path, href, kind, line, column, fragment })
+    else window.codync.app.openExternal(fileHrefFragment(href, fragment))
   }
-  const target = line ? `${path}:${line}${column ? `:${column}` : ''}` : path
-  return <a href={href} title={target} className="md-link" onClick={open}>{label}</a>
+  const target = `${path}${fragment ? `#${fragment}` : ''}${line ? `:${line}${column ? `:${column}` : ''}` : ''}`
+  return <a href={fileHrefFragment(href, fragment)} title={target} className="md-link" onClick={open}>{label}</a>
 }
 
 /** Inline Markdown: `code` (tinted), **bold**, *italic*, ~~strike~~, [links](url). */
@@ -97,7 +97,7 @@ function emphasis(text: string, key: string, knownPaths: readonly string[]): Rea
       const file = chatFileLink(target.path, knownPaths)
       const label = emphasis(m[1], `${k}-`, knownPaths)
       if (file) {
-        out.push(<FileAnchor key={k} path={file.path} href={file.href} label={label} line={target.line} column={target.column} />)
+        out.push(<FileAnchor key={k} path={file.path} href={file.href} label={label} line={target.line} column={target.column} fragment={target.fragment} />)
       } else if (isMissingFileCandidate(target.path)) {
         out.push(<span key={k} title={written}>{label}<span className="md-missing-note"> · File not found</span></span>)
       } else {

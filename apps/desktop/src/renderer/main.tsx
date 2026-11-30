@@ -16,6 +16,7 @@ import { demoMode } from './store/demo-mode'
 import { useModel } from './lib/observable'
 import { DemoBadge } from './views/DemoBadge'
 import { applyTextSize, prefs } from './lib/prefs'
+import { mark_software_rendering } from './lib/software-rendering.ts'
 import { account } from './store/account'
 import { errorReport } from '@shared/error-report'
 import { resolvedLanguage } from './lib/l10n'
@@ -66,6 +67,8 @@ const page = new URLSearchParams(location.search).get('window') ?? 'chat'
 document.title = window.codync.appName
 document.documentElement.dataset.platform = window.codync.platform
 document.documentElement.dataset.window = page
+// A VM or remote desktop draws on the CPU: menus, popovers and the model picker turn solid.
+mark_software_rendering()
 applyTextSize(prefs.textSize.get())
 const root = createRoot(document.getElementById('root')!, {
   // Setting this replaces React's own logging of the error.

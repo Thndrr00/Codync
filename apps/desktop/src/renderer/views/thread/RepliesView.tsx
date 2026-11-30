@@ -6,6 +6,7 @@ import { AnchoredMenu } from '../../components/Menu'
 import { Text } from '../../components/Text'
 import { useStore } from '../../store/context'
 import { useTr } from '../../lib/use-language'
+import { working_row_visible } from '../../lib/chat-order.ts'
 import { UpdateNeededCard } from '../UpdateNeededCard'
 import { buildChat, rowIn, useArrivals } from './chat-items'
 import { ChatRow, TimeSeparator } from './ChatRows'
@@ -40,7 +41,10 @@ export function RepliesView({ botId, rootId, close, documentTitle, openRoutine, 
   const all = store.allEntries(botId)
   const root = doc ? null : (all.find((e) => e.id === rootId) ?? null)
   const replies = all.filter((e) => e.threadId === rootId)
-  const live = !!chat && isWorkingIn(chat, botId) && !store.isOffline
+  const lastReply = replies[replies.length - 1]
+  // The thread's own reply this turn is the answer: no "Thinking" row stays under it (OpenBot 0.81.2).
+  const live = !!chat && isWorkingIn(chat, botId) && !store.isOffline &&
+    working_row_visible(true, lastReply ? { kind: lastReply.kind, final: lastReply.data.final, createdAt: lastReply.createdAt } : null, chat.startedAt)
   const items = buildChat(replies)
   const arrivals = useArrivals([...items.map((i) => i.id), ...(live ? ['working'] : [])], true)
   const [showTrace, setShowTrace] = useState(false)

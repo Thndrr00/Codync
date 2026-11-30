@@ -6,6 +6,7 @@ import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useModel } from '../../lib/observable'
 import { useTr } from '../../lib/use-language'
+import { thread_card_max_height } from '../../lib/thread-card.ts'
 import { registerBackHandler } from '../chat-navigation'
 import type { BotStore } from '../../store/bot-store'
 import { relativeTime } from './chat-items'
@@ -41,6 +42,13 @@ export function ThreadsCard({ bot, store }: { bot: Bot; store: BotStore }) {
   const [renameText, setRenameText] = useState('')
   const [deleting, setDeleting] = useState<ThreadInfo | null>(null)
   const [loadingOlder, setLoadingOlder] = useState(false)
+  // The thread card follows the window's height so a short window still reaches its last thread.
+  const [viewportHeight, setViewportHeight] = useState(() => window.innerHeight)
+  useEffect(() => {
+    const resize = () => setViewportHeight(window.innerHeight)
+    window.addEventListener('resize', resize)
+    return () => window.removeEventListener('resize', resize)
+  }, [])
   const hasOlder = archived && store.threadPages.get(`${bot.id}|true`) === true
   useEffect(() => {
     void store.refreshThreads(bot.id, archived)
@@ -57,37 +65,39 @@ export function ThreadsCard({ bot, store }: { bot: Bot; store: BotStore }) {
     { title: 'Delete thread', icon: 'trash', destructive: true, divider: true, action: () => setDeleting(thread) },
   ], [bot.id, store])
   return (
-    <div className="threads-panel">
+    <div className="threads-panel" style={{ maxHeight: thread_card_max_height(viewportHeight) }}>
       <HStack gap={8} align="center">
         <span className="threads-title">{tr('Threads')}</span>
         <IconButton title="New thread" icon="plus" disabled={store.isOffline} onClick={() => void store.startThread(bot.id).then(setOpen)} />
       </HStack>
       <TabChoice label={tr('Threads')} selection={section} options={SECTIONS} onChange={setSection} />
-      <CardSection>
-        {!threads.length ? (
-          <Text as="div" tone="secondary">
-            {archived ? 'Nothing archived.' : 'No threads yet. Open one from the menu, or branch from a message.'}
-          </Text>
-        ) : null}
-        {threads.map((thread) => (
-          <div key={thread.id} className="threads-row">
-            <button className="threads-open press" onClick={() => setOpen(thread.id)}>
-              <VStack gap={2}>
-                <HStack gap={6} align="center">
-                  {thread.unread ? <span className="thread-dot" aria-hidden /> : null}
-                  <Text weight="semibold" lines={1}>{tr(threadName(thread))}</Text>
-                </HStack>
-                <Text size="caption" tone="secondary" lines={1}>
-                  {thread.lastText
-                    ? `${thread.lastAuthor === 'user' ? tr('You') : (thread.lastAuthor ?? '')} · ${relativeTime.day(thread.updatedAt)}`
-                    : relativeTime.day(thread.updatedAt)}
-                </Text>
-              </VStack>
-            </button>
-            <DropdownMenu title="Thread actions" className="threads-menu" items={rowMenu(thread)}><span className="threads-menu-ellipsis">⋯</span></DropdownMenu>
-          </div>
-        ))}
-      </CardSection>
+      <div className="threads-scroll">
+        <CardSection>
+          {!threads.length ? (
+            <Text as="div" tone="secondary">
+              {archived ? 'Nothing archived.' : 'No threads yet. Open one from the menu, or branch from a message.'}
+            </Text>
+          ) : null}
+          {threads.map((thread) => (
+            <div key={thread.id} className="threads-row">
+              <button className="threads-open press" onClick={() => setOpen(thread.id)}>
+                <VStack gap={2}>
+                  <HStack gap={6} align="center">
+                    {thread.unread ? <span className="thread-dot" aria-hidden /> : null}
+                    <Text weight="semibold" lines={1}>{tr(threadName(thread))}</Text>
+                  </HStack>
+                  <Text size="caption" tone="secondary" lines={1}>
+                    {thread.lastText
+                      ? `${thread.lastAuthor === 'user' ? tr('You') : (thread.lastAuthor ?? '')} · ${relativeTime.day(thread.updatedAt)}`
+                      : relativeTime.day(thread.updatedAt)}
+                  </Text>
+                </VStack>
+              </button>
+              <DropdownMenu title="Thread actions" className="threads-menu" items={rowMenu(thread)}><span className="threads-menu-ellipsis">⋯</span></DropdownMenu>
+            </div>
+          ))}
+        </CardSection>
+      </div>
       {hasOlder ? <Button kind="secondary" disabled={loadingOlder} onClick={() => {
         setLoadingOlder(true)
         void store.refreshThreads(bot.id, true, true).finally(() => setLoadingOlder(false))

@@ -489,8 +489,8 @@ function UserStatus({ entry, hovering }: { entry: Entry; hovering: boolean }) {
       return (
         <HStack as="span" gap={2}>
           <Text size="caption2" weight="semibold" tone="danger" className="user-status-error">{tr(`Failed to send`)}</Text>
-          <IconButton title="Resend" icon="arrow.clockwise" size={24} onClick={() => store.retry(entry)} />
-          <IconButton title="Delete" icon="trash" size={24} onClick={() => store.discard(entry)} />
+          <IconButton title={tr('Retry')} icon="arrow.clockwise" size={24} onClick={() => store.retry(entry)} />
+          <IconButton title={tr('Dismiss')} icon="trash" size={24} onClick={() => store.discard(entry)} />
         </HStack>
       )
     case 'cancelled':

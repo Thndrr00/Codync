@@ -227,6 +227,16 @@ a fixed label; an address is read only to classify a page and is never logged or
 - A page an agent shows keeps its tab across new messages in a long chat. `browserPanelOpenPage`
   activates the remembered tab by page key rather than loading the address again, so clicks and
   selections on it survive; the map is bounded and forgets tabs that are closed.
+- Closing an agent's last tab never leaves a search page behind: a new tab, and the Browser panel
+  reopened after its last tab closed, starts at `about:blank` (`newTabUrl()` and `EMPTY_TAB` in
+  `apps/desktop/src/renderer/lib/browser-cards.ts`, OpenBot `triage-16888`). The desk passes that
+  address explicitly to `browserPanelOpen`, so the host's default can never become Google.
+
+Codync's browser tools have no saved-login fill or password-card surface (`tools.rs` says so), so
+the password card's agent-script reason and the reset-fields wording after an unfinished secure fill
+(OpenBot `triage-16750`, `mobile-triage-18702`) have no desktop card to change here. Those cards are
+host-owned; this desktop surface keeps only the fixed sign-in and takeover copy in
+`lib/browser-cards.ts`.
 
 ## Privacy
 
