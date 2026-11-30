@@ -94,7 +94,9 @@ internal sealed interface ChatItem {
     /** The line above the first message unread when the chat opened. */
     data class NewLine(override val id: String) : ChatItem
     data class Message(override val id: String, val entry: Entry, val groupStart: Boolean) : ChatItem
-    data class Pending(override val id: String, val send: PendingSend, val groupStart: Boolean) : ChatItem
+    data class Pending(override val id: String, val send: PendingSend, val groupStart: Boolean,
+        /** Wait[s] behind an earlier message that did not go (OpenBot triage-17727). */
+        val heldBehindUnsent: Boolean = false) : ChatItem
     /** Consecutive bot-to-bot exchanges with one peer, as one line. */
     data class Exchanges(override val id: String, val group: BotExchangeGroup) : ChatItem
 }
@@ -140,7 +142,10 @@ internal fun chatItems(entries: List<Entry>, pending: List<PendingSend>, busy: B
                 out += ChatItem.Message(id, slot, who != author)
                 author = if (slot.kind == "user" || slot.kind == "agent") who else null
             }
-            is PendingSend -> { out += ChatItem.Pending(id, slot, author != "user"); author = "user" }
+            is PendingSend -> {
+                out += ChatItem.Pending(id, slot, author != "user", heldByUnsent(slot, pending))
+                author = "user"
+            }
             is BotExchangeGroup -> { out += ChatItem.Exchanges(id, slot); author = null }
         }
     }
@@ -415,7 +420,8 @@ internal val Entry.reactions: List<String> get() = (data["reactions"] as? JsonAr
 }
 
 /** A message this phone is still delivering: the same bubble, with how far it got. */
-@Composable internal fun PendingBubble(send: PendingSend, groupStart: Boolean, state: AppState, store: AppStore) {
+@Composable internal fun PendingBubble(send: PendingSend, groupStart: Boolean, state: AppState, store: AppStore,
+    heldBehindUnsent: Boolean = false) {
     val compact = LocalUiDensity.current == UiDensity.Compact
     val colors = yourBubbleColors(state.bots.firstOrNull { it.id == send.botId })
     Column(Modifier.fillMaxWidth().padding(top = if (groupStart) (if (compact) 8.dp else 12.dp) else (if (compact) 2.dp else 4.dp)).padding(start = 56.dp),
@@ -428,7 +434,11 @@ internal val Entry.reactions: List<String> get() = (data["reactions"] as? JsonAr
                 style = Type.caption2, color = Palette.tertiary)
             SendStatus.Delivering -> Text("Delivered to the computer", style = Type.caption2, color = Palette.tertiary)
             SendStatus.Waiting, SendStatus.Held -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Waiting for the computer to come online", style = Type.caption2, color = Palette.tertiary)
+                Text(
+                    if (heldBehindUnsent) "Waits for the message that was not sent" else "Waiting for the computer to come online",
+                    style = Type.caption2,
+                    color = Palette.tertiary,
+                )
                 Box(Modifier.clickable(role = Role.Button) { store.cancelQueued(send) }.semantics { contentDescription = "Don't send" }) {
                     Symbol("xmark.circle", size = 14.dp, tint = Palette.tertiary)
                 }

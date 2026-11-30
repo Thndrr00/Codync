@@ -322,7 +322,7 @@ private fun AppState.chatEntries(bot: Bot) = entries.filter { it.botId == bot.id
                     else ChatRow(item.entry, item.groupStart, bot, state, store, openTrace = { store.showTrace(true) },
                         reply = { reply(item.entry) }, connect = connect, openArtifact = openArtifact)
                 }
-                is ChatItem.Pending -> PendingBubble(item.send, item.groupStart, state, store)
+                is ChatItem.Pending -> PendingBubble(item.send, item.groupStart, state, store, item.heldBehindUnsent)
                 is ChatItem.Exchanges -> BotMessageRow(item.group, state) { openPeer(item.group.peerId) }
             }
         }

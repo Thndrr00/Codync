@@ -147,15 +147,40 @@ fun AppStore.send(text: String, files: List<OutgoingFile> = emptyList()) {
     val id = state.value.selectedBot ?: return
     if (text.isBlank() && files.isEmpty()) return
     stopTyping(id)
-    val send = PendingSend(UUID.randomUUID().toString(), id, text.trim(), System.currentTimeMillis(), files = files, threadId = state.value.thread)
-    action("save:" + send.nonce) { savePending(send); deliver(send) }
+    val thread = state.value.thread
+    // An earlier message in this lane did not go: this one waits behind it until Retry or Dismiss
+    // (OpenBot triage-17727), instead of overtaking it.
+    val held = state.value.pending.any {
+        it.botId == id && it.threadId == thread && it.call == null && it.status == SendStatus.Failed
+    }
+    val send = PendingSend(UUID.randomUUID().toString(), id, text.trim(), System.currentTimeMillis(),
+        status = if (held) SendStatus.Held else SendStatus.Sending, files = files, threadId = thread)
+    action("save:" + send.nonce) { savePending(send); if (!held) deliver(send) }
 }
 
-fun AppStore.retry(send: PendingSend) = action("send:" + send.nonce) { deliver(send.copy(status = SendStatus.Sending, error = null)) }
+fun AppStore.retry(send: PendingSend) = action("send:" + send.nonce) {
+    deliver(send.copy(status = SendStatus.Sending, error = null))
+    // Retrying the message that was not sent lets the ones behind it go too.
+    releaseHeld(send.botId, send.threadId, send.call)
+}
 fun AppStore.discard(send: PendingSend) = action("discard:" + send.nonce) {
     require(send.status == SendStatus.Failed) { "Cancel a queued message before discarding it." }
     withContext(Dispatchers.IO) { requireNotNull(database).discard(send.nonce) }
     refresh()
+    // Dismissing it lets the messages behind it go too.
+    releaseHeld(send.botId, send.threadId, send.call)
+}
+
+/** Sends what waited behind a message that just went or was dismissed, one at a time, oldest first. */
+internal suspend fun AppStore.releaseHeld(botId: String, threadId: String?, call: String?) {
+    val cloud = state.value.computer?.cloud
+    while (true) {
+        val lane = state.value.pending.filter { it.botId == botId && it.threadId == threadId && it.call == call }
+        val next = readyToSend(lane, cloud).firstOrNull() ?: return
+        deliver(next)
+        // It failed in turn: the ones behind it wait for its Retry or Dismiss again, in order.
+        if (lane.any { it.status == SendStatus.Failed }) return
+    }
 }
 fun AppStore.cancelQueued(send: PendingSend) = action("cancel:" + send.nonce) {
     if (discardsOnPhone(state.value.computer?.cloud, send.status)) {

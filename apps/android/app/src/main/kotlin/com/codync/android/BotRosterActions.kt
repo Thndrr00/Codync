@@ -98,7 +98,7 @@ internal fun botRosterActions(bot: Bot, store: AppStore, edit: () -> Unit, delet
     newSession: () -> Unit = { store.command("newSession", body("botId" to bot.id)) }): List<MenuItem> =
     buildList {
         // OpenBot-style quick actions from a long press on the row: reply, learn skills, pause.
-        add(MenuItem("Reply", icon = "arrowshape.turn.up.left") { store.openBot(bot.id) })
+        add(MenuItem("Reply", icon = "arrowshape.turn.up.left") { store.openBot(bot.id, bot.needsYouThread) })
         if (bot.kind != "group") add(
             MenuItem(
                 if (bot.learnSkills) "Stop learning skills" else "Learn skills",

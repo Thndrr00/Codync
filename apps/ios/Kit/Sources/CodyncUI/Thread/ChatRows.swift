@@ -238,6 +238,11 @@ struct UserBubble: View {
                 .swipeToReply(reply)
     }
 
+    /// This message's chat or thread, as this device holds it, for whether an earlier one did not go.
+    private var lane: [Entry] {
+        entry.threadId.flatMap { model.threadEntries[$0] } ?? model.entries[entry.botId] ?? []
+    }
+
     @ViewBuilder private var status: some View {
         switch entry.data.status {
         case "sending":
@@ -256,7 +261,10 @@ struct UserBubble: View {
             Text(L10n.tr("Not sent — stopped")).font(.caption2).foregroundStyle(Palette.tertiary)
         case "waiting", "held":
             HStack(spacing: 10) {
-                Text(L10n.tr("Waiting for the computer to come online")).foregroundStyle(Palette.tertiary)
+                Text(L10n.tr(heldByUnsent(entry, in: lane)
+                             ? "Waits for the message that was not sent"
+                             : "Waiting for the computer to come online"))
+                    .foregroundStyle(Palette.tertiary)
                 Button(L10n.tr("Cancel"), systemImage: "xmark.circle") { model.cancelQueued(entry) }
                     .labelStyle(.iconOnly)
                     .help("Don't send")

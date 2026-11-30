@@ -86,6 +86,13 @@ public struct ThreadView: View {
                     showingThreads = false
                 }
             }
+            // A thread waits for the person: the roster row opens it, not only the main chat
+            // (OpenBot triage-18405).
+            .onChange(of: model.rosterThreadTarget, initial: true) { _, target in
+                guard let target, target.botId == botId else { return }
+                model.rosterThreadTarget = nil
+                openThread = ThreadTarget(botId: botId, root: target.threadId)
+            }
             .readingConversation(botId)
             .onChange(of: model.voiceCallRequest, initial: true) { _, _ in
                 if model.takeVoiceCallRequest(for: botId) { startShortcutCall() }

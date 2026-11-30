@@ -86,7 +86,7 @@ import kotlin.math.roundToInt
                                     .width(ConstellationLayout.CELL_WIDTH.dp)
                                     .contextActions(onClick = { open(bot) }, items = { actions(bot) })
                                     .semantics(mergeDescendants = true) {
-                                        contentDescription = "${bot.name}, ${constellationStatus(bot.status)}, ${bot.unread.coerceAtLeast(0)} unread"
+                                        contentDescription = "${bot.name}, ${constellationStatus(bot)}, ${bot.unread.coerceAtLeast(0)} unread"
                                         traversalIndex = index.toFloat()
                                     },
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -118,10 +118,10 @@ import kotlin.math.roundToInt
     }
 }
 
-internal fun constellationStatus(status: String): String = when (status) {
-    "working" -> "Working"
-    "needsInput" -> "Needs you"
-    "error" -> "Error"
+internal fun constellationStatus(bot: Bot): String = when {
+    bot.needsYou || bot.status == "needsInput" -> "Needs you"
+    bot.status == "working" -> "Working"
+    bot.status == "error" -> "Error"
     else -> "Idle"
 }
 
@@ -133,7 +133,7 @@ internal fun constellationStatus(status: String): String = when (status) {
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SegmentedChoice(selection, listOf(RosterPresentation.List to "Lista", RosterPresentation.Constellation to "Constelación"), select)
-        val needsInput = bots.count { it.status == "needsInput" }
+        val needsInput = bots.count { it.needsYou || it.status == "needsInput" }
         Text(
             "${bots.count { it.status == "working" }} trabajando · $needsInput ${if (needsInput == 1) "te necesita" else "te necesitan"}",
             style = Type.subheadline,

@@ -68,6 +68,9 @@ public final class BotStore {
     public internal(set) var bots: [String: Bot] = [:]
     public internal(set) var rosterStopping: Set<String> = []
     public internal(set) var rosterThreadRequest: RosterSearchHit?
+    /// A thread the roster asked its chat to open, because that is where the agent waits
+    /// (OpenBot triage-18405). The chat's thread sheet reads it once.
+    public internal(set) var rosterThreadTarget: RosterThreadTarget?
     /// Bumped when a roster row for the open bot is tapped, so its chat closes any side thread
     /// (OpenBot nightly triage-13632). Tapping the already selected row used to do nothing.
     public internal(set) var mainChatRequest = 0

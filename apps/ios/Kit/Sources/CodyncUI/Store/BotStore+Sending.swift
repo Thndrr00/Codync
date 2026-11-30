@@ -91,8 +91,17 @@ extension BotStore {
             turn: 0, data: data, createdAt: Int64(Date.now.timeIntervalSince1970 * 1000), updatedAt: 0
         )
         local.threadId = threadId
+        // An earlier message in this lane did not go: this one waits behind it until Retry or
+        // Dismiss (OpenBot triage-17727), so messages never overtake each other.
+        let lane = laneEntries(botId: botId, threadId: threadId)
+        let held = lane.contains { $0.id.hasPrefix("local-") && $0.data.status == "failed" }
+        if held { local.data.status = "held" }
         upsert(local)
         storage.lastComputerId = computer.id
+        guard !held else {
+            scheduleSave()
+            return nil
+        }
         if let bot = bots[botId] { onSent?(bot, .sending) }
         // The relay mailbox holds text only and puts it in the chat: a thread message goes straight instead.
         if canQueue, files.isEmpty, call == nil, threadId == nil, let remote = transport as? any RemoteTransport {
@@ -246,8 +255,13 @@ extension BotStore {
         removeLocal(entry)
         // The same clientNonce: if the computer got it after all, it won't run twice (the host
         // skips a nonce it has). Every seal still takes a fresh ephemeral key (§6.4).
-        send(text, to: entry.botId, replyTo: entry.data.replyTo, nonce: entry.data.clientNonce ?? UUID().uuidString,
-             files: files, threadId: entry.threadId)
+        let sending = send(text, to: entry.botId, replyTo: entry.data.replyTo, nonce: entry.data.clientNonce ?? UUID().uuidString,
+                           files: files, threadId: entry.threadId)
+        // Sending it lets the messages behind it go too, in order.
+        Task { [weak self] in
+            _ = await sending?.value
+            self?.releaseHeld(entry.botId, threadId: entry.threadId)
+        }
     }
 
     /// A sent file's bytes: on disk after the first fetch (sent files never change).
@@ -283,6 +297,31 @@ extension BotStore {
         if let nonce = entry.data.clientNonce { outgoingFiles[nonce] = nil }
         removeLocal(entry)
         scheduleSave()
+        // Dismissing the message that did not go lets the ones behind it go too, in order.
+        releaseHeld(entry.botId, threadId: entry.threadId)
+    }
+
+    /// The local messages of a chat or one of its threads, in the order they show.
+    private func laneEntries(botId: String, threadId: String?) -> [Entry] {
+        threadId.flatMap { threadEntries[$0] } ?? entries[botId] ?? []
+    }
+
+    /// Sends what waited behind a message that just went or was dismissed, one at a time, oldest first.
+    private func releaseHeld(_ botId: String, threadId: String?) {
+        Task { [weak self] in
+            guard let self else { return }
+            while true {
+                let lane = self.laneEntries(botId: botId, threadId: threadId).sorted { $0.createdAt < $1.createdAt }
+                guard let next = lane.first(where: {
+                    ["waiting", "held"].contains($0.data.status ?? "") && !heldByUnsent($0, in: lane)
+                }), let nonce = next.data.clientNonce else { return }
+                guard !(next.data.text ?? "").isEmpty || self.outgoingFiles[nonce] != nil else { return }
+                let files = self.outgoingFiles[nonce] ?? []
+                let task = self.send(next.data.text ?? "", to: botId, replyTo: next.data.replyTo, nonce: nonce,
+                                     files: files, threadId: threadId)
+                _ = await task?.value
+            }
+        }
     }
 
     /// Takes a local message out of the list holding it: its chat's, or its thread's.

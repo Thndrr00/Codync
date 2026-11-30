@@ -162,7 +162,7 @@ import kotlinx.coroutines.delay
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(
-                    Modifier.fillMaxWidth().clickable(role = Role.Button) { store.openBot(item.bot.id) },
+                    Modifier.fillMaxWidth().clickable(role = Role.Button) { store.openBot(item.bot.id, item.bot.needsYouThread) },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -219,13 +219,13 @@ import kotlinx.coroutines.delay
                             }
                             Spacer(Modifier.weight(1f))
                             LinkButton("Details", style = Type.caption.medium, color = Palette.secondary) {
-                                store.openBot(item.bot.id)
+                                store.openBot(item.bot.id, item.bot.needsYouThread)
                             }
                         }
                     }
                     is BotAttentionItem.OpenChatRequired -> {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            SecondaryButton("Review in chat") { store.openBot(item.bot.id) }
+                            SecondaryButton("Review in chat") { store.openBot(item.bot.id, item.bot.needsYouThread) }
                         }
                     }
                 }

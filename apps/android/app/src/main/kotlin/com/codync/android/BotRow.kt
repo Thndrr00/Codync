@@ -91,7 +91,8 @@ import kotlinx.coroutines.launch
         Modifier.fillMaxWidth()
             .then(if (selected) Modifier.clip(RoundedRectangle(16.dp)).background(Palette.surface).padding(horizontal = 8.dp) else Modifier)
             .contextActions(
-            onClick = { store.openBot(bot.id) },
+            // A wait in one of its threads opens there (OpenBot triage-18405).
+            onClick = { store.openBot(bot.id, bot.needsYouThread) },
             reorder = drag.takeUnless { bot.lead },
             preview = { BotPeekCard(bot, state, store, nowMillis) },
         ) {
@@ -100,7 +101,7 @@ import kotlinx.coroutines.launch
             // The same unread count and attention state the row draws are read aloud.
             contentDescription = buildString {
                 append(bot.name)
-                if (bot.status == "needsInput") append(", Needs your input")
+                if (bot.needsYou || bot.status == "needsInput") append(", Needs your input")
                 else if (bot.status == "error") append(", Error")
                 if (bot.unread > 0) append(", ${bot.unread} unread")
             }
@@ -209,12 +210,12 @@ import kotlinx.coroutines.launch
                     }
                 }
                 // A small attention dot beside the count needs no extra row (OpenBot roster badge).
-                if (bot.status == "needsInput" || bot.status == "error") {
+                if (bot.needsYou || bot.status == "needsInput" || bot.status == "error") {
                     Box(
                         Modifier.size(8.dp).clip(Capsule())
-                            .background(if (bot.status == "needsInput") Palette.warning else Palette.danger)
+                            .background(if (bot.needsYou || bot.status == "needsInput") Palette.warning else Palette.danger)
                             .semantics {
-                                contentDescription = if (bot.status == "needsInput") "Needs your input" else "Error"
+                                contentDescription = if (bot.needsYou || bot.status == "needsInput") "Needs your input" else "Error"
                             }
                     )
                 }
@@ -226,9 +227,10 @@ import kotlinx.coroutines.launch
 /** Live activity while working (with elapsed duration when `startedAt` is known), otherwise the last message. */
 @Composable private fun Preview(bot: Bot, state: AppState, nowMillis: Long) {
     when {
-        bot.status == "needsInput" -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        bot.needsYou || bot.status == "needsInput" -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             ThinkingOrb(ThinkingOrbState.Listening, 16.dp, Palette.warning)
-            Text(bot.activity.ifEmpty { "Needs your approval" }, style = Type.subheadline, color = Palette.warning, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(bot.activity.ifEmpty { if (bot.needsYouThread != null) "Needs you in a thread" else "Needs your approval" },
+                style = Type.subheadline, color = Palette.warning, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         bot.status == "working" -> {
             val stopping = "stop:${bot.id}" in state.busy

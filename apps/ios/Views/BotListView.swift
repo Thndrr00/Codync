@@ -358,7 +358,7 @@ struct BotListView: View {
     /// VoiceOver reads the unread count and attention state the row shows.
     private func rowAccessibility(name: String, bot: Bot, store: BotStore) -> String {
         var label = accounts.computers.count > 1 ? "\(name), on \(store.hostName)" : name
-        if bot.needsInput { label += ", \(L10n.tr("Needs your input"))" }
+        if bot.needsInput || bot.needsYou { label += ", \(L10n.tr("Needs your input"))" }
         else if bot.status == "error" { label += ", \(L10n.tr("Error"))" }
         if bot.unread > 0 {
             label += ", \(L10n.tr("{count} unread messages").replacingOccurrences(of: "{count}", with: "\(bot.unread)"))"
@@ -367,9 +367,12 @@ struct BotListView: View {
     }
 
     /// Tapping the row of the bot already open returns to its main chat when a side thread is
-    /// showing (OpenBot triage-13632); the first tap still just opens the bot.
+    /// showing (OpenBot triage-13632); the first tap still just opens the bot. A thread that waits
+    /// for the person takes priority over the main chat (OpenBot triage-18405).
     private func open(_ item: RosterItem, store: BotStore) {
-        if accounts.selection?.botId == item.bot.id && accounts.selection?.computerId == item.ref.computerId {
+        if let thread = item.bot.needsYouThread {
+            store.rosterThreadTarget = RosterThreadTarget(botId: item.bot.id, threadId: thread)
+        } else if accounts.selection?.botId == item.bot.id && accounts.selection?.computerId == item.ref.computerId {
             store.openMainChat()
         }
         accounts.selection = item.ref

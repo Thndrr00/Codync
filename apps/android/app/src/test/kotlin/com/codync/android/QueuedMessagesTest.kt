@@ -26,6 +26,18 @@ class QueuedMessagesTest {
         assertEquals(setOf(SendStatus.Sending), readyToSend(pending, null).map { it.status }.toSet())
     }
 
+    @Test fun `a message that did not go holds the messages after it until it is retried or dismissed`() {
+        val pending = listOf(
+            send("failed", 1, SendStatus.Failed),
+            send("behind", 2, SendStatus.Held),
+            send("later", 3, SendStatus.Held),
+        )
+        assertEquals(emptyList<String>(), readyToSend(pending, null).map { it.nonce })
+        // Once it is retried or dismissed, the ones behind it follow in order.
+        val retried = listOf(send("behind", 2, SendStatus.Held), send("later", 3, SendStatus.Held))
+        assertEquals(listOf("behind", "later"), readyToSend(retried, null).map { it.nonce })
+    }
+
     @Test fun `what waits on the phone still goes after the computer joins an account, and the relay answers for the rest`() {
         val pending = listOf(send("phone", 1, SendStatus.Held), send("relay", 2, SendStatus.Waiting))
         assertEquals(listOf("phone"), readyToSend(pending, "https://api.codync.dev").map { it.nonce })

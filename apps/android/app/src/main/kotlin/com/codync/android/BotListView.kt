@@ -209,7 +209,7 @@ import kotlinx.serialization.json.putJsonArray
                         } else {
                             BotConstellation(
                                 bots = filteredRoster,
-                                open = { store.openBot(it.id) },
+                                open = { store.openBot(it.id, it.needsYouThread) },
                                 actions = { bot -> botRosterActions(bot, store, edit = { edit(bot) }, delete = { confirmDelete = bot }) },
                                 modifier = Modifier.fillMaxSize().padding(bottom = contentBottom),
                                 totalCount = allRoster.size,

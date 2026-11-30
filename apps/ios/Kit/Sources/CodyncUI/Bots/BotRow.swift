@@ -49,11 +49,11 @@ public struct BotRow: View {
                     Spacer(minLength: 4)
                     if bot.unread > 0 { UnreadBadge(count: bot.unread) }
                     // A small dot beside the count carries attention without taking another row.
-                    if bot.needsInput || bot.status == "error" {
+                    if bot.needsYou || bot.needsInput || bot.status == "error" {
                         Circle()
-                            .fill(bot.needsInput ? Palette.warning : Palette.danger)
+                            .fill(bot.needsYou || bot.needsInput ? Palette.warning : Palette.danger)
                             .frame(width: 8, height: 8)
-                            .accessibilityLabel(bot.needsInput ? L10n.tr("Needs your input") : L10n.tr("Error"))
+                            .accessibilityLabel(bot.needsYou || bot.needsInput ? L10n.tr("Needs your input") : L10n.tr("Error"))
                     }
                 }
                 if !bot.isGroup {
@@ -76,9 +76,11 @@ public struct BotRow: View {
 
     /// Live activity while working, otherwise the last message (Grok Bot row behavior).
     @ViewBuilder private var preview: some View {
-        if bot.needsInput {
+        if bot.needsYou || bot.needsInput {
             Label {
-                Text(L10n.tr(bot.activity.isEmpty ? "Needs your approval" : bot.activity))
+                Text(L10n.tr(bot.activity.isEmpty
+                             ? (bot.needsYouThread == nil ? "Needs your approval" : "Needs you in a thread")
+                             : bot.activity))
             } icon: {
                 ThinkingOrb(state: .listening, size: 16, color: Palette.warning)
             }

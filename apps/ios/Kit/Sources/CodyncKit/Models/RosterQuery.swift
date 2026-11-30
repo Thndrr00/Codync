@@ -17,7 +17,7 @@ public enum RosterFilter: String, CaseIterable, Sendable {
         let selected: Bool = switch self {
         case .all: true
         case .unread: bot.unread > 0
-        case .attention: bot.needsInput || bot.status == "error"
+        case .attention: bot.needsYou || bot.needsInput || bot.status == "error"
         case .working: bot.status == "working"
         case .pinned: bot.pinned
         }

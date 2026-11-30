@@ -91,6 +91,10 @@ data class Bot(
     val position: Int = 0,
     val hidden: Boolean = false,
     val unread: Int = 0,
+    /** A thread waits for the person, not only the main chat (host `needsYou`, OpenBot triage-18405). */
+    val needsYou: Boolean = false,
+    /** The thread to open for that wait; null when the main chat is where it waits. An older host sends neither. */
+    val needsYouThread: String? = null,
     /** The revision the chat was read up to: entries after it are unread (the NEW line). */
     val readRev: Long = 0,
     val rev: Long = 0,

@@ -18,7 +18,7 @@ internal enum class RosterFilter(val label: String) {
 
     fun matches(bot: Bot): Boolean = when (this) {
         All -> true
-        NeedsInput -> bot.status == "needsInput"
+        NeedsInput -> bot.needsYou || bot.status == "needsInput"
         Working -> bot.status == "working"
         Unread -> bot.unread > 0
         Groups -> bot.kind == "group"

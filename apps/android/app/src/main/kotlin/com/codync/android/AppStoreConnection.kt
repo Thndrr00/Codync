@@ -356,11 +356,16 @@ private fun AppStore.showConnection(link: LinkState) {
 
 /**
  * What waited on this phone, ready to go with the same nonces, oldest first. With no relay now ([cloud] is null), what a
- * relay held can't be asked about, so it goes too.
+ * relay held can't be asked about, so it goes too. Each lane stops at its first message that did not go: the messages
+ * after it wait for Retry or Dismiss there (OpenBot triage-17727), so they never overtake it.
  */
 internal fun readyToSend(pending: List<PendingSend>, cloud: String?): List<PendingSend> =
-    pending.filter { it.status == SendStatus.Held || (it.status == SendStatus.Waiting && cloud == null) }
-        .sortedBy { it.createdAt }.map { it.copy(status = SendStatus.Sending) }
+    pending.sortedBy { it.createdAt }.groupBy { Triple(it.botId, it.threadId, it.call) }.values.flatMap { lane ->
+        val blocked = lane.indexOfFirst { it.status == SendStatus.Failed }
+        val usable = if (blocked >= 0) lane.take(blocked) else lane
+        usable.filter { it.status == SendStatus.Held || (it.status == SendStatus.Waiting && cloud == null) }
+            .map { it.copy(status = SendStatus.Sending) }
+    }.sortedBy { it.createdAt }
 
 /** Delivers [ready] one at a time, leaving out what was taken back while an earlier one was on its way ([stillPending]). */
 internal suspend fun deliverInTurn(ready: List<PendingSend>, stillPending: suspend (PendingSend) -> Boolean, deliver: suspend (PendingSend) -> Unit) {

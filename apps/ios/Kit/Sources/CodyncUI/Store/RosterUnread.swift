@@ -1,6 +1,19 @@
 import CodyncKit
 import Foundation
 
+/// A thread the roster opens instead of an agent's main chat: where it waits for the person
+/// (OpenBot triage-18405). The host decides it (`needsYouThread`), so every client lands in the
+/// same place.
+public struct RosterThreadTarget: Equatable, Sendable {
+    public let botId: String
+    public let threadId: String
+
+    public init(botId: String, threadId: String) {
+        self.botId = botId
+        self.threadId = threadId
+    }
+}
+
 /// The host payload behind a roster "Mark unread" menu item.
 public struct UnreadAction: Equatable, Sendable {
     public let entryId: String
