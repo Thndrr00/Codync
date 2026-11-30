@@ -9,7 +9,7 @@ import org.junit.Test
 
 class AppLanguageTest {
     @Test fun additionalLanguagesResolveRegionsAndKeepExplicitChoices() {
-        for (language in listOf(AppLanguage.Ja, AppLanguage.Ko, AppLanguage.Fr, AppLanguage.De, AppLanguage.Es)) {
+        for (language in listOf(AppLanguage.Ja, AppLanguage.Ko, AppLanguage.Fr, AppLanguage.De, AppLanguage.Es, AppLanguage.PtBR, AppLanguage.Ru, AppLanguage.Ar)) {
             assertEquals(language, AppLanguage.System.resolved(language.stored + "-XX"))
             assertEquals(language, language.resolved("zh-TW"))
             assertEquals(language, AppLanguage.fromStored(language.stored))
@@ -17,7 +17,21 @@ class AppLanguageTest {
             assertEquals("Unknown", translate("Unknown", language, true, phrases))
             assertFalse(language.usesChinese(true))
         }
-        assertEquals(AppLanguage.En, AppLanguage.System.resolved("pt-BR"))
+        assertEquals(AppLanguage.PtBR, AppLanguage.System.resolved("pt-PT"))
+        assertEquals(AppLanguage.PtBR, AppLanguage.fromStored("pt-BR"))
+        assertEquals(AppLanguage.Ru, AppLanguage.System.resolved("ru-RU"))
+        assertEquals(AppLanguage.Ar, AppLanguage.System.resolved("ar-EG"))
+        assertEquals(AppLanguage.En, AppLanguage.System.resolved("it-IT"))
+        assertTrue(AppLanguage.Ar.rightToLeft)
+        assertFalse(AppLanguage.En.rightToLeft)
+    }
+
+    @Test fun aTableLoadedForOneLanguageIsUsedEvenWhenTheChoiceIsSystem() {
+        // The Android shell resolves `System` before it loads the catalog; translate must then use that catalog.
+        val arabic = mapOf("Settings" to "الإعدادات")
+        assertEquals("الإعدادات", translate("Settings", AppLanguage.System, systemIsChinese = false, arabic))
+        assertEquals("Settings", translate("Settings", AppLanguage.System, systemIsChinese = false, emptyMap()))
+        assertEquals("Settings", translate("Settings", AppLanguage.En, systemIsChinese = false, arabic))
     }
 
     private val phrases = mapOf("Pair a computer" to "配对一台电脑", "Follow system" to "跟随系统")

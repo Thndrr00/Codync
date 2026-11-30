@@ -21,6 +21,7 @@ public enum AppLanguage: String, CaseIterable, Sendable, Identifiable, Hashable 
     case es
     case ptBR = "pt-BR"
     case ru
+    case ar
 
     public var catalogName: String { self == .zh ? "zh-Hans" : rawValue }
 
@@ -34,6 +35,14 @@ public enum AppLanguage: String, CaseIterable, Sendable, Identifiable, Hashable 
     }
 
     public var id: String { rawValue }
+
+    /// Arabic is the one interface language written from right to left.
+    public var isRightToLeft: Bool { self == .ar }
+
+    /// Whether the chosen interface language mirrors the layout, after following the system when asked.
+    public static func isRightToLeft(preference: AppLanguage, languages: [String] = Locale.preferredLanguages) -> Bool {
+        resolved(preference: preference, languages: languages).isRightToLeft
+    }
 
     public static let storageKey = "appLanguage"
 
@@ -73,7 +82,7 @@ public enum AppLanguage: String, CaseIterable, Sendable, Identifiable, Hashable 
     public static func usesChinese(preference: AppLanguage, systemIsChinese: Bool) -> Bool {
         switch preference {
         case .zh, .zhHant: true
-        case .en, .ja, .ko, .fr, .de, .es, .ptBR, .ru: false
+        case .en, .ja, .ko, .fr, .de, .es, .ptBR, .ru, .ar: false
         case .system: systemIsChinese
         }
     }
@@ -83,7 +92,7 @@ public enum AppLanguage: String, CaseIterable, Sendable, Identifiable, Hashable 
         switch preference {
         case .zh: return Locale(identifier: "zh-Hans")
         case .zhHant: return Locale(identifier: "zh-Hant")
-        case .en, .ja, .ko, .fr, .de, .es, .ptBR, .ru: return Locale(identifier: preference.rawValue)
+        case .en, .ja, .ko, .fr, .de, .es, .ptBR, .ru, .ar: return Locale(identifier: preference.rawValue)
         case .system:
             return Locale(identifier: resolved(preference: .system).catalogName)
         }
@@ -103,6 +112,7 @@ public enum AppLanguage: String, CaseIterable, Sendable, Identifiable, Hashable 
         case .es: "Español"
         case .ptBR: "Português (Brasil)"
         case .ru: "Русский"
+        case .ar: "العربية"
         }
     }
 }
@@ -113,7 +123,7 @@ public enum L10n {
 
     private static let hans = load("zh-Hans")
     private static let hant = load("zh-Hant")
-    private static let catalogs = Dictionary(uniqueKeysWithValues: [AppLanguage.ja, .ko, .fr, .de, .es, .ptBR, .ru].map { ($0, load($0.catalogName)) })
+    private static let catalogs = Dictionary(uniqueKeysWithValues: [AppLanguage.ja, .ko, .fr, .de, .es, .ptBR, .ru, .ar].map { ($0, load($0.catalogName)) })
 
     /// A missing or malformed table is logged and left empty, so the interface stays in English.
     private static func load(_ name: String) -> [String: String] {
@@ -153,7 +163,7 @@ public enum L10n {
         case .zh: return (hans, [:])
         case .zhHant: return (hant, hans)
         case .en: return nil
-        case .ja, .ko, .fr, .de, .es, .ptBR, .ru: return (catalogs[preference] ?? [:], [:])
+        case .ja, .ko, .fr, .de, .es, .ptBR, .ru, .ar: return (catalogs[preference] ?? [:], [:])
         case .system:
             if !systemIsChinese {
                 let resolved = AppLanguage.resolved(preference: .system, languages: systemLanguages)

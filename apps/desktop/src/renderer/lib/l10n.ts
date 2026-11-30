@@ -49,6 +49,11 @@ export function usesChinese(preference: AppLanguage, system: string | boolean): 
   return resolvedScript(preference, system) != null
 }
 
+/** Arabic is the one interface language written from right to left. */
+export function isRightToLeft(preference: AppLanguage, system: string | boolean): boolean {
+  return resolvedLanguage(preference, system) === 'ar'
+}
+
 export function resolvedLanguage(preference: AppLanguage, system: string | boolean): Exclude<AppLanguage, 'system'> {
   if (preference !== 'system' && appLanguages.includes(preference)) return preference
   const tag = (system === '' ? '' : languageTag(system)).toLowerCase().replaceAll('_', '-').split('.')[0]

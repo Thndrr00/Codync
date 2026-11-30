@@ -17,7 +17,7 @@ import { DemoBadge } from './views/DemoBadge'
 import { applyTextSize, prefs } from './lib/prefs'
 import { account } from './store/account'
 import { errorReport } from '@shared/error-report'
-import { resolvedLanguage } from './lib/l10n'
+import { isRightToLeft, resolvedLanguage } from './lib/l10n'
 import { useAppLanguage } from './lib/use-language'
 import { applyThemePalette } from './lib/theme-palette'
 
@@ -32,9 +32,8 @@ function ChatRoot({ app }: { app: AppModel }) {
   const demo = useModel(demoMode).model
   const language = useAppLanguage()
   useEffect(() => {
-    const arabic = resolvedLanguage(language, navigator.language) === 'ar'
-    document.documentElement.dir = arabic ? 'rtl' : 'ltr'
-    document.documentElement.lang = arabic ? 'ar' : resolvedLanguage(language, navigator.language)
+    document.documentElement.dir = isRightToLeft(language, navigator.language) ? 'rtl' : 'ltr'
+    document.documentElement.lang = resolvedLanguage(language, navigator.language)
   }, [language])
   // The person's theme file, followed while the window is open.
   useEffect(() => {

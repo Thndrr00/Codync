@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { appLanguages, resolvedLanguage, resetLine, languageTitle, systemIsChinese, systemScript, translate, usesChinese } from './l10n.ts'
+import { appLanguages, isRightToLeft, resolvedLanguage, resetLine, languageTitle, systemIsChinese, systemScript, translate, usesChinese } from './l10n.ts'
 
 test('chinese follows the choice, and a system preference follows the computer', () => {
   assert.equal(usesChinese('zh', false), true)
@@ -142,7 +142,7 @@ test('known chrome becomes Chinese and everything else stays', () => {
 
 
 test('each supported locale follows regional system tags and explicit choices win', () => {
-  for (const language of ['ja', 'ko', 'fr', 'de', 'es', 'pt-BR', 'ru'] as const) {
+  for (const language of ['ja', 'ko', 'fr', 'de', 'es', 'pt-BR', 'ru', 'ar'] as const) {
     assert.equal(resolvedLanguage('system', `${language.toUpperCase()}_XX.UTF-8`), language)
     assert.equal(resolvedLanguage(language, 'zh-TW'), language)
     assert.equal(usesChinese(language, 'zh-TW'), false)
@@ -171,6 +171,16 @@ test('Brazilian Portuguese follows Portuguese regions and keeps its native menu 
   assert.equal(translate('Settings', 'en', 'pt-BR'), 'Settings')
   assert.equal(resolvedLanguage('system', 'en-US'), 'en')
   assert.equal(resolvedLanguage('system', ''), 'en')
+})
+
+test('only Arabic mirrors the layout, whatever language the system speaks', () => {
+  assert.equal(isRightToLeft('ar', 'en-US'), true)
+  assert.equal(isRightToLeft('system', 'ar-EG'), true)
+  assert.equal(isRightToLeft('system', 'he-IL'), false)
+  assert.equal(isRightToLeft('ar', 'zh-TW'), true)
+  for (const language of appLanguages.filter((language) => language !== 'ar')) {
+    assert.equal(isRightToLeft(language, 'ar-EG'), false, language)
+  }
 })
 
 test('English reset text remains literal and absolute dates do not become durations', () => {
