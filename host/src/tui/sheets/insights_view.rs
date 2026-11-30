@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let analytics = &data["analytics"];
+    if analytics.is_object() {
+        line(buf, &mut y, tr("Analytics").into_owned(), t.bold.patch(t.panel));
+        let headline = analytics["headline"].as_str().unwrap_or("");
+        let queued = analytics["queued"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {queued} queued"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let credit = &data["credit"];
     if credit.is_object() {
         line(buf, &mut y, tr("Launch credit").into_owned(), t.bold.patch(t.panel));

@@ -1,6 +1,16 @@
 // The read-only bdots-inspired insights a host serves for one bot. The host computes every value;
 // clients only render it.
 
+export interface InsightAnalytics {
+  headline: string
+  tone: string
+  icon: string
+  queued: number
+  flush: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightCredit {
   headline: string
   tone: string
@@ -2360,6 +2370,7 @@ export interface BotInsights {
   ogg: InsightOgg
   mailplan: InsightMailPlan
   credit: InsightCredit
+  analytics: InsightAnalytics
   routines: InsightRoutine[]
   usage: {
     used: number

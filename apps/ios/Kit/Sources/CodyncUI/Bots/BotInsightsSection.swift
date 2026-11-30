@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let analytics = insights.analytics
+                    Text(analytics.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Queued")): \(analytics.queued)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Flush at")): \(analytics.flush)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let credit = insights.credit
                     Text(credit.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(credit.state)").font(.footnote).foregroundStyle(Palette.secondary)

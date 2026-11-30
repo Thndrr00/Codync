@@ -4192,6 +4192,22 @@ fn credit_view() -> Value {
     })
 }
 
+/// Anonymous analytics queue from AppuBot.
+fn analytics_view() -> Value {
+    use crate::bdots_analytics_queue as a;
+
+    let queue = a::capture(&[], a::event("app_opened", a::base_properties("id", "1.0", "windows", "x64")));
+    json!({
+        "headline": format!("{} · {} · {}", queue.len(), a::FLUSH_AT, a::MAX_QUEUE),
+        "tone": if a::should_flush(queue.len(), false) { "good" } else { "secondary" },
+        "icon": "chart.bar.xaxis",
+        "queued": queue.len(),
+        "flush": a::FLUSH_AT,
+        "line": a::event_line(&queue[0]),
+        "summary": a::summary(queue.len(), false),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4402,6 +4418,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "ogg": ogg_view(),
         "mailplan": mail_plan_view(),
         "credit": credit_view(),
+        "analytics": analytics_view(),
         "description": description,
         "model": model,
         "provider": provider,

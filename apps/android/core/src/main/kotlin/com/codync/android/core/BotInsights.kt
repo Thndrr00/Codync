@@ -160,9 +160,18 @@ data class BotInsights(
     val ogg: InsightOgg = InsightOgg(),
     val mailplan: InsightMailPlan = InsightMailPlan(),
     val credit: InsightCredit = InsightCredit(),
+    val analytics: InsightAnalytics = InsightAnalytics(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed anonymous analytics summary. */
+@Serializable
+data class InsightAnalytics(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val queued: Int = 0, val flush: Int = 0, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed launch credit summary. */

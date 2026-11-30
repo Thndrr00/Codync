@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Analítica anónima de AppuBot (20 adiciones + UI en 4 clientes)
+
+`bdots_analytics_queue.rs` añade 16 helpers puros y 4 constantes adaptados de
+`apps/desktop/src/main/core/services/analytics.ts` de **AppuBot** (Apache 2.0): cola de eventos,
+lotes, reintentos y nombres de agente. El endpoint `botInsights` añade el campo `analytics`; la
+sección «Analytics» se muestra en los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Crédito de lanzamiento de AppuBot (21 adiciones + UI en 4 clientes)
 
 `bdots_credit.rs` añade 17 helpers puros y 4 constantes adaptados de

@@ -18,6 +18,7 @@ mod bdots_advice;
 mod bdots_agent;
 mod bdots_agenteschat;
 mod bdots_agents;
+mod bdots_analytics_queue;
 mod bdots_anim;
 mod bdots_apierror;
 mod bdots_app_accounts;
