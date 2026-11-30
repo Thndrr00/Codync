@@ -2,7 +2,7 @@ import CodyncKit
 
 /// A command in the composer's `/` list.
 struct SlashCommand: Identifiable, Equatable {
-    enum Action: Hashable { case fast, skill(String) }
+    enum Action: Hashable { case fast, replies, skill(String) }
 
     /// What follows the `/`.
     let name: String
@@ -46,16 +46,17 @@ enum SlashCommands {
 
     /// Fast mode, while the bot (or a member of the group) shows it.
     private static func builtIn(_ bot: Bot, members: [Bot]) -> [SlashCommand] {
+        let replies = SlashCommand(name: "replies", icon: "text.bubble", title: "Saved replies", detail: "Insert or save text, prompts and code", warning: false, action: .replies)
         let fast: (detail: String, state: Bot.FastModeState)
         if bot.isGroup {
             let group = GroupFastMode(members)
-            guard !group.members.isEmpty else { return [] }
+            guard !group.members.isEmpty else { return [replies] }
             fast = (group.detail, group.state)
         } else {
-            guard bot.fastModeShown else { return [] }
+            guard bot.fastModeShown else { return [replies] }
             fast = (bot.fastModeDetail, bot.fastModeState)
         }
-        return [SlashCommand(name: "fast", icon: "bolt", title: "Fast mode", detail: fast.detail,
+        return [replies, SlashCommand(name: "fast", icon: "bolt", title: "Fast mode", detail: fast.detail,
                              warning: fast.state == .refused, action: .fast)]
     }
 }

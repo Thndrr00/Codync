@@ -30,6 +30,7 @@ mod permission;
 mod plugin;
 mod prompts;
 mod proposals;
+mod replies;
 mod roster;
 mod roster_tools;
 mod routine_calendar;

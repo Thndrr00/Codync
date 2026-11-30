@@ -106,6 +106,7 @@ private enum class Trailing { Interrupt, Stop, Call, Send }
     val clipboard = LocalClipboard.current
     val context = LocalContext.current
     val clips = context.getSystemService(ClipboardManager::class.java)
+    var repliesOpen by remember(bot.id) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { uris ->
         if (uris.isNotEmpty()) store.importFiles(uris) { store.addDraftFiles(bot.id, thread, it, draftKey) }
@@ -172,6 +173,7 @@ private enum class Trailing { Interrupt, Stop, Call, Send }
     fun run(command: SlashCommand) {
         val skill = command.skill
         when {
+            command.name == "replies" -> { repliesOpen = true }
             skill != null -> text.setTextAndPlaceCursorAtEnd("/$skill ")
             else -> { store.command("updateBot", buildJsonObject { put("id", bot.id); put("fastMode", !bot.fastMode) }, "roster:" + bot.id); clear() }
         }
@@ -195,6 +197,7 @@ private enum class Trailing { Interrupt, Stop, Call, Send }
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 16.dp), verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         DropdownMenu({ buildList {
+            add(MenuItem("Saved replies", icon = "text.bubble") { repliesOpen = true })
             add(MenuItem("Photos", icon = "photo.on.rectangle") { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
             add(MenuItem("Camera", icon = "camera.fill") {
                 val root = File(context.cacheDir, "shared-attachments").apply { mkdirs() }
@@ -244,6 +247,9 @@ private enum class Trailing { Interrupt, Stop, Call, Send }
                 }
             }
         }
+    }
+    CodyncSheet(if (repliesOpen) bot.id else null, { repliesOpen = false }) { id ->
+        SavedRepliesSheet(store, id, typed, { incoming -> text.setTextAndPlaceCursorAtEnd(if (SlashCommands.query(typed) != null) incoming else typed + incoming) }, { repliesOpen = false })
     }
     CodyncSheet(annotating, { annotating = null }) { (uri, file) ->
         PhotoAnnotation(uri, file) { exported ->

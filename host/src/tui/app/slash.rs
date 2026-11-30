@@ -11,6 +11,7 @@ use super::{After, App, Bot, Editor};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SlashAction {
     Fast,
+    Replies,
     /// Goes on with a turn that stopped half done (`continueTurn`).
     Continue,
     Skill,
@@ -31,7 +32,9 @@ impl SlashCommand {
         match self.action {
             SlashAction::Skill if self.detail.is_empty() => self.title.clone(),
             SlashAction::Skill => self.detail.replace('\n', " "),
-            SlashAction::Fast | SlashAction::Continue => format!("{} · {}", self.title, self.detail),
+            SlashAction::Fast | SlashAction::Continue | SlashAction::Replies => {
+                format!("{} · {}", self.title, self.detail)
+            }
         }
     }
 }
@@ -60,7 +63,12 @@ impl App {
     /// Continuing a half-done turn, when the selected bot has one; and Fast mode, when the bot (or any member of
     /// a group) offers it.
     fn built_in(&self) -> Vec<SlashCommand> {
-        let mut commands = Vec::new();
+        let mut commands = vec![SlashCommand {
+            name: "replies".into(),
+            title: "Saved replies".into(),
+            detail: "Insert or save text, prompts and code".into(),
+            action: SlashAction::Replies,
+        }];
         if self.paused_card().is_some() {
             commands.push(SlashCommand {
                 name: "continue".into(),
@@ -148,7 +156,12 @@ impl App {
     }
 
     fn run_slash(&mut self, command: &SlashCommand) {
+        if command.action == SlashAction::Replies {
+            self.open_replies();
+            return;
+        }
         let fill = match command.action {
+            SlashAction::Replies => return,
             // Each bot's own setting, so it holds in its own chat too.
             SlashAction::Fast => {
                 let bots = self.fast_bots();
@@ -211,7 +224,7 @@ mod tests {
     }
 
     fn names(app: &super::App) -> Vec<String> {
-        app.slash_commands().into_iter().map(|c| c.name).collect()
+        app.slash_commands().into_iter().filter(|c| c.name != "replies").map(|c| c.name).collect()
     }
 
     fn key(code: KeyCode) -> KeyEvent {
@@ -260,7 +273,7 @@ mod tests {
         let mut app = app_with(&json!({"id": "b", "name": "Bot", "skills": ["pdf"], "fastModeSupport": "offered"}));
         app.drafts.insert("b".into(), super::Editor::with("/"));
         assert!(app.slash_key(key(KeyCode::Up)), "up wraps to the last row");
-        assert_eq!(app.slash_selected(2), 1);
+        assert_eq!(app.slash_selected(3), 2);
         assert!(app.slash_key(key(KeyCode::Enter)), "Return on a skill fills it in");
         assert_eq!(app.draft().text, "/pdf ");
         assert!(names(&app).is_empty(), "the list closes once the name is done");
@@ -284,7 +297,7 @@ mod tests {
         app.selected = Some("g".into());
         app.drafts.insert("g".into(), super::Editor::with("/"));
         assert_eq!(names(&app), ["fast", "docx", "xlsx"], "every member's skills, once each");
-        let detail = |app: &super::App| app.slash_commands().remove(0).detail;
+        let detail = |app: &super::App| app.slash_commands().into_iter().find(|c| c.name == "fast").unwrap().detail;
         assert!(detail(&app).starts_with("Turn on for every bot here"));
         app.bots.get_mut("b").expect("Bea").fast_mode = true;
         assert!(detail(&app).starts_with("Turn on"), "on only when every member has it on");
@@ -313,5 +326,19 @@ mod tests {
         assert!(app.built_in_command("/fast"));
         app.bots.get_mut("b").expect("the bot").fast_support = "unsupported".into();
         assert!(!app.built_in_command("/fast"), "without Fast mode it reaches the agent");
+    }
+}
+
+#[cfg(test)]
+mod replies_tests {
+    use super::*;
+    #[tokio::test]
+    async fn replies_opens_without_sending_or_clearing_the_draft() {
+        let mut app = super::super::test_app();
+        app.selected = Some("b".into());
+        app.drafts.insert("b".into(), Editor::with("/replies"));
+        assert!(app.built_in_command("/replies"));
+        assert!(matches!(app.overlays.last(), Some(super::super::Overlay::Replies(_))));
+        assert_eq!(app.draft().text, "/replies");
     }
 }

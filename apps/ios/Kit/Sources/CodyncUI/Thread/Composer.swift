@@ -29,6 +29,7 @@ struct Composer: View {
     }
     /// Files going out with the next message.
     @State private var files: [OutgoingFile] = []
+    @State private var repliesOpen = false
     @State private var pickingFiles = false
     @State private var pickingPhotos = false
     @State private var photoItems: [PhotosPickerItem] = []
@@ -109,6 +110,12 @@ struct Composer: View {
         }
         .animation(Motion.layout, value: suggestions.map(\.id))
         .animation(Motion.layout, value: commands.map(\.id))
+        .codyncSheet(isPresented: $repliesOpen) {
+            SavedRepliesView(botId: botId, draft: draft) { text in
+                draft = SlashCommands.query(draft) != nil ? text : draft + text
+                focused = true
+            }
+        }
     }
 
     private var fieldPadding: CGFloat { 10 }
@@ -304,7 +311,8 @@ struct Composer: View {
     /// Photos, files or the clipboard, from a system menu; dropping files on the box works too.
     @ViewBuilder private var addButton: some View {
             DropdownMenu {
-                var items = [MenuItem("Photos", icon: "photo.on.rectangle") { pickingPhotos = true },
+                var items = [MenuItem("Saved replies", icon: "text.bubble") { withAnimation(Motion.layout) { repliesOpen = true } },
+                             MenuItem("Photos", icon: "photo.on.rectangle") { pickingPhotos = true },
                              MenuItem("Files", icon: "folder") { pickingFiles = true }]
                 if UIPasteboard.general.hasImages || UIPasteboard.general.hasURLs {
                     items.append(MenuItem("Paste", icon: "doc.on.clipboard") { pasteFiles() })
@@ -385,6 +393,8 @@ struct Composer: View {
     private func run(_ command: SlashCommand) {
         guard let bot else { return }
         switch command.action {
+        case .replies:
+            withAnimation(Motion.layout) { repliesOpen = true }
         case .fast:
             model.toggleFastMode(bot)
             draft = ""

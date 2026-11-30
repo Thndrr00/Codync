@@ -514,6 +514,7 @@ pub enum PairCode {
 }
 
 pub enum Overlay {
+    Replies(super::replies::Replies),
     Channels(Box<super::ChannelsSheet>),
     Beliefs(Box<super::BeliefsSheet>),
     Proposals(Box<super::ProposalsSheet>),

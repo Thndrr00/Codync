@@ -20,6 +20,7 @@ import { pluginsFor } from '../marketplace/plugins'
 import { pastedFiles, readPicked } from './composer-files'
 import { composerEnter } from './composer-keyboard'
 import { CommandMenu, useCommandMenu } from './CommandMenu'
+import { SavedReplies } from './SavedReplies'
 import { ComposerAttachment } from './ComposerAttachment'
 import { QuoteRow } from './ChatRows'
 import { insertCodeBlock, wrapInCode, type ComposerEdit } from './composer-edits'
@@ -67,6 +68,7 @@ function DestinationComposer({ botId, thread, reply, about, cancelReply, onCall,
   const draft = useSyncExternalStore(drafts.subscribe, () => drafts.get(draftKey))
   const setDraft = (text: string) => drafts.set(draftKey, text)
   const [files, setFiles] = useState<OutgoingFile[]>([])
+  const [repliesOpen, setRepliesOpen] = useState(false)
   const [voiceSettings, setVoiceSettings] = useState(false)
   const dictation = useDictation((change) => drafts.set(draftKey, change(drafts.get(draftKey))), () => setVoiceSettings(true))
   const field = useRef<HTMLTextAreaElement>(null)
@@ -155,6 +157,9 @@ function DestinationComposer({ botId, thread, reply, about, cancelReply, onCall,
   const run = (command: SlashCommand) => {
     if (!bot) return
     switch (command.action.kind) {
+      case 'replies':
+        setRepliesOpen(true)
+        break
       case 'fast':
         if (isGroup(bot)) {
           // Each member's own Fast mode: all on, or all back off.
@@ -279,6 +284,7 @@ function DestinationComposer({ botId, thread, reply, about, cancelReply, onCall,
                 className="press composer-add"
                 title="Add files"
                 items={() => [
+                  { title: 'Saved replies', icon: 'text.bubble', action: () => setRepliesOpen(true) },
                   { title: 'Add files', icon: 'folder', action: () => void window.codync.app.pickFiles().then(append) },
                   { title: 'Wrap in code', icon: 'terminal', action: () => applyEdit(wrapInCode(draft, fieldSelection().start, fieldSelection().end)) },
                   { title: 'Code block', icon: 'terminal', action: () => applyEdit(insertCodeBlock(draft, fieldSelection().start, fieldSelection().end)) },
@@ -370,6 +376,9 @@ function DestinationComposer({ botId, thread, reply, about, cancelReply, onCall,
           </div>
         </div>
       </div>
+      <Sheet open={repliesOpen} onClose={() => setRepliesOpen(false)}>
+        <SavedReplies botId={botId} draft={draft} close={() => setRepliesOpen(false)} insert={(text) => { setDraft(slashQuery(draft) !== null ? text : draft + text); field.current?.focus() }} />
+      </Sheet>
       <Sheet open={voiceSettings} onClose={() => setVoiceSettings(false)}>
         <VoiceChatSettingsView />
       </Sheet>

@@ -19,6 +19,7 @@ pub(crate) mod mcp_policies;
 mod memory;
 mod model;
 pub mod open_items;
+mod replies;
 mod research;
 mod roster;
 mod saved_searches;
