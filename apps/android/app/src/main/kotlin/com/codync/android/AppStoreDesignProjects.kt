@@ -13,7 +13,7 @@ private suspend fun AppStore.loadDesignProjects(): List<DesignProject> =
     runCatching { HostClient.designProjects(ready()) }.getOrDefault(emptyList())
 
 /** The projects shared on this computer; empty from an older host or when it can't be reached. */
-private suspend fun AppStore.loadSharedDesignProjects(): List<SharedDesignProject> =
+internal suspend fun AppStore.loadSharedDesignProjects(): List<SharedDesignProject> =
     runCatching { HostClient.designProjectsShared(ready()) }.getOrDefault(emptyList())
 
 /** Loads the projects the bot editor picks from, like [refreshDesignSystems]. */

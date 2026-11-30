@@ -157,6 +157,7 @@ pub(super) fn overlay(buf: &mut Buffer, area: Rect, app: &mut App, top: &Overlay
         Overlay::Plugin(p) => super::plugin::plugin(buf, area, app, p),
         Overlay::Prompts(p) => super::prompts::prompts(buf, area, app, p),
         Overlay::Studio(s) => super::studio::studio(buf, area, app, s),
+        Overlay::DesignProjects(p) => super::design_projects::design_projects(buf, area, app, p),
         Overlay::Analytics(s) => super::analytics::analytics(buf, area, s),
         Overlay::Network(n) => super::network::network(buf, area, n),
         Overlay::Rules(s) => super::rules::rules(buf, area, s),

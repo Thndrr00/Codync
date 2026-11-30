@@ -15,6 +15,7 @@ mod bot_chat;
 mod catalog;
 mod collections;
 pub(in crate::tui) mod computer;
+mod design_projects;
 mod diff;
 pub(in crate::tui) mod documents;
 mod fields;
@@ -44,6 +45,7 @@ pub use artifact_comments::{CommentField, Comments};
 pub use artifact_links::{LinkState, PublicLink, PublicLinks};
 pub use artifact_versions::Versions;
 pub use collections::{Collection, CollectionPicker, parse_collections};
+pub use design_projects::DesignProjects;
 pub use diff::{Diff, DiffKind, counts as diff_counts, line_diff};
 pub use documents::{DocumentReply, DocumentSheet};
 pub use fields::{
@@ -180,6 +182,8 @@ pub enum Reply {
     Prompts,
     /// The OpenDesign studio overview (`studioOverview`), for the read-only studio page.
     Studio,
+    /// The design projects shared on this computer (`designProjectsShared`), read-only.
+    DesignProjects,
     /// `pluginScaffold` wrote a minimal plugin: its folder and files.
     PluginScaffolded,
     Auth(String),

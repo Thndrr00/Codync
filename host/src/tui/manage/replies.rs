@@ -230,6 +230,16 @@ impl App {
                     }
                 }
             }
+            Reply::DesignProjects => {
+                let projects = v["projects"].as_array().cloned().unwrap_or_default();
+                for o in &mut self.overlays {
+                    if let Overlay::DesignProjects(p) = o {
+                        p.error = None;
+                        p.scroll = 0;
+                        p.projects = Some(projects.clone());
+                    }
+                }
+            }
             Reply::PluginScaffolded => {
                 if let Some(i) = self.overlays.iter().rposition(|o| matches!(o, Overlay::Fields(_))) {
                     self.overlays.truncate(i);
@@ -391,6 +401,14 @@ impl App {
                 for o in &mut self.overlays {
                     if let Overlay::Studio(s) = o {
                         s.error = Some(e.clone());
+                    }
+                }
+            }
+            // An older host has no shared design projects: the page says so.
+            Reply::DesignProjects => {
+                for o in &mut self.overlays {
+                    if let Overlay::DesignProjects(p) = o {
+                        p.error = Some(e.clone());
                     }
                 }
             }

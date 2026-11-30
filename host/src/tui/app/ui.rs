@@ -56,6 +56,7 @@ pub enum Action {
     Computer,
     Library,
     Studio,
+    DesignProjects,
     RefreshAgents,
     Pair,
     Network,
@@ -76,7 +77,7 @@ pub enum Action {
     Appearance(super::super::appearance::Appearance),
 }
 
-pub const ACTIONS: [(&str, &str, Action); 29] = [
+pub const ACTIONS: [(&str, &str, Action); 30] = [
     ("New bot…", "n", Action::NewBot),
     ("New group chat…", "m", Action::NewGroup),
     ("Extensions: agents, connectors, skills…", "A", Action::Market),
@@ -86,6 +87,7 @@ pub const ACTIONS: [(&str, &str, Action); 29] = [
     ("Computer: permissions, files, terminal and activity…", "", Action::Computer),
     ("Library of this bot: artifacts and files…", "L", Action::Library),
     ("OpenDesign studio of this computer…", "", Action::Studio),
+    ("Design projects shared on this computer…", "", Action::DesignProjects),
     ("Refresh agents", "", Action::RefreshAgents),
     ("Pair a phone…", "P", Action::Pair),
     ("Network: your other computers…", "N", Action::Network),
@@ -537,6 +539,8 @@ pub enum Overlay {
     Library(Library),
     /// The OpenDesign studio overview, read-only.
     Studio(super::super::manage::Studio),
+    /// The design projects shared on this computer, read-only.
+    DesignProjects(super::super::manage::DesignProjects),
     /// The collections an artifact belongs to, over its Library.
     Collections(CollectionPicker),
     /// The review inbox: artifacts waiting for the user's look, over the bot's pages.

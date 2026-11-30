@@ -61,7 +61,9 @@ follow, shared with the account's team on that computer. `designProjectsShared {
 `shareDesignProject {path, name, addBotIds?, removeBotIds?}` creates or updates one, answering
 `{project}`. The `id` is a slug of the name and a short hash of the folder, so sharing the same pair again
 keeps its members; the folder must be an absolute path that exists, and every bot id must be one on this
-computer.
+computer. Every client can read the list: the desktop shares it from Settings → OpenDesign, and iPhone,
+Android and the terminal show the folder, its readers and its artifact count read-only from Computer
+management or the actions menu.
 
 Membership lives in the host's kv store as `design.project.<id>`, and only on that computer: nothing syncs
 to another computer or to the cloud. Every member bot is told one line in its profile (`chat::context::render`
