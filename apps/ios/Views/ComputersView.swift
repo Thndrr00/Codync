@@ -161,6 +161,8 @@ private struct ComputerRows: View {
     @State private var studio = false
     @State private var designProjects = false
     @State private var services = false
+    @State private var privacy = false
+    @State private var security = false
 
     var body: some View {
         summary
@@ -174,6 +176,10 @@ private struct ComputerRows: View {
             Button { studio = true } label: { RowLabel("OpenDesign", systemImage: "paintpalette", chevron: true) }
                 .buttonStyle(.plain)
             Button { designProjects = true } label: { RowLabel("Design projects", systemImage: "folder", chevron: true) }
+                .buttonStyle(.plain)
+            Button { Motion.animate { security = true } } label: { RowLabel("Security center", systemImage: "lock.shield", chevron: true) }
+                .buttonStyle(.plain)
+            Button { Motion.animate { privacy = true } } label: { RowLabel("Data and privacy", systemImage: "hand.raised", chevron: true) }
                 .buttonStyle(.plain)
             Button { services = true } label: { RowLabel("Services", systemImage: "server.rack", chevron: true) }
                 .buttonStyle(.plain)
@@ -248,6 +254,8 @@ private struct ComputerRows: View {
         .codyncSheet(isPresented: $imageSettings) { ImageGenerationSettings().environment(store) }
         .codyncSheet(isPresented: $studio) { StudioOverviewView().environment(store) }
         .codyncSheet(isPresented: $designProjects) { DesignProjectsView().environment(store) }
+        .codyncSheet(isPresented: $security) { SecurityCenterView().environment(store) }
+        .codyncSheet(isPresented: $privacy) { PrivacyDataMapView().environment(store) }
         .codyncSheet(isPresented: $services) { ServicesView().environment(store) }
         .codyncSheet(isPresented: $networkSheet) { NetworkSheet().environment(store) }
         .codyncOverlay(isPresented: $coloring) { close in
