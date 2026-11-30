@@ -153,7 +153,7 @@ pub fn config(store: &Store) -> Option<Config> {
 }
 
 /// HTTPS everywhere, or plain HTTP on this computer where a receiver often runs.
-fn checked_url(value: &str) -> Result<String> {
+pub(crate) fn checked_url(value: &str) -> Result<String> {
     let url =
         reqwest::Url::parse(value).map_err(|_| anyhow::anyhow!("the design webhook must be an absolute HTTPS URL"))?;
     ensure!(

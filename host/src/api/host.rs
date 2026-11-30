@@ -15,6 +15,7 @@ use std::sync::Arc;
 pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Result<ControlFlow<Value, Value>> {
     Ok(ControlFlow::Break(match method {
         "hostUpdateStatus" => crate::update::status()?,
+        "eventWebhooks" | "setEventWebhook" => crate::event_webhooks::call(hub, method, &b).await?,
         "hostHealth" => crate::health::value(hub),
         "diagnostics" => crate::diagnostics::snapshot(hub)?,
         // The security decisions made on this computer.

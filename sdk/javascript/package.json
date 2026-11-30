@@ -1,0 +1,10 @@
+{
+  "name": "@codync/host-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "exports": { ".": { "types": "./index.d.ts", "import": "./index.mjs" } },
+  "scripts": { "test": "node --test *.test.mjs" },
+  "dependencies": { "eventsource": "^4.0.0" }
+}

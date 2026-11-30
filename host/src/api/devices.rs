@@ -133,6 +133,8 @@ const LOCAL_ONLY: &[&str] = &[
     "publishUiSpec",
     // A webhook's secret and the address this computer calls are the computer owner's choice.
     "setDesignWebhook",
+    "eventWebhooks",
+    "setEventWebhook",
     // Switching the pinned studio build and restarting it is a desktop action.
     "rollbackOpenDesign",
     // Backups live beside this computer's studio data, so only it lists or writes them.
