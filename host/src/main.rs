@@ -46,6 +46,7 @@ mod bdots_coucou_mail;
 mod bdots_cron;
 mod bdots_csi;
 mod bdots_desk;
+mod bdots_desktop_frames;
 mod bdots_devices;
 mod bdots_dictation;
 mod bdots_diff;

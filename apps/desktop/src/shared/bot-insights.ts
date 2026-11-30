@@ -1,6 +1,17 @@
 // The read-only bdots-inspired insights a host serves for one bot. The host computes every value;
 // clients only render it.
 
+export interface InsightDesktopFrames {
+  headline: string
+  tone: string
+  icon: string
+  draw: number
+  margin: number
+  awake: number
+  asleep: number
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightHubThemes {
   headline: string
   tone: string
@@ -2158,6 +2169,7 @@ export interface BotInsights {
   uploadcanvas: InsightUploadCanvas
   fonts: InsightFonts
   hubthemes: InsightHubThemes
+  desktopframes: InsightDesktopFrames
   routines: InsightRoutine[]
   usage: {
     used: number

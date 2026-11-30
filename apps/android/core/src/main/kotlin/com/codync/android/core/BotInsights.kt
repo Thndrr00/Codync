@@ -143,9 +143,19 @@ data class BotInsights(
     val uploadcanvas: InsightUploadCanvas = InsightUploadCanvas(),
     val fonts: InsightFonts = InsightFonts(),
     val hubthemes: InsightHubThemes = InsightHubThemes(),
+    val desktopframes: InsightDesktopFrames = InsightDesktopFrames(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed desktop Mochi frame summary. */
+@Serializable
+data class InsightDesktopFrames(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val draw: Double = 0.0, val margin: Double = 0.0,
+    val awake: Double = 0.0, val asleep: Double = 0.0,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed hub hero theme summary. */

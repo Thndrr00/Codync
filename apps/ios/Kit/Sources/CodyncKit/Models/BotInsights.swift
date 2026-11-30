@@ -140,6 +140,7 @@ public struct BotInsights: Decodable, Sendable {
     public let uploadcanvas: InsightUploadCanvas
     public let fonts: InsightFonts
     public let hubthemes: InsightHubThemes
+    public let desktopframes: InsightDesktopFrames
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -169,6 +170,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed desktop Mochi frame summary.
+public struct InsightDesktopFrames: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let draw: Double
+    public let margin: Double
+    public let awake: Double
+    public let asleep: Double
     public let summary: [InsightSummaryRow]
 }
 

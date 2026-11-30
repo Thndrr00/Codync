@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Frames del escritorio (22 adiciones + UI en 4 clientes)
+
+`bdots_desktop_frames.rs` añade 17 helpers puros y 5 constantes portados de `desktop/main.ts` de
+**coucou**: tamaño del canvas, ritmo de frames despierto/dormido y geometría del arrastre. El
+endpoint `botInsights` añade el campo `desktopframes`; la sección «Desktop frames» se muestra en los
+cuatro clientes. Reutiliza `bdots_mini_bots`, `bdots_mochi_desktop` y `bdots_desk`.
+
 ## Temas del hub (23 adiciones + UI en 4 clientes)
 
 `bdots_hub_themes.rs` añade 20 helpers puros y 3 constantes portados de `hub/hero.ts` de **coucou**:

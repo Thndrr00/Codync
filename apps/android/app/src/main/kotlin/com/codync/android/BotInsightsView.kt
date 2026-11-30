@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val desktopframes = insights.desktopframes
+            CardSection("Desktop frames") {
+                row { Text(desktopframes.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Draw", desktopframes.draw.toString()) }
+                row { ValueRow("Awake", desktopframes.awake.toString()) }
+                row { ValueRow("Asleep", desktopframes.asleep.toString()) }
+            }
             val hubthemes = insights.hubthemes
             CardSection("Hub themes") {
                 row { Text(hubthemes.headline, style = Type.subheadline.semibold, color = Palette.text) }

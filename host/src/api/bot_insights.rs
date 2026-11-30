@@ -3866,6 +3866,22 @@ fn hub_themes_view() -> Value {
     })
 }
 
+/// Desktop Mochi frame pacing from coucou.
+fn desktop_frames_view() -> Value {
+    use crate::bdots_desktop_frames as d;
+
+    json!({
+        "headline": format!("{} · {} · {}", d::draw_width(120.0) as i64, d::side_margin(120.0) as i64, d::schedule_kind(false)),
+        "tone": if d::should_schedule(true, false) { "good" } else { "secondary" },
+        "icon": "desktopcomputer",
+        "draw": d::draw_width(120.0),
+        "margin": d::side_margin(120.0),
+        "awake": d::frame_interval(false),
+        "asleep": d::frame_interval(true),
+        "summary": d::summary(120.0, false, 2.0),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4059,6 +4075,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "uploadcanvas": upload_canvas_view(),
         "fonts": fonts_view(),
         "hubthemes": hub_themes_view(),
+        "desktopframes": desktop_frames_view(),
         "description": description,
         "model": model,
         "provider": provider,
