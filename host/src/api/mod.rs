@@ -96,6 +96,12 @@ pub async fn dispatch(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -
 }
 
 async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Result<Value> {
+    if crate::chat::memory::workbench::METHODS.contains(&method) {
+        return crate::chat::memory::workbench::call(hub, method, &b).await;
+    }
+    if matches!(method, "beliefs" | "beliefAction" | "undoMemoryChange") {
+        return crate::chat::memory::beliefs::call(hub, method, &b).await;
+    }
     if crate::chat::artifact_fetch::METHODS.contains(&method) {
         return crate::chat::artifact_fetch::call(hub, method, &b).await;
     }

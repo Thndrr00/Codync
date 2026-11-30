@@ -13,6 +13,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::UNIX_EPOCH;
 
+pub(super) mod editor;
+
 /// A file changed more recently than this may still be mid-write: the next scan takes it.
 pub(super) const SETTLE_MS: i64 = 2_000;
 /// How long a file's earlier versions are kept, and with them what a bot forgot.

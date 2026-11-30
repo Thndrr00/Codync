@@ -537,6 +537,7 @@ pub enum Overlay {
     Usage(usize),
     Pair(PairCode),
     Memory(MemorySheet),
+    MemoryWorkbench(Box<super::super::manage::MemoryWorkbench>),
     Documents(Box<DocumentSheet>),
     /// A read-only conversation between two bots.
     BotChat(BotChatSheet),

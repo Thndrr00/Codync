@@ -27,6 +27,7 @@ mod library_search;
 mod market;
 pub(in crate::tui) mod mcp_tools;
 mod memory;
+mod memory_workbench;
 mod network;
 mod network_rules;
 mod network_setup;
@@ -60,6 +61,7 @@ pub use fields::{
 pub use flow::{FlowSheet, FlowStage, Target};
 pub use library_items::{ArtifactTitles, BatchExport, Deck, LibraryItem, Row as LibraryRow, SearchHit};
 pub use memory::{MemoryMode, MemorySheet, Scroll, Section};
+pub use memory_workbench::MemoryWorkbench;
 pub use network::{NetReply, NetworkSheet, Recovery, Step};
 pub use network_rules::{RuleField, RuleForm};
 pub use network_setup::{CONNECTORS, Setup, SetupField};
@@ -93,6 +95,7 @@ pub enum Reply {
     McpTools(mcp_tools::McpReply),
     Documents(DocumentReply),
     Memory(String),
+    MemoryWorkbench(String, bool),
     MemorySaved(String),
     /// A note the bot's memory sheet has open.
     MemoryFile(String),

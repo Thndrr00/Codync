@@ -216,6 +216,12 @@ impl App {
         }
         let rows = m.rows();
         match k.code {
+            KeyCode::Char('w') => {
+                let bot = m.bot.clone();
+                self.overlays.push(Overlay::Memory(m));
+                self.open_memory_workbench(bot);
+                return None;
+            }
             KeyCode::Esc | KeyCode::Char('q' | 'M') => return None,
             KeyCode::Tab | KeyCode::Right | KeyCode::Char('l') => self.step_section(&mut m, 1),
             KeyCode::BackTab | KeyCode::Left | KeyCode::Char('h') => self.step_section(&mut m, -1),

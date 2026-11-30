@@ -14,6 +14,7 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - Artifact 審閱新增「要求修改」；目前版本需核准後才能匯出或建立公開連結。
 - 在聊天輸入 `/replies` 或從「+」開啟「Saved replies」，儲存、編輯並插入文字、提示或程式碼；可供單一 Bot 或這台電腦的所有 Bot 使用，插入後由你決定送出。
 - 搜尋對話現在也能找到通話逐字稿與你確認的通話決定。
+- 「Memory tools」可瀏覽連結的記憶筆記、編輯、合併、確認忘記及還原歷史版本。
 - 新的「Artifacts」小工具：在主畫面上看到所選電腦最新的三個 artifact，以及等待你審閱的數量，點一下即可開啟。
 - 匯出或算圖時，「即時動態」會在鎖定畫面與動態島顯示進度，完成後自動結束。
 - 現在可以直接在 artifact 上用 Apple Pencil 或手指標註，並把畫面和說明一起留言給 Bot。
@@ -27,6 +28,7 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - Request changes during artifact review. Approve the current revision before exporting or publishing a public link.
 - Type `/replies` or use + to save, edit and insert text, prompts or code for one bot or every bot on this computer. Inserting a reply keeps it in the draft until you send.
 - Conversation search now finds call transcripts and your confirmed call decisions.
+- Memory tools lets you follow linked notes, edit, merge, confirm forgetting and restore retained versions.
 - A new Artifacts widget shows the three newest artifacts of your selected computer and how many wait for your review; tap one to open it.
 - A Live Activity follows exports and renders on the Lock Screen and Dynamic Island, then ends when the work is done.
 - Annotate an artifact with Apple Pencil or your finger and send the drawing with a note to the bot in one comment.

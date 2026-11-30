@@ -1,0 +1,12 @@
+.memory-workbench { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.memory-workbench-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.memory-workbench-columns { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(0, 3fr); gap: 16px; }
+.memory-workbench-nodes { display: flex; flex-direction: column; align-items: stretch; gap: 6px; max-height: 380px; overflow: auto; }
+.memory-workbench-nodes button { overflow-wrap: anywhere; text-align: start; }
+.memory-workbench-node { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.memory-workbench-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; font: inherit; user-select: text; }
+.memory-workbench-form { display: flex; flex-direction: column; gap: 12px; background: var(--surface); padding: 16px; border-radius: 12px; }
+.memory-workbench-field { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.memory-workbench-field textarea, .memory-workbench-field input { width: 100%; box-sizing: border-box; color: var(--text); background: var(--background); border: 0; border-radius: 8px; padding: 10px; font: inherit; caret-color: var(--accent); }
+.memory-workbench-field :is(textarea, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 600px) { .memory-workbench-columns { grid-template-columns: minmax(0, 1fr); } .memory-workbench-nodes { max-height: 160px; } }

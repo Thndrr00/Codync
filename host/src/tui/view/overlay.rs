@@ -136,6 +136,7 @@ pub(super) fn overlay(buf: &mut Buffer, area: Rect, app: &mut App, top: &Overlay
         Overlay::Usage(scroll) => usage(buf, area, app, *scroll),
         Overlay::Pair(code) => pair(buf, area, code),
         Overlay::Memory(m) => super::super::sheets::memory(buf, area, app, m),
+        Overlay::MemoryWorkbench(sheet) => super::super::sheets::memory_workbench(buf, area, app, sheet),
         Overlay::Documents(sheet) => super::super::sheets::documents(buf, area, app, sheet),
         Overlay::Computer(sheet) => super::super::sheets::computer(buf, area, sheet),
         Overlay::McpTools(sheet) => super::super::sheets::mcp_tools(buf, area, sheet),

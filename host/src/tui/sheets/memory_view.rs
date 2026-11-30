@@ -26,19 +26,19 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, memory: &MemorySheet) {
         MemoryMode::Browse => match memory.section {
             Section::Notes => {
                 notes(buf, body, memory);
-                "←→ section · ↑↓ move · ↵ open · Esc close · the bot writes notes"
+                "←→ section · ↑↓ move · ↵ open · w tools · Esc close · the bot writes notes"
             }
             Section::Yours | Section::Bot => {
                 entries(buf, body, app, memory);
-                "←→ section · ↑↓ move · s shared · Esc close · tell the bot to change it"
+                "←→ section · ↑↓ move · s shared · w tools · Esc close · tell the bot to change it"
             }
             Section::Dreams => {
                 dreams(buf, body, memory);
-                "←→ section · ↑↓ move · r refresh · Esc close · read-only"
+                "←→ section · ↑↓ move · r refresh · w tools · Esc close · read-only"
             }
             Section::Harness => {
                 harness(buf, body, memory);
-                "←→ section · ↑↓ scroll · r refresh · m turn off · Esc close · read-only"
+                "←→ section · ↑↓ scroll · r refresh · m turn off · w tools · Esc close · read-only"
             }
         },
     };

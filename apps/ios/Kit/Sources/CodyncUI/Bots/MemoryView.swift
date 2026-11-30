@@ -13,7 +13,7 @@ struct MemoryCard: View {
     /// Entries and dreams showing all their lines.
     @State private var unfolded: Set<Fold> = []
 
-    enum Section: Hashable { case yours, bot, dreams, harness }
+    enum Section: Hashable { case yours, bot, dreams, harness, tools }
     /// What an info button explains.
     enum Info: Identifiable { case harness, dreams; var id: Self { self } }
     /// What a tap unfolds.
@@ -66,12 +66,14 @@ struct MemoryCard: View {
     }
 
     @ViewBuilder private func contents(_ memory: MemoryStore) -> some View {
+        if section == .tools { MemoryWorkbenchView(botId: botId, rev: bot?.memoryRev) }
         if let error = memory.error { Text(L10n.tr(error)).foregroundStyle(Palette.danger).textSelection(.enabled) }
         if let view = memory.view {
             switch section {
             case .yours, .bot: layer(memory, view: view)
             case .dreams: dreams(view.dreams)
             case .harness: harness(view.projectMemory)
+            case .tools: EmptyView()
             }
         } else if memory.error == nil {
             Text(L10n.tr("Loading memory…")).foregroundStyle(Palette.secondary)
@@ -79,7 +81,7 @@ struct MemoryCard: View {
     }
 
     private func sections(_ view: MemoryView?) -> [(id: Section, label: String)] {
-        [(Section.yours, "About you"), (.bot, "This bot"), (.dreams, "Dreams")]
+        [(Section.yours, "About you"), (.bot, "This bot"), (.dreams, "Dreams"), (.tools, "Memory tools")]
             + (view?.projectMemory != nil ? [(.harness, host.backendName(bot?.backend ?? "claude"))] : [])
     }
 

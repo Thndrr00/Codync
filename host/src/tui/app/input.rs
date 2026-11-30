@@ -35,6 +35,7 @@ impl App {
     fn top_editor(&mut self) -> Option<&mut Editor> {
         match self.overlays.last_mut()? {
             Overlay::RosterTools => Some(&mut self.roster_tools.query),
+            Overlay::MemoryWorkbench(sheet) => sheet.editor(),
             Overlay::Goto(g) => Some(&mut g.query),
             Overlay::Help(e) => Some(e),
             Overlay::NewBot(n) => match n.field {
