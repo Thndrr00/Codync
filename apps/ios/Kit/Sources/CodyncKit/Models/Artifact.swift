@@ -367,6 +367,7 @@ public struct ArtifactSearchItem: Decodable, Hashable, Sendable, Identifiable {
 
 /// A named group of a bot's artifacts (`collections`), newest change first in the list.
 public struct ArtifactCollection: Decodable, Hashable, Sendable, Identifiable {
+    public var rules: String?
     public var name: String
     public var artifactIds: [String]
     public var at: Int64

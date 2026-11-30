@@ -106,3 +106,19 @@ changes returns to Draft; restoring an older version also clears slide approvals
 Existing public links remain immutable snapshots; revoke a link to withdraw it.
 Legacy artifacts with no recorded review state retain their approved status.
 The host rejects unapproved exports before spending an export quota or rendering.
+
+
+## Smart collections
+
+In Collections, create `Ready | state:approved kind:page` to save a live filter.
+The host recomputes membership when the Library's collections refresh, including
+artifacts added after the collection was saved. Combine space-separated rules:
+`bot:<id>`, `state:draft|in_review|approved|changes_requested`, `kind:page|deck`,
+`after:YYYY-MM-DD` (inclusive) and `before:YYYY-MM-DD` (exclusive), using UTC dates
+and each artifact's latest revision date. `tag:Brand_assets` matches membership in
+the manual collection named “Brand assets”; underscores stand for spaces.
+Rules are ANDed and limited to this Library's visible artifacts. Empty smart
+collections remain saved. Save the same name with new rules to edit it; Delete
+removes the saved filter. Smart membership cannot be changed with Add/Remove.
+API: `setCollection` also accepts `rules` separately; `collections` returns the
+saved `rules` and current `artifactIds`, preserving the manual collection shape.

@@ -237,6 +237,7 @@ fun hasLibrary(hostVersion: String?): Boolean = hostVersion != null && !AppVersi
 /** A named group of a bot's artifacts (`collections`), newest change first in the list. */
 @Serializable data class ArtifactCollection(
     val name: String,
+    val rules: String? = null,
     val artifactIds: List<String> = emptyList(),
     val at: Long = 0,
 )

@@ -9,6 +9,7 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 ## 2.54.0
 
 ### zh-Hant
+- 可依核准狀態、類型、Bot、標籤與日期儲存自動更新的 artifact 集合。
 - Artifact 審閱新增「要求修改」；目前版本需核准後才能匯出或建立公開連結。
 - 新的「Artifacts」小工具：在主畫面上看到所選電腦最新的三個 artifact，以及等待你審閱的數量，點一下即可開啟。
 - 匯出或算圖時，「即時動態」會在鎖定畫面與動態島顯示進度，完成後自動結束。
@@ -18,6 +19,7 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - 「電腦管理」新增「Services」：唯讀查看這台電腦的 n8n 與 OpenDesign 是否執行、版本與連接埠。
 
 ### en-US
+- Save live artifact collections with approval, kind, bot, label and date filters.
 - Request changes during artifact review. Approve the current revision before exporting or publishing a public link.
 - A new Artifacts widget shows the three newest artifacts of your selected computer and how many wait for your review; tap one to open it.
 - A Live Activity follows exports and renders on the Lock Screen and Dynamic Island, then ends when the work is done.

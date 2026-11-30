@@ -33,7 +33,7 @@ struct ArtifactCollectionSheet: View {
                     }
                 }
                 CardSection("New collection") {
-                    TextField("Name", text: $name)
+                    TextField("Name | state:in_review kind:page", text: $name)
                     HStack {
                         Spacer(minLength: 0)
                         Button("Create") { create() }
@@ -60,11 +60,11 @@ struct ArtifactCollectionSheet: View {
                 .foregroundStyle(Palette.secondary)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.name).foregroundStyle(Palette.text).lineLimit(1)
-                Text("\(entry.artifactIds.count) \(L10n.tr("artifacts"))").font(.caption).foregroundStyle(Palette.secondary)
+                Text(entry.rules ?? "\(entry.artifactIds.count) \(L10n.tr("artifacts"))").font(.caption).foregroundStyle(Palette.secondary)
             }
             Spacer(minLength: 8)
-            Button(L10n.tr(included ? "Remove" : "Add")) {
-                let ids = included ? entry.artifactIds.filter { $0 != artifact.id } : [artifact.id] + entry.artifactIds
+            Button(L10n.tr(entry.rules != nil ? "Delete" : included ? "Remove" : "Add")) {
+                let ids = entry.rules != nil ? [] : included ? entry.artifactIds.filter { $0 != artifact.id } : [artifact.id] + entry.artifactIds
                 save(entry.name, ids)
             }
             .buttonStyle(.secondary)

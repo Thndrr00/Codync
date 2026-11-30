@@ -305,6 +305,7 @@ export interface ArtifactSearchItem {
 
 /** A named group of a bot's artifacts (`collections`), newest change first in the list. */
 export interface ArtifactCollection {
+  rules?: string
   name: string
   artifactIds: string[]
   at: number
