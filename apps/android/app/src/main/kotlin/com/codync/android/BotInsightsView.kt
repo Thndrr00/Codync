@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val appsdir = insights.appsdir
+            CardSection("Apps directory") {
+                row { Text(appsdir.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Listed", appsdir.listed.toString()) }
+                row { ValueRow("Unlisted", appsdir.unlisted.toString()) }
+                row { ValueRow("Reason", appsdir.reason) }
+            }
             val cloudpages = insights.cloudpages
             CardSection("Cloud pages") {
                 row { Text(cloudpages.headline, style = Type.subheadline.semibold, color = Palette.text) }

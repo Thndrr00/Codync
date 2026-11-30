@@ -25,6 +25,7 @@ mod bdots_app_accounts;
 mod bdots_appearance;
 mod bdots_approval_rules;
 mod bdots_approvals;
+mod bdots_apps_directory;
 mod bdots_aurora_field;
 mod bdots_auth_return;
 mod bdots_autofill;

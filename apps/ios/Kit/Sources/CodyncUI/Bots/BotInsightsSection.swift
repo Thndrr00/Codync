@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let appsdir = insights.appsdir
+                    Text(appsdir.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Listed")): \(appsdir.listed)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Unlisted")): \(appsdir.unlisted)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let cloudpages = insights.cloudpages
                     Text(cloudpages.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Pages")): \(cloudpages.pages)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let appsdir = &data["appsdir"];
+    if appsdir.is_object() {
+        line(buf, &mut y, tr("Apps directory").into_owned(), t.bold.patch(t.panel));
+        let headline = appsdir["headline"].as_str().unwrap_or("");
+        let reason = appsdir["reason"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {reason}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let cloudpages = &data["cloudpages"];
     if cloudpages.is_object() {
         line(buf, &mut y, tr("Cloud pages").into_owned(), t.bold.patch(t.panel));

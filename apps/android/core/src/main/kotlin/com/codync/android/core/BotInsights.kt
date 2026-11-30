@@ -163,9 +163,18 @@ data class BotInsights(
     val analytics: InsightAnalytics = InsightAnalytics(),
     val cloudfiles: InsightCloudFiles = InsightCloudFiles(),
     val cloudpages: InsightCloudPages = InsightCloudPages(),
+    val appsdir: InsightAppsDir = InsightAppsDir(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed apps directory summary. */
+@Serializable
+data class InsightAppsDir(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val listed: Int = 0, val unlisted: Int = 0, val reason: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed kept cloud pages summary. */

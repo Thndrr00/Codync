@@ -4245,6 +4245,30 @@ fn cloud_pages_view() -> Value {
     })
 }
 
+/// Apps directory from AppuBot.
+fn apps_directory_view() -> Value {
+    use crate::bdots_apps_directory as d;
+
+    let toolkits = json!([
+        {"slug":"gmail","name":"Gmail","categories":[{"id":"email"}],"authSchemes":["oauth2"],"managedSchemes":["oauth2"]},
+        {"slug":"retired","name":"Retired","categories":[{"id":"email"}],"authSchemes":[]}
+    ]);
+    let unavailable = json!({"retired":"retired"});
+    let all = toolkits.as_array().cloned().unwrap_or_default();
+    let split = d::listed_split(&all, &unavailable);
+    let listed = split["toolkits"].as_array().map_or(0, Vec::len);
+    let unlisted = split["unlisted"].as_array().map_or(0, Vec::len);
+    json!({
+        "headline": format!("{} · {} · {}", d::HIDDEN_TOOLKITS.len(), listed, d::category_name("developer tools & devops")),
+        "tone": if unlisted == 0 { "good" } else { "secondary" },
+        "icon": "square.grid.3x3.fill",
+        "listed": listed,
+        "unlisted": unlisted,
+        "reason": d::unavailable_reason("The app is retired").unwrap_or(""),
+        "summary": d::summary(&all, &unavailable),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4458,6 +4482,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "analytics": analytics_view(),
         "cloudfiles": cloud_files_view(),
         "cloudpages": cloud_pages_view(),
+        "appsdir": apps_directory_view(),
         "description": description,
         "model": model,
         "provider": provider,

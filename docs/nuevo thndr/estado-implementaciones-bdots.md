@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Directorio de apps de AppuBot (23 adiciones + UI en 4 clientes)
+
+`bdots_apps_directory.rs` añade 15 helpers puros y 8 constantes adaptados de
+`apps/desktop/src/main/core/services/composioDirectory.ts` de **AppuBot** (Apache 2.0): toolkits
+ocultos, motivos de no disponibilidad, tipos de login, nombres de categoría y split listado. El
+endpoint `botInsights` añade el campo `appsdir`; la sección «Apps directory» se muestra en los
+cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Páginas cloud de AppuBot (21 adiciones + UI en 4 clientes)
 
 `bdots_cloud_pages.rs` añade 15 helpers puros y 6 constantes adaptados de
