@@ -30,6 +30,7 @@ mod documents;
 mod egress;
 mod enterprise;
 mod environment;
+mod event_webhooks;
 mod external;
 mod github;
 mod health;

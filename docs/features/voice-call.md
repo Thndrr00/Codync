@@ -460,3 +460,12 @@ voice).
 ### Missing dictation keys
 
 Desktop and iPhone dictation open Voice chat settings when the selected provider has no key, before opening the microphone. Connection failures still show an error. Keys can be edited through local or SSH-loopback connections; paired remote connections show instructions to add the key on that computer. Windows and Linux hide On device in both engine pickers; old dictation preferences use OpenAI, while calls keep their configured-provider fallback. macOS keeps its on-device option. Android does the same and always offers On device. The terminal UI has no microphone input, so this dictation change does not apply to it.
+
+## Finding a past call
+
+Conversation search includes call titles, captured transcript text and owner-confirmed
+call decisions. Search returns the call's chat entry with a matching excerpt; open it
+to read the transcript. Desktop, iPhone, Android and terminal clients use the same host search.
+A call with transcript capture disabled has only its title and any decisions you
+explicitly confirmed to search. Recognition and generated text remain unverified;
+finding a sentence does not authorize an action.

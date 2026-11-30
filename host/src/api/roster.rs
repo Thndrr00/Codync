@@ -34,7 +34,7 @@ pub(super) async fn search(hub: &Arc<Hub>, body: &Value) -> Result<Value> {
             .map(|e| {
                 json!({
                     "id": e.id, "botId": e.bot_id, "threadId": e.thread_id, "seq": e.seq,
-                    "text": e.data["text"].as_str().unwrap_or_default().chars().take(400).collect::<String>(),
+                    "text": crate::store::message_search::excerpt(e, &terms),
                     "createdAt": e.created_at,
                 })
             })

@@ -213,7 +213,7 @@ async fn openapi(
     if !authorized(&hub, &headers, peer) {
         return Err(unauthorized());
     }
-    Ok(([(header::CONTENT_TYPE, "application/json")], super::openapi::OPENAPI).into_response())
+    Ok(([(header::CONTENT_TYPE, "application/json")], super::openapi_events::DOCUMENT.as_str()).into_response())
 }
 
 async fn command(
