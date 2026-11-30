@@ -141,6 +141,7 @@ public struct BotInsights: Decodable, Sendable {
     public let fonts: InsightFonts
     public let hubthemes: InsightHubThemes
     public let desktopframes: InsightDesktopFrames
+    public let viewrules: InsightViewRules
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -170,6 +171,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed view and ticker rules summary.
+public struct InsightViewRules: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let views: Int
+    public let ticker: Bool
+    public let tone_color: String
+    public let line: String
     public let summary: [InsightSummaryRow]
 }
 

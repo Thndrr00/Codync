@@ -3882,6 +3882,23 @@ fn desktop_frames_view() -> Value {
     })
 }
 
+/// View and ticker rules from coucou.
+fn view_rules_view() -> Value {
+    use crate::bdots_view_rules as v;
+
+    let task = json!({"id":"agent_codex","state":"working","steps":[],"agent":"agent_codex"});
+    json!({
+        "headline": format!("{} · {} · {}ms", v::VIEW_NAMES.len(), v::WASHES.len(), v::CLICK_GUARD_MS),
+        "tone": if v::has_session_ticker(&task) { "good" } else { "secondary" },
+        "icon": "rectangle.split.3x1",
+        "views": v::VIEW_NAMES.len(),
+        "ticker": v::has_session_ticker(&task),
+        "tone_color": v::wash_color("amber"),
+        "line": v::ticker_line(&task),
+        "summary": v::summary(&task, "overview", 700),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4076,6 +4093,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "fonts": fonts_view(),
         "hubthemes": hub_themes_view(),
         "desktopframes": desktop_frames_view(),
+        "viewrules": view_rules_view(),
         "description": description,
         "model": model,
         "provider": provider,

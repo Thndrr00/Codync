@@ -42,7 +42,8 @@ pub fn theme_for(page: &str) -> &'static str {
 
 /// A theme's accent colour.
 pub fn theme_color(page: &str) -> &'static str {
-    THEMES.iter().find(|(name, _, _)| *name == page).map_or_else(|| THEMES[7].1, |(_, color, _)| *color)
+    let resolved = theme_for(page);
+    THEMES.iter().find(|(name, _, _)| *name == resolved).map_or(THEMES[7].1, |(_, color, _)| *color)
 }
 
 /// Whether a page has its own theme.

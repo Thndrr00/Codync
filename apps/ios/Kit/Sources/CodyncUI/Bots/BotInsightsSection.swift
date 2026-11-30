@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let viewrules = insights.viewrules
+                    Text(viewrules.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Views")): \(viewrules.views)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Ticker")): \(viewrules.line)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let desktopframes = insights.desktopframes
                     Text(desktopframes.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Awake")): \(desktopframes.awake)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -144,9 +144,19 @@ data class BotInsights(
     val fonts: InsightFonts = InsightFonts(),
     val hubthemes: InsightHubThemes = InsightHubThemes(),
     val desktopframes: InsightDesktopFrames = InsightDesktopFrames(),
+    val viewrules: InsightViewRules = InsightViewRules(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed view and ticker rules summary. */
+@Serializable
+data class InsightViewRules(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val views: Int = 0, val ticker: Boolean = false, val tone_color: String = "",
+    val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed desktop Mochi frame summary. */

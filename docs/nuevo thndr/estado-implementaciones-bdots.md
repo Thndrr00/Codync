@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Reglas de vistas (21 adiciones + UI en 4 clientes)
+
+`bdots_view_rules.rs` añade 17 helpers puros y 4 constantes portados de `views/views.ts` de
+**coucou**: ticker de sesión, aclarado de colores, vistas y washes. El endpoint `botInsights` añade
+el campo `viewrules`; la sección «View rules» se muestra en los cuatro clientes. Reutiliza
+`bdots_pills`, `bdots_pill_colors`, `bdots_recap` y `bdots_desk`. Además, `bdots_hub_themes` ahora
+reutiliza `theme_for` en `theme_color` para no repetir la búsqueda.
+
 ## Frames del escritorio (22 adiciones + UI en 4 clientes)
 
 `bdots_desktop_frames.rs` añade 17 helpers puros y 5 constantes portados de `desktop/main.ts` de

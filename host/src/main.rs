@@ -147,6 +147,7 @@ mod bdots_upload_canvas;
 mod bdots_upload_sequence;
 mod bdots_vault;
 mod bdots_verify;
+mod bdots_view_rules;
 mod bdots_wardrobe;
 mod bdots_week;
 mod bdots_whats_new;

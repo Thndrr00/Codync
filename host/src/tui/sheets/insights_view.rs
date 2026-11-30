@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let viewrules = &data["viewrules"];
+    if viewrules.is_object() {
+        line(buf, &mut y, tr("View rules").into_owned(), t.bold.patch(t.panel));
+        let headline = viewrules["headline"].as_str().unwrap_or("");
+        let line_text = viewrules["line"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {line_text}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let desktopframes = &data["desktopframes"];
     if desktopframes.is_object() {
         line(buf, &mut y, tr("Desktop frames").into_owned(), t.bold.patch(t.panel));

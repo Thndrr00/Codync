@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val viewrules = insights.viewrules
+            CardSection("View rules") {
+                row { Text(viewrules.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Views", viewrules.views.toString()) }
+                row { ValueRow("Ticker", viewrules.ticker.toString()) }
+                row { ValueRow("Amber", viewrules.tone_color) }
+            }
             val desktopframes = insights.desktopframes
             CardSection("Desktop frames") {
                 row { Text(desktopframes.headline, style = Type.subheadline.semibold, color = Palette.text) }
