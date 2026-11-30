@@ -159,6 +159,7 @@ public struct BotInsights: Decodable, Sendable {
     public let credit: InsightCredit
     public let analytics: InsightAnalytics
     public let cloudfiles: InsightCloudFiles
+    public let cloudpages: InsightCloudPages
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -188,6 +189,17 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed kept cloud pages summary.
+public struct InsightCloudPages: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let pages: Int
+    public let hash: String
+    public let sealed: Bool
     public let summary: [InsightSummaryRow]
 }
 

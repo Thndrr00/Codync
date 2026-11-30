@@ -39,6 +39,7 @@ mod bdots_channel_access;
 mod bdots_closed;
 mod bdots_cloud_cache;
 mod bdots_cloud_files;
+mod bdots_cloud_pages;
 mod bdots_cmd_policy;
 mod bdots_connectors;
 mod bdots_connstate;

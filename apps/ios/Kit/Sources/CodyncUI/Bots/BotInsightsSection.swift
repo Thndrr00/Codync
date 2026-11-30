@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let cloudpages = insights.cloudpages
+                    Text(cloudpages.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Pages")): \(cloudpages.pages)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Hash")): \(cloudpages.hash)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let cloudfiles = insights.cloudfiles
                     Text(cloudfiles.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Copies")): \(cloudfiles.copies)").font(.footnote).foregroundStyle(Palette.secondary)

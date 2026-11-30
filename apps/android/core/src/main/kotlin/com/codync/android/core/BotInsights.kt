@@ -162,9 +162,18 @@ data class BotInsights(
     val credit: InsightCredit = InsightCredit(),
     val analytics: InsightAnalytics = InsightAnalytics(),
     val cloudfiles: InsightCloudFiles = InsightCloudFiles(),
+    val cloudpages: InsightCloudPages = InsightCloudPages(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed kept cloud pages summary. */
+@Serializable
+data class InsightCloudPages(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val pages: Int = 0, val hash: String = "", val sealed: Boolean = false,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed cloud file copies summary. */

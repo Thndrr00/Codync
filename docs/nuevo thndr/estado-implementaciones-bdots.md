@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Páginas cloud de AppuBot (21 adiciones + UI en 4 clientes)
+
+`bdots_cloud_pages.rs` añade 15 helpers puros y 6 constantes adaptados de
+`apps/desktop/src/main/core/services/cloudPages.ts` de **AppuBot** (Apache 2.0): ids y rutas de
+página, huella de contenido, entradas guardadas y hueco de barrido. El endpoint `botInsights` añade
+el campo `cloudpages`; la sección «Cloud pages» se muestra en los cuatro clientes. Reutiliza
+`bdots_cloud_files`, `bdots_cloud_cache` y `bdots_desk`.
+
 ## Archivos cloud de AppuBot (24 adiciones + UI en 4 clientes)
 
 `bdots_cloud_files.rs` añade 19 helpers puros y 5 constantes adaptados de

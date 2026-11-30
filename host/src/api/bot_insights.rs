@@ -4229,6 +4229,22 @@ fn cloud_files_view() -> Value {
     })
 }
 
+/// Kept cloud pages from AppuBot.
+fn cloud_pages_view() -> Value {
+    use crate::bdots_cloud_pages as p;
+
+    let hash = p::page_hash("<h1>Hello</h1>");
+    json!({
+        "headline": format!("{} · {} · {}", p::PAGE_FILE, hash, p::MAX_ID),
+        "tone": if p::is_valid_id("page-1") { "good" } else { "secondary" },
+        "icon": "doc.richtext",
+        "pages": 1,
+        "hash": hash,
+        "sealed": p::is_sealed(&json!({"sealed":true})),
+        "summary": p::summary(1, true, &hash),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4441,6 +4457,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "credit": credit_view(),
         "analytics": analytics_view(),
         "cloudfiles": cloud_files_view(),
+        "cloudpages": cloud_pages_view(),
         "description": description,
         "model": model,
         "provider": provider,
