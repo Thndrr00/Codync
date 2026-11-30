@@ -149,7 +149,6 @@ fn bytes_text(bytes: u64) -> String {
     }
 }
 
-/// A backup's age, as the TUI's transcript stamps it: "3d" or "Sep 3".
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -179,6 +178,7 @@ mod tests {
     }
 }
 
+/// A backup's age, as the TUI's transcript stamps it: "3d" or "Sep 3".
 fn ago(milliseconds: i64) -> String {
     let now = crate::store::now_ms();
     let seconds = now.saturating_sub(milliseconds) / 1000;
