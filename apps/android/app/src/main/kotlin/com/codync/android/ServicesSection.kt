@@ -57,6 +57,15 @@ internal fun LazyListScope.serviceItems(
     error?.let {
         item(key = "services:error") { Text(it, style = Type.footnote, color = Palette.danger) }
     }
+    if (services == null && error != null) {
+        item(key = "services:older") {
+            Text(
+                tr("If this computer's Codync is older, update it on the computer and try again."),
+                style = Type.footnote,
+                color = Palette.tertiary,
+            )
+        }
+    }
     if (services == null) {
         if (loading) item(key = "services:loading") { SkeletonRows() }
         return

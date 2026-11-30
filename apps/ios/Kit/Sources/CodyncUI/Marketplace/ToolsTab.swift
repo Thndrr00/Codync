@@ -18,6 +18,11 @@ struct ToolsTab: View {
             if let error {
                 Text(error).font(.footnote).foregroundStyle(Palette.danger)
             }
+            if catalog == nil, error != nil {
+                Text(L10n.tr("If this computer's Codync is older, update it on the computer and try again."))
+                    .font(.footnote)
+                    .foregroundStyle(Palette.tertiary)
+            }
             if let catalog {
                 let shown = catalog.shown(query: query, all: showAll)
                 if shown.isEmpty {

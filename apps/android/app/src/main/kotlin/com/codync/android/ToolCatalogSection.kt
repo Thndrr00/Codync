@@ -62,6 +62,15 @@ internal fun LazyListScope.toolCatalogItems(
             Text(it, style = Type.footnote, color = Palette.danger)
         }
     }
+    if (catalog == null && error != null) {
+        item(key = "programs:older") {
+            Text(
+                tr("If this computer's Codync is older, update it on the computer and try again."),
+                style = Type.footnote,
+                color = Palette.tertiary,
+            )
+        }
+    }
     if (catalog == null) {
         if (loading) item(key = "programs:loading") { SkeletonRows() }
         return
