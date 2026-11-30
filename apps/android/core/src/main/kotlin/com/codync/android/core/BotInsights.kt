@@ -155,9 +155,19 @@ data class BotInsights(
     val mcpbridge: InsightMcpBridge = InsightMcpBridge(),
     val pcmaudio: InsightPcmAudio = InsightPcmAudio(),
     val authreturn: InsightAuthReturn = InsightAuthReturn(),
+    val diffcard: InsightDiffCard = InsightDiffCard(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed diff card summary. */
+@Serializable
+data class InsightDiffCard(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val file: String = "", val added: Int = 0, val removed: Int = 0,
+    val lines: Int = 0, val note: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed OAuth loopback return summary. */

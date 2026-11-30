@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let diffcard = insights.diffcard
+                    Text(diffcard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("File")): \(diffcard.file)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Lines")): \(diffcard.lines)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let authreturn = insights.authreturn
                     Text(authreturn.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Port")): \(authreturn.port)").font(.footnote).foregroundStyle(Palette.secondary)

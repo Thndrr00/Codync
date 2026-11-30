@@ -1,6 +1,18 @@
 // The read-only bdots-inspired insights a host serves for one bot. The host computes every value;
 // clients only render it.
 
+export interface InsightDiffCard {
+  headline: string
+  tone: string
+  icon: string
+  file: string
+  added: number
+  removed: number
+  lines: number
+  note: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightAuthReturn {
   headline: string
   tone: string
@@ -2301,6 +2313,7 @@ export interface BotInsights {
   mcpbridge: InsightMcpBridge
   pcmaudio: InsightPcmAudio
   authreturn: InsightAuthReturn
+  diffcard: InsightDiffCard
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let diffcard = &data["diffcard"];
+    if diffcard.is_object() {
+        line(buf, &mut y, tr("Diff card").into_owned(), t.bold.patch(t.panel));
+        let headline = diffcard["headline"].as_str().unwrap_or("");
+        let lines = diffcard["lines"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {lines} lines"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let authreturn = &data["authreturn"];
     if authreturn.is_object() {
         line(buf, &mut y, tr("Auth return").into_owned(), t.bold.patch(t.panel));

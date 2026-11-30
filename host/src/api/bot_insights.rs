@@ -4099,6 +4099,28 @@ fn auth_return_view() -> Value {
     })
 }
 
+/// Diff card from coucou.
+fn diff_card_view() -> Value {
+    use crate::bdots_diff_card as d;
+
+    let diff = crate::bdots_diff::build_file_diff(
+        "Edit",
+        Some(&json!({"file_path":"host/src/main.rs","old_string":"old();","new_string":"println!();"})),
+    );
+    let (added, removed) = d::counts_pair(&diff);
+    json!({
+        "headline": format!("{} · +{} · -{}", d::card_title(&diff), added, removed),
+        "tone": if d::has_lines(&diff) { "good" } else { "secondary" },
+        "icon": "plus.forwardslash.minus",
+        "file": d::card_title(&diff),
+        "added": added,
+        "removed": removed,
+        "lines": d::line_count(&diff),
+        "note": d::card_note(&diff).unwrap_or(""),
+        "summary": d::summary(&diff),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4304,6 +4326,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "mcpbridge": mcp_bridge_view(),
         "pcmaudio": pcm_audio_view(),
         "authreturn": auth_return_view(),
+        "diffcard": diff_card_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -152,6 +152,7 @@ public struct BotInsights: Decodable, Sendable {
     public let mcpbridge: InsightMcpBridge
     public let pcmaudio: InsightPcmAudio
     public let authreturn: InsightAuthReturn
+    public let diffcard: InsightDiffCard
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -181,6 +182,19 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed diff card summary.
+public struct InsightDiffCard: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let file: String
+    public let added: Int
+    public let removed: Int
+    public let lines: Int
+    public let note: String
     public let summary: [InsightSummaryRow]
 }
 

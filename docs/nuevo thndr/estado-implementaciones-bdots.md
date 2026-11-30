@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Tarjeta de diff (21 adiciones + UI en 4 clientes)
+
+`bdots_diff_card.rs` añade 18 helpers puros y 3 constantes portados de `views/diff.ts` de **coucou**:
+símbolos por tipo de línea, conteos, notas y filas de la tarjeta. El endpoint `botInsights` añade el
+campo `diffcard`; la sección «Diff card» se muestra en los cuatro clientes. Reutiliza `bdots_diff` y
+`bdots_desk`.
+
 ## Retorno de login de AppuBot (25 adiciones + UI en 4 clientes)
 
 `bdots_auth_return.rs` añade 20 helpers puros y 5 constantes adaptados de

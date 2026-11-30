@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val diffcard = insights.diffcard
+            CardSection("Diff card") {
+                row { Text(diffcard.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("File", diffcard.file) }
+                row { ValueRow("Added", diffcard.added.toString()) }
+                row { ValueRow("Removed", diffcard.removed.toString()) }
+            }
             val authreturn = insights.authreturn
             CardSection("Auth return") {
                 row { Text(authreturn.headline, style = Type.subheadline.semibold, color = Palette.text) }
