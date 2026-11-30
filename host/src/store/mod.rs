@@ -17,6 +17,7 @@ pub mod flows;
 mod inflight;
 pub(crate) mod mcp_policies;
 mod memory;
+mod message_search;
 mod model;
 pub mod open_items;
 mod research;
@@ -66,7 +67,7 @@ pub fn now_ms() -> i64 {
         .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 
-/// Logs a failed read and treats it as "nothing there" — for the read paths that feed
+/// Logs a failed read and treats it as "nothing there" â€” for the read paths that feed
 /// best-effort details (previews, unread badges), where one bad query mustn't fail a request.
 fn logged<T>(what: &str, r: rusqlite::Result<T>) -> Option<T> {
     r.map_err(|error| tracing::warn!(%error, what, "database read failed")).ok()
