@@ -74,6 +74,16 @@ const USAGE_LIMIT_TEXT: [&str; 12] = [
     "usage limit",
 ];
 
+/// A plan limit worded as an exhausted balance. Grok says "usage balance exhausted" for a weekly or
+/// other plan limit; treating that as an empty credit balance said "add credits" and kept the agent
+/// on its backup after the limit reset (triage-16860). Pure so the wording is tested.
+fn balance_is_limit_text(message: &str) -> bool {
+    let lower = message.to_ascii_lowercase();
+    let balance = lower.contains("usage balance") || lower.contains("balance exhausted");
+    let period = lower.contains("weekly") || lower.contains("monthly") || lower.contains("daily");
+    balance || (period && lower.contains("limit") && lower.contains("exhaust"))
+}
+
 /// HTTP 410 Gone: a model the provider retired, so the turn moves to the next step's model. OpenBot 0.75.0
 /// (#12998); the same cause as `model_not_found`, which — like every reason — moves on before work.
 const GONE: i64 = 410;
@@ -315,6 +325,11 @@ pub fn of_rpc(r: &RpcError) -> Option<Reason> {
         return Some(Reason::Capacity);
     }
     let usage_text = USAGE_LIMIT_TEXT.iter().any(|t| r.message.contains(t));
+    // triage-16860: a plan limit named as an exhausted balance is still a plan limit; it comes back
+    // at the reset, so the agent must not stay on its backup or say the account has no credits.
+    if balance_is_limit_text(&r.message) {
+        return Some(Reason::UsageLimit);
+    }
     // Claude's adapter sends the Agent SDK's assistant error (`rate_limit`…); codex-acp its `codexErrorInfo`
     // (`usage_limit_exceeded`…); CodeBuddy its `category` (`auth`…).
     Some(match r.kind.as_deref() {
@@ -367,6 +382,15 @@ mod tests {
             of(&rpc(-32603, "Internal error: credit balance too low", Some("billing_error"))),
             Some(Reason::OutOfCredits)
         );
+    }
+
+    #[test]
+    fn an_exhausted_usage_balance_is_a_plan_limit_not_empty_credits() {
+        // triage-16860: Grok words a weekly limit as an exhausted usage balance; it returns at the
+        // reset, so the chat must say "reached its usage limit" and the agent goes back then.
+        assert_eq!(of(&rpc(-32603, "usage balance exhausted", Some("billing_error"))), Some(Reason::UsageLimit));
+        assert_eq!(of(&rpc(-32603, "Weekly limit exhausted, resets Monday", None)), Some(Reason::UsageLimit));
+        assert_eq!(of(&rpc(-32603, "credit balance too low", Some("billing_error"))), Some(Reason::OutOfCredits));
     }
 
     #[test]
