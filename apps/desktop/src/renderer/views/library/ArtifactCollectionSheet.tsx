@@ -67,17 +67,17 @@ export function ArtifactCollectionSheet({ artifact, botId, collections, onClose,
           ) : (
             collections.map((collection) => {
               const included = collection.artifactIds.includes(artifact.id)
-              const ids = included ? collection.artifactIds.filter((id) => id !== artifact.id) : [artifact.id, ...collection.artifactIds]
+              const ids = collection.rules ? [] : included ? collection.artifactIds.filter((id) => id !== artifact.id) : [artifact.id, ...collection.artifactIds]
               return (
                 <HStack key={collection.name} gap={10} className="outlined-card library-row">
                   <Icon name={included ? 'checkmark.circle.fill' : 'rectangle.stack'} size={16} color="var(--secondary)" />
                   <VStack gap={1} grow shrink>
                     <Text size="callout" truncate>{collection.name}</Text>
-                    <Text size="caption2" tone="tertiary">{`${collection.artifactIds.length} ${tr('artifacts')}`}</Text>
+                    <Text size="caption2" tone="tertiary">{collection.rules ?? `${collection.artifactIds.length} ${tr('artifacts')}`}</Text>
                   </VStack>
                   {busy === collection.name ? <Spinner size={12} /> : null}
                   <Button kind="secondary" disabled={busy !== null} onClick={() => save(collection, ids)}>
-                    {included ? tr('Remove') : tr('Add')}
+                    {collection.rules ? tr('Delete') : included ? tr('Remove') : tr('Add')}
                   </Button>
                 </HStack>
               )
@@ -87,8 +87,8 @@ export function ArtifactCollectionSheet({ artifact, botId, collections, onClose,
             <input
               className="field-box"
               value={name}
-              maxLength={60}
-              placeholder={tr('New collection')}
+              maxLength={1063}
+              placeholder={tr('Name | state:in_review kind:page')}
               aria-label={tr('New collection')}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => {

@@ -195,6 +195,7 @@ fn entry_lines(out: &mut Built, app: &App, b: &Bot, e: &Entry, info: &HashMap<i6
                 let approval = match e.data["artifact"]["approval"].as_str() {
                     Some("draft") => " · Draft",
                     Some("in_review") => " · In review",
+                    Some("changes_requested") => " · Changes requested",
                     _ => "",
                 };
                 out.lines.push(Line::from(Span::styled(

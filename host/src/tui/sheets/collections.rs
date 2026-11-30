@@ -25,7 +25,13 @@ pub fn draw(buf: &mut Buffer, area: Rect, _app: &crate::tui::app::App, p: &Colle
             let label = format!("{} · {} {}", collection.name, collection.artifact_ids.len(), tr("artifacts"));
             let room = usize::from(inner.width.saturating_sub(12));
             put(buf, inner.x + 2, y, u(room), &truncate(&label, room), t.text.patch(base));
-            let action = if included { tr("in it") } else { tr("add") };
+            let action = if collection.rules.is_some() {
+                tr("delete live")
+            } else if included {
+                tr("in it")
+            } else {
+                tr("add")
+            };
             rput(buf, inner.right(), y, action.as_ref(), t.dim.patch(base));
         }
     }
@@ -39,7 +45,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, _app: &crate::tui::app::App, p: &Colle
         Rect::new(inner.x + 14, y, inner.width.saturating_sub(14), 1),
         y,
         &p.name,
-        "Name it, then ↵",
+        "Name | state:in_review kind:page",
         p.editing,
         false,
     );

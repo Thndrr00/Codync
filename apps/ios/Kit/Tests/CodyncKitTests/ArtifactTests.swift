@@ -119,3 +119,9 @@ private actor ArtifactTransport: HostTransport {
         _ = try await HostClient(transport: ArtifactTransport(Data("<h1>Hi</h1>".utf8), damaged: true)).readArtifactHTML(botId: "b1", artifactId: "p1")
     }
 }
+
+@Test func changesRequestedIsASeparateArtifactDecision() throws {
+    let state = try JSONDecoder().decode(ArtifactApproval.self, from: Data("\"changes_requested\"".utf8))
+    #expect(state == .changesRequested)
+    #expect(state.label == "Changes requested")
+}

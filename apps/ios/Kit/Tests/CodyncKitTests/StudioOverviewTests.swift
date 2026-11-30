@@ -39,3 +39,12 @@ import Testing
     #expect(StudioOverview.decode(in: Data("[]".utf8)) == nil)
     #expect(StudioOverview.decode(in: Data("not json".utf8)) == nil)
 }
+
+
+@Test func studioBrowserDecodesOpaqueNavigationAndText() throws {
+    let data = Data(#"{"title":"Files","items":[{"id":"opaque","label":"home.html","detail":"File","request":{"projectId":"acme","fileId":"hashed"}}],"content":null}"#.utf8)
+    let page = try JSONDecoder().decode(StudioBrowserPage.self, from: data)
+    #expect(page.items[0].request["fileId"] == "hashed")
+    #expect(page.items[0].label == "home.html")
+    #expect(page.content == nil)
+}

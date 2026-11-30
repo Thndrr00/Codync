@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ARTIFACT_APPROVAL_LABELS, type ArtifactReviewItem } from '@shared/artifacts'
+import { ARTIFACT_APPROVAL_LABELS, type ArtifactApproval, type ArtifactReviewItem } from '@shared/artifacts'
 import { Button, CardSection, IconButton } from '../../components/Controls'
 import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
@@ -8,10 +8,11 @@ import { useTr } from '../../lib/use-language'
 import { useApp } from '../../store/context'
 import type { BotStore } from '../../store/bot-store'
 import { relativeTime } from '../thread/chat-items'
+import { ReviewRoomSheet } from './ReviewRoomSheet'
 
 /**
  * The review inbox (`reviewItems`): every artifact waiting for the user's look, across this app's computers, newest
- * first, with Approve. A draft or an artifact in review shows here until it is approved; a new version sends an approved
+ * first, with Approve and the review room (`ReviewRoomSheet`). A draft or an artifact in review shows here until it is approved; a new version sends an approved
  * one back here.
  */
 export function ReviewPage() {
@@ -21,15 +22,16 @@ export function ReviewPage() {
   useModels(stores)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [room, setRoom] = useState<{ store: BotStore; item: ArtifactReviewItem } | null>(null)
   useEffect(() => {
     for (const store of stores) void store.ready().then((client) => store.artifacts.loadReview(client)).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app])
-  const approve = async (store: BotStore, item: ArtifactReviewItem) => {
+  const approve = async (store: BotStore, item: ArtifactReviewItem, approval: ArtifactApproval = 'approved') => {
     setBusy(`${item.botId}/${item.artifactId}`)
     setError(null)
     try {
-      await store.artifacts.approve(await store.ready(), item.botId, item.artifactId)
+      await store.artifacts.approve(await store.ready(), item.botId, item.artifactId, approval)
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure))
     } finally {
@@ -59,6 +61,9 @@ export function ReviewPage() {
                     {item.author} · {tr(ARTIFACT_APPROVAL_LABELS[item.approval])} · {relativeTime.day(item.at)}
                   </Text>
                 </VStack>
+                <IconButton title={tr('Review room')} icon="eye" onClick={() => setRoom({ store, item })} />
+                <Button kind="secondary" disabled={busy !== null} onClick={() => void approve(store, item, 'changes_requested')}>{tr('Request changes')}</Button>
+                <Button kind="secondary" disabled={busy !== null} onClick={() => void approve(store, item, 'in_review')}>{tr('Send for review')}</Button>
                 <Button kind="secondary" disabled={busy !== null} onClick={() => void approve(store, item)}>
                   {tr('Approve')}
                 </Button>
@@ -67,6 +72,7 @@ export function ReviewPage() {
           </VStack>
         ))}
       </CardSection>
+      {room ? <ReviewRoomSheet store={room.store} item={room.item} onClose={() => setRoom(null)} /> : null}
     </VStack>
   )
 }

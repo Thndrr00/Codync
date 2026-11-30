@@ -139,6 +139,7 @@ pub struct Artifact {
 pub enum Approval {
     Draft,
     InReview,
+    ChangesRequested,
     #[default]
     Approved,
 }
@@ -148,7 +149,7 @@ impl Approval {
     fn parse(value: Option<&str>) -> Result<Self> {
         let value = value.ok_or_else(|| anyhow!("`approval` is required"))?;
         serde_json::from_value(Value::String(value.to_owned()))
-            .map_err(|_| anyhow!("approval must be draft, in_review or approved"))
+            .map_err(|_| anyhow!("approval must be draft, in_review, changes_requested or approved"))
     }
 
     /// What the apps call it.
@@ -156,6 +157,7 @@ impl Approval {
         match self {
             Self::Draft => "Draft",
             Self::InReview => "In review",
+            Self::ChangesRequested => "Changes requested",
             Self::Approved => "Approved",
         }
     }
@@ -195,18 +197,30 @@ impl Artifact {
         self.publication.is_public()
     }
 
+    /// Exports and public links require the user to approve the current revision.
+    pub(crate) fn ensure_approved(&self) -> Result<()> {
+        ensure!(
+            self.approval == Approval::Approved,
+            "Approve this artifact revision before exporting or publishing a link."
+        );
+        Ok(())
+    }
+
     /// Whether the moment it stops being shareable has passed.
     pub fn is_expired(&self) -> bool {
         self.expires_at.is_some_and(|at| now_ms() >= at)
     }
 
-    /// A new version of an approved artifact needs the user's approval again.
-    fn republished(&mut self) {
+    /// A new version of an approved artifact needs the user's approval again; a revision that answers requested
+    /// changes goes straight back to review, which closes the review room's loop.
+    pub(crate) fn republished(&mut self) {
         // A signature covers the version it was made for; these bytes are gone.
         self.signature = None;
-        if self.approval == Approval::Approved {
-            self.approval = Approval::Draft;
-        }
+        self.approval = match self.approval {
+            Approval::Approved => Approval::Draft,
+            Approval::ChangesRequested => Approval::InReview,
+            other => other,
+        };
     }
 
     /// A new version's slides are reviewed anew, so its per-slide approvals go with the old ones.
@@ -224,7 +238,13 @@ impl Artifact {
     /// What a deck's slides add up to: approved only when every slide is, otherwise in review.
     fn slide_verdict(&self) -> Approval {
         let every = !self.slides.is_empty() && (0..self.slides.len()).all(|at| self.slide_approved(at));
-        if every { Approval::Approved } else { Approval::InReview }
+        if self.slide_approval.iter().any(|slide| slide.status == Approval::ChangesRequested) {
+            Approval::ChangesRequested
+        } else if every {
+            Approval::Approved
+        } else {
+            Approval::InReview
+        }
     }
 
     /// An artifact card entry's data, as published: what the tests post as its card.
@@ -842,6 +862,7 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
             Ok(json!({"artifact": artifact}))
         }
         "exportArtifact" => {
+            artifact.ensure_approved()?;
             // One export a call, counted before the file is read: the day's quota is what it names,
             // and a project's own cap comes first.
             let project = crate::design_quotas::project_of(&hub.store, bot);
@@ -1068,7 +1089,8 @@ fn announce_approval(hub: &Hub, artifact: &Artifact) {
     }
     let verdict = match artifact.approval {
         Approval::Approved => "approved",
-        Approval::InReview => "rejected",
+        Approval::InReview => "sent for review",
+        Approval::ChangesRequested => "changes requested",
         Approval::Draft => "sent back to draft",
     };
     let text = format!("Artifact {verdict}: {}", artifact.title);

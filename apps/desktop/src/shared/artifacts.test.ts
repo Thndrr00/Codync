@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { ARTIFACT_QUIET_PARAM, artifactDocument, artifactFrameURL, artifactImplementationPrompt, artifactProvenanceLine, artifactQuote, artifactSlideApproval, artifactSlideApproved, artifactTweaks, artifactWatermark, artifactWatermarkDocument, followsUser, hasLibrary, isArtifactURL, isArtifactViewer, readArtifactHTML, REDUCED_MOTION_STYLE, type Artifact } from './artifacts.ts'
+import { ARTIFACT_APPROVAL_LABELS, ARTIFACT_QUIET_PARAM, artifactDocument, artifactFrameURL, artifactImplementationPrompt, artifactProvenanceLine, artifactQuote, artifactSlideApproval, artifactSlideApproved, artifactTweaks, artifactWatermark, artifactWatermarkDocument, followsUser, hasLibrary, isArtifactURL, isArtifactViewer, readArtifactHTML, REDUCED_MOTION_STYLE, reviewCompareSummary, type Artifact } from './artifacts.ts'
 import { FILE_CHUNK_SIZE } from './files.ts'
 
 function version(text: string, updatedAt: number) {
@@ -143,4 +143,15 @@ test('a tweaks manifest keeps only known controls, one per id', () => {
   assert.equal(tweaks[2]?.value, 'red', 'a choice the options do not hold falls back to the first')
   assert.deepEqual(artifactTweaks(null), [])
   assert.deepEqual(artifactTweaks({ id: 'x' }), [])
+})
+
+test('the review room summarises a comparison the way every app does', () => {
+  assert.equal(reviewCompareSummary(null), 'No earlier version to compare with.')
+  const compare = { at: 1, addedCount: 2, removedCount: 1, added: ['a', 'b'], removed: ['c'], identical: false }
+  assert.equal(reviewCompareSummary(compare), '+2 −1 lines')
+  assert.equal(reviewCompareSummary({ ...compare, identical: true }), "The text didn't change since that version.")
+})
+
+test('changes requested has its own review label', () => {
+  assert.equal(ARTIFACT_APPROVAL_LABELS.changes_requested, 'Changes requested')
 })

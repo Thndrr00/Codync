@@ -87,6 +87,7 @@ pub mod snippets;
 pub mod source;
 pub mod spec;
 pub mod studio;
+pub mod studio_browser;
 pub mod templates;
 pub mod tokens;
 pub mod tokens_formats;

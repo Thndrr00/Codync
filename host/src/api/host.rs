@@ -383,6 +383,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             let on = b["on"].as_bool().context("`on` must be a boolean")?;
             hub.opendesign.set_offline(&hub.store, on)?
         }
+        "studioBrowse" => crate::design::studio_browser::call(hub, &b).await?,
         "publishToStudio"
         | "importFromStudio"
         | "openInStudio"

@@ -119,7 +119,7 @@ pub(super) async fn action(hub: &Arc<Hub>, c: &Config, payload: &Value) -> Resul
     let approval = if choice == "approve" {
         crate::chat::artifacts::Approval::Approved
     } else {
-        crate::chat::artifacts::Approval::InReview
+        crate::chat::artifacts::Approval::ChangesRequested
     };
     crate::api::dispatch(
         hub,

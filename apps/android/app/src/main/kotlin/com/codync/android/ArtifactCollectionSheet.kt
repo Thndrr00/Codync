@@ -67,10 +67,10 @@ import kotlinx.coroutines.launch
                         Symbol(if (included) "checkmark.circle.fill" else "rectangle.stack", size = 22.dp, tint = Palette.secondary)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(entry.name, style = Type.body, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${entry.artifactIds.size} artifacts", style = Type.caption2, color = Palette.secondary)
+                            Text(entry.rules ?: "${entry.artifactIds.size} artifacts", style = Type.caption2, color = Palette.secondary)
                         }
-                        SecondaryButton(if (included) "Remove" else "Add", enabled = !busy) {
-                            val ids = if (included) entry.artifactIds.filter { it != artifact.id } else listOf(artifact.id) + entry.artifactIds
+                        SecondaryButton(if (entry.rules != null) "Delete" else if (included) "Remove" else "Add", enabled = !busy) {
+                            val ids = if (entry.rules != null) emptyList() else if (included) entry.artifactIds.filter { it != artifact.id } else listOf(artifact.id) + entry.artifactIds
                             save(entry.name, ids)
                         }
                     }
@@ -79,7 +79,7 @@ import kotlinx.coroutines.launch
             }
             CardSection("New collection") {
                 row {
-                    PlainTextField(name, { name = it }, Modifier.fillMaxWidth().pill(Palette.background), "Name", singleLine = true)
+                    PlainTextField(name, { name = it }, Modifier.fillMaxWidth().pill(Palette.background), "Name | state:in_review kind:page", singleLine = true)
                 }
                 row {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {

@@ -99,6 +99,8 @@ impl App {
             Reply::Collections(bot) => self.collections_changed(&bot, super::parse_collections(&v), false),
             Reply::CollectionSaved { bot } => self.collections_changed(&bot, super::parse_collections(&v), true),
             Reply::Review => self.review_loaded(v["items"].as_array().map_or(&[], Vec::as_slice)),
+            Reply::ReviewRoom => self.review_room_loaded(&v),
+            Reply::ReviewRoomAction => self.refresh_sheets(),
             Reply::DesignReferences(bot) => {
                 let ids: std::collections::HashSet<String> = v["references"]
                     .as_array()
@@ -556,6 +558,7 @@ impl App {
             // An older host has no design references: the Library works without the marker.
             Reply::DesignReferences(_) => {}
             Reply::Review => self.review_failed(&e),
+            Reply::ReviewRoom | Reply::ReviewRoomAction => self.review_room_failed(&e),
             Reply::ArtifactVersions { bot, artifact } => {
                 for o in &mut self.overlays {
                     if let Overlay::Versions(v) = o
@@ -664,8 +667,11 @@ impl App {
                         After::Sheet(Reply::Collections(l.bot.clone())),
                     ));
                 }
-                Overlay::Review(_) => {
+                Overlay::Review(r) => {
                     calls.push(("reviewItems", json!({}), After::Sheet(Reply::Review)));
+                    if let Some(room) = &r.room {
+                        calls.push(("artifactReviewRoom", room.request(), After::Sheet(Reply::ReviewRoom)));
+                    }
                 }
                 Overlay::Versions(v) => {
                     calls.push((

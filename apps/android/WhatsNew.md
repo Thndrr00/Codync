@@ -10,6 +10,10 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 ## 2.54.0
 
 ### zh-Hant
+- 新的設計審閱室：比較 artifact 版本、查看留言是否已處理，並核准或附上說明要求 Bot 修改。
+- 可唯讀瀏覽工作室檔案、HTML 歷史版本與留言。
+- 可依核准狀態、類型、Bot、標籤與日期儲存自動更新的 artifact 集合。
+- Artifact 審閱新增「要求修改」；目前版本需核准後才能匯出或建立公開連結。
 - 新的「Artifacts」小工具：在主畫面上看到所選電腦最新的三個 artifact，以及等待你審閱的數量，點一下即可開啟。
 - 現在可以直接在 artifact 上用觸控筆或手指標註，並把畫面和說明一起留言給 Bot。
 - 從其他 App 分享圖片或連結到 Codync 時，可以先選 Bot，再決定是否送出。
@@ -18,6 +22,10 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 「電腦管理」新增「Services」：唯讀查看這台電腦的 n8n 與 OpenDesign 是否執行、版本與連接埠。
 
 ### en-US
+- A new design review room compares artifact revisions, shows which comments are answered, and lets you approve or ask the bot for changes with a note.
+- Browse studio files, saved HTML revisions and comments in read-only mode.
+- Save live artifact collections with approval, kind, bot, label and date filters.
+- Request changes during artifact review. Approve the current revision before exporting or publishing a public link.
 - A new Artifacts widget shows the three newest artifacts of your selected computer and how many wait for your review; tap one to open it.
 - Annotate an artifact with your stylus or finger and send the drawing with a note to the bot in one comment.
 - Sharing an image or a link to Codync from another app now lets you pick the bot first and send when you are ready.

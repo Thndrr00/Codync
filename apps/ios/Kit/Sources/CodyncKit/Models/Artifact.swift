@@ -222,6 +222,7 @@ public struct ArtifactProvenance: Codable, Hashable, Sendable {
 public enum ArtifactApproval: String, Codable, Hashable, Sendable {
     case draft
     case inReview = "in_review"
+    case changesRequested = "changes_requested"
     case approved
 
     /// What the apps call it.
@@ -229,6 +230,7 @@ public enum ArtifactApproval: String, Codable, Hashable, Sendable {
         switch self {
         case .draft: "Draft"
         case .inReview: "In review"
+        case .changesRequested: "Changes requested"
         case .approved: "Approved"
         }
     }
@@ -365,6 +367,7 @@ public struct ArtifactSearchItem: Decodable, Hashable, Sendable, Identifiable {
 
 /// A named group of a bot's artifacts (`collections`), newest change first in the list.
 public struct ArtifactCollection: Decodable, Hashable, Sendable, Identifiable {
+    public var rules: String?
     public var name: String
     public var artifactIds: [String]
     public var at: Int64

@@ -126,6 +126,7 @@ pub fn list(store: &Store, bot: &str, artifact: &str) -> Value {
 /// shown now to the Codync cloud, which serves it publicly until it expires or is revoked.
 pub async fn publish(hub: &Arc<Hub>, bot: &str, artifact: &artifacts::Artifact, b: &Value) -> Result<Value> {
     ensure!(artifact.is_public(), "artifact is not yet published");
+    artifact.ensure_approved()?;
     ensure!(!artifact.is_expired(), "{}", artifacts::EXPIRED_SENTENCE);
     crate::design_roles::check_artifact(&hub.store, bot, artifact, crate::design_roles::Action::Share)?;
     let days = days(b)?;

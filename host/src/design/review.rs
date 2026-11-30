@@ -203,7 +203,8 @@ pub async fn decide(State(hub): State<Arc<Hub>>, Path(token): Path<String>, body
         Ok(artifact) => {
             let verdict = match artifact.approval {
                 Approval::Approved => "approved",
-                Approval::InReview => "sent back for changes",
+                Approval::InReview => "sent for review",
+                Approval::ChangesRequested => "sent back for changes",
                 Approval::Draft => "sent back to draft",
             };
             html(StatusCode::OK, done_page(&artifact.title, verdict))
@@ -220,7 +221,7 @@ fn decision(body: &[u8]) -> Result<Approval> {
         .map(|(_, value)| value.into_owned());
     match chosen.as_deref() {
         Some("approve") => Ok(Approval::Approved),
-        Some("changes") => Ok(Approval::InReview),
+        Some("changes") => Ok(Approval::ChangesRequested),
         Some(other) => bail!("decision must be approve or changes, not {other}"),
         None => bail!("`decision` is required"),
     }
@@ -383,7 +384,7 @@ mod tests {
     #[test]
     fn the_form_accepts_only_its_two_choices() {
         assert_eq!(decision(b"decision=approve").expect("approve"), Approval::Approved);
-        assert_eq!(decision(b"decision=changes").expect("changes"), Approval::InReview);
+        assert_eq!(decision(b"decision=changes").expect("changes"), Approval::ChangesRequested);
         assert!(decision(b"decision=reject").is_err());
         assert!(decision(b"x=1").is_err());
         assert!(decision(b"\xff").is_err());

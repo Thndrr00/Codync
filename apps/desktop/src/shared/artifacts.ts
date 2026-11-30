@@ -74,12 +74,13 @@ export function artifactProvenanceLine(provenance: ArtifactProvenance | undefine
 }
 
 /** The user's review of an artifact (`setArtifactApproval`); `in_review` asks for a look before approval. */
-export type ArtifactApproval = 'draft' | 'in_review' | 'approved'
+export type ArtifactApproval = 'draft' | 'in_review' | 'changes_requested' | 'approved'
 
 /** What each approval is called in the apps. */
 export const ARTIFACT_APPROVAL_LABELS: Record<ArtifactApproval, string> = {
   draft: 'Draft',
   in_review: 'In review',
+  changes_requested: 'Changes requested',
   approved: 'Approved',
 }
 
@@ -182,6 +183,36 @@ export interface ArtifactComment {
   shot?: boolean
   /** When it was written (epoch ms). */
   at: number
+}
+
+/** What the current revision changed against a saved version's readable text (`artifactReviewRoom.compare`). */
+export interface ArtifactReviewCompare {
+  /** The saved version compared with (`artifactVersions[].at`). */
+  at: number
+  addedCount: number
+  removedCount: number
+  /** The first lines on each side; the counts cover every line. */
+  added: string[]
+  removed: string[]
+  identical: boolean
+}
+
+/** The design review room for one artifact (`artifactReviewRoom`). */
+export interface ArtifactReviewRoom {
+  artifact: Artifact
+  versions: { at: number; size: number; title: string }[]
+  /** `null` when no earlier version is saved. */
+  compare: ArtifactReviewCompare | null
+  /** Each comment says whether the current revision answered it (written before it was published). */
+  comments: (ArtifactComment & { addressed: boolean })[]
+  openComments: number
+}
+
+/** The comparison's one-line summary, as every app shows it. */
+export function reviewCompareSummary(compare: ArtifactReviewCompare | null): string {
+  if (!compare) return 'No earlier version to compare with.'
+  if (compare.identical) return "The text didn't change since that version."
+  return `+${compare.addedCount} −${compare.removedCount} lines`
 }
 
 /** What an artifact's `window.codyncFetch` gets back from the host (`artifactFetch`). */
@@ -304,6 +335,7 @@ export interface ArtifactSearchItem {
 
 /** A named group of a bot's artifacts (`collections`), newest change first in the list. */
 export interface ArtifactCollection {
+  rules?: string
   name: string
   artifactIds: string[]
   at: number

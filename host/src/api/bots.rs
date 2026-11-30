@@ -532,6 +532,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         | "publishArtifactLink"
         | "artifactLinks"
         | "revokeArtifactLink" => crate::chat::artifacts::api(hub, method, &b).await?,
+        "artifactReviewRoom" | "requestArtifactRevision" => crate::chat::review_room::call(hub, method, &b).await?,
         "signArtifact" => crate::chat::artifact_signatures::sign(hub, method, &b).await?,
         "verifyArtifact" => crate::chat::artifact_signatures::verify(hub, method, &b).await?,
         "resolveArtifact" => crate::chat::artifacts::resolve(hub, &b)?,

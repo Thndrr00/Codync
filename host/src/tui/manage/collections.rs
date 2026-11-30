@@ -13,6 +13,7 @@ pub struct Collection {
     pub name: String,
     pub artifact_ids: Vec<String>,
     pub at: i64,
+    pub rules: Option<String>,
 }
 
 impl Collection {
@@ -26,6 +27,7 @@ impl Collection {
                 .filter_map(|id| id.as_str().map(str::to_owned))
                 .collect(),
             at: v["at"].as_i64().unwrap_or_default(),
+            rules: v["rules"].as_str().map(str::to_owned),
         })
     }
 }
@@ -117,7 +119,9 @@ impl App {
         let Some(collection) = p.items.get(p.cursor) else { return };
         let mut ids = collection.artifact_ids.clone();
         let name = collection.name.clone();
-        if let Some(i) = ids.iter().position(|id| *id == p.artifact) {
+        if collection.rules.is_some() {
+            ids.clear();
+        } else if let Some(i) = ids.iter().position(|id| *id == p.artifact) {
             ids.remove(i);
         } else {
             ids.insert(0, p.artifact.clone());

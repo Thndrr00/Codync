@@ -72,7 +72,7 @@ a reply to an artifact's card.
     when every slide is, otherwise `in_review`. A new version of the deck starts the review over, so the slides
     approved for the old one don't carry to the new one.
   - `reviewItems {botId?}` → `{items}`, newest first: every artifact of that bot (every bot without `botId`) waiting
-    for the user's look (`draft` or `in_review`), each
+    for the user's look (`draft`, `in_review` or `changes_requested`), each
     `{botId, artifactId, title, approval, author, at, age}`, where `age` is how long ago it was published (ms) and
     `author` the bot's name. Approve with `setArtifactApproval`.
 - Event: `{"type": "artifact", "rev", "artifact": Artifact}` on every publish and rename, stamped with a global rev
@@ -498,3 +498,69 @@ changes** buttons, once per version (`channel.review.slack.<artifactId>`, `chann
 press from someone on that channel's allowlist becomes `setArtifactApproval` and settles the card with the choice;
 someone else changes nothing. Slack reads the press from its `block_actions` payload (Socket Mode or the interactivity
 URL) and Discord from its component interaction.
+
+
+## Approval before sharing
+
+Artifacts have four review states: Draft, In review, Approved and Changes requested.
+Use the artifact review inbox to approve, send for review or request changes.
+HTML, PDF and PNG exports (including ZIP collection exports) and new public links
+require approval of the current revision. A new revision after approval returns to
+Draft; a new revision after requested changes goes back to In review, ready for another
+look. Restoring an older version returns to Draft and clears slide approvals.
+Existing public links remain immutable snapshots; revoke a link to withdraw it.
+Legacy artifacts with no recorded review state retain their approved status.
+The host rejects unapproved exports before spending an export quota or rendering.
+
+
+## Design review room
+
+Open an artifact waiting for review in its review room: the eye button on the desktop's
+Review page and on Android's Documents → Reviews, or `o` on the terminal's Review page.
+The room compares the current revision's text with a saved version (the one it replaced,
+or any older one you pick), lists the comments left on the page and marks those written
+before this revision as answered. **Approve** approves this revision. **Request changes**
+marks it Changes requested and sends the bot one message with your note and the open
+comments; the bot's next revision of the same artifact comes back to the room In review.
+Requesting changes needs a note or at least one open comment. The iPhone app keeps the
+inbox's Approve and Request changes buttons without the room.
+
+`artifactReviewRoom {botId, artifactId, compareAt?}` → `{artifact, versions, compare, comments, openComments}`.
+`compare` is `{at, addedCount, removedCount, added, removed, identical}` over each version's readable text (scripts,
+styles and tags removed; the first 40 lines per side), `null` with no saved version; each comment adds `addressed`
+(written before `artifact.updatedAt`). `requestArtifactRevision {botId, artifactId, note?}` → `{artifact, entry}` posts
+the message in the bot's main chat first, then sets `changes_requested`; it refuses a terminal bot and a request with
+neither a note (≤ 2000 characters) nor an open comment. Nothing new is stored (`host/src/chat/review_room.rs`).
+
+
+## Smart collections
+
+In Collections, create `Ready | state:approved kind:page` to save a live filter.
+The host recomputes membership when the Library's collections refresh, including
+artifacts added after the collection was saved. Combine space-separated rules:
+`bot:<id>`, `state:draft|in_review|approved|changes_requested`, `kind:page|deck`,
+`after:YYYY-MM-DD` (inclusive) and `before:YYYY-MM-DD` (exclusive), using UTC dates
+and each artifact's latest revision date. `tag:Brand_assets` matches membership in
+the manual collection named “Brand assets”; underscores stand for spaces.
+Rules are ANDed and limited to this Library's visible artifacts. Empty smart
+collections remain saved. Save the same name with new rules to edit it; Delete
+removes the saved filter. Smart membership cannot be changed with Add/Remove.
+API: `setCollection` also accepts `rules` separately; `collections` returns the
+saved `rules` and current `artifactIds`, preserving the manual collection shape.
+
+
+## Read-only studio browser
+
+On iPhone and Android open Computer management → OpenDesign → Browse studio
+files and comments. In the terminal open OpenDesign and press `b`; use arrows
+and Enter to open an item, Backspace to go back, and `r` to refresh. Browse studio
+projects, their files, saved HTML revisions and conversation comments. Text is
+selectable and HTML is shown as source, without running studio scripts. Binary
+files report that they cannot be read as text. Editing, restoring and rendering
+stay in the desktop studio; its existing file/history/comments browser is unchanged.
+
+`studioBrowse` accepts only the opaque navigation requests returned in each
+`items[].request` and returns `{title, items: [{id, label, detail, request}], content?}`.
+The host resolves file/version handles against the studio's current listings,
+allowlists metadata, rejects traversal and sanitizes upstream error messages.
+No daemon token, local file path or mutation method is exposed by this API.

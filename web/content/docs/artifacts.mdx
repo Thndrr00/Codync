@@ -94,3 +94,62 @@ Artifacts are kept on your computer, in Codync's data folder. Deleting the bot d
 Ask the bot for the slides as a PowerPoint and it can export the approved deck to a `.pptx` and send it to you in the
 chat. That export uses `python-pptx` on the computer that runs the bot; if it isn't installed, the bot tells you the one
 command that adds it and offers another format instead. Exporting doesn't change the artifact.
+
+
+## Approval before sharing
+
+Artifacts have four review states: Draft, In review, Approved and Changes requested.
+Use the artifact review inbox to approve, send for review or request changes.
+HTML, PDF and PNG exports (including ZIP collection exports) and new public links
+require approval of the current revision. A new revision after approval returns to
+Draft; a new revision after requested changes goes back to In review, ready for another
+look. Restoring an older version returns to Draft and clears slide approvals.
+Existing public links remain immutable snapshots; revoke a link to withdraw it.
+Legacy artifacts with no recorded review state retain their approved status.
+The host rejects unapproved exports before spending an export quota or rendering.
+
+
+## Design review room
+
+Open an artifact waiting for review in its review room: the eye button on the desktop's
+Review page and on Android's Documents → Reviews, or `o` on the terminal's Review page.
+The room compares the current revision's text with a saved version (the one it replaced,
+or any older one you pick), lists the comments left on the page and marks those written
+before this revision as answered. **Approve** approves this revision. **Request changes**
+marks it Changes requested and sends the bot one message with your note and the open
+comments; the bot's next revision of the same artifact comes back to the room In review.
+Requesting changes needs a note or at least one open comment. The iPhone app keeps the
+inbox's Approve and Request changes buttons without the room.
+
+
+## Smart collections
+
+In Collections, create `Ready | state:approved kind:page` to save a live filter.
+The host recomputes membership when the Library's collections refresh, including
+artifacts added after the collection was saved. Combine space-separated rules:
+`bot:<id>`, `state:draft|in_review|approved|changes_requested`, `kind:page|deck`,
+`after:YYYY-MM-DD` (inclusive) and `before:YYYY-MM-DD` (exclusive), using UTC dates
+and each artifact's latest revision date. `tag:Brand_assets` matches membership in
+the manual collection named “Brand assets”; underscores stand for spaces.
+Rules are ANDed and limited to this Library's visible artifacts. Empty smart
+collections remain saved. Save the same name with new rules to edit it; Delete
+removes the saved filter. Smart membership cannot be changed with Add/Remove.
+API: `setCollection` also accepts `rules` separately; `collections` returns the
+saved `rules` and current `artifactIds`, preserving the manual collection shape.
+
+
+## Read-only studio browser
+
+On iPhone and Android open Computer management → OpenDesign → Browse studio
+files and comments. In the terminal open OpenDesign and press `b`; use arrows
+and Enter to open an item, Backspace to go back, and `r` to refresh. Browse studio
+projects, their files, saved HTML revisions and conversation comments. Text is
+selectable and HTML is shown as source, without running studio scripts. Binary
+files report that they cannot be read as text. Editing, restoring and rendering
+stay in the desktop studio; its existing file/history/comments browser is unchanged.
+
+`studioBrowse` accepts only the opaque navigation requests returned in each
+`items[].request` and returns `{title, items: [{id, label, detail, request}], content?}`.
+The host resolves file/version handles against the studio's current listings,
+allowlists metadata, rejects traversal and sanitizes upstream error messages.
+No daemon token, local file path or mutation method is exposed by this API.

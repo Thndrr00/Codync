@@ -27,6 +27,8 @@ pub struct Collection {
     /// When it was last changed (epoch ms): newest first, so a new collection is easy to find.
     #[serde(default)]
     pub at: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rules: Option<String>,
 }
 
 fn key(bot: &str) -> String {
@@ -38,6 +40,30 @@ pub fn list(store: &Store, bot: &str) -> Vec<Collection> {
     store.kv_get(&key(bot)).and_then(|json| serde_json::from_str::<Vec<Collection>>(&json).ok()).unwrap_or_default()
 }
 
+/// Resolve smart membership from the same visibility rules as the Library.
+fn resolved(hub: &Hub, bot: &str) -> Result<Vec<Collection>> {
+    let saved = list(&hub.store, bot);
+    let library = super::library::list(hub, bot)?;
+    let artifacts: Vec<artifacts::Artifact> = library["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|item| serde_json::from_value(item["artifact"].clone()).ok())
+        .collect();
+    let mut out = saved.clone();
+    for collection in &mut out {
+        if let Some(text) = &collection.rules {
+            let rules = super::smart_collections::parse(text)?;
+            collection.artifact_ids = artifacts
+                .iter()
+                .filter(|a| super::smart_collections::matches(&rules, a, &saved))
+                .map(|a| a.id.clone())
+                .collect();
+        }
+    }
+    Ok(out)
+}
+
 /// `collections {botId}` → `{collections: [{name, artifactIds, at}]}`; `setCollection {botId, name, artifactIds}` →
 /// the list after the change. An empty `artifactIds` removes the collection. Names are trimmed; a name that is
 /// empty, too long or holds a control character is refused, as is an artifact that isn't this bot's.
@@ -45,10 +71,18 @@ pub fn call(hub: &Hub, method: &str, b: &Value) -> Result<Value> {
     let bot = b["botId"].as_str().ok_or_else(|| anyhow::anyhow!("`botId` is required"))?;
     ensure!(hub.store.bot(bot)?.is_some_and(|row| !row.deleted), "unknown bot");
     match method {
-        "collections" => Ok(json!({"collections": list(&hub.store, bot)})),
+        "collections" => Ok(json!({"collections": resolved(hub, bot)?})),
         "setCollection" => {
             let group = hub.store.bot(bot)?.is_some_and(|row| row.config.is_group());
             let name = b["name"].as_str().ok_or_else(|| anyhow::anyhow!("`name` is required"))?.trim().to_owned();
+            // All clients can save the filter they type as `Name | state:in_review kind:page`.
+            let (name, inline) =
+                name.split_once(" | ").map_or((name.as_str(), None), |(name, rules)| (name.trim(), Some(rules.trim())));
+            let rules = b["rules"].as_str().or(inline).map(str::to_owned);
+            if let Some(text) = &rules {
+                super::smart_collections::parse(text)?;
+            }
+            let name = name.to_owned();
             ensure!(!name.is_empty(), "a collection needs a name");
             ensure!(name.chars().count() <= MAX_NAME, "a collection's name is at most {MAX_NAME} characters");
             ensure!(!name.chars().any(char::is_control), "a collection's name can't hold control characters");
@@ -66,12 +100,21 @@ pub fn call(hub: &Hub, method: &str, b: &Value) -> Result<Value> {
                 }
             }
             let mut saved = list(&hub.store, bot);
+            if rules.is_none() && !ids.is_empty() {
+                ensure!(
+                    !saved.iter().any(|c| c.name == name && c.rules.is_some()),
+                    "A smart collection manages its own membership; delete it or save new rules."
+                );
+            }
             saved.retain(|collection| collection.name != name);
-            if !ids.is_empty() {
-                saved.insert(0, Collection { name, artifact_ids: ids, at: now_ms() });
+            if rules.is_some() || !ids.is_empty() {
+                saved.insert(
+                    0,
+                    Collection { name, artifact_ids: if rules.is_some() { vec![] } else { ids }, at: now_ms(), rules },
+                );
             }
             hub.store.kv_set(&key(bot), &serde_json::to_string(&saved)?)?;
-            Ok(json!({"collections": saved}))
+            Ok(json!({"collections": resolved(hub, bot)?}))
         }
         other => bail!("unknown collection method {other}"),
     }
@@ -103,6 +146,36 @@ mod tests {
         assert!(call(&hub, "setCollection", &json!({"botId": "bot", "name": " ", "artifactIds": []})).is_err());
         assert!(call(&hub, "collections", &json!({"botId": "gone"})).is_err());
         assert_eq!(call(&hub, "collections", &json!({"botId": "bot"})).unwrap(), json!({"collections": []}));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn smart_membership_tracks_approval_and_manual_labels_without_resaving() {
+        let (hub, dir) = fixture();
+        let id = uuid::Uuid::new_v4().to_string();
+        let key = format!("artifact.bot.{id}");
+        let mut artifact = json!({"id":id,"botId":"bot","title":"Page","size":1,"sha256":"x","createdAt":1,"updatedAt":1,"approval":"draft"});
+        hub.store.kv_set(&key, &artifact.to_string()).unwrap();
+        call(&hub, "setCollection", &json!({"botId":"bot","name":"Brand", "artifactIds":[id]})).unwrap();
+        let created = call(
+            &hub,
+            "setCollection",
+            &json!({"botId":"bot","name":"Ready | tag:Brand state:approved kind:page", "artifactIds":[]}),
+        )
+        .unwrap();
+        assert_eq!(created["collections"][0]["artifactIds"], json!([]));
+        artifact["approval"] = json!("approved");
+        hub.store.kv_set(&key, &artifact.to_string()).unwrap();
+        let refreshed = call(&hub, "collections", &json!({"botId":"bot"})).unwrap();
+        assert_eq!(refreshed["collections"][0]["artifactIds"], json!([id]));
+        assert!(call(&hub, "setCollection", &json!({"botId":"bot","name":"Ready", "artifactIds":[id]})).is_err());
+        call(&hub, "setCollection", &json!({"botId":"bot","name":"Brand", "artifactIds":[]})).unwrap();
+        assert_eq!(
+            call(&hub, "collections", &json!({"botId":"bot"})).unwrap()["collections"][0]["artifactIds"],
+            json!([])
+        );
+        call(&hub, "setCollection", &json!({"botId":"bot","name":"Ready", "artifactIds":[]})).unwrap();
+        assert!(list(&hub.store, "bot").is_empty());
         std::fs::remove_dir_all(dir).unwrap();
     }
 

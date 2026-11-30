@@ -80,6 +80,14 @@ export class Artifacts {
     this.changed()
   }
 
+  /** Sends the artifact back to its bot with the open comments and `note`; the inbox reads again. */
+  async requestRevision(client: HostClient | null, botId: string, id: string, note: string) {
+    if (!client) throw new Error('Connect to this computer to request changes')
+    this.upsert((await client.requestArtifactRevision(botId, id, note)).artifact)
+    this.review.splice(0, this.review.length, ...(await client.reviewItems()).items)
+    this.changed()
+  }
+
   /**
    * One slide of a deck, by its position in `slides` (0-based). The deck's own approval follows its slides
    * (`setSlideApproval`): approved only when every slide is.
@@ -286,28 +294,13 @@ export class Artifacts {
     await window.codync.artifacts.openInBrowser(artifact.id, html.bytes)
   }
 
-  /** Saves the artifact as a PDF or a PNG, rendered here; a shell without its renderer asks the host instead. */
+  /** Saves a PDF or PNG through the host, which enforces approval before rendering. */
   async exportArtifact(client: HostClient | null, artifact: Artifact, format: ArtifactExport['format']): Promise<string | null> {
-    const html = await this.newest(client, artifact)
-    // The main process prints the bytes the viewer shows, so it gets them through `show` first.
-    const current = this.byId.get(artifact.id) ?? artifact
-    await window.codync.artifacts.show(artifact.id, html.bytes, current.watermark ?? null)
     if (!client) throw new Error('Connect to this computer to export the artifact')
-    // A shell without the main process's exporter (a web build, or an old desktop) can't print here: the host does.
-    if (typeof window.codync.artifacts.exportArtifact !== 'function') return this.exportArtifactFromHost(client, artifact, format)
-    // A local print spends the same day's quota as one rendered by the host (`noteExport`).
-    await client.noteExport()
-    const title = this.byId.get(artifact.id)?.title ?? artifact.title
-    try {
-      return await window.codync.artifacts.exportArtifact({ id: artifact.id, title, format })
-    } catch (error) {
-      // This shell's main process has no print or capture API: the host renders and counts that export itself.
-      if (!/printToPDF|capturePage/i.test(String(error))) throw error
-      return this.exportArtifactFromHost(client, artifact, format)
-    }
+    return this.exportArtifactFromHost(client, artifact, format)
   }
 
-  /** The host's PDF or PNG for this shell's fallback, saved where the native Save dialog points. */
+  /** The host's PDF or PNG, saved where the native Save dialog points. */
   private async exportArtifactFromHost(client: HostClient, artifact: Artifact, format: ArtifactExport['format']): Promise<string | null> {
     const answer = await client.exportArtifactFile(artifact.botId, artifact.id, format)
     const bytes = Uint8Array.from(atob(answer.data), (byte) => byte.charCodeAt(0))

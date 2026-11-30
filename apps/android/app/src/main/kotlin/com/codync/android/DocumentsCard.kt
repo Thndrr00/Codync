@@ -29,6 +29,7 @@ private enum class DocumentsTab { Library, Reviews, Activity }
     var setupEntry by remember(botId, state.generation) { mutableStateOf<String?>(null) }
     var app by remember { mutableStateOf<ComposioApp?>(null) }
     var connector by remember { mutableStateOf<MarketConnector?>(null) }
+    var reviewRoom by remember(botId) { mutableStateOf<com.codync.android.core.ArtifactReviewItem?>(null) }
     val connect = ConnectionRequestActions({ id, item -> setupEntry = id; app = item }, { id, item -> setupEntry = id; connector = item })
     val bot = state.bots.firstOrNull { it.id == botId }
     val context = LocalContext.current
@@ -85,6 +86,9 @@ private enum class DocumentsTab { Library, Reviews, Activity }
                             Text(listOf(item.author, item.approval.label, ago(item.at)).filter { it.isNotBlank() }.joinToString(" · "),
                                 style = Type.caption, color = Palette.secondary)
                         }
+                        IconButton("Review room", "eye") { reviewRoom = item }
+                        LinkButton("Request changes") { store.setArtifactApproval(item.botId, item.artifactId, com.codync.android.core.ArtifactApproval.ChangesRequested) }
+                        LinkButton("Send for review") { store.setArtifactApproval(item.botId, item.artifactId, com.codync.android.core.ArtifactApproval.InReview) }
                         LinkButton("Approve") { store.setArtifactApproval(item.botId, item.artifactId, com.codync.android.core.ArtifactApproval.Approved) }
                     }
                 }
@@ -115,6 +119,7 @@ private enum class DocumentsTab { Library, Reviews, Activity }
             documentTitle = model.items.firstOrNull { it.id == root.removePrefix("doc:") }?.title
                 ?: model.draft?.takeIf { it.id == root.removePrefix("doc:") }?.title) { trace = true }
     }
+    CodyncSheet(reviewRoom, { reviewRoom = null }) { ReviewRoomSheet(it, store) }
     CodyncSheet(trace, { trace = false }) { if (bot != null) TraceView(bot, conversation, state) }
     CodyncSheet(app, { app = null; setupEntry = null }) { ComposioConnectSheet(it, state, store, setupEntry) { store.refreshPlugins() } }
     CodyncSheet(connector, { connector = null; setupEntry = null }) { InstallConnectorSheet(it, state, store, setupEntry) }
