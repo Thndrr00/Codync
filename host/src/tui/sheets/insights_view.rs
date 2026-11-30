@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let appaccounts = &data["appaccounts"];
+    if appaccounts.is_object() {
+        line(buf, &mut y, tr("App accounts").into_owned(), t.bold.patch(t.panel));
+        let headline = appaccounts["headline"].as_str().unwrap_or("");
+        let text = appaccounts["text"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {text}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let liveframes = &data["liveframes"];
     if liveframes.is_object() {
         line(buf, &mut y, tr("Live frames").into_owned(), t.bold.patch(t.panel));

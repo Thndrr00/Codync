@@ -151,9 +151,18 @@ data class BotInsights(
     val whatsnewview: InsightWhatsNewView = InsightWhatsNewView(),
     val calendardetail: InsightCalendarDetail = InsightCalendarDetail(),
     val liveframes: InsightLiveFrames = InsightLiveFrames(),
+    val appaccounts: InsightAppAccounts = InsightAppAccounts(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed connected app accounts summary. */
+@Serializable
+data class InsightAppAccounts(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val accounts: Int = 0, val default: String = "", val text: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed live-view frame summary. */

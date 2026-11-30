@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Cuentas conectadas de AppuBot (21 adiciones + UI en 4 clientes)
+
+`bdots_app_accounts.rs` añade 18 helpers puros y 3 constantes adaptados de
+`apps/desktop/src/main/core/services/composioAccounts.ts` de **AppuBot** (Apache 2.0): varias
+cuentas por app, etiquetas, cuenta por defecto y elección por nombre o id. El endpoint `botInsights`
+añade el campo `appaccounts`; la sección «App accounts» se muestra en los cuatro clientes. Reutiliza
+`bdots_desk`.
+
 ## Frames en vivo de AppuBot (24 adiciones + UI en 4 clientes)
 
 `bdots_live_frames.rs` añade 18 helpers puros y 6 constantes adaptados de

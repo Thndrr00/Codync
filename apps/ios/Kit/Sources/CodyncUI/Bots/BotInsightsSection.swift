@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let appaccounts = insights.appaccounts
+                    Text(appaccounts.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Accounts")): \(appaccounts.accounts)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Default")): \(appaccounts.default)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let liveframes = insights.liveframes
                     Text(liveframes.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Tiers")): \(liveframes.tiers)").font(.footnote).foregroundStyle(Palette.secondary)

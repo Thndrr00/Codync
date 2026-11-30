@@ -1,6 +1,16 @@
 // The read-only bdots-inspired insights a host serves for one bot. The host computes every value;
 // clients only render it.
 
+export interface InsightAppAccounts {
+  headline: string
+  tone: string
+  icon: string
+  accounts: number
+  default: string
+  text: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightLiveFrames {
   headline: string
   tone: string
@@ -2254,6 +2264,7 @@ export interface BotInsights {
   whatsnewview: InsightWhatsNewView
   calendardetail: InsightCalendarDetail
   liveframes: InsightLiveFrames
+  appaccounts: InsightAppAccounts
   routines: InsightRoutine[]
   usage: {
     used: number

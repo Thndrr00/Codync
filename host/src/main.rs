@@ -20,6 +20,7 @@ mod bdots_agenteschat;
 mod bdots_agents;
 mod bdots_anim;
 mod bdots_apierror;
+mod bdots_app_accounts;
 mod bdots_appearance;
 mod bdots_approval_rules;
 mod bdots_approvals;

@@ -8,11 +8,23 @@ use serde_json::{Map, Value, json};
 
 /// Keys tried for an account's label, in order.
 pub const LABEL_KEYS: [&str; 10] = [
-    "email", "emailAddress", "email_address", "username", "login", "name", "display_name", "team_name", "workspace_name", "team",
+    "email",
+    "emailAddress",
+    "email_address",
+    "username",
+    "login",
+    "name",
+    "display_name",
+    "team_name",
+    "workspace_name",
+    "team",
 ];
 
 /// Maximum length of an account label.
 pub const MAX_LABEL: usize = 120;
+
+/// Text Composio returns when a call names no account (NEEDS_ACCOUNT).
+pub const NEEDS_ACCOUNT: &str = "multiple accounts connected";
 
 /// Who an account is from the app's `user_info`: its address, else a name (accountLabel).
 pub fn account_label(info: Option<&Value>) -> Option<String> {
@@ -30,12 +42,7 @@ pub fn account_label(info: Option<&Value>) -> Option<String> {
 
 /// Accounts that are actually connected (workingAccounts).
 pub fn working_accounts(accounts: Option<&[Value]>) -> Vec<Value> {
-    accounts
-        .unwrap_or(&[])
-        .iter()
-        .filter(|account| account["status"].as_str() == Some("ACTIVE"))
-        .cloned()
-        .collect()
+    accounts.unwrap_or(&[]).iter().filter(|account| account["status"].as_str() == Some("ACTIVE")).cloned().collect()
 }
 
 /// Whether an account id is active.
@@ -67,11 +74,7 @@ pub fn default_account(accounts: &[Value], chosen: Option<&str>) -> Option<Value
             return Some(found.clone());
         }
     }
-    working
-        .iter()
-        .find(|account| account["isDefault"].as_bool() == Some(true))
-        .or_else(|| working.first())
-        .cloned()
+    working.iter().find(|account| account["isDefault"].as_bool() == Some(true)).or_else(|| working.first()).cloned()
 }
 
 /// Names by account id, with ids added when two accounts share a name (accountNames).
@@ -92,11 +95,7 @@ pub fn account_names(accounts: &[Value]) -> Map<String, Value> {
             .iter()
             .find(|(candidate, _)| *candidate == name.to_ascii_lowercase())
             .is_some_and(|(_, count)| *count > 1);
-        let label = if shared {
-            format!("{name} [{}]", account_id(account))
-        } else {
-            name.to_owned()
-        };
+        let label = if shared { format!("{name} [{}]", account_id(account)) } else { name.to_owned() };
         out.insert(account_id(account).to_owned(), Value::String(label));
     }
     out
@@ -104,10 +103,7 @@ pub fn account_names(accounts: &[Value]) -> Map<String, Value> {
 
 /// Account id inside a label written as "name [id]".
 pub fn id_from_label(text: &str) -> &str {
-    text.trim()
-        .strip_suffix(']')
-        .and_then(|rest| rest.rsplit_once('['))
-        .map_or(text.trim(), |(_, id)| id)
+    text.trim().strip_suffix(']').and_then(|rest| rest.rsplit_once('[')).map_or(text.trim(), |(_, id)| id)
 }
 
 /// The account a bot meant: by id, or by a unique label/alias (pickAccount).
@@ -120,14 +116,12 @@ pub fn pick_account(accounts: &[Value], said: &str) -> Option<Value> {
     let alike: Vec<&Value> = accounts
         .iter()
         .filter(|account| {
-            ["label", "alias"].iter().any(|key| account[*key].as_str().is_some_and(|name| name.to_ascii_lowercase() == text))
+            ["label", "alias"]
+                .iter()
+                .any(|key| account[*key].as_str().is_some_and(|name| name.to_ascii_lowercase() == text))
         })
         .collect();
-    if alike.len() == 1 {
-        Some((*alike[0]).clone())
-    } else {
-        None
-    }
+    if alike.len() == 1 { Some((*alike[0]).clone()) } else { None }
 }
 
 /// Accounts in words for a bot (accountsText).
@@ -162,6 +156,41 @@ pub fn accounts_text(name: &str, accounts: &[Value], chosen: Option<&str>) -> St
 /// One line describing an account.
 pub fn account_line(account: &Value) -> String {
     format!("{} · {}", plain_name(account), account_id(account))
+}
+
+/// Whether a message means "several accounts connected" (NEEDS_ACCOUNT).
+pub fn needs_account(message: &str) -> bool {
+    let lower = message.to_ascii_lowercase();
+    lower.contains("multiple") && lower.contains("accounts connected")
+}
+
+/// Labels of the working accounts, in order.
+pub fn account_labels(accounts: &[Value]) -> Vec<String> {
+    working_accounts(Some(accounts)).iter().map(|account| plain_name(account).to_owned()).collect()
+}
+
+/// Accounts matching a name or alias, case-insensitively.
+pub fn accounts_named(accounts: &[Value], name: &str) -> Vec<Value> {
+    let wanted = name.trim().to_ascii_lowercase();
+    accounts
+        .iter()
+        .filter(|account| {
+            ["label", "alias"]
+                .iter()
+                .any(|key| account[*key].as_str().is_some_and(|value| value.to_ascii_lowercase() == wanted))
+        })
+        .cloned()
+        .collect()
+}
+
+/// Whether a chosen id names a working account.
+pub fn is_chosen_valid(accounts: &[Value], chosen: &str) -> bool {
+    working_accounts(Some(accounts)).iter().any(|account| account_id(account) == chosen)
+}
+
+/// Count of working accounts.
+pub fn working_count(accounts: Option<&[Value]>) -> usize {
+    working_accounts(accounts).len()
 }
 
 /// Compact count label, reusing the shared formatter.

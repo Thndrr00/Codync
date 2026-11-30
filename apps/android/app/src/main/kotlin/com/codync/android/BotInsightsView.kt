@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val appaccounts = insights.appaccounts
+            CardSection("App accounts") {
+                row { Text(appaccounts.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Accounts", appaccounts.accounts.toString()) }
+                row { ValueRow("Default", appaccounts.default) }
+                row { ValueRow("Text", appaccounts.text) }
+            }
             val liveframes = insights.liveframes
             CardSection("Live frames") {
                 row { Text(liveframes.headline, style = Type.subheadline.semibold, color = Palette.text) }

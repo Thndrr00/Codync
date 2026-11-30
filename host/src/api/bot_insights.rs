@@ -4015,6 +4015,28 @@ fn live_frames_view() -> Value {
     })
 }
 
+/// Connected app accounts from AppuBot.
+fn app_accounts_view() -> Value {
+    use crate::bdots_app_accounts as a;
+
+    let accounts = json!([
+        {"connectedAccountId":"a1","status":"ACTIVE","isDefault":true,"label":"Gmail"},
+        {"connectedAccountId":"a2","status":"ACTIVE","label":"Gmail","alias":"work"}
+    ]);
+    let all = accounts.as_array().cloned().unwrap_or_default();
+    let default_id =
+        a::default_account(&all, None).map(|account| a::account_id(&account).to_owned()).unwrap_or_default();
+    json!({
+        "headline": format!("{} · {} · {}", a::working_count(Some(&all)), a::count_label(a::LABEL_KEYS.len()), default_id),
+        "tone": if a::working_count(Some(&all)) > 0 { "good" } else { "secondary" },
+        "icon": "person.crop.circle.badge.checkmark",
+        "accounts": a::working_count(Some(&all)),
+        "default": default_id,
+        "text": a::accounts_text("Gmail", &all, None),
+        "summary": a::summary(Some(&all), None),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4216,6 +4238,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "whatsnewview": whats_new_view(),
         "calendardetail": calendar_detail_view(),
         "liveframes": live_frames_view(),
+        "appaccounts": app_accounts_view(),
         "description": description,
         "model": model,
         "provider": provider,
