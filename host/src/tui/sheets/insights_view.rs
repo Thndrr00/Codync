@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let mcpbridge = &data["mcpbridge"];
+    if mcpbridge.is_object() {
+        line(buf, &mut y, tr("MCP bridge").into_owned(), t.bold.patch(t.panel));
+        let headline = mcpbridge["headline"].as_str().unwrap_or("");
+        let line_text = mcpbridge["line"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {line_text}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let appaccounts = &data["appaccounts"];
     if appaccounts.is_object() {
         line(buf, &mut y, tr("App accounts").into_owned(), t.bold.patch(t.panel));

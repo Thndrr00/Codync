@@ -4037,6 +4037,32 @@ fn app_accounts_view() -> Value {
     })
 }
 
+/// MCP bridge environment from AppuBot.
+fn mcp_bridge_view() -> Value {
+    use crate::bdots_mcp_bridge as b;
+
+    let options = json!({
+        "bridgePath": "/opt/appubot/bridge.mjs",
+        "port": 4317,
+        "token": "secret",
+        "threadId": "t1",
+        "botId": "b1",
+        "botName": "Mochi",
+        "computerUse": true,
+        "apps": true
+    });
+    json!({
+        "headline": format!("{} · {} · {}", b::ENV_KEYS.len(), b::gateway_url(4317), b::flag(true)),
+        "tone": if b::is_valid_token("secret") { "good" } else { "secondary" },
+        "icon": "point.3.connected.trianglepath.dotted",
+        "keys": b::ENV_KEYS.len(),
+        "port": options["port"].as_u64().unwrap_or(0),
+        "apps": b::flag(b::offers_apps(&options)),
+        "line": b::bridge_line(&options),
+        "summary": b::summary(&options),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4239,6 +4265,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "calendardetail": calendar_detail_view(),
         "liveframes": live_frames_view(),
         "appaccounts": app_accounts_view(),
+        "mcpbridge": mcp_bridge_view(),
         "description": description,
         "model": model,
         "provider": provider,

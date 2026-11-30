@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Puente MCP de AppuBot (23 adiciones + UI en 4 clientes)
+
+`bdots_mcp_bridge.rs` añade 19 helpers puros y 4 constantes adaptados de
+`apps/desktop/src/main/core/services/bridgeEnv.ts` de **AppuBot** (Apache 2.0): especificación del
+servidor MCP, variables de entorno, flags y URL del gateway en loopback. El endpoint `botInsights`
+añade el campo `mcpbridge`; la sección «MCP bridge» se muestra en los cuatro clientes. Reutiliza
+`bdots_desk`.
+
 ## Cuentas conectadas de AppuBot (21 adiciones + UI en 4 clientes)
 
 `bdots_app_accounts.rs` añade 18 helpers puros y 3 constantes adaptados de

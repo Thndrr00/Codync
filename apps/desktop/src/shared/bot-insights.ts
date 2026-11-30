@@ -1,6 +1,17 @@
 // The read-only bdots-inspired insights a host serves for one bot. The host computes every value;
 // clients only render it.
 
+export interface InsightMcpBridge {
+  headline: string
+  tone: string
+  icon: string
+  keys: number
+  port: number
+  apps: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightAppAccounts {
   headline: string
   tone: string
@@ -2265,6 +2276,7 @@ export interface BotInsights {
   calendardetail: InsightCalendarDetail
   liveframes: InsightLiveFrames
   appaccounts: InsightAppAccounts
+  mcpbridge: InsightMcpBridge
   routines: InsightRoutine[]
   usage: {
     used: number

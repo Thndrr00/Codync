@@ -152,9 +152,19 @@ data class BotInsights(
     val calendardetail: InsightCalendarDetail = InsightCalendarDetail(),
     val liveframes: InsightLiveFrames = InsightLiveFrames(),
     val appaccounts: InsightAppAccounts = InsightAppAccounts(),
+    val mcpbridge: InsightMcpBridge = InsightMcpBridge(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed MCP bridge summary. */
+@Serializable
+data class InsightMcpBridge(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val keys: Int = 0, val port: Int = 0, val apps: String = "",
+    val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed connected app accounts summary. */

@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let mcpbridge = insights.mcpbridge
+                    Text(mcpbridge.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Keys")): \(mcpbridge.keys)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Port")): \(mcpbridge.port)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let appaccounts = insights.appaccounts
                     Text(appaccounts.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Accounts")): \(appaccounts.accounts)").font(.footnote).foregroundStyle(Palette.secondary)

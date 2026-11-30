@@ -89,6 +89,7 @@ mod bdots_localfmt;
 mod bdots_mail;
 mod bdots_mailtext;
 mod bdots_markdown;
+mod bdots_mcp_bridge;
 mod bdots_md_tables;
 mod bdots_media;
 mod bdots_memory;

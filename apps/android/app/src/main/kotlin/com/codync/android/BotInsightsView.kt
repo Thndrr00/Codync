@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val mcpbridge = insights.mcpbridge
+            CardSection("MCP bridge") {
+                row { Text(mcpbridge.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Keys", mcpbridge.keys.toString()) }
+                row { ValueRow("Port", mcpbridge.port.toString()) }
+                row { ValueRow("Apps", mcpbridge.apps) }
+            }
             val appaccounts = insights.appaccounts
             CardSection("App accounts") {
                 row { Text(appaccounts.headline, style = Type.subheadline.semibold, color = Palette.text) }

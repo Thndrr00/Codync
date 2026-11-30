@@ -149,6 +149,7 @@ public struct BotInsights: Decodable, Sendable {
     public let calendardetail: InsightCalendarDetail
     public let liveframes: InsightLiveFrames
     public let appaccounts: InsightAppAccounts
+    public let mcpbridge: InsightMcpBridge
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -178,6 +179,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed MCP bridge summary.
+public struct InsightMcpBridge: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let keys: Int
+    public let port: Int
+    public let apps: String
+    public let line: String
     public let summary: [InsightSummaryRow]
 }
 
