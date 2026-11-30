@@ -10,6 +10,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ArtifactTest {
+    @Test fun `changes requested round trips as its own decision`() {
+        val state = WireJson.decodeFromString(ArtifactApproval.serializer(), "\"changes_requested\"")
+        assertEquals(ArtifactApproval.ChangesRequested, state)
+        assertEquals("changes_requested", state.wire)
+        assertEquals("Changes requested", state.label)
+    }
+
     private fun artifact(id: String = "p", updatedAt: Long = 10, title: String = "Weekly report", bytes: ByteArray = ByteArray(0)) =
         Artifact(id, "bot", title, bytes.size.toLong(), sha(bytes), 1, updatedAt, "card")
 

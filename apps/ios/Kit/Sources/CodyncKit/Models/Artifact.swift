@@ -222,6 +222,7 @@ public struct ArtifactProvenance: Codable, Hashable, Sendable {
 public enum ArtifactApproval: String, Codable, Hashable, Sendable {
     case draft
     case inReview = "in_review"
+    case changesRequested = "changes_requested"
     case approved
 
     /// What the apps call it.
@@ -229,6 +230,7 @@ public enum ArtifactApproval: String, Codable, Hashable, Sendable {
         switch self {
         case .draft: "Draft"
         case .inReview: "In review"
+        case .changesRequested: "Changes requested"
         case .approved: "Approved"
         }
     }

@@ -42,6 +42,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, _app: &App, r: &crate::tui::manage::Re
                 let approval = match item["approval"].as_str().unwrap_or_default() {
                     "draft" => tr("Draft"),
                     "in_review" => tr("In review"),
+                    "changes_requested" => tr("Changes requested"),
                     _ => tr("Approved"),
                 };
                 let at = item["at"].as_i64().unwrap_or_default();
@@ -49,5 +50,5 @@ pub fn draw(buf: &mut Buffer, area: Rect, _app: &App, r: &crate::tui::manage::Re
             }
         }
     }
-    footer(buf, inner, r.error.as_deref(), "↵ approve · r refresh · ⇧←→ pages · esc");
+    footer(buf, inner, r.error.as_deref(), "↵ approve · c changes · s review · d draft · r refresh · ⇧←→ pages · esc");
 }

@@ -94,3 +94,15 @@ Artifacts are kept on your computer, in Codync's data folder. Deleting the bot d
 Ask the bot for the slides as a PowerPoint and it can export the approved deck to a `.pptx` and send it to you in the
 chat. That export uses `python-pptx` on the computer that runs the bot; if it isn't installed, the bot tells you the one
 command that adds it and offers another format instead. Exporting doesn't change the artifact.
+
+
+## Approval before sharing
+
+Artifacts have four review states: Draft, In review, Approved and Changes requested.
+Use the artifact review inbox to approve, send for review or request changes.
+HTML, PDF and PNG exports (including ZIP collection exports) and new public links
+require approval of the current revision. A new revision after approval or requested
+changes returns to Draft; restoring an older version also clears slide approvals.
+Existing public links remain immutable snapshots; revoke a link to withdraw it.
+Legacy artifacts with no recorded review state retain their approved status.
+The host rejects unapproved exports before spending an export quota or rendering.

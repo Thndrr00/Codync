@@ -7,7 +7,6 @@ use serde_json::{Value, json};
 
 use super::super::app::{After, App, Overlay};
 use super::{Page, Reply};
-use crate::tui::l10n::tr;
 
 /// The artifacts waiting for the user's review; `None` while they load.
 pub struct Review {
@@ -35,7 +34,13 @@ impl App {
             KeyCode::Esc | KeyCode::Char('q') => return None,
             KeyCode::Down | KeyCode::Char('j') => r.cursor = (r.cursor + 1).min(n.saturating_sub(1)),
             KeyCode::Up | KeyCode::Char('k') => r.cursor = r.cursor.saturating_sub(1),
-            KeyCode::Enter | KeyCode::Char('a') if !r.busy => {
+            KeyCode::Enter | KeyCode::Char('a' | 'c' | 's' | 'd') if !r.busy => {
+                let approval = match k.code {
+                    KeyCode::Char('c') => "changes_requested",
+                    KeyCode::Char('s') => "in_review",
+                    KeyCode::Char('d') => "draft",
+                    _ => "approved",
+                };
                 let Some(item) = current else { return Some(Overlay::Review(r)) };
                 let (bot, artifact) = (
                     item["botId"].as_str().unwrap_or_default().to_owned(),
@@ -48,10 +53,9 @@ impl App {
                 r.error = None;
                 self.call(
                     "setArtifactApproval",
-                    json!({"botId": bot, "artifactId": artifact, "approval": "approved"}),
+                    json!({"botId": bot, "artifactId": artifact, "approval": approval}),
                     After::Sheet(Reply::Changed),
                 );
-                self.flash(tr("Approved").as_ref());
             }
             KeyCode::Char('r') => {
                 r.busy = true;

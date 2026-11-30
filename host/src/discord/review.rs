@@ -80,7 +80,7 @@ pub(super) async fn pressed(
     }
     let approval = match action {
         "approve" => crate::chat::artifacts::Approval::Approved,
-        "changes" => crate::chat::artifacts::Approval::InReview,
+        "changes" => crate::chat::artifacts::Approval::ChangesRequested,
         _ => return Ok(Some("That button is not for this.".into())),
     };
     crate::api::dispatch(

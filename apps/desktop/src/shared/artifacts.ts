@@ -74,12 +74,13 @@ export function artifactProvenanceLine(provenance: ArtifactProvenance | undefine
 }
 
 /** The user's review of an artifact (`setArtifactApproval`); `in_review` asks for a look before approval. */
-export type ArtifactApproval = 'draft' | 'in_review' | 'approved'
+export type ArtifactApproval = 'draft' | 'in_review' | 'changes_requested' | 'approved'
 
 /** What each approval is called in the apps. */
 export const ARTIFACT_APPROVAL_LABELS: Record<ArtifactApproval, string> = {
   draft: 'Draft',
   in_review: 'In review',
+  changes_requested: 'Changes requested',
   approved: 'Approved',
 }
 

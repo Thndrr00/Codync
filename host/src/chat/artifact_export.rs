@@ -27,6 +27,7 @@ const MAX_EXPORT_BYTES: u64 = 64 * 1024 * 1024;
 /// answers `{data, size, sha256, format, artifact}`, with the file base64. One export a call, counted
 /// before rendering, like `exportArtifact`.
 pub async fn call(hub: &Arc<Hub>, artifact: &Artifact, b: &Value) -> Result<Value> {
+    artifact.ensure_approved()?;
     let format = Format::parse(b.get("format"))?;
     let project = crate::design_quotas::project_of(&hub.store, &artifact.bot_id);
     crate::design_quotas::reserve_export(&hub.store, project.as_deref())?;

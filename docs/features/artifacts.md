@@ -498,3 +498,15 @@ changes** buttons, once per version (`channel.review.slack.<artifactId>`, `chann
 press from someone on that channel's allowlist becomes `setArtifactApproval` and settles the card with the choice;
 someone else changes nothing. Slack reads the press from its `block_actions` payload (Socket Mode or the interactivity
 URL) and Discord from its component interaction.
+
+
+## Approval before sharing
+
+Artifacts have four review states: Draft, In review, Approved and Changes requested.
+Use the artifact review inbox to approve, send for review or request changes.
+HTML, PDF and PNG exports (including ZIP collection exports) and new public links
+require approval of the current revision. A new revision after approval or requested
+changes returns to Draft; restoring an older version also clears slide approvals.
+Existing public links remain immutable snapshots; revoke a link to withdraw it.
+Legacy artifacts with no recorded review state retain their approved status.
+The host rejects unapproved exports before spending an export quota or rendering.

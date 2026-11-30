@@ -190,6 +190,8 @@ pub fn restore(hub: &Arc<Hub>, bot: &str, id: &str, at: i64) -> Result<Artifact>
     artifact.sha256 = files::digest_hex(&Sha256::digest(&html));
     artifact.updated_at = now_ms();
     artifact.signature = None;
+    artifact.approval = artifacts::Approval::Draft;
+    artifact.slide_approval.clear();
     artifacts::put(hub, &mut artifact)?;
     if let Err(error) = crate::design::activity::record_artifact(
         &hub.store,

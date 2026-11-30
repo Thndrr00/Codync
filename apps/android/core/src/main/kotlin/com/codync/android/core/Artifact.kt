@@ -82,11 +82,13 @@ import kotlinx.serialization.json.decodeFromJsonElement
 @Serializable enum class ArtifactApproval {
     @SerialName("draft") Draft,
     @SerialName("in_review") InReview,
+    @SerialName("changes_requested") ChangesRequested,
     @SerialName("approved") Approved;
 
     val label: String get() = when (this) {
         Draft -> "Draft"
         InReview -> "In review"
+        ChangesRequested -> "Changes requested"
         Approved -> "Approved"
     }
 
@@ -94,6 +96,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
     val wire: String get() = when (this) {
         Draft -> "draft"
         InReview -> "in_review"
+        ChangesRequested -> "changes_requested"
         Approved -> "approved"
     }
 }

@@ -99,6 +99,7 @@ fn approval(value: &Approval) -> &'static str {
     match value {
         Approval::Draft => "draft",
         Approval::InReview => "in review",
+        Approval::ChangesRequested => "changes requested",
         Approval::Approved => "approved",
     }
 }

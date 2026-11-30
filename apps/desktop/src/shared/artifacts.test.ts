@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { ARTIFACT_QUIET_PARAM, artifactDocument, artifactFrameURL, artifactImplementationPrompt, artifactProvenanceLine, artifactQuote, artifactSlideApproval, artifactSlideApproved, artifactTweaks, artifactWatermark, artifactWatermarkDocument, followsUser, hasLibrary, isArtifactURL, isArtifactViewer, readArtifactHTML, REDUCED_MOTION_STYLE, type Artifact } from './artifacts.ts'
+import { ARTIFACT_APPROVAL_LABELS, ARTIFACT_QUIET_PARAM, artifactDocument, artifactFrameURL, artifactImplementationPrompt, artifactProvenanceLine, artifactQuote, artifactSlideApproval, artifactSlideApproved, artifactTweaks, artifactWatermark, artifactWatermarkDocument, followsUser, hasLibrary, isArtifactURL, isArtifactViewer, readArtifactHTML, REDUCED_MOTION_STYLE, type Artifact } from './artifacts.ts'
 import { FILE_CHUNK_SIZE } from './files.ts'
 
 function version(text: string, updatedAt: number) {
@@ -143,4 +143,8 @@ test('a tweaks manifest keeps only known controls, one per id', () => {
   assert.equal(tweaks[2]?.value, 'red', 'a choice the options do not hold falls back to the first')
   assert.deepEqual(artifactTweaks(null), [])
   assert.deepEqual(artifactTweaks({ id: 'x' }), [])
+})
+
+test('changes requested has its own review label', () => {
+  assert.equal(ARTIFACT_APPROVAL_LABELS.changes_requested, 'Changes requested')
 })

@@ -206,3 +206,25 @@ fn ordinary_artifact_metadata_is_announced_before_the_card_and_legacy_metadata_d
     assert!(decoded.is_public());
     assert!(since(&hub.store, 0)[0]["rev"].as_i64().unwrap() > 0);
 }
+
+#[tokio::test]
+async fn every_unapproved_state_blocks_exports_and_links_before_work_starts() {
+    let hub = fixture();
+    let (artifact, _) = published(&hub);
+    for approval in ["draft", "in_review", "changes_requested"] {
+        api(&hub, "setArtifactApproval", &json!({"botId":"bot", "artifactId":artifact.id, "approval":approval}))
+            .await
+            .unwrap();
+        for method in ["exportArtifact", "exportArtifactFile", "publishArtifactLink"] {
+            let error =
+                api(&hub, method, &json!({"botId":"bot", "artifactId":artifact.id, "format":"pdf"})).await.unwrap_err();
+            assert!(error.to_string().contains("Approve this artifact revision"), "{method}: {error}");
+        }
+    }
+    let current = set_approval(&hub, "bot", &artifact.id, Approval::Approved, "You").unwrap();
+    assert!(current.ensure_approved().is_ok());
+    let mut revised = set_approval(&hub, "bot", &artifact.id, Approval::ChangesRequested, "You").unwrap();
+    revised.republished();
+    assert_eq!(revised.approval, Approval::Draft);
+    assert!(revised.ensure_approved().is_err());
+}

@@ -457,7 +457,7 @@ pub const OPENAPI: &str = r##"{
       },
       "Approval": {
         "type": "string",
-        "enum": ["draft", "in_review", "approved"]
+        "enum": ["draft", "in_review", "changes_requested", "approved"]
       },
       "Slide": {
         "type": "object",

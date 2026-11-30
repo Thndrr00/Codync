@@ -146,6 +146,20 @@ struct DocumentsView: View {
                             .font(.caption).foregroundStyle(Palette.secondary)
                     }
                     Spacer(minLength: 0)
+                    Button("Request changes") {
+                        artifactReviewError = nil
+                        Task {
+                            do { try await host.setArtifactApproval(botId: item.botId, artifactId: item.artifactId, approval: .changesRequested) }
+                            catch { artifactReviewError = error.localizedDescription }
+                        }
+                    }.buttonStyle(.secondary)
+                    Button("Send for review") {
+                        artifactReviewError = nil
+                        Task {
+                            do { try await host.setArtifactApproval(botId: item.botId, artifactId: item.artifactId, approval: .inReview) }
+                            catch { artifactReviewError = error.localizedDescription }
+                        }
+                    }.buttonStyle(.secondary)
                     Button("Approve") {
                         artifactReviewError = nil
                         Task {

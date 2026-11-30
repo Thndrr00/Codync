@@ -85,6 +85,8 @@ private enum class DocumentsTab { Library, Reviews, Activity }
                             Text(listOf(item.author, item.approval.label, ago(item.at)).filter { it.isNotBlank() }.joinToString(" · "),
                                 style = Type.caption, color = Palette.secondary)
                         }
+                        LinkButton("Request changes") { store.setArtifactApproval(item.botId, item.artifactId, com.codync.android.core.ArtifactApproval.ChangesRequested) }
+                        LinkButton("Send for review") { store.setArtifactApproval(item.botId, item.artifactId, com.codync.android.core.ArtifactApproval.InReview) }
                         LinkButton("Approve") { store.setArtifactApproval(item.botId, item.artifactId, com.codync.android.core.ArtifactApproval.Approved) }
                     }
                 }
