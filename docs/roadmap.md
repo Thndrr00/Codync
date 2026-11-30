@@ -7,6 +7,9 @@ finishes a step, update its plan doc in the same change and trim the item below.
 Rules that apply to every track: [CLAUDE.md](../CLAUDE.md) (version bumps, e2e, cross-platform UI), [docs/plans/](plans/)
 (detailed plans), [docs/archive/](archive/README.md) (finished plans).
 
+The wider product backlog, 50 scoped proposals by area and client, is in
+[plans/next-50-proposals.md](plans/next-50-proposals.md). It is a menu for the owner, not a commitment.
+
 ## 1. Cloud plan
 
 Goal: a clear, sellable cloud option for users who do not want to run the relay and accounts themselves, without
