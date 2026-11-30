@@ -3,6 +3,21 @@
 Source: tags `v0.81.2` and `v0.81.3`, plus the 67 `changelog.d` fragments on
 `origin/main@17af3a593`, checked against the 257 commits already on this branch.
 
+## State
+
+Integrated in this branch, one logical commit per area: host turns and providers/MCP, the desktop
+chat and marketplace/browser surfaces, the iPhone/Android/TUI roster and queue parity, plus the
+usage pace toggle and the usage-balance classification. Every item below has a pure decision with a
+test and a production call site, except where a layout-only change is named. Static checks: 333 Rust
+files pass `rustfmt --check`, `tsc --noEmit` is clean, the desktop suite is 1179 tests with 0
+failures (24 skipped), and all 11 catalogs parse. No build, Xcode, Gradle or end-to-end run was made,
+so compile correctness is statically reviewed only.
+
+Surfaces that do not exist in Codync were documented instead of faked: the OpenCode per-model image
+warning, a saved-login/password card and its reset-fields card, the provider account rename field,
+the Terminal side-panel pane with draggable tab groups, and Wear OS/Apple Watch messaging. The Live
+Activity plan step is wired only where that surface exists.
+
 ## Portable work (this batch)
 
 ### Host — agent turns
