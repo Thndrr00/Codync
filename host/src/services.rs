@@ -86,6 +86,8 @@ impl Entry {
         self.latest = None;
         self.checked_at = None;
         self.error = None;
+        // The command points at the old deployment; a new address starts without one.
+        self.update = None;
     }
 
     fn wire(&self, name: &str) -> Value {
@@ -312,7 +314,7 @@ fn cut(bytes: &[u8]) -> String {
 
 /// Drops what was known of an instance from the store.
 fn forget(store: &Store, id: &'static str) -> Result<()> {
-    for field in ["version", "latest", "checked"] {
+    for field in ["version", "latest", "checked", "update"] {
         store.kv_delete(&key(id, field))?;
     }
     Ok(())
@@ -445,6 +447,7 @@ mod tests {
         store.kv_set(&key("gitea", "version"), "1.22.0").expect("a stored version");
         store.kv_set(&key("gitea", "latest"), "1.23.0").expect("a stored release");
         store.kv_set(&key("gitea", "checked"), "1234").expect("a stored check");
+        store.kv_set(&key("gitea", "update"), "cd /srv/gitea && docker compose up -d").expect("a stored update");
         let services = Services::new(&store);
         assert_eq!(services.state()["services"]["gitea"]["updateAvailable"], true);
 
@@ -457,10 +460,12 @@ mod tests {
         assert_eq!(state["services"]["gitea"]["version"], Value::Null);
         assert_eq!(state["services"]["gitea"]["latest"], Value::Null);
         assert_eq!(state["services"]["gitea"]["checkedAt"], Value::Null);
+        assert_eq!(state["services"]["gitea"]["update"], Value::Null);
         assert_eq!(state["services"]["gitea"]["updateAvailable"], false);
         assert_eq!(store.kv_get(&key("gitea", "version")), None);
         assert_eq!(store.kv_get(&key("gitea", "latest")), None);
         assert_eq!(store.kv_get(&key("gitea", "checked")), None);
+        assert_eq!(store.kv_get(&key("gitea", "update")), None);
     }
 
     #[test]

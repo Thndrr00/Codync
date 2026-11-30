@@ -54,7 +54,7 @@ opens the project's release page in the browser. With **Check for updates by its
 Services checks the ones whose last check is more than a day old, and saving a new address checks
 that instance right away. A check that failed doesn't count as done: it is tried again the next time
 the page opens. Changing the address forgets what was known of the old one: its version, its latest
-release and its last check.
+release, its last check and its update command, which pointed at the old deployment.
 
 Codync does not replace a server it doesn't run by itself, but it can run the update the person
 writes for it.
