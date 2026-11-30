@@ -1,6 +1,17 @@
 // The read-only bdots-inspired insights a host serves for one bot. The host computes every value;
 // clients only render it.
 
+export interface InsightForgeCard {
+  headline: string
+  tone: string
+  icon: string
+  providers: number
+  section: string
+  refresh: string
+  title: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightIntegrationCards {
   headline: string
   tone: string
@@ -2206,6 +2217,7 @@ export interface BotInsights {
   viewrules: InsightViewRules
   flow: InsightFlow
   integrationcards: InsightIntegrationCards
+  forgecard: InsightForgeCard
   routines: InsightRoutine[]
   usage: {
     used: number

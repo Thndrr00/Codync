@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Tarjeta de forge (23 adiciones + UI en 4 clientes)
+
+`bdots_forge_card.rs` añade 19 helpers puros y 4 constantes portados de `views/github.ts` de
+**coucou**: proveedores, selección de sección, resaltado de filas y apertura segura. El endpoint
+`botInsights` añade el campo `forgecard`; la sección «Forge card» se muestra en los cuatro clientes.
+Reutiliza `bdots_github` y `bdots_desk`.
+
 ## Tarjetas de integraciones (24 adiciones + UI en 4 clientes)
 
 `bdots_integration_cards.rs` añade 19 helpers puros y 5 constantes portados de `views/integrations.ts`

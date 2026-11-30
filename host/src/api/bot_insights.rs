@@ -3935,6 +3935,24 @@ fn integration_cards_view() -> Value {
     })
 }
 
+/// Forge card rows from coucou.
+fn forge_card_view() -> Value {
+    use crate::bdots_forge_card as f;
+
+    let sections = json!({"github":"myPRs"});
+    let section = f::open_section(&sections, "github");
+    json!({
+        "headline": format!("{} · {} · {}", f::FORGE_PROVIDERS.len(), f::FORGE_SECTIONS.len(), f::mini_row_days()),
+        "tone": if f::is_forge_provider("github") { "good" } else { "secondary" },
+        "icon": "chevron.left.forwardslash.chevron.right",
+        "providers": f::FORGE_PROVIDERS.len(),
+        "section": section,
+        "refresh": f::refresh_kind(section),
+        "title": f::card_title(&json!({})).to_owned(),
+        "summary": f::summary("github", 4, section),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4132,6 +4150,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "viewrules": view_rules_view(),
         "flow": flow_view(),
         "integrationcards": integration_cards_view(),
+        "forgecard": forge_card_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -61,6 +61,7 @@ mod bdots_failures;
 mod bdots_fallbacks;
 mod bdots_flow;
 mod bdots_fonts;
+mod bdots_forge_card;
 mod bdots_frame_gate;
 mod bdots_fresh;
 mod bdots_fsm;

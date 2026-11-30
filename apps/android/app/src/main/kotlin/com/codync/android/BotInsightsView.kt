@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val forgecard = insights.forgecard
+            CardSection("Forge card") {
+                row { Text(forgecard.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Providers", forgecard.providers.toString()) }
+                row { ValueRow("Section", forgecard.section) }
+                row { ValueRow("Refresh", forgecard.refresh) }
+            }
             val integrationcards = insights.integrationcards
             CardSection("Integration cards") {
                 row { Text(integrationcards.headline, style = Type.subheadline.semibold, color = Palette.text) }

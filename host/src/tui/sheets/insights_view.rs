@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let forgecard = &data["forgecard"];
+    if forgecard.is_object() {
+        line(buf, &mut y, tr("Forge card").into_owned(), t.bold.patch(t.panel));
+        let headline = forgecard["headline"].as_str().unwrap_or("");
+        let section = forgecard["section"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {section}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let integrationcards = &data["integrationcards"];
     if integrationcards.is_object() {
         line(buf, &mut y, tr("Integration cards").into_owned(), t.bold.patch(t.panel));
