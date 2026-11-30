@@ -43,6 +43,8 @@ import java.time.format.FormatStyle
     val missed: RoutineRunMissed? = null,
     /** A run holds the bot's turn and it is asking a question: it waits on the user. */
     val needsAttention: Boolean? = null,
+    /** How many different routines share this run's minute; more than one is a conflict. */
+    val conflict: Int? = null,
 ) {
     val isActive: Boolean get() = status in listOf("pending", "starting", "running", "recovering")
     val label: String get() {
@@ -91,7 +93,7 @@ import java.time.format.FormatStyle
     val runs: List<RoutineRun>,
     val scheduled: List<Scheduled>,
 ) {
-    @Serializable data class Scheduled(val routineId: String, val at: Long)
+    @Serializable data class Scheduled(val routineId: String, val at: Long, val conflict: Int? = null)
 
     data class Entry(
         val id: String,
@@ -101,6 +103,7 @@ import java.time.format.FormatStyle
         val status: String,
         val runId: String?,
         val isRun: Boolean,
+        val conflict: Int,
     )
 
     fun entries(): List<Entry> {
@@ -117,6 +120,7 @@ import java.time.format.FormatStyle
                 status = run.label,
                 runId = run.id,
                 isRun = true,
+                conflict = run.conflict ?: 1,
             )
         }
         for (occurrence in scheduled) {
@@ -130,6 +134,7 @@ import java.time.format.FormatStyle
                 status = "Scheduled",
                 runId = null,
                 isRun = false,
+                conflict = occurrence.conflict ?: 1,
             )
         }
         return byKey.values.sortedWith(compareBy({ it.at }, { it.name }))

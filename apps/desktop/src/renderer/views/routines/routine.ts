@@ -137,6 +137,8 @@ export interface RoutineWebhook {
 export interface RoutineCalendarMoment {
   routineId: string
   at: number
+  /** How many different routines share this minute; more than one is a conflict. */
+  conflict?: number | null
 }
 
 export interface RoutineCalendarRun extends RoutineCalendarMoment {

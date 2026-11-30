@@ -23,7 +23,8 @@ A saved webhook routine's form shows its public URL and key (copy, reveal, repla
 with confirmation; TUI `w` copies a curl command and `W` replaces the
 key). Creation/update notices open the routine. **List / Calendar** on desktop, iPhone and Android
 shows the next seven days grouped by day, with each clock occurrence and the run that stood for it;
-the terminal's routines sheet opens the same read-only calendar with `v`.
+two different routines at the same minute are marked with how many overlap. The terminal's routines
+sheet opens the same read-only calendar with `v`.
 
 ## Apple setup interface
 

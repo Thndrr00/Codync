@@ -78,6 +78,8 @@ public struct RoutineRun: Codable, Identifiable, Hashable, Sendable {
     public var missed: RoutineRunMissed?
     /// A run holds the bot's turn and it is asking a question: it waits on the user.
     public var needsAttention: Bool?
+    /// How many different routines share this run's minute; more than one is a conflict.
+    public var conflict: Int?
     public var isActive: Bool { ["pending", "starting", "running", "recovering"].contains(status) }
 
     /// A run's status in the routines list; a waiting retry says when it goes, a skipped run why.
@@ -114,6 +116,7 @@ public struct RoutineCalendar: Codable, Sendable {
     public struct Scheduled: Codable, Hashable, Sendable {
         public var routineId: String
         public var at: Int64
+        public var conflict: Int?
     }
 
     public struct Entry: Identifiable, Hashable, Sendable {
@@ -124,6 +127,8 @@ public struct RoutineCalendar: Codable, Sendable {
         public var status: String
         public var runId: String?
         public var isRun: Bool
+        /// Different routines at this minute; more than one is a conflict.
+        public var conflict: Int
     }
 
     public var routines: [Routine]
@@ -144,7 +149,8 @@ public struct RoutineCalendar: Codable, Sendable {
                 at: at,
                 status: run.label,
                 runId: run.id,
-                isRun: true
+                isRun: true,
+                conflict: run.conflict ?? 1
             )
         }
         for scheduled in scheduled {
@@ -157,7 +163,8 @@ public struct RoutineCalendar: Codable, Sendable {
                 at: scheduled.at,
                 status: "Scheduled",
                 runId: nil,
-                isRun: false
+                isRun: false,
+                conflict: scheduled.conflict ?? 1
             )
         }
         return byKey.values.sorted { $0.at == $1.at ? $0.name < $1.name : $0.at < $1.at }

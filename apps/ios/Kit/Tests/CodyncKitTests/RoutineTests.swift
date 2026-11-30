@@ -159,8 +159,8 @@ import Testing
     let data = Data(#"""
     {"routines":[{"id":"r","botId":"b","name":"Morning","instruction":"Check","triggers":[],"enabled":true,
                    "createdAt":0,"updatedAt":0,"triggerDescriptions":[]}],
-     "runs":[{"id":"run","routineId":"r","botId":"b","status":"failed","createdAt":10,"scheduledFor":1000}],
-     "scheduled":[{"routineId":"r","at":1000},{"routineId":"r","at":2000}]}
+     "runs":[{"id":"run","routineId":"r","botId":"b","status":"failed","createdAt":10,"scheduledFor":1000,"conflict":2}],
+     "scheduled":[{"routineId":"r","at":1000,"conflict":2},{"routineId":"r","at":2000,"conflict":1}]}
     """#.utf8)
     let calendar = try JSONDecoder().decode(RoutineCalendar.self, from: data)
     let entries = calendar.entries()
@@ -169,6 +169,8 @@ import Testing
     #expect(entries[0].status == "Failed")
     #expect(entries[1].status == "Scheduled")
     #expect(entries[0].name == "Morning")
+    #expect(entries[0].conflict == 2)
+    #expect(entries[1].conflict == 1)
 }
 
 @Test func aRoutineDecodesItsPoliciesWhenTheHostSendsThem() throws {

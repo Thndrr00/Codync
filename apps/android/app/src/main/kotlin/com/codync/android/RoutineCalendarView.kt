@@ -91,6 +91,13 @@ import kotlinx.coroutines.CancellationException
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(entry.name, style = Type.system(13f), color = Palette.text)
                                 Text(tr(entry.status), style = Type.caption, color = statusTone(entry))
+                                if (entry.conflict > 1) {
+                                    Text(
+                                        tr("{count} routines at this time").replace("{count}", entry.conflict.toString()),
+                                        style = Type.caption2,
+                                        color = Palette.attention,
+                                    )
+                                }
                             }
                             Spacer(Modifier.width(8.dp))
                             Text(

@@ -30,6 +30,7 @@ use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
+    collections::{HashMap, HashSet},
     str::FromStr,
     sync::{Arc, Mutex},
 };
@@ -215,6 +216,34 @@ fn webhook_key() -> String {
     format!("{}{}", uuid::Uuid::new_v4().simple(), uuid::Uuid::new_v4().simple())
 }
 
+/// Marks each run and occurrence with how many different routines share its minute: more than one
+/// is a schedule conflict. A run and the occurrence it stood for count once.
+fn mark_conflicts(runs: &mut [Value], scheduled: &mut [Value]) {
+    let mut by_at: HashMap<i64, HashSet<String>> = HashMap::new();
+    for run in runs.iter() {
+        let (Some(routine), Some(at)) = (run["routineId"].as_str(), at_of(run)) else { continue };
+        by_at.entry(at).or_default().insert(routine.to_owned());
+    }
+    for occurrence in scheduled.iter() {
+        let (Some(routine), Some(at)) = (occurrence["routineId"].as_str(), at_of(occurrence)) else { continue };
+        by_at.entry(at).or_default().insert(routine.to_owned());
+    }
+    for run in runs.iter_mut() {
+        if let Some(at) = at_of(run) {
+            run["conflict"] = json!(by_at.get(&at).map_or(1, HashSet::len));
+        }
+    }
+    for occurrence in scheduled.iter_mut() {
+        if let Some(at) = at_of(occurrence) {
+            occurrence["conflict"] = json!(by_at.get(&at).map_or(1, HashSet::len));
+        }
+    }
+}
+
+fn at_of(value: &Value) -> Option<i64> {
+    value["scheduledFor"].as_i64().or_else(|| value["at"].as_i64()).or_else(|| value["createdAt"].as_i64())
+}
+
 impl Routines {
     pub fn restore(&self, store: &Store) -> Result<()> {
         let mut state = match store.kv_read(STATE_KEY)? {
@@ -307,7 +336,7 @@ impl Routines {
             bail!("the calendar window must be at most 60 days");
         }
         let state = self.state.locked();
-        let runs = state
+        let mut runs = state
             .runs
             .iter()
             .filter(|r| r.bot_id == bot)
@@ -367,6 +396,7 @@ impl Routines {
             }
         }
         scheduled.sort_by_key(|e| e["at"].as_i64().unwrap_or(0));
+        mark_conflicts(&mut runs, &mut scheduled);
         Ok(json!({
             "routines": state.routines.iter().filter(|r| r.bot_id == bot && !r.deleted).map(public).collect::<Vec<_>>(),
             "runs": runs,

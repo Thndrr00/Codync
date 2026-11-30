@@ -110,8 +110,20 @@ export function RoutineCalendarView({ botId }: { botId: string }) {
     const runs = (data?.runs ?? []).filter((run) => dayKey(run.at) === selectedKey)
     const upcoming = (data?.scheduled ?? []).filter((s) => dayKey(s.at) === selectedKey)
     return [
-      ...runs.map((run) => ({ at: run.at, routineId: run.routineId, label: statusWord(run), tone: toneOf(run) })),
-      ...upcoming.map((s) => ({ at: s.at, routineId: s.routineId, label: tr('Upcoming'), tone: 'upcoming' })),
+      ...runs.map((run) => ({
+        at: run.at,
+        routineId: run.routineId,
+        label: statusWord(run),
+        tone: toneOf(run),
+        conflict: run.conflict ?? 1,
+      })),
+      ...upcoming.map((s) => ({
+        at: s.at,
+        routineId: s.routineId,
+        label: tr('Upcoming'),
+        tone: 'upcoming',
+        conflict: s.conflict ?? 1,
+      })),
     ]
       .sort((a, b) => a.at - b.at)
       .map((m) => ({ ...m, name: nameOf.get(m.routineId) }))
@@ -183,6 +195,11 @@ export function RoutineCalendarView({ botId }: { botId: string }) {
                     {new Date(m.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
                   </Text>
                   <Text size="callout" grow>{m.name ?? '—'}</Text>
+                  {m.conflict > 1 ? (
+                    <Text size="caption" tone="attention">
+                      {tr('{count} at once').replace('{count}', String(m.conflict))}
+                    </Text>
+                  ) : null}
                   <Text size="callout" tone={m.tone === 'failed' ? 'danger' : m.tone === 'upcoming' ? 'text' : 'secondary'}>
                     {m.label}
                   </Text>

@@ -39,7 +39,9 @@ impl RoutineCalendar {
             let Some(routine) = run["routineId"].as_str() else { continue };
             let at = run["scheduledFor"].as_i64().or_else(|| run["createdAt"].as_i64()).unwrap_or_default();
             let status = run["status"].as_str().unwrap_or("run");
-            entries.push((at, format!("{} · {}", name_of(routine), status_label(status))));
+            let conflict = run["conflict"].as_u64().unwrap_or(1);
+            let suffix = if conflict > 1 { format!(" · {conflict} at once") } else { String::new() };
+            entries.push((at, format!("{} · {}{suffix}", name_of(routine), status_label(status))));
         }
         for occurrence in data["scheduled"].as_array().into_iter().flatten() {
             let Some(routine) = occurrence["routineId"].as_str() else { continue };
@@ -50,7 +52,9 @@ impl RoutineCalendar {
             {
                 continue;
             }
-            entries.push((at, format!("{} · Scheduled", name_of(routine))));
+            let conflict = occurrence["conflict"].as_u64().unwrap_or(1);
+            let suffix = if conflict > 1 { format!(" · {conflict} at once") } else { String::new() };
+            entries.push((at, format!("{} · Scheduled{suffix}", name_of(routine))));
         }
         entries.sort_by_key(|(at, _)| *at);
         entries.into_iter().map(|(at, detail)| (crate::tui::view::when(at), detail)).collect()

@@ -44,6 +44,12 @@ struct RoutineCalendarView: View {
                                     Text(L10n.tr(entry.status))
                                         .font(.caption)
                                         .foregroundStyle(statusTone(entry))
+                                    if entry.conflict > 1 {
+                                        Text(L10n.tr("{count} routines at this time")
+                                            .replacingOccurrences(of: "{count}", with: String(entry.conflict)))
+                                            .font(.caption2)
+                                            .foregroundStyle(Palette.attention)
+                                    }
                                 }
                                 Spacer(minLength: 8)
                                 Text(Date(milliseconds: entry.at).formatted(date: .omitted, time: .shortened))
