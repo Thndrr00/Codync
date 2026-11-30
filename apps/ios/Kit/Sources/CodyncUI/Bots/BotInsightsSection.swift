@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let hubthemes = insights.hubthemes
+                    Text(hubthemes.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Themes")): \(hubthemes.themes)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Cast")): \(hubthemes.cast)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let fonts = insights.fonts
                     Text(fonts.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Families")): \(fonts.families)").font(.footnote).foregroundStyle(Palette.secondary)

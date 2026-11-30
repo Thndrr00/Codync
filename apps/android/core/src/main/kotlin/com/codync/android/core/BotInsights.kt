@@ -142,9 +142,19 @@ data class BotInsights(
     val planpills: InsightPlanPills = InsightPlanPills(),
     val uploadcanvas: InsightUploadCanvas = InsightUploadCanvas(),
     val fonts: InsightFonts = InsightFonts(),
+    val hubthemes: InsightHubThemes = InsightHubThemes(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed hub hero theme summary. */
+@Serializable
+data class InsightHubThemes(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val themes: Int = 0, val cast: Int = 0, val color: String = "",
+    val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed script font stack summary. */

@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val hubthemes = insights.hubthemes
+            CardSection("Hub themes") {
+                row { Text(hubthemes.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Themes", hubthemes.themes.toString()) }
+                row { ValueRow("Cast", hubthemes.cast.toString()) }
+                row { ValueRow("Color", hubthemes.color) }
+            }
             val fonts = insights.fonts
             CardSection("Fonts") {
                 row { Text(fonts.headline, style = Type.subheadline.semibold, color = Palette.text) }

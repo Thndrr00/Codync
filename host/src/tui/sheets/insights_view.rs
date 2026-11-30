@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let hubthemes = &data["hubthemes"];
+    if hubthemes.is_object() {
+        line(buf, &mut y, tr("Hub themes").into_owned(), t.bold.patch(t.panel));
+        let headline = hubthemes["headline"].as_str().unwrap_or("");
+        let color = hubthemes["color"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {color}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let fonts = &data["fonts"];
     if fonts.is_object() {
         line(buf, &mut y, tr("Fonts").into_owned(), t.bold.patch(t.panel));

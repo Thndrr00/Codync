@@ -3849,6 +3849,23 @@ fn fonts_view() -> Value {
     })
 }
 
+/// Hub hero themes from coucou.
+fn hub_themes_view() -> Value {
+    use crate::bdots_hub_themes as h;
+
+    let page = "insights";
+    json!({
+        "headline": format!("{} · {} · {}", h::theme_count(), h::theme_color(page), h::cast_count(page)),
+        "tone": if h::has_theme(page) { "good" } else { "secondary" },
+        "icon": "sparkles",
+        "themes": h::theme_count(),
+        "cast": h::cast_count(page),
+        "color": h::theme_color(page),
+        "line": h::theme_line(page),
+        "summary": h::summary(page, 2),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4041,6 +4058,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "planpills": plan_pills_view(),
         "uploadcanvas": upload_canvas_view(),
         "fonts": fonts_view(),
+        "hubthemes": hub_themes_view(),
         "description": description,
         "model": model,
         "provider": provider,
