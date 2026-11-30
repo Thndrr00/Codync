@@ -102,7 +102,7 @@ impl Hub {
                 .into_iter()
                 .filter(|thread| thread.unread > 0)
                 .map(|thread| thread.id)
-                .filter(|id| !crate::agent::bot::approval_visibility::is_messaging_thread(Some(id)))
+                .filter(|id| !crate::agent::bot::approval_visibility::is_messaging_thread(Some(id.as_str())))
                 .collect();
             let approval_threads: Vec<Option<String>> = approvals.iter().map(|entry| entry.thread_id.clone()).collect();
             (needs_you(rt.status, approvals.len(), waiting.len()), waiting_thread(&approval_threads, &waiting))
