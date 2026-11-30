@@ -15,8 +15,9 @@ import { BeliefsSection } from './BeliefsSection'
 import { MemoryInfoSheet, dreamsInfo, harnessInfo } from './MemoryInfoSheet'
 import { type FileTarget, MemoryFileSheet, fileRows } from './MemoryFiles'
 import './memory.css'
+import { MemoryWorkbench } from './MemoryWorkbench'
 
-type Section = 'yours' | 'bot' | 'beliefs' | 'dreams' | 'harness'
+type Section = 'yours' | 'bot' | 'beliefs' | 'dreams' | 'harness' | 'tools'
 /** What an info button explains. */
 type Info = 'harness' | 'dreams'
 
@@ -40,6 +41,7 @@ export function MemoryCard({ botId }: { botId: string }) {
   const own = tr("{name}'s own memory").replaceAll('{name}', harness)
   const sections: { id: Section; label: string }[] = [
     { id: 'yours', label: 'About you' }, { id: 'bot', label: 'This bot' }, { id: 'beliefs', label: 'What I know' }, { id: 'dreams', label: 'Dreams' },
+    { id: 'tools', label: 'Memory tools' },
     ...(view?.projectMemory ? [{ id: 'harness' as const, label: harness }] : []),
   ]
   const layer = section === 'yours' ? view?.yours : section === 'bot' ? view?.bot : undefined
@@ -52,6 +54,7 @@ export function MemoryCard({ botId }: { botId: string }) {
         if (next === 'harness') void memory.load()
       }} />
       <CardSection>
+        {section === 'tools' && <MemoryWorkbench botId={botId} rev={bot?.memoryRev} />}
         {memory.error && <p role="alert" className="memory-error">{memory.error}</p>}
         {!view && !memory.error && <p className="memory-muted">Loading memory…</p>}
         {view && bot && section === 'yours' && <Switch on={bot.sharedMemory} onChange={(on) => host.setSharedMemory(bot, on)}>

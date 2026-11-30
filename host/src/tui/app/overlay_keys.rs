@@ -158,6 +158,7 @@ impl App {
             Overlay::Form(f) => self.form_key(f, k),
             Overlay::Group(g) => self.group_key(g, k),
             Overlay::Memory(m) => self.memory_key(m, k),
+            Overlay::MemoryWorkbench(sheet) => self.memory_workbench_key(sheet, k),
             Overlay::Documents(sheet) => self.documents_key(sheet, k),
             Overlay::BotChat(c) => Self::bot_chat_key(c, k),
             Overlay::Routines(l) => self.routines_key(l, k),

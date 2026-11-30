@@ -5,7 +5,7 @@
 
 mod agent_import;
 mod api;
-mod beliefs;
+pub(crate) mod beliefs;
 #[allow(dead_code, unused_imports, reason = "OpenMausBot scaffolding, not wired into the host yet")]
 pub mod budget;
 mod dates;
@@ -15,6 +15,7 @@ mod file_tools;
 pub mod files;
 mod import;
 mod tools;
+pub(crate) mod workbench;
 pub mod turns;
 
 pub use agent_import::import as import_agent_memory;

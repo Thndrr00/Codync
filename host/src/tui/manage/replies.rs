@@ -16,6 +16,7 @@ impl App {
             }
         };
         match r {
+            Reply::MemoryWorkbench(bot, changed) => self.memory_workbench_reply(&bot, changed, Ok(v)),
             Reply::Computer(reply) => self.computer_reply(&reply, Ok(v)),
             Reply::McpTools(reply) => self.mcp_tools_reply(&reply, Ok(v)),
             Reply::Documents(reply) => self.on_document_reply(&reply, &v),
@@ -381,6 +382,10 @@ impl App {
     }
 
     fn sheet_error(&mut self, r: &Reply, e: String) {
+        if let Reply::MemoryWorkbench(bot, changed) = r {
+            self.memory_workbench_reply(bot, *changed, Err(e));
+            return;
+        }
         if let Reply::Computer(reply) = r {
             self.computer_reply(reply, Err(e));
             return;
