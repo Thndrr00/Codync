@@ -147,6 +147,7 @@ public struct BotInsights: Decodable, Sendable {
     public let forgecard: InsightForgeCard
     public let whatsnewview: InsightWhatsNewView
     public let calendardetail: InsightCalendarDetail
+    public let liveframes: InsightLiveFrames
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -176,6 +177,19 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed live-view frame summary.
+public struct InsightLiveFrames: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let tiers: Int
+    public let start: Int
+    public let skip: Int
+    public let slow: Int
+    public let line: String
     public let summary: [InsightSummaryRow]
 }
 

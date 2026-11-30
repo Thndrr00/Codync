@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let liveframes = &data["liveframes"];
+    if liveframes.is_object() {
+        line(buf, &mut y, tr("Live frames").into_owned(), t.bold.patch(t.panel));
+        let headline = liveframes["headline"].as_str().unwrap_or("");
+        let line_text = liveframes["line"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {line_text}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let calendardetail = &data["calendardetail"];
     if calendardetail.is_object() {
         line(buf, &mut y, tr("Calendar detail").into_owned(), t.bold.patch(t.panel));

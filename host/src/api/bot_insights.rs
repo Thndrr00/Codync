@@ -3997,6 +3997,24 @@ fn calendar_detail_view() -> Value {
     })
 }
 
+/// Live-view frame quality from AppuBot.
+fn live_frames_view() -> Value {
+    use crate::bdots_live_frames as f;
+
+    let link = f::new_link(false);
+    json!({
+        "headline": format!("{} · {}px · {}", f::FRAME_TIERS.len(), f::tier_max_dim(2), f::is_auto("auto")),
+        "tone": if f::is_skipped(f::SKIP_BACKLOG + 1) { "good" } else { "secondary" },
+        "icon": "rectangle.on.rectangle.angled",
+        "tiers": f::FRAME_TIERS.len(),
+        "start": link["tier"],
+        "skip": f::SKIP_BACKLOG,
+        "slow": f::SLOW_BACKLOG,
+        "line": f::link_line(&link),
+        "summary": f::summary(&link),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4197,6 +4215,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "forgecard": forge_card_view(),
         "whatsnewview": whats_new_view(),
         "calendardetail": calendar_detail_view(),
+        "liveframes": live_frames_view(),
         "description": description,
         "model": model,
         "provider": provider,

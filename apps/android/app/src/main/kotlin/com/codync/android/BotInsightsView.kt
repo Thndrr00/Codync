@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val liveframes = insights.liveframes
+            CardSection("Live frames") {
+                row { Text(liveframes.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Tiers", liveframes.tiers.toString()) }
+                row { ValueRow("Start", liveframes.start.toString()) }
+                row { ValueRow("Skip", liveframes.skip.toString()) }
+            }
             val calendardetail = insights.calendardetail
             CardSection("Calendar detail") {
                 row { Text(calendardetail.headline, style = Type.subheadline.semibold, color = Palette.text) }

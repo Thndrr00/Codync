@@ -82,6 +82,7 @@ mod bdots_launch;
 mod bdots_layout_tree;
 mod bdots_library;
 mod bdots_links;
+mod bdots_live_frames;
 mod bdots_liveness;
 mod bdots_localfmt;
 mod bdots_mail;

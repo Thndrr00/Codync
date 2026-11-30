@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let liveframes = insights.liveframes
+                    Text(liveframes.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Tiers")): \(liveframes.tiers)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Line")): \(liveframes.line)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let calendardetail = insights.calendardetail
                     Text(calendardetail.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Bookings")): \(calendardetail.bookings)").font(.footnote).foregroundStyle(Palette.secondary)

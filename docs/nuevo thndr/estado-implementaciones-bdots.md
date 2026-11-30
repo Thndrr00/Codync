@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Frames en vivo de AppuBot (24 adiciones + UI en 4 clientes)
+
+`bdots_live_frames.rs` añade 18 helpers puros y 6 constantes adaptados de
+`apps/desktop/src/main/core/liveFrames.ts` de **AppuBot** (Apache 2.0, `sarthakguptadev/AppuBot`):
+niveles de calidad por enlace, umbrales de backlog, subida/bajada y RTT suavizado. El endpoint
+`botInsights` añade el campo `liveframes`; la sección «Live frames» se muestra en los cuatro
+clientes. Reutiliza `bdots_desk`.
+
 ## Detalle del calendario (21 adiciones + UI en 4 clientes)
 
 `bdots_calendar_detail.rs` añade 18 helpers puros y 3 constantes portados de `views/calendar.ts` de
