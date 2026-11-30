@@ -7,6 +7,7 @@ import { prefs, usePref } from '../../lib/prefs'
 import { usePixelRatio } from '../../lib/theme'
 import { useResetLine, useTr } from '../../lib/use-language'
 import { pacePercent } from '../../lib/usage-pace'
+import { paceShown, togglePace } from '../../lib/usage-pace-visibility'
 import { best_accounts_by_provider } from '../../lib/best-account'
 import { UsageBar } from '../usage/UsageBar'
 import { mascotDataURL } from '../usage/ProviderMascot'
@@ -51,6 +52,8 @@ export function UsageMeter({ model }: { model: IslandModel }) {
   const notice = usageNotice(model.summary.usage, preferences, Date.now())
   if (!top) return null
   const { provider, window } = top
+  const [pace] = usePref(prefs.usagePace)
+  const showPace = paceShown(pace, provider.id)
   const title = tr(windowTitle(window))
   const reset = resetDescription(window)
   const spoken = reset ? line(reset) : ''
@@ -65,7 +68,7 @@ export function UsageMeter({ model }: { model: IslandModel }) {
     >
       <Mascot provider={provider} size={15} />
       <span className="island-meter-bar">
-        <UsageBar percent={window.percent} tint={providerTintCSS(provider.id)} pace={pacePercent(window, Date.now())} />
+        <UsageBar percent={window.percent} tint={providerTintCSS(provider.id)} pace={showPace ? pacePercent(window, Date.now()) : undefined} />
       </span>
       <span className="island-meter-value">{`${Math.round(usagePercent(window.percent))}%`}</span>
     </button>
@@ -135,22 +138,28 @@ function ProviderUsage({ provider }: { provider: UsageProvider }) {
   const tr = useTr()
   const status = usageStatus(provider)
   const [preferences, setPreferences] = useIslandUsage()
+  const [pace, setPace] = usePref(prefs.usagePace)
+  const showPace = paceShown(pace, provider.id)
   return (
     <div className="island-card island-usage">
       <div className="island-agent">
         <Mascot provider={provider} size={20} />
         <span className="island-agent-name truncate" title={provider.name}>{provider.name}</span>
+        <button className="island-pace-toggle" title={tr(showPace ? 'Hide usage pace' : 'Show usage pace')}
+          aria-label={tr(showPace ? 'Hide usage pace' : 'Show usage pace')} onClick={() => setPace(togglePace(pace, provider.id))}>
+          <Icon name={showPace ? 'eye.slash' : 'eye'} size={11} />
+        </button>
         <Pin label="Pin provider" pinned={preferences.providers.includes(provider.id)} onClick={() => setPreferences({ ...preferences, providers: togglePin(preferences.providers, provider.id) })} />
       </div>
       <div className="island-usage-windows" tabIndex={0} role="region" aria-label={`${tr('Usage')}: ${provider.name}`}>
         {status ? <span className="island-usage-note">{tr(status)}</span> : null}
-        {pinnedFirst(provider.windows, preferences.windows, (window) => `${provider.id}/${window.id}`).map((window) => <WindowUsage key={window.id} window={window} providerId={provider.id} tint={providerTintCSS(provider.id)} />)}
+        {pinnedFirst(provider.windows, preferences.windows, (window) => `${provider.id}/${window.id}`).map((window) => <WindowUsage key={window.id} window={window} providerId={provider.id} tint={providerTintCSS(provider.id)} showPace={showPace} />)}
       </div>
     </div>
   )
 }
 
-function WindowUsage({ window: w, tint, providerId }: { window: UsageWindow; tint: string; providerId: string }) {
+function WindowUsage({ window: w, tint, providerId, showPace }: { window: UsageWindow; tint: string; providerId: string; showPace: boolean }) {
   const tr = useTr()
   const line = useResetLine()
   const reset = resetDescription(w)
@@ -162,7 +171,7 @@ function WindowUsage({ window: w, tint, providerId }: { window: UsageWindow; tin
       {w.text ? <span className="island-usage-note">{w.text}</span> : (
         <>
           <span className="island-usage-value">{windowReading(w, tr)}</span>
-          <UsageBar percent={w.percent} tint={tint} pace={pacePercent(w, Date.now())} />
+          <UsageBar percent={w.percent} tint={tint} pace={showPace ? pacePercent(w, Date.now()) : undefined} />
           {reset ? <span className="island-usage-reset">{line(reset)}</span> : null}
         </>
       )}

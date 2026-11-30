@@ -111,6 +111,8 @@ export const prefs = {
   collapsedRosterSections: pref<string[]>('collapsedRosterSections', []),
   collapsedProjects: pref<string[]>('collapsedProjects', []),
   usageIconStyle: pref<'character' | 'original'>('usageIconStyle', 'character'),
+  /** Per-provider eye choice for the even-spend pace line (OpenBot t3-usage-lines-hover-toggles). */
+  usagePace: pref<Record<string, boolean>>('usagePaceLines', {}),
   /** Bot characters are shaded (plush) or even dots (flat), as the phones draw them. */
   avatarStyle: pref<'plush' | 'flat'>('avatarStyle', 'plush'),
   /** Frosted layers keep their backdrop blur; off drops every one of them (a slower computer, sharper text). */

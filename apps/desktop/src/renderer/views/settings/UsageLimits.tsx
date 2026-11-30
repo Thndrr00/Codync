@@ -7,6 +7,7 @@ import { prefs, usePref } from '../../lib/prefs'
 import { useResetLine, useTr } from '../../lib/use-language'
 import { ProviderMascot } from '../usage/ProviderMascot'
 import { pacePercent } from '../../lib/usage-pace'
+import { paceShown, togglePace } from '../../lib/usage-pace-visibility'
 import { UsageBar } from '../usage/UsageBar'
 import { providerTintCSS, resetDescription, usageStatus, windowReading, windowTitle } from '../usage/usage-model'
 import { UsageChooser } from './UsageChooser'
@@ -72,20 +73,25 @@ function UsageLimits({ usage }: { usage: Usage }) {
 function ProviderLimits({ provider }: { provider: UsageProvider }) {
   const tr = useTr()
   const [style] = usePref(prefs.usageIconStyle)
+  const [pace, setPace] = usePref(prefs.usagePace)
+  const showPace = paceShown(pace, provider.id)
   return (
     <VStack gap={12} className="settings-usage-provider">
       <HStack gap={8}>
         <ProviderMascot provider={provider} size={18} style={style} />
         <Text size="body" weight="semibold" tone="text">{provider.name}</Text>
+        <Spacer />
+        <IconButton className="usage-pace-toggle" title={showPace ? 'Hide usage pace' : 'Show usage pace'}
+          icon={showPace ? 'eye.slash' : 'eye'} onClick={() => setPace(togglePace(pace, provider.id))} />
       </HStack>
       {usageStatus(provider) ? <Text size="caption" tone="secondary">{tr(usageStatus(provider)!)}</Text> : null}
-      {provider.windows.map((w) => <WindowLimit key={w.id} window={w} providerId={provider.id} />)}
+      {provider.windows.map((w) => <WindowLimit key={w.id} window={w} providerId={provider.id} showPace={showPace} />)}
     </VStack>
   )
 }
 
 /** A limit's name and when it resets, how much is used, and under them the bar; or the note an agent gives instead. */
-function WindowLimit({ window: w, providerId }: { window: UsageWindow; providerId: string }) {
+function WindowLimit({ window: w, providerId, showPace }: { window: UsageWindow; providerId: string; showPace: boolean }) {
   const resetLine = useResetLine()
   const tr = useTr()
   return (
@@ -101,7 +107,7 @@ function WindowLimit({ window: w, providerId }: { window: UsageWindow; providerI
           </>
         )}
       </HStack>
-      {w.text ? null : <UsageBar percent={w.percent} tint={providerTintCSS(providerId)} pace={pacePercent(w, Date.now())} />}
+      {w.text ? null : <UsageBar percent={w.percent} tint={providerTintCSS(providerId)} pace={showPace ? pacePercent(w, Date.now()) : undefined} />}
     </VStack>
   )
 }

@@ -405,3 +405,12 @@
 .cloud-new-footer {
   padding: 16px 20px 20px;
 }
+/* OpenBot t3-usage-lines-hover-toggles: pace lines stay hidden until this provider's eye is used. */
+.usage-pace-toggle {
+  opacity: 0;
+  transition: opacity var(--hover);
+}
+.settings-usage-provider:hover .usage-pace-toggle,
+.settings-usage-provider:focus-within .usage-pace-toggle,
+.usage-pace-toggle:focus-visible { opacity: 1; }
+@media (hover: none) { .usage-pace-toggle { opacity: 1; } }
