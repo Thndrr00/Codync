@@ -72,6 +72,7 @@ mod bdots_hooks;
 mod bdots_hub_themes;
 mod bdots_i18n;
 mod bdots_identity;
+mod bdots_integration_cards;
 mod bdots_island_layout;
 mod bdots_iteration;
 mod bdots_key_combos;

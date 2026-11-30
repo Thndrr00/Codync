@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let integrationcards = insights.integrationcards
+                    Text(integrationcards.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Integrations")): \(integrationcards.integrations)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Status")): \(integrationcards.label)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let flow = insights.flow
                     Text(flow.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Key id")): \(flow.id)").font(.footnote).foregroundStyle(Palette.secondary)

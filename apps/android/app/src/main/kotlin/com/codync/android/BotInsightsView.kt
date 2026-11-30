@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val integrationcards = insights.integrationcards
+            CardSection("Integration cards") {
+                row { Text(integrationcards.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Integrations", integrationcards.integrations.toString()) }
+                row { ValueRow("Status", integrationcards.label) }
+                row { ValueRow("Data key", integrationcards.key) }
+            }
             val flow = insights.flow
             CardSection("Flow") {
                 row { Text(flow.headline, style = Type.subheadline.semibold, color = Palette.text) }

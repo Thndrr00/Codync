@@ -143,6 +143,7 @@ public struct BotInsights: Decodable, Sendable {
     public let desktopframes: InsightDesktopFrames
     public let viewrules: InsightViewRules
     public let flow: InsightFlow
+    public let integrationcards: InsightIntegrationCards
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -172,6 +173,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed integration card summary.
+public struct InsightIntegrationCards: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let integrations: Int
+    public let label: String
+    public let color: String
+    public let key: String
     public let summary: [InsightSummaryRow]
 }
 

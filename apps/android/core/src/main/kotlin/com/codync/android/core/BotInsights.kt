@@ -146,9 +146,19 @@ data class BotInsights(
     val desktopframes: InsightDesktopFrames = InsightDesktopFrames(),
     val viewrules: InsightViewRules = InsightViewRules(),
     val flow: InsightFlow = InsightFlow(),
+    val integrationcards: InsightIntegrationCards = InsightIntegrationCards(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed integration card summary. */
+@Serializable
+data class InsightIntegrationCards(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val integrations: Int = 0, val label: String = "", val color: String = "",
+    val key: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed Flow dictation summary. */

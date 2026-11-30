@@ -3916,6 +3916,25 @@ fn flow_view() -> Value {
     })
 }
 
+/// Integration cards from coucou.
+fn integration_cards_view() -> Value {
+    use crate::bdots_integration_cards as i;
+
+    let id = "integration_notion";
+    let info = json!({"configured":true,"data":{"pages":[{}]}});
+    let status = i::idle_status(id, &info, "");
+    json!({
+        "headline": format!("{} · {} · {}", i::INTEGRATION_IDS.len(), i::OPEN_URLS.len(), i::DATA_KEYS.len()),
+        "tone": if i::has_integration_data(id, &info) { "good" } else { "secondary" },
+        "icon": "square.grid.2x2",
+        "integrations": i::INTEGRATION_IDS.len(),
+        "label": status["label"],
+        "color": status["color"],
+        "key": i::data_key(id),
+        "summary": i::summary(id, &info, ""),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4112,6 +4131,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "desktopframes": desktop_frames_view(),
         "viewrules": view_rules_view(),
         "flow": flow_view(),
+        "integrationcards": integration_cards_view(),
         "description": description,
         "model": model,
         "provider": provider,

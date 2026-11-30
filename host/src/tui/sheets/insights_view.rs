@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let integrationcards = &data["integrationcards"];
+    if integrationcards.is_object() {
+        line(buf, &mut y, tr("Integration cards").into_owned(), t.bold.patch(t.panel));
+        let headline = integrationcards["headline"].as_str().unwrap_or("");
+        let label = integrationcards["label"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {label}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let flow = &data["flow"];
     if flow.is_object() {
         line(buf, &mut y, tr("Flow").into_owned(), t.bold.patch(t.panel));

@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Tarjetas de integraciones (24 adiciones + UI en 4 clientes)
+
+`bdots_integration_cards.rs` añade 19 helpers puros y 5 constantes portados de `views/integrations.ts`
+de **coucou**: comprobación de datos, estados de conexión, enlaces y filas de listas. El endpoint
+`botInsights` añade el campo `integrationcards`; la sección «Integration cards» se muestra en los
+cuatro clientes. Reutiliza `bdots_pills` y `bdots_desk`.
+
 ## Dictado Flow (24 adiciones + UI en 4 clientes)
 
 `bdots_flow.rs` añade 20 helpers puros y 4 constantes portados de `core/flow.ts` de **coucou**:
