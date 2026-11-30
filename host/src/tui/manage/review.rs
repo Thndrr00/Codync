@@ -1,6 +1,6 @@
-//! The review inbox (`reviewItems`): every artifact waiting for the user's look (a draft or in review), newest first,
-//! with the bot that made it and its age. `a` or `↵` approves the one selected; a new version of an approved artifact
-//! comes back here as a draft.
+//! The review inbox (`reviewItems`): every artifact waiting for the user's look (a draft, in review or with changes
+//! requested), newest first, with the bot that made it and its age. `a` or `↵` approves the one selected and `o` opens
+//! its review room (`review_room`); a new version of an approved artifact comes back here as a draft.
 
 use crossterm::event::{KeyCode, KeyEvent};
 use serde_json::{Value, json};
@@ -14,16 +14,24 @@ pub struct Review {
     pub cursor: usize,
     pub error: Option<String>,
     pub busy: bool,
+    /// The review room open over the list, if any.
+    pub room: Option<super::ReviewRoom>,
 }
 
 impl App {
     /// The Review page: every bot's artifacts waiting for the user, across the computer.
     pub(in crate::tui) fn open_review(&mut self) {
         self.sheet("reviewItems", json!({}), Reply::Review);
-        self.overlays.push(Overlay::Review(Review { items: None, cursor: 0, error: None, busy: false }));
+        self.overlays.push(Overlay::Review(Review { items: None, cursor: 0, error: None, busy: false, room: None }));
     }
 
     pub(in crate::tui) fn review_key(&mut self, mut r: Review, k: KeyEvent) -> Option<Overlay> {
+        if let Some(mut room) = r.room.take() {
+            if self.review_room_key(&mut room, k) {
+                r.room = Some(room);
+            }
+            return Some(Overlay::Review(r));
+        }
         if let Some(page) = Page::Review.step(k) {
             self.open_page(page);
             return None;
@@ -56,6 +64,15 @@ impl App {
                     json!({"botId": bot, "artifactId": artifact, "approval": approval}),
                     After::Sheet(Reply::Changed),
                 );
+            }
+            KeyCode::Char('o') => {
+                if let Some(item) = current {
+                    let bot = item["botId"].as_str().unwrap_or_default().to_owned();
+                    let artifact = item["artifactId"].as_str().unwrap_or_default().to_owned();
+                    if !bot.is_empty() && !artifact.is_empty() {
+                        self.open_review_room(&mut r, bot, artifact);
+                    }
+                }
             }
             KeyCode::Char('r') => {
                 r.busy = true;

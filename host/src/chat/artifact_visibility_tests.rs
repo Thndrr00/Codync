@@ -225,6 +225,23 @@ async fn every_unapproved_state_blocks_exports_and_links_before_work_starts() {
     assert!(current.ensure_approved().is_ok());
     let mut revised = set_approval(&hub, "bot", &artifact.id, Approval::ChangesRequested, "You").unwrap();
     revised.republished();
-    assert_eq!(revised.approval, Approval::Draft);
+    assert_eq!(revised.approval, Approval::InReview, "a revision after requested changes is back in review");
     assert!(revised.ensure_approved().is_err());
+}
+
+#[tokio::test]
+async fn the_review_room_compares_the_revision_with_the_version_it_replaced() {
+    let hub = fixture();
+    let (artifact, _) = published(&hub);
+    crate::chat::artifact_versions::remember(&hub.store, "bot", &artifact).unwrap();
+    std::fs::write(html_path("bot", &artifact.id).unwrap(), b"<p>Q2: 40 users</p>").unwrap();
+    let request = json!({"botId":"bot", "artifactId":artifact.id});
+    let room = crate::chat::review_room::call(&hub, "artifactReviewRoom", &request).await.unwrap();
+    assert_eq!(room["compare"]["at"], artifact.updated_at);
+    assert_eq!(room["compare"]["added"], json!(["Q2: 40 users"]));
+    assert_eq!(room["compare"]["removed"], json!(["Q1: 12 users"]));
+    assert_eq!(room["openComments"], 0);
+    let error = crate::chat::review_room::call(&hub, "requestArtifactRevision", &request).await.unwrap_err();
+    assert!(error.to_string().contains("say what to change"), "{error}");
+    assert_eq!(get(&hub.store, "bot", &artifact.id).unwrap().approval, Approval::Draft, "nothing changed");
 }

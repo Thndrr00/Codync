@@ -12,7 +12,7 @@ import {
   type ScreenState,
   type Usage,
 } from '@shared/models'
-import type { Artifact, ArtifactApproval, ArtifactChunk, ArtifactCollection, ArtifactComment, ArtifactFetchResult, ArtifactLinkCheck, ArtifactOutline, ArtifactPublicLink, ArtifactPublicLinkCreated, ArtifactReviewItem, ArtifactSearchItem, ArtifactVersion, LibraryItem } from '@shared/artifacts'
+import type { Artifact, ArtifactApproval, ArtifactChunk, ArtifactCollection, ArtifactComment, ArtifactFetchResult, ArtifactLinkCheck, ArtifactOutline, ArtifactPublicLink, ArtifactPublicLinkCreated, ArtifactReviewItem, ArtifactReviewRoom, ArtifactSearchItem, ArtifactVersion, LibraryItem } from '@shared/artifacts'
 import type { ArtifactAudit, ArtifactAuditReport, ArtifactMetrics, ArtifactMetricsReport, ArtifactVisualBatch } from '@shared/artifact-audit'
 import type { OpenDesignState, OpenDesignUpdateState } from '@shared/design'
 import { parseCallCue, type CallCue } from '@shared/calls'
@@ -279,6 +279,16 @@ export class HostClient {
   /** Where the artifact is in the user's review (`setArtifactApproval`). */
   setArtifactApproval(botId: string, artifactId: string, approval: ArtifactApproval): Promise<{ artifact: Artifact }> {
     return this.call('setArtifactApproval', { botId, artifactId, approval })
+  }
+
+  /** The design review room: comparison with a saved version, comments and verdict (`artifactReviewRoom`). */
+  artifactReviewRoom(botId: string, artifactId: string, compareAt?: number): Promise<ArtifactReviewRoom> {
+    return this.call('artifactReviewRoom', { botId, artifactId, ...(compareAt === undefined ? {} : { compareAt }) })
+  }
+
+  /** Asks the artifact's bot for a new revision with the open comments and `note` (`requestArtifactRevision`). */
+  requestArtifactRevision(botId: string, artifactId: string, note: string): Promise<{ artifact: Artifact }> {
+    return this.call('requestArtifactRevision', { botId, artifactId, ...(note.trim() ? { note } : {}) })
   }
 
   /** One slide of a deck, by its position in `slides` (0-based); the deck's own approval follows (`setSlideApproval`). */

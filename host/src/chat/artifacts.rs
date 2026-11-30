@@ -211,13 +211,16 @@ impl Artifact {
         self.expires_at.is_some_and(|at| now_ms() >= at)
     }
 
-    /// A new version of an approved artifact needs the user's approval again.
-    fn republished(&mut self) {
+    /// A new version of an approved artifact needs the user's approval again; a revision that answers requested
+    /// changes goes straight back to review, which closes the review room's loop.
+    pub(crate) fn republished(&mut self) {
         // A signature covers the version it was made for; these bytes are gone.
         self.signature = None;
-        if matches!(self.approval, Approval::Approved | Approval::ChangesRequested) {
-            self.approval = Approval::Draft;
-        }
+        self.approval = match self.approval {
+            Approval::Approved => Approval::Draft,
+            Approval::ChangesRequested => Approval::InReview,
+            other => other,
+        };
     }
 
     /// A new version's slides are reviewed anew, so its per-slide approvals go with the old ones.

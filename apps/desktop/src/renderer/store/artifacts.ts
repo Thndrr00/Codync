@@ -80,6 +80,14 @@ export class Artifacts {
     this.changed()
   }
 
+  /** Sends the artifact back to its bot with the open comments and `note`; the inbox reads again. */
+  async requestRevision(client: HostClient | null, botId: string, id: string, note: string) {
+    if (!client) throw new Error('Connect to this computer to request changes')
+    this.upsert((await client.requestArtifactRevision(botId, id, note)).artifact)
+    this.review.splice(0, this.review.length, ...(await client.reviewItems()).items)
+    this.changed()
+  }
+
   /**
    * One slide of a deck, by its position in `slides` (0-based). The deck's own approval follows its slides
    * (`setSlideApproval`): approved only when every slide is.

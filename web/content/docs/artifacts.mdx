@@ -101,11 +101,25 @@ command that adds it and offers another format instead. Exporting doesn't change
 Artifacts have four review states: Draft, In review, Approved and Changes requested.
 Use the artifact review inbox to approve, send for review or request changes.
 HTML, PDF and PNG exports (including ZIP collection exports) and new public links
-require approval of the current revision. A new revision after approval or requested
-changes returns to Draft; restoring an older version also clears slide approvals.
+require approval of the current revision. A new revision after approval returns to
+Draft; a new revision after requested changes goes back to In review, ready for another
+look. Restoring an older version returns to Draft and clears slide approvals.
 Existing public links remain immutable snapshots; revoke a link to withdraw it.
 Legacy artifacts with no recorded review state retain their approved status.
 The host rejects unapproved exports before spending an export quota or rendering.
+
+
+## Design review room
+
+Open an artifact waiting for review in its review room: the eye button on the desktop's
+Review page and on Android's Documents → Reviews, or `o` on the terminal's Review page.
+The room compares the current revision's text with a saved version (the one it replaced,
+or any older one you pick), lists the comments left on the page and marks those written
+before this revision as answered. **Approve** approves this revision. **Request changes**
+marks it Changes requested and sends the bot one message with your note and the open
+comments; the bot's next revision of the same artifact comes back to the room In review.
+Requesting changes needs a note or at least one open comment. The iPhone app keeps the
+inbox's Approve and Request changes buttons without the room.
 
 
 ## Smart collections

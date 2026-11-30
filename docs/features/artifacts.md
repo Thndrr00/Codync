@@ -72,7 +72,7 @@ a reply to an artifact's card.
     when every slide is, otherwise `in_review`. A new version of the deck starts the review over, so the slides
     approved for the old one don't carry to the new one.
   - `reviewItems {botId?}` → `{items}`, newest first: every artifact of that bot (every bot without `botId`) waiting
-    for the user's look (`draft` or `in_review`), each
+    for the user's look (`draft`, `in_review` or `changes_requested`), each
     `{botId, artifactId, title, approval, author, at, age}`, where `age` is how long ago it was published (ms) and
     `author` the bot's name. Approve with `setArtifactApproval`.
 - Event: `{"type": "artifact", "rev", "artifact": Artifact}` on every publish and rename, stamped with a global rev
@@ -505,11 +505,32 @@ URL) and Discord from its component interaction.
 Artifacts have four review states: Draft, In review, Approved and Changes requested.
 Use the artifact review inbox to approve, send for review or request changes.
 HTML, PDF and PNG exports (including ZIP collection exports) and new public links
-require approval of the current revision. A new revision after approval or requested
-changes returns to Draft; restoring an older version also clears slide approvals.
+require approval of the current revision. A new revision after approval returns to
+Draft; a new revision after requested changes goes back to In review, ready for another
+look. Restoring an older version returns to Draft and clears slide approvals.
 Existing public links remain immutable snapshots; revoke a link to withdraw it.
 Legacy artifacts with no recorded review state retain their approved status.
 The host rejects unapproved exports before spending an export quota or rendering.
+
+
+## Design review room
+
+Open an artifact waiting for review in its review room: the eye button on the desktop's
+Review page and on Android's Documents → Reviews, or `o` on the terminal's Review page.
+The room compares the current revision's text with a saved version (the one it replaced,
+or any older one you pick), lists the comments left on the page and marks those written
+before this revision as answered. **Approve** approves this revision. **Request changes**
+marks it Changes requested and sends the bot one message with your note and the open
+comments; the bot's next revision of the same artifact comes back to the room In review.
+Requesting changes needs a note or at least one open comment. The iPhone app keeps the
+inbox's Approve and Request changes buttons without the room.
+
+`artifactReviewRoom {botId, artifactId, compareAt?}` → `{artifact, versions, compare, comments, openComments}`.
+`compare` is `{at, addedCount, removedCount, added, removed, identical}` over each version's readable text (scripts,
+styles and tags removed; the first 40 lines per side), `null` with no saved version; each comment adds `addressed`
+(written before `artifact.updatedAt`). `requestArtifactRevision {botId, artifactId, note?}` → `{artifact, entry}` posts
+the message in the bot's main chat first, then sets `changes_requested`; it refuses a terminal bot and a request with
+neither a note (≤ 2000 characters) nor an open comment. Nothing new is stored (`host/src/chat/review_room.rs`).
 
 
 ## Smart collections

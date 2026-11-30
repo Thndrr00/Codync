@@ -35,6 +35,7 @@ mod plugin;
 mod prompts;
 mod replies;
 mod review;
+mod review_room;
 mod routine_calendar;
 mod routines;
 mod services;
@@ -64,6 +65,7 @@ pub use pages::Page;
 pub use plugin::PluginSheet;
 pub use prompts::Prompts;
 pub use review::Review;
+pub use review_room::{Line as ReviewRoomLine, ReviewRoom};
 pub use routine_calendar::RoutineCalendar;
 pub use services::Services;
 pub use skill::SkillSheet;
@@ -109,6 +111,10 @@ pub enum Reply {
     },
     /// The review inbox (`reviewItems`).
     Review,
+    /// The open review room's details (`artifactReviewRoom`).
+    ReviewRoom,
+    /// The room's verdict or change request was saved: the inbox and the room read again.
+    ReviewRoomAction,
     /// The upload ids marked as a bot's design reference (`designReferences`).
     DesignReferences(String),
     /// An artifact's versions (`artifactVersions`), for its open list.

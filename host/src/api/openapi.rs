@@ -455,6 +455,29 @@ pub const OPENAPI: &str = r##"{
         "type": "string",
         "enum": ["page", "deck"]
       },
+      "ArtifactReviewRoomRequest": {
+        "type": "object", "required": ["botId", "artifactId"],
+        "description": "artifactReviewRoom: compareAt names a saved version (artifactVersions[].at); it defaults to the newest.",
+        "properties": {"botId": {"type": "string"}, "artifactId": {"type": "string"}, "compareAt": {"type": "integer"}}
+      },
+      "ArtifactReviewRoomResponse": {
+        "type": "object", "required": ["artifact", "versions", "compare", "comments", "openComments"],
+        "properties": {
+          "artifact": {"type": "object"}, "versions": {"type": "array", "items": {"type": "object"}},
+          "compare": {"type": ["object", "null"], "properties": {
+            "at": {"type": "integer"}, "addedCount": {"type": "integer"}, "removedCount": {"type": "integer"},
+            "added": {"type": "array", "items": {"type": "string"}}, "removed": {"type": "array", "items": {"type": "string"}},
+            "identical": {"type": "boolean"}
+          }},
+          "comments": {"type": "array", "items": {"type": "object", "description": "An artifactComments comment plus addressed (written before the current revision)."}},
+          "openComments": {"type": "integer"}
+        }
+      },
+      "RequestArtifactRevisionRequest": {
+        "type": "object", "required": ["botId", "artifactId"],
+        "description": "requestArtifactRevision: marks Changes requested and messages the bot with the open comments; needs a note or an open comment. Answers {artifact, entry}.",
+        "properties": {"botId": {"type": "string"}, "artifactId": {"type": "string"}, "note": {"type": "string", "maxLength": 2000}}
+      },
       "StudioBrowseRequest": {
         "type": "object",
         "description": "Pass an items[].request from studioBrowse; omit fields to list projects. Read-only; file and version handles are opaque.",

@@ -185,6 +185,36 @@ export interface ArtifactComment {
   at: number
 }
 
+/** What the current revision changed against a saved version's readable text (`artifactReviewRoom.compare`). */
+export interface ArtifactReviewCompare {
+  /** The saved version compared with (`artifactVersions[].at`). */
+  at: number
+  addedCount: number
+  removedCount: number
+  /** The first lines on each side; the counts cover every line. */
+  added: string[]
+  removed: string[]
+  identical: boolean
+}
+
+/** The design review room for one artifact (`artifactReviewRoom`). */
+export interface ArtifactReviewRoom {
+  artifact: Artifact
+  versions: { at: number; size: number; title: string }[]
+  /** `null` when no earlier version is saved. */
+  compare: ArtifactReviewCompare | null
+  /** Each comment says whether the current revision answered it (written before it was published). */
+  comments: (ArtifactComment & { addressed: boolean })[]
+  openComments: number
+}
+
+/** The comparison's one-line summary, as every app shows it. */
+export function reviewCompareSummary(compare: ArtifactReviewCompare | null): string {
+  if (!compare) return 'No earlier version to compare with.'
+  if (compare.identical) return "The text didn't change since that version."
+  return `+${compare.addedCount} −${compare.removedCount} lines`
+}
+
 /** What an artifact's `window.codyncFetch` gets back from the host (`artifactFetch`). */
 export interface ArtifactFetchResult {
   status: number

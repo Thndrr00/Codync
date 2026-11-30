@@ -10,6 +10,7 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 ## 2.54.0
 
 ### zh-Hant
+- 新的設計審閱室：比較 artifact 版本、查看留言是否已處理，並核准或附上說明要求 Bot 修改。
 - 可唯讀瀏覽工作室檔案、HTML 歷史版本與留言。
 - 可依核准狀態、類型、Bot、標籤與日期儲存自動更新的 artifact 集合。
 - Artifact 審閱新增「要求修改」；目前版本需核准後才能匯出或建立公開連結。
@@ -21,6 +22,7 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 「電腦管理」新增「Services」：唯讀查看這台電腦的 n8n 與 OpenDesign 是否執行、版本與連接埠。
 
 ### en-US
+- A new design review room compares artifact revisions, shows which comments are answered, and lets you approve or ask the bot for changes with a note.
 - Browse studio files, saved HTML revisions and comments in read-only mode.
 - Save live artifact collections with approval, kind, bot, label and date filters.
 - Request changes during artifact review. Approve the current revision before exporting or publishing a public link.
