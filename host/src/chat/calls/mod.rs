@@ -19,7 +19,7 @@ use crate::LockExt;
 use crate::agent::bot::Cmd;
 use crate::hub::Hub;
 use crate::store::{BotConfig, Entry, EntryKind, Lane, Store, now_ms};
-use anyhow::{Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
@@ -27,9 +27,14 @@ use sweep::mark_open;
 
 const MAX_LINES: usize = 500;
 const MAX_LINE_CHARS: usize = 2_000;
-/// What the title writer reads of a call, from its end.
+/// What the call writer reads of a call, from its end.
 const TITLE_SOURCE_CHARS: usize = 8_000;
 const MAX_TITLE_CHARS: usize = 60;
+const MAX_SUMMARY_CHARS: usize = 600;
+const MAX_ACTIONS: usize = 8;
+const MAX_ACTION_CHARS: usize = 200;
+/// How much of a call's notes the host keeps.
+const MAX_NOTES_CHARS: usize = 4_000;
 /// The call line's text until a title is written.
 pub const UNTITLED: &str = "Voice chat";
 /// The most of a call's messages the host reads or hands an app (`callEntries`), newest first.
@@ -297,8 +302,8 @@ fn take_said(store: &Store, call: &str) -> Result<String> {
     Ok(said)
 }
 
-/// `endCall`: the rest of the transcript (`raw`), the call's line in the chat, then a title written for it. A call
-/// ends once: an app trying again changes nothing.
+/// `endCall`: the rest of the transcript (`raw`), the call's line in the chat, then its title, summary and
+/// action items written for it. A call ends once: an app trying again changes nothing.
 pub fn end(hub: &Arc<Hub>, bot: &str, call: &str, seconds: u64, raw: &Value) -> Result<Option<Entry>> {
     end_when(hub, bot, call, raw, |_| Some(seconds))
 }
@@ -345,11 +350,35 @@ fn end_when(
     let Some(entry) = entry else { return Ok(None) };
     let (hub, line) = (hub.clone(), entry.clone());
     tokio::spawn(async move {
-        if let Err(e) = title(&hub, &cfg, &line).await {
-            tracing::info!(bot = %cfg.id, error = format!("{e:#}"), "couldn't title the call");
+        if let Err(e) = annotate(&hub, &cfg, &line).await {
+            tracing::info!(bot = %cfg.id, error = format!("{e:#}"), "couldn't summarize the call");
         }
     });
     Ok(Some(entry))
+}
+
+/// The user's own notes about a call, beside its transcript. They are their words, so they are kept apart from the
+/// generated summary and the action items the call writer proposed.
+pub fn set_notes(hub: &Hub, bot: &str, entry_id: &str, notes: &str) -> Result<Entry> {
+    let notes = notes.trim();
+    ensure!(notes.chars().count() <= MAX_NOTES_CHARS, "Call notes must be at most {MAX_NOTES_CHARS} characters.");
+    ensure!(!notes.contains('\0'), "Call notes cannot contain a NUL character.");
+    let entry = hub.store.entry(entry_id).context("Unknown call.")?;
+    ensure!(entry.bot_id == bot, "That call belongs to another bot.");
+    ensure!(
+        entry.kind == EntryKind::Notice.as_str() && entry.data["callSeconds"].is_u64(),
+        "Only a call's line can hold call notes."
+    );
+    hub.edit_entry(entry_id, |entry| {
+        if notes.is_empty() {
+            if let Some(data) = entry.data.as_object_mut() {
+                data.remove("callNotes");
+            }
+        } else {
+            entry.data["callNotes"] = json!(notes);
+        }
+        Ok(true)
+    })
 }
 
 /// The call as a conversation, oldest first: the voice's transcript and the messages the call carried.
@@ -374,7 +403,15 @@ fn conversation(store: &Store, bot: &str, line: &Entry) -> Vec<(String, String)>
     said.into_iter().map(|(_, who, text)| (who, text)).collect()
 }
 
-async fn title(hub: &Arc<Hub>, cfg: &BotConfig, line: &Entry) -> Result<()> {
+/// A call's generated line: its title, a short summary and the action items it left.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Annotation {
+    title: String,
+    summary: Option<String>,
+    actions: Vec<String>,
+}
+
+async fn annotate(hub: &Arc<Hub>, cfg: &BotConfig, line: &Entry) -> Result<()> {
     let said = conversation(&hub.store, &cfg.id, line);
     if !said.iter().any(|(who, _)| who == "User") {
         return Ok(());
@@ -392,30 +429,82 @@ async fn title(hub: &Arc<Hub>, cfg: &BotConfig, line: &Entry) -> Result<()> {
     lines.reverse();
     let body = lines.join("\n");
     let raw =
-        crate::chat::oneshot::one_shot(hub, cfg, TITLE_PROMPT, &format!("The call, oldest first:\n\n{body}")).await?;
-    let Some(name) = parse_title(&raw) else { return Ok(()) };
+        crate::chat::oneshot::one_shot(hub, cfg, SUMMARY_PROMPT, &format!("The call, oldest first:\n\n{body}")).await?;
+    let Some(annotation) = parse_annotation(&raw) else { return Ok(()) };
     hub.edit_entry(&line.id, |entry| {
-        entry.data["text"] = name.into();
+        entry.data["text"] = annotation.title.into();
+        if let Some(summary) = annotation.summary {
+            entry.data["callSummary"] = summary.into();
+        }
+        if !annotation.actions.is_empty() {
+            entry.data["callActions"] = json!(annotation.actions);
+        }
         Ok(true)
     })?;
     Ok(())
 }
 
-const TITLE_PROMPT: &str = "\
-You title a voice call between the user and their assistant, for the call's line in the chat.
-Output exactly one line:
+const SUMMARY_PROMPT: &str = "\
+You write the record of a voice call between the user and their assistant, for the call's line in the chat.
+Output exactly these lines:
 title: <what the call was about, 2-6 words>
-Write it in the language and script the user speaks (Traditional and Simplified Chinese are different). No quotes, no emoji, no trailing punctuation.
-Output exactly NONE if the call has nothing to sum up (only greetings or tests).";
+summary: <what was decided or learned, 1-3 sentences>
+actions:
+- <something the user or the assistant should do next, one per line>
+Write in the language and script the user speaks (Traditional and Simplified Chinese are different). No quotes, no emoji, no trailing punctuation.
+Use NONE after summary: or actions: when there is nothing to say (only greetings or tests). Never invent a decision or an action that was not said.";
 
-fn parse_title(raw: &str) -> Option<String> {
-    let title = raw.lines().find_map(|line| {
-        let (tag, rest) = line.trim().trim_start_matches(['-', '*', ' ']).split_once(':')?;
-        tag.trim().eq_ignore_ascii_case("title").then(|| rest.trim().trim_matches(['"', '“', '”', '「', '」']))
-    })?;
-    let title = title.trim_end_matches(['.', '。']).trim();
-    (!title.is_empty() && !title.eq_ignore_ascii_case("none") && title.chars().count() <= MAX_TITLE_CHARS)
-        .then(|| title.to_owned())
+fn parse_annotation(raw: &str) -> Option<Annotation> {
+    let mut annotation = Annotation::default();
+    let mut in_actions = false;
+    for line in raw.lines() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let labelled = line
+            .trim_start_matches(['-', '*', ' '])
+            .split_once(':')
+            .map(|(tag, rest)| (tag.trim().to_ascii_lowercase(), rest));
+        match labelled.as_ref().map(|(tag, rest)| (tag.as_str(), *rest)) {
+            Some(("title", rest)) => {
+                annotation.title = clean_line(rest, MAX_TITLE_CHARS).unwrap_or_default();
+                in_actions = false;
+                continue;
+            }
+            Some(("summary", rest)) => {
+                annotation.summary = clean_line(rest, MAX_SUMMARY_CHARS);
+                in_actions = false;
+                continue;
+            }
+            Some(("actions", rest)) => {
+                if let Some(action) = clean_line(rest, MAX_ACTION_CHARS)
+                    && annotation.actions.len() < MAX_ACTIONS
+                {
+                    annotation.actions.push(action);
+                }
+                in_actions = true;
+                continue;
+            }
+            _ => {}
+        }
+        if in_actions
+            && let Some(action) = clean_line(line.trim_start_matches(['-', '*', ' ']), MAX_ACTION_CHARS)
+            && annotation.actions.len() < MAX_ACTIONS
+        {
+            annotation.actions.push(action);
+        }
+    }
+    annotation.actions.truncate(MAX_ACTIONS);
+    (!annotation.title.is_empty()).then_some(annotation)
+}
+
+/// One generated line, stripped of Markdown, quotes and a closing period; `None` for NONE or nothing.
+fn clean_line(text: &str, max: usize) -> Option<String> {
+    let text = text.trim().trim_start_matches(['-', '*', ' ']).trim();
+    let text = text.trim_matches(['"', '“', '”', '「', '」']).trim();
+    let text = text.trim_end_matches(['.', '。']).trim();
+    (!text.is_empty() && !text.eq_ignore_ascii_case("none") && text.chars().count() <= max).then(|| text.to_owned())
 }
 
 #[cfg(test)]
@@ -449,11 +538,39 @@ mod tests {
     }
 
     #[test]
-    fn titles_are_parsed() {
-        assert_eq!(parse_title("title: 「規劃 2.26 發佈」").as_deref(), Some("規劃 2.26 發佈"));
-        assert_eq!(parse_title("Sure.\n- Title: Fix the login bug.").as_deref(), Some("Fix the login bug"));
-        assert_eq!(parse_title("NONE"), None);
-        assert_eq!(parse_title(&format!("title: {}", "x".repeat(61))), None);
+    fn a_call_summary_keeps_its_title_summary_and_actions() {
+        let annotation = parse_annotation(
+            "Sure.\n- Title: 「規劃 2.26 發佈」.\nSummary: 版本 2.26 已決定，登入問題已修復。\nactions:\n- Ship at 5:00\n- Call the designer\nNONE",
+        )
+        .unwrap();
+        assert_eq!(annotation.title, "規劃 2.26 發佈");
+        assert_eq!(annotation.summary.as_deref(), Some("版本 2.26 已決定，登入問題已修復"));
+        assert_eq!(annotation.actions, ["Ship at 5:00", "Call the designer"]);
+        assert_eq!(parse_annotation("NONE"), None);
+        assert_eq!(parse_annotation(&format!("title: {}", "x".repeat(61))), None);
+        let quiet = parse_annotation("title: Greetings\nsummary: NONE\nactions: NONE").unwrap();
+        assert_eq!(quiet.summary, None);
+        assert!(quiet.actions.is_empty());
+        let many = parse_annotation(&format!("title: Many\nactions:\n{}", "- task\n".repeat(12))).unwrap();
+        assert_eq!(many.actions.len(), MAX_ACTIONS);
+    }
+
+    #[test]
+    fn call_notes_stay_on_their_call_line_and_are_bounded() {
+        let hub = context::tests::hub();
+        let cfg = context::tests::bot("b", "Bot", "/tmp");
+        hub.store.save_bot(&cfg).unwrap();
+        let chat = Lane::main("b");
+        let line = hub
+            .add_entry(&chat, EntryKind::Notice, 0, &json!({"text": "Ship call", "callSeconds": 12, "call": "c"}))
+            .unwrap();
+        let updated = set_notes(&hub, "b", &line.id, "  Ship on Friday.  ").unwrap();
+        assert_eq!(updated.data["callNotes"], "Ship on Friday.");
+        assert!(set_notes(&hub, "other", &line.id, "x").is_err());
+        assert!(set_notes(&hub, "b", &line.id, &"x".repeat(MAX_NOTES_CHARS + 1)).is_err());
+        let message = hub.add_entry(&chat, EntryKind::User, 0, &json!({"text": "hi"})).unwrap();
+        assert!(set_notes(&hub, "b", &message.id, "x").is_err());
+        assert_eq!(set_notes(&hub, "b", &line.id, "   ").unwrap().data["callNotes"], Value::Null);
     }
 
     #[test]

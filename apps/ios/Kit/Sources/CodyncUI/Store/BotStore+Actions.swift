@@ -348,6 +348,12 @@ extension BotStore {
         try await ready().callEntries(botId: botId, call: call).visibleEntries()
     }
 
+    /// The user's own notes on a call; empty removes them. The host's saved line comes back.
+    @discardableResult
+    public func setCallNotes(_ botId: String, entryId: String, notes: String) async throws -> Entry {
+        try await ready().setCallNotes(botId: botId, entryId: entryId, notes: notes)
+    }
+
     /// The bot-to-bot notices between a chat and a peer. Never `upsert`ed: old notices in the
     /// mirror would break `loadOlder`, which pages from the oldest loaded `seq`.
     public func botConversation(_ botId: String, peer: String) async throws -> [Entry] {

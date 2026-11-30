@@ -73,6 +73,14 @@ internal fun entriesOf(response: JsonElement): List<Entry> =
 internal suspend fun AppStore.callEntries(botId: String, call: String): List<Entry> =
     entriesOf(hostCall("callEntries", buildJsonObject { put("botId", botId); put("callId", call) }, 20_000))
 
+/** The user's own notes on a call; empty removes them. The host returns the saved line (iOS `setCallNotes`). */
+internal suspend fun AppStore.setCallNotes(botId: String, entryId: String, notes: String): Entry =
+    Entry.decode(hostCall("setCallNotes", buildJsonObject {
+        put("botId", botId)
+        put("entryId", entryId)
+        put("notes", notes)
+    }, 20_000).jsonObject["entry"]!!.jsonObject)
+
 fun AppStore.loadHistory() {
     val id = state.value.selectedBot ?: return
     action("history") {

@@ -1,10 +1,10 @@
 import { callConversation, withCallEntries, type CallMessage } from '@shared/calls'
 import type { Entry } from '@shared/models'
-import { useEffect, useRef } from 'react'
-import { Spinner } from '../../components/Controls'
+import { useEffect, useRef, useState } from 'react'
+import { Button, Spinner } from '../../components/Controls'
 import { Icon } from '../../components/Icon'
 import { ModalHeader } from '../../components/Overlay'
-import { VStack } from '../../components/Stack'
+import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useFetched } from '../../lib/use-fetched'
 import { useTr } from '../../lib/use-language'
@@ -56,10 +56,76 @@ export function CallConversationView({ botId, lineId }: { botId: string; lineId:
           {error ? <Text as="div" size="footnote" tone="danger" className="bot-conversation-note">{error}</Text> : null}
           {fetched === null && !error && call ? <div className="bot-conversation-note" aria-label={tr('Loading the call')}><Spinner /></div> : null}
           {!error && fetched !== null && messages.length === 0 ? <Text as="div" size="footnote" tone="tertiary" className="bot-conversation-note">{tr('Nothing was said on this call.')}</Text> : null}
+          {line ? <CallRecord botId={botId} line={line} /> : null}
           {messages.map((m, i) => <CallMessageRow key={i} message={m} />)}
         </VStack>
       </div>
     </div>
+  )
+}
+
+/** What the call decided and left to do, and the user's own notes, which never touch the transcript. */
+function CallRecord({ botId, line }: { botId: string; line: Entry }) {
+  const tr = useTr()
+  const store = useStore()
+  const [draft, setDraft] = useState<string | null>(null)
+  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const summary = line.data.callSummary
+  const actions = line.data.callActions ?? []
+  const saved = line.data.callNotes ?? ''
+  const notes = draft ?? saved
+  const save = async () => {
+    setState('saving')
+    try {
+      await store.setCallNotes(botId, line.id, notes)
+      setDraft(null)
+      setState('saved')
+    } catch {
+      setState('error')
+    }
+  }
+  return (
+    <VStack gap={10} className="call-record">
+      {summary ? (
+        <div className="call-record-block">
+          <Text as="div" size="caption" tone="tertiary" weight="semibold">{tr('Summary')}</Text>
+          <MarkdownText text={summary} />
+        </div>
+      ) : null}
+      {actions.length ? (
+        <div className="call-record-block">
+          <Text as="div" size="caption" tone="tertiary" weight="semibold">{tr('Actions')}</Text>
+          {actions.map((action, i) => (
+            <HStack key={i} gap={6} align="start">
+              <Icon name="circle" size={5} color="var(--tertiary)" />
+              <Text as="div" size="footnote" className="selectable">{action}</Text>
+            </HStack>
+          ))}
+        </div>
+      ) : null}
+      <div className="call-record-block">
+        <Text as="div" size="caption" tone="tertiary" weight="semibold">{tr('Your notes')}</Text>
+        <textarea
+          className="field-box call-notes"
+          rows={3}
+          value={notes}
+          aria-label={tr('Call notes')}
+          placeholder={tr('Add what you want to remember about this call.')}
+          onChange={(event) => {
+            setDraft(event.target.value)
+            setState('idle')
+          }}
+        />
+        <HStack gap={8}>
+          <Button kind="secondary" disabled={state === 'saving' || notes.trim() === saved.trim()} onClick={() => void save()}>
+            {tr(state === 'saving' ? 'Saving…' : 'Save notes')}
+          </Button>
+          <Text size="caption" tone={state === 'error' ? 'danger' : 'tertiary'}>
+            {state === 'saved' ? tr('Saved on this computer.') : state === 'error' ? tr('The notes could not be saved.') : ''}
+          </Text>
+        </HStack>
+      </div>
+    </VStack>
   )
 }
 

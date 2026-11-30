@@ -15,9 +15,14 @@ pub(super) const SEARCHABLE: &str = "(kind = 'user' OR (kind = 'agent' AND json_
 // json_each extracts spoken text rather than matching JSON property names or escaped Unicode.
 pub(super) const SEARCH_TEXT: &str = "(COALESCE(json_extract(data, '$.text'), '') || char(10) ||
     COALESCE(json_extract(data, '$.voiceTranscriptText'), '') || char(10) ||
+    COALESCE(json_extract(data, '$.callSummary'), '') || char(10) ||
+    COALESCE(json_extract(data, '$.callNotes'), '') || char(10) ||
     COALESCE((SELECT group_concat(json_extract(value, '$.text'), char(10))
               FROM json_each(CASE WHEN json_type(data, '$.transcript') = 'array'
-                                 THEN json_extract(data, '$.transcript') ELSE '[]' END)), ''))";
+                                 THEN json_extract(data, '$.transcript') ELSE '[]' END)), '') || char(10) ||
+    COALESCE((SELECT group_concat(value, char(10))
+              FROM json_each(CASE WHEN json_type(data, '$.callActions') = 'array'
+                                 THEN json_extract(data, '$.callActions') ELSE '[]' END)), ''))";
 
 /// Plain text for a result excerpt, from the same fields searched by SQL.
 pub(crate) fn excerpt(entry: &Entry, terms: &[String]) -> String {
@@ -25,8 +30,17 @@ pub(crate) fn excerpt(entry: &Entry, terms: &[String]) -> String {
     if let Some(text) = entry.data["voiceTranscriptText"].as_str() {
         parts.push(text.to_owned());
     }
+    if let Some(text) = entry.data["callSummary"].as_str() {
+        parts.push(text.to_owned());
+    }
+    if let Some(text) = entry.data["callNotes"].as_str() {
+        parts.push(text.to_owned());
+    }
     if let Some(lines) = entry.data["transcript"].as_array() {
         parts.extend(lines.iter().filter_map(|line| line["text"].as_str()).map(str::to_owned));
+    }
+    if let Some(actions) = entry.data["callActions"].as_array() {
+        parts.extend(actions.iter().filter_map(Value::as_str).map(str::to_owned));
     }
     let text = parts.join("\n");
     // Work in characters: lowercasing can change the byte length of non-ASCII text.
@@ -85,7 +99,8 @@ mod tests {
                 &lane,
                 EntryKind::Notice,
                 0,
-                &json!({"text":"Release call", "callSeconds":12, "transcript":[{"from":"user","text":"Árbol launch"}]}),
+                &json!({"text":"Release call", "callSeconds":12, "callSummary":"Árbol launch is set", "callActions":["Árbol review"],
+                    "callNotes":"Árbol owner approved", "transcript":[{"from":"user","text":"Árbol launch"}]}),
             )
             .unwrap();
         let receipt = store
@@ -118,6 +133,7 @@ mod tests {
         assert_eq!(roster.iter().map(|e| &e.id).collect::<Vec<_>>(), vec![&notes.id, &receipt.id, &call.id]);
         assert_eq!(store.search_messages("bot", &terms, None, 10).unwrap().len(), 3);
         assert!(excerpt(&call, &terms).contains("Árbol"));
+        assert!(excerpt(&call, &terms).contains("owner approved"), "the notes are part of the searchable text");
         assert_eq!(store.roster_search(&["bot".into()], &terms, receipt.seq, 10).unwrap()[0].id, call.id);
     }
 }

@@ -206,6 +206,14 @@ public extension HostClient {
         return res.entries
     }
 
+    /// The user's own notes on a call; empty removes them. The host returns the saved line.
+    func setCallNotes(botId: String, entryId: String, notes: String) async throws -> Entry {
+        struct Body: Encodable { var botId, entryId, notes: String }
+        struct Res: Decodable { var entry: Entry }
+        let res: Res = try await self.call("setCallNotes", Body(botId: botId, entryId: entryId, notes: notes))
+        return res.entry
+    }
+
     /// The newest 200 bot-to-bot notices between a bot's chat and a peer, oldest first.
     func botConversation(botId: String, peerId: String) async throws -> [Entry] {
         struct Res: Decodable { var entries: [Entry] }

@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +38,9 @@ import com.codync.android.core.withCallEntries
 import com.codync.android.design.*
 import com.kyant.shapes.RoundedRectangle
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
@@ -87,6 +91,72 @@ import kotlinx.serialization.json.longOrNull
                     contentAlignment = Alignment.Center) { Spinner(14.dp) }
             }
             itemsIndexed(messages) { _, message -> CallMessageRow(message) }
+            line?.let { item("record") { CallRecord(it, botId, store) } }
+        }
+    }
+}
+
+/**
+ * What the call decided and left to do, and the user's own notes, which never touch the transcript
+ * (iOS `CallRecordView`).
+ */
+@Composable private fun CallRecord(line: Entry, botId: String, store: AppStore) {
+    val summary = line.data["callSummary"]?.jsonPrimitive?.contentOrNull
+    val actions = (line.data["callActions"] as? JsonArray).orEmpty().mapNotNull { it.jsonPrimitive.contentOrNull }
+    val saved = line.data["callNotes"]?.jsonPrimitive?.contentOrNull.orEmpty()
+    var draft by remember(line.id) { mutableStateOf<String?>(null) }
+    var savedState by remember(line.id) { mutableStateOf<Boolean?>(null) }
+    var saving by remember(line.id) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val notes = draft ?: saved
+    Column(Modifier.fillMaxWidth().clip(RoundedRectangle(16.dp)).background(Palette.surface).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (summary != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(tr("Summary"), style = Type.caption, color = Palette.tertiary)
+                MarkdownText(summary)
+            }
+        }
+        if (actions.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(tr("Actions"), style = Type.caption, color = Palette.tertiary)
+                actions.forEach { action ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+                        Symbol("circle.fill", size = 5.dp, tint = Palette.tertiary)
+                        Text(action, style = Type.footnote, color = Palette.text)
+                    }
+                }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(tr("Your notes"), style = Type.caption, color = Palette.tertiary)
+            PlainTextField(notes, { draft = it; savedState = null }, Modifier.fillMaxWidth()
+                .clip(RoundedRectangle(12.dp)).background(Palette.background).padding(10.dp),
+                prompt = tr("Add what you want to remember about this call."), minLines = 3, maxLines = 8)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton(if (saving) tr("Saving…") else tr("Save notes"), enabled = !saving && notes.trim() != saved.trim()) {
+                    saving = true
+                    savedState = null
+                    scope.launch {
+                        try {
+                            store.setCallNotes(botId, line.id, notes)
+                            draft = null
+                            savedState = true
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            savedState = false
+                        } finally {
+                            saving = false
+                        }
+                    }
+                }
+                Text(when (savedState) {
+                    true -> tr("Saved on this computer.")
+                    false -> tr("The notes could not be saved.")
+                    null -> ""
+                }, style = Type.caption, color = if (savedState == false) Palette.danger else Palette.tertiary)
+            }
         }
     }
 }
