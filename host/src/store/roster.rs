@@ -1,6 +1,7 @@
 //! Bounded roster queries share the transcript's visible-message rules.
 
 use super::entries::row_entry;
+use super::message_search::{SEARCH_TEXT, SEARCHABLE};
 use super::visibility::PUBLIC;
 use super::{Entry, Store};
 use crate::LockExt;
@@ -26,7 +27,7 @@ impl Store {
     ) -> Result<Vec<Entry>> {
         let mut sql = format!(
             "SELECT {COLS} FROM entries WHERE bot_id IN (SELECT value FROM json_each(?1))
-             AND seq < ?2 AND {PUBLIC} AND {VISIBLE}
+             AND seq < ?2 AND {PUBLIC} AND {SEARCHABLE}
              AND EXISTS (SELECT 1 FROM bots WHERE bots.id = entries.bot_id AND deleted = 0
                          AND COALESCE(json_extract(config, '$.hidden'), 0) = 0)"
         );
@@ -38,11 +39,7 @@ impl Store {
         }
         for term in terms {
             args.push(term.to_lowercase().into());
-            write!(
-                sql,
-                " AND instr(codync_lower(CAST(COALESCE(json_extract(data, '$.text'), '') AS TEXT)), ?{}) > 0",
-                args.len()
-            )?;
+            write!(sql, " AND instr(codync_lower(CAST({SEARCH_TEXT} AS TEXT)), ?{}) > 0", args.len())?;
         }
         args.push(limit.into());
         write!(sql, " ORDER BY seq DESC LIMIT ?{}", args.len())?;

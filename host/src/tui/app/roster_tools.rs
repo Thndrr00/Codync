@@ -269,7 +269,11 @@ impl App {
                         .into_iter()
                         .flatten()
                         .filter(|entry| {
-                            entry["kind"] == "user" || entry["kind"] == "agent" && entry["data"]["final"] == true
+                            entry["kind"] == "user"
+                                || entry["kind"] == "agent" && entry["data"]["final"] == true
+                                || entry["kind"] == "notice"
+                                    && (entry["data"]["callSeconds"].is_u64()
+                                        || entry["data"]["source"] == "voice_decisions")
                         })
                         .cloned()
                         .collect();

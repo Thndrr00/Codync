@@ -17,7 +17,7 @@ pub mod flows;
 mod inflight;
 pub(crate) mod mcp_policies;
 mod memory;
-mod message_search;
+pub(crate) mod message_search;
 mod model;
 pub mod open_items;
 mod research;
