@@ -1,0 +1,5 @@
+.attention-inbox { padding: 16px; overflow-y: auto; }
+.attention-row { padding: 8px 10px; border-radius: 12px; background: var(--surface); align-items: center; }
+.attention-open { flex: 1; min-width: 0; text-align: start; color: var(--text); font: inherit; }
+.attention-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.attention-badge { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--attention); color: var(--background); font-size: 11px; line-height: 18px; text-align: center; }

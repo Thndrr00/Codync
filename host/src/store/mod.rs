@@ -16,6 +16,7 @@ pub mod flow_steps;
 pub mod flows;
 mod inflight;
 pub(crate) mod mcp_policies;
+mod attention;
 mod memory;
 mod model;
 pub mod open_items;

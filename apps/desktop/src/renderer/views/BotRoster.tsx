@@ -14,6 +14,9 @@ import { BotRow } from './BotRow'
 import { ComputerHeadingLabel, ComputerRosterSection } from './ComputerRosterSection'
 import { UpdateNeededCard } from './UpdateNeededCard'
 import { RosterControls, RosterPreview } from './RosterControls'
+import { AttentionInboxView } from './AttentionInboxView'
+import { AttentionInbox } from '../store/attention-inbox'
+import { Sheet } from '../components/Overlay'
 import { RosterSection } from './RosterSection'
 import { RosterStops } from '../store/roster-query'
 import { rosterProject, rosterProjectLabel } from '../lib/roster-query'
@@ -57,6 +60,12 @@ export function BotRoster({ roster, compact, onContext, onSectionContext, openEx
   const [collapsedProjects, setCollapsedProjects] = usePref(prefs.collapsedProjects)
   const [stops] = useState(() => new RosterStops())
   useModel(stops)
+  const [inbox] = useState(() => new AttentionInbox())
+  useModel(inbox)
+  const [inboxOpen, setInboxOpen] = useState(false)
+  const inboxStores = roster.sections.map((section) => section.store)
+  const inboxKey = inboxStores.map((store) => store.computer.id).join(',')
+  useEffect(() => { inbox.follow(inboxStores); return () => inbox.dispose() }, [inbox, inboxKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const selected = app.selection
   const [hovered, setHovered] = useState<string | null>(null)
   const [botDrag, setBotDragState] = useState<BotDrag | null>(null)
@@ -295,10 +304,14 @@ export function BotRoster({ roster, compact, onContext, onSectionContext, openEx
   return (
     <>
       {!compact ? <RosterControls {...roster} attention={roster.allItems.filter((i) => ['needsInput', 'error'].includes(i.bot.status)).length}
+        inbox={inbox.total} openInbox={() => setInboxOpen(true)}
         active={activeItems.length} stopAll={() => new Set(activeItems.map((i) => i.store)).forEach((store) => store.stopAll())} /> : null}
       {!roster.items.length && roster.allItems.length ? <div className="roster-empty">No bots match these filters <button onClick={() => { roster.setQuery(''); roster.setFilter('all') }}>Clear filters</button></div> : null}
       {sections}
       {validPreview ? <RosterPreview item={validPreview} close={() => setPreview(null)} open={() => { app.select(validPreview.ref); setPreview(null) }} /> : null}
+      <Sheet open={inboxOpen} onClose={() => setInboxOpen(false)} width={620} height={640}>
+        <AttentionInboxView inbox={inbox} close={() => setInboxOpen(false)} />
+      </Sheet>
       {lift ? <RosterGhost key={lift.seq} lift={lift} ghost={ghost} compact={compact} /> : null}
     </>
   )

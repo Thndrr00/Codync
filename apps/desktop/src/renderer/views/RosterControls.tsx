@@ -8,12 +8,15 @@ import { rosterFilters, type RosterFilter, type RosterGrouping } from '../lib/ro
 import type { RosterItem } from '../store/app-model'
 import { RosterQuery, openRosterHit } from '../store/roster-query'
 import './roster-controls.css'
+import './attention-inbox.css'
 import { SavedHistorySearches } from './SavedHistorySearches'
 import type { SearchScope } from '../store/search-shortcuts'
 
-export function RosterControls({ query, setQuery, filter, setFilter, grouping, setGrouping, attention, active, stopAll }: {
+export function RosterControls({ query, setQuery, filter, setFilter, grouping, setGrouping, attention, inbox, openInbox, active, stopAll }: {
   query: string; setQuery: (value: string) => void; filter: RosterFilter; setFilter: (value: RosterFilter) => void
   grouping: RosterGrouping; setGrouping: (value: RosterGrouping) => void; attention: number
+  /** Items in the attention inbox, on every computer shown. */
+  inbox: number; openInbox: () => void
   /** Bots working or waiting on the user, across the computers shown. */
   active: number; stopAll: () => void
 }) {
@@ -22,6 +25,10 @@ export function RosterControls({ query, setQuery, filter, setFilter, grouping, s
     <HStack gap={8}>
       <ChoicePicker selection={filter} options={rosterFilters.map((f) => ({ ...f, label: f.id === 'attention' ? `${f.label} (${attention})` : f.label }))} onChange={setFilter} />
       <ChoicePicker selection={grouping} options={[{ id: 'manual', label: 'Manual order' }, { id: 'project', label: 'By project' }]} onChange={setGrouping} />
+      <HStack gap={2}>
+        <IconButton title={`Attention (${inbox})`} icon="tray" onClick={openInbox} />
+        {inbox ? <Text className="attention-badge" aria-hidden>{inbox > 99 ? '99+' : String(inbox)}</Text> : null}
+      </HStack>
       {active ? <IconButton title={`Stop all (${active})`} icon="stop.fill" onClick={stopAll} /> : null}
     </HStack>
   </VStack>

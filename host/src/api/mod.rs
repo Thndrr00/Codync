@@ -3,6 +3,7 @@
 //! direct end-to-end encrypted channel phones use (see `channel`).
 
 mod apps_bridge;
+mod attention;
 pub mod apps_runtime;
 mod bots;
 mod catalog;
@@ -18,6 +19,7 @@ mod marketplace;
 mod network;
 mod openapi;
 mod origin;
+mod permission;
 mod plugins;
 mod rebinding;
 mod recipe;
@@ -213,6 +215,9 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     }
     if crate::chat::pptx::METHODS.contains(&method) {
         return crate::chat::pptx::api_call(hub, method, &b).await;
+    }
+    if attention::METHODS.contains(&method) {
+        return attention::call(hub, caller, method, &b).await;
     }
     if replies::METHODS.contains(&method) {
         return replies::call(hub, method, &b);
