@@ -157,9 +157,18 @@ data class BotInsights(
     val authreturn: InsightAuthReturn = InsightAuthReturn(),
     val diffcard: InsightDiffCard = InsightDiffCard(),
     val cloudcache: InsightCloudCache = InsightCloudCache(),
+    val ogg: InsightOgg = InsightOgg(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed Ogg/Opus framing summary. */
+@Serializable
+data class InsightOgg(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val packets: Int = 0, val pages: Int = 0, val samples: Int = 0, val ms: Int = 0,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed cloud-computer cache summary. */

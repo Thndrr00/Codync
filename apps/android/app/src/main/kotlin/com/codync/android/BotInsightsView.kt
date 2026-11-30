@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val ogg = insights.ogg
+            CardSection("Ogg/Opus") {
+                row { Text(ogg.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Packets", ogg.packets.toString()) }
+                row { ValueRow("Pages", ogg.pages.toString()) }
+                row { ValueRow("Duration (ms)", ogg.ms.toString()) }
+            }
             val cloudcache = insights.cloudcache
             CardSection("Cloud cache") {
                 row { Text(cloudcache.headline, style = Type.subheadline.semibold, color = Palette.text) }

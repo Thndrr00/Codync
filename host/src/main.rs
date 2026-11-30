@@ -105,6 +105,7 @@ mod bdots_more;
 mod bdots_no_ai;
 mod bdots_notices;
 mod bdots_notify;
+mod bdots_ogg;
 mod bdots_openbot;
 mod bdots_opendots;
 mod bdots_palette;

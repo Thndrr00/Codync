@@ -154,6 +154,7 @@ public struct BotInsights: Decodable, Sendable {
     public let authreturn: InsightAuthReturn
     public let diffcard: InsightDiffCard
     public let cloudcache: InsightCloudCache
+    public let ogg: InsightOgg
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -183,6 +184,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed Ogg/Opus framing summary.
+public struct InsightOgg: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let packets: Int
+    public let pages: Int
+    public let samples: Int
+    public let ms: Int
     public let summary: [InsightSummaryRow]
 }
 

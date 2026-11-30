@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Ogg/Opus de AppuBot (30 adiciones + UI en 4 clientes)
+
+`bdots_ogg.rs` añade 21 helpers puros y 9 constantes adaptados de
+`apps/desktop/src/main/core/audio/ogg.ts` de **AppuBot** (Apache 2.0): CRC-32 de Ogg, lacing,
+posiciones de granule y cabecera OpusHead. El endpoint `botInsights` añade el campo `ogg`; la
+sección «Ogg/Opus» se muestra en los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Caché cloud de AppuBot (22 adiciones + UI en 4 clientes)
 
 `bdots_cloud_cache.rs` añade 17 helpers puros y 5 constantes adaptados de

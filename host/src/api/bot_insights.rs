@@ -4142,6 +4142,23 @@ fn cloud_cache_view() -> Value {
     })
 }
 
+/// Ogg/Opus framing from AppuBot.
+fn ogg_view() -> Value {
+    use crate::bdots_ogg as o;
+
+    let head = o::opus_head(1, o::PRE_SKIP, o::SAMPLE_RATE);
+    json!({
+        "headline": format!("{} · {} · {}", o::PACKETS_PER_PAGE, o::PRE_SKIP, o::duration_ms(48_000)),
+        "tone": if o::parse_opus_head(&head).is_some() { "good" } else { "secondary" },
+        "icon": "waveform.path",
+        "packets": o::trimmed_end(50, 960, u64::from(o::PRE_SKIP), None),
+        "pages": o::page_count(50),
+        "samples": o::total_samples(50, 960, u64::from(o::PRE_SKIP)),
+        "ms": o::duration_ms(o::total_samples(50, 960, u64::from(o::PRE_SKIP))),
+        "summary": o::summary(50, 960),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4349,6 +4366,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "authreturn": auth_return_view(),
         "diffcard": diff_card_view(),
         "cloudcache": cloud_cache_view(),
+        "ogg": ogg_view(),
         "description": description,
         "model": model,
         "provider": provider,

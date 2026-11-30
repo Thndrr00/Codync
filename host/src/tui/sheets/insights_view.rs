@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let ogg = &data["ogg"];
+    if ogg.is_object() {
+        line(buf, &mut y, tr("Ogg/Opus").into_owned(), t.bold.patch(t.panel));
+        let headline = ogg["headline"].as_str().unwrap_or("");
+        let pages = ogg["pages"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {pages} pages"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let cloudcache = &data["cloudcache"];
     if cloudcache.is_object() {
         line(buf, &mut y, tr("Cloud cache").into_owned(), t.bold.patch(t.panel));
