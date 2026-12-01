@@ -112,7 +112,7 @@ export function TeamRoom({ data, store, busy, run }: { data: TeamOverview; store
           ) : (
             <VStack gap={6} className="team-rows">
               {data.blockers.map((blocker, i) => (
-                <HStack key={i} gap={8} align="start" className="team-blocker">
+                <HStack key={i} gap={8} align="flex-start" className="team-blocker">
                   <Icon name={blocker.kind === 'approval' ? 'hand.raised' : blocker.kind === 'routine' ? 'clock.badge.exclamationmark' : 'exclamationmark.triangle'} size={14} />
                   <VStack gap={2} grow>
                     <Text size="callout" weight="medium">{blocker.title}</Text>

@@ -206,7 +206,7 @@ impl App {
             Kind::Task => {
                 self.sheet(
                     "createTeamTask",
-                    json!({"title": draft.title.trim(), "botId": target, "state": "todo"}),
+                    json!({"title": draft.title.trim(), "detail": draft.context.trim(), "botId": target, "state": "todo"}),
                     Reply::TeamChanged,
                 );
             }

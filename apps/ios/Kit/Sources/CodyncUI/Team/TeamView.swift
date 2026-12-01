@@ -55,7 +55,6 @@ public struct TeamView: View {
     }
 
     @MainActor private func reload() async {
-        guard !busy else { return }
         do {
             let overview = try await store.withLink { try await $0.teamOverview() }
             if !Task.isCancelled { data = overview; error = nil }
