@@ -89,17 +89,38 @@ impl Schedule {
         None
     }
 
+    /// Whether today's occurrence (or this weekday's occurrence) has already passed.
+    ///
+    /// A schedule that never ran (an upgraded host, or one enabled just before its hour) is due once its
+    /// scheduled time on the current day has passed, not a day or a week later. It does not fire before that
+    /// time or on another weekday, so enabling it at noon still waits for tomorrow's early hour.
+    fn passed_today(&self, now: i64) -> bool {
+        let Some(now) = Local.timestamp_millis_opt(now).single() else { return false };
+        let date = now.date_naive();
+        if self.cadence == Cadence::Weekly && date.weekday() != iso_weekday(self.weekday) {
+            return false;
+        }
+        let Some(naive) = date.and_hms_opt(u32::from(self.hour.min(23)), 0, 0) else { return false };
+        let Some(at) = Local.from_local_datetime(&naive).earliest() else { return false };
+        at.timestamp_millis() <= now.timestamp_millis()
+    }
+
     fn due(&self, now: i64) -> bool {
         if !self.enabled {
             return false;
         }
-        // A schedule that never ran (an upgraded host, or one enabled just before its hour) is due at the
-        // first matching occurrence, not a whole day or week later. Anchor one interval back for that case.
-        let interval = match self.cadence {
-            Cadence::Daily => 24 * 60 * 60 * 1000,
-            Cadence::Weekly => 7 * 24 * 60 * 60 * 1000,
-        };
-        self.next_run_at(self.last_run_at.unwrap_or(now - interval)).is_some_and(|next| next <= now)
+        match self.last_run_at {
+            Some(last) => self.next_run_at(last).is_some_and(|next| next <= now),
+            None => self.passed_today(now),
+        }
+    }
+
+    /// The next run a client should show: now while one is due, else the next scheduled occurrence.
+    fn upcoming(&self, now: i64) -> Option<i64> {
+        if self.due(now) {
+            return Some(now);
+        }
+        self.next_run_at(self.last_run_at.unwrap_or(now))
     }
 }
 
@@ -237,7 +258,7 @@ fn status(hub: &Hub, schedule: &Schedule) -> Value {
         "hour": schedule.hour,
         "weekday": schedule.weekday,
         "lastRunAt": schedule.last_run_at,
-        "nextRunAt": schedule.next_run_at(schedule.last_run_at.unwrap_or(now)),
+        "nextRunAt": schedule.upcoming(now),
         "keyFingerprint": key_fingerprint(hub),
         "cloudReady": cloud_ready(hub),
         "backups": read_history(hub),
@@ -433,6 +454,33 @@ mod tests {
         let after = Local.with_ymd_and_hms(2026, 11, 30, 3, 0, 0).unwrap();
         assert!(!schedule.due(before.timestamp_millis()));
         assert!(schedule.due(after.timestamp_millis()));
+    }
+
+    #[test]
+    fn a_never_run_schedule_at_a_passed_hour_does_not_wait_for_tomorrow() {
+        // Enabled at 23:00 for an 03:00 backup: today's occurrence passed long ago, so it runs now instead
+        // of waiting a whole day. The next run after that moves to tomorrow.
+        let schedule = Schedule { enabled: true, cadence: Cadence::Daily, hour: 3, weekday: 1, last_run_at: None };
+        let late = Local.with_ymd_and_hms(2026, 11, 30, 23, 0, 0).unwrap().timestamp_millis();
+        assert!(schedule.due(late));
+        assert_eq!(schedule.upcoming(late), Some(late));
+        let ran = Schedule { last_run_at: Some(late), ..schedule };
+        let next = ran.upcoming(late).unwrap();
+        let next = Local.timestamp_millis_opt(next).single().unwrap();
+        assert_eq!((next.day(), next.hour()), (1, 3));
+    }
+
+    #[test]
+    fn a_never_run_weekly_schedule_waits_for_its_weekday() {
+        let schedule = Schedule { enabled: true, cadence: Cadence::Weekly, hour: 4, weekday: 3, last_run_at: None };
+        let monday = Local.with_ymd_and_hms(2026, 11, 30, 12, 0, 0).unwrap();
+        let wednesday_before = Local.with_ymd_and_hms(2026, 12, 2, 3, 59, 0).unwrap();
+        let wednesday_after = Local.with_ymd_and_hms(2026, 12, 2, 4, 0, 0).unwrap();
+        let thursday = Local.with_ymd_and_hms(2026, 12, 3, 4, 0, 0).unwrap();
+        assert!(!schedule.due(monday.timestamp_millis()));
+        assert!(!schedule.due(wednesday_before.timestamp_millis()));
+        assert!(schedule.due(wednesday_after.timestamp_millis()));
+        assert!(!schedule.due(thursday.timestamp_millis()));
     }
 
     #[test]

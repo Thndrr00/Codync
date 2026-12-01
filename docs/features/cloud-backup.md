@@ -22,9 +22,10 @@ The cloud sweeps backups older than 90 days, and those of computers or accounts 
 `setBackupSchedule { enabled, cadence, hour, weekday }`: `cadence` is `daily` or `weekly`, `hour`
 is local 0–23, `weekday` is ISO (1 Monday, 7 Sunday). `backupStatus` answers:
 `enabled`, `cadence`, `hour`, `weekday`, `lastRunAt`, `nextRunAt`, `keyFingerprint`,
-`cloudReady`, `backups`, `notice`, `restoreNotice`. A schedule with no last run waits for its next
-occurrence; after each run it moves one day or week ahead. The background loop checks every five
-minutes.
+`cloudReady`, `backups`, `notice`, `restoreNotice`. A schedule that never ran is due once its
+scheduled time today (or on its weekday) has passed, so enabling it just before the hour does not
+wait a whole interval; after each run it moves one day or week ahead. `nextRunAt` is now while a run
+is due. The background loop checks every five minutes.
 
 A backup needs the Codync cloud on and this computer in an account (`cloudReady`).
 
