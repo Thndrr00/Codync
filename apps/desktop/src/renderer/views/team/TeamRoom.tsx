@@ -6,6 +6,7 @@ import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
 import type { BotStore } from '../../store/bot-store'
 import {
+  graphPositions,
   nameOf,
   teamAction,
   type RunAction,
@@ -199,21 +200,6 @@ function WorkRow({ node, store, busy, run }: { node: TeamNode; store: BotStore; 
       <IconButton title={tr('Pause')} icon="pause.fill" disabled={!node.canPause || busy !== null} onClick={() => void run(`pause-${node.botId}`, () => teamAction(store, 'pause', { botId: node.botId }))} />
     </HStack>
   )
-}
-
-function graphPositions(data: TeamOverview): Map<string, { x: number; y: number }> {
-  const positions = new Map<string, { x: number; y: number }>()
-  const lead = data.nodes.find((node) => node.lead)
-  if (lead) positions.set(lead.botId, { x: 380, y: 54 })
-  const rest = data.nodes.filter((node) => node !== lead)
-  rest.forEach((node, i) => {
-    const x = rest.length === 1 ? 380 : 70 + (i * 620) / Math.max(1, rest.length - 1)
-    positions.set(node.botId, { x, y: 206 })
-  })
-  data.groups.forEach((group, i) => {
-    positions.set(group.botId, { x: 100 + i * 130, y: 130 })
-  })
-  return positions
 }
 
 function shortName(name: string) {
