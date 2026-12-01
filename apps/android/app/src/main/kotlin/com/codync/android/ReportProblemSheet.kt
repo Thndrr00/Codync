@@ -60,6 +60,11 @@ import java.time.format.DateTimeFormatter
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var sent by remember { mutableStateOf<String?>(null) }
+    // Captured in composition: the button actions and their coroutines are not composable.
+    val sentText = tr("Report sent. Thank you.")
+    val savedText = tr("The report was saved. Codync will retry it.")
+    val stillText = tr("Still not sent. Codync will try again.")
+    val failedText = tr("The report could not be sent.")
 
     val pickScreenshot = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -89,13 +94,12 @@ import java.time.format.DateTimeFormatter
         scope.launch {
             try {
                 val report = store.retryProblemReport(failed.id)
-                sent = if (report.state == "sent") tr("Report sent. Thank you.")
-                    else tr("Still not sent. Codync will try again.")
+                sent = if (report.state == "sent") sentText else stillText
                 reports = runCatching { store.problemReports() }.getOrDefault(reports)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                error = failure.message ?: tr("The report could not be sent.")
+                error = failure.message ?: failedText
             } finally {
                 busy = false
             }
@@ -156,8 +160,7 @@ import java.time.format.DateTimeFormatter
                                 try {
                                     val report = store.submitProblemReport(description, includeErrors, includeLog, screenshot, botId, entryId)
                                     // "Sent" is the host's word: a failed delivery stays on the computer and is retried.
-                                    sent = if (report.state == "sent") tr("Report sent. Thank you.")
-                                        else tr("The report was saved. Codync will retry it.")
+                                    sent = if (report.state == "sent") sentText else savedText
                                     description = ""
                                     screenshot = null
                                     preview = null
@@ -165,7 +168,7 @@ import java.time.format.DateTimeFormatter
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled
                                 } catch (failure: Exception) {
-                                    error = failure.message ?: tr("The report could not be sent.")
+                                    error = failure.message ?: failedText
                                 } finally {
                                     busy = false
                                 }
