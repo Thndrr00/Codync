@@ -28,7 +28,7 @@ fn fixture() -> Fixture {
         "t".into(),
         0,
     );
-    let cfg: BotConfig = serde_json::from_value(json!({"id": uuid::Uuid::new_v4().to_string(), "name": "Memory", "backend": "fixture", "command": "x", "cwd": dir, "sharedMemory": false})).unwrap();
+    let cfg: BotConfig = serde_json::from_value(json!({"id": uuid::Uuid::new_v4().to_string(), "name": "Memory", "backend": "fixture", "command": "x", "cwd": dir.display().to_string(), "sharedMemory": false})).unwrap();
     hub.store.save_bot(&cfg).unwrap();
     Fixture { hub, cfg, dir }
 }

@@ -26,9 +26,10 @@ fn fixture() -> Fixture {
     let store = Store::open(&dir.join("test.db")).expect("store");
     let hub = Hub::new(store, "beliefs-test".into(), Identity::load_or_create(&dir).expect("identity"), "t".into(), 0);
     let id = uuid::Uuid::new_v4().to_string();
-    let cfg: BotConfig =
-        serde_json::from_value(json!({"id": id, "name": "Bot", "backend": "fixture", "command": "x", "cwd": dir}))
-            .expect("config");
+    let cfg: BotConfig = serde_json::from_value(
+        json!({"id": id, "name": "Bot", "backend": "fixture", "command": "x", "cwd": dir.display().to_string()}),
+    )
+    .expect("config");
     hub.store.save_bot(&cfg).expect("bot");
     let _: Option<Identity> = None;
     Fixture { hub, cfg, dir }
