@@ -31,29 +31,29 @@ import java.util.Date
     }
     Column(Modifier.fillMaxSize().background(Palette.background)) {
         ModalHeader({ Text(tr("Security center"), style = Type.body.semibold, color = Palette.text) },
-            trailing = { IconButton("Refresh", "arrow.clockwise") { attempt++ } })
+            trailing = { IconButton(tr("Refresh"), "arrow.clockwise") { attempt++ } })
         CardForm {
             val report = data
             when {
                 loading -> CardSection { row { Spinner() } }
-                error != null -> CardSection(footer = error) { row { SecondaryButton("Try again", action = { attempt++ }) } }
+                error != null -> CardSection(footer = error) { row { SecondaryButton(tr("Try again"), action = { attempt++ }) } }
                 report != null -> {
                     CardSection(footer = tr(report.revocationNotice)) {
-                        row { ValueRow("Computer signing key", value = report.signKey) }
-                        row { ValueRow("Computer encryption key", value = report.boxKey) }
+                        row { ValueRow(tr("Computer signing key"), value = report.signKey) }
+                        row { ValueRow(tr("Computer encryption key"), value = report.boxKey) }
                     }
                     if (report.devices.isEmpty()) CardSection {
                         row { Text(tr("No devices have access."), color = Palette.secondary) }
                     }
                     for (device in report.devices) CardSection(deviceTitle(device)) {
                         val scopes = device.scopes.ifEmpty { listOf("no scopes") }.map { tr(it) }.joinToString(", ")
-                        row { ValueRow("State", value = tr(if (device.connected) "Connected" else "Disconnected")) }
-                        row { ValueRow("Scopes", value = scopes) }
-                        row { ValueRow("Source", value = tr(if (device.source == "account") "Approved through the account" else "Paired with a QR code")) }
-                        row { ValueRow("Public device key", value = device.key) }
-                        row { ValueRow("Last access", value = device.lastSeenAt?.let(::securityTime) ?: tr("Not recorded")) }
+                        row { ValueRow(tr("State"), value = tr(if (device.connected) "Connected" else "Disconnected")) }
+                        row { ValueRow(tr("Scopes"), value = scopes) }
+                        row { ValueRow(tr("Source"), value = tr(if (device.source == "account") "Approved through the account" else "Paired with a QR code")) }
+                        row { ValueRow(tr("Public device key"), value = device.key) }
+                        row { ValueRow(tr("Last access"), value = device.lastSeenAt?.let(::securityTime) ?: tr("Not recorded")) }
                         for (alert in device.alerts) row { Text(tr(alert), color = Palette.danger, style = Type.body) }
-                        if (device.canRevoke) row { SecondaryButton("Revoke access", action = { target = device }) }
+                        if (device.canRevoke) row { SecondaryButton(tr("Revoke access"), action = { target = device }) }
                     }
                     CardSection("Security activity", footer = tr(report.activityNotice)) {
                         if (report.activity.isEmpty()) row { Text(tr("No recorded security activity."), color = Palette.secondary) }

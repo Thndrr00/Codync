@@ -65,7 +65,7 @@ import kotlinx.coroutines.launch
         CardForm {
             CardSection("Export", tr("Bots, their instructions and settings, routines, memory and artifact metadata in one file. Folders, accounts, connectors, keys, conversations and artifact contents stay on this computer.")) {
                 row { Text(tr("Give the file to nobody you don't trust: memory and bot instructions are readable in it."), style = Type.body, color = Palette.secondary) }
-                row { SecondaryButton(if (exporting) "Preparing…" else "Share account file", enabled = !exporting) {
+                row { SecondaryButton(if (exporting) tr("Preparing…") else tr("Export account file"), enabled = !exporting) {
                     scope.launch {
                         exporting = true
                         error = null
@@ -78,8 +78,8 @@ import kotlinx.coroutines.launch
             }
             CardSection("Import", preview?.let { tr(it.notice) }) {
                 row { Text(tr("Choose a file this computer or another Codync made. Nothing is written until you import."), style = Type.body, color = Palette.secondary) }
-                row { SecondaryButton("Choose account file") { chooser.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) } }
-                if (name.isNotBlank()) row { ValueRow("File", value = name) }
+                row { SecondaryButton(tr("Choose account file")) { chooser.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) } }
+                if (name.isNotBlank()) row { ValueRow(tr("File"), value = name) }
                 val reportNow = report
                 if (reportNow != null) {
                     for (section in reportNow.sections) row {
@@ -107,10 +107,10 @@ import kotlinx.coroutines.launch
                         }
                     }
                     if ("bots" in included && (bots?.imported ?: 0) > 0) row {
-                        PlainTextField(cwd, { cwd = it }, Modifier.fillMaxWidth(), prompt = "Folder for new bots, an absolute path")
+                        PlainTextField(cwd, { cwd = it }, Modifier.fillMaxWidth(), prompt = tr("An absolute path on this computer"))
                     }
-                    row { SegmentedChoice(resolution, listOf("skip" to "Keep what's here", "keepBoth" to "Keep both"), { resolution = it }) }
-                    row { PrimaryButton(if (importing) "Importing…" else "Import account",
+                    row { SegmentedChoice(resolution, listOf("skip" to tr("Keep what's here"), "keepBoth" to tr("Keep both")), { resolution = it }) }
+                    row { PrimaryButton(if (importing) tr("Importing…") else tr("Import account"),
                         enabled = !importing && included.isNotEmpty() && !needsFolder) {
                         scope.launch {
                             importing = true
