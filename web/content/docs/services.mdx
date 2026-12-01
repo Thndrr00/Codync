@@ -17,7 +17,7 @@ Each service picks how its window signs in:
 - **Its own** keeps a session for that service alone. What you sign in there never touches the session the rest of Codync uses, and it stays signed in between runs.
 - **The app's** uses the session the rest of Codync already has, so a service you already signed in opens signed in — Codync's automatic sign-in.
 
-Both are available on every client: the desktop picks the choice in Settings (and restarts that window), and the phone and tablet open the service in a sheet inside Codync with **Codync's** or **Its own** at the top (on iPhone a session kept inside Codync; on Android the phone's browser, since its web view keeps one session for the app).
+Both are available on every client: the desktop picks the choice in Settings (and restarts that window), and the phone and tablet open the service in a sheet inside Codync with **Codync's** or **Its own** at the top — it starts on Codync's, and Its own is a session kept inside Codync on iPhone, or the phone's browser on Android (its web view keeps one session for the app).
 
 Nothing is injected and no password is stored: the service's own sign-in page runs in the window, as in a browser. Changing the choice closes that service's window so the next open starts with the other session.
 

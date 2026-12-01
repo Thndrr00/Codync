@@ -192,7 +192,19 @@ export function OmniRouteCard({
             </Text>
             <IconButton title={tr('Check again')} icon="arrow.clockwise" disabled={busy} onClick={() => void refresh()} />
             {status?.running ? (
-              <Button kind="secondary" onClick={() => void window.codync.services.open('omniroute')}>
+              <Button
+                kind="secondary"
+                onClick={() =>
+                  void window.codync.services
+                    .open('omniroute')
+                    .then((opened) => {
+                      if (!opened) setError(tr('Set OmniRoute’s address in Settings → Services.'))
+                    })
+                    .catch((reason: unknown) =>
+                      setError(reason instanceof Error ? reason.message : String(reason)),
+                    )
+                }
+              >
                 {tr('Dashboard')}
               </Button>
             ) : null}
