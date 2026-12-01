@@ -27,7 +27,11 @@ The same plan backs the import, so what the person approved is what happens.
 `resolution` is `skip` (keep what is here, the default) or `keepBoth` (add the imported item
 beside it). Bots, routines and memory notes are renamed with ` (imported)` or `-imported` when
 both are kept; `MEMORY.md` merges the lines it lacks instead of being duplicated. `sections`
-narrows the import; omitting it imports every section.
+narrows the import; omitting it, or sending an empty list, imports every section.
+
+Clients preview the file they just chose, with every section selected, and start the next file
+clean instead of keeping the previous choices. A computer that answers after the file was chosen
+gets one more preview request, not a spinner.
 
 `importAccount` makes new bots in `cwd` (required only when a bot must be created) through the
 same `bundle::import` path as `importBots`. One item that fails doesn't stop the rest: the answer
@@ -50,4 +54,5 @@ Older hosts answer "unknown method"; clients show the error. Additive: no `minAp
 change.
 
 Tests: host `account_archive::tests` (file limits, plan under both resolutions, memory merge,
-preview counts), iPhone `AccountArchiveTests`, Android `AccountArchiveTest`.
+preview counts, settings when no section is named), iPhone `AccountArchiveTests`, Android
+`AccountArchiveTest`.

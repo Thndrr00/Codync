@@ -20,6 +20,7 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 「電腦管理」新增「Services」：唯讀查看這台電腦的 n8n 與 OpenDesign 是否執行、版本與連接埠。
 - 「電腦管理」新增「Account archive」：把 Bot、設定、Routine、記憶與 artifact 中繼資料匯出成一個檔案，或先預覽再匯入，並選擇衝突時保留哪一份。
 - 「電腦管理」新增「Cloud backup」：排程加密備份到 Codync 雲端、用預覽還原，並顯示可在遺失這台電腦的金鑰時使用的復原碼；雲端只看得到密文。
+- 賬戶選單新增「Delete account」：刪除你的 Codync 賬戶與其裝置存取權；電腦上的 Bot 與對話會保留。
 
 ### en-US
 - Computer management now includes a Security center: each device's public key, scopes, last access and warnings, and revoking this phone's access.
@@ -32,6 +33,7 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Computer management has a read-only Services page for n8n and OpenDesign: whether each runs, its version and its port.
 - Computer management now includes Account archive: export bots, settings, routines, memory and artifact metadata as one file, or preview an import and choose what to keep when an item already exists.
 - Computer management now includes Cloud backup: schedule encrypted backups to the Codync cloud, restore with a preview, and see a recovery code for when this computer's key is lost. The cloud only receives ciphertext.
+- The account sheet can delete your Codync account and its device access; each computer keeps its bots and chats.
 
 ## 2.39.0
 
