@@ -160,6 +160,7 @@ private struct ComputerRows: View {
     @State private var networkSheet = false
     @State private var studio = false
     @State private var designProjects = false
+    @State private var brandKits = false
     @State private var services = false
 
     var body: some View {
@@ -174,6 +175,8 @@ private struct ComputerRows: View {
             Button { studio = true } label: { RowLabel("OpenDesign", systemImage: "paintpalette", chevron: true) }
                 .buttonStyle(.plain)
             Button { designProjects = true } label: { RowLabel("Design projects", systemImage: "folder", chevron: true) }
+                .buttonStyle(.plain)
+            Button { brandKits = true } label: { RowLabel("Brand kits", systemImage: "paintpalette", chevron: true) }
                 .buttonStyle(.plain)
             Button { services = true } label: { RowLabel("Services", systemImage: "server.rack", chevron: true) }
                 .buttonStyle(.plain)
@@ -228,6 +231,7 @@ private struct ComputerRows: View {
                 items.append(MenuItem("Image generation", icon: "photo") { imageSettings = true })
                 items.append(MenuItem("OpenDesign", icon: "paintpalette") { studio = true })
                 items.append(MenuItem("Design projects", icon: "folder") { designProjects = true })
+                items.append(MenuItem("Brand kits", icon: "paintpalette") { brandKits = true })
                 items.append(MenuItem("Services", icon: "server.rack") { services = true })
             }
             if store.screen != nil, store.connection == .online {
@@ -248,6 +252,7 @@ private struct ComputerRows: View {
         .codyncSheet(isPresented: $imageSettings) { ImageGenerationSettings().environment(store) }
         .codyncSheet(isPresented: $studio) { StudioOverviewView().environment(store) }
         .codyncSheet(isPresented: $designProjects) { DesignProjectsView().environment(store) }
+        .codyncSheet(isPresented: $brandKits) { BrandKitsView().environment(store) }
         .codyncSheet(isPresented: $services) { ServicesView().environment(store) }
         .codyncSheet(isPresented: $networkSheet) { NetworkSheet().environment(store) }
         .codyncOverlay(isPresented: $coloring) { close in
