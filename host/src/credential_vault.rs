@@ -67,8 +67,11 @@ pub fn list(store: &crate::store::Store) -> Result<Value> {
         }
         let (service, name) = service_of(&slot);
         let meta = meta(store, &slot);
+        let id = Target::Vault(slot.clone()).id();
+        let rotatable = slot != CONNECTORS;
+        let requires_value = !host_generated(&slot);
         items.push(json!({
-            "id": Target::Vault(slot.clone()).id(),
+            "id": id,
             "label": label_of(&slot),
             "service": service,
             "serviceName": name,
@@ -76,8 +79,8 @@ pub fn list(store: &crate::store::Store) -> Result<Value> {
             "slot": slot,
             "updatedAt": meta["updatedAt"],
             "fingerprint": meta["fingerprint"],
-            "rotatable": slot != CONNECTORS,
-            "requiresValue": !host_generated(&slot),
+            "rotatable": rotatable,
+            "requiresValue": requires_value,
             "testable": true,
         }));
     }
@@ -91,12 +94,12 @@ pub fn list(store: &crate::store::Store) -> Result<Value> {
         for field in fields {
             items.push(json!({
                 "id": Target::Connector { id: connector.id.clone(), field: field.clone() }.id(),
-                "label": field,
+                "label": field.clone(),
                 "service": "connectors",
                 "serviceName": connector.name,
                 "kind": "connector",
                 "slot": CONNECTORS,
-                "connectorId": connector.id,
+                "connectorId": connector.id.clone(),
                 "field": field,
                 "updatedAt": meta["updatedAt"],
                 "fingerprint": Value::Null,

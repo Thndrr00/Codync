@@ -39,9 +39,10 @@ pub fn overview(hub: &Hub) -> Result<Value> {
             .map(|tools| serde_json::to_value(tools).unwrap_or_else(|_| json!([])))
             .unwrap_or_else(|_| json!([]));
         let last_test = hub.store.kv_get(&tested_key(id)).and_then(|raw| serde_json::from_str::<Value>(&raw).ok());
+        let name = connector["name"].as_str().unwrap_or(id).to_owned();
         items.push(json!({
             "id": id,
-            "name": connector["name"].as_str().unwrap_or(id),
+            "name": name,
             "description": connector["description"].as_str().unwrap_or_default(),
             "kind": connector["kind"].as_str().unwrap_or_default(),
             "auth": connector["auth"].as_str().unwrap_or("none"),
