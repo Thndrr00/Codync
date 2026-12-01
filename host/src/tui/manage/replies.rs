@@ -15,6 +15,7 @@ impl App {
                 return;
             }
         };
+        let backup_ran = matches!(&r, Reply::BackupRan);
         match r {
             Reply::Computer(reply) => self.computer_reply(&reply, Ok(v)),
             Reply::McpTools(reply) => self.mcp_tools_reply(&reply, Ok(v)),
@@ -317,6 +318,55 @@ impl App {
                     }
                 }
             }
+            Reply::Backup | Reply::BackupRan => {
+                let status = if v.get("status").is_some() { v["status"].clone() } else { v.clone() };
+                for o in &mut self.overlays {
+                    if let Overlay::Backup(s) = o {
+                        s.status = Some(status.clone());
+                        s.busy = false;
+                        s.error = None;
+                        if backup_ran {
+                            s.preview = None;
+                            s.report = None;
+                        }
+                        s.selected = s.selected.min(status["backups"].as_array().map_or(0, Vec::len).saturating_sub(1));
+                    }
+                }
+            }
+            Reply::BackupKeyUsed => {
+                self.flash("Recovery code saved");
+                self.call("backupStatus", json!({}), After::Sheet(Reply::Backup));
+            }
+            Reply::BackupPreview => {
+                for o in &mut self.overlays {
+                    if let Overlay::Backup(s) = o {
+                        s.busy = false;
+                        s.error = None;
+                        s.confirm = false;
+                        s.preview = Some(v.clone());
+                    }
+                }
+            }
+            Reply::BackupRestored => {
+                for o in &mut self.overlays {
+                    if let Overlay::Backup(s) = o {
+                        s.busy = false;
+                        s.error = None;
+                        s.confirm = false;
+                        s.preview = None;
+                        s.report = Some(v.clone());
+                    }
+                }
+            }
+            Reply::BackupKeyRevealed => {
+                for o in &mut self.overlays {
+                    if let Overlay::Backup(s) = o {
+                        s.busy = false;
+                        s.error = None;
+                        s.revealed = Some(v.clone());
+                    }
+                }
+            }
             Reply::PluginScaffolded => {
                 if let Some(i) = self.overlays.iter().rposition(|o| matches!(o, Overlay::Fields(_))) {
                     self.overlays.truncate(i);
@@ -524,6 +574,21 @@ impl App {
                     if let Overlay::AccountArchive(s) = o {
                         s.busy = false;
                         s.confirm = false;
+                        s.error = Some(e.clone());
+                    }
+                }
+            }
+            Reply::Backup
+            | Reply::BackupRan
+            | Reply::BackupPreview
+            | Reply::BackupRestored
+            | Reply::BackupKeyRevealed
+            | Reply::BackupKeyUsed => {
+                for o in &mut self.overlays {
+                    if let Overlay::Backup(s) = o {
+                        s.busy = false;
+                        s.confirm = false;
+                        s.typing = false;
                         s.error = Some(e.clone());
                     }
                 }

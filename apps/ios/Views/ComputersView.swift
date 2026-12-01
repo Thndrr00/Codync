@@ -164,6 +164,7 @@ private struct ComputerRows: View {
     @State private var privacy = false
     @State private var security = false
     @State private var archive = false
+    @State private var backup = false
 
     var body: some View {
         summary
@@ -183,6 +184,8 @@ private struct ComputerRows: View {
             Button { Motion.animate { privacy = true } } label: { RowLabel("Data and privacy", systemImage: "hand.raised", chevron: true) }
                 .buttonStyle(.plain)
             Button { Motion.animate { archive = true } } label: { RowLabel("Account archive", systemImage: "archivebox", chevron: true) }
+                .buttonStyle(.plain)
+            Button { Motion.animate { backup = true } } label: { RowLabel("Cloud backup", systemImage: "externaldrive.badge.icloud", chevron: true) }
                 .buttonStyle(.plain)
             Button { services = true } label: { RowLabel("Services", systemImage: "server.rack", chevron: true) }
                 .buttonStyle(.plain)
@@ -260,6 +263,7 @@ private struct ComputerRows: View {
         .codyncSheet(isPresented: $security) { SecurityCenterView().environment(store) }
         .codyncSheet(isPresented: $privacy) { PrivacyDataMapView().environment(store) }
         .codyncSheet(isPresented: $archive) { AccountArchiveView().environment(store) }
+        .codyncSheet(isPresented: $backup) { BackupView().environment(store) }
         .codyncSheet(isPresented: $services) { ServicesView().environment(store) }
         .codyncSheet(isPresented: $networkSheet) { NetworkSheet().environment(store) }
         .codyncOverlay(isPresented: $coloring) { close in

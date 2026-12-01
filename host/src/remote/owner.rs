@@ -50,6 +50,7 @@ pub fn remember(hub: &Hub, now: Option<&Owner>) -> Result<()> {
             }
         }
         hub.store.kv_delete(SIGNED)?;
+        crate::backup::forget_history(hub)?;
     }
     hub.store.kv_set(OWNER, &saved)
 }

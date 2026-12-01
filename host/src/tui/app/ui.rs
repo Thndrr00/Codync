@@ -61,6 +61,7 @@ pub enum Action {
     Privacy,
     SecurityCenter,
     AccountArchive,
+    Backup,
     RefreshAgents,
     Pair,
     Network,
@@ -81,7 +82,7 @@ pub enum Action {
     Appearance(super::super::appearance::Appearance),
 }
 
-pub const ACTIONS: [(&str, &str, Action); 34] = [
+pub const ACTIONS: [(&str, &str, Action); 35] = [
     ("New bot…", "n", Action::NewBot),
     ("New group chat…", "m", Action::NewGroup),
     ("Extensions: agents, connectors, skills…", "A", Action::Market),
@@ -96,6 +97,7 @@ pub const ACTIONS: [(&str, &str, Action); 34] = [
     ("Data and privacy…", "", Action::Privacy),
     ("Security center…", "", Action::SecurityCenter),
     ("Account archive…", "", Action::AccountArchive),
+    ("Cloud backup…", "", Action::Backup),
     ("Refresh agents", "", Action::RefreshAgents),
     ("Pair a phone…", "P", Action::Pair),
     ("Network: your other computers…", "N", Action::Network),
@@ -556,6 +558,8 @@ pub enum Overlay {
     SecurityCenter(super::super::manage::SecurityCenter),
     /// Export an account file, or preview and import one.
     AccountArchive(super::super::manage::AccountArchive),
+    /// Encrypted cloud backups: schedule, run, restore and the recovery code.
+    Backup(super::super::manage::Backup),
     /// The collections an artifact belongs to, over its Library.
     Collections(CollectionPicker),
     /// The review inbox: artifacts waiting for the user's look, over the bot's pages.

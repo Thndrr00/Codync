@@ -26,6 +26,7 @@ import { EnterpriseSection } from './EnterpriseSection'
 import { DiagnosticsButton } from './DiagnosticsButton'
 import { GettingStartedSection } from './GettingStartedSection'
 import { AccountArchiveSection } from './AccountArchiveSection'
+import { BackupSection } from './BackupSection'
 import { WeekSummaryView } from './WeekSummaryView'
 import { VoiceChatSettingsView } from './VoiceChatSettingsView'
 import { ComputerAccessView } from '../computer-access/ComputerAccessView'
@@ -208,6 +209,7 @@ function GeneralSettings({ onExtensions, onAccess }: { onExtensions?: () => void
         </div>
       </CardSection>
       {app.local ? <AccountArchiveSection store={app.local} /> : null}
+      {app.local ? <BackupSection store={app.local} /> : null}
       <CardSection title="Appearance">
         <ValueRow label="Theme">
           <ChoicePicker selection={appearance} options={[...APPEARANCES]} onChange={(value) => void window.codync.app.setAppearance(value).then(setAppearance)} />

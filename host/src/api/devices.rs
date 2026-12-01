@@ -138,6 +138,9 @@ const LOCAL_ONLY: &[&str] = &[
     // Backups live beside this computer's studio data, so only it lists or writes them.
     "openDesignBackups",
     "backupOpenDesign",
+    // A backup's recovery code is the key: only the computer reveals or replaces it.
+    "revealBackupKey",
+    "recoverBackupKey",
     // Checking OpenDesign's releases, choosing a channel and installing a build are the computer's.
     "openDesignUpdatePolicy",
     "setOpenDesignUpdatePolicy",

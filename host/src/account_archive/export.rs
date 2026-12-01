@@ -13,7 +13,7 @@ use codync_mem::files as mf;
 use serde_json::Value;
 use std::collections::HashMap;
 
-pub(super) fn archive(hub: &Hub) -> Result<Value> {
+pub(crate) fn archive(hub: &Hub) -> Result<Value> {
     let bots: Vec<_> = hub
         .store
         .bots()?

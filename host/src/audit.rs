@@ -17,6 +17,10 @@ pub fn action(method: &str) -> Option<&'static str> {
         "revokeDevice" | "revokeSecurityDevice" | "forgetDevice" => "A device was revoked",
         "exportAccount" => "The account was exported",
         "importAccount" => "An account file was imported",
+        "runBackup" => "An encrypted backup was uploaded",
+        "restoreBackup" => "An account backup was restored",
+        "deleteBackup" => "A cloud backup was deleted",
+        "setBackupSchedule" => "The cloud backup schedule changed",
         "decidePairing" => "A pairing request was decided",
         "setCloud" | "setCloudUrl" => "The cloud connection changed",
         "networkJoin" => "This computer joined a network",
@@ -58,7 +62,15 @@ pub fn detail(method: &str, body: &Value) -> String {
             .map(|hosts| hosts.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", "))
             .unwrap_or_default(),
         "setEnterprise" => at("issuer"),
-        "disconnectEnterprise" | "rotateScim" | "removeMember" | "exportAccount" | "importAccount" => String::new(),
+        "disconnectEnterprise"
+        | "rotateScim"
+        | "removeMember"
+        | "exportAccount"
+        | "importAccount"
+        | "runBackup"
+        | "restoreBackup"
+        | "deleteBackup"
+        | "setBackupSchedule" => String::new(),
         "addMember" => at("email"),
         "revokeDevice" | "revokeSecurityDevice" => at("key"),
         _ => {

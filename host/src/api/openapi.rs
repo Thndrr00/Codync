@@ -42,7 +42,7 @@ pub const OPENAPI: &str = r##"{
     "/api/{method}": {
       "post": {
         "summary": "Run one host method",
-        "description": "The method names the operation and the body carries its arguments. The method table below maps each documented method to its request and answer schema.\n\n| Method | Request | Answer |\n| --- | --- | --- |\n| `privacyDataMap` | `EmptyRequest` | `PrivacyDataMap` |\n| `designSystems` | `EmptyRequest` | `DesignSystemsResponse` |\n| `designTemplates` | `EmptyRequest` | `DesignTemplatesResponse` |\n| `designPrompts` | `EmptyRequest` | `DesignPromptsResponse` |\n| `designProjects` | `EmptyRequest` | `DesignProjectsResponse` |\n| `designProjectFiles` | `StudioProjectRequest` | `DesignProjectFilesResponse` |\n| `readDesignFile` | `ReadDesignFileRequest` | `ReadDesignFileResponse` |\n| `designSource`, `designStudio` | `EmptyRequest` | `DesignSourceStatus` |\n| `designProjectsShared` | `EmptyRequest` | `DesignProjectsSharedResponse` |\n| `shareDesignProject` | `ShareDesignProjectRequest` | `ShareDesignProjectResponse` |\n| `library` | `LibraryRequest` | `LibraryResponse` |\n| `readArtifact` | `ReadArtifactRequest` | `ReadArtifactResponse` |\n| `exportArtifact` | `ArtifactRequest` | `ExportArtifactResponse` |\n| `exportArtifactFile` | `ExportArtifactFileRequest` | `ExportArtifactFileResponse` |\n| `artifactVersions` | `ArtifactRequest` | `ArtifactVersionsResponse` |\n| `reviewItems` | `ReviewItemsRequest` | `ReviewItemsResponse` |\n| `chatCall` | `ChatCallRequest` | `PublishArtifactResponse` or `ListArtifactsResponse` |\n| `plugins` | `EmptyRequest` | `PluginsResponse` |\n| `installPlugin` | `InstallPluginRequest` | `InstallPluginResponse` |\n| `approvePlugin` | `ApprovePluginRequest` | `ApprovePluginResponse` |\n| `revokePlugin` | `RevokePluginRequest` | `RevokePluginResponse` |\n| `pluginScaffold` | `PluginScaffoldRequest` | `PluginCheckResponse` |\n| `pluginValidate` | `PluginValidateRequest` | `PluginCheckResponse` |",
+        "description": "The method names the operation and the body carries its arguments. The method table below maps each documented method to its request and answer schema.\n\n| Method | Request | Answer |\n| --- | --- | --- |\n| `privacyDataMap` | `EmptyRequest` | `PrivacyDataMap` |\n| `exportAccount` | `EmptyRequest` | `AccountArchive` |\n| `previewAccountImport` | `{archive, sections?, resolution?, cwd?}` | `AccountImportPreview` |\n| `importAccount` | `{archive, sections?, resolution?, cwd?}` | `AccountImportReport` |\n| `backupStatus`, `backupList` | `EmptyRequest` | `BackupStatus` |\n| `setBackupSchedule` | `{enabled, cadence, hour, weekday}` | `BackupStatus` |\n| `runBackup` | `EmptyRequest` | `{record, status}` |\n| `previewBackup`, `restoreBackup` | `{id, sections?, resolution?, cwd?}` | `AccountImportPreview` or `AccountImportReport` |\n| `deleteBackup` | `{id}` | `BackupStatus` |\n| `revealBackupKey` | `EmptyRequest` | `{key, fingerprint, notice}` |\n| `recoverBackupKey` | `{key}` | `{keyFingerprint}` |\n| `designSystems` | `EmptyRequest` | `DesignSystemsResponse` |\n| `designTemplates` | `EmptyRequest` | `DesignTemplatesResponse` |\n| `designPrompts` | `EmptyRequest` | `DesignPromptsResponse` |\n| `designProjects` | `EmptyRequest` | `DesignProjectsResponse` |\n| `designProjectFiles` | `StudioProjectRequest` | `DesignProjectFilesResponse` |\n| `readDesignFile` | `ReadDesignFileRequest` | `ReadDesignFileResponse` |\n| `designSource`, `designStudio` | `EmptyRequest` | `DesignSourceStatus` |\n| `designProjectsShared` | `EmptyRequest` | `DesignProjectsSharedResponse` |\n| `shareDesignProject` | `ShareDesignProjectRequest` | `ShareDesignProjectResponse` |\n| `library` | `LibraryRequest` | `LibraryResponse` |\n| `readArtifact` | `ReadArtifactRequest` | `ReadArtifactResponse` |\n| `exportArtifact` | `ArtifactRequest` | `ExportArtifactResponse` |\n| `exportArtifactFile` | `ExportArtifactFileRequest` | `ExportArtifactFileResponse` |\n| `artifactVersions` | `ArtifactRequest` | `ArtifactVersionsResponse` |\n| `reviewItems` | `ReviewItemsRequest` | `ReviewItemsResponse` |\n| `chatCall` | `ChatCallRequest` | `PublishArtifactResponse` or `ListArtifactsResponse` |\n| `plugins` | `EmptyRequest` | `PluginsResponse` |\n| `installPlugin` | `InstallPluginRequest` | `InstallPluginResponse` |\n| `approvePlugin` | `ApprovePluginRequest` | `ApprovePluginResponse` |\n| `revokePlugin` | `RevokePluginRequest` | `RevokePluginResponse` |\n| `pluginScaffold` | `PluginScaffoldRequest` | `PluginCheckResponse` |\n| `pluginValidate` | `PluginValidateRequest` | `PluginCheckResponse` |",
         "parameters": [
           {
             "name": "method",
@@ -238,6 +238,24 @@ pub const OPENAPI: &str = r##"{
           } }
         }
       },
+      "BackupStatus": {
+        "type": "object",
+        "required": ["enabled", "cadence", "hour", "weekday", "cloudReady", "backups", "notice", "restoreNotice"],
+        "properties": {
+          "enabled": { "type": "boolean" }, "cadence": { "type": "string", "enum": ["daily", "weekly"] },
+          "hour": { "type": "integer" }, "weekday": { "type": "integer" },
+          "lastRunAt": { "type": ["integer", "null"] }, "nextRunAt": { "type": ["integer", "null"] },
+          "keyFingerprint": { "type": ["string", "null"] }, "cloudReady": { "type": "boolean" },
+          "backups": { "type": "array", "items": {
+            "type": "object", "required": ["id", "sha256", "size", "createdAt"],
+            "properties": {
+              "id": { "type": "string" }, "sha256": { "type": "string" },
+              "size": { "type": "integer" }, "createdAt": { "type": "integer" }
+            }
+          } },
+          "notice": { "type": "string" }, "restoreNotice": { "type": "string" }
+        }
+      },
       "DeviceKeyRequest": {
         "type": "object", "required": ["key"],
         "properties": { "key": { "type": "string", "description": "The device's public key." } },
@@ -254,6 +272,15 @@ pub const OPENAPI: &str = r##"{
           "exportAccount",
           "previewAccountImport",
           "importAccount",
+          "backupStatus",
+          "setBackupSchedule",
+          "runBackup",
+          "backupList",
+          "previewBackup",
+          "restoreBackup",
+          "deleteBackup",
+          "revealBackupKey",
+          "recoverBackupKey",
           "securityCenter",
           "revokeSecurityDevice",
           "designSystems",
@@ -1014,6 +1041,15 @@ mod tests {
             "exportAccount",
             "previewAccountImport",
             "importAccount",
+            "backupStatus",
+            "setBackupSchedule",
+            "runBackup",
+            "backupList",
+            "previewBackup",
+            "restoreBackup",
+            "deleteBackup",
+            "revealBackupKey",
+            "recoverBackupKey",
             "securityCenter",
             "revokeSecurityDevice",
             "designSystems",
@@ -1038,6 +1074,7 @@ mod tests {
             "AccountArchive",
             "AccountImportPreview",
             "AccountImportReport",
+            "BackupStatus",
             "SecurityCenter",
             "DesignSystemsResponse",
             "DesignTemplatesResponse",

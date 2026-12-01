@@ -171,6 +171,11 @@ impl Archive {
     }
 }
 
+/// The portable file this computer's account makes now (also what a cloud backup seals).
+pub(crate) fn archive(hub: &Hub) -> Result<Value> {
+    export::archive(hub)
+}
+
 /// The sections a request names; none named means all of them.
 fn sections(b: &Value) -> Result<Vec<Section>> {
     match b.get("sections") {

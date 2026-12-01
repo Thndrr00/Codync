@@ -27,6 +27,10 @@ pub fn data_map() -> Value {
             "Account deletion removes the cloud account and access grants; local work stays on computers.",
             "Email, device names, public keys, platforms, connection times and traffic sizes; not encrypted channel contents.",
             "https://codync.dev/docs/remote-access#deleting-your-account"),
+        entry("backup", "Encrypted cloud backups", "This computer builds the account file; the Codync cloud keeps only its ciphertext.",
+            "The newest 14 uploads are kept; the cloud removes backups older than 90 days or belonging to a closed account.",
+            "Only ciphertext, its size, digest and time leave. This computer keeps the key, so the cloud can't read a backup.",
+            "https://codync.dev/docs/privacy#the-relay"),
         entry("relay", "Offline messages and webhooks", "The configured relay.",
             "Encrypted offline messages wait up to 24 hours; public webhook deliveries wait up to 72 hours.",
             "Offline messages are encrypted. Public webhooks and enabled cloud assistant requests are readable by the relay.",
@@ -54,7 +58,7 @@ mod tests {
     fn every_category_explains_storage_retention_egress_and_management() {
         let map = data_map();
         let entries = map["entries"].as_array().unwrap();
-        assert_eq!(entries.len(), 9);
+        assert_eq!(entries.len(), 10);
         let mut ids = std::collections::HashSet::new();
         for entry in entries {
             assert!(ids.insert(entry["id"].as_str().unwrap()));

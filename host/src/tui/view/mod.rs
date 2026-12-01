@@ -9,6 +9,7 @@
 mod account_archive;
 mod activity;
 mod analytics;
+mod backup;
 mod beliefs;
 mod bot_chat;
 mod buffer;

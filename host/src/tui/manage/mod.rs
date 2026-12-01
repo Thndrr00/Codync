@@ -12,6 +12,7 @@ mod analytics;
 mod artifact_comments;
 mod artifact_links;
 mod artifact_versions;
+mod backup;
 mod bot_chat;
 mod catalog;
 mod collections;
@@ -50,6 +51,7 @@ pub use analytics::AnalyticsSheet;
 pub use artifact_comments::{CommentField, Comments};
 pub use artifact_links::{LinkState, PublicLink, PublicLinks};
 pub use artifact_versions::Versions;
+pub use backup::Backup;
 pub use collections::{Collection, CollectionPicker, parse_collections};
 pub use design_projects::DesignProjects;
 pub use diff::{Diff, DiffKind, counts as diff_counts, line_diff};
@@ -206,6 +208,18 @@ pub enum Reply {
     AccountExported(String),
     /// An account file was imported (`importAccount`).
     AccountImported,
+    /// The backup schedule and its cloud list (`backupStatus`, `backupList`, `setBackupSchedule`).
+    Backup,
+    /// A backup was uploaded (`runBackup`).
+    BackupRan,
+    /// What restoring a backup would do (`previewBackup`).
+    BackupPreview,
+    /// A backup was restored (`restoreBackup`).
+    BackupRestored,
+    /// The recovery code (`revealBackupKey`).
+    BackupKeyRevealed,
+    /// A recovery code was checked and saved (`recoverBackupKey`).
+    BackupKeyUsed,
     SecurityRevoked,
 
     /// `pluginScaffold` wrote a minimal plugin: its folder and files.
