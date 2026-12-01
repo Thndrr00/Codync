@@ -83,6 +83,11 @@ impl App {
             }
             Some("artifact") => self.artifact_changed(&v["artifact"]),
             Some("syncState") => self.synced_event(v),
+            Some("notificationDigest") => {
+                let title = v["title"].as_str().unwrap_or("Summary");
+                let body = v["body"].as_str().unwrap_or_default();
+                self.flash(&format!("{title}: {body}"));
+            }
             Some("routineFlow") => self.flow_changed(&v["botIds"]),
             Some("entry") => {
                 if let Some((bot, e)) = Entry::parse(&v["entry"])

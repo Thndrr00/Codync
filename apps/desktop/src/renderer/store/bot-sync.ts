@@ -318,6 +318,17 @@ export class BotSync extends BotMirror {
       case 'syncState':
         this.onSyncedChat(event.chat, event.latestSeq)
         break
+      case 'notificationDigest':
+        // The host already applied the rules; show the one summary while the window is away.
+        if (typeof window !== 'undefined' && typeof document !== 'undefined' && window.codync
+          && (document.visibilityState !== 'visible' || !document.hasFocus())) {
+          window.codync.app.notify({
+            title: event.title,
+            body: event.body,
+            ref: event.botId ? `${this.computer.id}/${event.botId}` : '',
+          })
+        }
+        break
       case 'accessRequests':
         this.accessRequests = event.requests
         break

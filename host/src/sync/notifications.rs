@@ -203,6 +203,14 @@ pub fn flush_if_due(hub: &Hub) -> bool {
     {
         let (title, body) = digest_summary(&taken);
         crate::remote::push::notify_digest(hub, &row.config, &title, &body, &taken);
+        // A desktop or terminal that is connected sees the same summary without a relay.
+        let _ = hub.events.send(json!({
+            "type": "notificationDigest",
+            "title": title,
+            "body": body,
+            "botId": first.bot_id.clone(),
+            "count": taken.len(),
+        }));
         return true;
     }
     false
