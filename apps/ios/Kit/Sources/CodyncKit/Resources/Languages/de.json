@@ -2158,5 +2158,7 @@
   "Voice and notifications": "Sprache und Mitteilungen",
   "Voice engine on the device or the chosen provider; transcripts in the host conversation.": "Sprach-Engine auf dem Gerät oder beim gewählten Anbieter; Transkripte in der Host-Unterhaltung.",
   "Transcripts follow the conversation; provider retention follows its policy. The push service does not store notifications.": "Transkripte folgen der Unterhaltung; die Aufbewahrung beim Anbieter folgt dessen Richtlinie. Der Push-Dienst speichert keine Mitteilungen.",
-  "Cloud voice engines receive audio and context. Push carries encrypted previews and routing IDs; Live Activities carry status.": "Cloud-Sprach-Engines erhalten Audio und Kontext. Push überträgt verschlüsselte Vorschauen und Routing-IDs; Live-Aktivitäten übertragen den Status."
+  "Cloud voice engines receive audio and context. Push carries encrypted previews and routing IDs; Live Activities carry status.": "Cloud-Sprach-Engines erhalten Audio und Kontext. Push überträgt verschlüsselte Vorschauen und Routing-IDs; Live-Aktivitäten übertragen den Status.",
+  "control": "Steuerung",
+  "screen": "Bildschirm"
 }

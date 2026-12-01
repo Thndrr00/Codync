@@ -2158,5 +2158,7 @@
   "Voice and notifications": "Voz e notificações",
   "Voice engine on the device or the chosen provider; transcripts in the host conversation.": "Motor de voz no dispositivo ou no provedor escolhido; as transcrições na conversa do host.",
   "Transcripts follow the conversation; provider retention follows its policy. The push service does not store notifications.": "As transcrições acompanham a conversa; a retenção do provedor segue a política dele. O serviço de push não armazena notificações.",
-  "Cloud voice engines receive audio and context. Push carries encrypted previews and routing IDs; Live Activities carry status.": "Os motores de voz na nuvem recebem áudio e contexto. O push leva prévias criptografadas e IDs de roteamento; as atividades ao vivo levam o status."
+  "Cloud voice engines receive audio and context. Push carries encrypted previews and routing IDs; Live Activities carry status.": "Os motores de voz na nuvem recebem áudio e contexto. O push leva prévias criptografadas e IDs de roteamento; as atividades ao vivo levam o status.",
+  "control": "controle",
+  "screen": "tela"
 }

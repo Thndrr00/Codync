@@ -2158,5 +2158,7 @@
   "Voice and notifications": "语音与通知",
   "Voice engine on the device or the chosen provider; transcripts in the host conversation.": "语音引擎在设备上或所选提供商；转录稿在主机对话中。",
   "Transcripts follow the conversation; provider retention follows its policy. The push service does not store notifications.": "转录稿会跟随对话；提供商的保留期限依其政策。推送服务不存储通知。",
-  "Cloud voice engines receive audio and context. Push carries encrypted previews and routing IDs; Live Activities carry status.": "云端语音引擎会收到音频与上下文。推送会发送加密的预览与路由 ID；实时活动会发送状态。"
+  "Cloud voice engines receive audio and context. Push carries encrypted previews and routing IDs; Live Activities carry status.": "云端语音引擎会收到音频与上下文。推送会发送加密的预览与路由 ID；实时活动会发送状态。",
+  "control": "控制",
+  "screen": "屏幕"
 }

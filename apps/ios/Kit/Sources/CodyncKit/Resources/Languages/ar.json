@@ -190,5 +190,7 @@
   "The device disconnects immediately.": "ينقطع اتصال الجهاز فورًا.",
   "Daily token limit · {owner}": "حد الرموز اليومي · {owner}",
   "Shared memory": "ذاكرة مشتركة",
-  "All bots": "كل البوتات"
+  "All bots": "كل البوتات",
+  "control": "تحكم",
+  "screen": "شاشة"
 }

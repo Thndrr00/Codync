@@ -2158,5 +2158,7 @@
   "Voice and notifications": "Голос и уведомления",
   "Voice engine on the device or the chosen provider; transcripts in the host conversation.": "Голосовой движок на устройстве или у выбранного провайдера; расшифровки — в беседе хоста.",
   "Transcripts follow the conversation; provider retention follows its policy. The push service does not store notifications.": "Расшифровки следуют за беседой; срок хранения у провайдера зависит от его политики. Служба push не хранит уведомления.",
-  "Cloud voice engines receive audio and context. Push carries encrypted previews and routing IDs; Live Activities carry status.": "Облачные голосовые движки получают аудио и контекст. Push передаёт зашифрованные превью и идентификаторы маршрутизации; Live Activity — статус."
+  "Cloud voice engines receive audio and context. Push carries encrypted previews and routing IDs; Live Activities carry status.": "Облачные голосовые движки получают аудио и контекст. Push передаёт зашифрованные превью и идентификаторы маршрутизации; Live Activity — статус.",
+  "control": "управление",
+  "screen": "экран"
 }

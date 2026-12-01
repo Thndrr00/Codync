@@ -102,6 +102,6 @@ function deviceDetail(device: SecurityDevice, tr: (text: string) => string) {
     : device.lastSeenAt
       ? tr('seen {when}').replaceAll('{when}', tr(relativeDay(new Date(device.lastSeenAt))))
       : tr('Last access not recorded')
-  const scopes = device.scopes.length ? device.scopes.join(', ') : tr('no scopes')
+  const scopes = device.scopes.length ? device.scopes.map((scope) => tr(scope)).join(', ') : tr('no scopes')
   return `${paired} · ${seen} · ${scopes}`
 }
