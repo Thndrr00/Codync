@@ -45,7 +45,7 @@ impl Drop for PhoneClientGuard {
 }
 
 /// Event types only this computer's own apps receive.
-const LOCAL_EVENTS: &[&str] = &["accessRequests", "cloud", "pairingRequests"];
+const LOCAL_EVENTS: &[&str] = &["accessRequests", "cloud", "pairingRequests", "services"];
 
 #[cfg(test)]
 mod tests;
@@ -80,6 +80,7 @@ pub fn events_stream(
     // `rev` counts every mutation, but the catch-up replays only bots and entries: the
     // last rev it sends is where a client's initial load ends.
     let catch_up_rev = catch_up.last().and_then(|v| v["rev"].as_i64()).unwrap_or(since);
+    let local = matches!(caller, Caller::Local);
     let hello = json!({
         "type": "hello",
         "hostId": hub.host_id,
@@ -91,7 +92,8 @@ pub fn events_stream(
         // Live state like the two above: a `network` event sent before this stream began is in it.
         "network": crate::network::status(hub),
         "n8n": hub.n8n.state(),
-        "services": hub.services.state(),
+        // The update line is a shell command; only this computer's apps see it.
+        "services": if local { hub.services.state_local() } else { hub.services.state() },
         // How many catch-up events follow: `rev` can be ahead of all of them (a write no event carries).
         "catchUp": catch_up.len(),
     });
@@ -102,7 +104,6 @@ pub fn events_stream(
     catch_up.insert(0, icons);
     catch_up.insert(0, hello);
 
-    let local = matches!(caller, Caller::Local);
     let key = caller.device_key().to_owned();
     let guard = Arc::new(matches!(client, Some("ios" | "android")).then(|| PhoneClientGuard::new(hub.clone())));
     let tail = live.filter_map(move |msg| {

@@ -74,7 +74,7 @@ impl Auth {
     }
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 struct Entry {
     url: Option<String>,
     auth: Auth,
@@ -85,6 +85,22 @@ struct Entry {
     latest: Option<String>,
     checked_at: Option<i64>,
     error: Option<String>,
+}
+
+impl Default for Entry {
+    fn default() -> Self {
+        Self {
+            url: None,
+            auth: Auth::Own,
+            // A new entry checks by itself, as `new` and the clients assume.
+            auto_update: true,
+            update: None,
+            version: None,
+            latest: None,
+            checked_at: None,
+            error: None,
+        }
+    }
 }
 
 impl Entry {
@@ -105,19 +121,23 @@ impl Entry {
         self.update = None;
     }
 
-    fn wire(&self, name: &str) -> Value {
-        json!({
+    fn wire(&self, name: &str, with_update: bool) -> Value {
+        let mut entry = json!({
             "name": name,
             "url": self.url,
             "auth": self.auth.name(),
             "autoUpdate": self.auto_update,
-            "update": self.update,
             "version": self.version,
             "latest": self.latest,
             "checkedAt": self.checked_at,
             "error": self.error,
             "updateAvailable": self.update_available(),
-        })
+        });
+        // The command is a shell line: only this computer's own apps see it.
+        if with_update {
+            entry["update"] = json!(self.update);
+        }
+        entry
     }
 }
 
@@ -145,11 +165,21 @@ impl Services {
         Self { entries: Mutex::new(entries) }
     }
 
-    /// What clients show: each service's address, how it signs in, and its last check.
+    /// What another client shows: each service's address, how it signs in, and its last check.
+    /// The update line stays out; [`Self::state_local`] is for this computer's own apps.
     pub fn state(&self) -> Value {
+        self.state_with(false)
+    }
+
+    /// What this computer's apps show: the same state plus each service's update line.
+    pub fn state_local(&self) -> Value {
+        self.state_with(true)
+    }
+
+    fn state_with(&self, with_update: bool) -> Value {
         let entries = self.entries.locked();
         let services: serde_json::Map<String, Value> =
-            entries.iter().map(|(id, entry)| ((*id).to_owned(), entry.wire(name_of(*id)))).collect();
+            entries.iter().map(|(id, entry)| ((*id).to_owned(), entry.wire(name_of(*id), with_update))).collect();
         json!({ "services": services })
     }
 
@@ -175,7 +205,7 @@ impl Services {
                 entry.url = None;
                 entry.forget();
             }
-            return Ok(self.state());
+            return Ok(self.state_local());
         }
         let parsed = url::Url::parse(url)
             .with_context(|| format!("`url` must be a full address, like https://{id}.example.com"))?;
@@ -190,7 +220,7 @@ impl Services {
             self.entries.locked().entry(id).or_default().forget();
         }
         self.entries.locked().entry(id).or_default().url = Some(url);
-        Ok(self.state())
+        Ok(self.state_local())
     }
 
     /// Saves how it signs in and whether it looks for updates by itself.
@@ -214,7 +244,7 @@ impl Services {
             }
             self.entries.locked().entry(id).or_default().auto_update = auto;
         }
-        Ok(self.state())
+        Ok(self.state_local())
     }
 
     /// Saves the line this instance's update runs; an empty one takes it away.
@@ -231,7 +261,7 @@ impl Services {
         } else {
             store.kv_set(&key(id, "update"), command)?;
         }
-        Ok(self.state())
+        Ok(self.state_local())
     }
 
     /// Runs the update line on this computer, then asks the instance its version again.
@@ -265,7 +295,7 @@ impl Services {
         // What the instance says now matters even when the command failed.
         let state = match self.check(store, id).await {
             Ok(state) => state,
-            Err(_) => self.state(),
+            Err(_) => self.state_local(),
         };
         Ok(json!({
             "code": code,
@@ -273,7 +303,7 @@ impl Services {
             "stderr": stderr,
             "timedOut": timed_out,
             "ms": u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
-            "services": state,
+            "services": state["services"].clone(),
         }))
     }
 
@@ -290,11 +320,13 @@ impl Services {
                     entry.version = version;
                     entry.latest = latest;
                     entry.error = None;
-                    if let Some(version) = &entry.version {
-                        store.kv_set(&key(id, "version"), version)?;
+                    match &entry.version {
+                        Some(version) => store.kv_set(&key(id, "version"), version)?,
+                        None => store.kv_delete(&key(id, "version"))?,
                     }
-                    if let Some(latest) = &entry.latest {
-                        store.kv_set(&key(id, "latest"), latest)?;
+                    match &entry.latest {
+                        Some(latest) => store.kv_set(&key(id, "latest"), latest)?,
+                        None => store.kv_delete(&key(id, "latest"))?,
                     }
                     // Only a check that worked counts as done: a failed one is tried again next time.
                     let checked = crate::store::now_ms();
@@ -304,7 +336,7 @@ impl Services {
                 Err(error) => entry.error = Some(format!("{error:#}")),
             }
         }
-        Ok(self.state())
+        Ok(self.state_local())
     }
 }
 
@@ -483,14 +515,14 @@ mod tests {
         store.kv_set(&key("gitea", "checked"), "1234").expect("a stored check");
         store.kv_set(&key("gitea", "update"), "cd /srv/gitea && docker compose up -d").expect("a stored update");
         let services = Services::new(&store);
-        assert_eq!(services.state()["services"]["gitea"]["updateAvailable"], true);
+        assert_eq!(services.state_local()["services"]["gitea"]["updateAvailable"], true);
 
         // The same address, however written, is the same instance: nothing is forgotten.
         services.set_url(&store, "gitea", "https://git.example.com").expect("the same address");
-        assert_eq!(services.state()["services"]["gitea"]["version"], "1.22.0");
+        assert_eq!(services.state_local()["services"]["gitea"]["version"], "1.22.0");
 
         services.set_url(&store, "gitea", "https://other.example.com").expect("another address");
-        let state = services.state();
+        let state = services.state_local();
         assert_eq!(state["services"]["gitea"]["version"], Value::Null);
         assert_eq!(state["services"]["gitea"]["latest"], Value::Null);
         assert_eq!(state["services"]["gitea"]["checkedAt"], Value::Null);
@@ -507,13 +539,17 @@ mod tests {
         let store = Store::open(std::path::Path::new(":memory:")).expect("a store in memory");
         let services = Services::new(&store);
         services.set_update(&store, "gitea", "  docker compose pull && docker compose up -d  ").expect("a command");
-        assert_eq!(services.state()["services"]["gitea"]["update"], "docker compose pull && docker compose up -d");
+        assert_eq!(
+            services.state_local()["services"]["gitea"]["update"],
+            "docker compose pull && docker compose up -d"
+        );
+        assert_eq!(services.state()["services"]["gitea"]["update"], Value::Null, "a phone never sees the command");
         assert_eq!(
             store.kv_get(&key("gitea", "update")),
             Some("docker compose pull && docker compose up -d".to_owned())
         );
         services.set_update(&store, "gitea", " ").expect("clearing it");
-        assert_eq!(services.state()["services"]["gitea"]["update"], Value::Null);
+        assert_eq!(services.state_local()["services"]["gitea"]["update"], Value::Null);
         assert_eq!(store.kv_get(&key("gitea", "update")), None);
     }
 

@@ -353,7 +353,13 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             hub.n8n.set_port(&hub.store, u16::try_from(port).context("`port` must be 1024 or higher")?).await?;
             hub.n8n.state()
         }
-        "servicesStatus" => hub.services.state(),
+        "servicesStatus" => {
+            if matches!(caller, Caller::Local) {
+                hub.services.state_local()
+            } else {
+                hub.services.state()
+            }
+        }
         "setServiceUrl" => {
             let (service, url) = (str_arg(&b, "service")?, b["url"].as_str().context("`url` must be a string")?);
             let state = hub.services.set_url(&hub.store, service, url)?;
@@ -375,8 +381,13 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         }
         "serviceCheck" => {
             let state = hub.services.check(&hub.store, str_arg(&b, "service")?).await?;
-            let _ = hub.events.send(json!({"type": "services", "services": state.clone()}));
-            state
+            let _ = hub.events.send(json!({"type": "services", "services": hub.services.state_local()}));
+            if matches!(caller, Caller::Local) {
+                state
+            } else {
+                // The update line is a shell command; a phone never sees it.
+                hub.services.state()
+            }
         }
         "setServiceUpdate" => {
             let service = str_arg(&b, "service")?;

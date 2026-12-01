@@ -22,9 +22,9 @@ its window signs in, and the last update check; a window shows the service.
 | App | `apps/desktop/src/shared/services.ts` (the one list), `main/services.ts` (the windows), `views/settings/ServicesSettings.tsx`, `views/AppRail.tsx` |
 
 `hello` carries `services` — one entry per service with `name`, `url`, `auth`, `autoUpdate`,
-`update`, `version`, `latest`, `checkedAt`, `error` and `updateAvailable` — so the rail and Settings
-know them as soon as a window opens. Every change answers with the whole state and sends a `services`
-event; an empty `url` clears that service.
+`version`, `latest`, `checkedAt`, `error` and `updateAvailable` — so the rail and Settings know them
+as soon as a window opens; this computer's own apps also get `update`. Every change answers with the
+whole state and sends a `services` event; an empty `url` clears that service.
 
 On iPhone and Android, the computer's **Extensions → Services** lists the ones with an address,
 opens one in the browser and asks for its check; the address itself is still set on the computer.
@@ -75,7 +75,8 @@ that has a newer release and a command, one after another, and reports each resu
 Without a command there is nothing to run: **Releases** opens the project's page and the update
 stays with the instance's own admin page, package or container. The phones can check and open a
 service, but the command and the update itself stay on the computer: `setServiceUpdate` and
-`serviceUpdate` are local-only.
+`serviceUpdate` are local-only, and `servicesStatus` and the `services` events leave the command out
+for a paired device.
 
 ## Adding a service
 
