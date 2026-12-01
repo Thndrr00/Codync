@@ -11,7 +11,6 @@ pub enum ComputerResult {
     State,
     Files,
     Preview,
-    Command,
     Changed,
     History,
     Snapshots,
@@ -35,7 +34,6 @@ pub enum ComputerMode {
     Browse,
     Path,
     Site,
-    ConfirmCommand,
     SnapshotLabel,
     Commit,
     Branch,
@@ -70,14 +68,11 @@ pub struct ComputerSheet {
     pub folder: String,
     requested_folder: String,
     pub site: Editor,
-    pub command: Editor,
     pub preview: Option<String>,
     pub history: Option<Value>,
-    pub output: Option<Value>,
     pub scroll: u16,
     pub mode: ComputerMode,
     pub busy: bool,
-    pub running: bool,
     pub error: Option<String>,
     pub notice: Option<String>,
     pub snapshots: Vec<Value>,
@@ -107,7 +102,6 @@ pub struct ComputerSheet {
     upload: Option<Upload>,
     download: Option<Download>,
     request: u64,
-    command_request: u64,
 }
 fn s<'a>(value: &'a Value, key: &str) -> &'a str {
     value[key].as_str().unwrap_or_default()
@@ -129,14 +123,11 @@ impl App {
             folder: String::new(),
             requested_folder: String::new(),
             site: Editor::default(),
-            command: Editor::default(),
             preview: None,
             history: None,
-            output: None,
             scroll: 0,
             mode: ComputerMode::Browse,
             busy: false,
-            running: false,
             error: None,
             notice: None,
             snapshots: vec![],
@@ -166,7 +157,6 @@ impl App {
             upload: None,
             download: None,
             request: 0,
-            command_request: 0,
         });
         self.computer_request(&mut sheet, "computerPanel", json!({}), ComputerResult::State);
         self.overlays.push(Overlay::Computer(sheet));
@@ -184,15 +174,9 @@ impl App {
         if !matches!(method, "updateBot" | "finishProtectedEntry" | "openProtectedBrowser") {
             body["botId"] = sheet.bot.clone().into();
         }
-        let request = if matches!(kind, ComputerResult::Command) {
-            sheet.command_request += 1;
-            sheet.running = true;
-            sheet.command_request
-        } else {
-            sheet.request += 1;
-            sheet.busy = true;
-            sheet.request
-        };
+        sheet.request += 1;
+        sheet.busy = true;
+        let request = sheet.request;
         sheet.error = None;
         self.sheet(method, body, Reply::Computer(ComputerReply(sheet.scope.clone(), request, kind)));
     }
@@ -208,14 +192,14 @@ impl App {
         }
     }
     pub fn computer_reply(&mut self, reply: &ComputerReply, result: Result<Value, String>) {
-        let Some(index) = self.overlays.iter().position(|overlay| matches!(overlay, Overlay::Computer(sheet)
-            if sheet.scope == reply.0 && (if matches!(reply.2, ComputerResult::Command) {sheet.command_request} else {sheet.request}) == reply.1)) else { return; };
+        let Some(index) = self.overlays.iter().position(|overlay| {
+            matches!(overlay, Overlay::Computer(sheet)
+            if sheet.scope == reply.0 && sheet.request == reply.1)
+        }) else {
+            return;
+        };
         let Overlay::Computer(mut sheet) = self.overlays.remove(index) else { return };
-        if matches!(reply.2, ComputerResult::Command) {
-            sheet.running = false;
-        } else {
-            sheet.busy = false;
-        }
+        sheet.busy = false;
         match result {
             Err(error) => sheet.error = Some(error),
             Ok(value) => match reply.2 {
@@ -241,7 +225,6 @@ impl App {
                     sheet.scroll = 0;
                 }
                 ComputerResult::History => sheet.history = Some(value),
-                ComputerResult::Command => sheet.output = Some(value),
                 ComputerResult::Changed | ComputerResult::Resolved => {
                     sheet.approval = None;
                     self.load_current(&mut sheet);

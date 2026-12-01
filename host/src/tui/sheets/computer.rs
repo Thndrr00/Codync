@@ -33,14 +33,6 @@ pub fn draw(buf: &mut Buffer, area: Rect, sheet: &ComputerSheet) {
             true,
             true,
         );
-    } else if mode == ComputerMode::ConfirmCommand {
-        Paragraph::new(format!(
-            "Run on the REAL HOST?\n\n{}\n\nEnter confirms; Esc cancels. Limit: 30 seconds, 64 KiB per stream.",
-            sheet.command.text
-        ))
-        .wrap(Wrap { trim: false })
-        .style(palette.panel)
-        .render(body, buf);
     } else if mode == ComputerMode::SnapshotLabel {
         input_line(buf, body, body.y, &sheet.label, "Snapshot label", true, true);
     } else if mode == ComputerMode::Commit {
