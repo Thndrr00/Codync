@@ -259,7 +259,7 @@ pub fn panel(hub: &Hub) -> Result<Value> {
         items.push(json!({
             "id": id,
             "name": adapter["name"],
-            "description": adapter["description"],
+            "description": adapter["description"].as_str().unwrap_or_default(),
             "version": version(&id),
             "installed": adapter["installed"],
             "available": adapter["available"],

@@ -340,9 +340,7 @@ mod tests {
     use crate::store::Store;
 
     fn store() -> Store {
-        let dir = std::env::temp_dir().join(format!("codync-vault-{}", uuid::Uuid::new_v4()));
-        std::fs::create_dir_all(&dir).expect("dir");
-        let store = Store::open(&dir.join("codync.db")).expect("store");
+        let store = Store::open(std::path::Path::new(":memory:")).expect("store");
         market::vault::write(&store, "linear.key", "lin_api_secret").expect("write");
         store
     }

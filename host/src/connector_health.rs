@@ -141,7 +141,7 @@ mod tests {
 
     fn hub() -> (Arc<Hub>, tempfile_dir::Dir) {
         let dir = tempfile_dir::Dir::new();
-        let store = Store::open(&dir.path().join("codync.db")).expect("store");
+        let store = Store::open(std::path::Path::new(":memory:")).expect("store");
         let hub = Hub::new(
             store,
             "test".into(),
