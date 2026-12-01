@@ -50,65 +50,12 @@ test('panel loads actual host state and permission changes are sent as host inte
   assert.deepEqual(calls.find((call) => call.method === 'updateBot')?.body,
     { id: 'bot', computer: true, computerPermissions: { browser: true, files: true, shell: false } })
 })
-test('later folder selection wins over an older delayed listing', async () => {
-  const old = deferred<unknown>()
-  const { model } = fixture(async (_, body) => body.path === 'old' ? old.promise : { items: [{ name: 'new', directory: false, link: false }], truncated: false })
-  const first = model.open('old')
-  await model.open('new')
-  old.resolve({ items: [{ name: 'stale' }], truncated: false })
-  await first
-  assert.equal(model.path, 'new')
-  assert.equal(model.files[0].name, 'new')
-})
-test('revoked file capability clears preview and ignores the in-flight file result', async () => {
-  const file = deferred<unknown>()
-  const { model } = fixture(async (method) => method === 'readComputerFile' ? file.promise : { ...state, permissions: { ...state.permissions, files: false } })
-  const reading = model.open('note.txt', false)
-  await model.load()
-  file.resolve({ text: 'late contents' })
-  await reading
-  assert.equal(model.fileText, null)
-  assert.deepEqual(model.files, [])
-})
-test('a running command prevents duplicate clicks and has a bounded request timeout', async () => {
-  const pending = deferred<unknown>()
-  const { model, calls } = fixture(async (method) => method === 'runComputerCommand' ? pending.promise : state)
-  const first = model.run('echo hello')
-  await model.run('echo duplicate')
-  pending.resolve({ stdout: 'hello', stderr: '', exitCode: 0, success: true })
-  await first
-  assert.equal(calls.filter((call) => call.method === 'runComputerCommand').length, 1)
-  assert.equal(calls.find((call) => call.method === 'runComputerCommand')?.timeout, 40_000)
-  assert.equal(model.output?.stdout, 'hello')
-})
-test('command failure remains visible after background refresh instead of suggesting success', async () => {
-  const { model } = fixture(async (method) => {
-    if (method === 'runComputerCommand') throw new Error('Shell permission revoked')
-    return state
-  })
-  await model.run('command')
-  await model.load()
-  assert.match(model.error ?? '', /Shell permission revoked/)
-  assert.equal(model.output, null)
-  assert.equal(model.running, false)
-})
 test('manual entry sends only public site metadata and finishes by immutable entry identity', async () => {
   const { model, calls } = fixture()
   await model.protectedEntry('https://example.com/login')
   await model.protectedEntry(null, 'entry-id')
   assert.deepEqual(calls.find((call) => call.method === 'beginProtectedEntry')?.body, { botId: 'bot', site: 'https://example.com/login' })
   assert.deepEqual(calls.find((call) => call.method === 'finishProtectedEntry')?.body, { id: 'entry-id' })
-})
-test('a completed command from an old panel cannot overwrite output after remount', async () => {
-  const old = deferred<unknown>()
-  const { model } = fixture(async (method, body) => method === 'runComputerCommand'
-    ? body.command === 'old' ? old.promise : { stdout: 'new', stderr: '', exitCode: 0, success: true } : state)
-  const running = model.run('old')
-  model.dispose(); model.resume()
-  await model.run('new')
-  old.resolve({ stdout: 'old', stderr: '', exitCode: 0, success: true })
-  await running
-  assert.equal(model.output?.stdout, 'new')
 })
 test('a permission mutation supersedes an older background state response', async () => {
   const old = deferred<unknown>()

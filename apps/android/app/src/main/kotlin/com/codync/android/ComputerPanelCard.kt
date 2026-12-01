@@ -1,12 +1,7 @@
 package com.codync.android
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.codync.android.core.ComputerPermissions
 import com.codync.android.design.*
 import kotlinx.serialization.json.booleanOrNull
@@ -19,12 +14,11 @@ import kotlinx.serialization.json.contentOrNull
     val scope = rememberCoroutineScope()
     val model = remember(store, state.generation, botId) { ComputerPanelModel(botId, store, scope, state.generation) }
     var tab by remember(model) { mutableStateOf("status") }
-    var path by remember(model) { mutableStateOf("") }
     var site by remember(model) { mutableStateOf("") }
     LaunchedEffect(model) { model.watch() }
     val snapshot = model.snapshot
     CardSection("Computer", "These permissions gate Codync tools on the real host, not arbitrary harness tools. Desktop access includes apps, mouse and keyboard. Revocation cancels pending work; effects already sent cannot be undone.") {
-        row { SegmentedChoice(tab, listOf("status" to "Status", "files" to "Files", "activity" to "Activity"), { tab = it }) }
+        row { SegmentedChoice(tab, listOf("status" to "Status", "activity" to "Activity"), { tab = it }) }
         row { SecondaryButton("Refresh computer", enabled = !model.loading) { model.refresh() } }
         if (model.loading && snapshot == null) row { Waiting("Loading computer…") }
         if (tab == "status" && snapshot != null) {
@@ -53,23 +47,6 @@ import kotlinx.serialization.json.contentOrNull
                 row { PlainInput(site, { site = it }, "https://example.com (website, never the secret)") }
                 row { SecondaryButton("Pause for manual entry", enabled = !model.busy && snapshot.enabled && snapshot.permissions.browser && site.isNotBlank()) { model.protectedEntry(site) } }
             }
-        }
-        if (tab == "files") {
-            val allowed = snapshot?.enabled == true && snapshot.permissions.files
-            if (!allowed) row { Text("Enable computer access and Workspace files in Status.", style = Type.body, color = Palette.secondary) }
-            row { PlainInput(path, { path = it }, "Path relative to workspace") }
-            row { SecondaryButton("Open folder", enabled = allowed) { model.open(path) } }
-            row { Text("Folder: ${model.path.ifEmpty { "/" }}", style = Type.caption, color = Palette.secondary) }
-            for (file in model.files) row {
-                SecondaryButton((if (file.directory) "Folder: " else "") + file.name + if (file.link) " (link)" else "", enabled = allowed && !file.link) {
-                    val next = listOf(model.path, file.name).filter { it.isNotEmpty() }.joinToString("/")
-                    if (file.directory) path = next
-                    model.open(next, file.directory)
-                }
-            }
-            if (model.files.isEmpty()) row { Text("Open a folder to list its files. Empty folders show no entries.", style = Type.caption, color = Palette.secondary) }
-            if (model.truncated) row { Text("Showing at most 500 entries. Open a more specific folder.", style = Type.caption, color = Palette.secondary) }
-            model.text?.let { row { SelectionContainer { Text(it, style = Type.callout.monospaced, color = Palette.text) } } }
         }
         if (tab == "activity") {
             if (snapshot?.activity.isNullOrEmpty()) row { Text("No computer activity recorded.", style = Type.body, color = Palette.secondary) }

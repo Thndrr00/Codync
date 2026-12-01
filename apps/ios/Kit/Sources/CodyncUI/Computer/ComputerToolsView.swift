@@ -14,6 +14,10 @@ struct ComputerToolsView: View {
                 SegmentedChoice(selection: $tab, options: [
                     ("files", "Files"), ("snapshots", "Snapshots"), ("git", "Git"), ("terminal", "Terminal"), ("health", "Health"),
                 ])
+                if let summary = model.summary, !summary.enabled || !summary.permissions.files {
+                    Text("Enable computer access and Workspace files in the bot's Details page on this computer.")
+                        .font(.caption).foregroundStyle(Palette.secondary)
+                }
                 Group {
                     switch tab {
                     case "snapshots": ComputerSnapshotsView(model: model)

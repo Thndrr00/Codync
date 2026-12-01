@@ -8,23 +8,14 @@ export interface ComputerPanelState {
   services?: { research: string; slack: string }
   protectedBrowserAvailable?: boolean
 }
-export interface ComputerFile { name: string; directory: boolean; link: boolean }
-
 export class ComputerPanelStore extends Observable {
   state: ComputerPanelState | null = null
-  files: ComputerFile[] = []
-  path = ''
-  fileText: string | null = null
-  output: { stdout: string; stderr: string; exitCode: number | null; success: boolean } | null = null
-  truncated = false
   loading = false
   busy = false
-  running = false
   error: string | null = null
   notice: string | null = null
   private alive = true
   private sequence = 0
-  private browse = 0
   private lifetime = 0
   private readonly botId: string
   private readonly client: () => Promise<Pick<HostClient, 'call'>>
@@ -33,7 +24,7 @@ export class ComputerPanelStore extends Observable {
     return (await this.client()).call<T>(method, { botId: this.botId, ...body }, timeout)
   }
   resume() { this.alive = true }
-  dispose() { this.alive = false; ++this.sequence; ++this.browse; ++this.lifetime; this.loading = false; this.busy = false; this.running = false }
+  dispose() { this.alive = false; ++this.sequence; ++this.lifetime; this.loading = false; this.busy = false }
   async load(clearError = false, duringMutation = false) {
     if (!this.alive || this.loading || (this.busy && !duringMutation)) return
     const sequence = ++this.sequence
@@ -43,7 +34,6 @@ export class ComputerPanelStore extends Observable {
       const state = await this.call<ComputerPanelState>('computerPanel')
       if (!this.alive || sequence !== this.sequence) return
       this.state = state
-      if (!state.enabled || !state.permissions.files) { ++this.browse; this.files = []; this.fileText = null }
     } catch (error) { if (this.alive && sequence === this.sequence) this.error = String(error) }
     finally { if (this.alive && sequence === this.sequence) { this.loading = false; this.changed() } }
   }
@@ -57,31 +47,6 @@ export class ComputerPanelStore extends Observable {
       if (this.alive && lifetime === this.lifetime) await this.load(false, true)
     } catch (error) { if (this.alive && lifetime === this.lifetime) this.error = String(error) }
     finally { if (this.alive && lifetime === this.lifetime) { this.busy = false; this.changed() } }
-  }
-  async open(path: string, directory = true) {
-    if (!this.alive) return
-    const sequence = ++this.browse
-    this.fileText = null; this.error = null; this.changed()
-    try {
-      if (directory) {
-        const page = await this.call<{ items: ComputerFile[]; truncated: boolean }>('listComputerFiles', { path })
-        if (!this.alive || sequence !== this.browse) return
-        this.files = page.items; this.path = path; this.truncated = page.truncated
-      } else {
-        const file = await this.call<{ text: string }>('readComputerFile', { path })
-        if (!this.alive || sequence !== this.browse) return
-        this.fileText = file.text
-      }
-    } catch (error) { if (this.alive && sequence === this.browse) this.error = String(error) }
-    finally { if (this.alive && sequence === this.browse) this.changed() }
-  }
-  async run(command: string) {
-    if (!this.alive || this.running) return
-    const lifetime = this.lifetime
-    this.running = true; this.output = null; this.error = null; this.changed()
-    try { const output = await this.call<NonNullable<ComputerPanelStore['output']>>('runComputerCommand', { command }, 40_000); if (this.alive && lifetime === this.lifetime) this.output = output }
-    catch (error) { if (this.alive && lifetime === this.lifetime) this.error = String(error) }
-    finally { if (this.alive && lifetime === this.lifetime) { this.running = false; this.changed(); await this.load() } }
   }
   async protectedEntry(site: string | null, id?: string, keepSession = false) {
     if (this.busy || !this.alive) return
