@@ -10,11 +10,13 @@ is refused rather than silently truncated.
 ## Creating
 
 `createWorkspaceSnapshot {botId, label}` validates and writes the archive under a temporary name,
-renames it only when complete, and keeps the newest 60. Desktop's terminal has **Snapshot first**
-before it opens a shell. `runComputerCommand` also accepts `snapshotBefore: true` and writes a
-"Before command" snapshot before a one-shot command; no current client calls that legacy one-shot
-API (the computer panel now opens terminal tabs), so this flag has no client entry point. Use
-`createWorkspaceSnapshot` from a client before another dangerous run.
+renames it only when complete, and keeps the newest 60. Desktop's **New terminal** has **Snapshot
+first**, and the terminal UI's `N` opens a new terminal the same way. With it on, the client sends
+`openTerminalTab {snapshotBefore: true}`: the host writes a "Before terminal" snapshot before it
+starts the shell, so a failed snapshot opens no shell and a dropped client cannot leave the two out
+of step. That flag needs **Workspace files** as well as **Shell commands**. Use
+`createWorkspaceSnapshot` from a client before another dangerous run. The legacy one-shot
+`runComputerCommand` (kept for older clients) does not snapshot.
 `workspaceSnapshots` lists the archives newest first.
 
 ## Comparing

@@ -382,7 +382,7 @@ impl App {
                         sheet.download.as_ref().is_some_and(|download| download.data.len() as u64 >= download.size);
                     if finished {
                         if let Some(download) = sheet.download.take() {
-                            if download.sha256.len() == 64 && sha256(&download.data) == download.sha256 {
+                            if verified_download(&download.data, &download.sha256) {
                                 let folder = dirs::download_dir().unwrap_or_else(|| std::path::PathBuf::from("."));
                                 let path = folder.join(&download.name);
                                 match std::fs::write(&path, &download.data) {
@@ -901,13 +901,14 @@ impl App {
     }
     fn computer_terminal_key(&mut self, sheet: &mut ComputerSheet, key: KeyEvent) {
         match key.code {
-            KeyCode::Char('n') => {
+            KeyCode::Char('n' | 'N') => {
                 let cols = 100;
                 let rows = 30;
+                let snapshot_before = key.code == KeyCode::Char('N');
                 self.computer_request(
                     sheet,
                     "openTerminalTab",
-                    json!({"cols":cols,"rows":rows}),
+                    json!({"cols":cols,"rows":rows,"snapshotBefore":snapshot_before}),
                     ComputerResult::Opened,
                 );
             }
@@ -994,4 +995,23 @@ fn strip_terminal(text: &str) -> String {
 fn sha256(bytes: &[u8]) -> String {
     use sha2::{Digest as _, Sha256};
     format!("{:x}", Sha256::digest(bytes))
+}
+
+/// A terminal download is saved only when its bytes match the SHA-256 the host reported.
+fn verified_download(data: &[u8], expected: &str) -> bool {
+    expected.len() == 64 && sha256(data) == expected
+}
+
+#[cfg(test)]
+mod tests {
+    use super::verified_download;
+
+    #[test]
+    fn a_terminal_download_must_match_its_sha256() {
+        let data = b"a workspace file";
+        let digest = super::sha256(data);
+        assert!(verified_download(data, &digest));
+        assert!(!verified_download(data, &"0".repeat(64)));
+        assert!(!verified_download(data, "not-a-digest"));
+    }
 }

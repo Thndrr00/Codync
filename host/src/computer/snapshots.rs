@@ -405,11 +405,6 @@ pub fn auto(root: &Path, bot: &str, label: &str) -> Result<Value> {
     create(root, bot, label, "automatic")
 }
 
-/// Whether the workspace can hold a snapshot now; the panel asks before offering the checkbox.
-pub fn limits() -> Value {
-    json!({"maxFiles": MAX_FILES, "maxBytes": MAX_BYTES, "keep": KEEP})
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -449,7 +444,7 @@ mod tests {
     }
 
     #[test]
-    fn an_automatic_snapshot_before_a_command_keeps_its_reason() {
+    fn an_automatic_snapshot_keeps_its_reason() {
         let root = folder();
         let created = auto(&root, "bot", "Before command").unwrap();
         assert_eq!(created["reason"], "automatic");
