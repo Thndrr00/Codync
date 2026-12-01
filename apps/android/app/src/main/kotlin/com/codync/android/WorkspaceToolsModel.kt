@@ -188,8 +188,16 @@ internal class WorkspaceToolsModel(private val botId: String, private val store:
         }
     }
 
+    fun report(message: String) {
+        error = message
+    }
+
     fun upload(name: String, data: ByteArray) {
         if (!active() || busy) return
+        if (data.size > 100 * 1024 * 1024) {
+            error = "A workspace file is at most 100 MiB."
+            return
+        }
         busy = true; error = null; uploadName = name; uploadProgress = 0f
         scope.launch {
             val target = join(name)

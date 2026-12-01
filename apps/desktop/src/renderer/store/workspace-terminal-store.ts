@@ -146,11 +146,6 @@ export class WorkspaceTerminalStore extends Observable {
     }
   }
 
-  async resize(cols: number, rows: number) {
-    if (!this.selected) return
-    await this.call('resizeTerminalTab', { tabId: this.selected, cols, rows }).catch(() => undefined)
-  }
-
   async search(query: string) {
     if (!this.selected || !query.trim()) {
       this.matches = []

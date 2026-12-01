@@ -125,8 +125,16 @@ public final class ComputerToolsStore {
         }
     }
 
+    public func report(_ message: String) {
+        error = message
+    }
+
     public func upload(name: String, data: Data) async {
         guard busy == false else { return }
+        guard data.count <= 100 * 1024 * 1024 else {
+            error = "A workspace file is at most 100 MiB."
+            return
+        }
         busy = true
         error = nil
         uploadName = name

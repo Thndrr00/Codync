@@ -14,13 +14,13 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 工作區快照：比較新增／修改／刪除的檔案，只還原你勾選的檔案；還原前會先建立安全快照。
 - Git 面板：查看分支、變更、差異與提交，建立或切換分支、提交、推送及建立 Pull Request；寫入都要批准。
 - 終端機分頁為唯讀：可看即時輸出、搜尋、複製及批准關閉；輸入仍在電腦上進行。
-- 電腦健康頁：查看各服務的記憶體、CPU、磁碟、連接埠與大型檔案，勾選安全清理項目後批准刪除。
+- 電腦健康頁：查看各服務的記憶體、CPU、磁碟、連接埠與大型檔案，以及安全清理清單；清理只能在電腦上批准。
 
 ### en-US
 - A bot's Computer page browses its workspace, previews files, uploads, downloads and approves rename or delete, with per-file history.
 - Snapshots compare added, modified and deleted files and restore only what you select; a safety snapshot is taken first.
 - Git shows branches, changes and commits, and commits, pushes or opens a pull request after approval.
-- Read-only terminals show live output with search, copy and approved close; Health shows services, ports, large files and approved cleanup.
+- Read-only terminals show live output with search, copy and approved close; Health shows services, ports, large files and a cleanup list only the computer can approve.
 
 ## 2.54.0
 

@@ -13,12 +13,17 @@ refused. A folder returns at most 500 rows.
 
 `workspaceFileInfo {botId, path}` returns the name, size, SHA-256, modification time, MIME type and
 whether the viewer can show it as text or an image. `previewWorkspaceFile` returns up to 128 KiB of
-UTF-8 text or a `binary: true` marker. `downloadWorkspaceFile {path, offset}` streams base64 chunks
-of at most 384 KiB; the client checks the size and SHA-256 before saving.
+UTF-8 text or a `binary: true` marker, with `image` and `mime` when the file is an image.
+`workspaceImagePreview {path}` returns a small PNG (at most 480 px) for the terminal UI's half-block
+viewer; it is limited to a 20 MiB source image. `downloadWorkspaceFile {path, offset}` streams base64
+chunks of at most 384 KiB; the client checks the size and SHA-256 before saving.
 
-Desktop saves through the same native save dialog as a shared chat file. iPhone hands a verified
-temporary file to the share sheet; Android opens the system share sheet; the terminal UI saves to
-the user's Downloads folder. Every client limits a workspace file to 100 MiB.
+The terminal UI draws an image with colored half blocks from `workspaceImagePreview`; text files
+keep the ordinary text preview. Desktop saves through the same native save dialog as a shared chat
+file. iPhone hands a verified temporary file to the share sheet; Android opens the system share
+sheet; the terminal UI saves to the user's Downloads folder after checking its SHA-256. iPhone and Android refuse a selection above
+100 MiB before uploading, and report a file that cannot be read instead of silently doing nothing;
+the host refuses any chunk sequence that would exceed the same limit.
 
 ## Writing
 

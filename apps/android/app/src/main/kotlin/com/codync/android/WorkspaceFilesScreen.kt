@@ -34,13 +34,19 @@ import kotlinx.coroutines.withContext
     var renameText by remember { mutableStateOf("") }
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) scope.launch {
-            val (name, bytes) = withContext(Dispatchers.IO) {
-                val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                    if (cursor.moveToFirst()) cursor.getString(0) else null
-                } ?: uri.lastPathSegment ?: "upload"
-                name to (context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0))
+            try {
+                val (name, bytes) = withContext(Dispatchers.IO) {
+                    val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getString(0) else null
+                    } ?: uri.lastPathSegment ?: "upload"
+                    val stream = context.contentResolver.openInputStream(uri)
+                        ?: throw java.io.IOException("The document provider returned no stream.")
+                    name to stream.use { it.readBytes() }
+                }
+                model.upload(name, bytes)
+            } catch (failure: Exception) {
+                model.report("Could not read that file: ${failure.message ?: "unknown error"}")
             }
-            model.upload(name, bytes)
         }
     }
     LaunchedEffect(model) { model.load("") }

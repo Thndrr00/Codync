@@ -14,16 +14,15 @@ its exit code. Finished tabs stay readable for 30 minutes.
 - `readTerminalTab {tabId, since}` returns new output from a byte offset; `reset` says the oldest
   bytes scrolled out. `reconnectTerminalTab` returns the whole buffer for a client that just
   connected.
-- `writeTerminalTab {tabId, data}` accepts up to 64 KiB of base64 keystrokes; `resizeTerminalTab`
-  changes the PTY size.
+- `writeTerminalTab {tabId, data}` accepts up to 64 KiB of base64 keystrokes.
 - `searchTerminalTab {query}` searches the text case-insensitively and returns up to 50 matching
   lines.
-- `closeTerminalTab {tabId}` stops the shell and everything it started.
+- `prepareComputerAction` with kind `terminal.close` stops the shell and everything it started;
+  the tab is removed only when the plan is approved.
 
-All require the bot's **Shell commands** capability. Opening, writing, resizing and closing are
-local-only; a paired phone cannot send keystrokes. A phone closes a tab with
-`prepareComputerAction` kind `terminal.close`, then approves the plan, so the same confirmation
-covers every destructive action.
+All require the bot's **Shell commands** capability. Opening, writing and resizing are local-only;
+a paired phone cannot send keystrokes. A phone closes a tab with the same prepared plan, so the
+confirmation covers every destructive action.
 
 The host answers Windows' cursor-position query itself and keeps it out of the client's output. A
 network failure can leave the result of the last keystrokes unknown; Codync never retries input.

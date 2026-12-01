@@ -18,7 +18,7 @@ import {
 
 const CHUNK = 384 * 1024
 
-export type UploadState = { name: string; received: number; total: number; state: 'uploading' | 'done' | 'failed' | 'cancelled'; message?: string }
+export type UploadState = { name: string; received: number; total: number; state: 'uploading' | 'done' | 'failed'; message?: string }
 
 /** One bot's workspace: browse, preview, upload, download, and the approved rename/delete plans. */
 export class WorkspaceFilesStore extends Observable {

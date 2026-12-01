@@ -126,11 +126,20 @@ struct ComputerFilesView: View {
         }
         .task { await model.load(path: "") }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
-            guard case .success(let urls) = result, let url = urls.first else { return }
-            let access = url.startAccessingSecurityScopedResource()
-            defer { if access { url.stopAccessingSecurityScopedResource() } }
-            guard let data = try? Data(contentsOf: url) else { return }
-            Task { await model.upload(name: url.lastPathComponent, data: data) }
+            switch result {
+            case .failure(let error):
+                Task { @MainActor in model.report("Could not open that file: \(error.localizedDescription)") }
+            case .success(let urls):
+                guard let url = urls.first else { return }
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                do {
+                    let data = try Data(contentsOf: url)
+                    Task { await model.upload(name: url.lastPathComponent, data: data) }
+                } catch {
+                    Task { @MainActor in model.report("Could not read \(url.lastPathComponent): \(error.localizedDescription)") }
+                }
+            }
         }
         .codyncDialog("Rename file", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
                       field: DialogField("New name", text: $renameText),

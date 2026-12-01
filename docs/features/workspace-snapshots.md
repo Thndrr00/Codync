@@ -11,8 +11,10 @@ is refused rather than silently truncated.
 
 `createWorkspaceSnapshot {botId, label}` validates and writes the archive under a temporary name,
 renames it only when complete, and keeps the newest 60. Desktop's terminal has **Snapshot first**
-before it opens a shell; `runComputerCommand` accepts `snapshotBefore: true`, which writes a
-"Before command" snapshot and does not run the command if the snapshot fails.
+before it opens a shell. `runComputerCommand` also accepts `snapshotBefore: true` and writes a
+"Before command" snapshot before a one-shot command; no current client calls that legacy one-shot
+API (the computer panel now opens terminal tabs), so this flag has no client entry point. Use
+`createWorkspaceSnapshot` from a client before another dangerous run.
 `workspaceSnapshots` lists the archives newest first.
 
 ## Comparing
@@ -35,6 +37,6 @@ removes one archive through the same approval queue; it never touches the worksp
 ## Clients
 
 Desktop (**Snapshots**), iPhone and Android (**Computer → Snapshots**) share the same list, diff,
-selection and restore flow. The terminal UI compares with Enter, toggles files with Space, restores
-with `r`, creates with `c` and deletes with `d`. All four show the same summary and use the host's
-approval; the phone is not allowed to bypass a review.
+selection and restore flow. The terminal UI compares with Enter, scrolls the snapshot list with the
+arrow keys, toggles files with Space, restores with `r`, creates with `c` and deletes with `d`. All
+four show the same summary and use the host's approval; the phone is not allowed to bypass a review.
