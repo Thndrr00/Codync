@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from './context'
 import type { RoutineTools } from './routine-tool-values'
 
-export { actionValues, type RoutineTools, type ToolAction, type ToolCard, type ToolField } from './routine-tool-values'
+export { actionValues, type ToolAction, type ToolCard, type ToolField } from './routine-tool-values'
 
 export function useRoutineTools(botId: string) {
   const store = useStore()
