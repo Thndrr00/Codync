@@ -34,6 +34,7 @@ mod pages;
 mod plugin;
 mod prompts;
 mod replies;
+mod report;
 mod review;
 mod routine_calendar;
 mod routines;
@@ -63,6 +64,7 @@ pub use network_setup::{CONNECTORS, Setup, SetupField};
 pub use pages::Page;
 pub use plugin::PluginSheet;
 pub use prompts::Prompts;
+pub use report::{ReportField, ReportSheet, report_state};
 pub use review::Review;
 pub use routine_calendar::RoutineCalendar;
 pub use services::Services;
@@ -192,6 +194,14 @@ pub enum Reply {
     RoutineCalendar,
     /// The services this computer runs (`servicesOverview`), read-only.
     Services,
+    /// The reports this computer kept (`problemReports`).
+    ReportList,
+    /// What a report will carry (`problemReportPreview`).
+    ReportPreview,
+    /// A report was handed over (`submitProblemReport`).
+    ReportSubmitted,
+    /// A failed report was tried again (`retryProblemReport`).
+    ReportRetried,
 
     /// `pluginScaffold` wrote a minimal plugin: its folder and files.
     PluginScaffolded,

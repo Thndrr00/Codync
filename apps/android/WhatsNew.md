@@ -19,6 +19,9 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 「電腦管理」新增「OpenDesign」與「Design projects」：唯讀查看工作室狀態、版本、目錄、專案、算圖佇列、備份與更新，以及這台電腦共用的設計專案與讀取它們的 Bot。
 - 每個 Bot 的 Routine 新增「Calendar」：用日曆看未來七天的執行與排程，依日期分組，並標出同一分鐘重疊的 Routine。
 - 「電腦管理」新增「Services」：唯讀查看這台電腦的 n8n 與 OpenDesign 是否執行、版本與連接埠。
+- 回報問題現在會送出你選擇的截圖與診斷內容；只有成功送達才會標示為已送出，失敗會保留並自動重試。
+- 每個 Artifact 版本會標示是哪個回合發布的；「完整對話」會顯示代理回報的權杖用量與費用。
+- 當機回報會帶上最後開啟的對話與回合，方便與該回合的事件對照。
 
 ### en-US
 - Conversation search now finds call transcripts and your confirmed call decisions.
@@ -30,6 +33,9 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Computer management has read-only OpenDesign and Design projects rows: the studio's state, version, catalog, projects, renders, backups and update, plus the folders shared on the computer and the bots that read them.
 - Every bot's Routines now has a Calendar view of the next seven days, grouped by day, marking routines that overlap at the same minute.
 - Computer management has a read-only Services page for n8n and OpenDesign: whether each runs, its version and its port.
+- Report a problem now sends the screenshot and diagnostics you chose; it is marked sent only after delivery, and a failed report is kept and retried.
+- Every artifact version names the turn that published it, and the full conversation shows the tokens and cost the agent reported.
+- A crash report carries the chat and turn you last had open, so it lines up with that turn's events.
 
 ## 2.39.0
 

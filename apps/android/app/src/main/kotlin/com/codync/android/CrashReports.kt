@@ -32,7 +32,7 @@ internal object CrashReports {
             runCatching {
                 if (Analytics.enabled) {
                     val session = "\$session_id" to JsonPrimitive(Analytics.sessionId())
-                    file.writeText(JsonObject(properties(error) + session).toString())
+                    file.writeText(JsonObject(properties(error) + CrashContext.properties(context) + session).toString())
                 }
             }
             previous?.uncaughtException(thread, error)

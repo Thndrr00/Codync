@@ -17,7 +17,7 @@ struct ReportProblemView: View {
     @State private var reports: [ProblemReport] = []
     @State private var busy: Busy = .idle
     @State private var error: String?
-    @State private var sent = false
+    @State private var sent: String?
 
     private enum Busy: Equatable { case idle, preview, submit }
 
@@ -38,7 +38,7 @@ struct ReportProblemView: View {
                         TextField(L10n.tr("What went wrong? What did you expect?"), text: $description, axis: .vertical)
                             .lineLimit(3...6)
                             .textFieldStyle(.plain)
-                            .onChange(of: description) { _, _ in preview = nil; sent = false }
+                            .onChange(of: description) { _, _ in preview = nil; sent = nil }
                         Toggle(L10n.tr("Include recent errors"), isOn: $includeErrors)
                             .toggleStyle(.codync)
                             .onChange(of: includeErrors) { _, _ in preview = nil }
@@ -94,8 +94,8 @@ struct ReportProblemView: View {
                             }
                             .padding(.top, 4)
                         }
-                        if sent {
-                            Text(L10n.tr("Report sent. Thank you.")).font(.footnote).foregroundStyle(Palette.secondary)
+                        if let sent {
+                            Text(sent).font(.footnote).foregroundStyle(Palette.secondary)
                         }
                         if let error {
                             Text(L10n.tr(error)).font(.footnote).foregroundStyle(Palette.danger)
@@ -111,8 +111,15 @@ struct ReportProblemView: View {
                                         .font(.caption).foregroundStyle(Palette.secondary)
                                         .lineLimit(1)
                                     Spacer(minLength: 4)
-                                    Text(report.screenshot == nil ? "" : L10n.tr("with screenshot"))
+                                    Text(report.state == "sent"
+                                         ? (report.screenshot == nil ? L10n.tr("sent") : L10n.tr("sent, with screenshot"))
+                                         : (report.nextAttemptAt == nil ? L10n.tr("not sent") : L10n.tr("retrying")))
                                         .font(.caption).foregroundStyle(Palette.tertiary)
+                                    if report.state == "failed" {
+                                        Button(L10n.tr("Retry")) { Task { await retry(report) } }
+                                            .buttonStyle(.secondary)
+                                            .disabled(busy != .idle)
+                                    }
                                 }
                             }
                         }
@@ -128,7 +135,7 @@ struct ReportProblemView: View {
         guard let store else { return }
         busy = .preview
         error = nil
-        sent = false
+        sent = nil
         do {
             preview = try await store.problemReportPreview(
                 description: description,
@@ -148,18 +155,37 @@ struct ReportProblemView: View {
         busy = .submit
         error = nil
         do {
-            _ = try await store.submitProblemReport(
+            let report = try await store.submitProblemReport(
                 description: description,
                 includeErrors: includeErrors,
                 includeLog: includeLog,
                 screenshot: screenshot?.base64EncodedString(),
                 botId: store.selection,
                 entryId: failedEntry?.id)
-            sent = true
+            // "Sent" is the host's word: a failed delivery stays on the computer and is retried.
+            sent = report.state == "sent"
+                ? L10n.tr("Report sent. Thank you.")
+                : L10n.tr("The report was saved. Codync will retry it.")
             description = ""
             screenshot = nil
             pickerItem = nil
             preview = nil
+            await loadReports()
+        } catch {
+            self.error = error.localizedDescription
+        }
+        busy = .idle
+    }
+
+    private func retry(_ failed: ProblemReport) async {
+        guard let store else { return }
+        busy = .submit
+        error = nil
+        do {
+            let report = try await store.retryProblemReport(id: failed.id)
+            sent = report.state == "sent"
+                ? L10n.tr("Report sent. Thank you.")
+                : L10n.tr("Still not sent. Codync will try again.")
             await loadReports()
         } catch {
             self.error = error.localizedDescription

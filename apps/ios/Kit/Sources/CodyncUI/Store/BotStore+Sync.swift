@@ -125,6 +125,11 @@ extension BotStore {
             guard let current = entries[e.botId]?.first(where: { $0.id == e.id }),
                   current.rev == e.rev, !current.isInternal else { break }
             if let card = e.data.artifact { artifacts.announce(card) }
+            // The turn a crash on this launch would join: identifiers only, never the message.
+            if selection == e.botId, !e.isInternal, e.kind == "user" || e.data.final == true,
+               !e.id.hasPrefix("local-") {
+                CrashContext.remember(botId: e.botId, entryId: e.id, turn: e.turn)
+            }
             acknowledgeVisibleConversations(e.botId, entry: e)
         case let .call(cue):
             // The computer decides what the voice hears; this device hands each cue over once.

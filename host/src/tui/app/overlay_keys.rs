@@ -77,6 +77,7 @@ impl App {
             Action::CheckUpdate => self.call("checkHostUpdate", json!({}), After::Update),
             Action::Analytics => self.toggle_analytics(),
             Action::AboutAnalytics => self.overlays.push(Overlay::Analytics(AnalyticsSheet::default())),
+            Action::Report => self.open_report(),
             Action::Appearance(mode) => match super::super::appearance::select(mode) {
                 Ok(()) => self.flash(&format!("Appearance: {}", mode.name())),
                 Err(error) => self.flash(&format!("Couldn't save appearance: {error}")),
@@ -181,6 +182,7 @@ impl App {
             Overlay::DesignProjects(p) => self.design_projects_key(p, k),
             Overlay::Services(s) => self.services_key(s, k),
             Overlay::Analytics(s) => s.key(k),
+            Overlay::Report(sheet) => self.report_key(sheet, k),
             Overlay::Network(n) => self.network_key(n, k),
             Overlay::Rules(s) => self.approval_rules_key(s, k),
             Overlay::Channels(s) => self.channels_key(s, k),

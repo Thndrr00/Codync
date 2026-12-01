@@ -329,7 +329,8 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             json!({})
         }
         "problemReportPreview" => crate::support::preview(hub, &b)?,
-        "submitProblemReport" => crate::support::submit(hub, &b)?,
+        "submitProblemReport" => crate::support::submit(hub, &b).await?,
+        "retryProblemReport" => crate::support::retry(hub, &b).await?,
         "problemReports" => crate::support::list(hub)?,
         "problemReportScreenshot" => crate::support::screenshot(hub, &b)?,
         "setScreenEnabled" => {

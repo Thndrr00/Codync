@@ -25,8 +25,14 @@ public struct ProblemReportPreview: Codable, Sendable {
 public struct ProblemReport: Codable, Identifiable, Sendable {
     public var id: String
     public var at: Int64
-    /// `sent`: handed to the report channel.
+    /// `sending`, `sent` once the channel accepted it, or `failed` while it waits for a retry.
     public var state: String
+    public var attempts: Int?
+    /// When the next automatic retry runs; nil when none is scheduled.
+    public var nextAttemptAt: Int64?
+    public var lastError: String?
+    /// When the channel accepted it.
+    public var deliveredAt: Int64?
     public var kind: String
     public var description: String
     public var appVersion: String?

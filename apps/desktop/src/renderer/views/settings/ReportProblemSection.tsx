@@ -3,6 +3,7 @@ import { Button, CardSection, Spinner, Switch } from '../../components/Controls'
 import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
+import { reportState } from '../../lib/report-state'
 import { useApp } from '../../store/context'
 import { errorText } from './parts'
 
@@ -18,6 +19,9 @@ interface Report {
   id: string
   at: number
   state: string
+  attempts?: number
+  nextAttemptAt?: number | null
+  lastError?: string | null
   kind: string
   description: string
   screenshot?: { format: string; bytes: number } | null
@@ -96,11 +100,27 @@ export function ReportProblemSection({ online }: { online: boolean }) {
     setBusy('submit')
     setError(null)
     try {
-      await (await local.ready()).call('submitProblemReport', { ...body(), consent: true })
-      setSent(tr('Report sent. Thank you.'))
+      const answer = await (await local.ready()).call<{ report: Report }>('submitProblemReport', { ...body(), consent: true })
+      // "Sent" is the host's word: a failed delivery stays on the computer and is retried.
+      setSent(answer.report.state === 'sent' ? tr('Report sent. Thank you.') : tr('The report was saved. Codync will retry it.'))
       setDescription('')
       setScreenshot(null)
       setPreview(null)
+      await loadReports()
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const retry = async (report: Report) => {
+    if (!local) return
+    setBusy('submit')
+    setError(null)
+    try {
+      const answer = await (await local.ready()).call<{ report: Report }>('retryProblemReport', { id: report.id })
+      setSent(answer.report.state === 'sent' ? tr('Report sent. Thank you.') : tr('Still not sent. Codync will try again.'))
       await loadReports()
     } catch (e) {
       setError(errorText(e))
@@ -204,8 +224,13 @@ export function ReportProblemSection({ online }: { online: boolean }) {
               </Text>
               <Text size="caption" tone="secondary" grow truncate>{report.description || report.kind}</Text>
               <Text size="caption" tone={report.state === 'sent' ? 'secondary' : 'tertiary'}>
-                {report.screenshot ? tr('with screenshot') : ''}
+                {reportState(report) === 'sent'
+                  ? report.screenshot ? tr('sent, with screenshot') : tr('sent')
+                  : tr(reportState(report))}
               </Text>
+              {report.state === 'failed' ? (
+                <Button kind="secondary" disabled={busy !== null} onClick={() => void retry(report)}>{tr('Retry')}</Button>
+              ) : null}
             </HStack>
           ))}
         </VStack>
