@@ -606,6 +606,18 @@ mod tests {
     }
 
     #[test]
+    fn an_image_preview_is_a_small_png() {
+        let root = folder();
+        let image = image::RgbaImage::from_pixel(640, 480, image::Rgba([10, 20, 30, 255]));
+        image.save(root.join("photo.png")).unwrap();
+        let preview = image_preview(&root, "photo.png").unwrap();
+        let png = base64::engine::general_purpose::STANDARD.decode(preview["data"].as_str().unwrap()).unwrap();
+        assert!(png.starts_with(b"\x89PNG"));
+        assert!(preview["width"].as_u64().unwrap() <= 480);
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
     fn history_lists_only_the_named_file() {
         let root = folder();
         let bot = format!("history-{}", uuid::Uuid::new_v4());
