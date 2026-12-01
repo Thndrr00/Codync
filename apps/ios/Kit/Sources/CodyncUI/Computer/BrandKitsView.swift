@@ -93,7 +93,12 @@ public struct BrandKitsView: View {
     private func load() async {
         loading = true
         error = nil
-        kits = await store.loadBrandKits()
+        if let loaded = await store.loadBrandKits() {
+            kits = loaded
+        } else {
+            kits = []
+            error = "The brand kits aren't available from this computer yet."
+        }
         loading = false
     }
 
