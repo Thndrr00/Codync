@@ -405,6 +405,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             // Only open it in the account it was sent to, on a computer that account still has.
             let accounts = AppStore.shared.accounts
             guard ctx == accounts.storage.id, let store = accounts.store(for: computerId) else { return }
+            // A daily summary names no single conversation: open the list where every bot it
+            // mentions lives, exactly as on Android.
+            if response.notification.request.content.categoryIdentifier == "digest" {
+                accounts.selection = nil
+                AppStore.shared.tab = .bots
+                return
+            }
             let action = response.actionIdentifier
             if action == "approveRequest" || action == "rejectRequest",
                let sealed = info["sealed"] as? String,
