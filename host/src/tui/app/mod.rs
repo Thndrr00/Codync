@@ -16,6 +16,7 @@ mod model;
 mod navigate;
 mod new_bot;
 mod overlay_keys;
+mod palette;
 pub mod proposals;
 mod roster_preferences;
 pub mod roster_tools;
@@ -31,14 +32,15 @@ pub use channels::ChannelsSheet;
 pub use editor::Editor;
 pub use exchange::{ConversationRow, Exchange, Item, Outcome, conversation, group, rows};
 pub use model::{After, Entry, Kind, Mark, Msg, Status};
+pub use palette::Palette;
 pub use proposals::ProposalsSheet;
 pub use rules::{Mode, QUICK_CLASSES, RulesSheet};
 pub use slash::SlashAction;
 pub(super) use steps::{running_turn, working_steps};
 pub use ui::{
-    ACTIONS, Action, COLORS, Click, Confirm, ConfirmAct, Dir, FIELDS, FILTERS, Field, Focus, FolderPicker, Form, Goto,
-    GotoItem, GroupField, GroupForm, Hits, NewBot, NewBotField, Overlay, PairCode, SHAPES, Toast, Toggle, TraceMode,
-    Width,
+    ACTIONS, Action, COLORS, Click, Confirm, ConfirmAct, Dir, DraftConflict, FIELDS, FILTERS, Field, Focus,
+    FolderPicker, Form, Goto, GotoItem, GroupField, GroupForm, Hits, NewBot, NewBotField, Overlay, PairCode, SHAPES,
+    Toast, Toggle, TraceMode, Width,
 };
 
 use crate::tui::l10n::tr;
@@ -98,6 +100,8 @@ pub struct App {
     pub synced_revisions: HashMap<String, i64>,
     /// A reading position another device left, placed when its chat opens.
     pub reading_anchors: HashMap<String, (i64, f64)>,
+    /// Drafts another device changed while this terminal had newer text.
+    pub draft_conflicts: HashMap<String, DraftConflict>,
     /// When the reader last moved the chat; saved after a short pause.
     pub reading_changed: Option<Instant>,
     /// The `/` list's highlighted row and the draft it was picked for.
@@ -205,6 +209,7 @@ impl App {
             synced_drafts: HashMap::new(),
             synced_revisions: HashMap::new(),
             reading_anchors: HashMap::new(),
+            draft_conflicts: HashMap::new(),
             reading_changed: None,
             slash_pick: (String::new(), 0),
             files: HashMap::new(),
@@ -248,6 +253,12 @@ impl App {
 
     pub fn call(&self, method: &'static str, body: Value, after: After) {
         self.client.spawn_call(method, body, after, self.tx.clone());
+    }
+
+    /// Asks the host for the palette's results for `query`. An empty query lists the
+    /// roster, routines and settings, which is what the palette opens with.
+    pub fn search_palette(&self, query: &str) {
+        self.call("globalSearch", json!({"query": query}), After::Search);
     }
 
     // ---------- derived ----------
@@ -370,7 +381,54 @@ impl App {
             .collect();
         for (bot, text) in changed {
             let base = self.synced_revisions.get(&bot).copied().unwrap_or(0);
+            // One save in flight per chat; a reply or the next edit moves it on.
+            self.synced_drafts.insert(bot.clone(), text.clone());
             self.call("saveSyncedDraft", json!({"botId": bot, "draft": text, "baseRev": base}), After::DraftSaved(bot));
+        }
+    }
+
+    /// Another device's draft or reading position, as it happens.
+    pub fn synced_event(&mut self, v: &Value) {
+        let chat = &v["chat"];
+        let Some(bot) = chat["botId"].as_str() else { return };
+        if let Some(rev) = chat["draftRev"].as_i64() {
+            self.synced_revisions.insert(bot.to_owned(), rev);
+        }
+        let remote = chat["draft"].as_str().unwrap_or_default();
+        let local = self.drafts.get(bot).map_or_else(String::new, |editor| editor.text.clone());
+        if local.is_empty() {
+            if !remote.is_empty() {
+                self.drafts.insert(bot.to_owned(), Editor::with(remote));
+            }
+            self.synced_drafts.insert(bot.to_owned(), remote.to_owned());
+        } else if local != remote {
+            self.synced_drafts.insert(bot.to_owned(), local.clone());
+            let conflict = DraftConflict {
+                bot: bot.to_owned(),
+                local,
+                remote: remote.to_owned(),
+                remote_rev: chat["draftRev"].as_i64().unwrap_or_default(),
+                choice: 0,
+            };
+            self.draft_conflicts.insert(bot.to_owned(), conflict);
+            if !self.overlays.iter().any(|overlay| matches!(overlay, Overlay::DraftConflict(c) if c.bot == bot)) {
+                self.push_draft_conflict(bot);
+            }
+        } else {
+            self.synced_drafts.insert(bot.to_owned(), remote.to_owned());
+        }
+        if self.selected.as_deref() != Some(bot)
+            && let (Some(seq), Some(ratio)) =
+                (chat["scrollAnchor"]["seq"].as_i64(), chat["scrollAnchor"]["ratio"].as_f64())
+        {
+            self.reading_anchors.insert(bot.to_owned(), (seq, ratio));
+        }
+    }
+
+    /// Shows the sheet for a draft two devices changed.
+    pub fn push_draft_conflict(&mut self, bot: &str) {
+        if let Some(conflict) = self.draft_conflicts.get(bot).cloned() {
+            self.overlays.push(Overlay::DraftConflict(conflict));
         }
     }
 

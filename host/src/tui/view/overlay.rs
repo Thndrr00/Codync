@@ -36,6 +36,29 @@ pub(super) fn overlays(f: &mut Frame<'_>, app: &mut App) {
 pub(super) fn overlay(buf: &mut Buffer, area: Rect, app: &mut App, top: &Overlay) {
     match top {
         Overlay::RosterTools => super::roster_tools::roster_tools(buf, area, app),
+        Overlay::Palette(p) => super::palette::palette(buf, area, p),
+        Overlay::DraftConflict(c) => {
+            let t = theme();
+            let r = centered(area, 68, 10);
+            let inner = frame_box(buf, r, t.text, t.panel, Some(("Draft changed on another device", t.text)));
+            let room = usize::from(inner.width.saturating_sub(2));
+            put(buf, inner.x, inner.y, inner.width, "This terminal:", t.secondary.patch(t.panel));
+            put(buf, inner.x, inner.y + 1, inner.width, &truncate(&c.local, room), t.text.patch(t.panel));
+            put(buf, inner.x, inner.y + 3, inner.width, "Another device:", t.secondary.patch(t.panel));
+            put(buf, inner.x, inner.y + 4, inner.width, &truncate(&c.remote, room), t.text.patch(t.panel));
+            let mine = if c.choice == 0 { t.sel } else { t.btn };
+            let theirs = if c.choice == 1 { t.sel } else { t.btn };
+            let x = put(buf, inner.x, inner.y + 6, 22, " Keep mine ", mine.add_modifier(Modifier::BOLD));
+            put(buf, x + 2, inner.y + 6, 22, " Use theirs ", theirs.add_modifier(Modifier::BOLD));
+            put(
+                buf,
+                inner.x,
+                inner.y + 7,
+                inner.width,
+                "left/right choose, enter confirms, esc keeps this open",
+                t.dim.patch(t.panel),
+            );
+        }
         Overlay::Goto(g) => {
             let items = app.goto_items(g);
             goto(buf, area, app, g, &items);

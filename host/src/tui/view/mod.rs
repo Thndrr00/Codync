@@ -26,6 +26,7 @@ mod network_rules;
 mod new_bot;
 mod overlay;
 mod pair;
+mod palette;
 mod permission;
 mod plugin;
 mod prompts;

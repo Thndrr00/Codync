@@ -242,6 +242,8 @@ pub struct Library {
     pub collection: Option<String>,
     /// The chat's collections (`collections`), newest change first.
     pub collections: Vec<Collection>,
+    /// The artifact a search result opened, placed once the list loads.
+    pub focus: Option<String>,
 }
 
 pub struct RoutineList {
@@ -250,6 +252,8 @@ pub struct RoutineList {
     /// The bot's runs, newest first.
     pub runs: Vec<Value>,
     pub cursor: usize,
+    /// The routine a search result opened, placed once the list loads.
+    pub focus: Option<String>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

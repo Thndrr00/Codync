@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use serde_json::{Value, json};
 
-use super::{After, App, Bot, Dir, Entry, Focus, Msg, Overlay, PairCode, Status, merge_toggles};
+use super::{After, App, Bot, Dir, DraftConflict, Entry, Focus, Msg, Overlay, PairCode, Status, merge_toggles};
 
 /// An entry the mirror doesn't hold, below the floor its bot's loaded chat had when this
 /// connection began: `seq` grows with insertion, so it predates the window and only arrived because
@@ -82,6 +82,7 @@ impl App {
                 self.memory_moved(&v["bot"]);
             }
             Some("artifact") => self.artifact_changed(&v["artifact"]),
+            Some("syncState") => self.synced_event(v),
             Some("routineFlow") => self.flow_changed(&v["botIds"]),
             Some("entry") => {
                 if let Some((bot, e)) = Entry::parse(&v["entry"])
@@ -196,6 +197,11 @@ impl App {
                 match after {
                     After::Hello => self.error = Some(e),
                     After::SyncState | After::ReadingSaved => {}
+                    After::Search => {
+                        if let Some(Overlay::Palette(palette)) = self.overlays.last_mut() {
+                            palette.loading = false;
+                        }
+                    }
                     After::DraftSaved(bot) => {
                         // Offline: don't retry every frame; the next hello flushes it.
                         if let Some(editor) = self.drafts.get(&bot) {
@@ -286,13 +292,53 @@ impl App {
                 self.call("syncState", json!({}), After::SyncState);
             }
             After::SyncState => self.apply_sync_state(&v),
+            After::Search => {
+                if let Some(Overlay::Palette(palette)) = self.overlays.last_mut() {
+                    palette.results = super::palette::rows(&v);
+                    palette.cursor = 0;
+                    palette.loading = false;
+                }
+            }
             After::DraftSaved(bot) => {
+                let saved = v["saved"].as_bool().unwrap_or(true);
                 if let Some(chat) = v["state"]["chat"].as_object() {
                     if let Some(rev) = chat["draftRev"].as_i64() {
                         self.synced_revisions.insert(bot.clone(), rev);
                     }
-                    if let Some(draft) = chat["draft"].as_str() {
-                        self.synced_drafts.insert(bot, draft.to_owned());
+                    if saved {
+                        self.draft_conflicts.remove(&bot);
+                        if let Some(index) = self
+                            .overlays
+                            .iter()
+                            .rposition(|overlay| matches!(overlay, Overlay::DraftConflict(c) if c.bot == bot))
+                        {
+                            self.overlays.remove(index);
+                        }
+                        if let Some(draft) = chat["draft"].as_str() {
+                            self.synced_drafts.insert(bot, draft.to_owned());
+                        }
+                    } else if let Some(remote) = chat["draft"].as_str() {
+                        let local = self.drafts.get(&bot).map_or_else(String::new, |editor| editor.text.clone());
+                        // Stop the sync loop while the person chooses; the conflict sheet
+                        // decides whether this text stays or the computer's copy wins.
+                        self.synced_drafts.insert(bot.clone(), local.clone());
+                        if local != remote {
+                            let conflict = DraftConflict {
+                                bot: bot.clone(),
+                                local,
+                                remote: remote.to_owned(),
+                                remote_rev: chat["draftRev"].as_i64().unwrap_or_default(),
+                                choice: 0,
+                            };
+                            self.draft_conflicts.insert(bot.clone(), conflict);
+                            if !self
+                                .overlays
+                                .iter()
+                                .any(|overlay| matches!(overlay, Overlay::DraftConflict(c) if c.bot == bot))
+                            {
+                                self.push_draft_conflict(&bot);
+                            }
+                        }
                     }
                 }
             }

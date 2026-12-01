@@ -47,6 +47,8 @@ pub enum After {
     Hello,
     /// Every chat's synced draft and reading position (`syncState`).
     SyncState,
+    /// The command palette's host search.
+    Search,
     /// One chat's draft reached the host.
     DraftSaved(String),
     /// One chat's reading position reached the host.

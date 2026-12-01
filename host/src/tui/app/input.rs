@@ -78,6 +78,11 @@ impl App {
             return;
         }
         let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
+        if ctrl && k.code == KeyCode::Char('p') {
+            self.overlays.push(Overlay::Palette(Box::new(super::palette::Palette::new())));
+            self.search_palette("");
+            return;
+        }
         if ctrl && k.code == KeyCode::Char('f') {
             self.overlays.push(Overlay::RosterTools);
             return;

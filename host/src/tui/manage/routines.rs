@@ -16,7 +16,13 @@ impl App {
         };
         let bot = b.id.clone();
         self.sheet("routines", json!({"botId": bot}), Reply::Routines(bot.clone()));
-        self.overlays.push(Overlay::Routines(RoutineList { bot, items: None, runs: Vec::new(), cursor: 0 }));
+        self.overlays.push(Overlay::Routines(RoutineList {
+            bot,
+            items: None,
+            runs: Vec::new(),
+            cursor: 0,
+            focus: None,
+        }));
     }
 
     pub(in crate::tui) fn routines_key(&mut self, mut l: RoutineList, k: KeyEvent) -> Option<Overlay> {
