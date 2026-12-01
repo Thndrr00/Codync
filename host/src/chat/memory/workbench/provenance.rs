@@ -223,5 +223,8 @@ pub(super) fn act(hub: &Hub, cfg: &BotConfig, name: &str, args: &Value, confirme
         &hub.store,
         &cfg.id,
         trail::Decision { file, shared: layer.is_none(), action: label, reason, version: version.id, at: version.at },
-    )
+    )?;
+    // The version write already moved memory; this moves it again so no client can fetch between version and trail.
+    crate::chat::memory::screen_changed(hub, &cfg.id);
+    Ok(())
 }

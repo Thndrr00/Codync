@@ -31,7 +31,7 @@ The instructions gain a **Knowledge packs** block only when the bot has at least
 The two tools are read-only and work in any turn, including routines and group chats:
 
 - `search_knowledge {query, limit?}` returns the best lines, each with `citation`, `pack`, `path`, `line` and `text` (at most 30 results).
-- `read_knowledge {pack, path, from?, lines?}` returns a window of a file's lines (at most 80), each with its citation, plus the file's total line count.
+- `read_knowledge {pack, path, from?, lines?}` returns a window of a file's lines (at most 80), each with its citation and shortened to 400 characters, plus the file's total line count.
 
 A citation looks like `[HR/vacation.md:12]`. The pack name is the citation's first path segment, so names with spaces work but names with slash or brackets are refused. Searches are case-insensitive and match the query's words; the same words in different order find the same lines.
 
@@ -41,4 +41,4 @@ The source is read once into the host's index; the bot has no tool that writes t
 
 ## Validation
 
-Host tests cover indexing only text, listing binary files as left out, citations, refresh-before-search, the three policies, removing a pack without touching its source, and the knowledge block in the instructions. These tests, builds and app E2E have **not run**: this task explicitly prohibits compiling, executing tests or launching apps. Review and rustfmt are the permitted checks.
+Host tests cover indexing only text, listing binary files as left out, citations, refresh-before-search, policy parsing, removing a pack without touching its source, and the knowledge block in the instructions. These tests, builds and app E2E have **not run**: this task explicitly prohibits compiling, executing tests or launching apps. Review and rustfmt are the permitted checks.

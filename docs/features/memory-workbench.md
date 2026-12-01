@@ -58,6 +58,6 @@ Arrows change section/node, PageUp/PageDown scroll the contents, `a` opens actio
 
 ## Validation
 
-Regression tests cover local graph edges, stale hashes, confirmed forgetting, restore, two-note merge history, provenance lines and trail reasons, contradictory versions, context block weights and omission, inserting and unpinning a note, the fixed benchmark's scores and history, and knowledge indexing, citations, refresh policies and read-only sources. Client model tests cover preserving the base hash and draft fields for every client.
+Regression tests cover local graph edges, stale hashes, confirmed forgetting, restore, two-note merge history, provenance lines and trail reasons, contradictory versions, context block weights and omission, inserting and unpinning a note, the fixed benchmark's scores and history, knowledge indexing, citations, change-triggered refresh, policy parsing and read-only sources. Client model tests cover preserving the base hash and draft fields for every client.
 
 These tests, builds and app E2E have **not run**: this task explicitly prohibits compiling, executing tests or launching apps. Review and rustfmt are the permitted checks. Current release 2.54.0 is already ahead of the latest tag v2.53.0; no second version bump is needed.

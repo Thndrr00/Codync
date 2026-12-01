@@ -153,6 +153,8 @@ fn act(hub: &Hub, cfg: &BotConfig, b: &Value) -> Result<Value> {
             at: version.at,
         },
     )?;
+    // The version write already moved memory; this moves it again so no client can fetch between version and trail.
+    super::screen_changed(hub, &cfg.id);
     Ok(json!({"version": version.id}))
 }
 
