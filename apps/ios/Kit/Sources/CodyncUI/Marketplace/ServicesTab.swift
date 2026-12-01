@@ -2,15 +2,15 @@ import CodyncKit
 import SwiftUI
 
 /// The Services tab of Extensions (Android `ServicesSection`): the user's own instances on the
-/// computer, with the address each keeps, the last update check, a way to open one in the browser
-/// and to ask for a check. Editing an address stays on the computer.
+/// computer, with the address each keeps, the last update check, a way to open one inside Codync
+/// (or in the browser) and to ask for a check. Editing an address stays on the computer.
 struct ServicesTab: View {
     @Environment(BotStore.self) private var model
-    @Environment(\.openURL) private var openURL
     @State private var catalog: ServiceCatalog?
     @State private var loading = false
     @State private var checking: String?
     @State private var error: String?
+    @State private var opening: ServiceCatalog.Service?
 
     private var configured: [ServiceCatalog.Service] {
         catalog?.services.filter { $0.url != nil } ?? []
@@ -43,11 +43,15 @@ struct ServicesTab: View {
                                         .lineLimit(1)
                                         .truncationMode(.middle)
                                     Spacer(minLength: 0)
-                                    Button(L10n.tr("Open")) {
-                                        if let url = service.url, let target = URL(string: url) { openURL(target) }
+                                    if let address = service.url, localOnly(address) {
+                                        Text(L10n.tr("On the computer"))
+                                            .font(.caption)
+                                            .foregroundStyle(Palette.tertiary)
+                                    } else {
+                                        Button(L10n.tr("Open")) { opening = service }
+                                            .buttonStyle(SecondaryButtonStyle())
+                                            .controlSize(.small)
                                     }
-                                    .buttonStyle(SecondaryButtonStyle())
-                                    .controlSize(.small)
                                 }
                             }
                             ValueRow("Updates", detail: updateText(service)) {
@@ -68,10 +72,11 @@ struct ServicesTab: View {
             }
         }
         .task { if catalog == nil { await load(check: nil) } }
+        .codyncSheet(item: $opening) { ServiceBrowser(service: $0) }
     }
 
     private var summary: some View {
-        CardSection("Services", footer: "Your own instances, on this computer. Open one in the browser or ask for its update check; the addresses stay on the computer.") {
+        CardSection("Services", footer: "Your own instances, on this computer. Open one inside Codync or in the browser, or ask for its update check; the addresses stay on the computer.") {
             ValueRow("With an address") {
                 Text(catalog.map { "\(configured.count)/\($0.services.count)" } ?? L10n.tr("Looking for the services…"))
                     .foregroundStyle(Palette.secondary)
@@ -88,6 +93,12 @@ struct ServicesTab: View {
                 if loading { Spinner() }
             }
         }
+    }
+
+    /// A service that answers on this computer's loopback can only be opened there, not from a phone.
+    private func localOnly(_ address: String) -> Bool {
+        guard let host = URL(string: address)?.host?.lowercased() else { return false }
+        return host == "127.0.0.1" || host == "localhost" || host == "::1" || host == "[::1]"
     }
 
     private func updateText(_ service: ServiceCatalog.Service) -> String {

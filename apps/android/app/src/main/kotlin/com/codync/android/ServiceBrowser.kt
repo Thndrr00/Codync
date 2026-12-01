@@ -1,0 +1,116 @@
+package com.codync.android
+
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.webkit.CookieManager
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.codync.android.design.ChoicePicker
+import com.codync.android.design.IconButton
+import com.codync.android.design.ModalHeader
+import com.codync.android.design.Palette
+import com.codync.android.design.SecondaryButton
+import com.codync.android.design.Type
+import com.codync.android.design.tr
+
+/**
+ * A service's own page inside Codync (iOS `ServiceBrowser`). The app's web view keeps the service
+ * signed in across Codync's screens; its own account signs in with the phone's browser, which is a
+ * session of its own. Editing the address stays on the computer.
+ */
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+internal fun ServiceBrowser(service: ServiceEntry, openInBrowser: (String) -> Unit) {
+    val context = LocalContext.current
+    var session by remember(service.id) { mutableStateOf("app") }
+    var web by remember(service.id) { mutableStateOf<WebView?>(null) }
+    var canGoBack by remember(service.id) { mutableStateOf(false) }
+    var failure by remember(service.id) { mutableStateOf<String?>(null) }
+    BackHandler(enabled = canGoBack) { web?.goBack() }
+    Column(Modifier.fillMaxSize()) {
+        ModalHeader(service.name) {
+            if (canGoBack) IconButton("Back", "chevron.left") { web?.goBack() }
+            ChoicePicker(session, listOf("app" to tr("Codync's"), "own" to tr("Its own")), { session = it }, label = tr("Session"))
+            IconButton("Open in browser", "safari") { service.url?.let(openInBrowser) }
+        }
+        Text(
+            if (session == "app") tr("The session Codync already has: a service signed in here stays signed in.")
+            else tr("Its own account signs in with the phone's browser, a session apart from the app's."),
+            style = Type.caption,
+            color = Palette.secondary,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+        )
+        failure?.let { message ->
+            Text(message, style = Type.footnote, color = Palette.danger,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        }
+        val address = service.url
+        when {
+            address == null -> Text(
+                tr("This service has no address yet. Add it in Settings, Services, on the computer."),
+                style = Type.body,
+                color = Palette.secondary,
+                modifier = Modifier.padding(20.dp),
+            )
+            session == "own" -> Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(address, style = Type.body, color = Palette.secondary)
+                SecondaryButton(tr("Open in browser")) { openInBrowser(address) }
+            }
+            else -> {
+                if (failure != null) {
+                    SecondaryButton(tr("Try again")) { failure = null; web?.reload() }
+                }
+                key(address) {
+                    AndroidView(modifier = Modifier.fillMaxWidth().weight(1f), factory = { ctx ->
+                        WebView(ctx).apply {
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            settings.allowFileAccess = false
+                            settings.allowContentAccess = false
+                            settings.setSupportMultipleWindows(false)
+                            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                            webViewClient = object : WebViewClient() {
+                                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                                    val target = request.url
+                                    val scheme = target.scheme?.lowercase()
+                                    if (scheme == "http" || scheme == "https") return false
+                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, target)) }
+                                    return true
+                                }
+
+                                override fun onPageFinished(view: WebView, url: String) {
+                                    canGoBack = view.canGoBack
+                                }
+
+                                override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                                    if (request.isForMainFrame) failure = error.description?.toString()
+                                }
+                            }
+                            web = this
+                            loadUrl(address)
+                        }
+                    }, onReset = null, onRelease = { view -> if (web === view) web = null; view.destroy() })
+                }
+            }
+        }
+    }
+}

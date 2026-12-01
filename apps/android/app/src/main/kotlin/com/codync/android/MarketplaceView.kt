@@ -133,6 +133,7 @@ import kotlinx.coroutines.launch
     var catalogError by remember(state.contextId) { mutableStateOf<String?>(null) }
     var allPrograms by remember(state.contextId) { mutableStateOf(false) }
     var services by remember(state.contextId) { mutableStateOf<List<ServiceEntry>?>(null) }
+    var viewingService by remember(state.contextId) { mutableStateOf<ServiceEntry?>(null) }
     var servicesLoading by remember(state.contextId) { mutableStateOf(false) }
     var servicesChecking by remember(state.contextId) { mutableStateOf<String?>(null) }
     var servicesError by remember(state.contextId) { mutableStateOf<String?>(null) }
@@ -351,7 +352,8 @@ import kotlinx.coroutines.launch
             ExtensionSection.Programs -> toolCatalogItems(catalog, catalogLoading, catalogError, query, allPrograms,
                 { allPrograms = it }, ::scanPrograms)
             ExtensionSection.Services -> serviceItems(services, servicesLoading, servicesChecking, servicesError,
-                open = { uri.openUri(it) }, reload = { loadServices(null) }, check = ::loadServices)
+                open = { viewingService = it }, openInBrowser = { uri.openUri(it) },
+                reload = { loadServices(null) }, check = ::loadServices)
         }
     }
     @Composable fun SourceLine() {
@@ -427,6 +429,7 @@ import kotlinx.coroutines.launch
         }
     }
     CodyncSheet(addingNode, { addingNode = false }) { SetupTerminal(null, "node", null, state, store) { addingNode = false } }
+    CodyncSheet(viewingService, { viewingService = null }) { ServiceBrowser(it) { url -> uri.openUri(url) } }
 }
 
 /** The computer it all lives on, credentials beside the title, and the way to what's installed. */

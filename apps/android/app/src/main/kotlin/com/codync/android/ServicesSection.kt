@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.codync.android.design.CardSection
+import com.codync.android.design.IconButton
 import com.codync.android.design.Palette
 import com.codync.android.design.SecondaryButton
 import com.codync.android.design.Spinner
@@ -22,14 +23,16 @@ import java.util.Date
 
 /**
  * The user's own web services on the computer (iOS `ServicesTab`): the address each has, the last
- * update check and a way to open one in the browser. Editing an address stays on the computer.
+ * update check and a way to open one inside Codync or in the browser. Editing an address stays on
+ * the computer.
  */
 internal fun LazyListScope.serviceItems(
     services: List<ServiceEntry>?,
     loading: Boolean,
     checking: String?,
     error: String?,
-    open: (String) -> Unit,
+    open: (ServiceEntry) -> Unit,
+    openInBrowser: (String) -> Unit,
     reload: () -> Unit,
     check: (String?) -> Unit,
 ) {
@@ -37,7 +40,7 @@ internal fun LazyListScope.serviceItems(
     item(key = "services:summary") {
         CardSection(
             title = tr("Services"),
-            footer = tr("Your own instances, on this computer. Open one in the browser or ask for its update check; the addresses stay on the computer."),
+            footer = tr("Your own instances, on this computer. Open one inside Codync or in the browser, or ask for its update check; the addresses stay on the computer."),
         ) {
             row {
                 ValueRow(
@@ -97,7 +100,12 @@ internal fun LazyListScope.serviceItems(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        SecondaryButton(tr("Open")) { service.url?.let(open) }
+                        if (localOnly(service.url)) {
+                            Text(tr("On the computer"), style = Type.caption, color = Palette.tertiary)
+                        } else {
+                            SecondaryButton(tr("Open")) { open(service) }
+                            IconButton(tr("Open in browser"), "safari") { service.url?.let(openInBrowser) }
+                        }
                     }
                 }
                 row {
@@ -112,6 +120,12 @@ internal fun LazyListScope.serviceItems(
             }
         }
     }
+}
+
+/** A service that answers on the computer's loopback can only be opened there, not from a phone. */
+private fun localOnly(url: String?): Boolean {
+    val host = url?.let { runCatching { java.net.URI(it) }.getOrNull() }?.host?.lowercase() ?: return false
+    return host == "127.0.0.1" || host == "localhost" || host == "::1" || host == "[::1]"
 }
 
 /** What the last check found: both versions, whether one is newer, when it ran, or why it failed. */
