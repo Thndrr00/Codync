@@ -66,8 +66,8 @@ import java.time.format.DateTimeFormatter
         scope.launch {
             try {
                 screenshot = withContext(Dispatchers.IO) { compressedScreenshot(context, uri) }
+                preview = null
                 if (screenshot == null) error = tr("The screenshot could not be read.")
-                else preview = null
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -140,7 +140,7 @@ import java.time.format.DateTimeFormatter
                                     description = ""
                                     screenshot = null
                                     preview = null
-                                    reports = store.problemReports()
+                                    reports = runCatching { store.problemReports() }.getOrDefault(reports)
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled
                                 } catch (failure: Exception) {

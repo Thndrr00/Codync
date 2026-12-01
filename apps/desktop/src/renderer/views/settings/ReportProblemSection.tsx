@@ -111,6 +111,7 @@ export function ReportProblemSection({ online }: { online: boolean }) {
 
   const attach = (file: File | undefined) => {
     setError(null)
+    setPreview(null)
     if (!file) {
       setScreenshot(null)
       return
@@ -120,7 +121,10 @@ export function ReportProblemSection({ online }: { online: boolean }) {
       return
     }
     const reader = new FileReader()
-    reader.onload = () => setScreenshot({ name: file.name, data: String(reader.result) })
+    reader.onload = () => {
+      setScreenshot({ name: file.name, data: String(reader.result) })
+      setPreview(null)
+    }
     reader.onerror = () => setError(tr('The screenshot could not be read.'))
     reader.readAsDataURL(file)
   }
