@@ -3,6 +3,14 @@ import type { SharedFile } from './models'
 export const FILE_CHUNK_SIZE = 384 * 1024
 export const FILE_LIMIT = 100 * 1024 * 1024
 
+/** What to tell someone when a picker left files behind, in the same words on every screen. */
+export function pickedFilesError(rejected: string[]): string | null {
+  if (!rejected.length) return null
+  const names = rejected.slice(0, 3).join(', ')
+  const more = rejected.length > 3 ? ` and ${rejected.length - 3} more` : ''
+  return `Couldn't add ${names}${more}: each file must be at most 100 MiB and readable.`
+}
+
 export function validateSharedFile(file: SharedFile) {
   if (!Number.isSafeInteger(file.size) || file.size < 0 || file.size > FILE_LIMIT || !/^[a-f0-9]{64}$/.test(file.sha256)) throw new Error('Invalid file metadata')
   if (!file.name || file.name.length > 200 || /[/\\\x00-\x1f\x7f]/.test(file.name) || file.name === '.' || file.name === '..') throw new Error('Invalid filename')

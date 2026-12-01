@@ -74,6 +74,8 @@ export const TRAY_SYMBOLS = [
 export type TraySymbol = (typeof TRAY_SYMBOLS)[number]
 
 export type PickedFile = { name: string; data: Uint8Array }
+/** Files a picker took, and the names it could not (too large, unreadable or a folder). */
+export type PickedFiles = { files: PickedFile[]; rejected: string[] }
 
 export interface TraySummary {
   status: string
@@ -293,8 +295,8 @@ export interface CodyncBridge {
     reportError(report: ErrorReport): void
     openExternal(url: string): void
     copy(text: string): void
-    /** Files picked in the system dialog: name and bytes. */
-    pickFiles(): Promise<{ name: string; data: Uint8Array }[]>
+    /** Files picked in the system dialog, with the names it could not take. */
+    pickFiles(): Promise<PickedFiles>
     /** A .zip export picked in the system dialog: its path, or null when cancelled. */
     pickExport(): Promise<string | null>
     /** Files a window dropped from the OS, by path: name and bytes. */

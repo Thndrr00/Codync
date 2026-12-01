@@ -16,6 +16,7 @@ import { useModel } from '../../lib/observable'
 import { useTr } from '../../lib/use-language'
 import { useStore } from '../../store/context'
 import { MAX_FILE_SIZE, type OutgoingFile } from '../../store/bot-store'
+import { pickedFilesError } from '@shared/files'
 import { pluginsFor } from '../marketplace/plugins'
 import { pastedFiles, readPicked } from './composer-files'
 import { composerEnter } from './composer-keyboard'
@@ -279,7 +280,7 @@ function DestinationComposer({ botId, thread, reply, about, cancelReply, onCall,
                 className="press composer-add"
                 title="Add files"
                 items={() => [
-                  { title: 'Add files', icon: 'folder', action: () => void window.codync.app.pickFiles().then(append) },
+                  { title: 'Add files', icon: 'folder', action: () => void window.codync.app.pickFiles().then((picked) => { append(picked.files); const problem = pickedFilesError(picked.rejected); if (problem) store.setError(problem) }) },
                   { title: 'Wrap in code', icon: 'terminal', action: () => applyEdit(wrapInCode(draft, fieldSelection().start, fieldSelection().end)) },
                   { title: 'Code block', icon: 'terminal', action: () => applyEdit(insertCodeBlock(draft, fieldSelection().start, fieldSelection().end)) },
                 ]}

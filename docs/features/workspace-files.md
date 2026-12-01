@@ -21,9 +21,11 @@ chunks of at most 384 KiB; the client checks the size and SHA-256 before saving.
 The terminal UI draws an image with colored half blocks from `workspaceImagePreview`; text files
 keep the ordinary text preview. Desktop saves through the same native save dialog as a shared chat
 file. iPhone hands a verified temporary file to the share sheet; Android opens the system share
-sheet; the terminal UI saves to the user's Downloads folder after checking its SHA-256. iPhone and Android refuse a selection above
-100 MiB before uploading, and report a file that cannot be read instead of silently doing nothing;
-the host refuses any chunk sequence that would exceed the same limit.
+sheet; the terminal UI saves to the user's Downloads folder after checking its SHA-256.
+
+All four clients refuse a file above 100 MiB. iPhone, Android and the desktop picker check the
+declared size before reading it, and all three name a file they cannot read instead of silently
+doing nothing; the host refuses any chunk sequence that would exceed the same limit.
 
 ## Writing
 

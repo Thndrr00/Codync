@@ -1,3 +1,5 @@
+import { pickedFilesError } from '@shared/files'
+import type { PickedFiles } from '@shared/ipc'
 import type { SharedFile } from '@shared/models'
 import type { HostClient } from '../client/host-client'
 import { Observable } from '../lib/observable.ts'
@@ -169,9 +171,25 @@ export class WorkspaceFilesStore extends Observable {
 
   async pickAndUpload() {
     if (this.upload?.state === 'uploading' || this.busy) return
-    const files = await window.codync.app.pickFiles()
-    if (!files.length) return
-    await this.uploadFiles(files)
+    let picked: PickedFiles
+    try {
+      picked = await window.codync.app.pickFiles()
+    } catch (error) {
+      this.error = message(error)
+      this.changed()
+      return
+    }
+    if (!picked.files.length) {
+      this.error = pickedFilesError(picked.rejected)
+      this.changed()
+      return
+    }
+    await this.uploadFiles(picked.files)
+    const problem = pickedFilesError(picked.rejected)
+    if (problem) {
+      this.error = problem
+      this.changed()
+    }
   }
 
   async uploadFiles(files: { name: string; data: Uint8Array }[]) {
