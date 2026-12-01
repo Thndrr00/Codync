@@ -1036,8 +1036,7 @@ mod tests {
         assert!(document["paths"]["/api/{method}"]["post"]["responses"]["200"].is_object());
         assert!(document["paths"]["/api/openapi.json"]["get"].is_object());
         let methods = document["components"]["schemas"]["Method"]["enum"].as_array().expect("a method enum");
-        let table =
-            document["paths"]["/api/{method}"]["post"]["description"].as_str().expect("the method table").to_owned();
+        let table = document["paths"]["/api/{method}"]["post"]["description"].as_str().expect("the method table");
         for method in [
             "privacyDataMap",
             "exportAccount",
