@@ -11,8 +11,8 @@ struct Fixture {
 }
 impl Drop for Fixture {
     fn drop(&mut self) {
-        files::remove_bot(&self.cfg.id);
-        crate::chat::memory::knowledge::remove_bot(&self.cfg.id);
+        files::remove_bot(self.cfg.id.as_str());
+        crate::chat::memory::knowledge::remove_bot(self.cfg.id.as_str());
         // Only this test's UUID directory, with no user data.
         let _ = std::fs::remove_dir_all(&self.dir);
     }
@@ -65,9 +65,9 @@ fn edits_refuse_stale_hashes_and_forgetting_requires_confirmation() {
     let args = json!({"file": "home.md", "shared": "false", "base": hash});
     assert!(change(&f, "forget", args.clone(), false).is_err());
     change(&f, "forget", args.clone(), true).unwrap();
-    assert!(files::read(Some(&f.cfg.id), "home.md").unwrap().is_none());
+    assert!(files::read(Some(f.cfg.id.as_str()), "home.md").unwrap().is_none());
     assert!(change(&f, "forget", args, true).is_err());
-    let versions = f.hub.store.memory_read(|c| mf::versions(c, Some(&f.cfg.id), "home.md", 20)).unwrap();
+    let versions = f.hub.store.memory_read(|c| mf::versions(c, Some(f.cfg.id.as_str()), "home.md", 20)).unwrap();
     change(
         &f,
         "restore",
@@ -75,7 +75,7 @@ fn edits_refuse_stale_hashes_and_forgetting_requires_confirmation() {
         true,
     )
     .unwrap();
-    assert!(files::read(Some(&f.cfg.id), "home.md").unwrap().unwrap().contains("Porto"));
+    assert!(files::read(Some(f.cfg.id.as_str()), "home.md").unwrap().unwrap().contains("Porto"));
 }
 
 #[test]
@@ -89,11 +89,11 @@ fn merging_keeps_both_histories_and_refuses_changed_destinations() {
     stale["target"] = "work.md|stale".into();
     assert!(change(&f, "merge", stale, true).is_err());
     change(&f, "merge", args, true).unwrap();
-    let target = files::read(Some(&f.cfg.id), "work.md").unwrap().unwrap();
+    let target = files::read(Some(f.cfg.id.as_str()), "work.md").unwrap().unwrap();
     assert!(target.contains("Works remotely.") && target.contains("Lives in Porto."));
-    assert!(files::read(Some(&f.cfg.id), "home.md").unwrap().is_none());
+    assert!(files::read(Some(f.cfg.id.as_str()), "home.md").unwrap().is_none());
     for name in ["home.md", "work.md"] {
-        assert_eq!(f.hub.store.memory_read(|c| mf::versions(c, Some(&f.cfg.id), name, 20)).unwrap().len(), 2);
+        assert_eq!(f.hub.store.memory_read(|c| mf::versions(c, Some(f.cfg.id.as_str()), name, 20)).unwrap().len(), 2);
     }
 }
 
@@ -129,11 +129,11 @@ fn forgetting_a_belief_needs_confirmation_and_confirming_stamps_it() {
     let args = json!({"file": "home.md", "shared": "false", "base": hash});
     let view = change(&f, "beliefConfirm", args, false).unwrap();
     assert!(node(&view, "provenance", "bot:home.md")["detail"].as_str().unwrap().contains("high confidence"));
-    let content = files::read(Some(&f.cfg.id), "home.md").unwrap().unwrap();
+    let content = files::read(Some(f.cfg.id.as_str()), "home.md").unwrap().unwrap();
     let args = json!({"file": "home.md", "shared": "false", "base": mf::hash(&content)});
     assert!(change(&f, "beliefForget", args.clone(), false).is_err());
     let view = change(&f, "beliefForget", args, true).unwrap();
-    assert!(files::read(Some(&f.cfg.id), "home.md").unwrap().is_none());
+    assert!(files::read(Some(f.cfg.id.as_str()), "home.md").unwrap().is_none());
     let forgotten = node(&view, "provenance", "bot:home.md");
     assert!(forgotten["detail"].as_str().unwrap().contains("forgotten"), "{forgotten}");
     assert!(forgotten["text"].as_str().unwrap().contains("Your decisions:"), "{forgotten}");
@@ -213,7 +213,7 @@ fn benchmark_scores_the_fixed_conversation_and_keeps_history() {
         assert!(compare.contains(label), "{compare}");
     }
     assert!(change(&f, "benchRun", json!({"strategy": "guess"}), false).is_err());
-    let own = f.hub.store.memory_read(|c| mf::layer(c, Some(&f.cfg.id))).unwrap();
+    let own = f.hub.store.memory_read(|c| mf::layer(c, Some(f.cfg.id.as_str()))).unwrap();
     assert!(own.is_empty(), "the bot's own memory is untouched");
 }
 
@@ -231,7 +231,7 @@ fn knowledge_packs_index_text_cite_lines_and_refresh_on_change() {
     let path = docs.display().to_string();
     assert!(change(&f, "packAdd", json!({"name": "HR", "path": "handbook", "refresh": "manual"}), false).is_err());
     let view = change(&f, "packAdd", json!({"name": "HR", "path": path, "refresh": "onChange"}), false).unwrap();
-    let packs = knowledge::packs(&f.hub.store, &f.cfg.id).unwrap();
+    let packs = knowledge::packs(&f.hub.store, f.cfg.id.as_str()).unwrap();
     assert_eq!((packs.len(), packs[0].files), (1, 1));
     let item = node(&view, "packs", &format!("pack:{}", packs[0].id));
     assert!(item["text"].as_str().unwrap().contains("logo.png: .png isn't text"));
@@ -251,6 +251,6 @@ fn knowledge_packs_index_text_cite_lines_and_refresh_on_change() {
         std::fs::read_to_string(docs.join("vacation.md")).unwrap().contains("Thirty days a year, plus one."),
         "sources stay untouched"
     );
-    assert!(knowledge::packs(&f.hub.store, &f.cfg.id).unwrap().is_empty());
-    knowledge::remove_bot(&f.cfg.id);
+    assert!(knowledge::packs(&f.hub.store, f.cfg.id.as_str()).unwrap().is_empty());
+    knowledge::remove_bot(f.cfg.id.as_str());
 }

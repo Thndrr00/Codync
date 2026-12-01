@@ -126,8 +126,12 @@ pub fn add(store: &Store, cfg: &BotConfig, name: &str, path: &str, refresh: Refr
         bail!("A bot can have at most {PACKS_MAX} knowledge packs; remove one first.");
     }
     let name = name.trim();
-    if name.is_empty() || name.len() > 60 || name.contains(['/', '\\', '[', ']']) || name.chars().any(char::is_control)
-    {
+    let invalid = name.contains('/')
+        || name.contains('\\')
+        || name.contains('[')
+        || name.contains(']')
+        || name.chars().any(char::is_control);
+    if name.is_empty() || name.len() > 60 || invalid {
         bail!("Name the pack in up to 60 characters, without slashes, brackets or control characters.");
     }
     if all.iter().any(|p| p.name.eq_ignore_ascii_case(name)) {

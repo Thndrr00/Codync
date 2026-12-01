@@ -140,8 +140,8 @@ pub(super) fn run(strategy: Strategy, opening_tokens: usize) -> Result<Run> {
         let hits = answers.iter().filter(|a| found.contains(**a)).count();
         recall += ratio(hits, answers.len());
         precision += ratio(hits, found.len());
-        read += tokens::estimate(MEMORY)
-            + sizes.iter().filter(|(name, _)| found.contains(*name)).map(|(_, t)| *t).sum::<usize>();
+        let found_tokens: usize = sizes.iter().filter(|entry| found.contains(&entry.0)).map(|entry| entry.1).sum();
+        read += tokens::estimate(MEMORY) + found_tokens;
         if hits < answers.len() {
             misses.push(question.to_owned());
         }
