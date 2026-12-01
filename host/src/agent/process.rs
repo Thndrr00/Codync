@@ -38,6 +38,11 @@ impl Process {
         Ok(owned)
     }
 
+    /// The running leader's pid, for the computer health panel's per-service reading.
+    pub fn pid(&self) -> Option<u32> {
+        self.child.id()
+    }
+
     /// `notify` is woken once the leader exits, before its tree is killed.
     pub fn watch(&mut self, notify: Arc<Notify>) {
         self.gone = Some(notify);

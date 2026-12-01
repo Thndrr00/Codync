@@ -5,7 +5,13 @@ use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, sync::Mutex};
 use tokio::sync::watch;
 
+pub mod approvals;
+pub mod files;
+pub mod git;
+pub mod health;
 pub mod panel;
+pub mod shells;
+pub mod snapshots;
 mod terminal;
 #[cfg(test)]
 mod tests;

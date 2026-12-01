@@ -133,6 +133,12 @@ pub struct Hub {
     /// The `OpenDesign` studio this computer runs.
     pub opendesign: Arc<crate::opendesign::OpenDesign>,
     pub computer: crate::computer::Access,
+    /// Workspace file uploads in progress.
+    pub workspace_uploads: crate::computer::files::Uploads,
+    /// Destructive workspace, git and cleanup actions waiting for the person's approval.
+    pub approvals: crate::computer::approvals::Approvals,
+    /// Interactive terminals per bot, kept here so a client can reconnect.
+    pub shells: Arc<crate::computer::shells::Shells>,
     /// Setup terminals (installs, sign-ins).
     pub terms: Arc<crate::agent::term::Terms>,
     /// Agent sessions running in the person's own terminals (see `external`).
@@ -153,6 +159,9 @@ impl Hub {
         let opendesign = Arc::new(crate::opendesign::OpenDesign::new(&store, events.clone()));
         Arc::new(Self {
             computer: crate::computer::Access::default(),
+            workspace_uploads: crate::computer::files::Uploads::default(),
+            approvals: crate::computer::approvals::Approvals::default(),
+            shells: Arc::new(crate::computer::shells::Shells::default()),
             analytics: crate::analytics::Analytics::load(&store),
             routines: crate::routines::Routines::default(),
             budget: crate::budget::Budgets::load(&store),

@@ -120,3 +120,8 @@ fn status(c: Option<&Config>) -> Value {
 pub(crate) fn connection(store: &Store) -> Result<Option<Config>> {
     Ok(load(store)?.filter(|c| !c.token.is_empty()))
 }
+
+/// The token alone, for a host module that makes one scoped request (the git panel's pull request).
+pub(crate) fn token(store: &Store) -> Result<Option<String>> {
+    Ok(connection(store)?.map(|config| config.token))
+}

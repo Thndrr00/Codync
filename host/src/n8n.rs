@@ -565,6 +565,11 @@ impl N8n {
         }
     }
 
+    /// The running instance's pid, for the computer health panel.
+    pub async fn pid(&self) -> Option<u32> {
+        self.process.lock().await.as_ref().and_then(Process::pid)
+    }
+
     /// Keeps the tail of the instance's output for error messages.
     fn pump(self: &Arc<Self>, stream: Option<impl tokio::io::AsyncRead + Unpin + Send + 'static>) {
         let Some(mut stream) = stream else { return };
