@@ -1,6 +1,6 @@
-import { useTr } from '../../lib/use-language'
-import { Dialog } from '../../components/Overlay'
-import { approvalDetail, isDestructive, type WorkspaceApproval } from '../../store/workspace-tools'
+import { useTr } from '../../../lib/use-language'
+import { Dialog } from '../../../components/Overlay'
+import { approvalDetail, isDestructive, type WorkspaceApproval } from '../../../store/workspace-tools'
 
 /** The one confirmation every destructive workspace action goes through. */
 export function ApprovalDialog({ pending, busy, onApprove, onCancel }: {
