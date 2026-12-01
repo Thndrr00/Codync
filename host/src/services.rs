@@ -333,7 +333,12 @@ impl Services {
                     entry.checked_at = Some(checked);
                     store.kv_set(&key(id, "checked"), &checked.to_string())?;
                 }
-                Err(error) => entry.error = Some(format!("{error:#}")),
+                Err(error) => {
+                    entry.error = Some(format!("{error:#}"));
+                    // A failed check doesn't count as one: try again the next time the page opens.
+                    entry.checked_at = None;
+                    store.kv_delete(&key(id, "checked"))?;
+                }
             }
         }
         Ok(self.state_local())
