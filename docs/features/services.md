@@ -48,7 +48,10 @@ injected and no credentials are stored: the service's own login runs in the wind
 - The instance's version, where it says one without signing in: Gitea's and Forgejo's
   `/api/v1/version`, Immich's `/api/server-info/version`, Grafana's `/api/health`, Mealie's
   `/api/app/about`, Paperless-ngx's `/api/status/`, Jellyfin's `/System/Info/Public`, Vikunja's
-  `/api/v1/info` and Nextcloud's `/status.php`. The others only prove they answer.
+  `/api/v1/info`, Nextcloud's `/status.php`, Wallabag's `/api/info`, Shlink's `/rest/health`,
+  Memos's `/api/instance/profile`, Linkwarden's `/api/v1/config` and Actual Budget's `/info`
+  (`build.version`), plus Navidrome's `/api/v1/server`. The others only prove they answer; AdGuard
+  Home's version needs a login.
 - The project's latest release, from its GitHub releases (`v` and `release-` prefixes stripped),
   or from Codeberg's releases for Forgejo, and whether it is later than the instance's version.
 
@@ -82,8 +85,9 @@ for a paired device.
 
 One shared list, the host's table and the demo's sample state:
 
-1. `host/src/services.rs`: `SERVICES` — the id, the name and the GitHub repository of its releases;
-   its version endpoint, when it has one without signing in, goes in `check`.
+1. `host/src/services.rs`: `SERVICES` — the id, the name and the repository of its releases (GitHub,
+   or Codeberg for Forgejo); its version endpoint, when it has one without signing in, goes in
+   `check`.
 2. `apps/desktop/src/shared/services.ts`: the same id, its title, rail icon, placeholder address
    and releases URL. The rail, Settings and the windows in the main process all read this one list.
 3. `apps/desktop/src/renderer/demo/fake-host.ts`: one more sample entry for the demo.

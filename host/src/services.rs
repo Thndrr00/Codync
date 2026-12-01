@@ -397,6 +397,20 @@ async fn check(url: &str, service: &str) -> Result<(Option<String>, Option<Strin
         "nextcloud" => {
             get_json(&format!("{}/status.php", url.trim_end_matches('/'))).await.map(|v| text(&v["versionstring"]))
         }
+        "wallabag" => get_json(&format!("{}/api/info", url.trim_end_matches('/'))).await.map(|v| text(&v["version"])),
+        "shlink" => get_json(&format!("{}/rest/health", url.trim_end_matches('/'))).await.map(|v| text(&v["version"])),
+        "memos" => {
+            get_json(&format!("{}/api/instance/profile", url.trim_end_matches('/'))).await.map(|v| text(&v["version"]))
+        }
+        "actual" => {
+            get_json(&format!("{}/info", url.trim_end_matches('/'))).await.map(|v| text(&v["build"]["version"]))
+        }
+        "linkwarden" => get_json(&format!("{}/api/v1/config", url.trim_end_matches('/')))
+            .await
+            .map(|v| text(&v["response"]["INSTANCE_VERSION"]).or_else(|| text(&v["INSTANCE_VERSION"]))),
+        "navidrome" => {
+            get_json(&format!("{}/api/v1/server", url.trim_end_matches('/'))).await.map(|v| text(&v["serverVersion"]))
+        }
         // The rest don't say their version without signing in: the check still proves it answers.
         _ => {
             crate::http()
