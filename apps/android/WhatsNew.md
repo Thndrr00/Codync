@@ -37,7 +37,8 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 「電腦管理」新增「Account archive」：把 Bot、設定、Routine、記憶與 artifact 中繼資料匯出成一個檔案，或先預覽再匯入，並選擇衝突時保留哪一份。
 - 「電腦管理」新增「Cloud backup」：排程加密備份到 Codync 雲端、用預覽還原，並顯示可在遺失這台電腦的金鑰時使用的復原碼；雲端只看得到密文。
 - 「設定」新增「Team」：領隊 Bot 的控制室、任務看板、交接工作，以及誰能對每個 Bot 做什麼；角色分別決定對話、核准、修改規則、安裝擴充功能與查看 artifact 的權限。
-- 任務可指定負責的 Bot、狀態與阻礙，Bot 能移動卡片並留下佐證；交接工作會帶著完整脈絡送到較有空閒的 Bot 或另一台電腦，結果回到原本的對話。
+- 任務可指定負責的 Bot、狀態與阻礙，Bot 能移動卡片並留下佐證；交接工作會帶著完整脈絡送到較有空閒的 Bot 或另一台電腦，結果回到原本的對話，卡片也會跟著完成或顯示失敗。
+- 重新指派任務會依卡片目前的負責人檢查權限，只有能對話的人可以建立或移動卡片。
 - Bot 詳情新增「Computer」頁：瀏覽工作區、預覽文字與圖片、上傳、下載、重新命名及刪除。重新命名與刪除要先批准，每個檔案也有變更記錄。
 - 工作區快照：比較新增／修改／刪除的檔案，只還原你勾選的檔案；還原前會先建立安全快照。
 - Git 面板：查看分支、變更、差異與提交，建立或切換分支、提交、推送及建立 Pull Request；寫入都要批准。
@@ -72,6 +73,7 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Computer management now includes Account archive: export bots, settings, routines, memory and artifact metadata as one file, or preview an import and choose what to keep when an item already exists.
 - Computer management now includes Cloud backup: schedule encrypted backups to the Codync cloud, restore with a preview, and see a recovery code for when this computer's key is lost. The cloud only receives ciphertext.
 - Settings has a new Team screen: the lead bot's control room, a task board with owners, states, blockers and evidence, handoffs that choose a healthy target, and who may do what with each bot.
+- Handed-off work returns to its card: done with the result, or blocked with the failure.
 - Roles decide separately whether someone can chat, approve, change rules, install extensions or see artifacts, and every role change is kept in the security log.
 - A bot's Computer page browses its workspace, previews files, uploads, downloads and approves rename or delete, with per-file history.
 - Snapshots compare added, modified and deleted files and restore only what you select; a safety snapshot is taken first.

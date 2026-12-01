@@ -113,9 +113,9 @@ Every computer has a **Team** screen for its lead bot:
 - **iPhone and Android:** **Settings → Team**.
 - **Terminal UI:** `T`, or **Team** in the `^k` palette. On the team screen, `h` writes a handoff and `t` a task card; `Tab` moves between fields, the arrows pick a target, and `Enter` sends.
 
-The **Control room** shows the team as a live graph, what each bot is working on, today's budgets and what is blocked
-(an approval, a failed routine run or a blocked task). **Pause** stops the running turn; **Summary** asks the bot for a
-short report in its own chat. The desktop can also reassign a card or clear its blocker.
+The desktop **Control room** shows the team as a live graph; every client shows what each bot is working on, today's
+budgets and what is blocked (an approval, a failed routine run or a blocked task). **Pause** stops the running turn;
+**Summary** asks the bot for a short report in its own chat. The desktop can also reassign a card or clear its blocker.
 
 The **Tasks** board keeps work as cards with an owner, a state (to do, doing, blocked, done), a blocker, links to the
 conversation or routine it came from, and evidence. Create a card from the board, or ask a bot to track work: its
@@ -124,8 +124,9 @@ goes. A card made from a message also appears in that chat.
 
 **Handoffs** send a task with a context package to another bot or computer. Choose a target or let the host pick the
 healthiest one: free first, then one under its usage limit, matching the requested model, with the fewest open cards.
-The receiving bot works in its own chat and its reply returns to the origin, with the card following the result.
-Use `name@computer` to hand work to a bot in your [network](/docs/teamwork#bots-on-your-other-computers).
+The receiving bot works in its own chat and its reply returns to the origin. Its card follows the result: **Done** with
+the reply, **Blocked** with the failure, or back to **To do** if the handoff was stopped. Use `name@computer` to hand
+work to a bot in your [network](/docs/teamwork#bots-on-your-other-computers).
 
 **Roles** answer "who can do what" for each bot or group. A role belongs to a paired device:
 
@@ -135,8 +136,10 @@ Use `name@computer` to hand work to a bot in your [network](/docs/teamwork#bots-
 - **Reader:** see artifacts only.
 
 A device with no role stays an owner, so assigning a role is how you take a power away. Only an owner of a bot can
-change its roles. The Team screen lists recent changes; the full log is the computer's **Audit log**
-(**Diagnostics** on the desktop, **Settings** on the phones).
+change its roles. Creating or moving a card needs **Chat**, and reassigning one is checked against its current owner
+(an unassigned card uses the lead's role), so a reader can follow the board but not change it. The Team screen lists
+recent changes; the full log is the computer's **Audit log** (**Diagnostics** on the desktop, **Settings** on the
+phones).
 
 ## Manage the team
 

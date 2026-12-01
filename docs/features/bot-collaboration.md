@@ -104,7 +104,9 @@ logic.
   group to a paired device (`local` is always the owner). The powers are separate: chat, approve, change rules,
   install extensions and view artifacts. A device with no role keeps the owner role it had before roles existed, so
   the feature only takes powers away when the owner assigns a role. `teams::permit` runs in `api::dispatch` before a
-  route; refusals are 403 (`teams::Denied`). Owner changes are audited (`audit.rs`).
+  route; refusals are 403 (`teams::Denied`). Creating or moving a card needs Chat; a reassignment is checked against
+  the card's current owner, never the destination, and an unassigned or `name@computer` card is checked at the lead.
+  Owner changes are audited (`audit.rs`), and a team action records the card it touched.
 - **Tasks** (`teams/tasks.rs`, `teamTasks` / `createTeamTask` / `updateTeamTask`): cards with a title, detail, owner,
   state (todo, doing, blocked, done), blocker, links to a conversation or routine, and evidence. A card created from
   a message posts a notice in that conversation so it keeps its place in the chat. Bots use the `team_task` tool
@@ -113,7 +115,8 @@ logic.
   (or a named bot) to a target chosen by health, usage headroom, model match and open cards, or named explicitly
   (`name@computer` reaches another computer). The request is the existing `message_bot`, so the reply returns to the
   origin's chat; the host's assignment ledger and the transport's settle points update the card. The handoff's task
-  moves to doing and keeps evidence.
+  moves to doing, then to done with the result, blocked with the failure, or back to todo when cancelled, and keeps
+  the result as evidence.
 - **Control room** (`teams/room.rs`, `teamOverview` / `teamAction`): the roster, groups, runtime, budgets, pending
   approvals, failed routine runs, tasks and handoffs as one answer, plus `pause`, `askSummary`, `reassign` and
   `clearBlocker`. `askSummary` starts an ordinary turn in the bot's chat; `pause` is the existing Stop. The desktop
@@ -122,6 +125,12 @@ logic.
 ## Code and verification
 
 - `host/src/teams/`: roles, tasks, handoffs and the control room, with unit tests beside each module.
+- `apps/desktop/src/renderer/views/team/`, `apps/ios/Kit/Sources/CodyncUI/Team/`,
+  `apps/android/app/src/main/kotlin/com/codync/android/TeamView.kt` and `host/src/tui/manage/team.rs`: the four
+  clients, each rendering the same host answer. Model decoding and the shared board labels have unit tests in
+  `host/src/tui/manage/team.rs`, `apps/desktop/src/renderer/views/team/team.test.ts`,
+  `apps/ios/Kit/Tests/CodyncKitTests/TeamTests.swift` and
+  `apps/android/core/src/test/kotlin/com/codync/android/core/TeamTest.kt`.
 - `host/src/chat/team/remote.rs` and `directory.rs`: requests to and from other computers, and `list_bots`;
   `host/tests/network_e2e.rs` runs two hosts in one network.
 

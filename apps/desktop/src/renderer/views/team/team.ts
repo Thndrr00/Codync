@@ -237,3 +237,19 @@ export function nameOf(data: TeamOverview | null, botId: string | null | undefin
   const group = data?.groups.find((group) => group.botId === botId)
   return group?.name ?? botId
 }
+
+/** Places the lead at the top, the other bots along the bottom, and the groups between them. */
+export function graphPositions(data: Pick<TeamOverview, 'nodes' | 'groups'>): Map<string, { x: number; y: number }> {
+  const positions = new Map<string, { x: number; y: number }>()
+  const lead = data.nodes.find((node) => node.lead)
+  if (lead) positions.set(lead.botId, { x: 380, y: 54 })
+  const rest = data.nodes.filter((node) => node !== lead)
+  rest.forEach((node, i) => {
+    const x = rest.length === 1 ? 380 : 70 + (i * 620) / Math.max(1, rest.length - 1)
+    positions.set(node.botId, { x, y: 206 })
+  })
+  data.groups.forEach((group, i) => {
+    positions.set(group.botId, { x: 100 + i * 130, y: 130 })
+  })
+  return positions
+}

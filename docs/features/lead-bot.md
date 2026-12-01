@@ -58,7 +58,8 @@ initiative instead of waiting to be asked. Everything about it lives in the host
 Every client has a **Team** screen (`teamOverview`): the lead bot's control room with the live team graph, its work,
 today's budgets and blockers, plus the task board, handoffs and who may do what. Safe actions on every client are
 pause (the existing Stop) and ask for a summary (an ordinary turn in the bot's chat); the desktop also reassigns a
-card and clears a blocker. None of it changes the lead's identity or its check-in.
+card and clears a blocker. A handoff's card follows its result (done, blocked with the failure, or back to todo when
+stopped). None of it changes the lead's identity or its check-in.
 
 ## Shortcuts
 

@@ -38,7 +38,8 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - 「電腦管理」新增「Extensions health」：查看每個連接器的工具、登入狀態與最後錯誤，並可測試、停用或重新安裝；金鑰清單只顯示參照，可測試與輪換，也可查看外掛的權限、檔案與更新差異後核准或撤銷。
 - 「Extensions health」也顯示每個代理轉接器的版本、健康狀態、已套用的 workaround 數量與最近的失敗。
 - 「設定」新增「Team」：領隊 Bot 的控制室、任務看板、交接工作，以及誰能對每個 Bot 做什麼；角色分別決定對話、核准、修改規則、安裝擴充功能與查看 artifact 的權限。
-- 任務可指定負責的 Bot、狀態與阻礙，Bot 能移動卡片並留下佐證；交接工作會帶著完整脈絡送到較有空閒的 Bot 或另一台電腦，結果回到原本的對話。
+- 任務可指定負責的 Bot、狀態與阻礙，Bot 能移動卡片並留下佐證；交接工作會帶著完整脈絡送到較有空閒的 Bot 或另一台電腦，結果回到原本的對話，卡片也會跟著完成或顯示失敗。
+- 重新指派任務會依卡片目前的負責人檢查權限，只有能對話的人可以建立或移動卡片。
 - Bot 詳情新增「Computer」頁：可直接瀏覽工作區檔案、預覽文字與圖片、上傳、下載、重新命名及刪除；重新命名與刪除會先顯示變更內容，等你確認後才執行，每個檔案也保留變更記錄。
 - 新增工作區快照：可在危險操作前建立快照、比較新增／修改／刪除的檔案，並只還原你勾選的檔案；還原前會先自動建立「還原前」快照，所以可以復原。
 - 新增 Git 面板：查看分支、變更、差異與最近提交，建立或切換分支、提交、推送，並透過電腦上的 GitHub 連線建立 Pull Request；所有寫入都需要你批准。
@@ -75,6 +76,7 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - Computer management has Extensions health: each connector's tools, sign-in and last error, with Test, Disable and Reinstall; credential references with Test and Rotate; and each plugin's permissions, files and update diff before you approve or revoke it.
 - Extensions health also summarizes every agent adapter's version, health, applied workarounds and recent failures.
 - Settings has a new Team screen: the lead bot's control room, a task board with owners, states, blockers and evidence, handoffs that choose a healthy target, and who may do what with each bot.
+- Handed-off work returns to its card: done with the result, or blocked with the failure.
 - Roles decide separately whether someone can chat, approve, change rules, install extensions or see artifacts, and every role change is kept in the security log.
 - A bot's details now has a Computer page: browse its workspace, preview text and images, upload, download, rename and delete. Rename and delete show the exact change and wait for your approval, and every file keeps its change history.
 - Workspace snapshots: take one before a risky change, compare added, modified and deleted files, and restore only the files you select. A "Before restore" snapshot is taken first, so a restore can be undone.

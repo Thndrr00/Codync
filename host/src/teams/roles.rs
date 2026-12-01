@@ -240,10 +240,21 @@ pub fn set(hub: &Hub, caller: &Caller, b: &Value) -> Result<Value> {
 fn target(hub: &Hub, method: &str, body: &Value) -> Option<String> {
     match method {
         "send" | "answerQuestions" | "setTokenBudget" | "stop" => body["botId"].as_str().map(str::to_owned),
-        "teamAction" => body["botId"]
-            .as_str()
-            .map(str::to_owned)
-            .or_else(|| body["taskId"].as_str().and_then(|id| super::tasks::owner(hub, id))),
+        "teamAction" => {
+            let task = body["taskId"].as_str().and_then(|id| super::tasks::owner(hub, id));
+            // A card action is checked against the card's current owner, never the destination bot.
+            match body["action"].as_str() {
+                Some("reassign" | "clearBlocker") => task.and_then(local).or_else(|| lead(hub)),
+                _ => body["botId"].as_str().map(str::to_owned).or(task.and_then(local)).or_else(|| lead(hub)),
+            }
+        }
+        // The board belongs to the team: an unassigned or remote card is checked against the lead.
+        "createTeamTask" => {
+            body["botId"].as_str().filter(|id| !id.is_empty()).map(str::to_owned).and_then(local).or_else(|| lead(hub))
+        }
+        "updateTeamTask" => {
+            body["taskId"].as_str().and_then(|id| super::tasks::owner(hub, id)).and_then(local).or_else(|| lead(hub))
+        }
         "respondPermission" => body["entryId"].as_str().and_then(|id| hub.store.entry(id)).map(|entry| entry.bot_id),
         "updateBot" => {
             let rules = ["approvalRules", "actionRules", "approvalRulesOn", "actionRulesOn", "instructions"]
@@ -277,7 +288,7 @@ fn target(hub: &Hub, method: &str, body: &Value) -> Option<String> {
 /// The power a method needs, when a role can take it away.
 fn needed(method: &str) -> Option<Power> {
     match method {
-        "send" | "handoffTask" => Some(Power::Chat),
+        "send" | "handoffTask" | "createTeamTask" | "updateTeamTask" => Some(Power::Chat),
         "answerQuestions" | "respondPermission" | "teamAction" => Some(Power::Approve),
         "updateBot" => Some(Power::ChangeRules),
         "installPlugin" | "installSkill" | "installConnector" | "installTeam" | "installAgent" | "approvePlugin" => {
@@ -295,6 +306,11 @@ fn needed(method: &str) -> Option<Power> {
 
 fn lead(hub: &Hub) -> Option<String> {
     hub.store.bots().ok()?.into_iter().find(|row| !row.deleted && row.config.lead).map(|row| row.config.id)
+}
+
+/// A role belongs to a bot on this computer; a card assigned to `name@computer` is checked at the lead.
+fn local(bot: String) -> Option<String> {
+    (!bot.contains('@')).then_some(bot)
 }
 
 pub fn permit(hub: &Hub, caller: &Caller, method: &str, body: &Value) -> Result<()> {
@@ -336,6 +352,16 @@ mod tests {
         let store = temp_store();
         bot(&store, "b1");
         assert_eq!(role_of(&store, "b1", "phone"), Role::Owner);
+    }
+
+    #[test]
+    fn editing_the_board_and_handing_off_need_a_role_that_may_chat() {
+        assert_eq!(needed("createTeamTask"), Some(Power::Chat));
+        assert_eq!(needed("updateTeamTask"), Some(Power::Chat));
+        assert_eq!(needed("handoffTask"), Some(Power::Chat));
+        assert_eq!(needed("teamAction"), Some(Power::Approve));
+        assert_eq!(local("builder".into()), Some("builder".into()));
+        assert_eq!(local("builder@desk".into()), None, "a remote card is checked at the lead");
     }
 
     #[test]
