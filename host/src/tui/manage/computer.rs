@@ -435,6 +435,16 @@ impl App {
             }
         } else if key.code == KeyCode::Char('r') && ctrl(key) {
             self.load_current(&mut sheet);
+        } else if sheet.tab == 0
+            && sheet.mode == ComputerMode::Browse
+            && matches!(key.code, KeyCode::Char('l' | 'c'))
+            && sheet.state["protectedBrowserAvailable"] == true
+            && sheet.state["screen"]["protectedEntry"].is_object()
+        {
+            let code = key.code == KeyCode::Char('c');
+            let id = s(&sheet.state["screen"]["protectedEntry"], "id").to_owned();
+            self.overlays.push(Overlay::Computer(sheet));
+            return Some(Overlay::Fields(Box::new(super::protected_fill_fields(&id, code))));
         } else {
             match sheet.tab {
                 0 => self.computer_status_key(&mut sheet, key),

@@ -61,7 +61,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, sheet: &ComputerSheet) {
     } else if sheet.tab == 0 {
         let permissions = &sheet.state["permissions"];
         let text = format!(
-            "Workspace: {}\n\n0 Master computer access: {}\n1 Desktop and browser: {}\n2 Workspace files: {}\n3 Shell commands: {}\n\nThese gate Codync tools on the real host, not independent harness tools.\nRevocation cancels pending work and owned commands; completed effects remain.\n\nManual entry: {}\np: pause Codync tools, stop current bot work and type a secret yourself on the host.\nf: finish manual entry. Verify the website yourself; never paste secrets in chat.\nResearch: {} · Slack: {}",
+            "Workspace: {}\n\n0 Master computer access: {}\n1 Desktop and browser: {}\n2 Workspace files: {}\n3 Shell commands: {}\n\nThese gate Codync tools on the real host, not independent harness tools.\nRevocation cancels pending work and owned commands; completed effects remain.\n\nManual entry: {}\np: pause Codync tools, stop current bot work and type a secret yourself on the host.\nb: open the private browser; l: fill a saved login; c: fill a code; f: finish; h: keep the sign-in in a blank window.\nVerify the website yourself. Never paste secrets in chat.\nResearch: {} · Slack: {}",
             s(&sheet.state, "workspace"),
             sheet.state["enabled"],
             permissions["browser"],
