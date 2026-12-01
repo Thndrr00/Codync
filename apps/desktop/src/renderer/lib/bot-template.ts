@@ -7,7 +7,7 @@ import type { BotDraft } from '@shared/models'
 export function encodeTemplate(draft: BotDraft): string {
   const {
     id: _id, pinned: _pinned, hidden: _hidden, fallbacks: _fallbacks, selfFallbacks: _selfFallbacks,
-    offeredToNetwork: _offered, reachableByAssistants: _reachable, ...rest
+    offeredToNetwork: _offered, reachableByAssistants: _reachable, omniroute: _omniroute, ...rest
   } = draft
   const sorted = Object.fromEntries(
     Object.entries(rest)
