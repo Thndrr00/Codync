@@ -38,6 +38,8 @@ public struct Bot: Codable, Identifiable, Hashable, Sendable {
     public var fallbacks: [BotFallback]?
     /// The bot may set its own fallbacks. Nil from an older host.
     public var selfFallbacks: Bool?
+    /// The local OmniRoute gateway this bot may route through. Nil from an older host.
+    public var omniroute: OmniRouteSettings?
     public var pinned: Bool
     /// The computer's lead bot: the host makes the first, and the user may pick another (`setLead`) or delete it.
     /// Placed in the list like any bot, never hidden, and the one a call or shortcut that names no bot talks to.
@@ -137,6 +139,7 @@ extension Bot {
         // A chain that doesn't decode stays unknown (nil), so saving the settings never sends an empty one.
         fallbacks = try? c.decodeIfPresent([BotFallback].self, forKey: .fallbacks)
         selfFallbacks = try? c.decodeIfPresent(Bool.self, forKey: .selfFallbacks)
+        omniroute = try? c.decodeIfPresent(OmniRouteSettings.self, forKey: .omniroute)
         pinned = try c.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
         lead = try c.decodeIfPresent(Bool.self, forKey: .lead) ?? false
         position = try c.decodeIfPresent(Int.self, forKey: .position) ?? 0

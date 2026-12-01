@@ -324,6 +324,8 @@ public struct BotDraft: Codable, Hashable, Sendable {
     /// Nil where the host has none (an older one), so it isn't sent.
     public var fallbacks: [BotFallback]?
     public var selfFallbacks: Bool?
+    /// The bot's OmniRoute route; nil keeps the host's settings (off on a new bot).
+    public var omniroute: OmniRouteSettings?
     public var pinned: Bool?
     public var hidden: Bool?
     public var notify: Bool?
@@ -374,6 +376,7 @@ public struct BotDraft: Codable, Hashable, Sendable {
         account = bot.account
         fallbacks = bot.fallbacks
         selfFallbacks = bot.selfFallbacks
+        omniroute = bot.omniroute
         pinned = bot.pinned
         hidden = bot.hidden
         notify = bot.notify
@@ -399,7 +402,7 @@ public struct BotDraft: Codable, Hashable, Sendable {
         }
         follow(\.name); follow(\.description); follow(\.avatarColor); follow(\.avatarShape); follow(\.backend)
         follow(\.command); follow(\.cwd); follow(\.permission); follow(\.mode); follow(\.model); follow(\.modelOptions)
-        follow(\.fastMode); follow(\.fallbacks); follow(\.selfFallbacks); follow(\.pinned); follow(\.hidden)
+        follow(\.fastMode); follow(\.fallbacks); follow(\.selfFallbacks); follow(\.omniroute); follow(\.pinned); follow(\.hidden)
         follow(\.notify); follow(\.connectors); follow(\.skills); follow(\.computer); follow(\.manageTeam)
         follow(\.sharedMemory); follow(\.harnessMemory); follow(\.offeredToNetwork); follow(\.reachableByAssistants)
         follow(\.verifyCommand); follow(\.backgroundModel); follow(\.saver); follow(\.personality)

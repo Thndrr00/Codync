@@ -26,7 +26,9 @@ struct FallbackBanner: View {
     }
 
     private var text: String {
-        let to = model.backendName(step.agent), own = model.backendName(bot.backend)
+        let name = model.backendName(step.agent)
+        let to = step.via == "omniroute" ? "OmniRoute (\(name))" : name
+        let own = model.backendName(bot.backend)
         guard let rest = bot.rest(of: bot.backend) else { return "Using \(to) while \(own) can't answer" }
         return "Using \(to) until \(own) resets at \(RelativeTime.clock(Date(milliseconds: rest.until)))"
     }
@@ -57,6 +59,12 @@ struct FallbackList: View {
             }
             ForEach(Array(fallbacks.enumerated()), id: \.element.backend) { i, fallback in
                 row(fallback, at: i).transition(.opacity)
+            }
+            if draft.omniroute?.mode == .onQuota {
+                Text(L10n.tr("Last: OmniRoute ({combo}), after your account reaches its limit.")
+                    .replacingOccurrences(of: "{combo}", with: draft.omniroute?.model ?? "auto"))
+                    .font(.caption)
+                    .foregroundStyle(Palette.secondary)
             }
             Text(L10n.tr("If {agent} runs out of usage or can't answer, the bot carries on with the next one. Chat, memory and workspace carry over.").replacingOccurrences(of: "{agent}", with: model.backendName(draft.backend)))
                 .font(.caption)

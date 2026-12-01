@@ -16,6 +16,8 @@ struct BotTemplateView: View {
         template.account = nil
         template.fallbacks = nil
         template.selfFallbacks = nil
+        // The route belongs to this computer: its key is in its vault and its engine is its own.
+        template.omniroute = nil
         // Who reaches a bot belongs to its computer, not its setup.
         template.offeredToNetwork = nil
         template.reachableByAssistants = nil

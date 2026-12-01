@@ -172,9 +172,10 @@ private fun CardRows.agentRows(state: AppState, store: AppStore, draft: BotDraft
     }
     botAccountRow(state, store, draft, change)
     row { BotAgentKeys(state, store, draft) }
+    row { OmniRouteRows(state, store, draft, change) }
     // Only from a host that has fallbacks (its bots say).
     val list = draft.fallbacks ?: return
-    row { FallbackList(state, draft.backend, list, bot, { change(draft.copy(fallbacks = it)) }, addFallback) }
+    row { FallbackList(state, draft.backend, list, bot, { change(draft.copy(fallbacks = it)) }, addFallback, omniroute = draft.omniroute) }
     row {
         SwitchRow("Let the bot change its fallbacks", "It can set this list itself, for example when you ask it to.", draft.selfFallbacks != false,
             { change(draft.copy(selfFallbacks = it)) })

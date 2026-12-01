@@ -28,6 +28,8 @@ import com.codync.android.core.AgentStep
 import com.codync.android.core.Bot
 import com.codync.android.core.Fallback
 import com.codync.android.core.MAX_FALLBACKS
+import com.codync.android.core.OmniRouteMode
+import com.codync.android.core.OmniRouteSettings
 import com.codync.android.core.Resting
 import com.codync.android.core.moved
 import com.codync.android.design.*
@@ -68,10 +70,11 @@ private fun fallbackChoices(state: AppState, own: String, list: List<Fallback>) 
 @Composable internal fun FallbackBanner(state: AppState, store: AppStore, bot: Bot, step: AgentStep) {
     val own = backendName(state, bot.backend)
     val using = backendName(state, step.agent)
+    val label = if (step.via == "omniroute") "OmniRoute ($using)" else using
     val rest = bot.restOf(bot.backend)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         AgentIcon(agentRegistry(state, step.agent), 22.dp)
-        Text(if (rest != null) "Using $using until $own resets at ${RelativeTime.clock(rest.until)}" else "Using $using while $own can't answer",
+        Text(if (rest != null) "Using $label until $own resets at ${RelativeTime.clock(rest.until)}" else "Using $label while $own can't answer",
             Modifier.weight(1f), style = Type.subheadline, color = Palette.text)
         if ("switchBack:" + bot.id in state.busy) Spinner() else SecondaryButton("Switch back") { store.switchBack(bot) }
     }
@@ -79,7 +82,7 @@ private fun fallbackChoices(state: AppState, own: String, list: List<Fallback>) 
 
 /** The Fallbacks header (ⓘ and "+"), a row per fallback, and what they do. Changes go into the form like any other. */
 @Composable internal fun FallbackList(state: AppState, own: String, list: List<Fallback>, bot: Bot?, change: (List<Fallback>) -> Unit,
-    addFallback: () -> Unit, modifier: Modifier = Modifier) {
+    addFallback: () -> Unit, modifier: Modifier = Modifier, omniroute: OmniRouteSettings? = null) {
     var about by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().animateContentSize(Motion.layoutSize), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -95,6 +98,10 @@ private fun fallbackChoices(state: AppState, own: String, list: List<Fallback>) 
                 if (index < list.lastIndex) add(MenuItem("Move down", icon = "arrow.down") { change(list.moved(index, 1)) })
                 add(MenuItem("Remove", icon = "trash", destructive = true) { change(list - fallback) })
             } }
+        }
+        if (omniroute?.mode == OmniRouteMode.OnQuota) {
+            Text(tr("Last: OmniRoute ({combo}), after your account reaches its limit.").replace("{combo}", omniroute.model ?: "auto"),
+                style = Type.caption, color = Palette.secondary)
         }
         Text(tr("If {agent} runs out of usage or can't answer, the bot carries on with the next one. Chat, memory and workspace carry over.")
             .replace("{agent}", backendName(state, own)), style = Type.caption, color = Palette.secondary)

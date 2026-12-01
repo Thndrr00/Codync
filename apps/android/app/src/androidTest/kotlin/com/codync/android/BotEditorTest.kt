@@ -177,6 +177,29 @@ class BotEditorTest {
         compose.onNodeWithText("No fallbacks yet.").assertIsDisplayed()
     }
 
+    @Test fun theOmniRouteRouteOffersOffNowAndOnQuotaInTheAgentCard() {
+        render(scout.copy(omniroute = OmniRouteSettings()), fixture().copy(actualConnection = LinkState.Connecting))
+        compose.onNodeWithText("The bot uses its own agent and account.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Model or combo").assertDoesNotExist()
+        compose.onNode(hasText("Now") and isSelectable()).performScrollTo().performClick()
+        compose.onNodeWithText("Every turn goes through OmniRoute from the start. OmniRoute chooses the provider and applies its own fallback.")
+            .performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Model or combo").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("On quota") and isSelectable()).performScrollTo().performClick()
+        compose.onNodeWithText("Your account answers first. When it reaches its usage limit or runs out of credits, the bot continues on OmniRoute in the same chat, and comes back when the limit resets.")
+            .performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("Off") and isSelectable()).performScrollTo().performClick()
+        compose.onNodeWithText("The bot uses its own agent and account.").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun anAgentTheGatewayCannotRouteSaysSoInsteadOfTurningItOn() {
+        render(scout.copy(backend = "gemini", omniroute = OmniRouteSettings()),
+            fixture().copy(actualConnection = LinkState.Connecting))
+        compose.onNode(hasText("Now") and isSelectable()).performScrollTo().performClick()
+        compose.onNodeWithText("This agent cannot go through OmniRoute yet.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("The bot uses its own agent and account.").performScrollTo().assertIsDisplayed()
+    }
+
     private fun render(draft: BotDraft, state: AppState = fixture(), close: () -> Unit = {}) {
         compose.setContent { Hosted { CompositionLocalProvider(LocalDismissModal provides close) { BotEditor(state, draft, viewModel()) } } }
     }

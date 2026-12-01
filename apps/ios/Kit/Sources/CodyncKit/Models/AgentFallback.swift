@@ -38,6 +38,8 @@ public struct AgentStep: Codable, Hashable, Sendable {
     public var model: String?
     public var since: Int64
     public var reason: String?
+    /// `omniroute` when this step goes through the local gateway instead of the agent's own account.
+    public var via: String?
 }
 
 /// An agent of the bot's chain (its own included) resting after it couldn't answer, until `until` (ms).
@@ -45,6 +47,8 @@ public struct AgentRest: Codable, Hashable, Sendable {
     public var agent: String
     public var until: Int64
     public var reason: String
+    /// `omniroute` for the gateway step on that agent, which rests apart from the account itself.
+    public var via: String?
 
     /// "Usage resets 3:00 PM" / "Resting until 3:00 PM".
     public var line: String {
@@ -75,9 +79,10 @@ public struct AgentSwitch: Codable, Hashable, Sendable {
 }
 
 public extension Bot {
-    /// Agent `agent`'s rest while it lasts: one whose time has passed is over, whatever the host last said.
-    func rest(of agent: String, now: Date = .now) -> AgentRest? {
-        resting.first { $0.agent == agent && Date(milliseconds: $0.until) > now }
+    /// Agent `agent`'s own rest while it lasts: one whose time has passed is over, whatever the host last said. The
+    /// gateway's step on that agent rests apart from the account (`via: "omniroute"`), so it isn't the account's.
+    func rest(of agent: String, via: String? = nil, now: Date = .now) -> AgentRest? {
+        resting.first { $0.agent == agent && $0.via == via && Date(milliseconds: $0.until) > now }
     }
 }
 
@@ -91,6 +96,8 @@ public extension BotDraft {
         // A picked mode becomes the new agent's Auto mode (or, without one, asking).
         if mode != nil { mode = AgentMode.auto }
         fallbacks?.removeAll { $0.backend == backend }
+        // OmniRoute only routes some agents: another one turns the route off rather than failing the save.
+        if !OmniRouteSettings.supported(backend) { omniroute = .init() }
     }
 }
 

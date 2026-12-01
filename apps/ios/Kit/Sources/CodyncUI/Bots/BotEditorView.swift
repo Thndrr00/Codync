@@ -119,6 +119,7 @@ struct BotSettingsForm: View {
             CardSection("Agent") {
                 fallbackBanner
                 modelPicker
+                OmniRouteRows(draft: $draft)
                 fallbackList
             }
             .animation(Motion.reduced(Motion.layout, reduceMotion), value: bot?.agentStep)
@@ -256,6 +257,7 @@ struct BotSettingsForm: View {
                 }
                 if part == .all {
                         modelPicker
+                    OmniRouteRows(draft: $draft)
                     fallbackList
                 }
                 ValueRow("Workspace", detail: draft.cwd.isEmpty

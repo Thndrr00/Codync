@@ -42,6 +42,8 @@ data class BotDraft(
     /** Null where the host has none (an older one), so it isn't sent. */
     val fallbacks: List<Fallback>? = null,
     val selfFallbacks: Boolean? = null,
+    /** The bot's OmniRoute route; off on a new bot, absent from an older host. */
+    val omniroute: OmniRouteSettings = OmniRouteSettings(),
     /** A command run in the workspace after each turn: the turn counts as done only if it passes. Null where the host has none. */
     val verifyCommand: String? = null,
     /** The model routine runs and check-ins use instead of [model]. Null where the host has none. */
@@ -66,7 +68,10 @@ data class BotDraft(
     val isValid: Boolean get() = name.isNotBlank()
     fun toggleNotifications(): BotDraft = copy(notify = !(notify ?: true))
     /** On agent [id]: its model starts over, and it leaves the fallbacks (each agent appears once in the chain). */
-    fun withAgent(id: String): BotDraft = copy(backend = id, mode = mode?.let { AgentMode.AUTO }, model = null, modelOptions = emptyMap(), fallbacks = fallbacks?.filter { it.backend != id })
+    fun withAgent(id: String): BotDraft = copy(backend = id, mode = mode?.let { AgentMode.AUTO }, model = null, modelOptions = emptyMap(),
+        fallbacks = fallbacks?.filter { it.backend != id },
+        // OmniRoute only routes some agents: another one turns the route off rather than failing the save.
+        omniroute = if (id in OMNIROUTE_AGENTS) omniroute else OmniRouteSettings())
     fun body(): JsonObject {
         val normalized = copy(command = command.takeIf { backend == "custom" }, account = account.takeIf { backend == "antigravity" },
             approvalRules = approvalRules?.let(ApprovalRules::clean))
@@ -97,7 +102,7 @@ data class BotDraft(
         private val UNSET = setOf("fastMode", "notify", "fallbacks", "selfFallbacks", "proactive", "actionRulesOn", "securityProfile", "offeredToNetwork", "reachableByAssistants", "verifyCommand", "backgroundModel", "saver", "personality")
         /** Who reaches a bot belongs to its computer, not its setup, and neither do this computer's specifics. */
         private val TEMPLATE_SKIPS =
-            setOf("id", "pinned", "hidden", "account", "manageTeam", "fallbacks", "selfFallbacks", "offeredToNetwork", "reachableByAssistants")
+            setOf("id", "pinned", "hidden", "account", "manageTeam", "fallbacks", "selfFallbacks", "omniroute", "offeredToNetwork", "reachableByAssistants")
         private val TemplateJson = Json { prettyPrint = true; prettyPrintIndent = "  " }
         val AVATAR_SHAPES = listOf("blob", "pebble", "squircle", "tablet", "wedge", "hex", "cloud", "teardrop")
 
@@ -106,6 +111,7 @@ data class BotDraft(
             bot.backend, bot.command, if (bot.managedWorkspace) "" else bot.cwd, bot.permission, bot.mode, bot.customIcon, bot.model,
             bot.modelOptions, bot.fastMode, bot.pinned, bot.hidden, bot.notify, bot.connectors, bot.skills, bot.computer, bot.account,
             bot.manageTeam ?: false, bot.isChief, bot.chiefBotId, bot.computerPermissions, bot.fallbacks, bot.selfFallbacks,
+            bot.omniroute ?: OmniRouteSettings(),
             bot.verifyCommand, bot.backgroundModel, bot.browserProfile, bot.chatColor, bot.saver, bot.personality, bot.offeredToNetwork, bot.reachableByAssistants, bot.approvalRules, bot.actionRulesOn, bot.securityProfile)
     }
 }

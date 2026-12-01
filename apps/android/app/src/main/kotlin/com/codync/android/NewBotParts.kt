@@ -73,6 +73,7 @@ internal fun agentNotice(backend: JsonObject?): String? = when {
                 { model, options -> change(draft.copy(model = model, modelOptions = options)) }, null,
                 onHide = { model, hidden -> store.setModelHidden(draft.backend, model, hidden) })
         }
+        OmniRouteRows(state, store, draft, change)
     }
 }
 

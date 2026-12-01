@@ -8,11 +8,15 @@ data class Fallback(val backend: String = "", val command: String? = null, val m
 
 /** The fallback a bot runs on right now (`agentStep`): its step, agent and model, since when, and why it left the one before. */
 @Serializable
-data class AgentStep(val step: Int = 0, val agent: String = "", val model: String? = null, val since: Long = 0, val reason: String? = null)
+data class AgentStep(val step: Int = 0, val agent: String = "", val model: String? = null, val since: Long = 0, val reason: String? = null,
+    /** `omniroute` when this step goes through the local gateway instead of the agent's own account. */
+    val via: String? = null)
 
 /** An agent of a bot's chain that rests until `until` (ms): `usageLimit`, `rateLimited`, `signedOut`… */
 @Serializable
-data class Resting(val agent: String = "", val until: Long = 0, val reason: String = "") {
+data class Resting(val agent: String = "", val until: Long = 0, val reason: String = "",
+    /** `omniroute` for the gateway step on that agent, which rests apart from the account itself. */
+    val via: String? = null) {
     /** Its line under the agent, with `until` as [time]: "Usage resets 3:00 PM", "Resting until 3:00 PM". */
     fun line(time: String): String = if (reason == "usageLimit") "Usage resets $time" else "Resting until $time"
 }
