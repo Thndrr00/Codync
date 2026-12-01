@@ -350,7 +350,7 @@ internal object NotificationDisplay {
         channels(context)
         val percent = if (watch.finished) null else watch.progress?.let { (it * 100).roundToInt().coerceIn(0, 100) }
         val text = when (watch.status) { "working" -> watch.activity.ifEmpty {
-                if (percent != null) "Routine running Â· $percent%" else "Workingâ€¦" }
+                if (percent != null) "Routine running · $percent%" else "Working…" }
             "needsInput" -> "Needs your approval"
             "error" -> "Could not finish"; else -> "Done" }
         val tag = "$scope/$computer/${watch.botId}"
