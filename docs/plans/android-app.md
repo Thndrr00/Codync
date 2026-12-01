@@ -63,6 +63,7 @@ device acceptance, and the account flows on main (they were walked on dev; main 
 
 | What | Code | What it needs |
 | --- | --- | --- |
+| The Team screen: control room summary, task board, handoffs, role pickers and recent changes | `TeamView.kt`, `AppStoreTeam.kt`, `core/Team.kt` | An emulator against a real host, with a task card moved, a handoff sent and a role changed |
 | Push on a phone running the Play build, and the background Live update refresh | `PushService.kt`, `AppStoreNotifications.kt` | A phone with the official build; alert delivery through FCM is verified on the emulator |
 | OpenAI Realtime and Speech mode with a real key | `WebRtcPeer.kt`, `core/.../OpenAIRealtimeEngine.kt`, `CloudSpeechEngine.kt` | A valid OpenAI key on the paired computer. Gemini Live was walked on 2026-11-01: the session reached Gemini's `setupComplete` and listened, on the key saved on Codync Dev. The OpenAI key saved on the production host was rejected (*Incorrect API key*), and the call fell back to on-device voice with its notice |
 | Remote screen: Chinese IME composition, a hardware keyboard, the TURN relay path and its credential renewal | `ScreenKeys.kt`, `ScreenSession.kt`, `ScreenView.kt` | A computer it's safe to type into, and a signed-in host for the relay; viewing, trackpad and pinch zoom are verified |

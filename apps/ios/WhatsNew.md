@@ -16,7 +16,8 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - 每個 Bot 的 Routine 新增「Calendar」：用日曆看未來七天的執行與排程，依日期分組，並標出同一分鐘重疊的 Routine。
 - 「電腦管理」新增「Services」：唯讀查看這台電腦的 n8n 與 OpenDesign 是否執行、版本與連接埠。
 - 「設定」新增「Team」：領隊 Bot 的控制室、任務看板、交接工作，以及誰能對每個 Bot 做什麼；角色分別決定對話、核准、修改規則、安裝擴充功能與查看 artifact 的權限。
-- 任務可指定負責的 Bot、狀態與阻礙，Bot 能移動卡片並留下佐證；交接工作會帶著完整脈絡送到較有空閒的 Bot 或另一台電腦，結果回到原本的對話。
+- 任務可指定負責的 Bot、狀態與阻礙，Bot 能移動卡片並留下佐證；交接工作會帶著完整脈絡送到較有空閒的 Bot 或另一台電腦，結果回到原本的對話，卡片也會跟著完成或顯示失敗。
+- 重新指派任務會依卡片目前的負責人檢查權限，只有能對話的人可以建立或移動卡片。
 
 ### en-US
 - A new Artifacts widget shows the three newest artifacts of your selected computer and how many wait for your review; tap one to open it.
@@ -26,6 +27,7 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - Every bot's Routines now has a Calendar view of the next seven days, grouped by day, marking routines that overlap at the same minute.
 - Computer management has a read-only Services page for n8n and OpenDesign: whether each runs, its version and its port.
 - Settings has a new Team screen: the lead bot's control room, a task board with owners, states, blockers and evidence, handoffs that choose a healthy target, and who may do what with each bot.
+- Handed-off work returns to its card: done with the result, or blocked with the failure.
 - Roles decide separately whether someone can chat, approve, change rules, install extensions or see artifacts, and every role change is kept in the security log.
 
 ## 2.30.0
