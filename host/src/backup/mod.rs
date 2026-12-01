@@ -13,7 +13,7 @@ use crate::market::vault;
 use crate::remote::cloud;
 use crate::remote::crypto as wire;
 use anyhow::{Context, Result, bail};
-use chrono::{Datelike, Duration as ChronoDuration, Local, TimeZone, Timelike, Weekday};
+use chrono::{Datelike, Duration as ChronoDuration, Local, TimeZone, Weekday};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -238,10 +238,7 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
             hub.store.kv_set(SCHEDULE, &serde_json::to_string(&next)?)?;
             Ok(status(hub, &next))
         }
-        "runBackup" => {
-            let result = backup_now(hub, &schedule).await?;
-            Ok(result)
-        }
+        "runBackup" => backup_now(hub, &schedule).await,
         "backupList" => {
             vault::unlock(hub.clone()).await?;
             let answer = cloud::backup_list(hub).await?;
@@ -363,6 +360,7 @@ fn import_body(archive: &Value, b: &Value) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::Timelike;
 
     #[test]
     fn a_weekly_schedule_runs_on_its_weekday_at_its_hour() {

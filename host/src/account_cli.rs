@@ -87,7 +87,7 @@ pub async fn run(args: Args) -> Result<()> {
     }
 }
 
-async fn export(port: u16, file: &PathBuf, force: bool) -> Result<()> {
+async fn export(port: u16, file: &std::path::Path, force: bool) -> Result<()> {
     if file.exists() && !force {
         bail!("{} already exists; pass --force to write over it", file.display());
     }
@@ -110,7 +110,7 @@ async fn export(port: u16, file: &PathBuf, force: bool) -> Result<()> {
 
 async fn preview(
     port: u16,
-    file: &PathBuf,
+    file: &std::path::Path,
     resolution: Resolution,
     sections: Option<&str>,
     cwd: Option<&str>,
@@ -128,7 +128,7 @@ async fn preview(
 
 async fn import(
     port: u16,
-    file: &PathBuf,
+    file: &std::path::Path,
     resolution: Resolution,
     sections: Option<&str>,
     cwd: Option<&str>,
@@ -163,7 +163,7 @@ async fn import(
     Ok(())
 }
 
-fn read(file: &PathBuf) -> Result<Value> {
+fn read(file: &std::path::Path) -> Result<Value> {
     let text = std::fs::read_to_string(file).with_context(|| format!("reading {}", file.display()))?;
     serde_json::from_str(&text).with_context(|| format!("{} isn't JSON", file.display()))
 }

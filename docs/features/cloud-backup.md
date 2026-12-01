@@ -51,8 +51,9 @@ the key's SHA-256, so a person can compare the code they kept with what the comp
   (`BackupSection.tsx`). Key recovery is offered because the app runs beside its host.
 - iPhone / Android: **Manage computers → Cloud backup**; schedule, run, restore and the recovery
   code.
-- Terminal UI: **Cloud backup…** in the actions list (`^k`), with the schedule, run, list,
-  preview/restore and the recovery code.
+- Terminal UI: **Cloud backup…** in the actions list (`^k`): `e` on/off, `c` daily/weekly, `h` hour,
+  `w` weekday, `F5` back up now, `F6` refresh, `tab` picks a backup, `b` keeps both on a conflict,
+  `F7` previews, `F8` restores (then `y`), `F9` shows the recovery code and `F10` accepts one.
 - Headless: the same host methods over the loopback API.
 
 Older hosts answer "unknown method"; clients show the error. Additive: no `minApp`/`minHost`

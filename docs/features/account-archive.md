@@ -41,7 +41,8 @@ has counts per section and each failure with its error.
   through the file picker.
 - Android: **Computer management → Account archive**; export through the system share sheet,
   import through the system file picker.
-- Terminal UI: **Account archive** in the actions list (`^k`), reading and writing a file path.
+- Terminal UI: **Account archive** in the actions list (`^k`): `F5` exports, `F6` previews the
+  file at the path, `F7` asks to import, `tab` switches to Keep both and `y` confirms.
 - Headless: `codync-host account export <file>`, `codync-host account preview <file>` and
   `codync-host account import <file> [--yes]`.
 
