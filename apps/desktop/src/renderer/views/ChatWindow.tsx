@@ -321,10 +321,6 @@ function ChatSplitView() {
   const searchEverything = useCallback(
     (query: string) => {
       const sequence = ++searchSequence.current
-      if (!query.trim()) {
-        setSearchResults(null)
-        return
-      }
       const sources = [...new Set(visibleRoster.map((item) => item.store))]
       void Promise.all(sources.map(async (store) => ({ computerId: store.computer.id, result: await store.globalSearch(query) }))).then((answers) => {
         if (sequence !== searchSequence.current) return

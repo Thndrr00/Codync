@@ -22,7 +22,7 @@ public struct GlobalSearchView: View {
             SearchField(text: $query).padding(.horizontal, 16)
             if loading && results.isEmpty {
                 Text("Searching…").foregroundStyle(Palette.secondary)
-            } else if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            } else if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && results.isEmpty {
                 Text("Search bots, messages, artifacts, files, routines and settings.")
                     .foregroundStyle(Palette.secondary)
                     .multilineTextAlignment(.center)
@@ -73,7 +73,6 @@ public struct GlobalSearchView: View {
         .task(id: query) {
             let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
             results = []
-            guard !text.isEmpty else { loading = false; return }
             loading = true
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
