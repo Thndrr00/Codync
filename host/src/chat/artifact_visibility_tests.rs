@@ -21,6 +21,7 @@ fn pending() -> Artifact {
         created_at: 1,
         updated_at: 1,
         entry_id: None,
+        turn: None,
         rev: 0,
         pinned: false,
         kind: ArtifactKind::Page,

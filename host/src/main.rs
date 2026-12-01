@@ -65,6 +65,7 @@ mod support;
 mod telegram;
 mod theme;
 mod tui;
+mod turn_usage;
 mod update;
 mod usage;
 mod voice;

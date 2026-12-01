@@ -14,6 +14,8 @@ export interface Artifact {
   updatedAt: number
   /** Its newest card in the bot's chat: what a message about the artifact replies to. */
   entryId?: string
+  /** The bot turn that published the version shown; an older host leaves it out. */
+  turn?: number
   /** The user pinned it to the top of the Library; an older host leaves it out. */
   pinned?: boolean
   /** A page the viewer scrolls, or a deck it pages through; an older host leaves it out. */
@@ -290,6 +292,8 @@ export interface ArtifactVersion {
   size: number
   sha256: string
   title: string
+  /** The bot turn that published it; an older host leaves it out. */
+  turn?: number
 }
 
 /** One artifact a Library search found (`searchArtifacts`): where the words are, and a line around them. */

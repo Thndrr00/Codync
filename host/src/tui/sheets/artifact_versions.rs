@@ -30,7 +30,8 @@ pub fn draw(buf: &mut Buffer, area: Rect, _app: &App, v: &Versions) {
             for (y, (i, version)) in (inner.y..).zip(items.iter().enumerate().skip(window(v.cursor, h)).take(h)) {
                 let base = row(buf, inner, y, i == v.cursor);
                 let mark = if v.marked.contains(&version.at) { "◆ " } else { "▤ " };
-                let label = format!("{mark}{} · {}", version.title, file_size(version.size));
+                let turn = version.turn.map(|turn| format!(" · turn {turn}")).unwrap_or_default();
+                let label = format!("{mark}{} · {}{turn}", version.title, file_size(version.size));
                 put(buf, inner.x, y, u(room) + 2, &truncate(&label, room + 2), t.text.patch(base));
                 rput(buf, inner.right(), y, &when(version.at), t.dim.patch(base));
             }

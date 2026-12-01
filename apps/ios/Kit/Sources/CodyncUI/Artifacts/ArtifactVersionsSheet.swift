@@ -146,7 +146,8 @@ struct ArtifactVersionsSheet: View {
 
     private func detail(_ version: ArtifactVersion) -> String {
         let size = ByteCountFormatter.string(fromByteCount: version.size, countStyle: .file)
-        return "\(version.date.formatted(.relative(presentation: .named))) · \(size)"
+        let turn = version.turn.map { " · " + L10n.tr("Turn {n}").replacingOccurrences(of: "{n}", with: $0.formatted()) } ?? ""
+        return "\(version.date.formatted(.relative(presentation: .named))) · \(size)\(turn)"
     }
 
     private func load() async {

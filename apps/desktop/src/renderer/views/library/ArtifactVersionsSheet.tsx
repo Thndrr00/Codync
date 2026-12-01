@@ -129,7 +129,7 @@ export function ArtifactVersionsSheet({ artifact, onClose, onRestored }: { artif
               <HStack key={version.at} gap={10} className="outlined-card library-row">
                 <VStack gap={1} grow shrink>
                   <Text size="callout" weight="medium" truncate title={version.title}>{version.title}</Text>
-                  <Text size="caption2" tone="tertiary" truncate>{`${relativeTime.short(version.at)} · ${byteCount(version.size)}`}</Text>
+                  <Text size="caption2" tone="tertiary" truncate>{`${relativeTime.short(version.at)} · ${byteCount(version.size)}${version.turn ? ` · ${tr('Turn {n}').replace('{n}', String(version.turn))}` : ''}`}</Text>
                 </VStack>
                 <Button kind="secondary" onClick={() => { setLeftAt(version.at); setRightAt(0); setComparing(true) }}>{tr('Compare')}</Button>
                 <Button kind="secondary" disabled={busy} onClick={() => setRestoring(version)}>{tr('Restore')}</Button>

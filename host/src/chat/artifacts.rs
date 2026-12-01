@@ -87,6 +87,10 @@ pub struct Artifact {
     /// Its newest card in the bot's chat: what a message about the artifact replies to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entry_id: Option<String>,
+    /// The bot turn that published the version shown: what the turn's trace and the Library can point
+    /// to. `None` for an artifact saved before turns were recorded and for a publish outside a turn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn: Option<i64>,
     /// The sync rev of its last change, so a client's catch-up brings changes it missed.
     #[serde(default)]
     pub rev: i64,
@@ -346,6 +350,9 @@ struct StagedUpdate {
     slides: Vec<Slide>,
     #[serde(default)]
     provenance: Option<Provenance>,
+    /// The turn that published the staged version; it becomes the artifact's turn when it lands.
+    #[serde(default)]
+    turn: Option<i64>,
 }
 
 fn staged_key(bot: &str, id: &str) -> String {
@@ -381,6 +388,7 @@ fn commit_staged(store: &Store, bot: &str, artifact: &mut Artifact) -> Result<bo
     artifact.slides = update.slides;
     artifact.slides_replaced();
     artifact.provenance = update.provenance;
+    artifact.turn = update.turn;
     artifact.republished();
     store.kv_delete(&staged_key(bot, &artifact.id))?;
     Ok(true)
@@ -541,6 +549,9 @@ pub async fn call(hub: &Arc<Hub>, bot: &str, name: &str, args: &Value) -> Result
 
 async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
     let row = hub.store.bot(bot)?.filter(|r| !r.deleted).ok_or_else(|| anyhow!("unknown bot"))?;
+    // The turn this publish belongs to, so the Library and the turn's trace agree on where it came from.
+    let turn = hub.store.max_turn(bot);
+    let turn = (turn > 0).then_some(turn);
     // A bot with `view` in its design project reads it but never publishes into it.
     crate::design_roles::check(
         &hub.store,
@@ -612,6 +623,7 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
                     kind,
                     slides: slides.clone(),
                     provenance: follows.clone(),
+                    turn,
                 },
             )?;
             artifact
@@ -626,6 +638,7 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
             artifact.slides = slides.clone();
             artifact.slides_replaced();
             artifact.provenance = follows.clone();
+            artifact.turn = turn;
             artifact.republished();
             put(hub, &mut artifact)?;
             artifact
@@ -640,6 +653,7 @@ async fn publish(hub: &Arc<Hub>, bot: &str, args: &Value) -> Result<Value> {
                 created_at: now,
                 updated_at: now,
                 entry_id: None,
+                turn,
                 rev: 0,
                 pinned: false,
                 kind,

@@ -64,7 +64,9 @@ import kotlinx.coroutines.launch
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(version.title, style = Type.body, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${ago(version.at)} · ${formatBytes(version.size)}", style = Type.caption2, color = Palette.secondary)
+                                Text("${ago(version.at)} · ${formatBytes(version.size)}" +
+                                    (version.turn?.let { " · " + tr("Turn {n}").replace("{n}", it.toString()) } ?: ""),
+                                    style = Type.caption2, color = Palette.secondary)
                             }
                             SecondaryButton("Restore", enabled = !busy) { restoring = version }
                         }

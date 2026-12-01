@@ -41,6 +41,8 @@ data class Entry(
     val files: List<SharedFile> get() = data["files"]?.let { WireJson.decodeFromJsonElement<List<SharedFile>>(it) }.orEmpty()
     /** The artifact a bot published in this message (an artifact card), read leniently: its text stands in for it. */
     val artifact: ArtifactCard? get() = (data["artifact"] as? JsonObject)?.let { runCatching { WireJson.decodeFromJsonElement<ArtifactCard>(it) }.getOrNull() }
+    /** What the agent reported its turn used (`host/src/turn_usage.rs`); null from an older host. */
+    val usage: TurnUsage? get() = (data["usage"] as? JsonObject)?.let { runCatching { WireJson.decodeFromJsonElement<TurnUsage>(it) }.getOrNull() }
     /** Of memory and context, only a fresh conversation gets a line: memory lives in the bot's memory settings, a
      *  summary keeps the same conversation going, and a kept handoff changed nothing. */
     val isChat: Boolean get() = !isInternal && (kind in listOf("user", "permission") ||
@@ -88,6 +90,30 @@ data class Entry(
 }
 
 const val MAX_FILE_BYTES = 100L * 1024 * 1024
+
+/** What one turn's agent reported it used: tokens, and a cost when the adapter sends one. */
+@Serializable
+data class TurnUsage(
+    val inputTokens: Long? = null,
+    val outputTokens: Long? = null,
+    val cachedWriteTokens: Long? = null,
+    val cachedReadTokens: Long? = null,
+    val totalTokens: Long? = null,
+    val costUsd: Double? = null,
+) {
+    /** The sum of the counts when the agent didn't report its own total. */
+    val tokens: Long get() = totalTokens
+        ?: (inputTokens ?: 0) + (outputTokens ?: 0) + (cachedWriteTokens ?: 0) + (cachedReadTokens ?: 0)
+
+    /** "12,340 tokens · $0.03", or null when nothing was reported. */
+    fun line(tr: (String) -> String = { it }): String? {
+        val parts = buildList {
+            if (tokens > 0) add(tr("{n} tokens").replace("{n}", "%,d".format(java.util.Locale.US, tokens)))
+            costUsd?.takeIf { it > 0 }?.let { add("$" + "%.2f".format(java.util.Locale.US, it)) }
+        }
+        return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    }
+}
 
 @Serializable
 private data class EntryFields(

@@ -303,6 +303,23 @@ Public links, HTML, PDF and PNG exports are available on every client; the phone
 render, while the desktop prefers its own main process. The accessibility audit and visual baselines remain
 desktop-only.
 
+## Turn attribution and reported use
+
+- **A turn owns its version.** Every publish records the bot turn that made it in `turn` (kv
+  `artifact.<bot>.<id>`), and every saved version keeps the turn that published it. The versions sheet on
+  iPhone, Android, desktop and the terminal shows "Turn N" when the host recorded one; an artifact from an
+  older host, or one published outside a turn, simply has none. Restoring a version belongs to the turn
+  that restored it, while the version it replaced keeps its own attribution, so "restore output" stays
+  reversible and traceable.
+- **The agent's own numbers.** A finished turn's `session/prompt` answer may carry `usage`
+  (`inputTokens`, `outputTokens`, `cachedWriteTokens`, `cachedReadTokens`, optionally a total and a
+  `costUsd`). The host keeps exactly what was reported on the turn's final reply as `EntryData.usage`
+  (`host/src/turn_usage.rs`); it never estimates, and a zero-only report stays absent. The full
+  conversation on every client shows one line under the turn ("12,340 tokens · $0.03"), and JSON clients
+  ignore it when an older host omits it.
+- The daily token budget still counts what a turn spent (`budget::spent`); the per-turn reading is the
+  detail behind that tally, not a second budget.
+
 ## Provenance and design quotas
 
 - **Provenance**: a version published by a bot that follows a design system or an OpenDesign project, or that names
