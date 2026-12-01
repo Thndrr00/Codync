@@ -300,7 +300,11 @@ pub fn tool_call(hub: &Hub, bot: &str, args: &Value) -> Result<Value> {
         "list" => list(hub, args),
         "create" => {
             let mut b = args.clone();
-            b["conversation"] = json!({"botId": bot});
+            // The card points at the user's message that started this turn, when there is one.
+            b["conversation"] = match hub.runtime(bot).message {
+                Some(entry) => json!({"botId": bot, "entryId": entry}),
+                None => json!({"botId": bot}),
+            };
             if b["botId"].as_str().is_none_or(str::is_empty) {
                 b["botId"] = json!(bot);
             }
