@@ -7,7 +7,7 @@ use super::tokens::Resolved;
 
 /// The rules the kit teaches, falling back to its base system's `Rules:` line and then to one
 /// sentence about the palette.
-pub(super) fn rules(kit: &Kit, base_brief: Option<&str>) -> Vec<String> {
+pub(crate) fn rules(kit: &Kit, base_brief: Option<&str>) -> Vec<String> {
     if !kit.rules.is_empty() {
         return kit.rules.clone();
     }
@@ -22,7 +22,7 @@ pub(super) fn rules(kit: &Kit, base_brief: Option<&str>) -> Vec<String> {
 }
 
 /// The compact brief added to a bot's profile.
-pub(super) fn brief(kit: &Kit, tokens: &Resolved, rules: &[String]) -> String {
+pub(crate) fn brief(kit: &Kit, tokens: &Resolved, rules: &[String]) -> String {
     let color = |name: &str, fallback: &str| tokens.color(name).unwrap_or(fallback).to_owned();
     let value = |group: &[(String, String)], name: &str, fallback: &str| {
         group.iter().find(|(token, _)| token.as_str() == name).map_or(fallback, |(_, value)| value.as_str()).to_owned()
@@ -93,14 +93,14 @@ pub(super) fn brief(kit: &Kit, tokens: &Resolved, rules: &[String]) -> String {
 
 /// `DESIGN.md`: the brand as a document a person or an agent reads, with the same values the
 /// token sheet carries.
-pub(super) fn design_md(kit: &Kit, tokens: &Resolved, rules: &[String]) -> String {
+pub(crate) fn design_md(kit: &Kit, tokens: &Resolved, rules: &[String]) -> String {
     let logos: Vec<(String, String)> = kit.logos.iter().map(|logo| (logo.kind.clone(), logo.url.clone())).collect();
     let fonts: Vec<String> = kit.fonts.iter().map(font_line).collect();
     render(&kit.name, &kit.description, kit.source_url.as_deref(), tokens, &logos, &fonts, rules)
 }
 
 /// `DESIGN.md` for a system that isn't a brand kit, used by `exportBrandKit` too.
-pub(super) fn system_md(
+pub(crate) fn system_md(
     name: &str,
     description: &str,
     tokens: &Resolved,
