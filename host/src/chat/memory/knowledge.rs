@@ -1,8 +1,8 @@
 //! Knowledge packs: a folder or document the person attaches to a bot as read-only knowledge. The host copies the
 //! text of its files into an index under the bot's data folder, the bot searches and reads it with
-//! `search_knowledge` and `read_knowledge` and cites `[pack/path:line]`, and nothing it does ever writes to the
-//! source or to memory. Each pack refreshes by its policy: only when the person asks, once a day, or whenever the
-//! files changed before a search.
+//! `search_knowledge` and `read_knowledge` and cites `[pack/path:line]`; those tools never write the source or
+//! memory. Each pack refreshes by its policy: only when the person asks, once a day, or whenever the files changed
+//! before a search.
 
 mod index;
 
@@ -126,8 +126,9 @@ pub fn add(store: &Store, cfg: &BotConfig, name: &str, path: &str, refresh: Refr
         bail!("A bot can have at most {PACKS_MAX} knowledge packs; remove one first.");
     }
     let name = name.trim();
-    if name.is_empty() || name.len() > 60 || name.contains(['/', '\\', '[', ']']) {
-        bail!("Name the pack in up to 60 characters, without slashes or brackets.");
+    if name.is_empty() || name.len() > 60 || name.contains(['/', '\\', '[', ']']) || name.chars().any(char::is_control)
+    {
+        bail!("Name the pack in up to 60 characters, without slashes, brackets or control characters.");
     }
     if all.iter().any(|p| p.name.eq_ignore_ascii_case(name)) {
         bail!("Another pack is already named {name}.");

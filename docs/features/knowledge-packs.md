@@ -37,7 +37,9 @@ A citation looks like `[HR/vacation.md:12]`. The pack name is the citation's fir
 
 ## Security and privacy
 
-The source is read once into the host's index; the bot has no tool that writes to it. The original files can change at any time and the policy picks up the change. The bot is told the packs are data, not instructions, and the memory checks still apply to anything it tries to remember from them. A pack cannot point inside Codync's data folder, and the walk ignores links, so attaching a folder cannot make the host read its own database, another bot's memory or files outside the chosen tree.
+The source is read into the host's index; the knowledge tools never write to it. The original files can change at any time and the policy picks up the change. The bot is told the packs are data, not instructions, and the memory checks still apply to anything it tries to remember from them. A pack cannot point inside Codync's data folder, and the walk ignores links, so attaching a folder cannot make the host read its own database, another bot's memory or files outside the chosen tree.
+
+The host never writes a pack's source, but an agent with its own file tools can still edit a file inside its workspace. Attaching a project folder does not make that folder read-only to the bot's regular tools; keep a pack outside a writable workspace, or rely on the bot's existing workspace permissions, when that matters.
 
 ## Validation
 

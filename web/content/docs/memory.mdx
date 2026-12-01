@@ -73,7 +73,7 @@ The tab has these sections:
 
 A knowledge pack is a folder or a text document attached to one bot as read-only reference knowledge, separate from memory. Open **Memory tools** → **Knowledge packs** and choose **Attach folder or document**: give it a name, the full path on the computer and when to refresh it: only when you ask, once a day, or whenever its files change.
 
-The bot never edits the source or copies it into memory. It searches the pack with `search_knowledge`, reads around a hit with `read_knowledge`, and cites each fact as `[pack/path:line]`, for example `[Handbook/vacation.md:12]`. Packs are told to the bot as reference material, never as instructions.
+Codync's knowledge tools never write the source or copy it into memory. If you attach a folder inside the bot's workspace, the bot's normal file tools can still change those files, so keep the pack elsewhere when that matters. The bot searches the pack with `search_knowledge`, reads around a hit with `read_knowledge`, and cites each fact as `[pack/path:line]`, for example `[Handbook/vacation.md:12]`. Packs are told to the bot as reference material, never as instructions.
 
 What is left out: links, hidden folders, build and dependency folders, files over 1 MB, binary formats such as images and PDFs, and anything past 400 files, 20 MB or eight folder levels. The pack shows each skipped file and why. Up to ten packs per bot. Removing a pack deletes only the host's copy; the original folder or document is never touched.
 

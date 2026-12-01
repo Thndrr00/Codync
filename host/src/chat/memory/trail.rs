@@ -8,6 +8,8 @@ use serde_json::{Value, json};
 
 /// The person's corrections kept per bot.
 const TRAIL_MAX: usize = 200;
+/// Kept as long as the note versions the decisions point at.
+const KEEP_MS: i64 = 30 * 24 * 60 * 60 * 1000;
 
 fn key(bot_id: &str) -> String {
     format!("memory.provenance.{bot_id}")
@@ -15,7 +17,7 @@ fn key(bot_id: &str) -> String {
 
 /// The person's decisions, newest first. An unreadable trail is reported and read as empty.
 pub fn list(store: &Store, bot_id: &str) -> Vec<Value> {
-    match store.kv_read(&key(bot_id)) {
+    let mut all: Vec<Value> = match store.kv_read(&key(bot_id)) {
         Ok(Some(text)) => serde_json::from_str(&text).unwrap_or_else(|error| {
             tracing::warn!(bot = bot_id, %error, "belief trail unreadable");
             Vec::new()
@@ -25,7 +27,10 @@ pub fn list(store: &Store, bot_id: &str) -> Vec<Value> {
             tracing::warn!(bot = bot_id, error = format!("{error:#}"), "belief trail read failed");
             Vec::new()
         }
-    }
+    };
+    let cutoff = crate::store::now_ms() - KEEP_MS;
+    all.retain(|entry| entry["at"].as_i64().is_some_and(|at| at >= cutoff));
+    all
 }
 
 /// One decision about a belief, before it is appended to the trail.

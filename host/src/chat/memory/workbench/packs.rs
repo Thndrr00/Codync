@@ -124,7 +124,7 @@ pub(super) fn section(hub: &Hub, cfg: &BotConfig) -> Value {
     super::section(
         "packs",
         "Knowledge packs",
-        "Folders or documents the bot reads as read-only knowledge and cites as [pack/path:line]. The host indexes their text; the bot never edits them or copies them into memory.",
+        "Folders or documents the bot reads as read-only knowledge and cites as [pack/path:line]. Codync indexes their text and never writes the source; the bot is told not to copy them into memory or edit their files.",
         items,
         actions,
     )

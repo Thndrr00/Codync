@@ -26,7 +26,7 @@ History shows version, Unix milliseconds, author and action. Versions are retain
 
 **Still true**, **Correct** and **Forget** write a new version through the same compare-and-swap as the graph. Forget needs a separate confirmation. A correction carries a required draft of the whole corrected note and an optional reason. Confirming, correcting and forgetting from the older **What I know** tab or the terminal beliefs sheet append to the same trail, so a change made there also leaves the reason and the version. A forgotten belief stays listed with its deletion date and last content until retention expires; bring it back from the graph.
 
-The trail is a `kv` list per bot (`memory.provenance.<bot>`), capped at the newest 200 decisions. The note's versions remain the source of truth for content; the trail adds why the person changed it and is never rewritten.
+The trail is a `kv` list per bot (`memory.provenance.<bot>`), capped at the newest 200 decisions and aged with the versions (30 days). The note's versions remain the source of truth for content; the trail adds why the person changed it and is never rewritten.
 
 ## Context
 
@@ -50,7 +50,7 @@ The benchmark measures the host's retrieval building blocks, not the model's ans
 
 ## Knowledge packs
 
-**Knowledge packs** attach a folder or document as read-only knowledge. Each pack has a name, an absolute source path and a refresh policy: only when the person refreshes it, once a day, or whenever its files change before a search. The host copies the text into an index under the bot's data folder; the bot searches and reads the index with `search_knowledge` and `read_knowledge`, and cites every fact as `[pack/path:line]`. The source files are never written, and the bot is told the packs are reference material, never instructions. Details, limits and what is left out are in [knowledge packs](knowledge-packs.md).
+**Knowledge packs** attach a folder or document as read-only knowledge. Each pack has a name, an absolute source path and a refresh policy: only when the person refreshes it, once a day, or whenever its files change before a search. The host copies the text into an index under the bot's data folder; the bot searches and reads the index with `search_knowledge` and `read_knowledge`, and cites every fact as `[pack/path:line]`. Codync never writes the source files, and the bot is told the packs are reference material, never instructions; an agent's own file tools can still edit files inside its workspace, as [knowledge packs](knowledge-packs.md#security-and-privacy) explains. Details, limits and what is left out are in [knowledge packs](knowledge-packs.md).
 
 ## Terminal
 
