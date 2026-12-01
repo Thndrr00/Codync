@@ -236,6 +236,8 @@ struct BotListView: View {
                         store.artifactOpen = ArtifactOpen(botId: botId, id: id, title: "")
                     } else if action.kind == .openRoutine, let id = action.routineId {
                         store.routineOpen = id
+                    } else if action.kind == .openMessage, let id = action.entryId {
+                        store.entryOpen = id
                     }
                 }
             }.id(accounts.accountId)

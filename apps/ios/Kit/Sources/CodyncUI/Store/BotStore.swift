@@ -91,6 +91,8 @@ public final class BotStore {
     public var artifactOpen: ArtifactOpen?
     /// A routine a global search result asked to open (its details editor).
     public var routineOpen: String?
+    /// A message a global search result asked to open; its chat places it and clears it.
+    public var entryOpen: String?
     public var lastError: String?
     /// The open conversation (navigation path).
     public var selection: String?

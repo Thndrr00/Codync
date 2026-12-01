@@ -81,6 +81,15 @@ public struct ThreadView: View {
                 details = DetailsRequest(tab: .details, routineId: routineId)
                 model.routineOpen = nil
             }
+            .onChange(of: model.entryOpen, initial: true) { _, entryId in
+                guard let entryId else { return }
+                let messages = model.chat(botId)
+                if let index = messages.firstIndex(where: { $0.id == entryId }), !messages.isEmpty {
+                    readingAnchor = ScrollAnchor(seq: messages[index].seq,
+                                                 ratio: Double(index) / Double(messages.count))
+                }
+                model.entryOpen = nil
+            }
             .readingConversation(botId)
             .reviewReading(botId: botId, unobscured: following && !calling && !showTrace && botChat == nil
                            && openArtifact == nil && openCall == nil && details == nil && !editingGroup
