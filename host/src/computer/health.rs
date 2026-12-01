@@ -202,20 +202,19 @@ fn cleanup_candidates(root: &Path, bot: &str, large: &[Value]) -> Vec<Value> {
     for path in stale_files(&temp, Duration::from_days(7)) {
         push_candidate(&mut rows, "temp", &path, "Temporary host file");
     }
-    let mut snapshots: Vec<PathBuf> = std::fs::read_dir(data.join("bots").join(bot).join("snapshots"))
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|entry| entry.path().extension().and_then(|e| e.to_str()) == Some("zip"))
-        .filter_map(|entry| {
-            let modified = entry.metadata().ok()?.modified().ok()?;
-            Some((modified, entry.path()))
-        })
-        .collect::<Vec<_>>()
-        .into_iter()
-        .map(|(_, path)| path)
-        .collect();
-    snapshots.sort_by_key(|path| std::fs::metadata(path).and_then(|meta| meta.modified()).ok());
+    let mut snapshots = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(data.join("bots").join(bot).join("snapshots")) {
+        for entry in entries.flatten() {
+            if entry.path().extension().and_then(|e| e.to_str()) != Some("zip") {
+                continue;
+            }
+            if let Ok(modified) = entry.metadata().and_then(|meta| meta.modified()) {
+                snapshots.push((modified, entry.path()));
+            }
+        }
+    }
+    snapshots.sort_by_key(|(modified, _)| *modified);
+    let snapshots: Vec<PathBuf> = snapshots.into_iter().map(|(_, path)| path).collect();
     for path in snapshots.into_iter().rev().skip(OLD_SNAPSHOTS) {
         push_candidate(&mut rows, "oldSnapshot", &path, "Old workspace snapshot");
     }
