@@ -250,30 +250,80 @@ pub fn set(hub: &Hub, caller: &Caller, b: &Value) -> Result<Value> {
     Ok(answer)
 }
 
+/// Where a role check lands: one bot, or every bot when this computer has no lead yet.
+enum Target {
+    Bot(String),
+    /// What belongs to the computer as a whole, with no lead bot to judge it against.
+    EveryBot,
+}
+
+/// The lead bot on this computer; an unreadable roster is an error, never "no lead".
+fn lead(hub: &Hub) -> Result<Option<String>> {
+    Ok(hub.store.bots()?.into_iter().find(|row| !row.deleted && row.config.lead).map(|row| row.config.id))
+}
+
+/// A card's own bot when it lives on this computer; a board that can't be read is an error.
+fn card(hub: &Hub, body: &Value) -> Result<Option<String>> {
+    let Some(id) = body["taskId"].as_str() else { return Ok(None) };
+    Ok(super::tasks::owner(hub, id)?.and_then(local))
+}
+
+/// The lead bot, or every bot when this computer has no lead yet.
+fn lead_target(hub: &Hub) -> Result<Target> {
+    Ok(match lead(hub)? {
+        Some(bot) => Target::Bot(bot),
+        None => Target::EveryBot,
+    })
+}
+
 /// The bot a role check applies to, for the methods that change what a role guards.
-fn target(hub: &Hub, method: &str, body: &Value) -> Option<String> {
-    match method {
-        "send" | "answerQuestions" | "setTokenBudget" | "stop" => body["botId"].as_str().map(str::to_owned),
+fn target(hub: &Hub, method: &str, body: &Value) -> Result<Option<Target>> {
+    let named = |key: &str| body[key].as_str().map(|id| Target::Bot(id.to_owned()));
+    Ok(match method {
+        "send" | "answerQuestions" | "setTokenBudget" | "stop" => named("botId"),
         "teamAction" => {
-            let task = body["taskId"].as_str().and_then(|id| super::tasks::owner(hub, id));
             // A card action is checked against the card's current owner, never the destination bot.
-            match body["action"].as_str() {
-                Some("reassign" | "clearBlocker") => task.and_then(local).or_else(|| lead(hub)),
-                _ => body["botId"].as_str().map(str::to_owned).or(task.and_then(local)).or_else(|| lead(hub)),
-            }
+            let owned = card(hub, body)?;
+            let target = match body["action"].as_str() {
+                Some("reassign" | "clearBlocker") => owned,
+                _ => body["botId"].as_str().map(str::to_owned).or(owned),
+            };
+            Some(match target {
+                Some(bot) => Target::Bot(bot),
+                None => lead_target(hub)?,
+            })
         }
         // The board belongs to the team: an unassigned or remote card is checked against the lead.
         "createTeamTask" => {
-            body["botId"].as_str().filter(|id| !id.is_empty()).map(str::to_owned).and_then(local).or_else(|| lead(hub))
+            Some(match body["botId"].as_str().filter(|id| !id.is_empty()).map(str::to_owned).and_then(local) {
+                Some(bot) => Target::Bot(bot),
+                None => lead_target(hub)?,
+            })
         }
-        "updateTeamTask" => {
-            body["taskId"].as_str().and_then(|id| super::tasks::owner(hub, id)).and_then(local).or_else(|| lead(hub))
+        "updateTeamTask" => Some(match card(hub, body)? {
+            Some(bot) => Target::Bot(bot),
+            None => lead_target(hub)?,
+        }),
+        // An entry is a bot's data: the role check goes to the bot the entry belongs to.
+        "respondPermission" | "deleteEntry" => {
+            body["entryId"].as_str().and_then(|id| hub.store.entry(id)).map(|entry| Target::Bot(entry.bot_id))
         }
-        "respondPermission" => body["entryId"].as_str().and_then(|id| hub.store.entry(id)).map(|entry| entry.bot_id),
-        "updateBot" => body["id"].as_str().map(str::to_owned),
-        "restoreInstructions" => body["botId"].as_str().map(str::to_owned),
-        "deleteBot" | "duplicateBot" | "setLead" => body["botId"].as_str().map(str::to_owned),
-        "saveRoutine"
+        "updateBot" => named("id"),
+        "restoreInstructions"
+        | "deleteBot"
+        | "duplicateBot"
+        | "setLead"
+        | "setBrowserProxy"
+        | "clearBrowserProxy"
+        | "markRead"
+        | "runComputerCommand"
+        | "openTerminalTab"
+        | "writeTerminalTab"
+        | "resolveComputerAction"
+        | "prepareComputerAction"
+        | "uploadWorkspaceFile"
+        | "createWorkspaceSnapshot"
+        | "saveRoutine"
         | "setRoutineEnabled"
         | "runRoutine"
         | "deleteRoutine"
@@ -282,21 +332,24 @@ fn target(hub: &Hub, method: &str, body: &Value) -> Option<String> {
         | "placeRoutineFlowBot"
         | "connectRoutineFlow"
         | "disconnectRoutineFlow"
-        | "updateRoutineFlowLink" => body["botId"].as_str().map(str::to_owned),
-        "handoffTask" => body["fromBotId"].as_str().map(str::to_owned).or_else(|| lead(hub)),
-        // This computer keeps no role of its own, so what changes it is judged against its lead bot.
-        // A terminal tab and the workspace panels are local-only methods, so no phone reaches them.
+        | "updateRoutineFlowLink" => named("botId"),
+        "handoffTask" => Some(match body["fromBotId"].as_str() {
+            Some(bot) => Target::Bot(bot.to_owned()),
+            None => lead_target(hub)?,
+        }),
+        // This computer keeps no role of its own, so what changes it is judged against its lead bot,
+        // or every bot when it has none yet.
         "createBot"
         | "setConnectorEnabled"
         | "reinstallConnector"
         | "credentialUpdateConnector"
         | "removeConnector"
-        | "workspaceDesignSystem" => lead(hub),
+        | "workspaceDesignSystem" => Some(lead_target(hub)?),
         _ => {
             if method.starts_with("artifact")
                 || matches!(method, "library" | "reviewItems" | "collections" | "searchArtifacts")
             {
-                return body["botId"].as_str().map(str::to_owned);
+                return Ok(named("botId"));
             }
             if matches!(
                 method,
@@ -307,11 +360,11 @@ fn target(hub: &Hub, method: &str, body: &Value) -> Option<String> {
                     | "installAgent"
                     | "approvePlugin"
             ) {
-                return body["botId"].as_str().map(str::to_owned);
+                return Ok(named("botId"));
             }
             None
         }
-    }
+    })
 }
 
 /// What a method needs, when a role can take it away: one of a role's powers, or the owner role.
@@ -390,6 +443,20 @@ fn requirement(method: &str, body: &Value) -> Option<Guard> {
         | "workspaceDesignSystem" => Some(Guard::Power(Power::InstallExtensions)),
         // Making, deleting or duplicating a bot, and handing it the lead, are its owner's.
         "createBot" | "deleteBot" | "duplicateBot" | "setLead" => Some(Guard::Owner),
+        // Running a command on this computer, typing in a bot's terminal and answering what it asks
+        // to do with the bot's folder all act as that bot on the machine: its owner's alone.
+        "runComputerCommand"
+        | "openTerminalTab"
+        | "writeTerminalTab"
+        | "resolveComputerAction"
+        | "prepareComputerAction"
+        | "setBrowserProxy"
+        | "clearBrowserProxy" => Some(Guard::Owner),
+        // Writing a file into a bot's workspace, or snapshotting it, changes what the bot works on.
+        "uploadWorkspaceFile" | "createWorkspaceSnapshot" => Some(Guard::Power(Power::ChangeRules)),
+        // Deleting a message throws away a bot's data; reading a chat only moves its badge.
+        "deleteEntry" => Some(Guard::Owner),
+        "markRead" => Some(Guard::Power(Power::Chat)),
         _ if method.starts_with("artifact")
             || matches!(method, "library" | "reviewItems" | "collections" | "searchArtifacts") =>
         {
@@ -399,10 +466,6 @@ fn requirement(method: &str, body: &Value) -> Option<Guard> {
     }
 }
 
-fn lead(hub: &Hub) -> Option<String> {
-    hub.store.bots().ok()?.into_iter().find(|row| !row.deleted && row.config.lead).map(|row| row.config.id)
-}
-
 /// A role belongs to a bot on this computer; a card assigned to `name@computer` is checked at the lead.
 fn local(bot: String) -> Option<String> {
     (!bot.contains('@')).then_some(bot)
@@ -410,19 +473,57 @@ fn local(bot: String) -> Option<String> {
 
 pub fn permit(hub: &Hub, caller: &Caller, method: &str, body: &Value) -> Result<()> {
     let Some(needed) = requirement(method, body) else { return Ok(()) };
-    let Some(bot) = target(hub, method, body) else { return Ok(()) };
+    let Some(target) = target(hub, method, body)? else { return Ok(()) };
     let who = actor(caller);
-    let role = role_or_deny(&hub.store, &bot, who)?;
+    match target {
+        Target::Bot(bot) => permit_bot(hub, needed, &bot, who),
+        Target::EveryBot => permit_every_bot(hub, needed, who),
+    }
+}
+
+fn permit_bot(hub: &Hub, needed: Guard, bot: &str, who: &str) -> Result<()> {
+    let role = role_or_deny(&hub.store, bot, who)?;
     if needed.allows(role) {
         return Ok(());
     }
-    let name = hub.store.bot(&bot).ok().flatten().map_or_else(|| bot.clone(), |row| row.config.name);
+    let name = hub.store.bot(bot).ok().flatten().map_or_else(|| bot.to_owned(), |row| row.config.name);
     Err(Denied(format!(
         "Your role with {name} is {}, so you may not {}. The computer's owner can change it in Team → Roles.",
         role.label(),
         needed.wording()
     ))
     .into())
+}
+
+/// No bot leads this computer yet, so what belongs to the computer as a whole is judged against the
+/// bots it has: this computer, or a device that owns one of them, may do it.
+fn permit_every_bot(hub: &Hub, needed: Guard, who: &str) -> Result<()> {
+    if owns_a_bot(hub, who)? {
+        return Ok(());
+    }
+    Err(Denied(format!(
+        "No bot on this computer leads it yet, so only an owner of one of its bots may {}. The computer's owner can change it in Team → Roles.",
+        needed.wording()
+    ))
+    .into())
+}
+
+fn owns_a_bot(hub: &Hub, who: &str) -> Result<bool> {
+    if who == LOCAL {
+        return Ok(true);
+    }
+    let stored = roles(&hub.store).map_err(|error| {
+        tracing::warn!(error = format!("{error:#}"), "couldn't read team roles; refusing the call");
+        anyhow::Error::new(Denied(UNREADABLE.into()))
+    })?;
+    let bots = hub.store.bots()?;
+    // Before the first bot exists no role can have taken the owner default away from this device.
+    if bots.iter().all(|row| row.deleted) {
+        return Ok(true);
+    }
+    Ok(bots.iter().filter(|row| !row.deleted).any(|row| {
+        stored.get(&row.config.id).and_then(|actors| actors.get(who)).copied().unwrap_or(Role::Owner) == Role::Owner
+    }))
 }
 
 #[cfg(test)]
@@ -552,6 +653,115 @@ mod tests {
         assert_eq!(
             requirement("updateBot", &json!({"id": "b1", "approvalRules": []})),
             Some(Guard::Power(Power::ChangeRules))
+        );
+    }
+
+    /// A message in `b1`'s chat, for the methods that act on one entry.
+    fn entry(hub: &Hub) -> String {
+        hub.add_entry(&crate::store::Lane::main("b1"), crate::store::EntryKind::Notice, 0, &json!({"text": "hi"}))
+            .expect("an entry")
+            .id
+    }
+
+    #[test]
+    fn a_reader_cannot_use_the_computer_or_write_its_workspace() {
+        let hub = temp_hub();
+        bot(&hub.store, "b1");
+        assign(&hub.store, "b1", "phone", Role::Reader);
+        let owner_only = [
+            "runComputerCommand",
+            "openTerminalTab",
+            "writeTerminalTab",
+            "resolveComputerAction",
+            "prepareComputerAction",
+            "setBrowserProxy",
+            "clearBrowserProxy",
+        ];
+        let editor_only = ["uploadWorkspaceFile", "createWorkspaceSnapshot"];
+        for method in owner_only.into_iter().chain(editor_only) {
+            assert!(permit(&hub, &phone(), method, &json!({"botId": "b1"})).is_err(), "a reader must not {method}");
+        }
+        assign(&hub.store, "b1", "phone", Role::Editor);
+        for method in editor_only {
+            assert!(permit(&hub, &phone(), method, &json!({"botId": "b1"})).is_ok(), "an editor may {method}");
+        }
+        for method in owner_only {
+            assert!(permit(&hub, &phone(), method, &json!({"botId": "b1"})).is_err(), "an editor must not {method}");
+        }
+        assign(&hub.store, "b1", "phone", Role::Owner);
+        for method in owner_only.into_iter().chain(editor_only) {
+            assert!(permit(&hub, &phone(), method, &json!({"botId": "b1"})).is_ok(), "an owner may {method}");
+        }
+    }
+
+    #[test]
+    fn a_reader_cannot_delete_a_message_or_read_its_chat_up() {
+        let hub = temp_hub();
+        bot(&hub.store, "b1");
+        let id = entry(&hub);
+        assign(&hub.store, "b1", "phone", Role::Reader);
+        assert!(
+            permit(&hub, &phone(), "deleteEntry", &json!({"entryId": id})).is_err(),
+            "a reader must not delete a bot's message"
+        );
+        assert!(
+            permit(&hub, &phone(), "markRead", &json!({"botId": "b1"})).is_err(),
+            "a reader must not read a chat it may not chat in"
+        );
+        assign(&hub.store, "b1", "phone", Role::Operator);
+        assert!(
+            permit(&hub, &phone(), "markRead", &json!({"botId": "b1"})).is_ok(),
+            "someone who may chat may mark it read"
+        );
+        assert!(
+            permit(&hub, &phone(), "deleteEntry", &json!({"entryId": id})).is_err(),
+            "an operator is not the owner"
+        );
+        assign(&hub.store, "b1", "phone", Role::Owner);
+        assert!(
+            permit(&hub, &phone(), "deleteEntry", &json!({"entryId": id})).is_ok(),
+            "an owner may delete a message"
+        );
+    }
+
+    #[test]
+    fn with_no_lead_bot_a_device_must_own_one_to_change_the_computer() {
+        let hub = temp_hub();
+        bot(&hub.store, "b1");
+        assign(&hub.store, "b1", "phone", Role::Reader);
+        assert!(
+            permit(&hub, &phone(), "createBot", &json!({"name": "builder"})).is_err(),
+            "a reader owns no bot to change the computer with"
+        );
+        assert!(
+            permit(&hub, &Caller::Local, "createBot", &json!({"name": "builder"})).is_ok(),
+            "this computer always may"
+        );
+        assign(&hub.store, "b1", "phone", Role::Owner);
+        assert!(
+            permit(&hub, &phone(), "createBot", &json!({"name": "builder"})).is_ok(),
+            "an owner of a bot on this computer may"
+        );
+    }
+
+    #[test]
+    fn before_the_first_bot_an_unassigned_device_may_still_create_one() {
+        let hub = temp_hub();
+        assert!(
+            permit(&hub, &phone(), "createBot", &json!({"name": "builder"})).is_ok(),
+            "with no bot there is no role that could have taken the owner default away"
+        );
+    }
+
+    #[test]
+    fn an_unreadable_board_denies_instead_of_falling_back_to_the_lead() {
+        let hub = temp_hub();
+        bot(&hub.store, "b1");
+        hub.store.kv_set("teams.tasks", "{ this is not a board").unwrap();
+        assert!(super::super::tasks::owner(&hub, "t1").is_err(), "an unreadable board is an error");
+        assert!(
+            permit(&hub, &phone(), "updateTeamTask", &json!({"taskId": "t1", "state": "done"})).is_err(),
+            "a card whose owner can't be read must not fall through to the lead bot"
         );
     }
 }

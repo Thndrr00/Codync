@@ -129,17 +129,10 @@ fn find<'a>(list: &'a mut [Task], id: &str) -> Result<&'a mut Task> {
     list.iter_mut().find(|task| task.id == id).ok_or_else(|| anyhow::anyhow!("unknown task"))
 }
 
-/// The bot responsible for a card, when it has one. Best effort: a board that can't be read leaves
-/// the owner unknown, so the check falls back to the lead bot like an unassigned card.
-pub(super) fn owner(hub: &Hub, id: &str) -> Option<String> {
-    let board = match tasks(hub) {
-        Ok(board) => board,
-        Err(error) => {
-            tracing::warn!(error = format!("{error:#}"), "couldn't read the team board to find a card's owner");
-            return None;
-        }
-    };
-    board.into_iter().find(|task| task.id == id)?.bot_id
+/// The bot responsible for a card, when it has one. A board that can't be read is an error: the
+/// check must not guess an owner and let the call through.
+pub(super) fn owner(hub: &Hub, id: &str) -> Result<Option<String>> {
+    Ok(tasks(hub)?.into_iter().find(|task| task.id == id).and_then(|task| task.bot_id))
 }
 
 /// Where a card stands, when it exists.
