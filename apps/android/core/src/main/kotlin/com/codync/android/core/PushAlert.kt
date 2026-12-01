@@ -59,7 +59,7 @@ fun PushAlert.actions(kind: String?): List<PushAction> {
     val approval = approval
     return when {
         digest.isNotEmpty() -> listOf(PushAction.OpenSummary)
-        kind == "needsInput" && approval != null -> approval.options.map { PushAction.Approve(it) }
+        kind == "needsInput" && approval != null -> approval.options.take(PushApproval.MAX_OPTIONS).map { PushAction.Approve(it) }
         kind == "needsInput" -> listOf(PushAction.Reply)
         else -> listOf(PushAction.OpenConversation)
     }
