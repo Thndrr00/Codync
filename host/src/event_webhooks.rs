@@ -223,6 +223,7 @@ fn retryable(status: Option<u16>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tokio::io::AsyncWriteExt as _;
     #[test]
     fn payloads_contain_only_approved_metadata() {
         let payload = metadata(&json!({"type":"entry","rev":4,"entry":{"id":"e","botId":"b","kind":"user",
