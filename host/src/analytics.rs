@@ -292,9 +292,17 @@ pub fn capture(hub: &Hub, event: Event, properties: Map<String, Value>) {
 }
 
 /// A report the user wrote and explicitly asked to send: its own consent, not the analytics switch, because saying
-/// "send this report" is a decision about this report. Nothing else uses it.
-pub fn capture_consented(hub: &Hub, event: Event, properties: Map<String, Value>) {
-    deliver(hub, event, properties);
+/// "send this report" is a decision about this report. Nothing else uses it. It goes out at once, even when the
+/// analytics switch is off, so `flush` does not have to be involved.
+pub fn capture_consented(hub: &Hub, event: Event, mut properties: Map<String, Value>) {
+    let account = hub.cloud.status().owner.map(|o| o.user_id);
+    properties.insert("$process_person_profile".into(), true.into());
+    let payload = event_payload(hub, event.name(), account.as_deref().unwrap_or(&hub.host_id), properties, None);
+    tokio::spawn(async move {
+        if !send(std::slice::from_ref(&payload)).await {
+            tracing::warn!("A consented report could not be sent; it remains on this computer.");
+        }
+    });
 }
 
 fn deliver(hub: &Hub, event: Event, mut properties: Map<String, Value>) {
@@ -322,9 +330,21 @@ fn queue_identified(
     hub: &Hub,
     event: &str,
     distinct_id: &str,
-    mut properties: Map<String, Value>,
+    properties: Map<String, Value>,
     client_id: Option<uuid::Uuid>,
 ) -> Result<()> {
+    let payload = event_payload(hub, event, distinct_id, properties, client_id);
+    hub.store.enqueue_analytics(&payload, client_id.is_some())?;
+    Ok(())
+}
+
+fn event_payload(
+    hub: &Hub,
+    event: &str,
+    distinct_id: &str,
+    mut properties: Map<String, Value>,
+    client_id: Option<uuid::Uuid>,
+) -> Value {
     properties.extend([
         ("$lib".into(), "codync-host".into()),
         ("app_version".into(), env!("CARGO_PKG_VERSION").into()),
@@ -335,16 +355,14 @@ fn queue_identified(
         ("computer".into(), computer_tag(&hub.identity.computer_id()).into()),
         ("$session_id".into(), hub.analytics.session.locked().id(SystemTime::now()).to_string().into()),
     ]);
-    let payload = json!({
+    json!({
         "event": event,
         "distinct_id": distinct_id,
         // When it happened, not when its batch left; the uuid makes a resent batch count once.
         "timestamp": chrono::Utc::now().to_rfc3339(),
         "uuid": client_id.unwrap_or_else(uuid::Uuid::new_v4).to_string(),
         "properties": properties,
-    });
-    hub.store.enqueue_analytics(&payload, client_id.is_some())?;
-    Ok(())
+    })
 }
 
 /// This computer's current analytics session, so a problem report joins the events around it.
