@@ -164,12 +164,15 @@ fn update_info(path: &Path) -> Value {
             "message": "This ComfyUI checkout has no upstream branch to update from.",
         });
     };
+    let installed = head.trim().to_owned();
+    let latest = upstream.trim().to_owned();
+    let update_available = installed != latest;
     json!({
         "manageable": true,
-        "installed": head.trim(),
-        "latest": upstream.trim(),
+        "installed": installed,
+        "latest": latest,
         "upstream": branch.map(|value| value.trim().to_owned()).unwrap_or_default(),
-        "updateAvailable": head.trim() != upstream.trim(),
+        "updateAvailable": update_available,
         "backup": backup::newest(),
     })
 }

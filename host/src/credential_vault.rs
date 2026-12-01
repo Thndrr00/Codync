@@ -112,7 +112,8 @@ pub fn list(store: &crate::store::Store) -> Result<Value> {
     items.sort_by(|a, b| {
         (a["serviceName"].as_str(), a["label"].as_str()).cmp(&(b["serviceName"].as_str(), b["label"].as_str()))
     });
-    Ok(json!({"items": items, "count": items.len()}))
+    let count = items.len();
+    Ok(json!({"items": items, "count": count}))
 }
 
 /// `credentialRotate {id, value?}`: a new provider value, or a fresh secret for a slot Codync owns.

@@ -40,6 +40,8 @@ pub fn overview(hub: &Hub) -> Result<Value> {
             .unwrap_or_else(|_| json!([]));
         let last_test = hub.store.kv_get(&tested_key(id)).and_then(|raw| serde_json::from_str::<Value>(&raw).ok());
         let name = connector["name"].as_str().unwrap_or(id).to_owned();
+        let tool_count = tools.as_array().map_or(0, Vec::len);
+        let enabled = !users.is_empty();
         items.push(json!({
             "id": id,
             "name": name,
@@ -48,10 +50,10 @@ pub fn overview(hub: &Hub) -> Result<Value> {
             "auth": connector["auth"].as_str().unwrap_or("none"),
             "keys": connector["keys"].as_array().cloned().unwrap_or_default(),
             "url": connector["url"],
-            "enabled": !users.is_empty(),
+            "enabled": enabled,
             "bots": users,
             "tools": tools,
-            "toolCount": tools.as_array().map_or(0, Vec::len),
+            "toolCount": tool_count,
             "lastFailure": connector.get("lastFailure").cloned().unwrap_or(Value::Null),
             "lastTest": last_test,
         }));

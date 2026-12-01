@@ -23,7 +23,8 @@ pub fn queue() -> Result<Value> {
     items.sort_by(|a, b| {
         (a["title"].as_str(), a["version"].as_str()).cmp(&(b["title"].as_str(), b["version"].as_str()))
     });
-    Ok(json!({"items": items, "count": items.len()}))
+    let count = items.len();
+    Ok(json!({"items": items, "count": count}))
 }
 
 /// The terminal's one-answer queue: each row also carries its files and diff, so the review never
