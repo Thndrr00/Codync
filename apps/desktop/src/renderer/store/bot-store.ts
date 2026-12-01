@@ -182,10 +182,15 @@ export class BotStore extends BotSync {
   }
 
   private async pushDraft(botId: string) {
-    const client = this.live
-    if (!client || this.retired) return
+    if (this.retired) return
     const text = this.composerDrafts.get(botId)
+    if (text === undefined) return
     const baseRev = this.syncedChats.get(botId)?.draftRev ?? 0
+    const client = this.live
+    if (!client) {
+      if (this.syncedChats.get(botId)?.draft !== text) this.queueDraft(botId, text, baseRev)
+      return
+    }
     try {
       const answer = await client.call<{ saved: boolean; state: SyncedChatValue }>('saveSyncedDraft', { botId, draft: text, baseRev })
       if (answer.saved) {
@@ -196,10 +201,17 @@ export class BotStore extends BotSync {
       }
       this.changed()
     } catch (error) {
-      // Offline: the next `onLinkReady` pushes every non-empty draft again.
-      if (!(error instanceof HostError && error.isTransient)) this.lastError = error instanceof Error ? error.message : String(error)
+      // Offline: the next `onLinkReady` pushes every non-empty draft again, and the queue
+      // keeps the text across a relaunch.
+      if (error instanceof HostError && error.isTransient) this.queueDraft(botId, text ?? '', baseRev)
+      else this.lastError = error instanceof Error ? error.message : String(error)
       this.changed()
     }
+  }
+
+  /** Keeps this chat's newest text for the reconnect probe; one row per chat. */
+  private queueDraft(botId: string, draft: string, baseRev: number) {
+    this.offlineQueue().put({ id: offlineId('draft', botId), kind: 'draft', botId, baseRev, draft })
   }
 
   /** Resolves a draft another device changed: keep the local text or take theirs. */
@@ -234,6 +246,10 @@ export class BotStore extends BotSync {
   /** Saves where this device is reading; a fraction keeps it useful across widths. */
   saveReadingPosition(botId: string, seq: number, ratio: number) {
     if (this.volatile) return
+    if (!this.live) {
+      this.offlineQueue().put({ id: offlineId('reading', botId), kind: 'reading', botId, baseRev: seq, payload: { seq, ratio } })
+      return
+    }
     const previous = this.readingTimers.get(botId)
     if (previous) clearTimeout(previous)
     this.readingTimers.set(
@@ -248,8 +264,12 @@ export class BotStore extends BotSync {
               anchor: { seq, ratio },
             })
             this.syncedChats.set(botId, answer.state.chat)
-          } catch {
-            // The next scroll or reconnect saves again.
+            this.offlineQueue().remove([offlineId('reading', botId)])
+          } catch (error) {
+            // The next scroll saves again; a queued position survives a relaunch.
+            if (error instanceof HostError && error.isTransient) {
+              this.offlineQueue().put({ id: offlineId('reading', botId), kind: 'reading', botId, baseRev: seq, payload: { seq, ratio } })
+            }
           }
         })()
       }, 1200),
@@ -404,6 +424,26 @@ export class BotStore extends BotSync {
     }
     if (operation.kind === 'routine') {
       await client.call('saveRoutine', { ...operation.routine, clientNonce: operation.clientNonce })
+      return
+    }
+    if (operation.kind === 'draft') {
+      const answer = await client.call<{ saved: boolean; state: SyncedChatValue }>('saveSyncedDraft', {
+        botId: operation.botId,
+        draft: operation.draft ?? '',
+        baseRev: operation.baseRev ?? 0,
+      })
+      if (answer.saved) this.syncedChats.set(operation.botId, answer.state.chat)
+      return
+    }
+    if (operation.kind === 'reading') {
+      const payload = (operation.payload ?? {}) as { seq?: number; ratio?: number }
+      const seq = payload.seq ?? operation.baseRev ?? 0
+      const answer = await client.call<{ state: SyncedChatValue }>('saveReadingPosition', {
+        botId: operation.botId,
+        seq,
+        anchor: { seq, ratio: payload.ratio ?? 0 },
+      })
+      this.syncedChats.set(operation.botId, answer.state.chat)
     }
   }
 

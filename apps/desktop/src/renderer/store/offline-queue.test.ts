@@ -28,6 +28,16 @@ test('an applied operation is dropped and a retry keeps one row per id', () => {
   assert.equal(queue.size, 0)
 })
 
+test('a queued draft keeps one row with its newest text', () => {
+  const queue = new OfflineQueue(storage(), 'queue')
+  queue.put({ id: 'draft:b1', kind: 'draft', botId: 'b1', baseRev: 1, draft: 'first' })
+  queue.put({ id: 'draft:b1', kind: 'draft', botId: 'b1', baseRev: 1, draft: 'second' })
+  assert.equal(queue.size, 1)
+  assert.equal(queue.find('draft:b1')?.draft, 'second')
+  queue.put({ id: 'reading:b1', kind: 'reading', botId: 'b1', baseRev: 9, payload: { seq: 9, ratio: 0.4 } })
+  assert.equal(queue.find('reading:b1')?.baseRev, 9)
+})
+
 test('a damaged queue opens empty instead of failing the app', () => {
   const store = storage()
   store.setItem('queue', '{not json')

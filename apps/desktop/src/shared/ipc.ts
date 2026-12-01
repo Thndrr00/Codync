@@ -304,6 +304,8 @@ export interface CodyncBridge {
     /** A system notification (only while the window is hidden or unfocused). */
     notify(notification: AppNotification): void
     openExternal(url: string): void
+    /** Opens a local file or folder with the system's default app. */
+    openPath(path: string): void
     copy(text: string): void
     /** Files picked in the system dialog: name and bytes. */
     pickFiles(): Promise<{ name: string; data: Uint8Array }[]>

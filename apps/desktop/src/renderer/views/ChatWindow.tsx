@@ -15,7 +15,7 @@ import { analytics } from '../store/analytics'
 import { refKey, sameRef, parseRef } from '../store/app-model'
 import type { BotStore } from '../store/bot-store'
 import { openRosterHit } from '../store/roster-query'
-import type { GlobalSearchResults, SearchAction } from '@shared/sync'
+import { deliveryNow, type GlobalSearchResults, type SearchAction } from '@shared/sync'
 import { useComputerRoster } from '../store/computer-roster'
 import { BotRoster } from './BotRoster'
 import { ExtensionsMovedTip } from './ExtensionsMovedTip'
@@ -368,7 +368,7 @@ function ChatSplitView() {
         return
       }
       if (action.kind === 'openFile') {
-        if (action.path) void window.codync.app.openExternal(action.path)
+        if (action.path) window.codync.app.openPath(action.path)
         return
       }
       const item = visibleRoster.find((candidate) => candidate.store.computer.id === action.computerId && candidate.bot.id === action.botId)
@@ -404,11 +404,16 @@ function ChatSplitView() {
       const options = (permission?.data.options ?? [])
         .filter((option) => option.kind === 'allow_once' || option.kind === 'reject_once')
         .map((option) => ({ title: option.name, optionId: option.optionId, entryId: permission!.id }))
-      window.codync.app.notify({
-        title: item.bot.name,
-        body: permission?.data.title ?? (status === 'needsInput' ? 'Needs your input' : 'Stopped with an error'),
-        ref: key,
-        options,
+      const event = status === 'needsInput' ? 'needsInput' : 'failed'
+      // The computer's rules decide whether this alert becomes a system card too.
+      void item.store.notificationView().then((view) => {
+        if (view && deliveryNow(view.settings, item.bot.id, event) !== 'push') return
+        window.codync.app.notify({
+          title: item.bot.name,
+          body: permission?.data.title ?? (status === 'needsInput' ? 'Needs your input' : 'Stopped with an error'),
+          ref: key,
+          options,
+        })
       })
     }
   }, [visibleRoster])

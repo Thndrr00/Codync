@@ -66,6 +66,17 @@ export class OfflineQueue {
     this.save()
   }
 
+  /** Adds an operation, or replaces the one with its id with the newest edit. */
+  put(item: Omit<OfflineOperation, 'createdAt' | 'status'> & { createdAt?: number }) {
+    if (this.retired) return null
+    const existing = this.find(item.id)
+    if (existing) {
+      this.update(item.id, { ...item, status: 'queued' })
+      return this.find(item.id)
+    }
+    return this.add(item)
+  }
+
   remove(ids: string[]) {
     if (this.retired) return
     const gone = new Set(ids)
