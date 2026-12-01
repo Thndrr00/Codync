@@ -7,8 +7,8 @@ links), **Outline**, **Memos** and **Docmost** (wikis and notes), **Vaultwarden*
 **Umami** (analytics), **Paperless-ngx** (documents), **Jellyfin** and **Navidrome** (media),
 **Miniflux** (feeds), **Vikunja** (tasks), **Shlink** (short links), **Home Assistant** (home),
 **Actual Budget** (finances), **Wallabag** (reading), **Nextcloud** (files), **AdGuard Home**
-(DNS), **Syncthing** (file sync), **qBittorrent** (downloads), **TriliumNext** (notes) and
-**Pi-hole** (DNS) and **OmniRoute** (the gateway's own dashboard). They enter as **Solo URL**: each
+(DNS), **Syncthing** (file sync), **qBittorrent** (downloads), **TriliumNext** (notes), **Pi-hole**
+(DNS) and **OmniRoute** (the gateway's own dashboard). They enter as **Solo URL**: each
 needs its own database and stack, so the host doesn't run them. It keeps the address of each, how
 its window signs in, and the last update check; a window shows the service. OmniRoute is the
 exception with a known address: its dashboard is `http://127.0.0.1:20128/`, so its card in a bot's
