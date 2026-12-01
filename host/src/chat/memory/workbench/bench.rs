@@ -245,7 +245,7 @@ pub(super) fn act(hub: &Hub, cfg: &BotConfig, name: &str, args: &Value) -> Resul
     } else {
         vec![Strategy::parse(wanted).context("Choose a strategy.")?]
     };
-    let opening = tokens::estimate(&crate::chat::memory::opening(&hub.store, cfg));
+    let opening = tokens::estimate(&crate::chat::context::render(&hub.store, cfg));
     let mut runs = history(hub, cfg).unwrap_or_else(|error| {
         tracing::warn!(bot = %cfg.id, error = format!("{error:#}"), "benchmark history reset");
         Vec::new()
