@@ -37,6 +37,7 @@ export function WorkspaceSnapshotsPanel({ botId, store }: { botId: string; store
     ...model.diff.modified.map((row) => ({ ...row, kind: 'modified' as const })),
     ...model.diff.deleted.map((row) => ({ ...row, kind: 'deleted' as const })),
   ] : []
+  const restorable = changedPaths.filter((row) => row.kind !== 'added')
   return <VStack gap={12} className="workspace-panel">
     <HStack gap={8}>
       <Button kind="secondary" disabled={model.loading} onClick={() => void model.load()}>{tr('Refresh')}</Button>
@@ -62,11 +63,11 @@ export function WorkspaceSnapshotsPanel({ botId, store }: { botId: string; store
       <HStack gap={8}>
         <Text weight="semibold" grow>{tr('Changes since this snapshot')}</Text>
         <Text size="caption" tone="secondary">{differences.length} changed file(s)</Text>
-        <Button kind="secondary" disabled={!changedPaths.length} onClick={() => setChosen(new Set(changedPaths.map((row) => row.path)))}>{tr('Select all')}</Button>
+        <Button kind="secondary" disabled={!restorable.length} onClick={() => setChosen(new Set(restorable.map((row) => row.path)))}>{tr('Select restorable')}</Button>
         <Button disabled={model.busy || !chosen.size} onClick={() => void model.restore([...chosen])}>{tr('Restore selected')}</Button>
       </HStack>
-      {changedPaths.map((row) => <label key={`${row.kind}:${row.path}`} className="workspace-diff-row">
-        <input type="checkbox" checked={chosen.has(row.path)} onChange={() => toggle(row.path)} />
+      {changedPaths.map((row) => <label key={`${row.kind}:${row.path}`} className={`workspace-diff-row${row.kind === 'added' ? ' disabled' : ''}`}>
+        <input type="checkbox" checked={chosen.has(row.path)} disabled={row.kind === 'added'} onChange={() => toggle(row.path)} />
         <Text size="caption" tone={row.kind === 'deleted' ? 'danger' : row.kind === 'added' ? 'text' : 'secondary'} grow truncate>{row.path}</Text>
         <Text size="caption2" tone="tertiary">{row.kind} · {byteCount(row.size)}</Text>
       </label>)}

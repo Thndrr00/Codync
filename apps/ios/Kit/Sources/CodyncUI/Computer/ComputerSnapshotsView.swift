@@ -50,8 +50,9 @@ struct ComputerSnapshotsView: View {
                         Text("Changes since this snapshot").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                         Spacer(minLength: 0)
                         let rows = diff.added.map { ("added", $0) } + diff.modified.map { ("modified", $0) } + diff.deleted.map { ("deleted", $0) }
-                        if !rows.isEmpty {
-                            Button("Select all") { chosen = Set(rows.map { $0.1.path }) }
+                        let restorable = rows.filter { $0.0 != "added" }
+                        if !restorable.isEmpty {
+                            Button("Select restorable") { chosen = Set(restorable.map { $0.1.path }) }
                                 .buttonStyle(SecondaryButtonStyle())
                             Button("Restore selected") { Task { await model.restoreSnapshot(paths: Array(chosen)) } }
                                 .buttonStyle(PrimaryButtonStyle())
@@ -75,11 +76,12 @@ struct ComputerSnapshotsView: View {
 
     private func diffRow(_ kind: String, _ row: WorkspaceDiffRow) -> some View {
         Button {
+            if kind == "added" { return }
             if chosen.contains(row.path) { chosen.remove(row.path) } else { chosen.insert(row.path) }
         } label: {
             HStack(spacing: 8) {
-                Image(systemName: chosen.contains(row.path) ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(chosen.contains(row.path) ? Palette.accentFill : Palette.tertiary)
+                Image(systemName: kind == "added" ? "minus.circle" : chosen.contains(row.path) ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(kind == "added" ? Palette.tertiary : chosen.contains(row.path) ? Palette.accentFill : Palette.tertiary)
                 Text(row.path).font(.caption).foregroundStyle(Palette.text).lineLimit(1)
                 Spacer(minLength: 0)
                 Text("\(kind) · \(computerByteCount(row.size))").font(.caption2).foregroundStyle(Palette.tertiary)

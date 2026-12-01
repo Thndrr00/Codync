@@ -18,7 +18,9 @@ command does not run if the snapshot fails. `workspaceSnapshots` lists the archi
 
 `workspaceSnapshotDiff {snapshotId, path?}` rescans the workspace with the same exclusions and
 returns `added`, `modified` and `deleted` rows. A modified row carries the current and previous
-sizes. The comparison is content-based (SHA-256), not timestamps.
+sizes. The comparison is content-based (SHA-256), not timestamps. Added files exist only in the
+current workspace, so they are shown but cannot be selected for restore; modified and deleted files
+can.
 
 ## Restoring
 

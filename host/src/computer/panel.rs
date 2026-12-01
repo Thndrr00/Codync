@@ -437,7 +437,7 @@ async fn resolve(hub: &Arc<Hub>, bot: &str, root: &Path, body: &Value, actor: &s
 }
 
 fn ensure_capability(hub: &Hub, bot: &str, capability: Capability) -> Result<()> {
-    hub.computer.begin(hub, bot, capability).map(drop)
+    hub.computer.begin(hub, bot, capability).map(|_| ())
 }
 
 async fn blocking<T: Send + 'static>(

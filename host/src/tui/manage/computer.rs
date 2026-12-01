@@ -738,7 +738,7 @@ impl App {
                 KeyCode::Up => sheet.cursor = sheet.cursor.saturating_sub(1),
                 KeyCode::Down => sheet.cursor = (sheet.cursor + 1).min(sheet.rows.len().saturating_sub(1)),
                 KeyCode::Char(' ') => {
-                    if let Some(row) = sheet.rows.get(sheet.cursor) {
+                    if let Some(row) = sheet.rows.get(sheet.cursor).filter(|row| s(row, "kind") != "added") {
                         let path = s(row, "path").to_owned();
                         if !sheet.chosen.remove(&path) {
                             sheet.chosen.insert(path);
@@ -748,7 +748,12 @@ impl App {
                 KeyCode::Char('r') => {
                     let Some(id) = sheet.selected_snapshot.clone() else { return };
                     let paths: Vec<String> = if sheet.chosen.is_empty() {
-                        sheet.rows.iter().map(|row| s(row, "path").to_owned()).collect()
+                        sheet
+                            .rows
+                            .iter()
+                            .filter(|row| s(row, "kind") != "added")
+                            .map(|row| s(row, "path").to_owned())
+                            .collect()
                     } else {
                         sheet.chosen.iter().cloned().collect()
                     };

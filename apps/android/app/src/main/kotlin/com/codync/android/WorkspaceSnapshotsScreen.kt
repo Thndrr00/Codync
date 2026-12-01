@@ -43,14 +43,17 @@ import com.codync.android.design.*
             val rows = diff.added.map { "added" to it } + diff.modified.map { "modified" to it } + diff.deleted.map { "deleted" to it }
             row {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    val restorable = rows.filter { it.first != "added" }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Changes since this snapshot", style = Type.body.semibold, color = Palette.text, modifier = Modifier.weight(1f))
-                        SecondaryButton("Select all", enabled = rows.isNotEmpty()) { chosen = rows.map { it.second.path }.toSet() }
+                        SecondaryButton("Select restorable", enabled = restorable.isNotEmpty()) { chosen = restorable.map { it.second.path }.toSet() }
                         PrimaryButton("Restore", enabled = chosen.isNotEmpty() && !model.busy) { model.restoreSnapshot(chosen.toList()) }
                     }
                     for ((kind, entry) in rows) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            IconButton(if (chosen.contains(entry.path)) "Deselect" else "Select", if (chosen.contains(entry.path)) "checkmark.circle.fill" else "circle") {
+                            IconButton(if (kind == "added") "Cannot restore" else if (chosen.contains(entry.path)) "Deselect" else "Select",
+                                if (kind == "added") "minus.circle" else if (chosen.contains(entry.path)) "checkmark.circle.fill" else "circle",
+                                enabled = kind != "added") {
                                 chosen = if (chosen.contains(entry.path)) chosen - entry.path else chosen + entry.path
                             }
                             Text(entry.path, style = Type.caption, color = Palette.text, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, modifier = Modifier.weight(1f))

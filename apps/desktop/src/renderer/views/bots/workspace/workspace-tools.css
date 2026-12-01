@@ -19,6 +19,7 @@
 .workspace-progress > div { height: 100%; background: var(--accent); transition: width 120ms ease; }
 .workspace-diff { padding: 10px; border-radius: 10px; background: var(--fill); }
 .workspace-diff-row { cursor: pointer; }
+.workspace-diff-row.disabled { opacity: 0.55; cursor: default; }
 .workspace-check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--secondary); }
 .workspace-hash { font-family: var(--mono); min-width: 54px; }
 .workspace-pr { padding: 10px; border-radius: 10px; background: var(--fill); }

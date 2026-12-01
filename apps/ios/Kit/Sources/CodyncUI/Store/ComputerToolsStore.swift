@@ -265,7 +265,6 @@ public final class ComputerToolsStore {
     // MARK: git
 
     public func loadGit() async {
-        guard summary?.permissions.shell == true else { return }
         loading = true
         error = nil
         do {
@@ -328,7 +327,6 @@ public final class ComputerToolsStore {
     // MARK: terminals (read-only)
 
     public func loadTabs() async {
-        guard summary?.permissions.shell == true else { return }
         do {
             let answer: TerminalTabs = try await request("terminalTabs", WorkspaceRequest(botId: botId))
             tabs = answer.tabs
@@ -401,7 +399,6 @@ public final class ComputerToolsStore {
     // MARK: health and approvals
 
     public func loadHealth() async {
-        guard summary?.permissions.files == true else { return }
         loading = true
         error = nil
         do {
