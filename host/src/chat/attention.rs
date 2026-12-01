@@ -37,7 +37,7 @@ pub enum Action {
 #[serde(rename_all = "camelCase")]
 pub struct Item {
     /// Stable across refreshes: `approval:<entry>`, `question:<entry>`, `failure:<bot>`, `routine:<run>`,
-    /// `review:<artifact>`.
+    /// `review:<bot>:<artifact>`.
     pub key: String,
     pub kind: Kind,
     pub bot_id: String,
