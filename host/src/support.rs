@@ -86,10 +86,10 @@ pub async fn submit(hub: &Arc<Hub>, body: &Value) -> Result<Value> {
         "lastAttemptAt": crate::store::now_ms(),
         "kind": kind,
         "description": description,
-        "appVersion": report["versions"]["app"],
-        "hostVersion": report["versions"]["host"],
-        "platform": report["platform"],
-        "correlation": report["correlation"],
+        "appVersion": report["versions"]["app"].clone(),
+        "hostVersion": report["versions"]["host"].clone(),
+        "platform": report["platform"].clone(),
+        "correlation": report["correlation"].clone(),
         "screenshot": screenshot.as_ref().map(|shot| json!({"format": shot.extension, "bytes": shot.bytes})),
         // The exact consented content, kept only until the report is delivered.
         "payload": payload,
@@ -203,7 +203,10 @@ fn payload(id: &str, kind: &str, description: &str, report: &Value, screenshot: 
         payload.insert(key.into(), report[key].clone());
     }
     if let Some(shot) = screenshot {
-        payload.insert("screenshot".into(), json!({"format": shot.extension, "bytes": shot.bytes, "data": shot.data}));
+        payload.insert(
+            "screenshot".into(),
+            json!({"format": shot.extension, "bytes": shot.bytes, "data": shot.data.clone()}),
+        );
     }
     Value::Object(payload)
 }
