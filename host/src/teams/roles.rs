@@ -210,6 +210,10 @@ fn one(hub: &Hub, bot: &str, you: &str) -> Result<Value> {
 
 pub fn set(hub: &Hub, caller: &Caller, b: &Value) -> Result<Value> {
     let bot = known_bot(&hub.store, b["botId"].as_str().ok_or_else(|| anyhow::anyhow!("`botId` is required"))?)?;
+    let caller_key = actor(caller);
+    if caller_key != LOCAL && role_of(&hub.store, &bot.id, caller_key) != Role::Owner {
+        return Err(Denied("Only an owner of this bot can change its roles.".into()).into());
+    }
     let who = checked_actor(&hub.store, b["actor"].as_str().unwrap_or_default())?;
     ensure!(who != LOCAL, "this computer is always the owner");
     let role = b["role"].as_str().unwrap_or_default();

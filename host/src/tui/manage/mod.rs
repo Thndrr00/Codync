@@ -194,8 +194,10 @@ pub enum Reply {
     RoutineCalendar,
     /// The services this computer runs (`servicesOverview`), read-only.
     Services,
-    /// The team screen (	eamOverview and safe 	eamActions).
+    /// The team screen (`teamOverview` and safe `teamAction`s).
     Team,
+    /// A task or handoff was written: the team screen reads again.
+    TeamChanged,
 
     /// `pluginScaffold` wrote a minimal plugin: its folder and files.
     PluginScaffolded,

@@ -19,7 +19,7 @@ pub(super) fn team(buf: &mut Buffer, area: Rect, _app: &App, t: &Team) {
             error: t.error.as_deref(),
             loading: t.data.is_none(),
             scroll: t.scroll,
-            footer: "up/down scroll · tab pick · p pause · s summary · r refresh · esc close",
+            footer: t.footer(),
         },
     );
 }

@@ -268,6 +268,10 @@ impl App {
                     }
                 }
             }
+            Reply::TeamChanged => {
+                // The card was written; the answer is not the overview.
+                self.sheet("teamOverview", json!({}), Reply::Team);
+            }
             Reply::PluginScaffolded => {
                 if let Some(i) = self.overlays.iter().rposition(|o| matches!(o, Overlay::Fields(_))) {
                     self.overlays.truncate(i);
@@ -458,6 +462,13 @@ impl App {
             }
             // An older host has no team screen: the page says so.
             Reply::Team => {
+                for o in &mut self.overlays {
+                    if let Overlay::Team(t) = o {
+                        t.error = Some(e.clone());
+                    }
+                }
+            }
+            Reply::TeamChanged => {
                 for o in &mut self.overlays {
                     if let Overlay::Team(t) = o {
                         t.error = Some(e.clone());
