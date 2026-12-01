@@ -1,6 +1,6 @@
 //! Load estimates use actual run durations, calendar deadlines and provider usage windows.
 use super::*;
-use anyhow::ensure;
+use anyhow::{Context, Result, ensure};
 use std::collections::HashSet;
 
 pub(super) fn plan(hub: &Hub, bot: &str) -> Result<Value> {

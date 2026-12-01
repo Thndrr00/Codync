@@ -6,7 +6,7 @@
 //! Sections: the load planner, pipelines, the webhook inspector, templates and run comparison.
 use super::workbench_pages as pages;
 use super::*;
-use anyhow::ensure;
+use anyhow::{Context, Result, ensure};
 
 /// The pages, in the order the picker lists them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
