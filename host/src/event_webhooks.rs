@@ -282,7 +282,7 @@ mod tests {
             for status in [500, 500, 200] {
                 let (mut socket, _) = listener.accept().await.unwrap();
                 let request = read_request(&mut socket).await;
-                let line = format!("HTTP/1.1 {status} X\r\nContent-Length: 0\r\n\r\n");
+                let line = format!("HTTP/1.1 {status} X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
                 socket.write_all(line.as_bytes()).await.unwrap();
                 requests.push(request);
             }
@@ -317,7 +317,10 @@ mod tests {
         let server = tokio::spawn(async move {
             let (mut socket, _) = listener.accept().await.unwrap();
             read_request(&mut socket).await;
-            socket.write_all(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n").await.unwrap();
+            socket
+                .write_all(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                .await
+                .unwrap();
         });
         let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
         let payload = json!({"version":1,"id":"e2","event":"bot","at":1,"rev":1,"entityId":"b","botId":"b"});
