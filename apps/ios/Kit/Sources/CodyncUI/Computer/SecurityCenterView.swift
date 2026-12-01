@@ -19,7 +19,7 @@ public struct SecurityCenterView: View {
                 else if let error {
                     CardSection {
                         Text(error).foregroundStyle(Palette.danger)
-                        Button("Try again") { Task { await load() } }.buttonStyle(.secondary)
+                        Button(L10n.tr("Try again")) { Task { await load() } }.buttonStyle(.secondary)
                     }
                 } else if let data {
                     CardSection(footer: data.revocationNotice) {
@@ -42,7 +42,7 @@ public struct SecurityCenterView: View {
                             ValueRow("Last access", value: device.lastSeenAt.map { Date(timeIntervalSince1970: Double($0) / 1000).formatted() } ?? L10n.tr("Not recorded"))
                             ForEach(device.alerts, id: \.self) { Text(L10n.tr($0)).foregroundStyle(Palette.danger) }
                             if device.canRevoke {
-                                Button("Revoke access") { Motion.animate { target = device } }.buttonStyle(.secondary)
+                                Button(L10n.tr("Revoke access")) { Motion.animate { target = device } }.buttonStyle(.secondary)
                             }
                         }
                     }

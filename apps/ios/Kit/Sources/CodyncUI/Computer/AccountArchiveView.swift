@@ -26,14 +26,14 @@ public struct AccountArchiveView: View {
                 CardSection("Export", footer: "Bots, their instructions and settings, routines, memory and artifact metadata in one file. Folders, accounts, connectors, keys, conversations and artifact contents stay on this computer.") {
                     Text(L10n.tr("Give the file to nobody you don't trust: memory and bot instructions are readable in it."))
                         .foregroundStyle(Palette.secondary)
-                    Button(exporting ? "Preparing…" : "Export account file") { Task { await export() } }
+                    Button(exporting ? L10n.tr("Preparing…") : L10n.tr("Export account file")) { Task { await export() } }
                         .buttonStyle(.secondary)
                         .disabled(exporting)
                 }
                 CardSection("Import", footer: preview?.notice) {
                     Text(L10n.tr("Choose a file this computer or another Codync made. Nothing is written until you import."))
                         .foregroundStyle(Palette.secondary)
-                    Button("Choose account file") { choosing = true }.buttonStyle(.secondary)
+                    Button(L10n.tr("Choose account file")) { choosing = true }.buttonStyle(.secondary)
                     if !fileName.isEmpty {
                         ValueRow("File", value: fileName)
                     }
@@ -69,7 +69,7 @@ public struct AccountArchiveView: View {
                                 (id: "keepBoth", label: "Keep both"),
                             ])
                         }
-                        Button(importing ? "Importing…" : "Import account") { Task { await importFile() } }
+                        Button(importing ? L10n.tr("Importing…") : L10n.tr("Import account")) { Task { await importFile() } }
                             .buttonStyle(.primary)
                             .disabled(importing || included.isEmpty || needsFolder)
                     }
@@ -86,7 +86,7 @@ public struct AccountArchiveView: View {
                     }
                     if let error {
                         Text(error).foregroundStyle(Palette.danger)
-                        Button("Choose another file") { choosing = true }.buttonStyle(.secondary)
+                        Button(L10n.tr("Choose another file")) { choosing = true }.buttonStyle(.secondary)
                     }
                 }
             }

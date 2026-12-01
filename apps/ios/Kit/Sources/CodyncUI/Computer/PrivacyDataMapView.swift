@@ -19,7 +19,7 @@ public struct PrivacyDataMapView: View {
                 } else if let error {
                     CardSection {
                         Text(error).foregroundStyle(Palette.danger)
-                        Button("Try again") { Task { await load() } }.buttonStyle(.secondary)
+                        Button(L10n.tr("Try again")) { Task { await load() } }.buttonStyle(.secondary)
                     }
                 } else if let data {
                     if data.entries.isEmpty {
