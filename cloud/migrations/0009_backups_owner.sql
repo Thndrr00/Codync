@@ -17,12 +17,13 @@ CREATE TABLE backups (
   created_at INTEGER NOT NULL
 );
 
--- A backup of a computer with no owner is not kept, the same as the sweep does.
+-- A backup of a computer with no owner keeps an empty owner: the sweep then still sees the row
+-- (its account join finds nothing) and removes it together with its R2 object, while nobody can
+-- list or download it. Dropping it here would leave the ciphertext in R2 with nothing to sweep it.
 INSERT INTO backups (id, computer_id, owner_user_id, sha256, size, created_at)
-SELECT b.id, b.computer_id, c.owner_user_id, b.sha256, b.size, b.created_at
+SELECT b.id, b.computer_id, COALESCE(c.owner_user_id, ''), b.sha256, b.size, b.created_at
 FROM backups_before_owner AS b
-JOIN computers AS c ON c.id = b.computer_id
-WHERE c.owner_user_id IS NOT NULL;
+LEFT JOIN computers AS c ON c.id = b.computer_id;
 
 DROP TABLE backups_before_owner;
 
