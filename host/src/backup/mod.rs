@@ -166,7 +166,7 @@ pub fn start(hub: &Arc<Hub>) {
                 tokio::time::sleep(std::time::Duration::from_secs(300)).await;
                 let schedule = read_schedule(&hub);
                 if schedule.due(crate::store::now_ms())
-                    && let Err(error) = backup_now(&hub, &schedule).await
+                    && let Err(error) = backup_now(&hub).await
                 {
                     tracing::warn!(error = format!("{error:#}"), "scheduled cloud backup failed");
                 }
@@ -295,7 +295,7 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
             hub.store.kv_set(SCHEDULE, &serde_json::to_string(&next)?)?;
             Ok(status(hub, &next))
         }
-        "runBackup" => backup_now(hub, &schedule).await,
+        "runBackup" => backup_now(hub).await,
         "backupList" => {
             let answer = cloud::backup_list(hub).await?;
             let records: Vec<Record> =
@@ -346,7 +346,7 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
 }
 
 /// Builds, seals and uploads one backup; also updates the schedule's last run.
-async fn backup_now(hub: &Arc<Hub>, schedule: &Schedule) -> Result<Value> {
+async fn backup_now(hub: &Arc<Hub>) -> Result<Value> {
     let _one = RUNNING.lock().await;
     if !cloud_ready(hub) {
         bail!("Cloud backup needs this computer in a Codync account with the cloud on");
@@ -392,7 +392,8 @@ async fn backup_now(hub: &Arc<Hub>, schedule: &Schedule) -> Result<Value> {
             tracing::warn!(error = format!("{error:#}"), backup = record.id, "couldn't remove an old backup");
         }
     }
-    let next = Schedule { last_run_at: Some(record.created_at), ..schedule.clone() };
+    // A schedule change may have landed while this upload ran; keep it and only move its last run.
+    let next = Schedule { last_run_at: Some(record.created_at), ..read_schedule(hub) };
     hub.store.kv_set(SCHEDULE, &serde_json::to_string(&next)?)?;
     Ok(json!({"record": record, "status": status(hub, &next)}))
 }
