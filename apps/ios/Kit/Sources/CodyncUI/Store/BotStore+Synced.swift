@@ -1,4 +1,4 @@
-import CodyncKit
+﻿import CodyncKit
 import Foundation
 import os
 
@@ -58,10 +58,12 @@ extension BotStore {
                 } else if text != answer.state.chat.draft {
                     self.draftConflicts[botId] = (text, answer.state.chat)
                 }
+            } catch let error as HostError where error.isTransient {
+                // Keep the edit in the offline queue so a relaunch before reconnecting still sends it.
+                self.queueOffline(OfflineOperation(id: "draft:\(botId)", kind: "draft", botId: botId,
+                                                 baseRev: self.syncedChats[botId]?.draftRev ?? 0, draft: text))
             } catch {
-                if (error as? HostError)?.isTransient != true {
-                    syncLog.error("draft save failed: \(error.localizedDescription)")
-                }
+                syncLog.error("draft save failed: \(error.localizedDescription)")
             }
         }
     }
@@ -92,16 +94,64 @@ extension BotStore {
     /// Saves where this phone is reading; a fraction survives different screen sizes.
     func saveReadingPosition(_ botId: String, ratio: Double) {
         guard !retired, let seq = entries[botId]?.last(where: { $0.kind != "notice" })?.seq ?? syncedChats[botId]?.lastReadSeq else { return }
+        if live == nil {
+            queueOffline(OfflineOperation(id: "reading:\(botId)", kind: "reading", botId: botId,
+                                          baseRev: seq, ratio: ratio))
+            return
+        }
         readingSyncTasks[botId]?.cancel()
         readingSyncTasks[botId] = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(1_200))
-            guard !Task.isCancelled, let self, let live = self.live else { return }
+            guard !Task.isCancelled, let self else { return }
+            guard let live = self.live else {
+                // The host gets the position on reconnect; the same seq makes the replay safe.
+                self.queueOffline(OfflineOperation(id: "reading:\(botId):\(seq)", kind: "reading", botId: botId,
+                                                   baseRev: max(0, seq), ratio: ratio))
+                return
+            }
             do {
                 let state = try await live.saveReadingPosition(botId: botId, seq: max(0, seq), anchor: ScrollAnchor(seq: seq, ratio: ratio))
                 self.syncedChats[botId] = state.chat
             } catch {
                 // The next scroll or reconnect saves again.
             }
+        }
+    }
+
+    /// Saves a routine, or keeps it for the next connection. The host maps the nonce to one
+    /// routine id, so a replay never makes a second copy.
+    func saveRoutineOrQueue(botId: String, id: String?, name: String, instruction: String,
+                            schedule: RoutineScheduleDraft, timeoutSeconds: String,
+                            missedPolicy: String?, limitPolicy: String?) async throws -> Routine {
+        do {
+            return try await withLink {
+                try await $0.saveRoutine(botId: botId, id: id, name: name, instruction: instruction,
+                                         schedule: schedule, timeoutSeconds: timeoutSeconds,
+                                         missedPolicy: missedPolicy, limitPolicy: limitPolicy)
+            }
+        } catch let error as HostError where error.isTransient {
+            let nonce = UUID().uuidString
+            let scheduleSample = try? JSONDecoder().decode(JSONSample.self, from: JSONEncoder().encode(schedule))
+            let body = JSONSample.object([
+                "botId": .string(botId),
+                "id": id.map { .string($0) } ?? .null,
+                "name": .string(name),
+                "instruction": .string(instruction),
+                "schedule": scheduleSample ?? .null,
+                "timeoutSeconds": .string(timeoutSeconds),
+                "missedPolicy": missedPolicy.map { .string($0) } ?? .null,
+                "limitPolicy": limitPolicy.map { .string($0) } ?? .null,
+                "clientNonce": .string(nonce),
+            ])
+            queueOffline(OfflineOperation(id: "routine:\(nonce)", kind: "routine", botId: botId, clientNonce: nonce,
+                                          routineName: name, routine: body))
+            let now = Int64(Date().timeIntervalSince1970 * 1000)
+            let saved = JSONSample.object([
+                "id": .string("offline-\(nonce)"), "botId": .string(botId), "name": .string(name),
+                "instruction": .string(instruction), "triggers": .array([]), "enabled": .bool(true),
+                "createdAt": .int(Int(now)), "updatedAt": .int(Int(now)), "triggerDescriptions": .array([]),
+            ])
+            return try JSONDecoder().decode(Routine.self, from: JSONEncoder().encode(saved))
         }
     }
 
@@ -134,6 +184,9 @@ extension BotStore {
                     if operation.kind == "message", let nonce = operation.clientNonce {
                         markLocal(nonce: nonce, botId: operation.botId, status: "delivering")
                     }
+                    // A reading position is "applied" by definition in the reconcile probe;
+                    // the position itself still has to be written.
+                    if operation.kind == "reading" { await replay(operation, with: live) }
                 case "conflict":
                     lastError = conflictText(operation, result)
                 default:
@@ -160,6 +213,17 @@ extension BotStore {
             }
         case "approval":
             try? await client.respondPermission(entryId: operation.entryId ?? "", optionId: operation.optionId)
+        case "routine":
+            if let body = operation.routine { _ = try? await client.saveRoutineBody(body) }
+        case "draft":
+            if let text = operation.draft {
+                _ = try? await client.saveSyncedDraft(botId: operation.botId, draft: text, baseRev: operation.baseRev ?? 0)
+            }
+        case "reading":
+            if let seq = operation.baseRev, let ratio = operation.ratio {
+                _ = try? await client.saveReadingPosition(botId: operation.botId, seq: seq,
+                                                          anchor: ScrollAnchor(seq: seq, ratio: ratio))
+            }
         default:
             break
         }
@@ -172,7 +236,8 @@ extension BotStore {
     }
 
     /// Answers a card from a notification's button, even when its chat was never opened.
-    func answerNotification(entryId: String, optionId: String) {
+    /// Public because the app target's notification delegate calls it.
+    public func answerNotification(entryId: String, optionId: String) {
         Task {
             do {
                 try await withLink { try await $0.respondPermission(entryId: entryId, optionId: optionId) }
@@ -185,28 +250,4 @@ extension BotStore {
         }
     }
 
-    // MARK: notification rules and search
-
-    func notificationView() async -> NotificationView? {
-        try? await withLink { try await $0.notificationRules() }
-    }
-
-    func saveNotificationSettings(_ settings: NotificationSettings) async -> NotificationView? {
-        try? await withLink { try await $0.setNotificationRules(settings) }
-    }
-
-    func globalSearch(_ query: String) async -> GlobalSearchResults? {
-        try? await withLink { try await $0.globalSearch(query) }
-    }
-}
-
-private extension JSONSample {
-    var objectValue: [String: JSONSample]? {
-        if case let .object(fields) = self { return fields }
-        return nil
-    }
-    var stringValue: String? {
-        if case let .string(text) = self { return text }
-        return nil
-    }
 }

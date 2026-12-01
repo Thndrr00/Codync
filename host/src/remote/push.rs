@@ -275,7 +275,8 @@ fn activity_payload(rt: &Runtime) -> Value {
         "event": if terminal { "end" } else { "update" },
         "timestamp": timestamp,
         "staleDate": timestamp + 15 * 60,
-        "contentState": {"status": rt.status, "activity": "", "startedAt": started_at, "routine": false, "progress": null},
+        "contentState": {"status": rt.status, "activity": "", "startedAt": started_at,
+            "routine": rt.routine_progress.is_some(), "progress": rt.routine_progress},
     })
 }
 
@@ -292,6 +293,18 @@ mod tests {
         });
         assert_eq!(payload["event"], "end");
         assert_eq!(payload["contentState"]["status"], "error");
+        assert_eq!(payload["contentState"]["activity"], "");
+    }
+
+    #[test]
+    fn a_running_routine_keeps_its_step_bar_through_ordinary_updates() {
+        let payload = activity_payload(&Runtime {
+            status: BotStatus::Working,
+            routine_progress: Some(0.55),
+            ..Runtime::default()
+        });
+        assert_eq!(payload["contentState"]["routine"], true);
+        assert_eq!(payload["contentState"]["progress"], 0.55);
         assert_eq!(payload["contentState"]["activity"], "");
     }
 

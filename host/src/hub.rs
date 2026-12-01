@@ -61,6 +61,8 @@ pub struct Runtime {
     pub fast_mode: crate::agent::config::FastModeSupport,
     /// The fallback the bot is on; `None` on its own agent (see `agent::fallback`).
     pub agent_step: Option<AgentStep>,
+    /// A routine's progress (0…1) while it runs; cleared when it ends.
+    pub routine_progress: Option<f64>,
 }
 
 /// The bot runs on one of its fallbacks: which, since when, and why it left the agent before.

@@ -15,6 +15,7 @@ struct CodyncWidgets: WidgetBundle {
         ClaudeUsageWidget()
         CodexUsageWidget()
         ArtifactsWidget()
+        RoutinesWidget()
         BotLiveActivity()
         ArtifactLiveActivity()
     }
@@ -593,6 +594,177 @@ struct ProviderUsageView: View {
     }
 }
 
+// MARK: - Routines
+
+struct RoutinesEntry: TimelineEntry {
+    let date: Date
+    let routines: [RoutineSnapshot]
+    let links: [String: URL]
+
+    static var current: RoutinesEntry {
+        let storage = SharedStore.activeContext
+        let routines = storage.routines
+        var links: [String: URL] = [:]
+        for routine in routines {
+            links[routine.id] = storage.botURL(BotReference(accountId: storage.accountID, computerId: routine.computerId,
+                                                            botId: routine.botId))
+        }
+        return RoutinesEntry(date: .now, routines: routines, links: links)
+    }
+}
+
+struct RoutinesTimeline: TimelineProvider {
+    func placeholder(in context: Context) -> RoutinesEntry {
+        RoutinesEntry(date: .now, routines: [
+            RoutineSnapshot(routineId: "r1", computerId: "c", botId: "b", botName: "Builder",
+                            name: "Morning review", nextRunAt: Int64(Date().addingTimeInterval(3_600).timeIntervalSince1970 * 1000)),
+        ], links: [:])
+    }
+    func getSnapshot(in context: Context, completion: @escaping (RoutinesEntry) -> Void) {
+        completion(context.isPreview ? placeholder(in: context) : .current)
+    }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<RoutinesEntry>) -> Void) {
+        completion(Timeline(entries: [.current], policy: .after(.now + 15 * 60)))
+    }
+}
+
+struct RoutinesWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "CodyncRoutines", provider: RoutinesTimeline()) { entry in
+            RoutinesWidgetView(entry: entry).deviceLanguage().containerBackground(Palette.surface, for: .widget)
+        }
+        .configurationDisplayName("Routines")
+        .description("The next routines on your computers.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+struct RoutinesWidgetView: View {
+    let entry: RoutinesEntry
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "clock.arrow.circlepath").font(.caption.weight(.semibold))
+                Text("Routines").font(.caption.weight(.semibold)).foregroundStyle(Palette.secondary)
+            }
+            if entry.routines.isEmpty {
+                Text("No routines scheduled.").font(.footnote).foregroundStyle(Palette.secondary)
+                Spacer()
+            } else {
+                ForEach(entry.routines.prefix(3)) { routine in
+                    Link(destination: entry.links[routine.id] ?? AppEnvironment.current.link("computers")) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(routine.name).font(.footnote.weight(.semibold)).foregroundStyle(Palette.text)
+                                .lineLimit(1)
+                            Text(next(routine)).font(.caption2).foregroundStyle(Palette.secondary).lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(14)
+    }
+
+    private func next(_ routine: RoutineSnapshot) -> String {
+        guard let at = routine.nextRunAt else { return routine.botName }
+        let date = Date(timeIntervalSince1970: Double(at) / 1000)
+        return "\(routine.botName) · \(date.formatted(date: .omitted, time: .shortened))"
+    }
+}
+
+// MARK: - Routines
+
+struct RoutinesEntry: TimelineEntry {
+    let date: Date
+    let routines: [RoutineSnapshot]
+    let paired: Bool
+    let links: [String: URL]
+
+    static var current: RoutinesEntry {
+        let storage = SharedStore.activeContext
+        let links = Dictionary(uniqueKeysWithValues: storage.routines.map {
+            ($0.id, storage.botURL(BotReference(accountId: storage.accountID, computerId: $0.computerId, botId: $0.botId)))
+        })
+        return RoutinesEntry(date: .now, routines: storage.routines, paired: !storage.computers.isEmpty, links: links)
+    }
+}
+
+struct RoutinesTimeline: TimelineProvider {
+    func placeholder(in context: Context) -> RoutinesEntry {
+        RoutinesEntry(date: .now, routines: [], paired: true, links: [:])
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (RoutinesEntry) -> Void) {
+        completion(context.isPreview ? placeholder(in: context) : .current)
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<RoutinesEntry>) -> Void) {
+        completion(Timeline(entries: [.current], policy: .never))
+    }
+}
+
+struct RoutinesWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "CodyncRoutines", provider: RoutinesTimeline()) { entry in
+            RoutinesWidgetView(entry: entry)
+                .deviceLanguage()
+                .containerBackground(Palette.surface, for: .widget)
+        }
+        .configurationDisplayName("Routines")
+        .description("The routines coming up next, soonest first.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+    }
+}
+
+struct RoutinesWidgetView: View {
+    let entry: RoutinesEntry
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        if !entry.paired {
+            EmptyWidget(text: L10n.tr("Open Codync to pair with your computer."))
+        } else if entry.routines.isEmpty {
+            EmptyWidget(text: L10n.tr("No routines scheduled."))
+        } else if family == .accessoryRectangular {
+            VStack(alignment: .leading, spacing: 2) {
+                Label(entry.routines[0].name, systemImage: "clock.arrow.circlepath").font(.caption.bold()).lineLimit(1)
+                Text(entry.routines[0].nextRunAt.map(Self.time) ?? L10n.tr("Not scheduled")).font(.caption2)
+                if entry.routines.count > 1 {
+                    Text("\(entry.routines.count - 1) more").font(.caption2)
+                }
+            }
+            .widgetURL(entry.links[entry.routines[0].id])
+        } else {
+            VStack(alignment: .leading, spacing: 7) {
+                Label(L10n.tr("Routines"), systemImage: "clock.arrow.circlepath")
+                    .font(.caption.bold())
+                    .foregroundStyle(Palette.secondary)
+                ForEach(entry.routines.prefix(family == .systemSmall ? 2 : 3)) { routine in
+                    Link(destination: entry.links[routine.id] ?? AppEnvironment.current.link("bot")) {
+                        HStack(spacing: 6) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(routine.name).font(.caption.weight(.semibold)).lineLimit(1)
+                                Text("\(routine.botName) · \(routine.nextRunAt.map(Self.time) ?? L10n.tr("Not scheduled"))")
+                                    .font(.caption2).foregroundStyle(Palette.secondary).lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(2)
+        }
+    }
+
+    private static func time(_ milliseconds: Int64) -> String {
+        let date = Date(timeIntervalSince1970: Double(milliseconds) / 1000)
+        return date.formatted(date: .omitted, time: .shortened)
+    }
+}
+
 // MARK: - Live Activity
 
 struct BotLiveActivity: Widget {
@@ -604,7 +776,8 @@ struct BotLiveActivity: Widget {
                     CallActivityViews(context: context, state: state).card
                 } else {
                     BotActivityCard(name: context.attributes.name, state: state,
-                                    startedAt: since(context), link: context.attributes.link) {
+                                    startedAt: since(context), link: context.attributes.link,
+                                    progress: context.state.routine == true ? context.state.progress : nil) {
                         avatar(context, state: state, size: 32)
                     } mark: {
                         indicator(context, state: state, size: 28)
@@ -637,8 +810,15 @@ struct BotLiveActivity: Widget {
                     .animation(Motion.activityPhase, value: state)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    ActivityIslandFooter(state: state, startedAt: since(context), link: context.attributes.link)
-                        .padding(.horizontal, 4)
+                    VStack(spacing: 4) {
+                        if context.state.routine == true, let progress = context.state.progress {
+                            ProgressView(value: min(1, max(0, progress)))
+                                .tint(state.tint)
+                                .accessibilityLabel("Routine progress")
+                        }
+                        ActivityIslandFooter(state: state, startedAt: since(context), link: context.attributes.link)
+                            .padding(.horizontal, 4)
+                    }
                 }
             } compactLeading: {
                 avatar(context, state: state, size: 20)

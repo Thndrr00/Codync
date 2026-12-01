@@ -1,4 +1,4 @@
-import CryptoKit
+﻿import CryptoKit
 import Foundation
 import os
 
@@ -48,7 +48,7 @@ public enum SharedStore {
         }
 
         fileprivate static let names = ["computers", "bots", "usage", "lastComputerId", "composerDrafts", "computerOrder",
-                                        "shortcutLeadComputer", "artifacts", "artifactReviewCounts", "offlineOperations"]
+                                        "shortcutLeadComputer", "artifacts", "artifactReviewCounts", "offlineOperations", "routines"]
         fileprivate func key(_ name: String) -> String { accountID == nil ? name : "account.\(id).\(name)" }
         public static func digest(_ value: String) -> String {
             SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -75,11 +75,12 @@ public enum SharedStore {
             get { read([BotSnapshot].self, "bots") ?? [] }
             nonmutating set { write(newValue, "bots") }
         }
-        /// The widgets' snapshot of every computer's artifacts, newest first per computer.
-        public var artifacts: [ArtifactSnapshot] {
-            get { read([ArtifactSnapshot].self, "artifacts") ?? [] }
-            nonmutating set { write(newValue, "artifacts") }
+        /// The Routines widget's upcoming runs, soonest first.
+        public var routines: [RoutineSnapshot] {
+            get { read([RoutineSnapshot].self, "routines") ?? [] }
+            nonmutating set { write(newValue, "routines") }
         }
+        /// The widgets' snapshot of every computer's artifacts, newest first per computer.
         /// How many artifacts wait for the user's review on each computer (`reviewItems`).
         public var artifactReviewCounts: [ComputerID: Int] {
             get { read([ComputerID: Int].self, "artifactReviewCounts") ?? [:] }

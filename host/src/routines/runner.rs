@@ -185,7 +185,10 @@ impl Routines {
         }
         hub.drop_side(&format!("{bot}|{id}"));
         self.release(&bot);
+        hub.set_runtime(&bot, |r| r.routine_progress = Some(1.0));
         crate::remote::push::live_activity_routine(hub, &bot, Some(1.0), true);
+        hub.set_runtime(&bot, |r| r.routine_progress = None);
+        hub.set_runtime(&bot, |r| r.routine_progress = None);
         Ok(())
     }
 

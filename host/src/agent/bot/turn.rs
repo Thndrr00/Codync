@@ -258,7 +258,8 @@ impl Actor {
         if let Some(id) = &self.active_routine {
             self.hub.routines.mark_started(&self.hub.store, id)?;
             self.set_inflight(true);
-            crate::remote::push::live_activity_routine(&self.hub, &self.cfg.id, Some(0.0), false);
+            self.hub.set_runtime(&self.cfg.id, |r| r.routine_progress = Some(0.1));
+            crate::remote::push::live_activity_routine(&self.hub, &self.cfg.id, Some(0.1), false);
         }
         // From here what changes in its memory folders is the bot's, however it changed them.
         memory::turns::begin_turn(&self.cfg.id, &sid, self.hub.runtime(&self.cfg.id).message);

@@ -292,7 +292,9 @@ extension BotStore {
         scheduleSave()
     }
 
-    private func markLocal(nonce: String, botId: String, status: String) {
+    /// Marks the phone's copy of a message with its delivery state; also used by the
+    /// offline queue in `BotStore+Synced`.
+    func markLocal(nonce: String, botId: String, status: String) {
         guard var list = entries[botId], let i = list.firstIndex(where: { $0.id == "local-\(nonce)" }) else { return }
         list[i].data.status = status
         entries[botId] = list

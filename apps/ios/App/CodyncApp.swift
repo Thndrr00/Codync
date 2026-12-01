@@ -477,12 +477,17 @@ enum BotsWidgetFeed {
     }
     private static var shown: [Snapshot]?
     private static var scope: String?
+    private static var routinesAt = Date.distantPast
 
-    static func reset() { shown = nil; scope = nil }
+    static func reset() { shown = nil; scope = nil; routinesAt = .distantPast }
 
     static func update(_ roster: [RosterItem], storage: SharedStore.Context) {
         guard storage.id == SharedStore.activeContext.id else { return }
         storage.bots = roster.map { BotSnapshot(computerId: $0.ref.computerId, bot: $0.bot) }
+        if Date().timeIntervalSince(routinesAt) > 5 * 60 {
+            routinesAt = Date()
+            Task { @MainActor in await refreshRoutines(roster, storage: storage) }
+        }
         let currentScope = storage.id
         let signature = roster.filter { !$0.bot.hidden }.map { Snapshot($0.bot, computerId: $0.ref.computerId) }
         guard signature != shown || scope != currentScope else { return }
@@ -490,6 +495,27 @@ enum BotsWidgetFeed {
         scope = currentScope
         WidgetCenter.shared.reloadTimelines(ofKind: "CodyncBots")
         WidgetCenter.shared.reloadTimelines(ofKind: "CodyncTeam")
+        WidgetCenter.shared.reloadTimelines(ofKind: "CodyncRoutines")
         ControlCenter.shared.reloadControls(ofKind: "CodyncLeadBot")
+    }
+
+    /// The Routines widget shows only the next few enabled runs; instructions stay home.
+    private static func refreshRoutines(_ roster: [RosterItem], storage: SharedStore.Context) async {
+        var snapshots: [RoutineSnapshot] = []
+        for item in roster where !item.bot.hidden && item.bot.kind != "group" {
+            guard let client = item.store.client else { continue }
+            guard let listing = try? await client.routines(botId: item.bot.id) else { continue }
+            for routine in listing.routines where routine.enabled {
+                let next = routine.nextRunAt ?? routine.nextRuns?.first
+                snapshots.append(RoutineSnapshot(routineId: routine.id, computerId: item.ref.computerId,
+                                                 botId: item.bot.id, botName: item.bot.name,
+                                                 name: routine.name, nextRunAt: next, enabled: routine.enabled))
+            }
+        }
+        guard storage.id == SharedStore.activeContext.id else { return }
+        storage.routines = Array(snapshots.sorted {
+            ($0.nextRunAt ?? .max) < ($1.nextRunAt ?? .max)
+        }.prefix(24))
+        WidgetCenter.shared.reloadTimelines(ofKind: "CodyncRoutines")
     }
 }

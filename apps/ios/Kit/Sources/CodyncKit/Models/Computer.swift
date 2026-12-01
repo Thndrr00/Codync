@@ -89,3 +89,28 @@ public struct BotSnapshot: Codable, Hashable, Sendable {
         self.bot = bot
     }
 }
+
+/// One upcoming routine as the Routines widget sees it. No instructions or chat text:
+/// the widget only needs which bot, which routine and when.
+public struct RoutineSnapshot: Codable, Hashable, Sendable, Identifiable {
+    public var routineId: String
+    public var computerId: ComputerID
+    public var botId: String
+    public var botName: String
+    public var name: String
+    public var nextRunAt: Int64?
+    public var enabled: Bool
+
+    public var id: String { "\(computerId)/\(routineId)" }
+
+    public init(routineId: String, computerId: ComputerID, botId: String, botName: String, name: String,
+                nextRunAt: Int64? = nil, enabled: Bool = true) {
+        self.routineId = routineId
+        self.computerId = computerId
+        self.botId = botId
+        self.botName = botName
+        self.name = name
+        self.nextRunAt = nextRunAt
+        self.enabled = enabled
+    }
+}

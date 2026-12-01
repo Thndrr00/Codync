@@ -9,6 +9,11 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 ## 2.54.0
 
 ### zh-Hant
+- 草稿與閱讀位置會在所有裝置之間同步；若另一台裝置改過草稿，可選擇保留本機或採用對方的版本。
+- 搜尋一切：用同一個搜尋框找 Bot、訊息、Artifacts、檔案、Routines 與設定。
+- 每個 Bot 可有自己的通知規則、安靜時段與每日摘要。
+- 可直接從通知批准、拒絕或回覆，不必先開啟對話。
+- Routine 執行時會在 Live Activity 顯示進度。
 - 新的「Artifacts」小工具：在主畫面上看到所選電腦最新的三個 artifact，以及等待你審閱的數量，點一下即可開啟。
 - 匯出或算圖時，「即時動態」會在鎖定畫面與動態島顯示進度，完成後自動結束。
 - 現在可以直接在 artifact 上用 Apple Pencil 或手指標註，並把畫面和說明一起留言給 Bot。
@@ -17,6 +22,11 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - 「電腦管理」新增「Services」：唯讀查看這台電腦的 n8n 與 OpenDesign 是否執行、版本與連接埠。
 
 ### en-US
+- Drafts and reading positions stay in sync across your devices; when another device changed a draft, choose yours or theirs.
+- Search everything: bots, messages, artifacts, files, routines and settings from one search field.
+- Each bot can have its own notification rules, quiet hours and a daily summary.
+- Approve, reject or reply from a notification without opening the conversation first.
+- A routine's run shows its progress in the Live Activity.
 - A new Artifacts widget shows the three newest artifacts of your selected computer and how many wait for your review; tap one to open it.
 - A Live Activity follows exports and renders on the Lock Screen and Dynamic Island, then ends when the work is done.
 - Annotate an artifact with Apple Pencil or your finger and send the drawing with a note to the bot in one comment.

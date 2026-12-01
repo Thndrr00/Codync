@@ -207,12 +207,17 @@ public struct OfflineOperation: Codable, Hashable, Sendable, Identifiable {
     public var routineName: String?
     public var baseRev: Int64?
     public var draft: String?
+    /// A reading position's fraction of the transcript (0…1).
+    public var ratio: Double?
     /// The message text, kept for the replay after a relaunch.
     public var text: String?
+    /// A routine creation's whole request, replayed as it was written.
+    public var routine: JSONSample?
 
     public init(id: String, kind: String, botId: String, clientNonce: String? = nil, replyTo: String? = nil,
                 entryId: String? = nil, optionId: String? = nil, routineId: String? = nil, routineName: String? = nil,
-                baseRev: Int64? = nil, draft: String? = nil, text: String? = nil) {
+                baseRev: Int64? = nil, draft: String? = nil, text: String? = nil, ratio: Double? = nil,
+                routine: JSONSample? = nil) {
         self.id = id
         self.kind = kind
         self.botId = botId
@@ -225,6 +230,8 @@ public struct OfflineOperation: Codable, Hashable, Sendable, Identifiable {
         self.baseRev = baseRev
         self.draft = draft
         self.text = text
+        self.ratio = ratio
+        self.routine = routine
     }
 }
 

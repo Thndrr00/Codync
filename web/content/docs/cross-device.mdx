@@ -1,0 +1,46 @@
+Your chats, drafts and place in a conversation follow you from one device to another. The computer that runs your bots keeps this state, so the iPhone, Android phone, desktop app and terminal all read the same copy.
+
+## Drafts and last-read position
+
+Start typing on one device and open the same chat on another: the draft is there, ready to finish. If you edited it on both devices, Codync asks which text to keep; nothing is overwritten silently. Closing a chat remembers how far down you were, so opening it again on another screen puts you near the same message.
+
+## Working offline
+
+When the computer can't be reached, you can keep writing and answering:
+
+- Messages wait with a **Queued** state and go out when the computer reconnects, with the same message id, so nothing is sent twice.
+- An approval you answer offline is kept and replayed when the link returns. If the card was already answered another way, Codync tells you instead of guessing.
+- A routine you create offline is saved with a stable id; on reconnect it is created once, not once per retry.
+
+If two devices changed the same draft, open the chat and choose **Keep mine** or **Use theirs**. A message that can't be sent because the chat was deleted says so and stays for you to discard.
+
+## Search everything
+
+Open the command palette on desktop with `⌘K` (Windows and Linux: `Ctrl+K`), the search field on iPhone or Android, or type in the terminal's search. One query searches:
+
+- bots by name and description,
+- messages in every visible chat,
+- artifacts by title,
+- files in each bot's workspace by name,
+- routines by name and instruction,
+- settings such as Notifications, Voice, Usage and Computer access.
+
+Pick a result to open its chat, message, artifact or routine, or jump to the setting. The desktop palette shows the source computer beside the result.
+
+## Notification rules, quiet hours and a summary
+
+Open **Settings → Notifications** on desktop, **Settings → Notifications** on iPhone, or **Computers → Notification rules** on Android. The rules belong to the computer, so they apply everywhere.
+
+- **Quiet hours:** choose a start and end. Alerts that arrive in the window are held and arrive together when it ends.
+- **One daily summary:** replace individual alerts with a single summary at the hour you choose. The summary says how many bots have news and opens Codync.
+- **Per-bot rules:** choose a bot, an event (every event, needs input, finished, failed or paused), a channel (notification, in-app only or off) and, if you want, a separate quiet window. The most specific rule wins; a rule with no bot applies to every bot.
+
+The first rule that matches decides. A bot set to **Off** still shows its message in the chat; only the alert is suppressed.
+
+## Answering from a notification
+
+When a bot asks for approval, the iPhone notification has **Approve**, **Reject** and **Reply**; Android offers the agent's own options and a reply field. The answer goes to the same approval card as if you had opened the chat. A reply is sent as your next message.
+
+## Routines in a Live Activity and widget
+
+While a routine runs, its bot's Live Activity moves a progress bar as the agent finishes each tool, and fills it when the run ends. The **Routines** widget on the Home Screen lists the next runs of every computer in the selected account; tap one to open its chat.

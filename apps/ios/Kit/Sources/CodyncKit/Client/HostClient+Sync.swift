@@ -34,6 +34,14 @@ extension HostClient {
         return try await call("globalSearch", Body(query: query))
     }
 
+    /// Saves a routine from the exact request an offline queue kept. The host maps the
+    /// `clientNonce` to one routine id, so a replay can't create a second routine.
+    public func saveRoutineBody(_ body: JSONSample) async throws -> Routine {
+        struct Response: Decodable { let routine: Routine }
+        let response: Response = try await call("saveRoutine", body)
+        return response.routine
+    }
+
     public func notificationRules() async throws -> NotificationView {
         try await call("notificationRules")
     }
