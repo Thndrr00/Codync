@@ -23,9 +23,9 @@ public struct AttentionInboxView: View {
             ModalHeader("Attention")
             CardForm {
                 HStack(spacing: 8) {
-                    Text(model.total == 0 ? "Nothing waiting" : "\(model.total) waiting")
+                    Text(loading ? "Loading…" : model.total == 0 ? "Nothing waiting" : "\(model.total) waiting")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(model.total == 0 ? Palette.secondary : Palette.text)
+                        .foregroundStyle(model.total == 0 && !loading ? Palette.secondary : Palette.text)
                     Spacer()
                     if model.snoozed > 0 {
                         Text("\(model.snoozed) snoozed").font(.caption).foregroundStyle(Palette.secondary)
@@ -49,15 +49,21 @@ public struct AttentionInboxView: View {
                         .font(.caption).foregroundStyle(Palette.danger)
                 }
                 if !picked.isEmpty { batchBar }
-                if model.items.isEmpty {
-                    Text(loading ? "Loading…" : snoozed ? "No snoozed items." : "Nothing needs you right now.")
-                        .font(.subheadline).foregroundStyle(Palette.secondary)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.vertical, 24)
-                } else {
+                if !model.items.isEmpty {
                     CardSection {
                         ForEach(model.items) { item in row(item) }
                     }
+                } else if loading {
+                    Text("Loading…")
+                        .font(.subheadline).foregroundStyle(Palette.secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.vertical, 24)
+                } else if model.errors.isEmpty {
+                    // An error card above already says why the inbox is empty.
+                    Text(snoozed ? "No snoozed items." : "Nothing needs you right now.")
+                        .font(.subheadline).foregroundStyle(Palette.secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.vertical, 24)
                 }
             }
         }
