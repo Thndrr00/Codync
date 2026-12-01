@@ -240,7 +240,6 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
         }
         "runBackup" => backup_now(hub, &schedule).await,
         "backupList" => {
-            vault::unlock(hub.clone()).await?;
             let answer = cloud::backup_list(hub).await?;
             let records: Vec<Record> =
                 answer["backups"].as_array().into_iter().flatten().filter_map(Record::from_cloud).collect();
