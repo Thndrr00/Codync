@@ -128,7 +128,8 @@ struct ComputerFilesView: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
             switch result {
             case .failure(let error):
-                Task { @MainActor in model.report("Could not open that file: \(error.localizedDescription)") }
+                let message = error.localizedDescription
+                Task { @MainActor in model.report("Could not open that file: \(message)") }
             case .success(let urls):
                 guard let url = urls.first else { return }
                 let access = url.startAccessingSecurityScopedResource()
@@ -137,7 +138,9 @@ struct ComputerFilesView: View {
                     let data = try Data(contentsOf: url)
                     Task { await model.upload(name: url.lastPathComponent, data: data) }
                 } catch {
-                    Task { @MainActor in model.report("Could not read \(url.lastPathComponent): \(error.localizedDescription)") }
+                    let message = error.localizedDescription
+                    let name = url.lastPathComponent
+                    Task { @MainActor in model.report("Could not read \(name): \(message)") }
                 }
             }
         }
