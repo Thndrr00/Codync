@@ -10,7 +10,6 @@ import {
   type BrandKitPatch,
   type BrandKitSiteAssets,
   type BrandKitTokenGroups,
-  cssTokenGroups,
 } from '@shared/brand-kits'
 import type { DesignSystem } from '@shared/design'
 import { Button, CardSection, ChoicePicker, IconButton, Spinner, ValueRow } from '../../components/Controls'
@@ -87,10 +86,10 @@ export function BrandKitEditor({ detail, onClose, onSaved }: {
     }
     let live = true
     store.ready()
-      .then((client) => client.call<{ css: string }>('designTokens', { systemId: base }))
+      .then((client) => client.call<{ tokens: BrandKitTokenGroups }>('brandKitBaseTokens', { base }))
       .then((answer) => {
         if (!live) return
-        const groups = cssTokenGroups(answer.css)
+        const groups = answer.tokens
         setBaseTokens(groups)
         if (!detail && !seeded) {
           setColors(groups.colors)

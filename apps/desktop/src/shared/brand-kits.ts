@@ -190,21 +190,6 @@ export function brandKitLogoKind(kind: string): string {
   return kind ? kind.charAt(0).toUpperCase() + kind.slice(1) : 'Logo'
 }
 
-/** A `tokens.css` sheet as token groups, so an editor can seed a kit from its base system. */
-export function cssTokenGroups(css: string): BrandKitTokenGroups {
-  const groups: BrandKitTokenGroups = { colors: {}, type: {}, shape: {}, layout: {} }
-  for (const match of css.matchAll(/--([a-z0-9-]+)\s*:\s*([^;]+);/gi)) {
-    const token = match[1]
-    const value = match[2].trim()
-    if (!token || !value) continue
-    if (token.startsWith('color-')) groups.colors[token] = value
-    else if (/^(font|text|weight|tracking)-/.test(token)) groups.type[token] = value
-    else if (/^(radius|shadow|border)-/.test(token)) groups.shape[token] = value
-    else groups.layout[token] = value
-  }
-  return groups
-}
-
 function patchOf(raw: unknown): BrandKitPatch | undefined {
   if (!isRecord(raw)) return undefined
   const patch: BrandKitPatch = {}

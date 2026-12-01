@@ -9,7 +9,6 @@ import {
   brandKitLogosLine,
   brandKitSiteAssetsOf,
   brandKitsOf,
-  cssTokenGroups,
 } from './brand-kits.ts'
 
 const row = {
@@ -67,22 +66,6 @@ test('the detail keeps resolved and base tokens so an editor can tell an overrid
   assert.equal(detail?.baseTokens.colors['color-accent'], '#000000')
   assert.equal(detail?.css.includes('--color-accent'), true)
   assert.equal(brandKitDetailOf({ kit: { name: 'No id' } }), null)
-})
-
-test('a tokens.css sheet is grouped so a new kit can start from its base', () => {
-  const groups = cssTokenGroups(`:root {
-    color-scheme: light;
-    --color-background: #ffffff;
-    --font-heading: Inter, sans-serif;
-    --text-body-size: 15px;
-    --radius-sm: 6px;
-    --space-base: 8px;
-  }`)
-  assert.deepEqual(groups.colors, { 'color-background': '#ffffff' })
-  assert.deepEqual(groups.type, { 'font-heading': 'Inter, sans-serif', 'text-body-size': '15px' })
-  assert.deepEqual(groups.shape, { 'radius-sm': '6px' })
-  assert.deepEqual(groups.layout, { 'space-base': '8px' })
-  assert.deepEqual(cssTokenGroups(''), { colors: {}, type: {}, shape: {}, layout: {} })
 })
 
 test('site extraction keeps the marks and families a person can add to a kit', () => {
