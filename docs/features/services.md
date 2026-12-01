@@ -49,8 +49,8 @@ injected and no credentials are stored: the service's own login runs in the wind
   `/api/v1/version`, Immich's `/api/server-info/version`, Grafana's `/api/health`, Mealie's
   `/api/app/about`, Paperless-ngx's `/api/status/`, Jellyfin's `/System/Info/Public`, Vikunja's
   `/api/v1/info` and Nextcloud's `/status.php`. The others only prove they answer.
-- The project's latest release, from its GitHub releases (`v` stripped), and whether it is later
-  than the instance's version.
+- The project's latest release, from its GitHub releases (`v` and `release-` prefixes stripped),
+  or from Codeberg's releases for Forgejo, and whether it is later than the instance's version.
 
 The row shows `1.22.0 · up to date`, `1.22.0 → 1.23.0 · update available`, or the error, with the
 time of the last check. **Releases**

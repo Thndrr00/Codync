@@ -17,7 +17,7 @@ export interface Service {
 export const SERVICES: Service[] = [
   { id: 'penpot', title: 'Penpot', icon: 'square.and.pencil', placeholder: 'https://penpot.example.com', releases: 'https://github.com/penpot/penpot/releases' },
   { id: 'gitea', title: 'Gitea', icon: 'network', placeholder: 'https://git.example.com', releases: 'https://github.com/go-gitea/gitea/releases' },
-  { id: 'forgejo', title: 'Forgejo', icon: 'network', placeholder: 'https://forgejo.example.com', releases: 'https://github.com/forgejo/forgejo/releases' },
+  { id: 'forgejo', title: 'Forgejo', icon: 'network', placeholder: 'https://forgejo.example.com', releases: 'https://codeberg.org/forgejo/forgejo/releases' },
   { id: 'karakeep', title: 'Karakeep', icon: 'book', placeholder: 'https://keep.example.com', releases: 'https://github.com/karakeep-app/karakeep/releases' },
   { id: 'outline', title: 'Outline', icon: 'doc', placeholder: 'https://docs.example.com', releases: 'https://github.com/outline/outline/releases' },
   { id: 'vaultwarden', title: 'Vaultwarden', icon: 'lock.shield', placeholder: 'https://vault.example.com', releases: 'https://github.com/dani-garcia/vaultwarden/releases' },

@@ -12,7 +12,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 /// The services with a window, in the rail's order: the id used everywhere, the name, and the
-/// GitHub repository whose releases are their updates.
+/// repository whose releases are their updates (GitHub, or Codeberg for Forgejo).
 pub const SERVICES: &[(&str, &str, &str)] = &[
     ("penpot", "Penpot", "penpot/penpot"),
     ("gitea", "Gitea", "go-gitea/gitea"),
@@ -377,12 +377,27 @@ async fn check(url: &str, service: &str) -> Result<(Option<String>, Option<Strin
         }
     }
     .unwrap_or(None);
-    let repo = SERVICES.iter().find(|(id, _, _)| *id == service).map(|(_, _, repo)| *repo).unwrap_or_default();
-    let latest = get_json(&format!("https://api.github.com/repos/{repo}/releases/latest")).await.ok().and_then(|v| {
-        let tag = text(&v["tag_name"])?;
-        Some(tag.trim_start_matches('v').to_owned())
-    });
+    let latest = if service == "forgejo" {
+        // Forgejo lives on Codeberg; its API lists releases the same way.
+        get_json("https://codeberg.org/api/v1/repos/forgejo/forgejo/releases?limit=1")
+            .await
+            .ok()
+            .and_then(|v| v.as_array().and_then(|releases| releases.first().cloned()))
+            .and_then(|release| text(&release["tag_name"]))
+    } else {
+        let repo = SERVICES.iter().find(|(id, _, _)| *id == service).map(|(_, _, repo)| *repo).unwrap_or_default();
+        get_json(&format!("https://api.github.com/repos/{repo}/releases/latest"))
+            .await
+            .ok()
+            .and_then(|v| text(&v["tag_name"]))
+    }
+    .map(|tag| tag_version(&tag));
     Ok((version, latest))
+}
+
+/// A release tag as a version: `v1.2.3` and `release-1.2.3` both become `1.2.3`.
+fn tag_version(tag: &str) -> String {
+    tag.trim_start_matches('v').trim_start_matches("release-").to_owned()
 }
 
 async fn get_json(url: &str) -> Result<Value> {
@@ -500,6 +515,13 @@ mod tests {
         services.set_update(&store, "gitea", " ").expect("clearing it");
         assert_eq!(services.state()["services"]["gitea"]["update"], Value::Null);
         assert_eq!(store.kv_get(&key("gitea", "update")), None);
+    }
+
+    #[test]
+    fn release_tags_lose_their_prefix() {
+        assert_eq!(tag_version("v1.23.0"), "1.23.0");
+        assert_eq!(tag_version("release-5.3.1"), "5.3.1");
+        assert_eq!(tag_version("29.0.0+dev-160"), "29.0.0+dev-160");
     }
 
     #[test]
