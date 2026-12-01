@@ -19,10 +19,7 @@ import com.codync.android.design.*
     }
     CardSection("Computer health", footer = "Readings come from this computer. Cleanup only lists known-safe files and deletes the exact list you approve; workspace files larger than 25 MB appear too and are never removed without that approval.") {
         val health = model.health
-        if (health == null) {
-            row { Waiting(if (model.loading) "Reading this computer…" else "Health is not available for this bot.") }
-            return@CardSection
-        }
+        if (health != null) {
         row {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 metric("Memory", health.health.ramUsedPercent?.let { "$it%" } ?: "—", Modifier.weight(1f))
@@ -95,6 +92,9 @@ import com.codync.android.design.*
         }
         if (health.cleanup.candidates.isEmpty()) row { Text("Nothing to clean: no old snapshots, stale uploads or large files.", style = Type.caption2, color = Palette.tertiary) }
         row { Text("Old snapshots keep the ten newest. Nothing is deleted until you approve the exact list.", style = Type.caption2, color = Palette.tertiary) }
+        } else {
+            row { Waiting(if (model.loading) "Reading this computer…" else "Health is not available for this bot.") }
+        }
     }
 }
 
