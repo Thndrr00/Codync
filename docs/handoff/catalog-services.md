@@ -52,14 +52,19 @@ Las dos tienen el mismo `catalog.toml` (hash idéntico) y árbol limpio. No se h
 
 ## Qué mirar
 
-- **Services**: la cabecera cuenta direcciones (`n/30`); Check all comprueba a la vez; el comando se
+- **Services**: la cabecera cuenta direcciones (`n/31`); Check all comprueba a la vez; el comando se
   guarda por instancia; Update solo aparece con release nueva y comando; la salida se abre en un
   diálogo; la versión se vuelve a preguntar.
 - **Tools**: búsqueda por área/nombre/nota/licencia/veredicto; cada área muestra `instaladas/total`;
   la primera visita escanea sola; el tooltip de la versión da la ruta.
 - **Programs (teléfono)**: mismo catálogo y filtros, solo lectura.
-- **Services (teléfono)**: lista con nombre, dirección, versión y hora del chequeo; Open en el
-  navegador; Check/Check all. Sin editar dirección ni actualizar.
+- **Services (teléfono)**: lista con nombre, dirección, versión y hora del chequeo; Open abre la
+  página dentro de Codync con la sesión de la app o la propia de la cuenta (en iPhone una sesión
+  guardada aparte, en Android el navegador del teléfono), y el icono de safari la abre en el
+  navegador; Check/Check all. Un servicio en `127.0.0.1` dice «en el computador». Sin editar
+  dirección ni actualizar.
+- **OmniRoute**: la tarjeta del bot abre su Dashboard en una ventana de Codync; en el teléfono la
+  entrada dice «en el computador».
 - **Linux**: `~/.config/autostart/codync.desktop` (o `codync-dev.desktop`); en AppImage el `Exec` usa
   `APPIMAGE`; el icono de bandeja usa el icono de la app.
 
