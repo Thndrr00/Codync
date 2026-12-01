@@ -42,6 +42,12 @@ internal sealed class AnalyticsEvent(val name: String) {
         override val properties get() = mapOf("provider" to provider.json)
     }
     data object SignedOut : AnalyticsEvent("signed_out")
+    /** The signed-out context's computers moved into the account at sign-in (before sign-in was required). */
+    data class SignedOutPairingsMoved(val computers: Int, val movedKeys: Boolean) : AnalyticsEvent("signed_out_pairings_moved") {
+        override val properties get() = mapOf(
+            "computers" to JsonPrimitive(computers),
+            "keys" to JsonPrimitive(if (movedKeys) "moved" else "rescan"))
+    }
     data class PairingFailed(val reason: PairingFailure) : AnalyticsEvent("pairing_failed") {
         override val properties get() = mapOf("reason" to reason.json)
     }

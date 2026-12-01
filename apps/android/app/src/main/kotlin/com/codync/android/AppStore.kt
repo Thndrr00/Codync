@@ -95,7 +95,16 @@ class AppStore(application: Application) : AndroidViewModel(application) {
     internal suspend fun loadContext(userId: String?) {
         try {
             WidgetRefreshWorker.stop(getApplication())
+            val previous = local
             local = LocalStore(getApplication(), userId ?: "local")
+            if (userId != null && previous.contextId == "local" && local.contextId != "local") {
+                // Computers paired before sign-in was required move into this account, keys included when
+                // this context is new. A failure keeps the signed-out copy and never blocks sign-in.
+                val adoption = withContext(Dispatchers.IO) { runCatching { local.adopt(previous) }.getOrNull() }
+                if (adoption != null && adoption.computers > 0) {
+                    Analytics.capture(AnalyticsEvent.SignedOutPairingsMoved(adoption.computers, adoption.movedKeys))
+                }
+            }
             widgetOwner = withContext(Dispatchers.IO) { WidgetStore.activate(getApplication(), local.contextId) }
             PushDelivery.activate(getApplication(), userId)
             attachments = AttachmentFiles(getApplication(), local.directory)

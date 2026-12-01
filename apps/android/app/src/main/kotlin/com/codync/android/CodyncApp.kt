@@ -77,6 +77,9 @@ private enum class Root { Loading, Welcome, Pairing, Tabs }
     }
     val signedIn = state.account.userId != null
     AnalyticsMilestones(state)
+    // Sign-in is required in every shipping build. A phone with a saved account context keeps working while
+    // Clerk restores offline; a fresh or signed-out phone lands on the welcome, even after setup.
+    val mustSignIn = state.account.configured && !signedIn && (state.account.ready || state.contextId == "local")
     val onboarding = !state.setupComplete && state.computers.isEmpty() && state.cloudComputers.isEmpty()
     var guide by rememberSaveable { mutableStateOf(false) }
     val guidePrefs = context.getSharedPreferences("codync", android.content.Context.MODE_PRIVATE)
@@ -93,7 +96,8 @@ private enum class Root { Loading, Welcome, Pairing, Tabs }
     }
     val root = when {
         state.loading -> Root.Loading
-        onboarding && !welcomed && !signedIn -> Root.Welcome
+        mustSignIn -> Root.Welcome
+        onboarding && !welcomed -> Root.Welcome
         onboarding -> Root.Pairing
         else -> Root.Tabs
     }
