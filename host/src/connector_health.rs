@@ -41,11 +41,11 @@ pub fn overview(hub: &Hub) -> Result<Value> {
         let last_test = hub.store.kv_get(&tested_key(id)).and_then(|raw| serde_json::from_str::<Value>(&raw).ok());
         items.push(json!({
             "id": id,
-            "name": connector["name"],
-            "description": connector["description"],
-            "kind": connector["kind"],
-            "auth": connector["auth"],
-            "keys": connector["keys"],
+            "name": connector["name"].as_str().unwrap_or(id),
+            "description": connector["description"].as_str().unwrap_or_default(),
+            "kind": connector["kind"].as_str().unwrap_or_default(),
+            "auth": connector["auth"].as_str().unwrap_or("none"),
+            "keys": connector["keys"].as_array().cloned().unwrap_or_default(),
             "url": connector["url"],
             "enabled": !users.is_empty(),
             "bots": users,
