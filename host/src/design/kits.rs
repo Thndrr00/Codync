@@ -364,8 +364,9 @@ fn delete(store: &Store, b: &Value) -> Result<Value> {
     let followers = followers(store, id)?;
     ensure!(
         followers.is_empty(),
-        "{} still use this kit: {}. Apply another kit or None first.",
+        "{} still {} this kit: {}. Apply another kit or None first.",
         count(followers.len(), "bot"),
+        if followers.len() == 1 { "uses" } else { "use" },
         names(&followers)
     );
     store.kv_delete(&key(id))?;
