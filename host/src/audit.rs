@@ -86,6 +86,11 @@ fn read(hub: &Hub) -> Vec<Value> {
     hub.store.kv_read(KV).ok().flatten().and_then(|raw| serde_json::from_str(&raw).ok()).unwrap_or_default()
 }
 
+/// The log's lines, oldest first, for a screen that needs only some of them (the team screen).
+pub(crate) fn lines(hub: &Hub) -> Vec<Value> {
+    read(hub)
+}
+
 fn append(hub: &Hub, action: &str, detail: &str) -> Result<()> {
     let mut lines = read(hub);
     let now = crate::store::now_ms();

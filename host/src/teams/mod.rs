@@ -8,6 +8,7 @@
 //! serves them, and every handoff rides the existing `message_bot` transport: its reply returns to
 //! the origin's own chat as before.
 
+pub mod audit;
 pub mod handoff;
 pub mod roles;
 pub mod room;

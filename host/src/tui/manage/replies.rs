@@ -258,6 +258,16 @@ impl App {
                     }
                 }
             }
+            Reply::Team => {
+                for o in &mut self.overlays {
+                    if let Overlay::Team(t) = o {
+                        t.error = None;
+                        t.data = Some(v.clone());
+                        let bots = t.nodes().len();
+                        t.pick = t.pick.min(bots.saturating_sub(1));
+                    }
+                }
+            }
             Reply::PluginScaffolded => {
                 if let Some(i) = self.overlays.iter().rposition(|o| matches!(o, Overlay::Fields(_))) {
                     self.overlays.truncate(i);
@@ -443,6 +453,14 @@ impl App {
                 for o in &mut self.overlays {
                     if let Overlay::Services(s) = o {
                         s.error = Some(e.clone());
+                    }
+                }
+            }
+            // An older host has no team screen: the page says so.
+            Reply::Team => {
+                for o in &mut self.overlays {
+                    if let Overlay::Team(t) = o {
+                        t.error = Some(e.clone());
                     }
                 }
             }

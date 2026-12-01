@@ -36,6 +36,7 @@ mod routine_calendar;
 mod rules;
 mod services;
 mod skill;
+mod team;
 mod studio;
 mod style;
 mod time;

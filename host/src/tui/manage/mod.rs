@@ -40,6 +40,7 @@ mod routines;
 mod services;
 mod skill;
 mod studio;
+mod team;
 mod when;
 
 pub use analytics::AnalyticsSheet;
@@ -68,6 +69,7 @@ pub use routine_calendar::RoutineCalendar;
 pub use services::Services;
 pub use skill::SkillSheet;
 pub use studio::Studio;
+pub use team::Team;
 pub use when::complete_zone;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -192,6 +194,8 @@ pub enum Reply {
     RoutineCalendar,
     /// The services this computer runs (`servicesOverview`), read-only.
     Services,
+    /// The team screen (	eamOverview and safe 	eamActions).
+    Team,
 
     /// `pluginScaffold` wrote a minimal plugin: its folder and files.
     PluginScaffolded,

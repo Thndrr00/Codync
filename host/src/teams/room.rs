@@ -185,6 +185,8 @@ pub fn overview(hub: &Hub, caller: &Caller, _b: &Value) -> Result<Value> {
         "tasks": tasks,
         "handoffs": handoffs,
         "roles": role_view["bots"],
+        "roleMatrix": super::roles::matrix(),
+        "audit": super::audit::recent(hub),
         "budgets": hub.budget.status(crate::store::now_ms()),
         "usage": usage_rows(hub),
         "controls": controls(),
