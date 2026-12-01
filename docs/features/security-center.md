@@ -37,4 +37,4 @@ Older hosts answer "unknown method"; clients show the error with a retry. Additi
 `minApp`/`minHost` change.
 
 Tests: `api::security_center` (phone sees only its own revoke, no account ID leaks, local revocation
-removes tickets), Android `SecurityCenterTest`.
+removes tickets), iPhone `SecurityCenterTests`, Android `SecurityCenterTest`.

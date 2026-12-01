@@ -89,8 +89,38 @@ impl Schedule {
         None
     }
 
+    /// Whether today's occurrence (or this weekday's occurrence) has already passed.
+    ///
+    /// A schedule that never ran (an upgraded host, or one enabled just before its hour) is due once its
+    /// scheduled time on the current day has passed, not a day or a week later. It does not fire before that
+    /// time, and a weekly schedule waits for its configured weekday.
+    fn passed_today(&self, now: i64) -> bool {
+        let Some(now) = Local.timestamp_millis_opt(now).single() else { return false };
+        let date = now.date_naive();
+        if self.cadence == Cadence::Weekly && date.weekday() != iso_weekday(self.weekday) {
+            return false;
+        }
+        let Some(naive) = date.and_hms_opt(u32::from(self.hour.min(23)), 0, 0) else { return false };
+        let Some(at) = Local.from_local_datetime(&naive).earliest() else { return false };
+        at.timestamp_millis() <= now.timestamp_millis()
+    }
+
     fn due(&self, now: i64) -> bool {
-        self.enabled && self.next_run_at(self.last_run_at.unwrap_or(now)).is_some_and(|next| next <= now)
+        if !self.enabled {
+            return false;
+        }
+        match self.last_run_at {
+            Some(last) => self.next_run_at(last).is_some_and(|next| next <= now),
+            None => self.passed_today(now),
+        }
+    }
+
+    /// The next run a client should show: now while one is due, else the next scheduled occurrence.
+    fn upcoming(&self, now: i64) -> Option<i64> {
+        if self.due(now) {
+            return Some(now);
+        }
+        self.next_run_at(self.last_run_at.unwrap_or(now))
     }
 }
 
@@ -136,7 +166,7 @@ pub fn start(hub: &Arc<Hub>) {
                 tokio::time::sleep(std::time::Duration::from_secs(300)).await;
                 let schedule = read_schedule(&hub);
                 if schedule.due(crate::store::now_ms())
-                    && let Err(error) = backup_now(&hub, &schedule).await
+                    && let Err(error) = backup_now(&hub).await
                 {
                     tracing::warn!(error = format!("{error:#}"), "scheduled cloud backup failed");
                 }
@@ -146,11 +176,25 @@ pub fn start(hub: &Arc<Hub>) {
 }
 
 fn read_schedule(hub: &Hub) -> Schedule {
-    hub.store.kv_get(SCHEDULE).and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+    let Some(text) = hub.store.kv_get(SCHEDULE) else { return Schedule::default() };
+    match serde_json::from_str(&text) {
+        Ok(schedule) => schedule,
+        Err(error) => {
+            tracing::warn!(error = format!("{error:#}"), "the saved backup schedule is unreadable; using defaults");
+            Schedule::default()
+        }
+    }
 }
 
 fn read_history(hub: &Hub) -> Vec<Record> {
-    hub.store.kv_get(HISTORY).and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+    let Some(text) = hub.store.kv_get(HISTORY) else { return Vec::new() };
+    match serde_json::from_str(&text) {
+        Ok(records) => records,
+        Err(error) => {
+            tracing::warn!(error = format!("{error:#}"), "the saved backup history is unreadable; starting it again");
+            Vec::new()
+        }
+    }
 }
 
 fn save_history(hub: &Hub, records: &[Record]) -> Result<()> {
@@ -174,8 +218,21 @@ fn backup_key(hub: &Hub) -> Result<[u8; 32]> {
 }
 
 fn key_fingerprint(hub: &Hub) -> Option<String> {
-    let text = vault::read(&hub.store, KEY).ok().flatten()?;
-    let key = wire::unb64_n::<32>(text.trim()).ok()?;
+    let text = match vault::read(&hub.store, KEY) {
+        Ok(Some(text)) => text,
+        Ok(None) => return None,
+        Err(error) => {
+            tracing::warn!(error = format!("{error:#}"), "couldn't read the backup key fingerprint");
+            return None;
+        }
+    };
+    let key = match wire::unb64_n::<32>(text.trim()) {
+        Ok(key) => key,
+        Err(error) => {
+            tracing::warn!(error = format!("{error:#}"), "the saved backup key is malformed");
+            return None;
+        }
+    };
     Some(hex(&wire::sha256(&[&key[..]])).get(..16)?.to_owned())
 }
 
@@ -201,7 +258,7 @@ fn status(hub: &Hub, schedule: &Schedule) -> Value {
         "hour": schedule.hour,
         "weekday": schedule.weekday,
         "lastRunAt": schedule.last_run_at,
-        "nextRunAt": schedule.next_run_at(schedule.last_run_at.unwrap_or(now)),
+        "nextRunAt": schedule.upcoming(now),
         "keyFingerprint": key_fingerprint(hub),
         "cloudReady": cloud_ready(hub),
         "backups": read_history(hub),
@@ -238,7 +295,7 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
             hub.store.kv_set(SCHEDULE, &serde_json::to_string(&next)?)?;
             Ok(status(hub, &next))
         }
-        "runBackup" => backup_now(hub, &schedule).await,
+        "runBackup" => backup_now(hub).await,
         "backupList" => {
             let answer = cloud::backup_list(hub).await?;
             let records: Vec<Record> =
@@ -257,7 +314,8 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
         "deleteBackup" => {
             let id = b["id"].as_str().context("Choose a backup")?;
             cloud::backup_delete(hub, id).await?;
-            let records: Vec<Record> = read_history(hub).into_iter().filter(|record| record.id != id).collect();
+            let records: Vec<Record> =
+                read_history(hub).into_iter().filter(|record| record.id.as_str() != id).collect();
             save_history(hub, &records)?;
             Ok(status(hub, &schedule))
         }
@@ -288,7 +346,7 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
 }
 
 /// Builds, seals and uploads one backup; also updates the schedule's last run.
-async fn backup_now(hub: &Arc<Hub>, schedule: &Schedule) -> Result<Value> {
+async fn backup_now(hub: &Arc<Hub>) -> Result<Value> {
     let _one = RUNNING.lock().await;
     if !cloud_ready(hub) {
         bail!("Cloud backup needs this computer in a Codync account with the cloud on");
@@ -304,6 +362,9 @@ async fn backup_now(hub: &Arc<Hub>, schedule: &Schedule) -> Result<Value> {
         bail!("This account is larger than 64 MB; a cloud backup can't hold it");
     }
     let sealed = crypto::seal(&key, &plaintext)?;
+    if sealed.len() > MAX_BACKUP_BYTES {
+        bail!("This account is too large for a cloud backup");
+    }
     let digest = hex(&wire::sha256(&[&sealed[..]]));
     let id = format!("bkp-{}", uuid::Uuid::new_v4());
     let created = cloud::backup_put(hub, &id, &digest, sealed.clone()).await?;
@@ -331,7 +392,8 @@ async fn backup_now(hub: &Arc<Hub>, schedule: &Schedule) -> Result<Value> {
             tracing::warn!(error = format!("{error:#}"), backup = record.id, "couldn't remove an old backup");
         }
     }
-    let next = Schedule { last_run_at: Some(record.created_at), ..schedule.clone() };
+    // A schedule change may have landed while this upload ran; keep it and only move its last run.
+    let next = Schedule { last_run_at: Some(record.created_at), ..read_schedule(hub) };
     hub.store.kv_set(SCHEDULE, &serde_json::to_string(&next)?)?;
     Ok(json!({"record": record, "status": status(hub, &next)}))
 }
@@ -384,6 +446,50 @@ mod tests {
     #[test]
     fn only_enabled_schedules_have_a_next_run() {
         assert_eq!(Schedule::default().next_run_at(crate::store::now_ms()), None);
+    }
+
+    #[test]
+    fn a_schedule_that_never_ran_is_due_once_its_hour_has_passed() {
+        let schedule = Schedule { enabled: true, cadence: Cadence::Daily, hour: 3, weekday: 1, last_run_at: None };
+        let before = Local.with_ymd_and_hms(2026, 11, 30, 2, 59, 0).unwrap();
+        let after = Local.with_ymd_and_hms(2026, 11, 30, 3, 0, 0).unwrap();
+        assert!(!schedule.due(before.timestamp_millis()));
+        assert!(schedule.due(after.timestamp_millis()));
+    }
+
+    #[test]
+    fn a_never_run_schedule_at_a_passed_hour_does_not_wait_for_tomorrow() {
+        // Enabled at 23:00 for an 03:00 backup: today's occurrence passed long ago, so it runs now instead
+        // of waiting a whole day. The next run after that moves to tomorrow.
+        let schedule = Schedule { enabled: true, cadence: Cadence::Daily, hour: 3, weekday: 1, last_run_at: None };
+        let late = Local.with_ymd_and_hms(2026, 11, 30, 23, 0, 0).unwrap().timestamp_millis();
+        assert!(schedule.due(late));
+        assert_eq!(schedule.upcoming(late), Some(late));
+        let ran = Schedule { last_run_at: Some(late), ..schedule };
+        let next = ran.upcoming(late).unwrap();
+        let next = Local.timestamp_millis_opt(next).single().unwrap();
+        assert_eq!((next.day(), next.hour()), (1, 3));
+    }
+
+    #[test]
+    fn a_never_run_weekly_schedule_waits_for_its_weekday() {
+        let schedule = Schedule { enabled: true, cadence: Cadence::Weekly, hour: 4, weekday: 3, last_run_at: None };
+        let monday = Local.with_ymd_and_hms(2026, 11, 30, 12, 0, 0).unwrap();
+        let wednesday_before = Local.with_ymd_and_hms(2026, 12, 2, 3, 59, 0).unwrap();
+        let wednesday_after = Local.with_ymd_and_hms(2026, 12, 2, 4, 0, 0).unwrap();
+        let thursday = Local.with_ymd_and_hms(2026, 12, 3, 4, 0, 0).unwrap();
+        assert!(!schedule.due(monday.timestamp_millis()));
+        assert!(!schedule.due(wednesday_before.timestamp_millis()));
+        assert!(schedule.due(wednesday_after.timestamp_millis()));
+        assert!(!schedule.due(thursday.timestamp_millis()));
+    }
+
+    #[test]
+    fn a_missed_run_is_due_at_the_next_loop() {
+        let ran = Local.with_ymd_and_hms(2026, 11, 28, 3, 0, 0).unwrap().timestamp_millis();
+        let schedule = Schedule { enabled: true, cadence: Cadence::Daily, hour: 3, weekday: 1, last_run_at: Some(ran) };
+        let now = Local.with_ymd_and_hms(2026, 11, 30, 9, 0, 0).unwrap().timestamp_millis();
+        assert!(schedule.due(now));
     }
 
     #[test]

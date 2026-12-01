@@ -272,8 +272,8 @@ export function BackupSection({ store }: { store: BotStore }) {
                     {`${tr(section.section)}: ${section.imported} ${tr('imported')} · ${section.skipped} ${tr('skipped')}`}
                   </Text>
                 ))}
-                {report.failed.map((failure) => (
-                  <Text key={`${failure.section}-${failure.title}`} size="caption" tone="danger">
+                {report.failed.map((failure, index) => (
+                  <Text key={index} size="caption" tone="danger">
                     {`${failure.title}: ${failure.error}`}
                   </Text>
                 ))}
@@ -311,7 +311,7 @@ export function BackupSection({ store }: { store: BotStore }) {
       <Dialog
         open={revealed !== null}
         title={tr('Backup recovery code')}
-        message={`${revealed?.notice ?? ''}\n\n${revealed?.key ?? ''}`}
+        message={`${tr(revealed?.notice ?? '')}\n\n${revealed?.key ?? ''}`}
         actions={revealed ? [{ title: 'Copy code', action: () => { if (revealed) window.codync.app.copy(revealed.key) } }] : []}
         onClose={() => setRevealed(null)}
       />

@@ -26,23 +26,27 @@ public struct AccountArchiveView: View {
                 CardSection("Export", footer: "Bots, their instructions and settings, routines, memory and artifact metadata in one file. Folders, accounts, connectors, keys, conversations and artifact contents stay on this computer.") {
                     Text(L10n.tr("Give the file to nobody you don't trust: memory and bot instructions are readable in it."))
                         .foregroundStyle(Palette.secondary)
-                    Button(exporting ? "Preparing…" : "Export account file") { Task { await export() } }
+                    Button(exporting ? L10n.tr("Preparing…") : L10n.tr("Export account file")) { Task { await export() } }
                         .buttonStyle(.secondary)
                         .disabled(exporting)
                 }
                 CardSection("Import", footer: preview?.notice) {
                     Text(L10n.tr("Choose a file this computer or another Codync made. Nothing is written until you import."))
                         .foregroundStyle(Palette.secondary)
-                    Button("Choose account file") { choosing = true }.buttonStyle(.secondary)
+                    Button(L10n.tr("Choose account file")) { choosing = true }.buttonStyle(.secondary)
                     if !fileName.isEmpty {
                         ValueRow("File", value: fileName)
                     }
                     if let preview {
+                        if preview.sections.isEmpty {
+                            Text(L10n.tr("This file has nothing to import."))
+                                .foregroundStyle(Palette.secondary)
+                        }
                         ForEach(preview.sections) { section in
                             Toggle(sectionTitle(section.section), isOn: binding(for: section.section))
                                 .toggleStyle(.codync)
                             Text(summary(section)).font(.caption).foregroundStyle(Palette.secondary)
-                            ForEach(section.items) { item in
+                            ForEach(Array(section.items.enumerated()), id: \.offset) { _, item in
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     Text(L10n.tr(item.title)).lineLimit(2)
                                     Spacer(minLength: 8)
@@ -65,7 +69,7 @@ public struct AccountArchiveView: View {
                                 (id: "keepBoth", label: "Keep both"),
                             ])
                         }
-                        Button(importing ? "Importing…" : "Import account") { Task { await importFile() } }
+                        Button(importing ? L10n.tr("Importing…") : L10n.tr("Import account")) { Task { await importFile() } }
                             .buttonStyle(.primary)
                             .disabled(importing || included.isEmpty || needsFolder)
                     }
@@ -74,7 +78,7 @@ public struct AccountArchiveView: View {
                             ValueRow(sectionTitle(section.section),
                                      value: "\(section.imported) \(L10n.tr("imported")) · \(section.skipped) \(L10n.tr("skipped"))")
                         }
-                        ForEach(report.failed) { failure in
+                        ForEach(Array(report.failed.enumerated()), id: \.offset) { _, failure in
                             Text("\(L10n.tr(failure.title)): \(failure.error)")
                                 .font(.caption)
                                 .foregroundStyle(Palette.danger)
@@ -82,7 +86,11 @@ public struct AccountArchiveView: View {
                     }
                     if let error {
                         Text(error).foregroundStyle(Palette.danger)
-                        Button("Choose another file") { choosing = true }.buttonStyle(.secondary)
+                        if !file.isEmpty {
+                            Button(L10n.tr("Try again")) { Task { await refreshPreview(file: file, folder: cwd) } }
+                                .buttonStyle(.secondary)
+                        }
+                        Button(L10n.tr("Choose another file")) { choosing = true }.buttonStyle(.secondary)
                     }
                 }
             }
@@ -95,12 +103,18 @@ public struct AccountArchiveView: View {
                     let access = url.startAccessingSecurityScopedResource()
                     defer { if access { url.stopAccessingSecurityScopedResource() } }
                     do {
-                        file = try Data(contentsOf: url)
+                        let chosen = try Data(contentsOf: url)
+                        let folder = store.hello?.home ?? ""
+                        file = chosen
                         fileName = url.lastPathComponent
-                        cwd = store.hello?.home ?? ""
+                        cwd = folder
+                        // A file just chosen starts clean: a section set kept from an earlier import must not
+                        // hide part of this one, and the preview must read the bytes read here, not a stale state.
+                        included = []
+                        preview = nil
                         report = nil
                         error = nil
-                        await refreshPreview()
+                        await refreshPreview(file: chosen, folder: folder)
                     } catch {
                         self.error = error.localizedDescription
                     }
@@ -112,7 +126,9 @@ public struct AccountArchiveView: View {
         .codyncSheet(item: $exportingFile) { item in
             FileExportSheet(url: item.url) { exportingFile = nil }
         }
-        .onChange(of: resolution) { _, _ in Task { await refreshPreview() } }
+        .onChange(of: resolution) { _, _ in
+            Task { await refreshPreview(file: file, folder: cwd) }
+        }
     }
 
     private var needsFolder: Bool {
@@ -128,7 +144,7 @@ public struct AccountArchiveView: View {
                 Motion.animate {
                     if on { included.insert(section) } else { included.remove(section) }
                 }
-                Task { await refreshPreview() }
+                Task { await refreshPreview(file: file, folder: cwd) }
             })
     }
 
@@ -148,13 +164,13 @@ public struct AccountArchiveView: View {
         exporting = false
     }
 
-    private func refreshPreview() async {
-        guard !file.isEmpty else { return }
+    private func refreshPreview(file data: Data, folder: String) async {
+        guard !data.isEmpty else { return }
         // The host reads no sections as all of them; a preview is kept while every section is off, and Import waits.
         guard !included.isEmpty || preview == nil else { return }
         do {
             let next = try await store.previewAccountImport(
-                file: file, sections: included, resolution: resolution, cwd: cwd)
+                file: data, sections: included, resolution: resolution, cwd: folder)
             preview = next
             if included.isEmpty { included = Set(next.sections.map(\.section)) }
             error = nil
@@ -171,6 +187,7 @@ public struct AccountArchiveView: View {
             report = try await store.importAccount(
                 file: file, sections: included, resolution: resolution, cwd: cwd)
             preview = nil
+            included = []
             Motion.animate { file = Data(); fileName = "" }
         } catch is CancellationError {
         } catch {

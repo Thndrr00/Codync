@@ -96,25 +96,25 @@ class AppStore(application: Application) : AndroidViewModel(application) {
     internal suspend fun loadContext(userId: String?) {
         try {
             WidgetRefreshWorker.stop(getApplication())
+            var adoptionWarning: String? = null
             val previous = local
             local = LocalStore(getApplication(), userId ?: "local")
             if (userId != null && previous.contextId == "local" && local.contextId != "local") {
                 // Computers paired before sign-in was required move into this account, keys included when
                 // this context is new. A failure keeps the signed-out copy and never blocks sign-in.
-                val adoption = withContext(Dispatchers.IO) { runCatching { local.adopt(previous) }.getOrNull() }
-                if (adoption?.movedKeys == true) {
-                    // The copied mirrors name their outgoing attachments by the old account's absolute paths.
-                    val from = java.io.File(previous.directory, "outgoing").absolutePath
-                    val to = java.io.File(local.directory, "outgoing").absolutePath
-                    for (computer in withContext(Dispatchers.IO) { local.computers() }) {
-                        withContext(Dispatchers.IO) {
-                            runCatching { MirrorDatabase(getApplication(), local.directory, computer.id).use { it.relocate(from, to) } }
-                        }
+                val adoption = withContext(Dispatchers.IO) {
+                    try { local.adopt(previous) } catch (error: Exception) {
+                        android.util.Log.w("Codync", "couldn't adopt the signed-out pairings", error)
+                        adoptionWarning = error.message
+                            ?: "Couldn't move this phone's signed-out pairings into the account."
+                        null
                     }
                 }
                 if (adoption != null && adoption.computers > 0) {
                     Analytics.capture(AnalyticsEvent.SignedOutPairingsMoved(adoption.computers, adoption.movedKeys))
                 }
+                // A failed move keeps the signed-out folder; tell the person instead of losing drafts silently.
+                adoptionWarning = adoption?.warning ?: adoptionWarning
             }
             widgetOwner = withContext(Dispatchers.IO) { WidgetStore.activate(getApplication(), local.contextId) }
             PushDelivery.activate(getApplication(), userId)
@@ -124,6 +124,7 @@ class AppStore(application: Application) : AndroidViewModel(application) {
             mutableState.update { AppState(contextId = local.referenceId, generation = it.generation + 1,
                 account = it.account, computers = computers, setupComplete = complete || computers.isNotEmpty() || userId != null) }
             mutableState.update { it.copy(tasks = PushPreferences.tasks(getApplication())) }
+            adoptionWarning?.let { message -> mutableState.update { it.copy(error = message) } }
             openMirror()
             if (userId != null) configureCloud(userId)
             mutableState.update { it.copy(loading = false) }

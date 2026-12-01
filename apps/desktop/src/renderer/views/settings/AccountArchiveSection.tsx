@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { AccountImportPreview, AccountImportReport, AccountPreviewSection } from '@shared/account-archive'
 import { Button, CardSection, Spinner, Switch, ValueRow } from '../../components/Controls'
 import { VStack } from '../../components/Stack'
@@ -20,6 +20,9 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
   const [included, setIncluded] = useState<Set<string>>(new Set())
   const [resolution, setResolution] = useState<'skip' | 'keepBoth'>('skip')
   const [cwd, setCwd] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const previewRequest = useRef(0)
+  const online = store.connection.kind === 'online'
 
   const exportAccount = async () => {
     setExporting(true)
@@ -52,11 +55,16 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
   }
 
   useEffect(() => {
+    const request = ++previewRequest.current
     if (!file) return
-    if (included.size === 0 && preview !== null) return
+    // A successful preview stays while every section is off; an offline error retries when the computer answers.
+    if (included.size === 0 && preview !== null && !('error' in preview)) return
     const client = liveClient(store)
-    if (!client) return
-    let cancelled = false
+    if (!client) {
+      // The first file may be chosen before this computer answers; say so instead of spinning forever.
+      if (online) setPreview({ error: 'Connect to this computer to preview an account file' })
+      return
+    }
     void (async () => {
       try {
         const sections = ['bots', 'routines', 'memory', 'artifacts', 'settings'].filter((s) => included.has(s))
@@ -65,19 +73,16 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
           { archive: file.archive, sections, resolution, cwd },
           30_000,
         )
-        if (cancelled) return
+        if (request !== previewRequest.current) return
         setPreview(answer)
         if (included.size === 0) setIncluded(new Set(answer.sections.map((s) => s.section)))
       } catch (e) {
-        if (!cancelled) setPreview({ error: errorText(e) })
+        if (request === previewRequest.current) setPreview({ error: errorText(e) })
       }
     })()
-    return () => {
-      cancelled = true
-    }
     // `preview` is read only to keep one when every section is off; including it would re-request forever.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file, included, resolution, store])
+  }, [attempt, file, included, online, resolution, store])
 
   const importAccount = async () => {
     if (!file) return
@@ -100,7 +105,7 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
 
   const bots = !preview || 'error' in preview ? undefined : preview.sections.find((s) => s.section === 'bots')
   const needsFolder = included.has('bots') && (bots?.imported ?? 0) > 0 && !cwd.trim()
-  const offline = store.connection.kind !== 'online'
+  const offline = !online
 
   return (
     <>
@@ -110,7 +115,7 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
       >
         <VStack className="settings-stack">
           <Text size="caption" tone="secondary">
-            {tr('Give the file to nobody you don’t trust: memory and bot instructions are readable in it.')}
+            {tr("Give the file to nobody you don't trust: memory and bot instructions are readable in it.")}
           </Text>
           <Button kind="secondary" disabled={exporting || offline} onClick={() => void exportAccount()}>
             {exporting ? tr('Preparing…') : tr('Export account file')}
@@ -128,6 +133,11 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
           {file ? <ValueRow label="File"><span>{file.name}</span></ValueRow> : null}
           {preview === null && file ? <Spinner /> : null}
           {'error' in (preview ?? {}) ? <Text tone="danger">{preview && 'error' in preview ? preview.error : ''}</Text> : null}
+          {preview && 'error' in preview && file ? (
+            <Button kind="secondary" disabled={offline} onClick={() => setAttempt((value) => value + 1)}>
+              {tr('Try again')}
+            </Button>
+          ) : null}
           {preview && !('error' in preview) ? (
             <>
               {preview.sections.map((section) => (
@@ -146,14 +156,17 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
                     {sectionTitle(section.section, tr)}
                   </Switch>
                   <Text size="caption" tone="secondary">{summary(section, tr)}</Text>
-                  {section.items.map((item) => (
-                    <div key={`${item.title}-${item.status}-${item.detail}`} className="settings-row">
+                  {section.items.map((item, index) => (
+                    <div key={index} className="settings-row">
                       <Text grow>{tr(item.title)}</Text>
                       <Text size="caption" tone={item.status === 'conflict' ? 'danger' : 'tertiary'}>{tr(item.detail)}</Text>
                     </div>
                   ))}
                 </VStack>
               ))}
+              {preview.sections.length === 0 ? (
+                <Text tone="secondary">{tr('This file has nothing to import.')}</Text>
+              ) : null}
               {included.has('bots') && (bots?.imported ?? 0) > 0 ? (
                 <input
                   className="settings-field"
@@ -185,8 +198,8 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
                   <span>{`${section.imported} ${tr('imported')} · ${section.skipped} ${tr('skipped')}`}</span>
                 </ValueRow>
               ))}
-              {report.failed.map((failure) => (
-                <Text key={`${failure.section}-${failure.title}`} size="caption" tone="danger">
+              {report.failed.map((failure, index) => (
+                <Text key={index} size="caption" tone="danger">
                   {`${tr(failure.title)}: ${failure.error}`}
                 </Text>
               ))}

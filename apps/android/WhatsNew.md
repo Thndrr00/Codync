@@ -63,6 +63,7 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Git 面板：查看分支、變更、差異與提交，建立或切換分支、提交、推送及建立 Pull Request；寫入都要批准。
 - 終端機分頁為唯讀：可看即時輸出、搜尋、複製及批准關閉；輸入仍在電腦上進行。
 - 電腦健康頁：查看各服務的記憶體、CPU、磁碟、連接埠與大型檔案，以及安全清理清單；清理只能在電腦上批准。
+- 賬戶選單新增「Delete account」：刪除你的 Codync 賬戶與其裝置存取權；電腦上的 Bot 與對話會保留。
 
 ### en-US
 - A new design review room compares artifact revisions, shows which comments are answered, and lets you approve or ask the bot for changes with a note.
@@ -103,6 +104,7 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Snapshots compare added, modified and deleted files and restore only what you select; a safety snapshot is taken first.
 - Git shows branches, changes and commits, and commits, pushes or opens a pull request after approval.
 - Read-only terminals show live output with search, copy and approved close; Health shows services, ports, large files and a cleanup list only the computer can approve.
+- The account sheet can delete your Codync account and its device access; each computer keeps its bots and chats.
 
 ## 2.39.0
 

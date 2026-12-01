@@ -107,6 +107,26 @@ class AttachmentFiles(private val context: Context, private val directory: File)
     }
 
     companion object {
+        /**
+         * Adopting a signed-out context copies its outgoing files; this puts back any one the copy missed
+         * rather than leaving drafts and queued sends naming a path in the erased folder. False on failure.
+         */
+        fun moved(fromDirectory: File, toDirectory: File): Boolean {
+            val source = File(fromDirectory, "outgoing")
+            if (!source.isDirectory) return true
+            val destination = File(toDirectory, "outgoing").apply { mkdirs() }
+            var ok = true
+            for (file in source.listFiles().orEmpty().filter { it.isFile }) {
+                val target = File(destination, file.name)
+                if (target.exists()) continue
+                try { file.copyTo(target) } catch (error: Exception) {
+                    android.util.Log.w("Codync", "couldn't move attachment ${file.name}", error)
+                    ok = false
+                }
+            }
+            return ok
+        }
+
         fun cleanName(value: String): String {
             val name = value.substringAfterLast('/').substringAfterLast('\\').trim().trimStart('.').filter { !it.isISOControl() }
             val usable = name.ifBlank { "file" }

@@ -43,7 +43,9 @@ class MirrorDatabase(context: Context, directory: File, computerId: String) :
     }
 
     /** Adopting a signed-out context moves its outgoing attachments; queued sends and entries name them by path. */
-    fun relocate(fromPath: String, toPath: String) {
+    fun relocate(from: File, to: File) = relocate(from.absolutePath, to.absolutePath)
+
+    private fun relocate(fromPath: String, toPath: String) {
         val db = writableDatabase
         for (table in listOf("pending", "entries")) {
             val updates = mutableListOf<Pair<Long, String>>()

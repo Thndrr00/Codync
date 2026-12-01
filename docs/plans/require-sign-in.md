@@ -110,8 +110,8 @@ After either case the signed-out context is erased (on iOS except a mirror cache
 **Android**
 - `LocalStore.adopt(from)`:
   - The identity is sealed with a per-scope Keystore alias and AAD, so the seeds are decrypted with the old key and sealed again under the new scope.
-  - Every other file in the folder is copied. Drafts and queued messages name their attachments by full path, so after the copy they're pointed at the new folder's `outgoing/` (`AttachmentFiles.moved`, `DraftBook.relocate`, `MirrorDatabase.relocate`).
-  - In the merge case only `computers.json` merges. A key or file that fails to copy makes it the merge case.
+  - Every other file in the folder is copied. Drafts and queued messages name their attachments by full path, so after the copy they're pointed at the new folder's `outgoing/` (`AttachmentFiles.moved`, `DraftBook.relocate`, `MirrorDatabase.relocate`). All three run before the signed-out folder is erased.
+  - In the merge case only `computers.json` merges. A key or file that fails to copy makes it the merge case, but the signed-out folder is kept and the app names what couldn't move, so no draft or attachment is erased.
 - Unit tests cover both cases.
 
 ### 5. Desktop: computer in another account

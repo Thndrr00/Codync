@@ -1,4 +1,5 @@
 import CodyncKit
+import Foundation
 
 extension BotStore {
     public func backupStatus() async throws -> BackupStatus {

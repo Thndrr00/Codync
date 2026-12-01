@@ -27,12 +27,12 @@ import kotlinx.coroutines.CancellationException
     }
     Column(Modifier.fillMaxSize().background(Palette.background)) {
         ModalHeader({ Text(tr("Data and privacy"), style = Type.body.semibold, color = Palette.text) },
-            trailing = { IconButton("Refresh", "arrow.clockwise") { attempt++ } })
+            trailing = { IconButton(tr("Refresh"), "arrow.clockwise") { attempt++ } })
         CardForm {
             when {
                 loading -> CardSection { row { Spinner() } }
                 error != null -> CardSection(footer = error) {
-                    row { SecondaryButton("Try again", action = { attempt++ }) }
+                    row { SecondaryButton(tr("Try again"), action = { attempt++ }) }
                 }
                 data != null -> {
                     if (data!!.entries.isEmpty()) CardSection {
@@ -42,7 +42,7 @@ import kotlinx.coroutines.CancellationException
                         row { Text(tr("Stored") + ": " + tr(entry.location), color = Palette.text, style = Type.body) }
                         row { Text(tr("Kept") + ": " + tr(entry.retention), color = Palette.secondary, style = Type.body) }
                         row { Text(tr("Leaves the computer") + ": " + tr(entry.egress), color = Palette.secondary, style = Type.body) }
-                        row { SecondaryButton("Export or remove this data", action = { uri.openUri(entry.manageUrl) }) }
+                        row { SecondaryButton(tr("Export or remove this data"), action = { uri.openUri(entry.manageUrl) }) }
                     }
                     PolicyLink(data!!.policyUrl, uri::openUri)
                 }
@@ -52,5 +52,5 @@ import kotlinx.coroutines.CancellationException
 }
 
 @Composable private fun PolicyLink(url: String, open: (String) -> Unit) {
-    CardSection { row { SecondaryButton("Privacy policy", action = { open(url) }) } }
+    CardSection { row { SecondaryButton(tr("Privacy policy"), action = { open(url) }) } }
 }

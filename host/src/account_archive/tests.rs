@@ -147,8 +147,43 @@ fn renamed_notes_stay_valid_names() {
     assert_eq!(renamed_note("not-a-note"), None);
 }
 
+#[tokio::test]
+async fn importing_with_no_sections_named_applies_settings() {
+    let dir = std::env::temp_dir().join(format!("codync-account-import-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let hub = crate::hub::Hub::new(
+        crate::store::Store::open(&dir.join("test.db")).unwrap(),
+        "test".into(),
+        crate::remote::identity::Identity::load_or_create(&dir).unwrap(),
+        "token".into(),
+        0,
+    );
+    let archive = json!({
+        "format": FORMAT, "version": VERSION,
+        "settings": {"tokenBudgets": [{"bot": "*", "limit": 123}]},
+    });
+    let report = super::call(&hub, "importAccount", &json!({"archive": archive, "sections": []})).await.unwrap();
+    let settings =
+        report["sections"].as_array().unwrap().iter().find(|section| section["section"] == "settings").unwrap();
+    assert_eq!(settings["imported"].as_u64(), Some(1));
+    let status = hub.budget.status(crate::store::now_ms());
+    assert!(
+        status["budgets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["botId"] == "*" && row["limit"].as_u64() == Some(123))
+    );
+    drop(hub);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 #[test]
 fn naming_no_sections_means_all_of_them() {
     assert_eq!(super::sections(&json!({})).unwrap().len(), Section::ALL.len());
     assert_eq!(super::sections(&json!({"sections": []})).unwrap().len(), Section::ALL.len());
+    let archive = Archive::parse(&file()).unwrap();
+    let plan = Plan::new(&archive, &here(), &super::sections(&json!({"sections": []})).unwrap(), Resolution::Skip);
+    assert!(plan.items.iter().any(|item| item.section == Section::Bots));
+    assert_eq!(plan.preview(&archive)["sections"].as_array().unwrap().len(), Section::ALL.len());
 }

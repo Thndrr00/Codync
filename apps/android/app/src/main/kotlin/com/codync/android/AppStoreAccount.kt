@@ -41,6 +41,24 @@ fun AppStore.signOut() = sessionAction {
     }
 }
 
+fun AppStore.deleteAccount() = sessionAction {
+    val old = state.value.account.accounts.firstOrNull { it.userId == state.value.account.userId }
+        ?: throw IOException("Sign in again to delete your account.")
+    NativeAccounts.deleteAccount()
+    transitions.withLock {
+        forgetThisDevice()
+        val remaining = com.clerk.api.Clerk.auth.sessions
+            .firstOrNull { it.user?.id != old.userId && it.status == com.clerk.api.session.Session.SessionStatus.ACTIVE }
+            ?.user?.id
+        retireContext()
+        withContext(Dispatchers.IO) {
+            LocalStore(getApplication(), old.userId).erase()
+            File(getApplication<Application>().cacheDir, "codync-images-${LocalStore.referenceId(old.userId)}").deleteRecursively()
+        }
+        loadContext(remaining)
+    }
+}
+
 fun AppStore.refreshCloud() = action("cloud") {
     val client = cloud ?: return@action
     try {
@@ -134,6 +152,7 @@ fun AppStore.clearError() { mutableState.update { it.copy(error = null) } }
 
 fun AppStore.startOver() = sessionAction {
     transitions.withLock {
+        forgetThisDevice()
         retireContext()
         withContext(NonCancellable) {
             NativeAccounts.reset()
@@ -147,6 +166,18 @@ fun AppStore.startOver() = sessionAction {
             }
             mutableState.update { it.copy(account = AccountState(ready = true), error = null) }
             loadContext(null)
+        }
+    }
+}
+
+/** Best effort before this phone's key is erased: the shown computer removes it now. */
+private suspend fun AppStore.forgetThisDevice() {
+    val active = channel?.takeIf { it.state.value is LinkState.Ready } ?: return
+    withTimeoutOrNull(2_000) {
+        try { active.call("forgetDevice") }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (error: Exception) {
+            android.util.Log.w("Codync", "couldn't hand this phone's key back before leaving", error)
         }
     }
 }

@@ -55,21 +55,25 @@ import java.util.Date
     LaunchedEffect(store) { load() }
     Column(Modifier.fillMaxSize().background(Palette.background)) {
         ModalHeader({ Text(tr("Cloud backup"), style = Type.body.semibold, color = Palette.text) },
-            trailing = { IconButton("Refresh", "arrow.clockwise") { scope.launch { load() } } })
+            trailing = { IconButton(tr("Refresh"), "arrow.clockwise") { scope.launch { load() } } })
         CardForm {
             val now = status
             if (now == null) {
-                CardSection { row { Spinner() } }
+                CardSection(footer = error) {
+                    row {
+                        if (error != null) SecondaryButton(tr("Try again"), action = { scope.launch { load() } }) else Spinner()
+                    }
+                }
             } else {
-                CardSection("Schedule", now.notice) {
+                CardSection("Schedule", tr(now.notice)) {
                     row { SwitchRow("Back up on a schedule", null, now.enabled, { on -> scope.launch { save(enabled = on) } }) }
-                    row { ValueRow("How often") {
-                        ChoicePicker(now.cadence, listOf("daily" to "Daily", "weekly" to "Weekly"), { value -> scope.launch { save(cadence = value) } })
+                    row { ValueRow(tr("How often")) {
+                        ChoicePicker(now.cadence, listOf("daily" to tr("Daily"), "weekly" to tr("Weekly")), { value -> scope.launch { save(cadence = value) } })
                     } }
-                    if (now.cadence == "weekly") row { ValueRow("Day") {
-                        ChoicePicker(now.weekday, (1..7).map { it to weekdayName(it) }, { value -> scope.launch { save(weekday = value) } })
+                    if (now.cadence == "weekly") row { ValueRow(tr("Day")) {
+                        ChoicePicker(now.weekday, (1..7).map { it to tr(weekdayName(it)) }, { value -> scope.launch { save(weekday = value) } })
                     } }
-                    row { ValueRow("At") {
+                    row { ValueRow(tr("At")) {
                         ChoicePicker(now.hour, (0..23).map { it to String.format("%02d:00", it) }, { value -> scope.launch { save(hour = value) } })
                     } }
                     now.lastRunAt?.let { row { Text(tr("Last backup") + ": " + time(it), style = Type.caption, color = Palette.secondary) } }
@@ -79,7 +83,7 @@ import java.util.Date
                             style = Type.caption, color = Palette.danger)
                     }
                     row {
-                        PrimaryButton(if (busy) "Working…" else "Back up now", enabled = !busy && now.cloudReady) {
+                        PrimaryButton(if (busy) tr("Working…") else tr("Back up now"), enabled = !busy && now.cloudReady) {
                             scope.launch {
                                 busy = true
                                 try { status = store.runBackup().status; error = null }
@@ -90,7 +94,7 @@ import java.util.Date
                         }
                     }
                     row {
-                        SecondaryButton("Refresh list", enabled = !busy) {
+                        SecondaryButton(tr("Refresh list"), enabled = !busy) {
                             scope.launch {
                                 busy = true
                                 try { status = store.backupList(); error = null }
@@ -107,20 +111,20 @@ import java.util.Date
                     }
                     error?.let { message -> row { Text(message, style = Type.body, color = Palette.danger) } }
                 }
-                CardSection("Restore", now.restoreNotice) {
+                CardSection("Restore", tr(now.restoreNotice)) {
                     if (now.backups.isEmpty()) row { Text(tr("No backups in the cloud yet."), color = Palette.secondary) }
                     else {
-                        row { ValueRow("Backup") {
+                        row { ValueRow(tr("Backup")) {
                             ChoicePicker(selected, now.backups.map { it.id to time(it.createdAt) }, { selected = it; preview = null; report = null })
                         } }
-                        row { ValueRow("When an item exists here") {
-                            SegmentedChoice(resolution, listOf("skip" to "Keep what's here", "keepBoth" to "Keep both"), { resolution = it })
+                        row { ValueRow(tr("When an item exists here")) {
+                            SegmentedChoice(resolution, listOf("skip" to tr("Keep what's here"), "keepBoth" to tr("Keep both")), { resolution = it })
                         } }
                         if (preview?.sections?.any { it.section == "bots" && it.imported > 0 } == true) row {
-                            PlainTextField(cwd, { cwd = it }, Modifier.fillMaxWidth(), prompt = "Folder for new bots, an absolute path")
+                            PlainTextField(cwd, { cwd = it }, Modifier.fillMaxWidth(), prompt = tr("An absolute path on this computer"))
                         }
                         row {
-                            SecondaryButton("Preview", enabled = selected.isNotBlank() && !busy) {
+                            SecondaryButton(tr("Preview"), enabled = selected.isNotBlank() && !busy) {
                                 scope.launch {
                                     busy = true
                                     try { preview = store.previewBackup(selected, resolution, cwd); report = null; error = null }
@@ -132,7 +136,7 @@ import java.util.Date
                         }
                         row {
                             val needsFolder = preview?.sections?.any { it.section == "bots" && it.imported > 0 } == true && cwd.isBlank()
-                            PrimaryButton(if (busy) "Restoring…" else "Restore", enabled = preview != null && !busy && !needsFolder) {
+                            PrimaryButton(if (busy) tr("Restoring…") else tr("Restore"), enabled = preview != null && !busy && !needsFolder) {
                                 scope.launch {
                                     busy = true
                                     try { report = store.restoreBackup(selected, resolution, cwd); preview = null; error = null }
@@ -163,15 +167,15 @@ import java.util.Date
                 CardSection("Backup key", now.keyFingerprint?.let { tr("Key fingerprint") + ": " + it }) {
                     row { Text(tr("This computer keeps the key. Without it, nobody, not even Codync, can open these backups."),
                         style = Type.caption, color = Palette.secondary) }
-                    row { SecondaryButton("Show recovery code") {
+                    row { SecondaryButton(tr("Show recovery code")) {
                         scope.launch {
                             try { revealed = store.revealBackupKey() }
                             catch (cancelled: CancellationException) { throw cancelled }
                             catch (failure: Exception) { error = failure.message ?: "Couldn't read the backup key." }
                         }
                     } }
-                    row { PlainTextField(recovery, { recovery = it }, Modifier.fillMaxWidth(), prompt = "Recovery code") }
-                    row { SecondaryButton("Use this recovery code", enabled = recovery.isNotBlank() && !busy) {
+                    row { PlainTextField(recovery, { recovery = it }, Modifier.fillMaxWidth(), prompt = tr("Recovery code")) }
+                    row { SecondaryButton(tr("Use this recovery code"), enabled = recovery.isNotBlank() && !busy) {
                         scope.launch {
                             busy = true
                             try { store.recoverBackupKey(recovery.trim()); recovery = ""; load() }
@@ -184,7 +188,8 @@ import java.util.Date
             }
         }
     }
-    CodyncDialog("Backup recovery code", revealed != null, { revealed = null }, revealed?.notice) {
+    CodyncDialog("Backup recovery code", revealed != null, { revealed = null },
+        revealed?.let { tr(it.notice) + "\n\n" + it.key }) {
         listOfNotNull(revealed?.let { key ->
             DialogAction("Copy code") { clipboard.setText(AnnotatedString(key.key)); revealed = null }
         })

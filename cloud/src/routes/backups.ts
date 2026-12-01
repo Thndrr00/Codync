@@ -28,6 +28,8 @@ export async function createBackup(c: Ctx, [id]: string[]): Promise<unknown> {
   const computer = await host(c);
   const bucket = c.env.BACKUPS;
   if (!bucket) throw new ApiError("unavailable", "Backup storage is not configured", 503);
+  // A backup belongs to the account the computer is in now; moving the computer starts a fresh set.
+  if (!computer.owner_user_id) throw new ApiError("forbidden", "Sign in and add this computer to an account first");
   if (c.env.BACKUP_LIMITER && !(await c.env.BACKUP_LIMITER.limit({ key: `upload|${computer.id}` })).success) {
     throw new ApiError("rateLimited");
   }
@@ -42,8 +44,10 @@ export async function createBackup(c: Ctx, [id]: string[]): Promise<unknown> {
   const key = `${computer.id}/${id}`;
   await bucket.put(key, c.raw, { httpMetadata: { contentType: "application/octet-stream" } });
   try {
-    await c.env.DB.prepare("INSERT INTO backups(id, computer_id, sha256, size, created_at) VALUES (?, ?, ?, ?, ?)")
-      .bind(id, computer.id, digest, c.raw.length, c.now)
+    await c.env.DB.prepare(
+      "INSERT INTO backups(id, computer_id, owner_user_id, sha256, size, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    )
+      .bind(id, computer.id, computer.owner_user_id, digest, c.raw.length, c.now)
       .run();
   } catch (error) {
     const winner = await c.env.DB.prepare("SELECT 1 FROM backups WHERE id = ?").bind(id).first();
@@ -57,9 +61,9 @@ export async function createBackup(c: Ctx, [id]: string[]): Promise<unknown> {
 export async function listBackups(c: Ctx): Promise<unknown> {
   const computer = await host(c);
   const { results } = await c.env.DB.prepare(
-    "SELECT id, sha256, size, created_at FROM backups WHERE computer_id = ? ORDER BY created_at DESC LIMIT 100",
+    "SELECT id, sha256, size, created_at FROM backups WHERE computer_id = ? AND owner_user_id = ? ORDER BY created_at DESC LIMIT 100",
   )
-    .bind(computer.id)
+    .bind(computer.id, computer.owner_user_id)
     .all<BackupRow>();
   return Response.json({ backups: results.map(view) }, { headers: { "Cache-Control": "no-store" } });
 }
@@ -70,8 +74,10 @@ export async function downloadBackup(c: Ctx, [id]: string[]): Promise<Response> 
   const computer = await host(c);
   const bucket = c.env.BACKUPS;
   if (!bucket) throw new ApiError("unavailable", "Backup storage is not configured", 503);
-  const row = await c.env.DB.prepare("SELECT 1 FROM backups WHERE id = ? AND computer_id = ?")
-    .bind(id, computer.id)
+  const row = await c.env.DB.prepare(
+    "SELECT 1 FROM backups WHERE id = ? AND computer_id = ? AND owner_user_id = ?",
+  )
+    .bind(id, computer.id, computer.owner_user_id)
     .first();
   if (!row) throw new ApiError("notFound");
   const object = await bucket.get(`${computer.id}/${id}`);
@@ -85,7 +91,9 @@ export async function downloadBackup(c: Ctx, [id]: string[]): Promise<Response> 
 export async function deleteBackup(c: Ctx, [id]: string[]): Promise<unknown> {
   if (!ID.test(id!)) throw new ApiError("badRequest", "Invalid backup id");
   const computer = await host(c);
-  await c.env.DB.prepare("DELETE FROM backups WHERE id = ? AND computer_id = ?").bind(id, computer.id).run();
+  await c.env.DB.prepare("DELETE FROM backups WHERE id = ? AND computer_id = ? AND owner_user_id = ?")
+    .bind(id, computer.id, computer.owner_user_id)
+    .run();
   if (c.env.BACKUPS) await c.env.BACKUPS.delete(`${computer.id}/${id}`);
   return Response.json({ deleted: true }, { headers: { "Cache-Control": "no-store" } });
 }
@@ -99,6 +107,7 @@ export async function sweepBackups(env: Env, now: number): Promise<void> {
      LEFT JOIN computers c ON c.id = b.computer_id
      LEFT JOIN accounts a ON a.user_id = c.owner_user_id
      WHERE b.created_at <= ? OR c.id IS NULL OR c.status != 'active' OR a.status IS NULL OR a.status != 'active'
+        OR b.owner_user_id != c.owner_user_id
      LIMIT 100`,
   )
     .bind(now - 90 * 86_400_000)

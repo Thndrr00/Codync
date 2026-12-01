@@ -5,6 +5,7 @@ import com.codync.android.core.AccountImportReport
 import com.codync.android.core.BackupKey
 import com.codync.android.core.BackupRun
 import com.codync.android.core.BackupStatus
+import com.codync.android.core.WireJson
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 

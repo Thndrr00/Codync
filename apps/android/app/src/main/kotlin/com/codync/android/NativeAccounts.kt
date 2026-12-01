@@ -9,6 +9,7 @@ import com.clerk.api.network.serialization.errorMessage
 import com.clerk.api.session.Session
 import com.clerk.api.sso.OAuthProvider
 import com.clerk.api.sso.SSOCancellationException
+import com.clerk.api.user.delete
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
@@ -83,6 +84,13 @@ object NativeAccounts {
     suspend fun switch(account: SavedAccount) {
         val result = Clerk.auth.setActive(account.sessionId)
         requireSuccess(result)
+    }
+
+    /** Deletes the signed-in Clerk user first; nothing else changes when the server refuses. */
+    suspend fun deleteAccount() {
+        require(Clerk.isInitialized.value) { "Wait for sign-in to finish loading." }
+        val user = Clerk.user ?: throw IOException("Sign in again to delete your account.")
+        requireSuccess(user.delete())
     }
 
     suspend fun signOut(sessionId: String) {

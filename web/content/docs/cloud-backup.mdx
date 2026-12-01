@@ -1,0 +1,34 @@
+# Cloud backup
+
+A cloud backup is the same portable account file as an [account archive](/docs/account-archive),
+sealed on your computer before it is uploaded. The key stays in your computer's credential store,
+so the Codync cloud receives ciphertext it cannot read. Bots, their settings, routines, memory and
+artifact metadata are included; conversations, folders, connectors, secrets and artifact contents
+stay on the computer.
+
+## Set a schedule
+
+Open **Cloud backup** on the computer's card in **Computer management** on iPhone or Android, in
+**Settings → General** on desktop, or press `^k` and choose **Cloud backup** in the terminal.
+Choose Daily or Weekly, a local hour and, for Weekly, a day. A schedule that has never run
+becomes due once its time today has passed, so turning it on just before the hour does not wait
+a whole day. **Back up now** runs one immediately. A backup needs the Codync cloud on and the
+computer in your account.
+
+Every backup uploads only sealed bytes, their size, SHA-256 digest and time. The newest 14 are
+kept; older ones are removed.
+
+## Restore
+
+Choose a backup and press **Preview**. You see how many bots, routines, notes, artifact records and
+settings would be new, already here or conflicting. **Keep what is here** skips an existing item;
+**Keep both** adds the incoming one beside it. A restore writes nothing until you confirm. New bots
+need a folder; imported routines start turned off.
+
+## The recovery code
+
+The **Backup key** card shows the key's fingerprint and **Show recovery code**. Save that code
+somewhere private: it is the only way to open the backups if this computer's saved key is lost.
+**Use this recovery code** checks a code against the latest backup before saving it on this
+computer. Losing the computer's whole system credential store is outside what a recovery code can
+repair.

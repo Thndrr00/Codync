@@ -30,7 +30,7 @@ public struct BackupView: View {
                 } else if let error {
                     CardSection {
                         Text(error).foregroundStyle(Palette.danger)
-                        Button("Try again") { Task { await load() } }.buttonStyle(.secondary)
+                        Button(L10n.tr("Try again")) { Task { await load() } }.buttonStyle(.secondary)
                     }
                 } else {
                     CardSection { Spinner() }
@@ -40,7 +40,7 @@ public struct BackupView: View {
         .background(Palette.background)
         .task { cwd = store.hello?.home ?? ""; await load() }
         .codyncDialog("Backup recovery code", isPresented: Binding(get: { revealed != nil }, set: { if !$0 { revealed = nil } }),
-            message: revealed.map { "\($0.notice)\n\n\($0.key)" } ?? "") {
+            message: revealed.map { "\(L10n.tr($0.notice))\n\n\($0.key)" } ?? "") {
             [DialogAction("Copy code") {
                 UIPasteboard.general.string = revealed?.key
                 revealed = nil
@@ -50,7 +50,7 @@ public struct BackupView: View {
 
     private func schedule(_ status: BackupStatus) -> some View {
         CardSection("Schedule", footer: status.notice) {
-            Toggle("Back up on a schedule", isOn: Binding(
+            Toggle(L10n.tr("Back up on a schedule"), isOn: Binding(
                 get: { status.enabled },
                 set: { on in Task { await save(enabled: on) } }))
                 .toggleStyle(.codync)
@@ -81,10 +81,10 @@ public struct BackupView: View {
                     .font(.caption).foregroundStyle(Palette.danger)
             }
             HStack(spacing: 10) {
-                Button(busy ? "Working…" : "Back up now") { Task { await run() } }
+                Button(busy ? L10n.tr("Working…") : L10n.tr("Back up now")) { Task { await run() } }
                     .buttonStyle(.primary)
                     .disabled(busy || !status.cloudReady)
-                Button("Refresh list") { Task { await list() } }
+                Button(L10n.tr("Refresh list")) { Task { await list() } }
                     .buttonStyle(.secondary)
                     .disabled(busy)
             }
@@ -122,10 +122,10 @@ public struct BackupView: View {
                         .textFieldStyle(.plain).plainTextInput()
                 }
                 HStack(spacing: 10) {
-                    Button("Preview") { Task { await previewBackup() } }
+                    Button(L10n.tr("Preview")) { Task { await previewBackup() } }
                         .buttonStyle(.secondary)
                         .disabled(selected.isEmpty || busy)
-                    Button(busy ? "Restoring…" : "Restore") { Task { await restoreBackup() } }
+                    Button(busy ? L10n.tr("Restoring…") : L10n.tr("Restore")) { Task { await restoreBackup() } }
                         .buttonStyle(.primary)
                         .disabled(preview == nil || busy || needsFolder)
                 }
@@ -141,7 +141,7 @@ public struct BackupView: View {
                         Text("\(section.imported) \(L10n.tr("imported")) · \(section.skipped) \(L10n.tr("skipped"))")
                             .font(.caption).foregroundStyle(Palette.secondary)
                     }
-                    ForEach(report.failed) { failure in
+                    ForEach(Array(report.failed.enumerated()), id: \.offset) { _, failure in
                         Text("\(failure.title): \(failure.error)").font(.caption).foregroundStyle(Palette.danger)
                     }
                 }
@@ -153,10 +153,10 @@ public struct BackupView: View {
         CardSection("Backup key", footer: status.keyFingerprint.map { L10n.tr("Key fingerprint") + ": " + $0 }) {
             Text(L10n.tr("This computer keeps the key. Without it, nobody, not even Codync, can open these backups."))
                 .font(.caption).foregroundStyle(Palette.secondary)
-            Button("Show recovery code") { Task { await reveal() } }.buttonStyle(.secondary)
-            TextField("Recovery code", text: $recovery, prompt: Text(L10n.tr("Paste the code")))
+            Button(L10n.tr("Show recovery code")) { Task { await reveal() } }.buttonStyle(.secondary)
+            TextField(L10n.tr("Recovery code"), text: $recovery, prompt: Text(L10n.tr("Paste the code")))
                 .textFieldStyle(.plain).plainTextInput()
-            Button("Use this recovery code") { Task { await recover() } }
+            Button(L10n.tr("Use this recovery code")) { Task { await recover() } }
                 .buttonStyle(.secondary)
                 .disabled(recovery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || busy)
         }

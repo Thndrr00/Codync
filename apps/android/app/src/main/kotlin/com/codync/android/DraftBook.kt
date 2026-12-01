@@ -74,5 +74,33 @@ class DraftBook(private val directory: File, computerId: String) {
         }
     }
 
-    companion object { private const val MAX_BYTES = 8 * 1024 * 1024 }
+    companion object {
+        private const val MAX_BYTES = 8 * 1024 * 1024
+
+        /** Rewrites every copied draft's attachment paths from the signed-out folder to the account's. */
+        fun relocate(fromDirectory: File, toDirectory: File): Boolean {
+            val from = File(fromDirectory, "outgoing").absolutePath
+            val to = File(toDirectory, "outgoing").absolutePath
+            var ok = true
+            for (file in toDirectory.listFiles().orEmpty().filter { it.name.startsWith("drafts-") && it.name.endsWith(".json") }) {
+                try {
+                    val text = file.readText()
+                    if (!text.contains(from)) continue
+                    val atomic = AtomicFile(file)
+                    val output = atomic.startWrite()
+                    try {
+                        output.write(text.replace(from, to).toByteArray())
+                        atomic.finishWrite(output)
+                    } catch (error: Throwable) {
+                        atomic.failWrite(output)
+                        throw error
+                    }
+                } catch (error: Exception) {
+                    android.util.Log.w("Codync", "couldn't relocate drafts in ${file.name}", error)
+                    ok = false
+                }
+            }
+            return ok
+        }
+    }
 }

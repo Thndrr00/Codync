@@ -19,7 +19,7 @@ public struct SecurityCenterView: View {
                 else if let error {
                     CardSection {
                         Text(error).foregroundStyle(Palette.danger)
-                        Button("Try again") { Task { await load() } }.buttonStyle(.secondary)
+                        Button(L10n.tr("Try again")) { Task { await load() } }.buttonStyle(.secondary)
                     }
                 } else if let data {
                     CardSection(footer: data.revocationNotice) {
@@ -28,15 +28,21 @@ public struct SecurityCenterView: View {
                     }
                     if data.devices.isEmpty { CardSection { Text(L10n.tr("No devices have access.")) } }
                     ForEach(data.devices) { device in
-                        CardSection(device.name) {
+                        CardSection(device.isCurrent
+                            ? L10n.tr("{name} (this device)").replacingOccurrences(of: "{name}", with: device.name)
+                            : device.name) {
                             ValueRow("State", value: L10n.tr(device.connected ? "Connected" : "Disconnected"))
-                            ValueRow("Scopes", value: device.scopes.joined(separator: ", "))
-                            ValueRow("Source", value: device.source)
+                            ValueRow("Scopes", value: device.scopes.isEmpty
+                                ? L10n.tr("no scopes")
+                                : device.scopes.map { L10n.tr($0) }.joined(separator: ", "))
+                            ValueRow("Source", value: L10n.tr(device.source == "account"
+                                ? "Approved through the account"
+                                : "Paired with a QR code"))
                             ValueRow("Public device key", value: device.key)
                             ValueRow("Last access", value: device.lastSeenAt.map { Date(timeIntervalSince1970: Double($0) / 1000).formatted() } ?? L10n.tr("Not recorded"))
                             ForEach(device.alerts, id: \.self) { Text(L10n.tr($0)).foregroundStyle(Palette.danger) }
                             if device.canRevoke {
-                                Button("Revoke access") { Motion.animate { target = device } }.buttonStyle(.secondary)
+                                Button(L10n.tr("Revoke access")) { Motion.animate { target = device } }.buttonStyle(.secondary)
                             }
                         }
                     }
@@ -50,7 +56,7 @@ public struct SecurityCenterView: View {
             }
         }.background(Palette.background).task { await load() }
         .codyncDialog("Revoke access?", isPresented: Binding(get: { target != nil }, set: { if !$0 { target = nil } }),
-            message: data?.revocationNotice ?? "The device disconnects immediately.") {
+            message: data.map { L10n.tr($0.revocationNotice) } ?? L10n.tr("The device disconnects immediately.")) {
             DialogAction("Revoke access", destructive: true) {
                 guard let device = target else { return }
                 Task {

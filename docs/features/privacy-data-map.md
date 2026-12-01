@@ -15,5 +15,6 @@ callers are refused by the existing permission gate. No path, key, credential,
 message or account identifier is included. Older hosts return unknown method;
 clients show the error and offer retry. No compatibility floor changes.
 
-Validation: host catalog tests and the Android decode test are written.
-Builds, test execution and app E2E were explicitly prohibited for this task.
+Tests: host `privacy::tests` checks every category has storage, retention, egress
+and a management link; iPhone `PrivacyDataMapTests`, Android `PrivacyDataMapTest`
+and the desktop type keep the same shape.
