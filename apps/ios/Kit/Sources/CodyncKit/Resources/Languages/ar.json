@@ -81,7 +81,6 @@
   "Drop to send to {name}": "أفلت للإرسال إلى {name}",
   "this bot": "هذا الروبوت",
   "Report a problem": "الإبلاغ عن مشكلة",
-  "Report a problem…": "الإبلاغ عن مشكلة…",
   "What went wrong?": "ما الذي حدث خطأً؟",
   "What went wrong? What did you expect?": "ما الذي حدث خطأً؟ ماذا كنت تتوقع؟",
   "Describe what went wrong.": "صِف ما حدث خطأً.",
@@ -115,9 +114,6 @@
   "Thinking": "يفكر",
   "Plan": "الخطة",
   "Said": "قال",
-  "Tool": "أداة",
   "Working…": "جارٍ العمل…",
-  "No reports yet.": "لا توجد تقارير بعد.",
-  "No message text or file is sent.": "لا يُرسل أي نص رسالة أو ملف.",
-  "You can choose what to include before sending.": "يمكنك اختيار ما تريد تضمينه قبل الإرسال."
+  "No reports yet.": "لا توجد تقارير بعد."
 }
