@@ -1,5 +1,12 @@
 import Foundation
 
+/// The host's workspace file limit: one transfer or download above it is refused before reading.
+public enum WorkspaceLimits {
+    public static let maxFile: Int64 = 100 * 1024 * 1024
+
+    public static func isTooLarge(_ size: Int64) -> Bool { size > maxFile }
+}
+
 /// One folder row in a bot's workspace (`listComputerFiles`).
 public struct WorkspaceEntry: Decodable, Identifiable, Sendable, Hashable {
     public let name: String
@@ -276,7 +283,6 @@ public struct ComputerPanelSummary: Decodable, Sendable {
     public let enabled: Bool
     public let permissions: ComputerPanelPermissions
     public let workspace: String
-    public let approvals: [WorkspaceApproval]
 }
 
 /// One body for the workspace methods: every field is optional and omitted when nil.

@@ -17,8 +17,8 @@ cover Codync's built-in tools; an ACP harness's own filesystem, network, termina
 or computer tools remain governed by its independent permissions.
 
 The panel APIs use Control authorization: `computerPanel`, `listComputerFiles`,
-`readComputerFile`, `runComputerCommand` (the legacy one-shot command kept for older clients;
-the current panel opens terminal tabs instead), the workspace file manager
+`readComputerFile` (the terminal UI's text preview), `runComputerCommand` (the legacy one-shot
+command kept for older clients; current clients open terminal tabs instead), the workspace file manager
 ([workspace-files](workspace-files.md)), snapshots ([workspace-snapshots](workspace-snapshots.md)),
 the git panel ([git-panel](git-panel.md)), workspace terminals
 ([workspace-terminals](workspace-terminals.md)) and the health panel

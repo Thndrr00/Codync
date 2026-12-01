@@ -2,12 +2,13 @@ import CryptoKit
 import Foundation
 
 public enum FileDownloadError: LocalizedError {
-    case invalidMetadata, invalidChunk, integrity
+    case invalidMetadata, invalidChunk, integrity, tooLarge
     public var errorDescription: String? {
         switch self {
         case .invalidMetadata: "Invalid file metadata."
         case .invalidChunk: "The download was truncated or changed. Retry the download."
         case .integrity: "The file integrity check failed. Retry the download."
+        case .tooLarge: "A workspace file is at most 100 MiB."
         }
     }
 }

@@ -606,6 +606,15 @@ mod tests {
     }
 
     #[test]
+    fn download_refuses_a_file_above_the_limit() {
+        let root = folder();
+        let huge = std::fs::File::create(root.join("huge.bin")).unwrap();
+        huge.set_len(MAX_FILE + 1).unwrap();
+        assert!(download(&root, "huge.bin", 0).is_err());
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
     fn an_image_preview_is_a_small_png() {
         let root = folder();
         let image = image::RgbaImage::from_pixel(640, 480, image::Rgba([10, 20, 30, 255]));

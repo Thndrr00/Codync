@@ -104,7 +104,9 @@ pub fn draw(buf: &mut Buffer, area: Rect, sheet: &ComputerSheet) {
         }
         2 => "Tab page · c snapshot · Enter compare · Space select · r restore · d delete snapshot",
         3 => "Tab page · c commit · b branch · s switch · B PR body · p push · P PR · d diff · Enter file diff",
-        4 => "Tab page · n new · Enter attach · i type · c copy · r refresh · / search · x close",
+        4 => {
+            "Tab page · n new · N new after snapshot · Enter attach · i type · c copy · r refresh · / search · x close"
+        }
         5 => "Tab page · Space select · c clean selected · Ctrl+R refresh",
         _ => "Tab page · Ctrl+R refresh · ↑↓ select · Enter open/run/confirm · Esc back/close",
     };

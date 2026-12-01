@@ -12,7 +12,8 @@ import { registerFileSaves } from './file-saves'
 import { keepArtifactsInFrame, registerArtifacts, registerArtifactScheme } from './artifacts'
 import { registerArtifactAudit } from './artifacts-audit'
 import { registerHostProxy } from './host-proxy'
-import { readClipboardFiles, readFiles } from './files'
+import { readClipboardFiles } from './files'
+import { readFiles, readFilesDetailed } from './read-files'
 import { Tray } from './tray'
 import { applyDockVisibility, setShowInDock, showInDock } from './dock'
 import { AccountService } from './account'
@@ -192,7 +193,7 @@ function registerIPC(tray: Tray) {
   ipcMain.on('app:copy', (_e, text: string) => clipboard.writeText(text))
   ipcMain.handle('app:pickFiles', async (e) => {
     const result = await openDialog(e, { properties: ['openFile', 'multiSelections'] })
-    return result.canceled ? [] : readFiles(result.filePaths)
+    return result.canceled ? { files: [], rejected: [] } : readFilesDetailed(result.filePaths)
   })
   ipcMain.handle('app:readPaths', (_e, paths: string[]) => readFiles(paths))
   ipcMain.handle('app:pickExport', async (e) => {

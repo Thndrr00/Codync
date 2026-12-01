@@ -44,7 +44,7 @@ import kotlinx.coroutines.withContext
                             if (!cursor.isNull(1)) declaredSize = cursor.getLong(1)
                         }
                     }
-                    if (declaredSize > 100L * 1024 * 1024) throw java.io.IOException("A workspace file is at most 100 MiB.")
+                    if (workspaceFileTooLarge(declaredSize)) throw java.io.IOException("A workspace file is at most 100 MiB.")
                     val stream = context.contentResolver.openInputStream(uri)
                         ?: throw java.io.IOException("The document provider returned no stream.")
                     name to stream.use { it.readBytes() }

@@ -56,15 +56,12 @@ pub async fn call(hub: &Arc<Hub>, method: &str, body: &Value, actor_kind: &str, 
             "activity": hub.store.computer_activity(bot)?,
             "protectedBrowserAvailable": cfg!(windows),
             "services": {"research": crate::research::configuration_state(&hub.store), "slack": crate::slack::configuration_state(&hub.store)},
-            "approvals": hub.approvals.waiting(bot),
-            "snapshotLimits": snapshots::limits(),
-            "terminalLimit": 8,
         }));
     }
     let root = PathBuf::from(&row.config.cwd);
     ensure!(!row.config.cwd.trim().is_empty() && root.is_dir(), "This bot has no folder yet");
     match method {
-        "listComputerFiles" | "workspaceFileList" => {
+        "listComputerFiles" => {
             let lease = hub.computer.begin(hub, bot, Capability::Files)?;
             let path = body["path"].as_str().unwrap_or_default().to_owned();
             let result = blocking(&root, lease, move |root, lease| {
@@ -166,13 +163,6 @@ pub async fn call(hub: &Arc<Hub>, method: &str, body: &Value, actor_kind: &str, 
         }
         "runComputerCommand" => {
             let lease = hub.computer.begin(hub, bot, Capability::Shell)?;
-            let snapshot_before = body["snapshotBefore"].as_bool().unwrap_or(false);
-            if snapshot_before {
-                let snapshot_root = root.clone();
-                let snapshot_bot = bot.to_owned();
-                tokio::task::spawn_blocking(move || snapshots::auto(&snapshot_root, &snapshot_bot, "Before command"))
-                    .await??;
-            }
             let command = body["command"].as_str().context("command is required")?.to_owned();
             let result = terminal::run(&root, &command, lease.clone()).await;
             record(hub, bot, method, &result, &actor);
@@ -241,6 +231,18 @@ pub async fn call(hub: &Arc<Hub>, method: &str, body: &Value, actor_kind: &str, 
         "openTerminalTab" => {
             let lease = hub.computer.begin(hub, bot, Capability::Shell)?;
             lease.check()?;
+            if body["snapshotBefore"].as_bool().unwrap_or(false) {
+                let files = hub.computer.begin(hub, bot, Capability::Files)?;
+                files.check()?;
+                let snapshot_root = root.clone();
+                let snapshot_bot = bot.to_owned();
+                tokio::task::spawn_blocking(move || {
+                    files.check()?;
+                    snapshots::auto(&snapshot_root, &snapshot_bot, "Before terminal")
+                })
+                .await??;
+                lease.check()?;
+            }
             let cols = u16::try_from(body["cols"].as_u64().unwrap_or(100)).unwrap_or(100);
             let rows = u16::try_from(body["rows"].as_u64().unwrap_or(30)).unwrap_or(30);
             let value = hub.shells.open(bot, &root, cols, rows)?;

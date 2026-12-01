@@ -5,7 +5,13 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { FileSink } from '../main/file-sink.ts'
-import { decodeFileChunk, FILE_CHUNK_SIZE, readSharedFile, saveName } from './files.ts'
+import { decodeFileChunk, FILE_CHUNK_SIZE, pickedFilesError, readSharedFile, saveName } from './files.ts'
+
+test('a picker names the files it left behind and stays quiet otherwise', () => {
+  assert.equal(pickedFilesError([]), null)
+  assert.match(pickedFilesError(['big.mov']) ?? '', /big\.mov/)
+  assert.match(pickedFilesError(['a', 'b', 'c', 'd']) ?? '', /and 1 more/)
+})
 
 test('verified downloads preserve binary and empty files and replace only on success', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'codync-download-'))

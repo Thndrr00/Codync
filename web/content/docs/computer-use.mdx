@@ -129,7 +129,7 @@ Each file keeps its change history: uploads, renames, deletes and restores made 
 
 ## Snapshots and restore
 
-A snapshot is a checked copy of the workspace kept outside it. Build folders, dependencies and `.git` are skipped. Take one before a risky change. On the desktop, turn on **Snapshot first** before **New terminal** to take one automatically.
+A snapshot is a checked copy of the workspace kept outside it. Build folders, dependencies and `.git` are skipped. Take one before a risky change. On the desktop, turn on **Snapshot first** before **New terminal** to take one automatically; in the terminal UI, `N` opens a new terminal after a snapshot.
 
 Open a snapshot to compare it with the workspace: added, modified and deleted files. Select the files to bring back, then approve. Codync first snapshots the current state as **Before restore**, so the restore itself can be undone. Files you did not select are left alone. Old snapshots can be deleted, one approved archive at a time.
 
