@@ -1,9 +1,12 @@
 # Computer panel and capability control
 
-The host owns the panel, workspace operations and capability checks. Windows and
-TUI expose Status, Files, Terminal and Activity. Android exposes Status, Files
-and Activity, following catalog item 26's explicit mobile adaptation. It can
-revoke shell permission while a command runs elsewhere.
+The host owns the panel, workspace operations and capability checks. Every client
+shows the same surfaces: desktop and the terminal UI expose Status, Files,
+Snapshots, Git, Terminal, Health and Activity; iPhone and Android expose Status,
+Files, Snapshots, Git, read-only Terminal, Health and Activity inside a bot's
+**Computer** page. Any client can revoke shell permission while a command runs
+elsewhere, and a phone can approve a prepared change without typing into a
+terminal.
 
 `computerPermissions` contains independent `browser`, `files` and `shell` booleans,
 all false when absent. Existing bots must explicitly enable capabilities after

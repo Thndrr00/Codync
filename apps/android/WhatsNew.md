@@ -17,11 +17,10 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 電腦健康頁：查看各服務的記憶體、CPU、磁碟、連接埠與大型檔案，勾選安全清理項目後批准刪除。
 
 ### en-US
-- A bot's details now has a Computer page: browse its workspace, preview text and images, upload, download, rename and delete. Rename and delete wait for your approval, and every file keeps its change history.
-- Workspace snapshots compare added, modified and deleted files and restore only what you select; a safety snapshot is taken first.
-- A Git panel shows branches, changes, diff and commits, and lets you create or switch branches, commit, push and open a pull request after approval.
-- Terminals are read-only on the phone: read live output, search, copy and approve closing a tab; typing stays on the computer.
-- Health shows memory, CPU, disk, ports and large files per service, with a safe cleanup list you approve.
+- A bot's Computer page browses its workspace, previews files, uploads, downloads and approves rename or delete, with per-file history.
+- Snapshots compare added, modified and deleted files and restore only what you select; a safety snapshot is taken first.
+- Git shows branches, changes and commits, and commits, pushes or opens a pull request after approval.
+- Read-only terminals show live output with search, copy and approved close; Health shows services, ports, large files and approved cleanup.
 
 ## 2.54.0
 
