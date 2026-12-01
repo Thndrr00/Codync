@@ -239,9 +239,11 @@ pub fn set(hub: &Hub, caller: &Caller, b: &Value) -> Result<Value> {
 /// The bot a role check applies to, for the methods that change what a role guards.
 fn target(hub: &Hub, method: &str, body: &Value) -> Option<String> {
     match method {
-        "send" | "answerQuestions" | "setTokenBudget" | "stop" | "teamAction" => {
-            body["botId"].as_str().map(str::to_owned)
-        }
+        "send" | "answerQuestions" | "setTokenBudget" | "stop" => body["botId"].as_str().map(str::to_owned),
+        "teamAction" => body["botId"]
+            .as_str()
+            .map(str::to_owned)
+            .or_else(|| body["taskId"].as_str().and_then(|id| super::tasks::owner(hub, id))),
         "respondPermission" => body["entryId"].as_str().and_then(|id| hub.store.entry(id)).map(|entry| entry.bot_id),
         "updateBot" => {
             let rules = ["approvalRules", "actionRules", "approvalRulesOn", "actionRulesOn", "instructions"]

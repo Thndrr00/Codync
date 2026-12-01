@@ -128,6 +128,11 @@ fn find<'a>(list: &'a mut [Task], id: &str) -> Result<&'a mut Task> {
     list.iter_mut().find(|task| task.id == id).ok_or_else(|| anyhow::anyhow!("unknown task"))
 }
 
+/// The bot responsible for a card, when it has one.
+pub(super) fn owner(hub: &Hub, id: &str) -> Option<String> {
+    tasks(hub).into_iter().find(|task| task.id == id)?.bot_id
+}
+
 pub fn list(hub: &Hub, b: &Value) -> Result<Value> {
     let bot = b["botId"].as_str().filter(|bot| !bot.is_empty());
     let state = b["state"].as_str().filter(|state| !state.is_empty()).map(State::parse).transpose()?;
