@@ -156,7 +156,7 @@ fn file_map(root: &Path) -> Result<BTreeMap<String, FileInfo>> {
                 .replace('\\', "/");
             let bytes = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
             let sha256 = STANDARD.encode(Sha256::digest(&bytes));
-            files.insert(relative, FileInfo { size: meta.len(), sha256: sha256[..16].to_owned() });
+            files.insert(relative, FileInfo { size: meta.len(), sha256: sha256.chars().take(16).collect() });
         }
     }
     Ok(files)
