@@ -70,6 +70,10 @@ function CallRecord({ botId, line }: { botId: string; line: Entry }) {
   const store = useStore()
   const [draft, setDraft] = useState<string | null>(null)
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  useEffect(() => {
+    setDraft(null)
+    setState('idle')
+  }, [line.id])
   const summary = line.data.callSummary
   const actions = line.data.callActions ?? []
   const saved = line.data.callNotes ?? ''

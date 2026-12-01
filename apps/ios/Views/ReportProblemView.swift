@@ -31,24 +31,24 @@ struct ReportProblemView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ModalHeader("Report a problem")
+            ModalHeader(L10n.tr("Report a problem"))
             ScrollView {
                 CardForm {
-                    CardSection(footer: "Nothing is sent until you confirm. Messages and files stay on this computer; a screenshot is attached only when you choose one.") {
-                        TextField("What went wrong? What did you expect?", text: $description, axis: .vertical)
+                    CardSection(footer: L10n.tr("Nothing is sent until you confirm. Messages and files stay on this computer; a screenshot is attached only when you choose one.")) {
+                        TextField(L10n.tr("What went wrong? What did you expect?"), text: $description, axis: .vertical)
                             .lineLimit(3...6)
                             .textFieldStyle(.plain)
                             .onChange(of: description) { _, _ in preview = nil; sent = false }
-                        Toggle("Include recent errors", isOn: $includeErrors)
+                        Toggle(L10n.tr("Include recent errors"), isOn: $includeErrors)
                             .toggleStyle(.codync)
                             .onChange(of: includeErrors) { _, _ in preview = nil }
-                        Toggle("Include the end of the host log", isOn: $includeLog)
+                        Toggle(L10n.tr("Include the end of the host log"), isOn: $includeLog)
                             .toggleStyle(.codync)
                             .onChange(of: includeLog) { _, _ in preview = nil }
                     }
-                    CardSection(title: "Screenshot") {
+                    CardSection(title: L10n.tr("Screenshot")) {
                         PhotosPicker(selection: $pickerItem, matching: .images) {
-                            Label(screenshot == nil ? "Attach a screenshot" : "Replace the screenshot", systemImage: "photo")
+                            Label(L10n.tr(screenshot == nil ? "Attach a screenshot" : "Replace the screenshot"), systemImage: "photo")
                                 .foregroundStyle(Palette.text)
                         }
                         .onChange(of: pickerItem) { _, item in
@@ -75,34 +75,34 @@ struct ReportProblemView: View {
                     }
                     CardSection {
                         HStack(spacing: 8) {
-                            Button(busy == .preview ? "Preparing…" : "Preview") { Task { await makePreview() } }
+                            Button(L10n.tr(busy == .preview ? "Preparing…" : "Preview")) { Task { await makePreview() } }
                                 .buttonStyle(.secondary)
                                 .disabled(!canPreview || busy != .idle)
-                            Button(busy == .submit ? "Sending…" : "Send report") { Task { await submit() } }
+                            Button(L10n.tr(busy == .submit ? "Sending…" : "Send report")) { Task { await submit() } }
                                 .buttonStyle(.primary)
                                 .disabled(preview == nil || busy != .idle)
                         }
                         if let preview {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("This is what will be sent").font(.footnote).fontWeight(.semibold)
+                                Text(L10n.tr("This is what will be sent")).font(.footnote).fontWeight(.semibold)
                                 Text("Codync \(preview.versions.host) · app \(preview.versions.app) · \(preview.platform)")
                                     .font(.caption).foregroundStyle(Palette.secondary)
                                 Text("\(preview.errors?.count ?? 0) recent errors\(includeLog ? " · \(preview.logLines) log lines" : "")\(screenshot != nil ? " · one screenshot" : "")")
                                     .font(.caption).foregroundStyle(Palette.secondary)
-                                Text("The report names the bot, turn and session only. It never includes messages, files, file names or paths.")
+                                Text(L10n.tr("The report names the bot, turn and session only. It never includes messages, files, file names or paths."))
                                     .font(.caption).foregroundStyle(Palette.tertiary)
                             }
                             .padding(.top, 4)
                         }
                         if sent {
-                            Text("Report sent. Thank you.").font(.footnote).foregroundStyle(Palette.secondary)
+                            Text(L10n.tr("Report sent. Thank you.")).font(.footnote).foregroundStyle(Palette.secondary)
                         }
                         if let error {
                             Text(L10n.tr(error)).font(.footnote).foregroundStyle(Palette.danger)
                         }
                     }
                     if !reports.isEmpty {
-                        CardSection(title: "Recent reports") {
+                        CardSection(title: L10n.tr("Recent reports")) {
                             ForEach(reports.prefix(5)) { report in
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     Text(Date(timeIntervalSince1970: Double(report.at) / 1000), format: .dateTime.month().day().hour().minute())
@@ -180,7 +180,7 @@ struct ReportProblemView: View {
     private func compressed(_ data: Data) -> Data? {
         guard let image = UIImage(data: data) else { return nil }
         let limit = 512 * 1024
-        if data.count <= limit, data.starts(with: [0x89, 0x50, 0x4e, 0x47]) || data.starts(with: [0xff, 0xd8]) {
+        if data.count <= limit, data.starts(with: Data([0x89, 0x50, 0x4e, 0x47])) || data.starts(with: Data([0xff, 0xd8])) {
             return data
         }
         var quality = 0.8

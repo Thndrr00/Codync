@@ -92,5 +92,5 @@ private fun reportOf(value: JsonObject): ProblemReportRow = ProblemReportRow(
     state = value["state"]?.jsonPrimitive?.contentOrNull.orEmpty(),
     kind = value["kind"]?.jsonPrimitive?.contentOrNull.orEmpty(),
     description = value["description"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-    hasScreenshot = value["screenshot"] != null,
+    hasScreenshot = value["screenshot"] is JsonObject,
 )

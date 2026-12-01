@@ -136,6 +136,10 @@ private struct CallRecordView: View {
         }
         .padding(12)
         .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .onChange(of: line.id) { _, _ in
+            draft = nil
+            state = .idle
+        }
     }
 
     private var stateText: String {
