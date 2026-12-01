@@ -180,7 +180,7 @@ fn device_row(device: Device) -> (String, String, String) {
 pub fn list(hub: &Hub, caller: &Caller, b: &Value) -> Result<Value> {
     let you = actor(caller).to_owned();
     if let Some(bot) = b["botId"].as_str() {
-        return Ok(one(hub, bot, &you));
+        return one(hub, bot, &you);
     }
     let bots: Vec<Value> = hub
         .store
