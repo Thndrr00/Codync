@@ -377,6 +377,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             // A card that waits for an approval can be answered from the notification itself.
             UNNotificationCategory(identifier: "needsInputApproval", actions: [approve, reject, reply], intentIdentifiers: []),
             UNNotificationCategory(identifier: "failed", actions: [open], intentIdentifiers: []),
+            // A paused bot has nothing to answer: its notification only opens the conversation.
+            UNNotificationCategory(identifier: "paused", actions: [open], intentIdentifiers: []),
             UNNotificationCategory(identifier: "digest", actions: [open], intentIdentifiers: []),
         ])
         #if DEBUG
