@@ -156,8 +156,8 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
                     {sectionTitle(section.section, tr)}
                   </Switch>
                   <Text size="caption" tone="secondary">{summary(section, tr)}</Text>
-                  {section.items.map((item) => (
-                    <div key={`${item.title}-${item.status}-${item.detail}`} className="settings-row">
+                  {section.items.map((item, index) => (
+                    <div key={index} className="settings-row">
                       <Text grow>{tr(item.title)}</Text>
                       <Text size="caption" tone={item.status === 'conflict' ? 'danger' : 'tertiary'}>{tr(item.detail)}</Text>
                     </div>
@@ -198,8 +198,8 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
                   <span>{`${section.imported} ${tr('imported')} · ${section.skipped} ${tr('skipped')}`}</span>
                 </ValueRow>
               ))}
-              {report.failed.map((failure) => (
-                <Text key={`${failure.section}-${failure.title}`} size="caption" tone="danger">
+              {report.failed.map((failure, index) => (
+                <Text key={index} size="caption" tone="danger">
                   {`${tr(failure.title)}: ${failure.error}`}
                 </Text>
               ))}

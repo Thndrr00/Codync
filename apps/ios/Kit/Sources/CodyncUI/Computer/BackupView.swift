@@ -141,7 +141,7 @@ public struct BackupView: View {
                         Text("\(section.imported) \(L10n.tr("imported")) · \(section.skipped) \(L10n.tr("skipped"))")
                             .font(.caption).foregroundStyle(Palette.secondary)
                     }
-                    ForEach(report.failed) { failure in
+                    ForEach(Array(report.failed.enumerated()), id: \.offset) { _, failure in
                         Text("\(failure.title): \(failure.error)").font(.caption).foregroundStyle(Palette.danger)
                     }
                 }

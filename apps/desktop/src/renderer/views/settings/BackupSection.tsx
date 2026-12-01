@@ -272,8 +272,8 @@ export function BackupSection({ store }: { store: BotStore }) {
                     {`${tr(section.section)}: ${section.imported} ${tr('imported')} · ${section.skipped} ${tr('skipped')}`}
                   </Text>
                 ))}
-                {report.failed.map((failure) => (
-                  <Text key={`${failure.section}-${failure.title}`} size="caption" tone="danger">
+                {report.failed.map((failure, index) => (
+                  <Text key={index} size="caption" tone="danger">
                     {`${failure.title}: ${failure.error}`}
                   </Text>
                 ))}

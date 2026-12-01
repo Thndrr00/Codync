@@ -46,7 +46,7 @@ public struct AccountArchiveView: View {
                             Toggle(sectionTitle(section.section), isOn: binding(for: section.section))
                                 .toggleStyle(.codync)
                             Text(summary(section)).font(.caption).foregroundStyle(Palette.secondary)
-                            ForEach(section.items) { item in
+                            ForEach(Array(section.items.enumerated()), id: \.offset) { _, item in
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     Text(L10n.tr(item.title)).lineLimit(2)
                                     Spacer(minLength: 8)
@@ -78,7 +78,7 @@ public struct AccountArchiveView: View {
                             ValueRow(sectionTitle(section.section),
                                      value: "\(section.imported) \(L10n.tr("imported")) · \(section.skipped) \(L10n.tr("skipped"))")
                         }
-                        ForEach(report.failed) { failure in
+                        ForEach(Array(report.failed.enumerated()), id: \.offset) { _, failure in
                             Text("\(L10n.tr(failure.title)): \(failure.error)")
                                 .font(.caption)
                                 .foregroundStyle(Palette.danger)
