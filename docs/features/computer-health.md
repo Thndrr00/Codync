@@ -25,10 +25,10 @@ line into "back to normal". Older duplicate banners are coalesced when the host 
 
 | Client | Where |
 |---|---|
-| Desktop | Settings → Diagnostics → Computer health (numbers, agents, the two levels to edit); a line in the notch island when memory is short |
-| Android | the Status tab of the computer panel: level, memory, CPU, disk and agents |
-| Terminal | one amber word in the header when memory is short |
-| iPhone | not done (no iOS work was asked for) |
+| Desktop | Settings → Diagnostics → Computer health (numbers, agents, the two levels to edit); the **Health** tab of a bot's computer panel; a line in the notch island when memory is short |
+| Android | the **Health** tab of a bot's Computer page: level, memory, CPU, disk, services, ports, large files and cleanup |
+| Terminal | one amber word in the header when memory is short; the **Health** tab of the computer sheet |
+| iPhone | the **Health** tab of a bot's Computer page: the same reading and cleanup list |
 
 ## Health panel and cleanup
 

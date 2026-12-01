@@ -16,6 +16,7 @@ export function WorkspaceTerminalPanel({ botId, store }: { botId: string; store:
   const model = useModel(useMemo(() => new WorkspaceTerminalStore(botId, () => store.ready()), [botId, store]))
   const [search, setSearch] = useState('')
   const [input, setInput] = useState('')
+  const [snapshotFirst, setSnapshotFirst] = useState(false)
   const output = useRef<HTMLPreElement>(null)
   useEffect(() => {
     void model.load()
@@ -36,7 +37,8 @@ export function WorkspaceTerminalPanel({ botId, store }: { botId: string; store:
   return <VStack gap={10} className="workspace-panel">
     <HStack gap={8} wrap>
       <Button kind="secondary" disabled={model.loading || model.busy} onClick={() => void model.load()}>{tr('Refresh')}</Button>
-      <Button disabled={model.busy} onClick={() => void model.open()}>{tr('New terminal')}</Button>
+      <Button disabled={model.busy} onClick={() => void model.open(snapshotFirst)}>{tr('New terminal')}</Button>
+      <label className="workspace-check"><input type="checkbox" checked={snapshotFirst} onChange={() => setSnapshotFirst(!snapshotFirst)} /> {tr('Snapshot first')}</label>
       <Text size="caption" tone="secondary">{model.alive ? tr('Running in the bot workspace') : model.exit !== null ? tr('Exited ({code})').replace('{code}', String(model.exit)) : tr('No terminal selected')}</Text>
     </HStack>
     <HStack gap={10} align="start" className="workspace-terminal-layout">

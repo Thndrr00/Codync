@@ -201,10 +201,13 @@ pub fn apply_restore(root: &Path, bot: &str, plan: &Value, actor: &str) -> Resul
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let temp =
-            target.with_extension(format!("{}.restore", target.extension().and_then(|e| e.to_str()).unwrap_or("file")));
+        let temp = target.with_file_name(format!(".{}.restore", uuid::Uuid::new_v4()));
         std::fs::write(&temp, &bytes)?;
-        std::fs::rename(&temp, &target)?;
+        if std::fs::rename(&temp, &target).is_err() {
+            // Windows refuses to rename over an existing file; copy replaces it and keeps the bytes checked.
+            std::fs::copy(&temp, &target)?;
+            let _ = std::fs::remove_file(&temp);
+        }
         files::record(bot, path, "restored", entry.size, Some(&entry.sha256), actor)?;
         restored.push(json!({"path": path, "size": entry.size}));
     }

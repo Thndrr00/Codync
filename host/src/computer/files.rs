@@ -217,8 +217,7 @@ fn finish_upload(temp: &Path, target: &Path, root: &Path) -> Result<()> {
     if std::fs::rename(temp, target).is_ok() {
         return Ok(());
     }
-    let copy =
-        target.with_extension(format!("{}.partial", target.extension().and_then(|e| e.to_str()).unwrap_or("file")));
+    let copy = target.with_file_name(format!(".{}.partial", uuid::Uuid::new_v4()));
     std::fs::copy(temp, &copy).with_context(|| format!("copying into {}", root.display()))?;
     std::fs::rename(&copy, target)?;
     std::fs::remove_file(temp).ok();
@@ -374,8 +373,8 @@ fn join(path: &str, name: &str) -> String {
 
 fn resolve_dir(root: &Path, relative: &str) -> Result<PathBuf> {
     let base = std::fs::canonicalize(root).map_err(|_| anyhow!("This bot's folder is missing"))?;
-    let clean = normal(relative)?;
-    let path = base.join(clean);
+    let clean = if relative.trim_matches('/').is_empty() { String::new() } else { normal(relative)? };
+    let path = if clean.is_empty() { base.clone() } else { base.join(clean) };
     let path = std::fs::canonicalize(&path).map_err(|_| anyhow!("That folder no longer exists"))?;
     ensure!(path.starts_with(&base), "That path is outside this bot's folder");
     ensure!(path.is_dir(), "That path is not a folder");

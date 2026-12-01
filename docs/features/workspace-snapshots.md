@@ -10,9 +10,10 @@ is refused rather than silently truncated.
 ## Creating
 
 `createWorkspaceSnapshot {botId, label}` validates and writes the archive under a temporary name,
-renames it only when complete, and keeps the newest 60. `runComputerCommand` accepts
-`snapshotBefore: true`: a "Before command" snapshot is written before the shell starts, and the
-command does not run if the snapshot fails. `workspaceSnapshots` lists the archives newest first.
+renames it only when complete, and keeps the newest 60. Desktop's terminal has **Snapshot first**
+before it opens a shell; `runComputerCommand` accepts `snapshotBefore: true`, which writes a
+"Before command" snapshot and does not run the command if the snapshot fails.
+`workspaceSnapshots` lists the archives newest first.
 
 ## Comparing
 

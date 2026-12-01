@@ -60,12 +60,16 @@ export class WorkspaceTerminalStore extends Observable {
     }
   }
 
-  async open(cols = 100, rows = 30) {
+  async open(snapshotFirst = false, cols = 100, rows = 30) {
     if (this.busy) return
     this.busy = true
     this.error = null
     this.changed()
     try {
+      if (snapshotFirst) {
+        await this.call('createWorkspaceSnapshot', { label: 'Before terminal' }, 120_000)
+        this.notice = 'Snapshot saved before the terminal'
+      }
       const tab = await this.call<TerminalTab>('openTerminalTab', { cols, rows })
       this.selected = tab.id
       this.output = ''

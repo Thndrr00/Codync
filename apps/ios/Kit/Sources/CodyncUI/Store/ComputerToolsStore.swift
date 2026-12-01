@@ -80,7 +80,6 @@ public final class ComputerToolsStore {
             previewImage = nil
             info = nil
             history = []
-            selectedTab = nil
         } catch {
             self.error = message(error)
         }
@@ -104,7 +103,11 @@ public final class ComputerToolsStore {
             info = file
             preview = text
             history = []
-            previewImage = file.image && file.size <= 20 * 1024 * 1024 ? try? await fetchData(target, info: file) : nil
+            if file.image && file.size <= 20 * 1024 * 1024 {
+                previewImage = try? await fetchData(target, info: file)
+            } else {
+                previewImage = nil
+            }
         } catch {
             self.error = message(error)
         }
@@ -140,7 +143,7 @@ public final class ComputerToolsStore {
                 body.offset = Int64(offset)
                 body.data = data.subdata(in: offset..<end).base64EncodedString()
                 body.done = end >= data.count
-                let _: [String: Bool] = try await request("uploadWorkspaceFile", body, timeout: 60)
+                let _: [String: CodableValue] = try await request("uploadWorkspaceFile", body, timeout: 60)
                 offset = end
                 uploadProgress = data.isEmpty ? 1 : Double(offset) / Double(data.count)
             } while offset < data.count
