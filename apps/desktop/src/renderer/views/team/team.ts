@@ -175,6 +175,9 @@ export const HANDOFF_LABELS: Record<HandoffStatus, string> = {
   cancelled: 'Stopped',
 }
 
+/** Runs a team action, labels it while busy, and reloads the overview afterwards. */
+export type RunAction = (label: string, work: () => Promise<unknown>) => Promise<void>
+
 export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
