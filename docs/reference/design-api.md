@@ -47,6 +47,7 @@ curl -s http://127.0.0.1:19222/api/openapi.json \
 | `snippets` | `{query?}` | `{snippets: [{id, name, description, html}], query, count}`: the reusable HTML fragments matching `query` |
 | `brandKits` | `{}` | `{kits: [{id, name, description, sourceUrl?, base, swatch, rules, logos, fonts, bots, systemId, createdAt, updatedAt, licenseWarning}], count, licenseWarning}` |
 | `brandKit` | `{id}` | `{kit, tokens, baseTokens, css, designMd, filenames, licenseWarning}`: the kit, its resolved and base token groups, and both documents |
+| `brandKitBaseTokens` | `{base}` | `{base, name, tokens}`: one base system's resolved groups, for the editor |
 | `brandKitDocument` | `{id}` | `{id, name, tokensCss, designMd, filenames}`: just the generated files |
 | `saveBrandKit` | `{id?, name, description?, sourceUrl?, base?, overrides?, dark?, rules?, logos?, fonts?}` | `{kit, systemId}`: creates or updates the kit and its imported design system |
 | `applyBrandKit` | `{id, botIds}` | `{id, applied, bots: [{id, name}]}`: gives each named bot the kit's design system |

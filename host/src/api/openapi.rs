@@ -42,7 +42,7 @@ pub const OPENAPI: &str = r##"{
     "/api/{method}": {
       "post": {
         "summary": "Run one host method",
-        "description": "The method names the operation and the body carries its arguments. The method table below maps each documented method to its request and answer schema.\n\n| Method | Request | Answer |\n| --- | --- | --- |\n| `designSystems` | `EmptyRequest` | `DesignSystemsResponse` |\n| `brandKits` | `EmptyRequest` | `BrandKitsResponse` |\n| `brandKit` | `BrandKitRequest` | `BrandKitDetailResponse` |\n| `brandKitDocument` | `BrandKitRequest` | `BrandKitDocumentResponse` |\n| `saveBrandKit` | `SaveBrandKitRequest` | `SaveBrandKitResponse` |\n| `applyBrandKit` | `ApplyBrandKitRequest` | `ApplyBrandKitResponse` |\n| `deleteBrandKit` | `BrandKitRequest` | `Answer` |\n| `designTemplates` | `EmptyRequest` | `DesignTemplatesResponse` |\n| `designPrompts` | `EmptyRequest` | `DesignPromptsResponse` |\n| `designProjects` | `EmptyRequest` | `DesignProjectsResponse` |\n| `designProjectFiles` | `StudioProjectRequest` | `DesignProjectFilesResponse` |\n| `readDesignFile` | `ReadDesignFileRequest` | `ReadDesignFileResponse` |\n| `designSource`, `designStudio` | `EmptyRequest` | `DesignSourceStatus` |\n| `designProjectsShared` | `EmptyRequest` | `DesignProjectsSharedResponse` |\n| `shareDesignProject` | `ShareDesignProjectRequest` | `ShareDesignProjectResponse` |\n| `library` | `LibraryRequest` | `LibraryResponse` |\n| `readArtifact` | `ReadArtifactRequest` | `ReadArtifactResponse` |\n| `exportArtifact` | `ArtifactRequest` | `ExportArtifactResponse` |\n| `exportArtifactFile` | `ExportArtifactFileRequest` | `ExportArtifactFileResponse` |\n| `artifactVersions` | `ArtifactRequest` | `ArtifactVersionsResponse` |\n| `reviewItems` | `ReviewItemsRequest` | `ReviewItemsResponse` |\n| `chatCall` | `ChatCallRequest` | `PublishArtifactResponse` or `ListArtifactsResponse` |\n| `plugins` | `EmptyRequest` | `PluginsResponse` |\n| `installPlugin` | `InstallPluginRequest` | `InstallPluginResponse` |\n| `approvePlugin` | `ApprovePluginRequest` | `ApprovePluginResponse` |\n| `revokePlugin` | `RevokePluginRequest` | `RevokePluginResponse` |\n| `pluginScaffold` | `PluginScaffoldRequest` | `PluginCheckResponse` |\n| `pluginValidate` | `PluginValidateRequest` | `PluginCheckResponse` |",
+        "description": "The method names the operation and the body carries its arguments. The method table below maps each documented method to its request and answer schema.\n\n| Method | Request | Answer |\n| --- | --- | --- |\n| `designSystems` | `EmptyRequest` | `DesignSystemsResponse` |\n| `brandKits` | `EmptyRequest` | `BrandKitsResponse` |\n| `brandKit` | `BrandKitRequest` | `BrandKitDetailResponse` |\n| `brandKitBaseTokens` | `BrandKitBaseRequest` | `BrandKitBaseResponse` |\n| `brandKitDocument` | `BrandKitRequest` | `BrandKitDocumentResponse` |\n| `saveBrandKit` | `SaveBrandKitRequest` | `SaveBrandKitResponse` |\n| `applyBrandKit` | `ApplyBrandKitRequest` | `ApplyBrandKitResponse` |\n| `deleteBrandKit` | `BrandKitRequest` | `Answer` |\n| `designTemplates` | `EmptyRequest` | `DesignTemplatesResponse` |\n| `designPrompts` | `EmptyRequest` | `DesignPromptsResponse` |\n| `designProjects` | `EmptyRequest` | `DesignProjectsResponse` |\n| `designProjectFiles` | `StudioProjectRequest` | `DesignProjectFilesResponse` |\n| `readDesignFile` | `ReadDesignFileRequest` | `ReadDesignFileResponse` |\n| `designSource`, `designStudio` | `EmptyRequest` | `DesignSourceStatus` |\n| `designProjectsShared` | `EmptyRequest` | `DesignProjectsSharedResponse` |\n| `shareDesignProject` | `ShareDesignProjectRequest` | `ShareDesignProjectResponse` |\n| `library` | `LibraryRequest` | `LibraryResponse` |\n| `readArtifact` | `ReadArtifactRequest` | `ReadArtifactResponse` |\n| `exportArtifact` | `ArtifactRequest` | `ExportArtifactResponse` |\n| `exportArtifactFile` | `ExportArtifactFileRequest` | `ExportArtifactFileResponse` |\n| `artifactVersions` | `ArtifactRequest` | `ArtifactVersionsResponse` |\n| `reviewItems` | `ReviewItemsRequest` | `ReviewItemsResponse` |\n| `chatCall` | `ChatCallRequest` | `PublishArtifactResponse` or `ListArtifactsResponse` |\n| `plugins` | `EmptyRequest` | `PluginsResponse` |\n| `installPlugin` | `InstallPluginRequest` | `InstallPluginResponse` |\n| `approvePlugin` | `ApprovePluginRequest` | `ApprovePluginResponse` |\n| `revokePlugin` | `RevokePluginRequest` | `RevokePluginResponse` |\n| `pluginScaffold` | `PluginScaffoldRequest` | `PluginCheckResponse` |\n| `pluginValidate` | `PluginValidateRequest` | `PluginCheckResponse` |",
         "parameters": [
           {
             "name": "method",
@@ -165,6 +165,7 @@ pub const OPENAPI: &str = r##"{
           "designTokens",
           "brandKits",
           "brandKit",
+          "brandKitBaseTokens",
           "brandKitDocument",
           "saveBrandKit",
           "applyBrandKit",
@@ -531,6 +532,22 @@ pub const OPENAPI: &str = r##"{
           "designMd": { "type": "string", "description": "The generated `DESIGN.md`." },
           "filenames": { "type": "object", "additionalProperties": { "type": "string" } },
           "licenseWarning": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "BrandKitBaseRequest": {
+        "type": "object",
+        "required": ["base"],
+        "properties": { "base": { "type": "string", "description": "A built-in or imported design system id." } },
+        "additionalProperties": false
+      },
+      "BrandKitBaseResponse": {
+        "type": "object",
+        "required": ["base", "name", "tokens"],
+        "properties": {
+          "base": { "type": "string" },
+          "name": { "type": "string" },
+          "tokens": { "type": "object", "description": "The base's resolved colors, type, shape and layout.", "additionalProperties": true }
         },
         "additionalProperties": false
       },
@@ -1115,6 +1132,7 @@ mod tests {
             "designSystems",
             "brandKits",
             "brandKit",
+            "brandKitBaseTokens",
             "brandKitDocument",
             "saveBrandKit",
             "applyBrandKit",
@@ -1138,6 +1156,7 @@ mod tests {
         for schema in [
             "BrandKitsResponse",
             "BrandKitDetailResponse",
+            "BrandKitBaseResponse",
             "BrandKitDocumentResponse",
             "SaveBrandKitRequest",
             "SaveBrandKitResponse",

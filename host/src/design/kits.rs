@@ -21,8 +21,15 @@ use std::sync::Arc;
 
 /// Methods this module answers (see `api::route`). They are async because applying a kit saves
 /// bots through the hub, which announces the identity change to a running agent.
-pub const METHODS: &[&str] =
-    &["brandKits", "brandKit", "saveBrandKit", "deleteBrandKit", "brandKitDocument", "applyBrandKit"];
+pub const METHODS: &[&str] = &[
+    "brandKits",
+    "brandKit",
+    "brandKitBaseTokens",
+    "brandKitDocument",
+    "saveBrandKit",
+    "deleteBrandKit",
+    "applyBrandKit",
+];
 
 /// Brand kits this computer can hold; enough for a person's projects, not a marketplace.
 pub const MAX_KITS: usize = 20;
@@ -92,6 +99,7 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
     match method {
         "brandKits" => list_answer(&hub.store),
         "brandKit" => detail(&hub.store, b),
+        "brandKitBaseTokens" => base_tokens(&hub.store, b),
         "saveBrandKit" => save(&hub.store, b),
         "deleteBrandKit" => delete(&hub.store, b),
         "brandKitDocument" => document(&hub.store, b),
@@ -297,6 +305,14 @@ fn detail(store: &Store, b: &Value) -> Result<Value> {
         "filenames": {"tokens": "tokens.css", "design": "DESIGN.md"},
         "licenseWarning": super::assets::WARNING,
     }))
+}
+
+/// `brandKitBaseTokens {base}`: a base system's resolved groups, so the editor can tell an
+/// inherited value from an override without parsing a stylesheet itself.
+fn base_tokens(store: &Store, b: &Value) -> Result<Value> {
+    let base = arg(b, "base")?;
+    let (name, tokens) = super::resolved(store, base).with_context(|| format!("unknown base design system {base}"))?;
+    Ok(json!({"base": base, "name": name, "tokens": groups(&tokens)}))
 }
 
 /// `brandKitDocument {id}`: just `tokens.css` and `DESIGN.md`, for a copy or a preview.
@@ -619,6 +635,9 @@ mod tests {
         let css = document(&store, &json!({"id": id})).expect("document");
         assert!(css["tokensCss"].as_str().is_some_and(|css| css.contains("--color-accent: #ff4d00;")));
         assert!(css["designMd"].as_str().is_some_and(|md| md.contains("## Rules") && md.contains("## Logos")));
+        let base = base_tokens(&store, &json!({"base": "neutral"})).expect("base tokens");
+        assert_eq!(base["name"], "Neutral Modern");
+        assert!(base["tokens"]["colors"]["color-background"].as_str().is_some());
     }
 
     fn styles(store: &Store) -> Vec<Value> {

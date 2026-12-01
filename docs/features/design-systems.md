@@ -545,13 +545,15 @@ system: the kit's id is also the id of an imported design system (`design.custom
 follow it through the ordinary `designSystem` field, every picker lists it, and `designTokens`,
 `designSystemDiff`, the profile brief and the artifact look all keep working unchanged.
 
-The host owns the kit (`host/src/design/kits.rs`). Six methods cover it:
+The host owns the kit (`host/src/design/kits.rs`). Seven methods cover it:
 
 - `brandKits {}` answers `{kits: [kit], count, licenseWarning}`; each kit carries its `swatch`, its
   `logos` (`{kind, url}`), its `fonts` (`{family, role, available, fallback}`), its `rules`, the
   `bots` and groups that follow it, and `systemId` (the same as `id`).
 - `brandKit {id}` answers the same kit plus its resolved `tokens` and `baseTokens` (color, type,
   shape and layout groups), the generated `css` (`tokens.css`) and `designMd` (`DESIGN.md`).
+- `brandKitBaseTokens {base}` answers `{base, name, tokens}`, the base's resolved groups, so the
+  editor can tell an inherited value from an override without parsing a stylesheet.
 - `brandKitDocument {id}` answers just `{tokensCss, designMd, filenames}` for a preview or a copy.
 - `saveBrandKit {id?, name, description?, sourceUrl?, base?, overrides?, dark?, rules?, logos?,
   fonts?}` creates or updates a kit and its design system. `overrides` takes the same `colors`,
