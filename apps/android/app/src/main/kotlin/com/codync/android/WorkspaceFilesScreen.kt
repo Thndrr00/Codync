@@ -71,7 +71,7 @@ import kotlinx.coroutines.withContext
             val target = if (model.path.isEmpty()) entry.name else "${model.path}/${entry.name}"
             row {
                 Row(Modifier.fillMaxWidth().contextActions {
-                    if (entry.directory) emptyList() else listOf(
+                    if (entry.directory) emptyList<MenuItem>() else listOf(
                         MenuItem("Download", icon = "arrow.down.to.line") { model.download(target, entry.name) },
                         MenuItem("Rename", icon = "pencil") { renaming = entry; renameText = entry.name },
                         MenuItem("Delete", icon = "trash", destructive = true) { model.delete(target) },
