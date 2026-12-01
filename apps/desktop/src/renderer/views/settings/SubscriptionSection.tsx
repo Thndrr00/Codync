@@ -139,7 +139,7 @@ export function SubscriptionSection({ store }: { store: BotStore }) {
                   <Button kind="secondary" onClick={() => open(data.manageUrl!)}>Manage billing</Button>
                 ) : null}
                 {data.actions.canRetry ? (
-                  <Button kind="secondary" disabled={busy} onClick={() => void retry()}>{busy ? 'Trying…' : 'Try again'}</Button>
+                  <Button kind="secondary" disabled={busy} onClick={() => void retry()}>{retryLabel(data, busy)}</Button>
                 ) : null}
                 {data.actions.canPrepareMigration && data.migration.state === 'none' ? (
                   <Button kind="secondary" disabled={busy} onClick={() => void prepare()}>{busy ? 'Preparing…' : 'Prepare my setup'}</Button>
@@ -214,6 +214,12 @@ function hasActions(data: SubscriptionStatus): boolean {
       (data.actions.canPrepareMigration && data.migration.state === 'ready') ||
       (data.actions.canPrepareMigration && data.migration.state === 'none'),
   )
+}
+
+/** A provisioning plan with no machine starts it; one with a machine checks it; a failed one retries. */
+function retryLabel(data: SubscriptionStatus, busy: boolean): string {
+  if (busy) return data.status === 'failed' ? 'Trying…' : data.hostedComputer ? 'Checking…' : 'Setting up…'
+  return data.status === 'failed' ? 'Try again' : data.hostedComputer ? 'Check again' : 'Set up now'
 }
 
 function cloudIcon(state: SubscriptionStatus['status']): string {

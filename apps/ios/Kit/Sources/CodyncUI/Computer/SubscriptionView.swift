@@ -89,7 +89,7 @@ public struct SubscriptionView: View {
                         Button(L10n.tr("Manage billing")) { openURL(url) }.buttonStyle(.secondary)
                     }
                     if data.actions.canRetry {
-                        Button(busy ? L10n.tr("Trying…") : L10n.tr("Try again")) { Task { await retry() } }
+                        Button(retryLabel(data, busy: busy)) { Task { await retry() } }
                             .buttonStyle(.secondary)
                             .disabled(busy)
                     }
@@ -154,6 +154,14 @@ public struct SubscriptionView: View {
         (data.actions.canChoosePlan && data.plansUrl != nil)
             || (data.actions.canManageBilling && data.manageUrl != nil)
             || data.actions.canRetry
+    }
+
+    /// A provisioning plan with no machine starts it; one with a machine checks it; a failed one retries.
+    private func retryLabel(_ data: SubscriptionStatus, busy: Bool) -> String {
+        if busy {
+            return L10n.tr(data.status == "failed" ? "Trying…" : data.hostedComputer == nil ? "Setting up…" : "Checking…")
+        }
+        return L10n.tr(data.status == "failed" ? "Try again" : data.hostedComputer == nil ? "Set up now" : "Check again")
     }
 
     private func date(_ at: Int64) -> String {

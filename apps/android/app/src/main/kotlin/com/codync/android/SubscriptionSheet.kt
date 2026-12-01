@@ -66,7 +66,8 @@ import java.util.Locale
 @Composable private fun SubscriptionContent(status: SubscriptionStatus, busy: Boolean, actionError: String?,
     open: androidx.compose.ui.platform.UriHandler, onRetry: () -> Unit) {
     CardSection(footer = tr(status.localNotice)) {
-        status.warning?.let { row { Text(tr(it), color = Palette.danger, style = Type.body) } }
+        val warning = status.warning
+        if (warning != null) row { Text(tr(warning), color = Palette.danger, style = Type.body) }
         row {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -80,14 +81,16 @@ import java.util.Locale
         if (status.plan == "managed" && !status.provider.available) {
             row { Text(tr(status.provider.notice), style = Type.caption, color = Palette.warning) }
         }
-        status.hostedComputer?.let { computer ->
+        val computer = status.hostedComputer
+        if (computer != null) {
             row {
                 ValueRow(computer.name, value = listOfNotNull(
                     tr(machineLabel(computer.state)), computer.address, computer.region).joinToString(" · "))
             }
         }
         for (line in dates(status)) row { Text(line, style = Type.caption, color = Palette.secondary) }
-        actionError?.let { row { Text(tr(it), color = Palette.danger, style = Type.body) } }
+        val message = actionError
+        if (message != null) row { Text(tr(message), color = Palette.danger, style = Type.body) }
         if (hasActions(status)) row {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val plansUrl = status.plansUrl
@@ -99,7 +102,7 @@ import java.util.Locale
                     SecondaryButton(tr("Manage billing")) { open.openUri(manageUrl) }
                 }
                 if (status.actions.canRetry) {
-                    SecondaryButton(if (busy) tr("Trying…") else tr("Try again"), enabled = !busy, action = onRetry)
+                    SecondaryButton(retryLabel(status, busy), enabled = !busy, action = onRetry)
                 }
             }
         }
@@ -123,8 +126,9 @@ import java.util.Locale
                     .replace("{notes}", status.migration.memoryNotes.toString())
                     .replace("{artifacts}", status.migration.artifacts.toString()), style = Type.body, color = Palette.text)
             }
-            status.migration.exportedAt?.let { at ->
-                row { Text(tr("Prepared {when}.").replace("{when}", date(at)), style = Type.caption, color = Palette.tertiary) }
+            val exportedAt = status.migration.exportedAt
+            if (exportedAt != null) {
+                row { Text(tr("Prepared {when}.").replace("{when}", date(exportedAt)), style = Type.caption, color = Palette.tertiary) }
             }
         }
     }
@@ -177,6 +181,12 @@ private fun number(value: Double): String =
 private fun hasActions(status: SubscriptionStatus): Boolean =
     (status.actions.canChoosePlan && status.plansUrl != null) ||
         (status.actions.canManageBilling && status.manageUrl != null) || status.actions.canRetry
+
+/** A provisioning plan with no machine starts it; one with a machine checks it; a failed one retries. */
+@Composable private fun retryLabel(status: SubscriptionStatus, busy: Boolean): String {
+    if (busy) return tr(if (status.status == "failed") "Trying…" else if (status.hostedComputer == null) "Setting up…" else "Checking…")
+    return tr(if (status.status == "failed") "Try again" else if (status.hostedComputer == null) "Set up now" else "Check again")
+}
 
 @Composable private fun dates(status: SubscriptionStatus): List<String> {
     val lines = mutableListOf<String>()
