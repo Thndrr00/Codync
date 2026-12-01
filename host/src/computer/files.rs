@@ -47,13 +47,6 @@ impl Uploads {
         Ok(())
     }
 
-    fn get(&self, id: &str) -> Option<(String, String, PathBuf, u64)> {
-        self.0
-            .locked()
-            .get(id)
-            .map(|upload| (upload.bot.clone(), upload.relative.clone(), upload.temp.clone(), upload.size))
-    }
-
     fn write(&self, id: &str, offset: u64, bytes: &[u8]) -> Result<(String, String, u64)> {
         let mut map = self.0.locked();
         let upload = map.get_mut(id).ok_or_else(|| anyhow!("That upload is gone; start it again"))?;
