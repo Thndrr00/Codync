@@ -147,6 +147,7 @@ pub(super) fn run(strategy: Strategy, opening_tokens: usize) -> Result<Run> {
         }
     }
     let n = QUESTIONS.len();
+    let per_question = u128::try_from(n).unwrap_or(1);
     Ok(Run {
         at: now_ms(),
         strategy,
@@ -154,7 +155,7 @@ pub(super) fn run(strategy: Strategy, opening_tokens: usize) -> Result<Run> {
         precision: precision / ratio(n, 1),
         tokens: read / n,
         opening_tokens,
-        latency_us: u64::try_from(micros / u128::try_from(n).unwrap_or(1).max(1)).unwrap_or(u64::MAX),
+        latency_us: u64::try_from(micros / per_question).unwrap_or(u64::MAX),
         misses,
     })
 }

@@ -144,12 +144,14 @@ fn act(hub: &Hub, cfg: &BotConfig, b: &Value) -> Result<Value> {
     super::trail::record(
         &hub.store,
         &cfg.id,
-        name,
-        layer.is_none(),
-        label,
-        b["reason"].as_str().unwrap_or_default(),
-        version.id,
-        version.at,
+        super::trail::Decision {
+            file: name,
+            shared: layer.is_none(),
+            action: label,
+            reason: b["reason"].as_str().unwrap_or_default(),
+            version: version.id,
+            at: version.at,
+        },
     )?;
     Ok(json!({"version": version.id}))
 }

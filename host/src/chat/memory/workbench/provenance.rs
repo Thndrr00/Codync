@@ -212,5 +212,9 @@ pub(super) fn act(hub: &Hub, cfg: &BotConfig, name: &str, args: &Value, confirme
         Some(base),
         Writer { author: Author::User, bot: None, cause, message: None },
     )?;
-    trail::record(&hub.store, &cfg.id, file, layer.is_none(), label, reason, version.id, version.at)
+    trail::record(
+        &hub.store,
+        &cfg.id,
+        trail::Decision { file, shared: layer.is_none(), action: label, reason, version: version.id, at: version.at },
+    )
 }

@@ -28,23 +28,29 @@ pub fn list(store: &Store, bot_id: &str) -> Vec<Value> {
     }
 }
 
+/// One decision about a belief, before it is appended to the trail.
+pub struct Decision<'a> {
+    pub file: &'a str,
+    pub shared: bool,
+    pub action: &'a str,
+    pub reason: &'a str,
+    pub version: i64,
+    pub at: i64,
+}
+
 /// Appends one decision: what the person did, why, and the version it made.
-pub fn record(
-    store: &Store,
-    bot_id: &str,
-    file: &str,
-    shared: bool,
-    action: &str,
-    reason: &str,
-    version: i64,
-    at: i64,
-) -> Result<()> {
+pub fn record(store: &Store, bot_id: &str, decision: Decision<'_>) -> Result<()> {
     let mut all = list(store, bot_id);
-    let reason = crate::agent::acp::truncate(reason.trim(), 500);
+    let reason = crate::agent::acp::truncate(decision.reason.trim(), 500);
     all.insert(
         0,
         json!({
-            "file": file, "shared": shared, "action": action, "reason": reason, "version": version, "at": at,
+            "file": decision.file,
+            "shared": decision.shared,
+            "action": decision.action,
+            "reason": reason,
+            "version": decision.version,
+            "at": decision.at,
         }),
     );
     all.truncate(TRAIL_MAX);
