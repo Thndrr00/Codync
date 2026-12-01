@@ -45,10 +45,10 @@ import java.util.Date
                     if (report.devices.isEmpty()) CardSection {
                         row { Text(tr("No devices have access."), color = Palette.secondary) }
                     }
-                    for (device in report.devices) CardSection(device.name) {
+                    for (device in report.devices) CardSection(deviceTitle(device)) {
                         row { ValueRow("State", value = tr(if (device.connected) "Connected" else "Disconnected")) }
-                        row { ValueRow("Scopes", value = device.scopes.joinToString(", ")) }
-                        row { ValueRow("Source", value = device.source) }
+                        row { ValueRow("Scopes", value = device.scopes.ifEmpty { listOf("no scopes") }.joinToString(", ") { tr(it) }) }
+                        row { ValueRow("Source", value = tr(if (device.source == "account") "Approved through the account" else "Paired with a QR code")) }
                         row { ValueRow("Public device key", value = device.key) }
                         row { ValueRow("Last access", value = device.lastSeenAt?.let(::securityTime) ?: tr("Not recorded")) }
                         for (alert in device.alerts) row { Text(tr(alert), color = Palette.danger, style = Type.body) }
@@ -72,4 +72,7 @@ import java.util.Date
         } })
     }
 }
+@Composable private fun deviceTitle(device: SecurityDevice): String =
+    if (device.isCurrent) tr("{name} (this device)").replace("{name}", device.name) else device.name
+
 private fun securityTime(at: Long): String = DateFormat.getDateTimeInstance().format(Date(at))

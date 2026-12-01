@@ -59,9 +59,9 @@ import java.util.Date
         CardForm {
             val now = status
             if (now == null) {
-                CardSection {
+                CardSection(footer = error) {
                     row {
-                        if (error != null) Text(error!!, style = Type.body, color = Palette.danger) else Spinner()
+                        if (error != null) SecondaryButton("Try again", action = { scope.launch { load() } }) else Spinner()
                     }
                 }
             } else {
@@ -188,7 +188,8 @@ import java.util.Date
             }
         }
     }
-    CodyncDialog("Backup recovery code", revealed != null, { revealed = null }, revealed?.notice) {
+    CodyncDialog("Backup recovery code", revealed != null, { revealed = null },
+        revealed?.let { "${it.notice}\n\n${it.key}" }) {
         listOfNotNull(revealed?.let { key ->
             DialogAction("Copy code") { clipboard.setText(AnnotatedString(key.key)); revealed = null }
         })
