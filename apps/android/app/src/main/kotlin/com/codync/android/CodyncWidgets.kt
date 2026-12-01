@@ -417,16 +417,16 @@ private fun rank(bot: WidgetBot) = when (bot.status) { "needsInput" -> 0; "worki
         if (feed.routines.isEmpty()) {
             Text(if (feed.computerId == null && !sample) "Open Codync to pair with your computer." else "No routines scheduled.",
                 style = style(12f, secondary), maxLines = 3)
-            return@Column
-        }
-        for (routine in feed.routines.take(if (layout == ProviderLayout.Large) 4 else if (layout == ProviderLayout.Medium) 3 else 2)) {
-            val open = if (sample) GlanceModifier else GlanceModifier.clickable(actionStartActivity(widgetIntent(context, feed, routine.botId)))
-            Column(open.fillMaxWidth().padding(bottom = 7.dp)) {
-                Text(routine.name, style = style(12f, ink, FontWeight.Medium), maxLines = 1)
-                Text("${routine.botName} · ${routineTime(routine.nextRunAt)}", style = style(10f, secondary), maxLines = 1)
+        } else {
+            for (routine in feed.routines.take(if (layout == ProviderLayout.Large) 4 else if (layout == ProviderLayout.Medium) 3 else 2)) {
+                val open = if (sample) GlanceModifier else GlanceModifier.clickable(actionStartActivity(widgetIntent(context, feed, routine.botId)))
+                Column(open.fillMaxWidth().padding(bottom = 7.dp)) {
+                    Text(routine.name, style = style(12f, ink, FontWeight.Medium), maxLines = 1)
+                    Text("${routine.botName} · ${routineTime(routine.nextRunAt)}", style = style(10f, secondary), maxLines = 1)
+                }
             }
+            Spacer(GlanceModifier.defaultWeight())
         }
-        Spacer(GlanceModifier.defaultWeight())
     }
 }
 
