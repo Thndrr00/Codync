@@ -2,6 +2,7 @@ package com.codync.android
 
 import com.codync.android.core.AccountImportPreview
 import com.codync.android.core.AccountImportReport
+import com.codync.android.core.WireJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
