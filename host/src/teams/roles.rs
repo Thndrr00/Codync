@@ -249,7 +249,7 @@ fn target(hub: &Hub, method: &str, body: &Value) -> Option<String> {
                 .any(|key| body.get(*key).is_some());
             rules.then(|| body["id"].as_str().map(str::to_owned)).flatten()
         }
-        "handoffTask" => body["fromBotId"].as_str().map(str::to_owned),
+        "handoffTask" => body["fromBotId"].as_str().map(str::to_owned).or_else(|| lead(hub)),
         _ => {
             if method.starts_with("artifact")
                 || matches!(method, "library" | "reviewItems" | "collections" | "searchArtifacts")
@@ -289,6 +289,10 @@ fn needed(method: &str) -> Option<Power> {
         }
         _ => None,
     }
+}
+
+fn lead(hub: &Hub) -> Option<String> {
+    hub.store.bots().ok()?.into_iter().find(|row| !row.deleted && row.config.lead).map(|row| row.config.id)
 }
 
 pub fn permit(hub: &Hub, caller: &Caller, method: &str, body: &Value) -> Result<()> {
