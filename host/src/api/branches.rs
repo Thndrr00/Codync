@@ -23,9 +23,9 @@ pub(super) async fn call(hub: &Arc<Hub>, method: &str, body: &Value) -> Result<V
     .await?
 }
 
-/// The branch a `thread` call or a send names, with the message that started it.
+/// The branch a `thread` call names, with the message that started it. A closed branch stays readable.
 pub(super) fn thread(hub: &Hub, bot: &str, thread: &str) -> Result<Value> {
-    let branch = crate::chat::branches::check_thread(&hub.store, bot, thread)?;
+    let branch = crate::chat::branches::read_thread(&hub.store, bot, thread)?;
     let entries = crate::chat::branches::entries(&hub.store, &branch)?;
     let parent = crate::chat::branches::parent(&hub.store, &branch)?.map(|entry| {
         json!({

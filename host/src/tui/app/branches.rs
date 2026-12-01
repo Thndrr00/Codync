@@ -244,17 +244,20 @@ impl App {
     }
 
     pub(super) fn branch_sent(&mut self, root: &str, result: Result<Value, String>) {
+        let mut bot = None;
         for overlay in &mut self.overlays {
             let Overlay::BranchChat(s) = overlay else { continue };
             if s.root != root {
                 continue;
             }
             s.busy = false;
-            if let Err(error) = result {
-                s.error = Some(error);
+            if let Err(error) = &result {
+                s.error = Some(error.clone());
             }
+            bot = Some(s.bot.clone());
         }
-        let bot = self.selected.clone().unwrap_or_default();
-        self.call("thread", json!({"botId": bot, "rootId": root}), After::BranchThread(root.to_owned()));
+        if let Some(bot) = bot {
+            self.call("thread", json!({"botId": bot, "rootId": root}), After::BranchThread(root.to_owned()));
+        }
     }
 }

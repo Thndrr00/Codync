@@ -56,10 +56,15 @@ fn truncate(text: &str, limit: usize) -> String {
     out
 }
 
-/// Checks that `thread` names one of `bot`'s branches, for `send` and `thread`.
-pub fn check_thread(store: &Store, bot: &str, thread: &str) -> Result<Branch> {
+/// The branch `thread` names, in any state: every branch stays readable after it closes.
+pub fn read_thread(store: &Store, bot: &str, thread: &str) -> Result<Branch> {
     let id = thread.strip_prefix(PREFIX).context("unknown conversation")?;
-    let branch = store.branch_for(bot, id)?.context("unknown branch")?;
+    store.branch_for(bot, id)?.context("unknown branch")
+}
+
+/// Checks that `thread` names one of `bot`'s open branches, for `send`.
+pub fn check_thread(store: &Store, bot: &str, thread: &str) -> Result<Branch> {
+    let branch = read_thread(store, bot, thread)?;
     ensure!(branch.is_open(), "This branch is closed: reopen it before writing in it");
     Ok(branch)
 }
@@ -214,6 +219,17 @@ mod tests {
         assert!(text.contains("Branch: Parser"));
         assert!(text.contains("User: Refactor the parser"));
         assert!(text.contains("nothing said here reaches"));
+    }
+
+    #[test]
+    fn a_closed_branch_stays_readable_but_takes_no_writes() {
+        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let branch = store.create_branch("b", None, 0, "", "Parser", "blue").unwrap();
+        let thread = branch.thread_id();
+        store.merge_branch("b", &branch.id, "Done").unwrap();
+        assert_eq!(read_thread(&store, "b", &thread).unwrap().state, BranchState::Merged);
+        assert!(check_thread(&store, "b", &thread).is_err(), "a merged branch takes no new messages");
+        assert!(read_thread(&store, "other", &thread).is_err(), "another bot's branch stays out of reach");
     }
 
     #[test]
