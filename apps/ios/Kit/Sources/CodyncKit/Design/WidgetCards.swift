@@ -361,6 +361,62 @@ public struct BotsTeamCard: View {
     }
 }
 
+/// The next routines, soonest first, shared by the Routines widget and the in-app gallery.
+public struct RoutinesWidgetCard: View {
+    let routines: [RoutineSnapshot]
+    let links: [String: URL]
+    let limit: Int
+
+    /// `links` (routine id → its bot's conversation) makes each row open that chat.
+    public init(routines: [RoutineSnapshot], links: [String: URL] = [:], limit: Int = 3) {
+        self.routines = routines
+        self.links = links
+        self.limit = limit
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Label(L10n.tr("Routines"), systemImage: "clock.arrow.circlepath")
+                .font(.caption.bold())
+                .foregroundStyle(Palette.secondary)
+            if routines.isEmpty {
+                Text(L10n.tr("No routines scheduled."))
+                    .font(.footnote)
+                    .foregroundStyle(Palette.secondary)
+                Spacer(minLength: 0)
+            } else {
+                ForEach(routines.prefix(limit)) { routine in
+                    if let link = links[routine.id] {
+                        Link(destination: link) { row(routine) }
+                    } else {
+                        row(routine)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(2)
+    }
+
+    private func row(_ routine: RoutineSnapshot) -> some View {
+        HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(routine.name).font(.caption.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
+                Text("\(routine.botName) · \(Self.time(routine.nextRunAt))")
+                    .font(.caption2).foregroundStyle(Palette.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private static func time(_ milliseconds: Int64?) -> String {
+        guard let milliseconds else { return L10n.tr("Not scheduled") }
+        let date = Date(timeIntervalSince1970: Double(milliseconds) / 1000)
+        return date.formatted(date: .omitted, time: .shortened)
+    }
+}
+
 public extension Bot {
     static var widgetPreview: [Bot] {
         let json = """

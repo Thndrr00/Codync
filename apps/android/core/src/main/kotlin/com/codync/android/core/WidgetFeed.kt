@@ -129,6 +129,10 @@ fun widgetBots(bots: List<Bot>): List<WidgetBot> = bots.filter { !it.hidden && !
         .thenByDescending { it.pinned }.thenByDescending { it.lastAt }.thenBy { it.name })
     .take(256).map { WidgetBot(it.id, it.name.take(256), it.status, it.unread, it.avatarColor, it.avatarShape, it.lastAt, it.avatarLook, it.customIcon) }
 
+/** The next enabled routines, soonest first; a widget may show one bot's only. */
+fun routinesFor(routines: List<WidgetRoutine>, botId: String?): List<WidgetRoutine> =
+    if (botId.isNullOrBlank()) routines else routines.filter { it.botId == botId }
+
 /** The newest artifacts the app has seen, for the Artifacts widget: titles and links only, never their HTML. */
 fun ArtifactCache.widgetArtifacts(limit: Int = 3): List<WidgetArtifact> = details.values
     .sortedByDescending { it.updatedAt }.take(limit)

@@ -104,6 +104,14 @@ internal object WidgetStore {
         check(context.getSharedPreferences("codync-widgets", Context.MODE_PRIVATE).edit().putString("overview:$widget", config.encode()).commit())
         changed()
     }
+    /** The bot a Routines widget follows; empty means every bot. */
+    fun routinesBot(context: Context, widget: Int): String? =
+        context.getSharedPreferences("codync-widgets", Context.MODE_PRIVATE).getString("routines:$widget", null)?.ifEmpty { null }
+    @Synchronized fun selectRoutinesBot(context: Context, widget: Int, botId: String?) {
+        require(botId == null || botId.length <= 128 && botId.none(Char::isISOControl))
+        check(context.getSharedPreferences("codync-widgets", Context.MODE_PRIVATE).edit().putString("routines:$widget", botId.orEmpty()).commit())
+        changed()
+    }
     /** Requests a widget has answered and not yet seen leave the report: the card says "Sending…" instead of offering the buttons again. */
     @Synchronized fun sending(context: Context, entry: String, now: Long = System.currentTimeMillis()) {
         check(context.getSharedPreferences("codync-widgets", Context.MODE_PRIVATE).edit().putLong("sending:$entry", now).commit())
@@ -118,7 +126,7 @@ internal object WidgetStore {
 
     @Synchronized fun remove(context: Context, ids: IntArray) {
         val editor = context.getSharedPreferences("codync-widgets", Context.MODE_PRIVATE).edit()
-        ids.forEach { editor.remove("provider:$it"); editor.remove("team:$it"); editor.remove("overview:$it") }; check(editor.commit()); changed()
+        ids.forEach { editor.remove("provider:$it"); editor.remove("team:$it"); editor.remove("overview:$it"); editor.remove("routines:$it") }; check(editor.commit()); changed()
     }
     @Synchronized fun reset(context: Context) {
         activeFile(context).delete()

@@ -67,6 +67,7 @@ import com.codync.android.core.WidgetFeed
 import com.codync.android.core.WidgetKind
 import com.codync.android.core.WidgetRoutine
 import com.codync.android.core.lockScreenSummary
+import com.codync.android.core.routinesFor
 import com.codync.android.core.teamSlots
 import com.codync.android.core.usageLimits
 import com.codync.android.design.characterAvatarBitmap
@@ -92,13 +93,14 @@ abstract class CodyncWidget(private val kind: WidgetKind) : GlanceAppWidget() {
             val feed = remember(revision) { WidgetStore.feed(context) }
             val provider = remember(revision) { WidgetStore.provider(context, widget) }
             val team = remember(revision) { WidgetStore.team(context, widget) }
+            val routineBot = remember(revision) { WidgetStore.routinesBot(context, widget) }
             androidx.compose.runtime.key(revision) {
-                WidgetCard(feed, kind, provider, team, sample = false)
+                WidgetCard(feed, kind, provider, team, routineBot, sample = false)
             }
         }
     }
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        provideContent { WidgetCard(sampleFeed(), kind, "claude", emptyList(), sample = true) }
+        provideContent { WidgetCard(sampleFeed(), kind, "claude", emptyList(), null, sample = true) }
     }
 
     private companion object {
@@ -108,7 +110,7 @@ abstract class CodyncWidget(private val kind: WidgetKind) : GlanceAppWidget() {
     }
 }
 
-@Composable private fun WidgetCard(feed: WidgetFeed, kind: WidgetKind, providerId: String, team: List<String?>, sample: Boolean) {
+@Composable private fun WidgetCard(feed: WidgetFeed, kind: WidgetKind, providerId: String, team: List<String?>, routineBot: String?, sample: Boolean) {
     val context = LocalContext.current
     val size = LocalSize.current
     val layout = if (size.height >= 230.dp) ProviderLayout.Large else if (size.width >= 230.dp) ProviderLayout.Medium else ProviderLayout.Small
@@ -127,7 +129,7 @@ abstract class CodyncWidget(private val kind: WidgetKind) : GlanceAppWidget() {
             }
             kind == WidgetKind.Team -> TeamCard(context, feed, team, sample)
             kind == WidgetKind.Artifacts -> ArtifactsCard(context, feed, layout, sample)
-            kind == WidgetKind.Routines -> RoutinesCard(context, feed, layout, sample)
+            kind == WidgetKind.Routines -> RoutinesCard(context, feed, routinesFor(feed.routines, routineBot), layout, sample)
             else -> BotsCard(context, feed, layout, sample)
         }
     }
@@ -406,7 +408,7 @@ private fun rank(bot: WidgetBot) = when (bot.status) { "needsInput" -> 0; "worki
 }
 
 /** The next routines, soonest first (iOS `RoutinesWidgetView`). */
-@Composable private fun RoutinesCard(context: Context, feed: WidgetFeed, layout: ProviderLayout, sample: Boolean) {
+@Composable private fun RoutinesCard(context: Context, feed: WidgetFeed, routines: List<WidgetRoutine>, layout: ProviderLayout, sample: Boolean) {
     Column(GlanceModifier.fillMaxSize()) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Routines", GlanceModifier.defaultWeight(), style = style(13f, ink, FontWeight.Medium))
@@ -414,11 +416,11 @@ private fun rank(bot: WidgetBot) = when (bot.status) { "needsInput" -> 0; "worki
                 GlanceModifier.size(15.dp), colorFilter = ColorFilter.tint(secondary))
         }
         Spacer(GlanceModifier.height(8.dp))
-        if (feed.routines.isEmpty()) {
+        if (routines.isEmpty()) {
             Text(if (feed.computerId == null && !sample) "Open Codync to pair with your computer." else "No routines scheduled.",
                 style = style(12f, secondary), maxLines = 3)
         } else {
-            for (routine in feed.routines.take(if (layout == ProviderLayout.Large) 4 else if (layout == ProviderLayout.Medium) 3 else 2)) {
+            for (routine in routines.take(if (layout == ProviderLayout.Large) 4 else if (layout == ProviderLayout.Medium) 3 else 2)) {
                 val open = if (sample) GlanceModifier else GlanceModifier.clickable(actionStartActivity(widgetIntent(context, feed, routine.botId)))
                 Column(open.fillMaxWidth().padding(bottom = 7.dp)) {
                     Text(routine.name, style = style(12f, ink, FontWeight.Medium), maxLines = 1)
@@ -430,7 +432,7 @@ private fun rank(bot: WidgetBot) = when (bot.status) { "needsInput" -> 0; "worki
     }
 }
 
-private fun routineTime(milliseconds: Long?): String {
+@Composable internal fun routineTime(milliseconds: Long?): String {
     if (milliseconds == null) return phrase("Not scheduled")
     return java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(milliseconds))
 }

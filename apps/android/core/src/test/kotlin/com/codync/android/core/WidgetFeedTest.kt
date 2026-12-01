@@ -37,6 +37,14 @@ class WidgetFeedTest {
         assertNull(mostUrgentBot(bots.drop(2)))
     }
 
+    @Test fun `routines keep their order and a widget may follow one bot`() {
+        val routines = listOf(WidgetRoutine("a", "b1", "Builder", "Morning", 10), WidgetRoutine("b", "b2", "Docs", "Weekly", 20),
+            WidgetRoutine("c", "b1", "Builder", "Evening", 30))
+        assertEquals(listOf("a", "b", "c"), routinesFor(routines, null).map { it.id })
+        assertEquals(listOf("a", "c"), routinesFor(routines, "b1").map { it.id })
+        assertTrue(routinesFor(routines, "gone").isEmpty())
+    }
+
     @Test fun `between bots that need you equally the lead is the most recent, as on the iPhone`() {
         val bots = listOf(WidgetBot("pinned", "P", "needsInput", lastAt = 10), WidgetBot("recent", "R", "needsInput", lastAt = 20),
             WidgetBot("busy", "B", "working", lastAt = 30))

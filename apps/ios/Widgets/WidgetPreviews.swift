@@ -38,6 +38,19 @@ import ActivityKit
 }
 
 #Preview(as: .systemSmall) {
+    RoutinesWidget()
+} timeline: {
+    RoutinesEntry(date: .now, routines: [
+        RoutineSnapshot(routineId: "preview-morning", computerId: "sample", botId: "preview-build",
+                        botName: "Builder", name: "Morning review", nextRunAt: 4_000_000_000_000),
+        RoutineSnapshot(routineId: "preview-weekly", computerId: "sample", botId: "preview-docs",
+                        botName: "Docs", name: "Weekly summary", nextRunAt: 4_000_000_100_000),
+    ], paired: true, links: [:])
+    RoutinesEntry(date: .now, routines: [], paired: true, links: [:])
+    RoutinesEntry(date: .now, routines: [], paired: false, links: [:])
+}
+
+#Preview(as: .systemSmall) {
     BotsTeamWidget()
 } timeline: {
     TeamEntry(date: .now, bots: BotsEntry(date: .now, bots: Bot.widgetPreview, paired: true), picks: [])

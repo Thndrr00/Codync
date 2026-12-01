@@ -41,6 +41,7 @@ import com.codync.android.core.UsageWindow
 import com.codync.android.core.WidgetArtifact
 import com.codync.android.core.WidgetBot
 import com.codync.android.core.WidgetFreshness
+import com.codync.android.core.WidgetRoutine
 import com.codync.android.core.usageLimits
 import com.codync.android.design.*
 import com.kyant.shapes.Capsule
@@ -417,6 +418,29 @@ private fun rank(bot: WidgetBot) = when (bot.status) { "needsInput" -> 0; "worki
     }
 }
 
+/** The Routines widget in the app's gallery: the next runs, soonest first. */
+@Composable internal fun RoutinesWidgetCard(routines: List<WidgetRoutine>, wide: Boolean) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(if (wide) 8.dp else 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("Routines"), Modifier.weight(1f), style = Type.system(13f).semibold, color = Palette.text)
+            Symbol("clock.arrow.circlepath", size = 15.dp, tint = Palette.secondary)
+        }
+        if (routines.isEmpty()) {
+            Spacer(Modifier.weight(1f))
+            Text(tr("No routines scheduled."), style = Type.system(12f), color = Palette.secondary)
+        } else {
+            for (routine in routines.take(if (wide) 3 else 2)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(routine.name, style = Type.system(12f).medium, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${routine.botName} · ${routineTime(routine.nextRunAt)}", style = Type.system(10f),
+                        color = Palette.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
 /** Illustrative data only, for previews labelled as samples (the iOS gallery's). */
 internal object WidgetPreview {
     val bots = listOf(WidgetBot("preview-review", "Reviewer", "needsInput", avatarColor = "green", avatarShape = "blob"),
@@ -426,6 +450,8 @@ internal object WidgetPreview {
     val artifacts = listOf(WidgetArtifact("preview-pricing", "preview-review", "Pricing page", System.currentTimeMillis() - 12 * 60_000L, "in_review"),
         WidgetArtifact("preview-launch", "preview-review", "Launch deck", System.currentTimeMillis() - 86 * 60_000L, "draft"),
         WidgetArtifact("preview-docs", "preview-docs", "Docs refresh", System.currentTimeMillis() - 5 * 3_600_000L, "approved"))
+    val routines = listOf(WidgetRoutine("preview-morning", "preview-build", "Builder", "Morning review", System.currentTimeMillis() + 3_600_000L),
+        WidgetRoutine("preview-weekly", "preview-docs", "Docs", "Weekly summary", System.currentTimeMillis() + 26 * 3_600_000L))
     const val reviewCount = 2
     val usage = UsageReport(listOf(
         UsageProvider("claude", "Claude", listOf(UsageWindow("five_hour", "5-hour", 16.0, resetsText = "3h 20m"),
