@@ -68,6 +68,17 @@ describe("encrypted backups", () => {
     expect(listed.backups).toEqual([]);
   });
 
+  it("does not hand an old account's backups to the account a computer moved to", async () => {
+    const host = await claimedHost();
+    const bytes = new TextEncoder().encode("the old account's data");
+    const id = `bkp-${crypto.randomUUID()}`;
+    await signed(host, "PUT", `/v1/host/backups/${id}?sha256=${await digest(bytes)}`, bytes);
+    await env.DB.prepare("UPDATE computers SET owner_user_id = ? WHERE id = ?").bind(`other_${host.cid}`, host.cid).run();
+    const listed = await (await signed(host, "GET", "/v1/host/backups")).json() as { backups: unknown[] };
+    expect(listed.backups).toEqual([]);
+    expect((await signed(host, "GET", `/v1/host/backups/${id}`)).status).toBe(404);
+  });
+
   it("needs a signed request", async () => {
     const response = await SELF.fetch(`${ORIGIN}/v1/host/backups`);
     expect(response.status).toBe(401);

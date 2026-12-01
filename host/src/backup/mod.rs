@@ -90,7 +90,16 @@ impl Schedule {
     }
 
     fn due(&self, now: i64) -> bool {
-        self.enabled && self.next_run_at(self.last_run_at.unwrap_or(now)).is_some_and(|next| next <= now)
+        if !self.enabled {
+            return false;
+        }
+        // A schedule that never ran (an upgraded host, or one enabled just before its hour) is due at the
+        // first matching occurrence, not a whole day or week later. Anchor one interval back for that case.
+        let interval = match self.cadence {
+            Cadence::Daily => 24 * 60 * 60 * 1000,
+            Cadence::Weekly => 7 * 24 * 60 * 60 * 1000,
+        };
+        self.next_run_at(self.last_run_at.unwrap_or(now - interval)).is_some_and(|next| next <= now)
     }
 }
 
@@ -146,11 +155,25 @@ pub fn start(hub: &Arc<Hub>) {
 }
 
 fn read_schedule(hub: &Hub) -> Schedule {
-    hub.store.kv_get(SCHEDULE).and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+    let Some(text) = hub.store.kv_get(SCHEDULE) else { return Schedule::default() };
+    match serde_json::from_str(&text) {
+        Ok(schedule) => schedule,
+        Err(error) => {
+            tracing::warn!(error = format!("{error:#}"), "the saved backup schedule is unreadable; using defaults");
+            Schedule::default()
+        }
+    }
 }
 
 fn read_history(hub: &Hub) -> Vec<Record> {
-    hub.store.kv_get(HISTORY).and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+    let Some(text) = hub.store.kv_get(HISTORY) else { return Vec::new() };
+    match serde_json::from_str(&text) {
+        Ok(records) => records,
+        Err(error) => {
+            tracing::warn!(error = format!("{error:#}"), "the saved backup history is unreadable; starting it again");
+            Vec::new()
+        }
+    }
 }
 
 fn save_history(hub: &Hub, records: &[Record]) -> Result<()> {
@@ -174,8 +197,21 @@ fn backup_key(hub: &Hub) -> Result<[u8; 32]> {
 }
 
 fn key_fingerprint(hub: &Hub) -> Option<String> {
-    let text = vault::read(&hub.store, KEY).ok().flatten()?;
-    let key = wire::unb64_n::<32>(text.trim()).ok()?;
+    let text = match vault::read(&hub.store, KEY) {
+        Ok(Some(text)) => text,
+        Ok(None) => return None,
+        Err(error) => {
+            tracing::warn!(error = format!("{error:#}"), "couldn't read the backup key fingerprint");
+            return None;
+        }
+    };
+    let key = match wire::unb64_n::<32>(text.trim()) {
+        Ok(key) => key,
+        Err(error) => {
+            tracing::warn!(error = format!("{error:#}"), "the saved backup key is malformed");
+            return None;
+        }
+    };
     Some(hex(&wire::sha256(&[&key[..]])).get(..16)?.to_owned())
 }
 
@@ -388,6 +424,23 @@ mod tests {
     #[test]
     fn only_enabled_schedules_have_a_next_run() {
         assert_eq!(Schedule::default().next_run_at(crate::store::now_ms()), None);
+    }
+
+    #[test]
+    fn a_schedule_that_never_ran_is_due_once_its_hour_has_passed() {
+        let schedule = Schedule { enabled: true, cadence: Cadence::Daily, hour: 3, weekday: 1, last_run_at: None };
+        let before = Local.with_ymd_and_hms(2026, 11, 30, 2, 59, 0).unwrap();
+        let after = Local.with_ymd_and_hms(2026, 11, 30, 3, 0, 0).unwrap();
+        assert!(!schedule.due(before.timestamp_millis()));
+        assert!(schedule.due(after.timestamp_millis()));
+    }
+
+    #[test]
+    fn a_missed_run_is_due_at_the_next_loop() {
+        let ran = Local.with_ymd_and_hms(2026, 11, 28, 3, 0, 0).unwrap().timestamp_millis();
+        let schedule = Schedule { enabled: true, cadence: Cadence::Daily, hour: 3, weekday: 1, last_run_at: Some(ran) };
+        let now = Local.with_ymd_and_hms(2026, 11, 30, 9, 0, 0).unwrap().timestamp_millis();
+        assert!(schedule.due(now));
     }
 
     #[test]
