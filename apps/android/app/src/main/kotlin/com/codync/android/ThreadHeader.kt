@@ -47,7 +47,8 @@ import com.kyant.shapes.RoundedRectangle
  *   and overflow menu (`${bot.name} actions`).
  */
 @Composable internal fun ThreadHeader(bot: Bot, state: AppState, store: AppStore, edit: (Bot) -> Unit, trace: () -> Unit,
-    routines: () -> Unit, newSession: () -> Unit, delete: () -> Unit, search: () -> Unit) {
+    routines: () -> Unit, newSession: () -> Unit, delete: () -> Unit, search: () -> Unit,
+    branches: (() -> Unit)? = null, outline: (() -> Unit)? = null) {
     val density = LocalDensity.current
     val host = state.computer?.name.orEmpty()
     BoxWithConstraints(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 6.dp).padding(horizontal = 12.dp).height(48.dp)) {
@@ -114,6 +115,8 @@ import com.kyant.shapes.RoundedRectangle
                 add(MenuItem("Reconnect", icon = "arrow.clockwise") { store.reconnect() })
                 add(MenuItem("Details", icon = "info.circle", divider = true) { edit(bot) })
                 add(MenuItem("Full conversation", icon = "list.bullet.rectangle", action = trace))
+                outline?.let { add(MenuItem("Conversation outline", icon = "list.bullet.indent", action = it)) }
+                branches?.let { add(MenuItem("Branches", icon = "arrow.triangle.branch", action = it)) }
                 val pin = MenuItem(if (bot.pinned) "Unpin" else "Pin", icon = "pin") {
                     store.command("updateBot", kotlinx.serialization.json.buildJsonObject {
                         put("id", kotlinx.serialization.json.JsonPrimitive(bot.id)); put("pinned", kotlinx.serialization.json.JsonPrimitive(!bot.pinned))

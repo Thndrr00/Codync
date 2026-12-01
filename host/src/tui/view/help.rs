@@ -10,11 +10,17 @@ use super::buffer::{centered, frame_box, put, u};
 use super::overlay::field_line;
 use super::style::theme;
 
-const HELP: [(&str, &str, &str); 69] = [
+const HELP: [(&str, &str, &str); 75] = [
     ("MOVE", "j k  ↑ ↓", "next / previous bot"),
     ("MOVE", "[ ]", "previous / next bot"),
     ("MOVE", "1…9", "jump to bot 1–9"),
     ("MOVE", "!", "next bot that needs you"),
+    ("MOVE", "W", "attention inbox: every bot's approvals, questions, failures and reviews"),
+    ("MOVE", "O", "conversation outline: turns, tools, artifacts, approvals and time"),
+    ("MOVE", "B", "conversation branches: open, work, bring changes back"),
+    ("VIEW", "V", "next saved roster view"),
+    ("VIEW", "alt-s", "save the current filter, model and section as a view"),
+    ("VIEW", "X", "delete the saved view in use"),
     ("MOVE", "u", "next unread bot"),
     ("MOVE", "^k", "go to…"),
     ("MOVE", "tab  h l", "roster ⇄ chat ⇄ trace"),

@@ -1,0 +1,5 @@
+.roster-views { padding: 0 18px 18px; min-height: 0; overflow: auto; }
+.roster-view-row { padding: 6px 6px 6px 10px; background: var(--surface); border-radius: var(--radius-m); }
+.roster-view-row.on { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.roster-view-open { flex: 1; min-width: 0; padding: 3px 0; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; }
+.roster-view-form { padding: 12px; background: var(--surface); border-radius: var(--radius-m); }

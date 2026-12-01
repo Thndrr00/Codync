@@ -35,6 +35,7 @@ impl Hub {
         v["activity"] = rt.activity.into();
         v["startedAt"] = rt.started_at.into();
         v["workingChat"] = rt.lane.as_ref().map(|l| l.chat.clone()).into();
+        v["workingThread"] = rt.lane.as_ref().and_then(|l| l.thread.clone()).into();
         v["fastModeSupport"] = rt.fast_mode.as_str().into();
         if !cfg.is_group() {
             v["agentStep"] = json!(rt.agent_step);

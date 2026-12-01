@@ -14,6 +14,11 @@ test('a batch offers only what every selected item takes', () => {
   assert.deepEqual(sharedActions([], false), [])
 })
 
+test('an artifact in review can be approved or rejected on its own', () => {
+  const review = item('review:bot:a1', ['approve', 'reject', 'snooze'])
+  assert.deepEqual(sharedActions([review], false), ['approve', 'reject', 'snooze'])
+})
+
 test('snoozes end in an hour or at nine the next morning', () => {
   const now = new Date(2026, 10, 30, 22, 15)
   assert.equal(snoozeUntil('hour', now), now.getTime() + 3_600_000)

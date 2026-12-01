@@ -27,6 +27,8 @@ import { WorkingTransition } from './WorkingTransition'
 import { RoutineNotice } from './RoutineNotice'
 import { Composer } from './Composer'
 import { ChatSidePanel } from './ChatSidePanel'
+import { BranchesView } from './BranchesView'
+import { ConversationOutline } from './ConversationOutline'
 import { DetailsPanel, type DetailsTab } from './DetailsPanel'
 import { useNewMessageCount } from './new-message-counter'
 import { TraceView } from './TraceView'
@@ -55,6 +57,8 @@ export const ThreadView = memo(function ThreadView({ botId }: { botId: string })
   const tr = useTr()
   const bot = store.bots.get(botId) ?? null
   const [showTrace, setShowTrace] = useState(false)
+  const [branchesOpen, setBranchesOpen] = useState(false)
+  const [outlineOpen, setOutlineOpen] = useState(false)
   const [replyTo, setReplyTo] = useState<Entry | null>(null)
   const cancelReply = useCallback(() => setReplyTo(null), [])
   const [botChat, setBotChat] = useState<string | null>(null)
@@ -126,6 +130,12 @@ export const ThreadView = memo(function ThreadView({ botId }: { botId: string })
     if (!wide) setCompactDetails((c) => !c)
     else setShowSettings((s) => !s)
   }, [wide])
+  const jumpToEntry = useCallback((id: string) => {
+    setOutlineOpen(false)
+    requestAnimationFrame(() => {
+      document.querySelector(`[data-chat-entry="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+  }, [])
 
   useEffect(
     () =>
@@ -202,6 +212,8 @@ export const ThreadView = memo(function ThreadView({ botId }: { botId: string })
           <TopFade />
           <div className="top-chrome-row">
             <Spacer />
+            <MacChatButton className="ringed" title="Conversation outline" icon="list.bullet.indent" direction={[0, 0]} onClick={() => setOutlineOpen(true)} />
+            <MacChatButton className="ringed" title="Branches" icon="arrow.triangle.branch" direction={[0, 0]} onClick={() => setBranchesOpen(true)} />
             {(!showSettings || !wide) && !compactDetails ? (
               <MacChatButton className="ringed" title="Conversation details" icon="chevron.left.2" direction={[-1, 0]} onClick={toggleDetails} />
             ) : null}
@@ -305,6 +317,12 @@ export const ThreadView = memo(function ThreadView({ botId }: { botId: string })
       <Sheet open={threadRoot !== null} onClose={() => setThreadRoot(null)} width={620} height={560}>
         {threadRoot ? <RepliesView botId={botId} rootId={threadRoot} close={() => setThreadRoot(null)} /> : null}
       </Sheet>
+      <Sheet open={branchesOpen} onClose={() => setBranchesOpen(false)} width={620} height={620}>
+        {branchesOpen ? <BranchesView botId={botId} close={() => setBranchesOpen(false)} /> : null}
+      </Sheet>
+      <Sheet open={outlineOpen} onClose={() => setOutlineOpen(false)} width={560} height={620}>
+        {outlineOpen ? <ConversationOutline botId={botId} close={() => setOutlineOpen(false)} jump={jumpToEntry} /> : null}
+      </Sheet>
       <Sheet open={callLine !== null} onClose={() => setCallLine(null)} width={620} height={560}>
         {callLine ? <CallConversationView botId={botId} lineId={callLine} /> : null}
       </Sheet>
@@ -376,7 +394,7 @@ const Transcript = memo(function Transcript({ botId, openTrace, onReply, openFor
   const store = useStore()
   const tr = useTr()
   const bot = store.bots.get(botId) ?? null
-  const live = !!bot && isWorkingIn(bot, botId) && !store.isOffline
+  const live = !!bot && isWorkingIn(bot, botId, null) && !store.isOffline
   // Rebuilt only when this chat changes: the store replaces a chat's list on every change.
   const entries = store.chatEntries(botId)
   // What voice calls carried shows in each call's conversation, not in the chat.
@@ -481,7 +499,7 @@ const Transcript = memo(function Transcript({ botId, openTrace, onReply, openFor
           ) : null}
           {items.length === 0 && bot ? <div className="transcript-intro">{isGroup(bot) ? <GroupIntroCard group={bot} /> : <IntroCard bot={bot} />}</div> : null}
           {items.map((item) => (
-            <div key={item.id} className={arrivals.has(item.id) ? rowIn(item) : undefined}>
+            <div key={item.id} data-chat-entry={item.id} className={arrivals.has(item.id) ? rowIn(item) : undefined}>
               <Row item={item} chat={bot} openTrace={openTrace} onReply={onReply} openForward={openForward} openFile={openFile} openRoutine={openRoutine} openAgent={openAgent} openBotChat={openBotChat} openApp={openApp} openArtifact={openArtifact} openCall={openCall} openThread={openThread} />
             </div>
           ))}

@@ -10,6 +10,20 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 ## 2.55.0
 
 ### zh-Hant
+- 新的「Attention」收件匣把每個 Bot 的待核准事項、問題、錯誤、失敗的 Routine 與待審閱 artifact 集中在一處；可依類型、Bot 或等待時間篩選，並批次核准、拒絕、重試或延後。
+- 每個 Bot 的對話可以開分支：命名、選色、在分支裡以獨立工作階段平行工作，完成後把摘要帶回主對話；分支可封存或重新開啟。
+- 對話新增「Outline」：依回合查看工具、artifacts、核准與錯誤，以及花費的時間。
+- Roster 可儲存常用的篩選檢視（未讀、待處理、工作中、模型、區段或電腦），每個裝置各自保存並顯示符合的數量。
+
+### en-US
+- A new Attention inbox gathers every bot's approvals, questions, errors, failed routines and artifacts waiting for review. Filter by type, bot or age, then approve, reject, retry or snooze in a batch.
+- Each bot's conversation can branch: name it, give it a color, work in its own session in parallel, then bring a summary back to the main chat. Branches can be archived or reopened.
+- A conversation outline shows each turn's tools, artifacts, approvals and errors, with the time it took.
+- The roster saves views (unread, needs attention, working, model, section or computer) per device, with a live count on each.
+
+## 2.54.0
+
+### zh-Hant
 - 新的設計審閱室：比較 artifact 版本、查看留言是否已處理，並核准或附上說明要求 Bot 修改。
 - 可唯讀瀏覽工作室檔案、HTML 歷史版本與留言。
 - 可依核准狀態、類型、Bot、標籤與日期儲存自動更新的 artifact 集合。

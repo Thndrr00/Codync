@@ -78,8 +78,10 @@ import kotlinx.serialization.json.putJsonArray
     val preferences = remember(context) { RosterPreferences(context.applicationContext) }
     val reduced = reduceMotion()
     var confirmDelete by remember { mutableStateOf<Bot?>(null) }
+    var attentionOpen by rememberSaveable(state.contextId) { mutableStateOf(false) }
     var searchQuery by rememberSaveable(state.contextId) { mutableStateOf("") }
     var activeFilter by rememberSaveable(state.contextId) { mutableStateOf(RosterFilter.All) }
+    var appliedView by remember(state.contextId) { mutableStateOf<com.codync.android.core.RosterView?>(null) }
     var searchReqSeq by remember { mutableLongStateOf(0L) }
     val allRoster = roster(state.bots)
     val online = state.actualConnection is LinkState.Ready
@@ -109,8 +111,14 @@ import kotlinx.serialization.json.putJsonArray
         }
     }
 
-    val filteredRoster = remember(allRoster, activeFilter, searchQuery, state.hello) {
-        filterRosterBots(allRoster, activeFilter, searchQuery, state)
+    val filteredRoster = remember(allRoster, activeFilter, searchQuery, appliedView, state.hello) {
+        val view = appliedView
+        filterRosterBots(allRoster, activeFilter, searchQuery, state).filter { bot ->
+            if (view == null) true
+            else (view.model == null || bot.model == view.model) &&
+                (view.section == null || bot.section == view.section) &&
+                (view.computerId == null || view.computerId == state.computer?.id)
+        }
     }
     val attentionItems = remember(allRoster, state.entries, state.busy) {
         resolveAttentionItems(allRoster, state.entries, state.busy)
@@ -130,10 +138,11 @@ import kotlinx.serialization.json.putJsonArray
             if (listState.layoutInfo.totalItemsCount > 0) listState.animateScrollToItem(0)
         }
     }
-    val canReorder = activeFilter == RosterFilter.All && searchQuery.isBlank() && !preferences.groupByProject
+    val canReorder = activeFilter == RosterFilter.All && searchQuery.isBlank() && !preferences.groupByProject && appliedView == null
     val clearFilters = {
         searchQuery = ""
         activeFilter = RosterFilter.All
+        appliedView = null
     }
 
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -146,7 +155,7 @@ import kotlinx.serialization.json.putJsonArray
         ) {
             AccountSwitcherButton(state, account)
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { ComputerFilterHeader(state, store, manage) }
-            Spacer(Modifier.size(48.dp))
+            AttentionBadge(store) { attentionOpen = true }
         }
         NewMenuButton(
             enabled = state.computers.isNotEmpty(),
@@ -170,12 +179,19 @@ import kotlinx.serialization.json.putJsonArray
                         query = searchQuery,
                         onQueryChange = { searchQuery = it },
                         filter = activeFilter,
-                        onFilterSelect = { activeFilter = it },
+                        onFilterSelect = { activeFilter = it; appliedView = null },
                         groupByProject = preferences.groupByProject,
                         onGroupByProjectChange = preferences::updateGroupByProject,
                         showGroupByProject = preferences.presentation == RosterPresentation.List,
                         bots = allRoster,
                         Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
+                        viewControl = {
+                            RosterViewsButton(store, state, appliedView, activeFilter.toViewFilter()) { view ->
+                                appliedView = view
+                                activeFilter = view.filter.toRosterFilter()
+                                searchQuery = ""
+                            }
+                        },
                     )
                 }
                 RosterQuickActions(
@@ -239,6 +255,12 @@ import kotlinx.serialization.json.putJsonArray
                 }
             }
         }
+    }
+    CodyncSheet(attentionOpen, { attentionOpen = false }, detents = setOf(SheetDetent.Medium, SheetDetent.Expanded), initialDetent = SheetDetent.Expanded) {
+        AttentionInboxSheet(store, { item ->
+            attentionOpen = false
+            store.openBot(item.botId)
+        }, { attentionOpen = false })
     }
     val deleting = confirmDelete
     CodyncDialog(

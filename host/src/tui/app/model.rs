@@ -36,8 +36,24 @@ pub enum Msg {
 #[derive(Clone)]
 pub enum After {
     Replies(String),
+    /// The attention inbox's list, a batch on it, or the roster badge's count.
+    Attention,
+    AttentionDone,
+    AttentionBadge,
+    /// The conversation outline: one row per turn.
+    Outline,
+    /// The conversation branches list, a branch action, a new branch, one branch's messages, or a sent message.
+    Branches,
+    BranchDone,
+    BranchCreated,
+    BranchThread(String),
+    BranchSent(String),
     Roster(u64, super::roster_tools::RosterRead),
     RosterStopped(String),
+    /// The saved roster views (`rosterViews`), and a save or delete that answers with the new list.
+    RosterViews,
+    RosterViewSaved,
+    RosterViewDeleted,
     Nothing,
     /// A permission card's answer arrived (or couldn't).
     Answered(String),

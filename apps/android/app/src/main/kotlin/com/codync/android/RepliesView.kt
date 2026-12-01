@@ -38,7 +38,7 @@ import com.codync.android.design.*
     LaunchedEffect(rootId, replies.lastOrNull()?.rev) {
         if (rootId.startsWith("doc:")) store.acknowledgeVisible(listOf(ReadingScope(bot.id, rootId)))
     }
-    val working = bot.isWorking(bot.id) && state.connection is LinkState.Ready
+    val working = bot.isWorking(bot.id, rootId) && state.connection is LinkState.Ready
     var composerHeight by remember { mutableIntStateOf(0) }
     val scroll = rememberConversationScroll()
     val density = LocalDensity.current
@@ -50,10 +50,10 @@ import com.codync.android.design.*
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(if (rootId.startsWith("doc:")) "Document conversation" else "Thread", style = Type.body.semibold, color = Palette.text)
+                    Text(if (rootId.startsWith("doc:")) "Document conversation" else if (rootId.startsWith("branch:")) "Branch" else "Thread", style = Type.body.semibold, color = Palette.text)
                     Text(if (rootId.startsWith("doc:")) listOfNotNull(documentTitle, bot.name).joinToString(" · ") else bot.name, style = Type.caption, color = Palette.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                IconButton(if (rootId.startsWith("doc:")) "Close document conversation" else "Close thread", "xmark", action = dismiss)
+                IconButton(if (rootId.startsWith("doc:")) "Close document conversation" else if (rootId.startsWith("branch:")) "Close branch" else "Close thread", "xmark", action = dismiss)
             }
             Box(Modifier.fillMaxWidth().height(0.5.dp).background(Palette.border))
             val items = chatItems(replies, pending)

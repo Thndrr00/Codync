@@ -30,10 +30,13 @@ impl Actor {
             .or_else(|| self.own_check_in_session().then(|| CHECK_IN_SLOT.to_owned()))
     }
 
-    /// A side conversation's own session: a document's (`doc:<id>`, `doc-group:<group>:<id>` in a group) or a
-    /// Slack thread's (`slack-…`). The chat itself has no threads.
+    /// A side conversation's own session: a document's (`doc:<id>`, `doc-group:<group>:<id>` in a group), a
+    /// Slack thread's (`slack-…`), or a conversation branch's (`branch:<id>`). The chat itself has no threads.
     pub(super) fn side_slot(&self, lane: &Lane) -> Option<String> {
         let side = lane.thread.as_deref()?;
+        if lane.chat == self.cfg.id && side.starts_with(crate::chat::branches::PREFIX) {
+            return Some(side.to_owned());
+        }
         if let Some(document) = side.strip_prefix("doc:") {
             return Some(if lane.chat == self.cfg.id {
                 format!("doc:{document}")

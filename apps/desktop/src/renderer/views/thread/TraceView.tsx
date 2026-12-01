@@ -33,7 +33,7 @@ export function TraceView({ botId, thread = null }: { botId: string; thread?: st
   const sorted = traceTurns(all.filter((e) => matchesFilter(e, filter)))
   // The running turn's thoughts start unfolded.
   const bot = store.bots.get(botId)
-  const running = runningTurn(all, !!bot && isWorkingIn(bot, botId))
+  const running = runningTurn(all, !!bot && isWorkingIn(bot, botId, thread))
   const follow = useFollowEnd()
   return (
     <SheetPage>

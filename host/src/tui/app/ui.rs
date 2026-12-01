@@ -529,6 +529,10 @@ pub enum PairCode {
 
 pub enum Overlay {
     Replies(super::replies::Replies),
+    Attention(Box<super::attention::Inbox>),
+    Outline(Box<super::outline::Outline>),
+    Branches(Box<super::branches::Branches>),
+    BranchChat(Box<super::branches::BranchChat>),
     Channels(Box<super::ChannelsSheet>),
     Beliefs(Box<super::BeliefsSheet>),
     Proposals(Box<super::ProposalsSheet>),

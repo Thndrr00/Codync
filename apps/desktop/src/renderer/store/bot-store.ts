@@ -35,6 +35,8 @@ import { BotSections } from './bot-sections'
 import { BotSync, sleep } from './bot-sync'
 import { DocumentsStore } from './documents-store'
 import type { VoiceTranscript } from '../lib/voice-transcript'
+import type { Branch } from '../lib/branches'
+import type { Outline } from '../lib/outline'
 import { createAppShareLink } from '../lib/app-links'
 
 export { builtInBackendName, type Connection } from './bot-mirror'
@@ -580,6 +582,31 @@ export class BotStore extends BotSync {
     if (this.retired) return
     for (const entry of entries) this.upsert(entry)
     this.changed()
+  }
+
+  /** A bot's conversation branches, newest first. */
+  async branches(botId: string): Promise<Branch[]> {
+    const answer = await (await this.ready()).call<{ branches: Branch[] }>('branches', { botId })
+    return answer.branches
+  }
+
+  /** Opens a branch from a message (or from the newest message), named and colored for its list row. */
+  async createBranch(botId: string, fromEntryId: string | null, name: string, color: string): Promise<Branch> {
+    const answer = await (await this.ready()).call<{ branch: Branch }>('createBranch', {
+      botId, ...(fromEntryId ? { fromEntryId } : {}), name, color,
+    })
+    return answer.branch
+  }
+
+  /** Renames, recolors, archives, reopens or brings a branch back with a summary. */
+  async updateBranch(botId: string, branchId: string, action: 'rename' | 'archive' | 'reopen' | 'merge', fields: { name?: string; color?: string; summary?: string } = {}): Promise<Branch> {
+    const answer = await (await this.ready()).call<{ branch: Branch }>('updateBranch', { botId, branchId, action, ...fields })
+    return answer.branch
+  }
+
+  /** The turn outline of a chat (or a side conversation), with tools, artifacts, approvals and time spent. */
+  async outline(botId: string, thread: string | null = null): Promise<Outline> {
+    return (await this.ready()).call<Outline>('conversationOutline', { botId, ...(thread ? { threadId: thread } : {}) })
   }
 
   /** What a voice call carried, from the computer: the loaded chat may not reach back to it. */

@@ -169,6 +169,11 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         "thread" => {
             let root = str_arg(&b, "rootId")?;
             let bot = str_arg(&b, "botId")?;
+            if root.starts_with(crate::chat::branches::PREFIX) {
+                let answer = super::branches::thread(hub, bot, root)?;
+                hub.mark_thread_read(bot, root)?;
+                return Ok(ControlFlow::Break(answer));
+            }
             if !(root.starts_with("doc:") || root.starts_with("slack-") || root.starts_with("routine-thread-")) {
                 bail!("threads are gone: replies are in the chat");
             }
@@ -371,11 +376,17 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             if crate::external::is_external(&row.config) {
                 bail!("this bot runs in your terminal: reply there, or use its approval cards here");
             }
-            // `threadId`: a side conversation (a document's `doc:<id>`, a routine's thread); the chat itself has none.
+            // `threadId`: a side conversation (a document's `doc:<id>`, a routine's thread, a branch's
+            // `branch:<id>`); the chat itself has none.
             let side = match b["threadId"].as_str().filter(|t| !t.is_empty()) {
                 Some(root) if root.starts_with("doc:") => {
                     let id = root.strip_prefix("doc:").context("unknown document conversation")?;
                     hub.store.document(id)?.filter(|doc| doc.bot_id == bot).context("unknown document conversation")?;
+                    Some(root.to_owned())
+                }
+                Some(root) if root.starts_with(crate::chat::branches::PREFIX) => {
+                    let branch = crate::chat::branches::check_thread(&hub.store, bot, root)?;
+                    hub.store.touch_branch(bot, &branch.id)?;
                     Some(root.to_owned())
                 }
                 Some(root) => Some(root.to_owned()),

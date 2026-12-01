@@ -306,7 +306,7 @@ export function BotRoster({ roster, compact, onContext, onSectionContext, openEx
       {!compact ? <RosterControls {...roster} attention={roster.allItems.filter((i) => ['needsInput', 'error'].includes(i.bot.status)).length}
         inbox={inbox.total} openInbox={() => setInboxOpen(true)}
         active={activeItems.length} stopAll={() => new Set(activeItems.map((i) => i.store)).forEach((store) => store.stopAll())} /> : null}
-      {!roster.items.length && roster.allItems.length ? <div className="roster-empty">No bots match these filters <button onClick={() => { roster.setQuery(''); roster.setFilter('all') }}>Clear filters</button></div> : null}
+      {!roster.items.length && roster.allItems.length ? <div className="roster-empty">No bots match these filters <button onClick={() => roster.clearView()}>Clear filters</button></div> : null}
       {sections}
       {validPreview ? <RosterPreview item={validPreview} close={() => setPreview(null)} open={() => { app.select(validPreview.ref); setPreview(null) }} /> : null}
       <Sheet open={inboxOpen} onClose={() => setInboxOpen(false)} width={620} height={640}>

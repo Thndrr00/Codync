@@ -25,7 +25,7 @@ public struct Entry: Codable, Identifiable, Hashable, Sendable {
     /// A document's or Slack thread's side conversation it's in; nil in the chat itself.
     public var threadId: String? = nil
 
-    public init(id: String, seq: Int64, botId: String, rev: Int64, kind: String, turn: Int64, data: EntryData, createdAt: Int64, updatedAt: Int64) {
+    public init(id: String, seq: Int64, botId: String, rev: Int64, kind: String, turn: Int64, data: EntryData, createdAt: Int64, updatedAt: Int64, threadId: String? = nil) {
         self.id = id
         self.seq = seq
         self.botId = botId
@@ -35,6 +35,7 @@ public struct Entry: Codable, Identifiable, Hashable, Sendable {
         self.data = data
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.threadId = threadId
     }
 
     /// Chat-visible (Grok Bot model): user messages, final replies, approval cards, notices. Of memory and context,

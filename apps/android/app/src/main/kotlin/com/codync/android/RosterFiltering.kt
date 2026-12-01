@@ -14,13 +14,15 @@ internal enum class RosterFilter(val label: String) {
     NeedsInput("Needs you"),
     Working("Working"),
     Unread("Unread"),
+    Pinned("Pinned"),
     Groups("Groups");
 
     fun matches(bot: Bot): Boolean = when (this) {
         All -> true
-        NeedsInput -> bot.status == "needsInput"
+        NeedsInput -> bot.status in listOf("needsInput", "error")
         Working -> bot.status == "working"
         Unread -> bot.unread > 0
+        Pinned -> bot.pinned
         Groups -> bot.kind == "group"
     }
 }

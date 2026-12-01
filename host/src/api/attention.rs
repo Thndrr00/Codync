@@ -71,8 +71,13 @@ async fn act(hub: &Arc<Hub>, device: &str, body: &Value) -> Result<Value> {
     Ok(json!({"results": results}))
 }
 
-/// Answers one approval card with its one-time allow or reject choice.
+/// Answers one approval card with its one-time allow or reject choice, or one artifact's review.
 async fn answer(hub: &Arc<Hub>, key: &str, action: Action) -> Result<()> {
+    if let Some(rest) = key.strip_prefix("review:") {
+        let (bot, artifact) = rest.split_once(':').context("unknown review item")?;
+        crate::chat::artifacts::set_approval(hub, bot, artifact, review_approval(action), "You")?;
+        return Ok(());
+    }
     let entry = key.strip_prefix("approval:").ok_or_else(|| anyhow!("only approvals can be approved or rejected"))?;
     let card = super::permission::card(hub, entry)?;
     let kind = if action == Action::Approve { "allow_once" } else { "reject_once" };
@@ -81,6 +86,15 @@ async fn answer(hub: &Arc<Hub>, key: &str, action: Action) -> Result<()> {
     };
     super::permission::respond(hub, entry, Some(&option), None).await?;
     Ok(())
+}
+
+/// An artifact review's answer: approving accepts it; rejecting sends it back to draft, out of the inbox.
+fn review_approval(action: Action) -> crate::chat::artifacts::Approval {
+    if action == Action::Approve {
+        crate::chat::artifacts::Approval::Approved
+    } else {
+        crate::chat::artifacts::Approval::Draft
+    }
 }
 
 /// Retries one failed routine run that waits on the user.
@@ -96,4 +110,16 @@ fn retry(hub: &Hub, key: &str) -> Result<()> {
         .context("this run can't be retried anymore")?;
     hub.routines.retry(hub, &owner, run)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::chat::artifacts::Approval;
+
+    #[test]
+    fn a_batch_review_approves_or_sends_the_artifact_back_to_draft() {
+        assert_eq!(review_approval(Action::Approve), Approval::Approved);
+        assert_eq!(review_approval(Action::Reject), Approval::Draft);
+    }
 }

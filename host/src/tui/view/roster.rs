@@ -23,7 +23,18 @@ pub(super) fn roster(buf: &mut Buffer, r: Rect, app: &mut App, narrow: bool) {
         fill(buf, Rect::new(r.x, r.y, r.width, 1), t.panel);
     }
     put(buf, x0 + 1, r.y, wd.saturating_sub(10), if app.host.is_empty() { "codync" } else { &app.host }, t.bold);
-    rput(buf, r.right() - 1, r.y, &format!("{} chat{}", bots.len(), if bots.len() == 1 { "" } else { "s" }), t.dim);
+    let chats = format!("{} chat{}", bots.len(), if bots.len() == 1 { "" } else { "s" });
+    let left = rput(buf, r.right() - 1, r.y, &chats, t.dim);
+    if let Some(view) =
+        app.roster_tools.active_view.as_ref().and_then(|id| app.roster_tools.views.iter().find(|view| &view.id == id))
+    {
+        let left = rput(buf, left, r.y, &format!("{} · ", view.name), t.amber);
+        if app.attention.total > 0 {
+            rput(buf, left, r.y, &format!("W {} · ", app.attention.total), t.amber);
+        }
+    } else if app.attention.total > 0 {
+        rput(buf, left, r.y, &format!("W {} · ", app.attention.total), t.amber);
+    }
     if !narrow {
         hline(buf, x0, r.y + 1, wd, t.line);
     }

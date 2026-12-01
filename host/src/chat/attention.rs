@@ -37,7 +37,7 @@ pub enum Action {
 #[serde(rename_all = "camelCase")]
 pub struct Item {
     /// Stable across refreshes: `approval:<entry>`, `question:<entry>`, `failure:<bot>`, `routine:<run>`,
-    /// `review:<artifact>`.
+    /// `review:<bot>:<artifact>`.
     pub key: String,
     pub kind: Kind,
     pub bot_id: String,
@@ -105,10 +105,11 @@ pub fn gather(hub: &Hub, now: i64) -> Result<Vec<Item>> {
     for review in reviews["items"].as_array().into_iter().flatten() {
         let (Some(bot), Some(artifact)) = (review["botId"].as_str(), review["artifactId"].as_str()) else { continue };
         let Some(name) = bots.get(bot) else { continue };
-        let mut item = item(Kind::Review, format!("review:{artifact}"), bot, name, "Artifact waiting for review");
+        let mut item = item(Kind::Review, format!("review:{bot}:{artifact}"), bot, name, "Artifact waiting for review");
         item.detail = review["title"].as_str().unwrap_or_default().to_owned();
         item.since = review["at"].as_i64().unwrap_or_default();
         item.artifact_id = Some(artifact.to_owned());
+        item.actions.splice(0..0, [Action::Approve, Action::Reject]);
         items.push(item);
     }
     items.retain(|item| item.since <= now);
@@ -259,10 +260,10 @@ mod tests {
     fn filters_and_snoozes_narrow_the_inbox_and_the_badge() {
         let mut approval = item(Kind::Approval, "approval:a".into(), "b", "Builder", "Approval");
         approval.since = 1_000;
-        let mut review = item(Kind::Review, "review:r".into(), "c", "Critic", "Review");
+        let mut review = item(Kind::Review, "review:c:r".into(), "c", "Critic", "Review");
         review.since = 9_000;
         let items = vec![approval, review];
-        let snoozed = BTreeMap::from([("review:r".to_owned(), 99_999)]);
+        let snoozed = BTreeMap::from([("review:c:r".to_owned(), 99_999)]);
         let now = 10_000;
         let awake = shown(items.clone(), &snoozed, &Filter::default(), now);
         assert_eq!(awake.iter().map(|i| i.key.as_str()).collect::<Vec<_>>(), ["approval:a"]);
@@ -271,7 +272,7 @@ mod tests {
         let old = Filter { min_age_ms: 5_000, ..Filter::default() };
         assert_eq!(shown(items.clone(), &BTreeMap::new(), &old, now).len(), 1, "only the approval is 5 s old");
         let by_bot = Filter { bot_ids: vec!["c".into()], kinds: vec![Kind::Review], ..Filter::default() };
-        assert_eq!(shown(items.clone(), &BTreeMap::new(), &by_bot, now)[0].key, "review:r");
+        assert_eq!(shown(items.clone(), &BTreeMap::new(), &by_bot, now)[0].key, "review:c:r");
         assert_eq!(counts(&items, &snoozed), BTreeMap::from([(Kind::Approval, 1)]));
         assert!(checked_keys(&[]).is_err());
     }

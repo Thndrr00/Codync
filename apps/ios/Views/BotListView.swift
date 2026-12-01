@@ -17,6 +17,9 @@ struct BotListView: View {
     @State private var query = ""
     @State private var filter = RosterFilter.all
     @State private var showHistory = false
+    @State private var showAttention = false
+    /// The saved view narrowing the roster, until filters are cleared.
+    @State private var savedView: RosterView?
     @AppStorage("rosterByProject") private var byProject = false
     @AppStorage("collapsedRosterProjects") private var collapsedProjects = "[]"
     /// A bot whose agent starts over with a fresh context, once confirmed.
@@ -113,10 +116,13 @@ struct BotListView: View {
         let folded = foldedProjects
         return shownStores.flatMap { store -> [RosterLine] in
             let id = store.computer.id
+            guard savedView?.computerId == nil || savedView?.computerId == id else { return [] }
             let heading: [RosterLine] = grouped ? [.computer(id, store)] : []
             guard !(grouped && collapsedIDs.contains(id)) else { return heading }
             let items = accounts.roster.filter {
                 $0.ref.computerId == id && filter.matches($0.bot, query: query)
+                    && (savedView?.model == nil || $0.bot.model == savedView?.model)
+                    && (savedView?.section == nil || $0.bot.section == savedView?.section)
             }
             guard byProject else { return heading + items.map { .bot($0, store) } }
             let projects = Dictionary(grouping: items, by: { $0.bot.rosterProject })
@@ -140,7 +146,18 @@ struct BotListView: View {
                 // A newer app release (dismissible; everything still works). Computers update
                 // themselves, so a newer host gets no reminder here.
                 AppUpdateReminder()
-                RosterFilterControls(query: $query, filter: $filter, byProject: $byProject, showHistory: $showHistory)
+                RosterFilterControls(query: $query, filter: $filter, byProject: $byProject, showHistory: $showHistory,
+                                     attentionStores: shownStores, openAttention: { showAttention = true },
+                                     activeView: savedView, applyView: { view in
+                                         withAnimation(Motion.reduced(Motion.layout, reduceMotion)) {
+                                             query = ""
+                                             filter = view.filter
+                                             savedView = view
+                                         }
+                                     },
+                                     onFilterChange: {
+                                         withAnimation(Motion.reduced(Motion.layout, reduceMotion)) { savedView = nil }
+                                     })
                 if !roster.isEmpty && !roster.contains(where: { filter.matches($0.bot, query: query) }) {
                     VStack {
                         Text("No bots match these filters").foregroundStyle(Palette.secondary)
@@ -148,6 +165,7 @@ struct BotListView: View {
                             withAnimation(Motion.reduced(Motion.layout, reduceMotion)) {
                                 query = ""
                                 filter = .all
+                                savedView = nil
                             }
                         }
                         .buttonStyle(.secondary)
@@ -221,6 +239,13 @@ struct BotListView: View {
             RosterHistoryView(stores: shownStores) { store, hit in
                 accounts.selection = BotReference(accountId: accounts.accountId, computerId: store.computer.id, botId: hit.botId)
             }.id(accounts.accountId)
+        }
+        .codyncSheet(isPresented: $showAttention) {
+            AttentionInboxView(stores: shownStores) { store, item in
+                accounts.selection = BotReference(accountId: accounts.accountId, computerId: store.computer.id, botId: item.botId)
+                showAttention = false
+            }
+            .id(accounts.accountId)
         }
         .codyncSheet(item: $creating) { target in
             if let store = accounts.store(for: target.computerId) {
