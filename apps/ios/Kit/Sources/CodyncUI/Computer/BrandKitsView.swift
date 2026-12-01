@@ -55,9 +55,9 @@ public struct BrandKitsView: View {
     private func card(_ kit: BrandKit) -> some View {
         CardSection(kit.name, footer: kit.description.isEmpty ? nil : kit.description) {
             HStack(spacing: 8) {
-                ForEach(Array([kit.swatch.background, kit.swatch.surface, kit.swatch.text, kit.swatch.accent].enumerated()), id: \.offset) { _, hex in
+                ForEach(Array([kit.swatch.background, kit.swatch.surface, kit.swatch.text, kit.swatch.accent].enumerated()), id: \.offset) { item in
                     Circle()
-                        .fill(color(hex))
+                        .fill(color(item.element))
                         .frame(width: 22, height: 22)
                         .overlay(Circle().strokeBorder(Palette.border))
                 }

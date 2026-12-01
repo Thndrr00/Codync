@@ -35,6 +35,7 @@ import com.codync.android.design.Spinner
 import com.codync.android.design.Symbol
 import com.codync.android.design.Type
 import com.codync.android.design.ValueRow
+import com.codync.android.design.semibold
 import com.codync.android.design.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch

@@ -562,8 +562,8 @@ The host owns the kit (`host/src/design/kits.rs`). Seven methods cover it:
   fills `font-heading`/`font-body` unless the person edited those tokens. A logo is an http(s)
   address (never a file), at most 12; a font is a family and a `heading`/`body` role, at most 6.
 - `applyBrandKit {id, botIds}` saves each named bot's `designSystem` through the hub, so a running
-  agent hears the identity change without a restart. Every id is checked first and all are saved
-  or none; a group chat is refused and uses its own group editor.
+  agent hears the identity change without a restart. Every id is checked before the first bot
+  changes; a group chat is refused and uses its own group editor.
 - `deleteBrandKit {id}` removes the kit and its design system, refusing while a bot or group still
   follows it and naming three of them.
 

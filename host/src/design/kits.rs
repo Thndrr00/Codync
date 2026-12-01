@@ -329,7 +329,8 @@ fn document(store: &Store, b: &Value) -> Result<Value> {
     }))
 }
 
-/// `applyBrandKit {id, botIds}`: gives every named bot the kit's design system, all or none.
+/// `applyBrandKit {id, botIds}`: gives every named bot the kit's design system, after checking
+/// every id.
 fn apply(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     let id = arg(b, "id")?;
     let kit = get(&hub.store, id).with_context(|| format!("unknown brand kit {id}"))?;
@@ -364,8 +365,9 @@ fn delete(store: &Store, b: &Value) -> Result<Value> {
     let followers = followers(store, id)?;
     ensure!(
         followers.is_empty(),
-        "{} still use this kit: {}. Apply another kit or None first.",
+        "{} still {} this kit: {}. Apply another kit or None first.",
         count(followers.len(), "bot"),
+        if followers.len() == 1 { "uses" } else { "use" },
         names(&followers)
     );
     store.kv_delete(&key(id))?;
