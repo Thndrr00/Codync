@@ -65,6 +65,7 @@ import com.codync.android.core.WidgetArtifact
 import com.codync.android.core.WidgetBot
 import com.codync.android.core.WidgetFeed
 import com.codync.android.core.WidgetKind
+import com.codync.android.core.WidgetRoutine
 import com.codync.android.core.lockScreenSummary
 import com.codync.android.core.teamSlots
 import com.codync.android.core.usageLimits
