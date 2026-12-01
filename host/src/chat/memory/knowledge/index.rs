@@ -61,6 +61,7 @@ fn walk(root: &Path) -> Result<(Vec<Found>, Vec<String>)> {
         return Ok((vec![(name, root.to_path_buf(), meta)], Vec::new()));
     }
     let (mut files, mut skipped) = (Vec::new(), Vec::new());
+    let data = crate::service::data_dir().canonicalize().ok();
     let mut stack = vec![(root.to_path_buf(), 0usize)];
     while let Some((dir, depth)) = stack.pop() {
         let mut entries: Vec<_> = std::fs::read_dir(&dir)
@@ -72,6 +73,10 @@ fn walk(root: &Path) -> Result<(Vec<Found>, Vec<String>)> {
             let name = entry.file_name().to_string_lossy().into_owned();
             let path = entry.path();
             let rel = path.strip_prefix(root).unwrap_or(&path).to_string_lossy().replace('\\', "/");
+            if data.as_ref().is_some_and(|data| path.starts_with(data)) {
+                skipped.push(format!("{rel}: inside Codync's data"));
+                continue;
+            }
             let Ok(meta) = std::fs::symlink_metadata(&path) else {
                 skipped.push(format!("{rel}: unreadable"));
                 continue;

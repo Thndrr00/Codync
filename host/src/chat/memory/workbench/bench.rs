@@ -230,7 +230,7 @@ pub(super) fn section(hub: &Hub, cfg: &BotConfig) -> Value {
         vec![],
     ));
     let mut options = vec![choice("all", "Every strategy")];
-    options.extend(Strategy::ALL.iter().map(|s| choice(&s.id(), s.label())));
+    options.extend(Strategy::ALL.iter().map(|s| choice(&(*s).id(), (*s).label())));
     super::section(
         "bench",
         "Benchmark",

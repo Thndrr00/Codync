@@ -15,7 +15,7 @@ pub(super) const ACTIONS: &[&str] = &["packAdd", "packRefresh", "packPolicy", "p
 const LISTED: usize = 60;
 
 fn policies(current: Refresh) -> (String, Vec<Value>) {
-    (current.id(), Refresh::ALL.iter().map(|r| choice(&r.id(), r.label())).collect())
+    (current.id(), Refresh::ALL.iter().map(|r| choice(&(*r).id(), (*r).label())).collect())
 }
 
 fn search_key(cfg: &BotConfig) -> String {

@@ -145,7 +145,7 @@ fn origin(hub: &Hub, cfg: &BotConfig, version: &Version) -> String {
     };
     let mut line = format!("version {} on {} by {who}", version.id, ymd(version.at));
     if version.author == Author::Bot {
-        let chat = version.author_bot.as_deref().unwrap_or(&cfg.id);
+        let chat = version.author_bot.as_deref().unwrap_or(cfg.id.as_str());
         match hub.store.user_message_before(chat, version.at) {
             Ok(Some(message)) => {
                 let _ = write!(
