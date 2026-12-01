@@ -2160,5 +2160,6 @@
   "Transcripts follow the conversation; provider retention follows its policy. The push service does not store notifications.": "기록은 대화를 따릅니다. 제공업체의 보존 기간은 해당 정책을 따릅니다. 푸시 서비스는 알림을 저장하지 않습니다.",
   "Cloud voice engines receive audio and context. Push carries encrypted previews and routing IDs; Live Activities carry status.": "클라우드 음성 엔진은 오디오와 컨텍스트를 받습니다. 푸시는 암호화된 미리보기와 라우팅 ID를, 실시간 활동은 상태를 전달합니다.",
   "control": "제어",
-  "screen": "화면"
+  "screen": "화면",
+  "This file has nothing to import.": "이 파일에는 가져올 항목이 없습니다."
 }

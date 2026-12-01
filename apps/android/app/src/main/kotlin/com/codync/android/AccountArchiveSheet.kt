@@ -91,6 +91,9 @@ import kotlinx.coroutines.launch
                 }
                 val previewNow = preview
                 if (previewNow != null) {
+                    if (previewNow.sections.isEmpty()) row {
+                        Text(tr("This file has nothing to import."), style = Type.body, color = Palette.secondary)
+                    }
                     for (section in previewNow.sections) {
                         row { SwitchRow(sectionTitle(section.section), summary(section), section.section in included, { on ->
                             included = if (on) included + section.section else included - section.section

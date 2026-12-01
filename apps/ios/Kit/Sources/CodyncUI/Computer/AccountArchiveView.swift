@@ -38,6 +38,10 @@ public struct AccountArchiveView: View {
                         ValueRow("File", value: fileName)
                     }
                     if let preview {
+                        if preview.sections.isEmpty {
+                            Text(L10n.tr("This file has nothing to import."))
+                                .foregroundStyle(Palette.secondary)
+                        }
                         ForEach(preview.sections) { section in
                             Toggle(sectionTitle(section.section), isOn: binding(for: section.section))
                                 .toggleStyle(.codync)

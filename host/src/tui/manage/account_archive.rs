@@ -48,6 +48,9 @@ impl AccountArchive {
                     rows.push((text(item, "title"), format!("{} — {}", text(item, "status"), text(item, "detail"))));
                 }
             }
+            if preview["sections"].as_array().is_none_or(Vec::is_empty) {
+                rows.push(("This file has nothing to import.".into(), String::new()));
+            }
             rows.push(("Note".into(), text(preview, "notice")));
         }
         if let Some(report) = &self.report {

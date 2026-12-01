@@ -2160,5 +2160,6 @@
   "Transcripts follow the conversation; provider retention follows its policy. The push service does not store notifications.": "Les transcriptions suivent la conversation ; la conservation par le fournisseur suit sa politique. Le service de push ne stocke pas les notifications.",
   "Cloud voice engines receive audio and context. Push carries encrypted previews and routing IDs; Live Activities carry status.": "Les moteurs vocaux cloud reçoivent l’audio et le contexte. Le push transporte des aperçus chiffrés et des identifiants de routage ; les activités en direct transportent l’état.",
   "control": "contrôle",
-  "screen": "écran"
+  "screen": "écran",
+  "This file has nothing to import.": "Ce fichier n’a rien à importer."
 }

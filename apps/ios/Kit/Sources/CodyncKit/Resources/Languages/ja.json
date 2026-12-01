@@ -2160,5 +2160,6 @@
   "Transcripts follow the conversation; provider retention follows its policy. The push service does not store notifications.": "文字起こしは会話に従います。提供元の保持期間はそのポリシーによります。プッシュサービスは通知を保存しません。",
   "Cloud voice engines receive audio and context. Push carries encrypted previews and routing IDs; Live Activities carry status.": "クラウド音声エンジンは音声とコンテキストを受け取ります。プッシュは暗号化されたプレビューとルーティング ID を、Live Activity は状態を運びます。",
   "control": "操作",
-  "screen": "画面"
+  "screen": "画面",
+  "This file has nothing to import.": "このファイルには読み込むものがありません。"
 }

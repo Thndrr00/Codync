@@ -158,6 +158,9 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
                   ))}
                 </VStack>
               ))}
+              {preview.sections.length === 0 ? (
+                <Text tone="secondary">{tr('This file has nothing to import.')}</Text>
+              ) : null}
               {included.has('bots') && (bots?.imported ?? 0) > 0 ? (
                 <input
                   className="settings-field"
