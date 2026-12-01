@@ -244,11 +244,8 @@ fn effective_overrides(kit: &Kit) -> Patch {
         let token = if font.role == "heading" { "font-heading" } else { "font-body" };
         if !patch.type_scale.contains_key(token) {
             let status = super::font::status(&font.family);
-            let stack = if status.available {
-                font.family.clone()
-            } else {
-                format!("{}, {}", font.family, status.fallback)
-            };
+            let stack =
+                if status.available { font.family.clone() } else { format!("{}, {}", font.family, status.fallback) };
             patch.type_scale.insert(token.to_owned(), stack);
         }
     }
@@ -718,6 +715,24 @@ mod tests {
         assert!(custom::get(&hub.store, &id).is_none());
         assert!(list_answer(&hub.store).expect("list")["kits"].as_array().expect("kits").is_empty());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_kit_system_is_edited_in_the_workspace_not_by_merge_or_restore() {
+        let store = store();
+        let kit = saved(&store, json!({"name": "Acme"}));
+        let id = kit["kit"]["id"].as_str().expect("id");
+        let merge = super::super::manage::call(
+            &store,
+            "mergeDesignSystem",
+            &json!({"id": id, "base": "neutral", "overrides": {"colors": {"color-accent": "#ff0000"}}}),
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(merge.contains("brand kit"), "{merge}");
+        let restore =
+            super::super::manage::call(&store, "restoreSystem", &json!({"id": id, "at": 0})).unwrap_err().to_string();
+        assert!(restore.contains("brand kit"), "{restore}");
     }
 
     #[test]

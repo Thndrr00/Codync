@@ -328,6 +328,9 @@ fn restore(store: &Store, b: &Value) -> Result<Value> {
     if super::is_known(id) {
         bail!("{id} is a built-in design system; it keeps no versions");
     }
+    if super::kits::is_kit(store, id) {
+        bail!("{id} is a brand kit; edit it in the brand kit workspace");
+    }
     let at = match b.get("at") {
         Some(Value::Number(number)) => number.as_i64().context("`at` must be an epoch millisecond")?,
         Some(Value::String(text)) => text.trim().parse::<i64>().context("`at` must be an epoch millisecond")?,
