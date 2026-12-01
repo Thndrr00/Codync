@@ -49,6 +49,7 @@ mod security_center;
 mod services;
 mod skill;
 mod studio;
+mod subscription;
 mod team;
 mod when;
 
@@ -87,6 +88,7 @@ pub use security_center::SecurityCenter;
 pub use services::Services;
 pub use skill::SkillSheet;
 pub use studio::Studio;
+pub use subscription::Subscription;
 pub use team::Team;
 pub use when::complete_zone;
 
@@ -224,6 +226,7 @@ pub enum Reply {
     Services,
     Privacy,
     SecurityCenter,
+    Subscription,
     /// A preview of importing an account file (`previewAccountImport`).
     AccountArchive,
     /// The account file was written to this path (`exportAccount`).

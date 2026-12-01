@@ -310,6 +310,15 @@ impl App {
                     }
                 }
             }
+            Reply::Subscription => {
+                for o in &mut self.overlays {
+                    if let Overlay::Subscription(s) = o {
+                        s.error = None;
+                        s.scroll = 0;
+                        s.data = Some(v.clone());
+                    }
+                }
+            }
             Reply::SecurityRevoked => {
                 self.sheet("securityCenter", json!({}), Reply::SecurityCenter);
             }
@@ -653,6 +662,13 @@ impl App {
             Reply::SecurityCenter | Reply::SecurityRevoked => {
                 for o in &mut self.overlays {
                     if let Overlay::SecurityCenter(s) = o {
+                        s.error = Some(e.clone());
+                    }
+                }
+            }
+            Reply::Subscription => {
+                for o in &mut self.overlays {
+                    if let Overlay::Subscription(s) = o {
                         s.error = Some(e.clone());
                     }
                 }

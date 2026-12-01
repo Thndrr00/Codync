@@ -15,6 +15,7 @@ import { ComputerBadge } from '../ComputerBadge'
 import { PairingCode } from '../PairingCode'
 import { PrivacyDataMapSection } from './PrivacyDataMapSection'
 import { SecurityCenterSection } from './SecurityCenterSection'
+import { SubscriptionSection } from './SubscriptionSection'
 import { ComputersUsedSection } from './ComputersUsedSection'
 import { devicesLoseAccess } from '../../lib/account-copy'
 import { cloudStatusLine } from '../../lib/relay-copy'
@@ -276,6 +277,7 @@ function ManagedComputerCard({ store, ssh: overSSH, nested = false }: { store: B
       ) : null}
 
       {nested ? null : <SecurityCenterSection store={store} />}
+      {nested ? null : <SubscriptionSection store={store} />}
       {nested ? null : <PrivacyDataMapSection store={store} />}
 
       <Sheet open={showVoice} onClose={() => setShowVoice(false)}>

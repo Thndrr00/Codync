@@ -49,6 +49,7 @@ mod services;
 mod skill;
 mod studio;
 pub(crate) mod style;
+mod subscription;
 mod team;
 mod time;
 mod trace;

@@ -63,6 +63,7 @@ import kotlinx.serialization.json.put
     var services by remember { mutableStateOf(false) }
     var privacy by remember { mutableStateOf(false) }
     var security by remember { mutableStateOf(false) }
+    var subscription by remember { mutableStateOf(false) }
     var health by remember { mutableStateOf(false) }
     var archive by remember { mutableStateOf(false) }
     var backup by remember { mutableStateOf(false) }
@@ -78,6 +79,7 @@ import kotlinx.serialization.json.put
                     computerRows(state, store, inAccount != null, ComputerActions(extensions, store::openScreen, voice = { voice = true },
                         image = { image = true }, studio = { studio = true }, designProjects = { designProjects = true },
                         brandKits = { brandKits = true }, services = { services = true }, privacy = { privacy = true }, security = { security = true },
+                        subscription = { subscription = true },
                         health = { health = true }, archive = { archive = true }, backup = { backup = true }, network = { network = true }, color = { coloring = true },
                         ask = inAccount?.let { c -> { ask(c) } },
                         revoke = inAccount?.takeIf { it.isGranted }?.let { c -> { confirmRevoke = c } }) { confirmForget = true })
@@ -112,6 +114,7 @@ import kotlinx.serialization.json.put
     CodyncSheet(studio, { studio = false }) { StudioOverviewSheet(store) }
     CodyncSheet(designProjects, { designProjects = false }) { DesignProjectsSheet(store) }
     CodyncSheet(security, { security = false }) { SecurityCenterSheet(store) }
+    CodyncSheet(subscription, { subscription = false }) { SubscriptionSheet(store) }
     CodyncSheet(privacy, { privacy = false }) { PrivacyDataMapSheet(store) }
     CodyncSheet(brandKits, { brandKits = false }) { BrandKitsSheet(store) }
     CodyncSheet(archive, { archive = false }) { AccountArchiveSheet(store) }
@@ -133,7 +136,7 @@ import kotlinx.serialization.json.put
 /** What the paired computer's row and its menu open; `revoke` is set when this phone's account access can be revoked. */
 private class ComputerActions(val extensions: () -> Unit, val screen: () -> Unit, val voice: () -> Unit, val image: () -> Unit,
     val studio: () -> Unit, val designProjects: () -> Unit, val brandKits: () -> Unit, val services: () -> Unit, val privacy: () -> Unit,
-    val security: () -> Unit, val health: () -> Unit, val archive: () -> Unit, val backup: () -> Unit, val network: () -> Unit,
+    val security: () -> Unit, val subscription: () -> Unit, val health: () -> Unit, val archive: () -> Unit, val backup: () -> Unit, val network: () -> Unit,
     val color: () -> Unit, val ask: (() -> Unit)?, val revoke: (() -> Unit)?, val remove: () -> Unit)
 
 /**
@@ -151,6 +154,7 @@ private fun CardRows.computerRows(state: AppState, store: AppStore, inAccount: B
         row { RowLabel("OpenDesign", "paintpalette", chevron = true, modifier = Modifier.plainButton(action = actions.studio)) }
         row { RowLabel("Design projects", "folder", chevron = true, modifier = Modifier.plainButton(action = actions.designProjects)) }
         row { RowLabel("Security center", "lock.shield", chevron = true, modifier = Modifier.plainButton(action = actions.security)) }
+        row { RowLabel("Codync Cloud", "cloud", chevron = true, modifier = Modifier.plainButton(action = actions.subscription)) }
         row { RowLabel("Data and privacy", "hand.raised", chevron = true, modifier = Modifier.plainButton(action = actions.privacy)) }
         row { RowLabel("Brand kits", "paintpalette", chevron = true, modifier = Modifier.plainButton(action = actions.brandKits)) }
         row { RowLabel("Account archive", "archivebox", chevron = true, modifier = Modifier.plainButton(action = actions.archive)) }
@@ -189,6 +193,7 @@ private fun CardRows.computerRows(state: AppState, store: AppStore, inAccount: B
             if (online) MenuItem("Design projects", icon = "folder", action = actions.designProjects) else null,
             if (online) MenuItem("Brand kits", icon = "paintpalette", action = actions.brandKits) else null,
             if (online) MenuItem("Security center", icon = "lock.shield", action = actions.security) else null,
+            if (online) MenuItem("Codync Cloud", icon = "cloud", action = actions.subscription) else null,
             if (online) MenuItem("Data and privacy", icon = "hand.raised", action = actions.privacy) else null,
             if (online) MenuItem("Account archive", icon = "archivebox", action = actions.archive) else null,
             if (online) MenuItem("Cloud backup", icon = "externaldrive.badge.icloud", action = actions.backup) else null,

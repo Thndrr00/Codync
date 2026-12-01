@@ -61,6 +61,7 @@ pub enum Action {
     Services,
     Privacy,
     SecurityCenter,
+    Subscription,
     Health,
     AccountArchive,
     Backup,
@@ -85,7 +86,7 @@ pub enum Action {
     Appearance(super::super::appearance::Appearance),
 }
 
-pub const ACTIONS: [(&str, &str, Action); 38] = [
+pub const ACTIONS: [(&str, &str, Action); 39] = [
     ("New bot…", "n", Action::NewBot),
     ("New group chat…", "m", Action::NewGroup),
     ("Extensions: agents, connectors, skills…", "A", Action::Market),
@@ -100,6 +101,7 @@ pub const ACTIONS: [(&str, &str, Action); 38] = [
     ("Services of this computer…", "", Action::Services),
     ("Data and privacy…", "", Action::Privacy),
     ("Security center…", "", Action::SecurityCenter),
+    ("Codync Cloud…", "", Action::Subscription),
     ("Extension health: connectors, credentials and plugins…", "", Action::Health),
     ("Account archive…", "", Action::AccountArchive),
     ("Cloud backup…", "", Action::Backup),
@@ -585,6 +587,8 @@ pub enum Overlay {
     Services(super::super::manage::Services),
     Privacy(super::super::manage::Privacy),
     SecurityCenter(super::super::manage::SecurityCenter),
+    /// Codync Cloud: the plan, its cloud computer and limits, read-only.
+    Subscription(super::super::manage::Subscription),
     /// Extension health: connectors, vault references, plugins and adapters.
     Health(super::super::manage::Health),
     /// Export an account file, or preview and import one.
