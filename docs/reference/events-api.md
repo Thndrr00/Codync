@@ -28,9 +28,11 @@ Calls and reports share the same endpoint:
 - `setCallNotes {botId, entryId, notes}` → `{entry}`; an empty `notes` removes them. The entry must be a call's
   line, and notes are at most 4,000 characters.
 - `problemReportPreview {description, includeErrors?, includeLog?, screenshot?, botId?, entryId?, platform?,
-  appVersion?}` → the exact report the person is about to send.
+  appVersion?}` → the exact report the person is about to send, including the diagnostics snapshot.
 - `submitProblemReport` takes the same body plus `consent: true` and answers `{report}`; without consent it is
-  refused. `problemReports` lists the newest 20 kept on the computer.
+  refused. The report is saved first and `state` is `sent` only after the channel accepted it; a failed one is
+  `failed` and retried by the host. `retryProblemReport {id}` tries a failed report again now.
+  `problemReports` lists the newest 20 kept on the computer.
 
 ## Event webhook
 
@@ -56,11 +58,13 @@ Delivery is live and best effort: three attempts (1 s, 2 s backoff), a five-seco
 redirects; a 4xx other than 408 or 429 stops the retries. Removing or changing the address stops
 outstanding retries. `lastDelivery` keeps the id, kind, rev, attempts, state and HTTP status, never
 the response body. A receiver that missed events reconciles with `/events?since=<rev>`, and drops
-an `id` it already processed.
+an `id` it already processed. The host tests the delivery against a local receiver: the exact signed
+bytes, the retry after two 5xx answers, and the single attempt a 400 ends.
+
 
 ## JavaScript SDK
 
-`sdk/javascript` (`@codync/host-client`, private for now, Node 22.12+) wraps the same API:
+`sdk/javascript` (`@codync/host-client`, published to npm, Node 22.12+) wraps the same API:
 
 ```js
 import { HostClient, verifyEventWebhook } from '@codync/host-client'
@@ -72,11 +76,11 @@ const event = verifyEventWebhook(rawBody, request.headers['x-codync-signature'],
 
 `HostClient` refuses non-loopback origins and URLs with credentials, never retries a call, and
 keeps the `since` cursor across reconnects. Its typed methods cover search, call transcripts and
-notes, problem reports and the event webhook; `subscribe(..., {types})` filters the event names
-without losing the revision cursor. `verifyEventWebhook` checks the signature over the exact
-bytes, the body size and a five-minute clock window. Its tests run with
-`node --test sdk/javascript/*.test.mjs`. The package README has examples for plugins and external
-automations.
+notes, problem reports (including `retryProblemReport`), and the event webhook; `subscribe(...,
+{types})` filters the event names without losing the revision cursor. `verifyEventWebhook` checks the
+signature over the exact bytes, the body size and a five-minute clock window. `npm test` runs its
+Node tests and `npm run typecheck` checks `index.d.ts`; `npm pack --dry-run` shows the published
+files. The package README has examples for plugins and external automations.
 
 ## Compatibility
 

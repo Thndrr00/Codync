@@ -156,7 +156,7 @@ pub const OPENAPI: &str = r##"{
       },
       "Method": {
         "type": "string",
-        "description": "The documented methods. Other methods answer on the same endpoint with their own shapes.",
+        "description": "Every method this host answers. The method table above names those with detailed schemas; the rest answer with the generic `Answer` shape.",
         "enum": [
           "designSystems",
           "designTemplates",
@@ -500,6 +500,7 @@ pub const OPENAPI: &str = r##"{
           "createdAt": { "type": "integer", "description": "Epoch ms." },
           "updatedAt": { "type": "integer", "description": "Epoch ms." },
           "entryId": { "type": "string", "description": "Its newest card in the chat." },
+          "turn": { "type": "integer", "description": "The bot turn that published the version shown; absent from an older host." },
           "rev": { "type": "integer" },
           "pinned": { "type": "boolean" },
           "kind": { "$ref": "#/components/schemas/ArtifactKind" },
@@ -630,7 +631,8 @@ pub const OPENAPI: &str = r##"{
           "at": { "type": "integer" },
           "size": { "type": "integer" },
           "sha256": { "type": "string" },
-          "title": { "type": "string" }
+          "title": { "type": "string" },
+          "turn": { "type": "integer", "description": "The bot turn that published this version; absent from an older host." }
         },
         "additionalProperties": true
       },
