@@ -48,7 +48,8 @@ Each service picks how its window signs in:
 
 Both are always available: the stored choice decides the default, the desktop picks it in Settings
 and restarts that window, and the phones' service sheet switches between **Codync's** and **Its
-own** without leaving it. Nothing is injected and no credentials are stored: the service's own login
+own** (a store kept inside Codync on iPhone, the phone's browser on Android, whose web view keeps
+one session for the app). Nothing is injected and no credentials are stored: the service's own login
 runs in the window, as in a browser.
 
 ## Updates
