@@ -47,7 +47,14 @@ internal fun ServiceBrowser(service: ServiceEntry, openInBrowser: (String) -> Un
     var failure by remember(service.id) { mutableStateOf<String?>(null) }
     BackHandler(enabled = canGoBack) { web?.goBack() }
     Column(Modifier.fillMaxSize()) {
-        PageHeader(service.name, pop = if (canGoBack) ({ web?.goBack() }) else null) {
+        PageHeader(
+            service.name,
+            pop = if (canGoBack) {
+                { web?.goBack() }
+            } else {
+                null
+            },
+        ) {
             ChoicePicker(session, listOf("app" to tr("Codync's"), "own" to tr("Its own")), { session = it }, label = tr("Session"))
             IconButton("Open in browser", "safari") { service.url?.let(openInBrowser) }
         }
