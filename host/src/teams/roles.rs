@@ -270,13 +270,28 @@ fn target(hub: &Hub, method: &str, body: &Value) -> Option<String> {
             body["taskId"].as_str().and_then(|id| super::tasks::owner(hub, id)).and_then(local).or_else(|| lead(hub))
         }
         "respondPermission" => body["entryId"].as_str().and_then(|id| hub.store.entry(id)).map(|entry| entry.bot_id),
-        "updateBot" => {
-            let rules = ["approvalRules", "actionRules", "approvalRulesOn", "actionRulesOn", "instructions"]
-                .iter()
-                .any(|key| body.get(*key).is_some());
-            rules.then(|| body["id"].as_str().map(str::to_owned)).flatten()
-        }
+        "updateBot" => body["id"].as_str().map(str::to_owned),
+        "restoreInstructions" => body["botId"].as_str().map(str::to_owned),
+        "deleteBot" | "duplicateBot" | "setLead" => body["botId"].as_str().map(str::to_owned),
+        "saveRoutine"
+        | "setRoutineEnabled"
+        | "runRoutine"
+        | "deleteRoutine"
+        | "saveRoutineFlowPosition"
+        | "removeRoutineFlowPosition"
+        | "placeRoutineFlowBot"
+        | "connectRoutineFlow"
+        | "disconnectRoutineFlow"
+        | "updateRoutineFlowLink" => body["botId"].as_str().map(str::to_owned),
         "handoffTask" => body["fromBotId"].as_str().map(str::to_owned).or_else(|| lead(hub)),
+        // This computer keeps no role of its own, so what changes it is judged against its lead bot.
+        // A terminal tab and the workspace panels are local-only methods, so no phone reaches them.
+        "createBot"
+        | "setConnectorEnabled"
+        | "reinstallConnector"
+        | "credentialUpdateConnector"
+        | "removeConnector"
+        | "workspaceDesignSystem" => lead(hub),
         _ => {
             if method.starts_with("artifact")
                 || matches!(method, "library" | "reviewItems" | "collections" | "searchArtifacts")
@@ -299,20 +314,86 @@ fn target(hub: &Hub, method: &str, body: &Value) -> Option<String> {
     }
 }
 
-/// The power a method needs, when a role can take it away.
-fn needed(method: &str) -> Option<Power> {
-    match method {
-        "send" | "handoffTask" | "createTeamTask" | "updateTeamTask" => Some(Power::Chat),
-        "answerQuestions" | "respondPermission" | "teamAction" => Some(Power::Approve),
-        "updateBot" => Some(Power::ChangeRules),
-        "installPlugin" | "installSkill" | "installConnector" | "installTeam" | "installAgent" | "approvePlugin" => {
-            Some(Power::InstallExtensions)
+/// What a method needs, when a role can take it away: one of a role's powers, or the owner role.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Guard {
+    Owner,
+    Power(Power),
+}
+
+impl Guard {
+    fn allows(self, role: Role) -> bool {
+        match self {
+            Self::Owner => role == Role::Owner,
+            Self::Power(power) => role.allows(power),
         }
-        "stop" => Some(Power::Chat),
+    }
+
+    fn wording(self) -> &'static str {
+        match self {
+            Self::Owner => "manage it",
+            Self::Power(power) => power.wording(),
+        }
+    }
+}
+
+/// The fields of `updateBot` that change only a bot's rules; any other field is the owner's.
+const RULE_FIELDS: &[&str] = &["approvalRules", "actionRules", "approvalRulesOn", "actionRulesOn", "instructions"];
+
+/// Handling a bot beyond its rules (its folder, model or lifetime) is the owner's alone.
+enum Update {
+    Rules,
+    Rest,
+}
+
+impl Update {
+    fn of(body: &Value) -> Self {
+        let changes_more = body
+            .as_object()
+            .is_some_and(|patch| patch.keys().any(|key| key != "id" && !RULE_FIELDS.contains(&key.as_str())));
+        if changes_more { Self::Rest } else { Self::Rules }
+    }
+}
+
+/// The guard a method puts on the caller, when a role can take that right away.
+fn requirement(method: &str, body: &Value) -> Option<Guard> {
+    match method {
+        "send" | "handoffTask" | "createTeamTask" | "updateTeamTask" | "stop" => Some(Guard::Power(Power::Chat)),
+        "answerQuestions" | "respondPermission" | "teamAction" => Some(Guard::Power(Power::Approve)),
+        // A bot's rules are the editor's; its folder, model and lifetime are the owner's. Changing
+        // both at once needs the owner, so one call never splits the check.
+        "updateBot" => Some(match Update::of(body) {
+            Update::Rules => Guard::Power(Power::ChangeRules),
+            Update::Rest => Guard::Owner,
+        }),
+        // Routines, and the flow that runs them, are the editor's: saving, enabling, running,
+        // removing or rewiring one changes what the bot does by itself.
+        "saveRoutine"
+        | "setRoutineEnabled"
+        | "runRoutine"
+        | "deleteRoutine"
+        | "saveRoutineFlowPosition"
+        | "removeRoutineFlowPosition"
+        | "placeRoutineFlowBot"
+        | "connectRoutineFlow"
+        | "disconnectRoutineFlow"
+        | "updateRoutineFlowLink"
+        | "restoreInstructions" => Some(Guard::Power(Power::ChangeRules)),
+        "installPlugin" | "installSkill" | "installConnector" | "installTeam" | "installAgent" | "approvePlugin" => {
+            Some(Guard::Power(Power::InstallExtensions))
+        }
+        // Installing, removing or reconfiguring what this computer runs is the same right as installing it for a bot.
+        "setConnectorEnabled"
+        | "reinstallConnector"
+        | "credentialUpdateConnector"
+        | "removeConnector"
+        | "workspaceDesignSystem" => Some(Guard::Power(Power::InstallExtensions)),
+        // Making, deleting or duplicating a bot, and handing it the lead, are its owner's.
+        "createBot" | "deleteBot" | "duplicateBot" | "setLead" => Some(Guard::Owner),
         _ if method.starts_with("artifact")
             || matches!(method, "library" | "reviewItems" | "collections" | "searchArtifacts") =>
         {
-            Some(Power::ViewArtifacts)
+            Some(Guard::Power(Power::ViewArtifacts))
         }
         _ => None,
     }
@@ -328,18 +409,18 @@ fn local(bot: String) -> Option<String> {
 }
 
 pub fn permit(hub: &Hub, caller: &Caller, method: &str, body: &Value) -> Result<()> {
-    let Some(power) = needed(method) else { return Ok(()) };
+    let Some(needed) = requirement(method, body) else { return Ok(()) };
     let Some(bot) = target(hub, method, body) else { return Ok(()) };
     let who = actor(caller);
     let role = role_or_deny(&hub.store, &bot, who)?;
-    if role.allows(power) {
+    if needed.allows(role) {
         return Ok(());
     }
     let name = hub.store.bot(&bot).ok().flatten().map_or_else(|| bot.clone(), |row| row.config.name);
     Err(Denied(format!(
         "Your role with {name} is {}, so you may not {}. The computer's owner can change it in Team → Roles.",
         role.label(),
-        power.wording()
+        needed.wording()
     ))
     .into())
 }
@@ -389,10 +470,10 @@ mod tests {
 
     #[test]
     fn editing_the_board_and_handing_off_need_a_role_that_may_chat() {
-        assert_eq!(needed("createTeamTask"), Some(Power::Chat));
-        assert_eq!(needed("updateTeamTask"), Some(Power::Chat));
-        assert_eq!(needed("handoffTask"), Some(Power::Chat));
-        assert_eq!(needed("teamAction"), Some(Power::Approve));
+        assert_eq!(requirement("createTeamTask", &json!({})), Some(Guard::Power(Power::Chat)));
+        assert_eq!(requirement("updateTeamTask", &json!({})), Some(Guard::Power(Power::Chat)));
+        assert_eq!(requirement("handoffTask", &json!({})), Some(Guard::Power(Power::Chat)));
+        assert_eq!(requirement("teamAction", &json!({})), Some(Guard::Power(Power::Approve)));
         assert_eq!(local("builder".into()), Some("builder".into()));
         assert_eq!(local("builder@desk".into()), None, "a remote card is checked at the lead");
     }
@@ -419,8 +500,58 @@ mod tests {
         let denied = permit(&hub, &phone(), "send", &json!({"botId": "b1", "text": "hi"}));
         assert!(denied.is_err(), "a device must not act while the roles can't be read");
         assert!(
-            permit(&hub, &Caller::Local, "send", &json!({"botId": "b1", "text": "hi"})).is_ok(),
+            permit(&hub, &Caller::Local, "deleteBot", &json!({"botId": "b1"})).is_ok(),
             "this computer is always the owner"
+        );
+    }
+
+    #[test]
+    fn a_reader_cannot_delete_a_bot_or_move_its_folder() {
+        let hub = temp_hub();
+        bot(&hub.store, "b1");
+        assign(&hub.store, "b1", "phone", Role::Reader);
+        assert!(
+            permit(&hub, &phone(), "deleteBot", &json!({"botId": "b1"})).is_err(),
+            "a reader must not delete a bot"
+        );
+        assert!(
+            permit(&hub, &phone(), "updateBot", &json!({"id": "b1", "cwd": "/somewhere-else"})).is_err(),
+            "a reader must not move a bot's folder"
+        );
+        assign(&hub.store, "b1", "phone", Role::Editor);
+        assert!(
+            permit(&hub, &phone(), "updateBot", &json!({"id": "b1", "instructions": "be brief"})).is_ok(),
+            "an editor may change the rules"
+        );
+        assert!(
+            permit(&hub, &phone(), "updateBot", &json!({"id": "b1", "model": "other"})).is_err(),
+            "an editor may not swap the model"
+        );
+    }
+
+    #[test]
+    fn routines_belong_to_the_role_that_changes_rules() {
+        for method in [
+            "saveRoutine",
+            "setRoutineEnabled",
+            "runRoutine",
+            "deleteRoutine",
+            "connectRoutineFlow",
+            "updateRoutineFlowLink",
+            "restoreInstructions",
+        ] {
+            assert_eq!(requirement(method, &json!({})), Some(Guard::Power(Power::ChangeRules)), "{method}");
+        }
+        assert_eq!(requirement("createBot", &json!({})), Some(Guard::Owner));
+        assert_eq!(requirement("deleteBot", &json!({})), Some(Guard::Owner));
+        assert_eq!(
+            requirement("updateBot", &json!({"id": "b1", "cwd": "/projects"})),
+            Some(Guard::Owner),
+            "a non-rule field is the owner's"
+        );
+        assert_eq!(
+            requirement("updateBot", &json!({"id": "b1", "approvalRules": []})),
+            Some(Guard::Power(Power::ChangeRules))
         );
     }
 }
