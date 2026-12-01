@@ -25,5 +25,5 @@ keyed by the device, like saved searches; they never change bots or roster order
   computer** (no `computerId`) and the computer shown. A saved `attention` view selects the roster's **Needs you**
   chip (bots waiting or stopped by an error), and `pinned` selects **Pinned**.
 - **Terminal:** `V` cycles the host's saved views, `alt-s` saves the current filter and the active view's model
-  and section, and `X` deletes the view in use. The views are the same host list and counts as the desktop app on
-  that computer; only which view is in use is kept beside the other device-only roster preferences.
+  and section, and `X` deletes the view in use on this computer. The views are the same host list and counts as the
+  desktop app on that computer; only which view is in use is kept beside the other device-only roster preferences.
