@@ -61,7 +61,7 @@ change.
 
 ## Deploying the cloud side
 
-The cloud is deployed by hand ([releasing cloud changes](../../docs/guides/environments-and-deployment.md#releasing-cloud-changes)):
+The cloud is deployed by hand ([releasing cloud changes](../guides/environments-and-deployment.md#releasing-cloud-changes)):
 
 1. Create the R2 buckets `codync-backups` (main) and `codync-backups-dev` (dev), and set the
    `BACKUPS` binding in `cloud/wrangler.toml` (already there).

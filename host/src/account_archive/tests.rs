@@ -146,3 +146,9 @@ fn renamed_notes_stay_valid_names() {
     assert_eq!(renamed_note("health/allergies.md").as_deref(), Some("health/allergies-imported.md"));
     assert_eq!(renamed_note("not-a-note"), None);
 }
+
+#[test]
+fn naming_no_sections_means_all_of_them() {
+    assert_eq!(super::sections(&json!({})).unwrap().len(), Section::ALL.len());
+    assert_eq!(super::sections(&json!({"sections": []})).unwrap().len(), Section::ALL.len());
+}
