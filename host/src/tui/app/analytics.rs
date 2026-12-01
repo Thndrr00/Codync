@@ -104,6 +104,8 @@ impl App {
             Overlay::BrandKits(_) => Some(Screen::BrandKits),
             Overlay::Prompts(_) => Some(Screen::Prompts),
             Overlay::Documents(_) => Some(Screen::Documents),
+            Overlay::Subscription(_) => Some(Screen::Account),
+            Overlay::Notifications(_) | Overlay::Report(_) => Some(Screen::Settings),
             // Transient pickers, dialogs and sheets: the screen under them stays the one in view.
             Overlay::Palette(_) | Overlay::Goto(_) | Overlay::Confirm(_) | Overlay::Analytics(_) => None,
         });
