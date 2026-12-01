@@ -50,10 +50,21 @@ means the screen was checked at the largest supported text size.
 | Routines and flows | Labels, order, size; list is the screen-reader view | Labels, order, size; list is the TalkBack view | Labels, order, size; list view | List and inspector |
 | Computers and access | Labels, order, size | Labels, order, size | Labels, order, size | Overlay and confirmations |
 | Usage and diagnostics | Labels, order, size | Labels, order, size | Labels, order, size | Tables as text |
+| Report a problem | Labels, order, size | Labels, order, size | Labels, order, size | Fields, keys, state words |
+| Full conversation, turn usage and versions | Labels, order, size | Labels, order, size | Labels, order, size | `o`, `d`, `↵`, status words |
 
 The terminal has no screen-reader API. It keeps every operation on a key, names the focused row
 in words, and never requires colour or a pointer. That is the platform's accessible surface, and
 it is recorded here rather than counted as a missing feature.
+
+## How this audit was made
+
+The table is the source-level audit: the shared components' labels, reading order and Dynamic Type
+behaviour, checked against the static rules below. It does not replace a device walkthrough. This
+change had no access to an iOS Simulator, an Android emulator or a physical phone, so VoiceOver,
+TalkBack and Full Keyboard Access were not exercised on hardware; the checklist above is what a
+device walk must confirm next, screen by screen. The desktop and terminal behaviour are covered by
+the renderer checks and the TUI's key-only tests.
 
 ## Automated checks
 
