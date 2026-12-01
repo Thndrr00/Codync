@@ -85,8 +85,9 @@ import kotlinx.coroutines.launch
             IconButton("Ask the bot for a routine", "text.bubble", enabled = online) { store.editDraft(bot.id, null, "I want a routine that "); leave() }
             IconButton("Set up a routine", "plus", enabled = online) { editing = "" }
         }
-        SegmentedChoice(mode, listOf("list" to tr("List"), "flow" to tr("Flow"), "calendar" to tr("Calendar")), { mode = it })
+        SegmentedChoice(mode, listOf("list" to tr("List"), "tools" to tr("Tools"), "flow" to tr("Flow"), "calendar" to tr("Calendar")), { mode = it })
         when (mode) {
+            "tools" -> RoutineToolsView(bot.id, store, online)
             "flow" -> RoutineFlowView(bot, state, store)
             "calendar" -> RoutineCalendarView(bot, store)
             else -> {
