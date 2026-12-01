@@ -5,8 +5,9 @@ shows the same surfaces: desktop and the terminal UI expose Status, Files,
 Snapshots, Git, Terminal, Health and Activity; iPhone and Android expose Status,
 Files, Snapshots, Git, read-only Terminal, Health and Activity inside a bot's
 **Computer** page. Any client can revoke shell permission while a command runs
-elsewhere, and a phone can approve a prepared change without typing into a
-terminal.
+elsewhere, and a phone can approve a prepared file, snapshot, git or terminal
+change without typing into a terminal. Cleanup is the exception: a phone reads
+the list, but only the computer prepares and executes it.
 
 `computerPermissions` contains independent `browser`, `files` and `shell` booleans,
 all false when absent. Existing bots must explicitly enable capabilities after

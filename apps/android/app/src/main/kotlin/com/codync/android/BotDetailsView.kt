@@ -68,7 +68,7 @@ internal data class DetailsRequest(val tab: DetailsTab = DetailsTab.Details, val
         delay(600)
         store.saveSettings(draft)
     }
-    val tabs = listOfNotNull(DetailsTab.Details, DetailsTab.Apps, DetailsTab.Tasks, DetailsTab.Computer, DetailsTab.Memory, DetailsTab.Library.takeIf { hasLibrary(state.hello?.text("version")) }, DetailsTab.Settings)
+    val tabs = listOfNotNull(DetailsTab.Details, DetailsTab.Apps, DetailsTab.Tasks, DetailsTab.Computer.takeIf { bot.kind != "group" }, DetailsTab.Memory, DetailsTab.Library.takeIf { hasLibrary(state.hello?.text("version")) }, DetailsTab.Settings)
     Box(Modifier.fillMaxSize().background(Palette.background)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {

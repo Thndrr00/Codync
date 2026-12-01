@@ -49,8 +49,10 @@ paths and sizes for review. On approval, `resolveComputerAction` recomputes it a
 candidate whose size changed, confines every path to the workspace or Codync's data folder, and
 only removes files. `cleanup` needs **Workspace files**; reading the panel also needs it.
 
-The hosts' protected-entry and capability rules still apply: a phone approves a plan, it does not
-run cleanup itself. Effects completed before a revoked capability cannot be undone.
+The hosts' protected-entry and capability rules still apply. A phone reads the candidate list but
+cannot prepare or execute cleanup: `resolveComputerAction` refuses a `cleanup` plan from a paired
+device, and the phone screens show the list without a Clean action. Effects completed before a
+revoked capability cannot be undone.
 
 ## Not done
 

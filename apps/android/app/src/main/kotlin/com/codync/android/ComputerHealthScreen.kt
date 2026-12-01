@@ -11,13 +11,8 @@ import com.codync.android.design.*
 
 /** CPU, memory, disk per service, ports, large files and the reviewed cleanup on the phone. */
 @Composable internal fun ComputerHealthScreen(model: WorkspaceToolsModel) {
-    var chosen by remember { mutableStateOf<Set<String>>(emptySet()) }
     LaunchedEffect(model) { model.loadHealth() }
-    LaunchedEffect(model.health) {
-        val ids = model.health?.cleanup?.candidates?.map { it.id }?.toSet() ?: emptySet()
-        if (chosen.isNotEmpty()) chosen = chosen.intersect(ids)
-    }
-    CardSection("Computer health", footer = "Readings come from this computer. Cleanup only lists known-safe files and deletes the exact list you approve; workspace files larger than 25 MB appear too and are never removed without that approval.") {
+    CardSection("Computer health", footer = "Readings come from this computer. Files a cleanup may remove are listed here; only the computer can approve and run it.") {
         val health = model.health
         if (health != null) {
         row {
@@ -68,20 +63,14 @@ import com.codync.android.design.*
         }
         if (health.largeFiles.isEmpty()) row { Text("No workspace file is larger than 10 MB.", style = Type.caption2, color = Palette.tertiary) }
         row {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Safe cleanup · ${sizeText(health.cleanup.bytes)}", style = Type.body.semibold, color = Palette.text, modifier = Modifier.weight(1f))
-                SecondaryButton(if (chosen.size == health.cleanup.candidates.size) "Clear" else "Select all", enabled = health.cleanup.candidates.isNotEmpty()) {
-                    chosen = if (chosen.size == health.cleanup.candidates.size) emptySet() else health.cleanup.candidates.map { it.id }.toSet()
-                }
-                PrimaryButton("Clean", enabled = chosen.isNotEmpty() && !model.busy) { model.clean(chosen.toList()) }
+            Column(Modifier.fillMaxWidth()) {
+                Text("Safe cleanup · ${sizeText(health.cleanup.bytes)}", style = Type.body.semibold, color = Palette.text)
+                Text("Cleanup runs on the computer itself; this phone only reads the list.", style = Type.caption2, color = Palette.tertiary)
             }
         }
         for (candidate in health.cleanup.candidates) {
             row {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    IconButton(if (chosen.contains(candidate.id)) "Deselect" else "Select", if (chosen.contains(candidate.id)) "checkmark.circle.fill" else "circle") {
-                        chosen = if (chosen.contains(candidate.id)) chosen - candidate.id else chosen + candidate.id
-                    }
                     Column(Modifier.weight(1f)) {
                         Text("${candidate.label}: ${candidate.name}", style = Type.caption, color = Palette.text, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                         Text(candidate.path, style = Type.caption2, color = Palette.tertiary, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
@@ -91,7 +80,7 @@ import com.codync.android.design.*
             }
         }
         if (health.cleanup.candidates.isEmpty()) row { Text("Nothing to clean: no old snapshots, stale uploads or large files.", style = Type.caption2, color = Palette.tertiary) }
-        row { Text("Old snapshots keep the ten newest. Nothing is deleted until you approve the exact list.", style = Type.caption2, color = Palette.tertiary) }
+        row { Text("Old snapshots keep the ten newest. Nothing is deleted until the computer approves the exact list.", style = Type.caption2, color = Palette.tertiary) }
         } else {
             row { Waiting(if (model.loading) "Reading this computer…" else "Health is not available for this bot.") }
         }

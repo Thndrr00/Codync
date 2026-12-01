@@ -4,7 +4,6 @@ import SwiftUI
 /// CPU, memory, disk per service, ports, large files and the reviewed cleanup on the phone.
 struct ComputerHealthView: View {
     let model: ComputerToolsStore
-    @State private var chosen: Set<String> = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -61,40 +60,22 @@ struct ComputerHealthView: View {
                     }
                 }
                 section("Safe cleanup") {
-                    HStack {
-                        Text("\(computerByteCount(panel.cleanup.bytes)) listed").font(.caption).foregroundStyle(Palette.secondary)
-                        Spacer(minLength: 0)
-                        if !panel.cleanup.candidates.isEmpty {
-                            Button(chosen.count == panel.cleanup.candidates.count ? "Clear" : "Select all") {
-                                chosen = chosen.count == panel.cleanup.candidates.count ? [] : Set(panel.cleanup.candidates.map(\.id))
-                            }
-                            .buttonStyle(SecondaryButtonStyle())
-                        }
-                        Button("Clean selected") { Task { await model.clean(Array(chosen)) } }
-                            .buttonStyle(PrimaryButtonStyle())
-                            .disabled(chosen.isEmpty || model.busy)
-                    }
+                    Text("\(computerByteCount(panel.cleanup.bytes)) listed. Cleanup runs on the computer itself; this phone only reads the list.")
+                        .font(.caption2).foregroundStyle(Palette.tertiary)
                     ForEach(panel.cleanup.candidates) { candidate in
-                        Button {
-                            if chosen.contains(candidate.id) { chosen.remove(candidate.id) } else { chosen.insert(candidate.id) }
-                        } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: chosen.contains(candidate.id) ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(chosen.contains(candidate.id) ? Palette.accentFill : Palette.tertiary)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text("\(candidate.label): \(candidate.name)").font(.caption).foregroundStyle(Palette.text).lineLimit(1)
-                                    Text(candidate.path).font(.caption2).foregroundStyle(Palette.tertiary).lineLimit(1)
-                                }
-                                Spacer(minLength: 0)
-                                Text(computerByteCount(candidate.size)).font(.caption2).foregroundStyle(Palette.secondary)
+                        HStack(spacing: 8) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("\(candidate.label): \(candidate.name)").font(.caption).foregroundStyle(Palette.text).lineLimit(1)
+                                Text(candidate.path).font(.caption2).foregroundStyle(Palette.tertiary).lineLimit(1)
                             }
+                            Spacer(minLength: 0)
+                            Text(computerByteCount(candidate.size)).font(.caption2).foregroundStyle(Palette.secondary)
                         }
-                        .buttonStyle(.plain)
                     }
                     if panel.cleanup.candidates.isEmpty {
                         Text("Nothing to clean: no old snapshots, stale uploads or large files.").font(.caption2).foregroundStyle(Palette.tertiary)
                     }
-                    Text("Old snapshots keep the ten newest. Nothing is deleted until you approve the exact list.").font(.caption2).foregroundStyle(Palette.tertiary)
+                    Text("Old snapshots keep the ten newest. Nothing is deleted until the computer approves the exact list.").font(.caption2).foregroundStyle(Palette.tertiary)
                 }
             } else {
                 WaitingRow(model.loading ? "Reading this computer…" : "Health is not available for this bot.")
@@ -102,9 +83,6 @@ struct ComputerHealthView: View {
             if model.loading { WaitingRow("Reading this computer…") }
         }
         .task { await model.loadHealth() }
-        .onChange(of: model.health?.cleanup.candidates.map(\.id) ?? []) { _, ids in
-            chosen = chosen.intersection(Set(ids))
-        }
     }
 
     private func metric(_ title: String, _ value: String) -> some View {

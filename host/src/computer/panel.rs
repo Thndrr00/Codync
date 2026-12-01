@@ -349,6 +349,9 @@ async fn prepare(hub: &Arc<Hub>, bot: &str, root: &Path, body: &Value, actor: &s
             (format!("Close {title}"), json!({"kind": "terminal.close", "tabId": id}))
         }
         "cleanup" => {
+            if !actor.starts_with("owner:") {
+                bail!("Cleanup runs only from the computer itself.");
+            }
             ensure_capability(hub, bot, Capability::Files)?;
             health::ensure_workspace(root)?;
             health::plan_cleanup(root, bot, body)?
@@ -365,6 +368,9 @@ async fn resolve(hub: &Arc<Hub>, bot: &str, root: &Path, body: &Value, actor: &s
         return hub.approvals.cancel(bot, id);
     }
     let pending = hub.approvals.take(bot, id)?;
+    if pending.kind == "cleanup" && !actor.starts_with("owner:") {
+        bail!("Cleanup runs only from the computer itself.");
+    }
     let plan = &pending.details;
     let result = match pending.kind.as_str() {
         "file.rename" => {
