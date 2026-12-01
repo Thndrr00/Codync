@@ -55,6 +55,7 @@ import com.codync.android.design.*
     val navAutoHide by NavigationPreferences.autoHide.collectAsState()
     var confirmStartOver by remember { mutableStateOf(false) }
     var aboutAnalytics by remember { mutableStateOf(false) }
+    var reportProblem by remember { mutableStateOf(false) }
     var channels by remember { mutableStateOf(false) }
     LaunchedEffect(reselectToken) { if (reselectToken > 0) scroll.animateScrollTo(0) }
     LaunchedEffect(active) { if (active) store.refreshCloud() }
@@ -120,6 +121,7 @@ import com.codync.android.design.*
         }
         CardSection {
             row { ValueRow("App version", BuildConfig.VERSION_NAME) }
+            row { LinkButton("Report a problem") { reportProblem = true } }
             row { LinkButton("Source code") { uri.open("https://github.com/leepokai/Codync", OutboundLink.Github) } }
         }
         CardSection {
@@ -133,6 +135,7 @@ import com.codync.android.design.*
         }
     }
     CodyncSheet(aboutAnalytics, { aboutAnalytics = false }, detents = setOf(SheetDetent.Medium, SheetDetent.Expanded)) { AnalyticsSheet() }
+    CodyncSheet(reportProblem, { reportProblem = false }, detents = setOf(SheetDetent.Medium, SheetDetent.Expanded)) { ReportProblemSheet(store) }
     CodyncSheet(channels, { channels = false }, detents = setOf(SheetDetent.Medium, SheetDetent.Expanded)) { ChannelsSheet(state, store) }
     CodyncDialog("Start over?", confirmStartOver, { confirmStartOver = false },
         "Signs out of every account and forgets every computer on this phone, then shows the welcome again. Your computers keep their bots and chats; pair again to use them.") {

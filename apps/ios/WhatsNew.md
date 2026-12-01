@@ -11,6 +11,7 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 ### zh-Hant
 - 搜尋對話現在也能找到通話逐字稿與你確認的通話決定。
 - 通話結束後會留下摘要與待辦事項；你可以在通話裡寫下自己的筆記，搜尋也找得到。
+- 設定新增「回報問題」：先看過要送出的內容再確認，可自行附上截圖；訊息與檔案不會被送出。
 - 新的「Artifacts」小工具：在主畫面上看到所選電腦最新的三個 artifact，以及等待你審閱的數量，點一下即可開啟。
 - 匯出或算圖時，「即時動態」會在鎖定畫面與動態島顯示進度，完成後自動結束。
 - 現在可以直接在 artifact 上用 Apple Pencil 或手指標註，並把畫面和說明一起留言給 Bot。
@@ -21,6 +22,7 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 ### en-US
 - Conversation search now finds call transcripts and your confirmed call decisions.
 - A finished call keeps a summary and its action items, and you can add your own notes; search finds all of them.
+- Settings has Report a problem: review exactly what is sent, optionally attach a screenshot; messages and files are never included.
 - A new Artifacts widget shows the three newest artifacts of your selected computer and how many wait for your review; tap one to open it.
 - A Live Activity follows exports and renders on the Lock Screen and Dynamic Island, then ends when the work is done.
 - Annotate an artifact with Apple Pencil or your finger and send the drawing with a note to the bot in one comment.

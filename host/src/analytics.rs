@@ -110,6 +110,8 @@ pub enum Event {
     NetworkFailed,
     /// Error tracking (`errors`): a panic or an uncaught error.
     Exception,
+    /// A problem report the user wrote and explicitly chose to send (`support`).
+    ProblemReport,
 }
 
 impl Event {
@@ -179,6 +181,7 @@ impl Event {
             Self::NetworkChanged => "network_changed",
             Self::NetworkFailed => "network_failed",
             Self::Exception => "$exception",
+            Self::ProblemReport => "problem_report",
         }
     }
 }
@@ -282,10 +285,19 @@ fn platform_of(hub: &Hub, key: &str) -> &'static str {
 /// Queues one event unless the owner turned analytics off. Signed in to a Codync account,
 /// events are linked to that account; otherwise to this install's random id. Both get a
 /// person profile.
-pub fn capture(hub: &Hub, event: Event, mut properties: Map<String, Value>) {
-    if !hub.analytics.state() {
-        return;
+pub fn capture(hub: &Hub, event: Event, properties: Map<String, Value>) {
+    if hub.analytics.state() {
+        deliver(hub, event, properties);
     }
+}
+
+/// A report the user wrote and explicitly asked to send: its own consent, not the analytics switch, because saying
+/// "send this report" is a decision about this report. Nothing else uses it.
+pub fn capture_consented(hub: &Hub, event: Event, properties: Map<String, Value>) {
+    deliver(hub, event, properties);
+}
+
+fn deliver(hub: &Hub, event: Event, mut properties: Map<String, Value>) {
     let account = hub.cloud.status().owner.map(|o| o.user_id);
     if let Some(user) = &account
         && hub.store.kv_get(KV_IDENTIFIED).as_deref() != Some(user.as_str())
@@ -333,6 +345,11 @@ fn queue_identified(
     });
     hub.store.enqueue_analytics(&payload, client_id.is_some())?;
     Ok(())
+}
+
+/// This computer's current analytics session, so a problem report joins the events around it.
+pub(crate) fn session_id(hub: &Hub) -> String {
+    hub.analytics.session.locked().id(std::time::SystemTime::now()).to_string()
 }
 
 /// A computer's analytics key: a hash of its id, so a phone's `computer_paired` joins the

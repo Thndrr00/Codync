@@ -303,3 +303,24 @@
 }
 .channel-icon:hover { color: var(--text); }
 .channel-icon.chosen { background: var(--accent-fill); color: var(--on-accent); }
+
+.report-description {
+  min-height: 72px;
+  resize: vertical;
+  font: inherit;
+  color: var(--text);
+}
+.report-preview,
+.report-history {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.report-json {
+  max-height: 220px;
+  overflow: auto;
+  margin: 4px 0 0;
+  font-size: var(--text-caption);
+  color: var(--secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}

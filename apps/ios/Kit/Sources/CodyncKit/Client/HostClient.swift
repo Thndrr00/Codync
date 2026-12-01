@@ -214,6 +214,58 @@ public extension HostClient {
         return res.entry
     }
 
+    /// Exactly what `submitProblemReport` will send, with the same choices. Nothing leaves the computer yet.
+    func problemReportPreview(
+        description: String,
+        kind: String = "problem",
+        includeErrors: Bool,
+        includeLog: Bool,
+        screenshot: String? = nil,
+        botId: String? = nil,
+        entryId: String? = nil
+    ) async throws -> ProblemReportPreview {
+        struct Body: Encodable {
+            var kind, description: String
+            var includeErrors, includeLog: Bool
+            var screenshot, botId, entryId: String?
+            var platform = "ios"
+            var appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        }
+        return try await self.call("problemReportPreview", Body(
+            kind: kind, description: description, includeErrors: includeErrors, includeLog: includeLog,
+            screenshot: screenshot, botId: botId, entryId: entryId))
+    }
+
+    /// Sends a report the person confirmed. The host refuses one without `consent`.
+    func submitProblemReport(
+        description: String,
+        kind: String = "problem",
+        includeErrors: Bool,
+        includeLog: Bool,
+        screenshot: String? = nil,
+        botId: String? = nil,
+        entryId: String? = nil
+    ) async throws -> ProblemReport {
+        struct Body: Encodable {
+            var kind, description: String
+            var includeErrors, includeLog, consent: Bool
+            var screenshot, botId, entryId: String?
+            var platform = "ios"
+            var appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        }
+        struct Res: Decodable { var report: ProblemReport }
+        let res: Res = try await self.call("submitProblemReport", Body(
+            kind: kind, description: description, includeErrors: includeErrors, includeLog: includeLog,
+            consent: true, screenshot: screenshot, botId: botId, entryId: entryId))
+        return res.report
+    }
+
+    func problemReports() async throws -> [ProblemReport] {
+        struct Res: Decodable { var reports: [ProblemReport] }
+        let res: Res = try await self.call("problemReports")
+        return res.reports
+    }
+
     /// The newest 200 bot-to-bot notices between a bot's chat and a peer, oldest first.
     func botConversation(botId: String, peerId: String) async throws -> [Entry] {
         struct Res: Decodable { var entries: [Entry] }

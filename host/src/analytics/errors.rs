@@ -4,13 +4,31 @@
 //! inside the code base. What is collected: docs/features/analytics.md.
 
 use super::{Event, Msg, capture};
+use crate::LockExt;
 use crate::hub::Hub;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use std::sync::Arc;
+use std::collections::VecDeque;
+use std::sync::{Arc, LazyLock, Mutex};
 
 /// Frames kept per exception, the ones nearest the error.
 const MAX_FRAMES: usize = 50;
+/// The latest exception payloads kept on this computer for a problem report. They never carry content.
+const RECENT: usize = 20;
+static RECENT_ERRORS: LazyLock<Mutex<VecDeque<Value>>> = LazyLock::new(|| Mutex::new(VecDeque::new()));
+
+/// What this computer recently reported, newest last: the same payloads PostHog received.
+pub fn recent() -> Vec<Value> {
+    RECENT_ERRORS.locked().iter().cloned().collect()
+}
+
+fn remember(properties: &Map<String, Value>) {
+    let mut recent = RECENT_ERRORS.locked();
+    if recent.len() == RECENT {
+        recent.pop_front();
+    }
+    recent.push_back(Value::Object(properties.clone()));
+}
 
 /// One exception: what `reportError` takes, and what goes out as `$exception`.
 #[derive(Debug, Serialize, Deserialize)]
@@ -111,7 +129,9 @@ impl Report {
 pub fn report(hub: &Hub, body: &Value) -> anyhow::Result<()> {
     let report = Report::deserialize(body)?;
     anyhow::ensure!(report.process != Process::Host, "unknown process");
-    capture(hub, Event::Exception, report.properties());
+    let properties = report.properties();
+    remember(&properties);
+    capture(hub, Event::Exception, properties);
     Ok(())
 }
 
@@ -133,7 +153,9 @@ pub fn report_panics(hub: &Arc<Hub>) {
 
 /// Captures what `report_panics` queued.
 pub(super) fn capture_report(hub: &Hub, report: Report) {
-    capture(hub, Event::Exception, report.properties());
+    let properties = report.properties();
+    remember(&properties);
+    capture(hub, Event::Exception, properties);
 }
 
 /// A frame's file without anything outside the code base: an absolute path (a home folder,
@@ -200,6 +222,20 @@ mod tests {
         assert_eq!(e["stacktrace"]["frames"][1]["lang"], "javascript");
         assert_eq!(p["process"], "desktop-renderer");
         assert_eq!(p["$exception_level"], "error");
+    }
+
+    #[test]
+    fn a_recent_payload_stays_content_free() {
+        let p = Report::deserialize(&json!({"process": "desktop-renderer", "type": "TypeError",
+            "mechanism": "onerror", "frames": [{"function": "load", "file": "/Users/me/private.js", "line": 3}]}))
+        .expect("a report")
+        .properties();
+        remember(&p);
+        let kept = recent().pop().expect("the payload just remembered");
+        let text = kept.to_string();
+        assert!(text.contains("TypeError"));
+        assert!(!text.contains("/Users/me"), "paths outside the code base are cut down");
+        assert!(!text.contains("message"));
     }
 
     #[test]
