@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Entry } from '@shared/models'
-import { Button, ChipChoice, ChoicePicker, DropdownMenu, IconButton, Switch } from '../components/Controls'
+import { Button, ChipChoice, ChoicePicker, DropdownMenu, IconButton, Spinner, Switch } from '../components/Controls'
 import { Icon } from '../components/Icon'
 import { ModalHeader, SheetPage } from '../components/Overlay'
 import { HStack, VStack } from '../components/Stack'
@@ -41,7 +41,7 @@ export function AttentionInboxView({ inbox, close }: { inbox: AttentionInbox; cl
   }
   const errors = inbox.sources.filter((source) => source.error)
   return <SheetPage>
-    <ModalHeader title="Attention" subtitle={inbox.total ? `${inbox.total} waiting` : 'Nothing waiting'} onClose={close} />
+    <ModalHeader title="Attention" subtitle={inbox.loading ? 'Loading…' : inbox.total ? `${inbox.total} waiting` : 'Nothing waiting'} onClose={close} />
     <VStack gap={12} className="attention-inbox">
       <ChipChoice label="Type" selection={kind} onChange={(id) => inbox.setFilter({ ...inbox.filter, kinds: id === 'all' ? [] : [id] })}
         options={[{ id: 'all' as const, label: 'All' }, ...attentionKinds.map((k) => ({ id: k.id, label: k.label }))]} />
@@ -66,7 +66,8 @@ export function AttentionInboxView({ inbox, close }: { inbox: AttentionInbox; cl
           { title: 'Until tomorrow', icon: 'sunrise', action: () => void run('snooze', snoozeUntil('tomorrow', new Date())) },
         ]}><Text>Snooze</Text></DropdownMenu> : null}
       </HStack> : null}
-      {!rows.length && !errors.length ? <Text tone="secondary">{inbox.filter.snoozed ? 'No snoozed items.' : 'Nothing needs you right now.'}</Text> : null}
+      {inbox.loading && !rows.length ? <Spinner /> : null}
+      {!inbox.loading && !rows.length && !errors.length ? <Text tone="secondary">{inbox.filter.snoozed ? 'No snoozed items.' : 'Nothing needs you right now.'}</Text> : null}
       <VStack gap={6}>
         {rows.map((row) => <HStack key={rowKey(row)} gap={10} className="attention-row">
           <IconButton title={picked.has(rowKey(row)) ? 'Deselect' : 'Select'} icon={picked.has(rowKey(row)) ? 'checkmark.circle.fill' : 'circle'} selected={picked.has(rowKey(row))} onClick={() => toggle(row)} />

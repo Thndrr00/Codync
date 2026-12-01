@@ -57,6 +57,11 @@ export class AttentionInbox extends Observable {
     return this.sources.reduce((sum, source) => sum + (source.page?.snoozed ?? 0), 0)
   }
 
+  /** True until every computer answered once, so the inbox never says "nothing" before it asked. */
+  get loading(): boolean {
+    return this.sources.some((source) => source.page === null && !source.error)
+  }
+
   async refresh() {
     const request = ++this.#request
     await Promise.all(this.sources.map(async (source) => {

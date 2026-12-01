@@ -18,7 +18,11 @@ export function PrivacyDataMapSection({ store }: { store: BotStore }) {
 
   const load = useCallback(async () => {
     const client = liveClient(store)
-    if (!client) return
+    // Offline: say so instead of spinning forever; the `online` dependency loads it when it returns.
+    if (!client) {
+      setData({ error: 'Connect to this computer to see where your data lives.' })
+      return
+    }
     try {
       setData(await client.call<PrivacyDataMap>('privacyDataMap'))
     } catch (e) {
@@ -33,7 +37,7 @@ export function PrivacyDataMapSection({ store }: { store: BotStore }) {
       {data === null
         ? [<Spinner key="loading" />]
         : 'error' in data
-          ? [<Text key="error" tone="danger" className="settings-appear">{data.error}</Text>]
+          ? [<Text key="error" tone="danger" className="settings-appear">{tr(data.error)}</Text>]
           : [
               ...(data.entries.length === 0
                 ? [<Text key="none" tone="secondary">{tr('No data categories reported by this computer.')}</Text>]
