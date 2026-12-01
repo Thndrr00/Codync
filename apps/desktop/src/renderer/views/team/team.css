@@ -1,0 +1,364 @@
+.team-sheet {
+  height: 100%;
+  min-height: 0;
+}
+
+.team-sheet .team-view {
+  flex: 1;
+}
+
+.team-view {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 2px 12px;
+}
+
+.team-empty {
+  padding: 24px;
+  text-align: center;
+}
+
+.team-summary {
+  flex-wrap: wrap;
+}
+
+.team-summary-card {
+  flex: 1;
+  min-width: 112px;
+  padding: 10px 14px;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.team-panel {
+  padding: 14px 16px;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  gap: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.team-graph-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-s);
+  background: var(--panel);
+}
+
+.team-graph {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 240px;
+}
+
+.team-graph-empty {
+  fill: var(--tertiary);
+  font-size: 12px;
+  text-anchor: middle;
+}
+
+.team-link {
+  stroke: color-mix(in srgb, var(--text) 18%, transparent);
+  stroke-width: 1.2;
+}
+
+.team-link.group {
+  stroke-dasharray: 3 4;
+}
+
+.team-link.handoff {
+  stroke: var(--accent);
+  stroke-opacity: 0.35;
+}
+
+.team-link.failed,
+.team-link.cancelled {
+  stroke: var(--danger);
+  stroke-opacity: 0.5;
+}
+
+.team-node circle,
+.team-node rect {
+  fill: var(--surface);
+  stroke: var(--tertiary);
+  stroke-width: 1.5;
+  transition: fill var(--fade), stroke var(--fade);
+}
+
+.team-node.working circle {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+.team-node.needsInput circle {
+  fill: var(--warning);
+  stroke: var(--warning);
+}
+
+.team-node.error circle {
+  fill: var(--danger);
+  stroke: var(--danger);
+}
+
+.team-node.lead circle {
+  stroke-width: 2.5;
+}
+
+.team-node.group rect {
+  stroke-dasharray: 2 2;
+}
+
+.team-node-name {
+  fill: var(--secondary);
+  font-size: 10px;
+}
+
+.team-node-initial {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.team-node.working .team-node-initial,
+.team-node.needsInput .team-node-initial,
+.team-node.error .team-node-initial {
+  fill: var(--on-accent);
+}
+
+.team-star {
+  fill: var(--star);
+}
+
+.team-legend {
+  flex-wrap: wrap;
+  color: var(--secondary);
+  font-size: 12px;
+  align-items: center;
+}
+
+.team-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.team-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tertiary);
+}
+
+.team-legend-item.working .team-legend-dot {
+  background: var(--accent);
+}
+
+.team-legend-item.needsInput .team-legend-dot {
+  background: var(--warning);
+}
+
+.team-legend-item.error .team-legend-dot {
+  background: var(--danger);
+}
+
+.team-legend-line {
+  width: 16px;
+  height: 0;
+  border-top: 1px solid var(--outline);
+  margin-left: 6px;
+}
+
+.team-legend-line.group {
+  border-top-style: dashed;
+}
+
+.team-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.team-rows {
+  min-height: 0;
+}
+
+.team-work-row {
+  padding: 6px 0;
+}
+
+.team-status {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--tertiary);
+}
+
+.team-status.working {
+  background: var(--accent);
+}
+
+.team-status.needsInput {
+  background: var(--warning);
+}
+
+.team-status.error {
+  background: var(--danger);
+}
+
+.team-blocker {
+  padding: 4px 0;
+}
+
+.team-budget-name {
+  width: 110px;
+}
+
+.team-budget-bar {
+  flex: 1;
+  min-width: 80px;
+}
+
+.team-usage {
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.team-tasks,
+.team-handoffs,
+.team-roles {
+  min-height: 0;
+}
+
+.team-board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(150px, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+.team-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.team-column.blocked {
+  background: color-mix(in srgb, var(--danger) 7%, var(--surface));
+}
+
+.team-column-head {
+  padding: 0 2px 2px;
+}
+
+.team-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--radius-s);
+  background: var(--panel);
+}
+
+.team-card.handoff.failed,
+.team-card.handoff.cancelled {
+  background: color-mix(in srgb, var(--danger) 7%, var(--panel));
+}
+
+.team-card-links {
+  flex-wrap: wrap;
+}
+
+.team-evidence {
+  padding-left: 8px;
+  border-left: 2px solid var(--border);
+}
+
+.team-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.team-form .field-box {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.team-context {
+  min-height: 88px;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.team-badge {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--group);
+  color: var(--secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.team-badge.running,
+.team-badge.queued {
+  color: var(--attention);
+  background: color-mix(in srgb, var(--warning) 18%, transparent);
+}
+
+.team-badge.completed {
+  color: var(--added);
+  background: color-mix(in srgb, var(--added) 12%, transparent);
+}
+
+.team-badge.failed,
+.team-badge.cancelled {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+.team-audit-time {
+  width: 110px;
+  flex: none;
+}
+
+.team-matrix {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.team-matrix th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--secondary);
+  padding: 4px 8px;
+}
+
+.team-matrix td {
+  padding: 6px 8px;
+  vertical-align: top;
+}
+
+.team-matrix tbody tr + tr td {
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 900px) {
+  .team-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .team-board {
+    grid-template-columns: repeat(2, minmax(150px, 1fr));
+  }
+}
