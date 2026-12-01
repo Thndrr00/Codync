@@ -105,6 +105,38 @@ claude mcp add codync -- codync-host mcp network --name "Claude Code"
 
 The bot's chat shows "Message from Claude Code (this computer)". Bots can take minutes, so the session collects answers with `read_replies` when it's ready, rather than waiting.
 
+## The team screen, roles, tasks and handoffs
+
+Every computer has a **Team** screen for its lead bot:
+
+- **Desktop:** the **Team** icon in the rail, or **Team** in the search palette.
+- **iPhone and Android:** **Settings → Team**.
+- **Terminal UI:** `T`, or **Team** in the `^k` palette.
+
+The **Control room** shows the team as a live graph, what each bot is working on, today's budgets and what is blocked
+(an approval, a failed routine run or a blocked task). **Pause** stops the running turn; **Summary** asks the bot for a
+short report in its own chat. The desktop can also reassign a card or clear its blocker.
+
+The **Tasks** board keeps work as cards with an owner, a state (to do, doing, blocked, done), a blocker, links to the
+conversation or routine it came from, and evidence. Create a card from the board, or ask a bot to track work: its
+`team_task` tool creates the card linked to its own conversation, and the bot can move it and leave evidence as it
+goes. A card made from a message also appears in that chat.
+
+**Handoffs** send a task with a context package to another bot or computer. Choose a target or let the host pick the
+healthiest one: free first, then one under its usage limit, matching the requested model, with the fewest open cards.
+The receiving bot works in its own chat and its reply returns to the origin, with the card following the result.
+Use `name@computer` to hand work to a bot in your [network](/docs/teamwork#bots-on-your-other-computers).
+
+**Roles** answer "who can do what" for each bot or group. A role belongs to a paired device:
+
+- **Owner:** everything, including installing extensions.
+- **Editor:** chat, approve, change rules and see artifacts.
+- **Operator:** chat, approve and see artifacts.
+- **Reader:** see artifacts only.
+
+A device with no role stays an owner, so assigning a role is how you take a power away. The Team screen lists recent
+changes; the full log is the computer's **Audit log** (**Diagnostics** on the desktop, **Settings** on the phones).
+
 ## Manage the team
 
 A bot with **Manage the team** on can set up the team for you: list your bots, create new ones and change their setup. Use it for a lead bot that hires the specialists a project needs.

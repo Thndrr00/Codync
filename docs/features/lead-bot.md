@@ -53,6 +53,13 @@ initiative instead of waiting to be asked. Everything about it lives in the host
   is over by then), no push alert, and nothing for memory or dreaming. The reply carries the call's id, so it stays
   behind the call's line with the rest of the call. Other bots, or a lead already at work, wait for the user.
 
+## Control room
+
+Every client has a **Team** screen (`teamOverview`): the lead bot's control room with the live team graph, its work,
+today's budgets and blockers, plus the task board, handoffs and who may do what. Safe actions on every client are
+pause (the existing Stop) and ask for a summary (an ordinary turn in the bot's chat); the desktop also reassigns a
+card and clears a blocker. None of it changes the lead's identity or its check-in.
+
 ## Shortcuts
 
 On the iPhone, **Open Live Mode**'s Bot is optional (it's what the Action button usually runs): without one it calls a
