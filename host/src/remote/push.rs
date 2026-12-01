@@ -25,6 +25,20 @@ pub enum AlertKind {
     Paused,
 }
 
+impl AlertKind {
+    /// The APNs category. An alert that carries an approval has its own, so only that one offers
+    /// the Approve and Reject buttons: a question or a takeover has no option to answer.
+    fn category(self, approval: bool) -> &'static str {
+        match (self, approval) {
+            (Self::Done, _) => "done",
+            (Self::NeedsInput, true) => "needsInputApproval",
+            (Self::NeedsInput, false) => "needsInput",
+            (Self::Failed, _) => "failed",
+            (Self::Paused, _) => "paused",
+        }
+    }
+}
+
 /// (bot id, kind) → last alert.
 static LAST_SENT: LazyLock<Mutex<HashMap<(String, AlertKind), Instant>>> = LazyLock::new(Mutex::default);
 /// Tickets the relay reported as dead (app uninstalled / token rotated); purged on the next push.
@@ -174,7 +188,7 @@ pub fn notify_with(
             "alert": {"title": "Codync", "body": generic},
             "mutableContent": true,
             "threadId": format!("{computer_id}:{}", bot.id),
-            "category": kind,
+            "category": kind.category(approval.is_some()),
             "data": data,
         }));
     }
@@ -283,6 +297,20 @@ fn activity_payload(rt: &Runtime) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_an_alert_with_an_approval_offers_approve_and_reject() {
+        assert_eq!(AlertKind::NeedsInput.category(true), "needsInputApproval");
+        assert_eq!(AlertKind::NeedsInput.category(false), "needsInput");
+        assert_eq!(AlertKind::Done.category(false), "done");
+        assert_eq!(AlertKind::Failed.category(false), "failed");
+        assert_eq!(AlertKind::Paused.category(false), "paused");
+        assert_eq!(
+            serde_json::to_string(&AlertKind::NeedsInput).unwrap(),
+            "\"needsInput\"",
+            "the wire value a question uses is unchanged"
+        );
+    }
 
     #[test]
     fn activity_failure_ends_with_error_and_never_includes_task_text() {

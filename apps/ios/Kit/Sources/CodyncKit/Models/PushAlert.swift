@@ -18,15 +18,16 @@ public struct PushApproval: Decodable, Sendable, Hashable {
     public let entryId: String
     public let options: [PushApprovalOption]
 
-    /// The option a notification action answers, if the card offers one of that kind.
+    /// The option a notification action answers, if the card offers exactly that kind. Only the
+    /// one-shot kinds: "always allow" needs its rule shown before it is saved, so its tap opens the card.
     public func option(for actionIdentifier: String) -> PushApprovalOption? {
-        let prefix: String
+        let kind: String
         switch actionIdentifier {
-        case "approveRequest": prefix = "allow"
-        case "rejectRequest": prefix = "reject"
+        case "approveRequest": kind = "allow_once"
+        case "rejectRequest": kind = "reject_once"
         default: return nil
         }
-        return options.first { $0.kind.hasPrefix(prefix) }
+        return options.first { $0.kind == kind }
     }
 }
 

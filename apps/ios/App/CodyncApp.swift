@@ -372,7 +372,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                                                   textInputButtonTitle: "Send", textInputPlaceholder: "Reply…")
         UNUserNotificationCenter.current().setNotificationCategories([
             UNNotificationCategory(identifier: "done", actions: [open], intentIdentifiers: []),
-            UNNotificationCategory(identifier: "needsInput", actions: [approve, reject, reply, review], intentIdentifiers: []),
+            // A question or a takeover has no approval, so it offers only how to answer it.
+            UNNotificationCategory(identifier: "needsInput", actions: [reply, review], intentIdentifiers: []),
+            // A card that waits for an approval can be answered from the notification itself.
+            UNNotificationCategory(identifier: "needsInputApproval", actions: [approve, reject, reply], intentIdentifiers: []),
             UNNotificationCategory(identifier: "failed", actions: [open], intentIdentifiers: []),
             UNNotificationCategory(identifier: "digest", actions: [open], intentIdentifiers: []),
         ])

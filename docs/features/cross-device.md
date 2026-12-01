@@ -62,9 +62,16 @@ evaluates the same document before it raises an individual system card, so a bot
 
 ## Push actions, Live Activities and widgets (45)
 
-Approvals travel in the sealed push payload. iOS adds **Approve**, **Reject** and a text
-**Reply** to the notification; Android already answers approvals and replies inline
-(with device unlock where required). A digest notification offers only **Open**.
+Approvals travel in the sealed push payload. An alert that carries an approval
+(`needsInputApproval`) offers **Approve**, **Reject** and a text **Reply** on iOS, and Approve
+and Reject answer the card's own `allow_once` and `reject_once` options; a question or a
+takeover (`needsInput`) has no option to answer, so it offers only **Reply** and **Review
+request**. Android already answers approvals and replies inline (with device unlock where
+required). A digest notification offers only **Open**.
+
+The host names the category, not the client: `notify_with` sends `needsInputApproval` when the
+sealed payload holds an approval and `needsInput` when it holds a question or a takeover, so
+one kind of alert never shows a button that would do nothing.
 
 A routine's Live Activity moves with each tool the run starts and fills at the end.
 Ordinary status pushes preserve the routine flag and progress. The iPhone adds a

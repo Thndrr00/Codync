@@ -41,6 +41,17 @@ struct SyncedStateTests {
         #expect(approval.option(for: "openConversation") == nil)
     }
 
+    @Test("a notification never answers an always-allow option on its own")
+    func notificationActionsSkipAlwaysOptions() throws {
+        let json = #"{"entryId":"e1","options":[{"optionId":"aa","name":"Always allow","kind":"allow_always"},{"optionId":"ra","name":"Always reject","kind":"reject_always"}]}"#
+        let approval = try JSONDecoder().decode(PushApproval.self, from: Data(json.utf8))
+        #expect(approval.option(for: "approveRequest") == nil, "always allow needs its rule shown first")
+        #expect(approval.option(for: "rejectRequest") == nil)
+        let both = #"{"entryId":"e1","options":[{"optionId":"aa","name":"Always allow","kind":"allow_always"},{"optionId":"a","name":"Allow","kind":"allow_once"}]}"#
+        let mixed = try JSONDecoder().decode(PushApproval.self, from: Data(both.utf8))
+        #expect(mixed.option(for: "approveRequest")?.optionId == "a", "the one-shot option is the one Approve answers")
+    }
+
     @Test("a notification rule decodes by its host event and channel names")
     func notificationRuleDecodes() throws {
         let json = #"{"id":"r1","botId":"b1","event":"needsInput","channel":"off","quietStart":1320,"quietEnd":480,"enabled":true}"#
