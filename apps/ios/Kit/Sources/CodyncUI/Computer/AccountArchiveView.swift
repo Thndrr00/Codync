@@ -95,12 +95,18 @@ public struct AccountArchiveView: View {
                     let access = url.startAccessingSecurityScopedResource()
                     defer { if access { url.stopAccessingSecurityScopedResource() } }
                     do {
-                        file = try Data(contentsOf: url)
+                        let chosen = try Data(contentsOf: url)
+                        let folder = store.hello?.home ?? ""
+                        file = chosen
                         fileName = url.lastPathComponent
-                        cwd = store.hello?.home ?? ""
+                        cwd = folder
+                        // A file just chosen starts clean: a section set kept from an earlier import must not
+                        // hide part of this one, and the preview must read the bytes read here, not a stale state.
+                        included = []
+                        preview = nil
                         report = nil
                         error = nil
-                        await refreshPreview()
+                        await refreshPreview(file: chosen, folder: folder)
                     } catch {
                         self.error = error.localizedDescription
                     }
@@ -112,7 +118,9 @@ public struct AccountArchiveView: View {
         .codyncSheet(item: $exportingFile) { item in
             FileExportSheet(url: item.url) { exportingFile = nil }
         }
-        .onChange(of: resolution) { _, _ in Task { await refreshPreview() } }
+        .onChange(of: resolution) { _, _ in
+            Task { await refreshPreview(file: file, folder: cwd) }
+        }
     }
 
     private var needsFolder: Bool {
@@ -128,7 +136,7 @@ public struct AccountArchiveView: View {
                 Motion.animate {
                     if on { included.insert(section) } else { included.remove(section) }
                 }
-                Task { await refreshPreview() }
+                Task { await refreshPreview(file: file, folder: cwd) }
             })
     }
 
@@ -148,13 +156,13 @@ public struct AccountArchiveView: View {
         exporting = false
     }
 
-    private func refreshPreview() async {
-        guard !file.isEmpty else { return }
+    private func refreshPreview(file data: Data, folder: String) async {
+        guard !data.isEmpty else { return }
         // The host reads no sections as all of them; a preview is kept while every section is off, and Import waits.
         guard !included.isEmpty || preview == nil else { return }
         do {
             let next = try await store.previewAccountImport(
-                file: file, sections: included, resolution: resolution, cwd: cwd)
+                file: data, sections: included, resolution: resolution, cwd: folder)
             preview = next
             if included.isEmpty { included = Set(next.sections.map(\.section)) }
             error = nil
@@ -171,6 +179,7 @@ public struct AccountArchiveView: View {
             report = try await store.importAccount(
                 file: file, sections: included, resolution: resolution, cwd: cwd)
             preview = nil
+            included = []
             Motion.animate { file = Data(); fileName = "" }
         } catch is CancellationError {
         } catch {

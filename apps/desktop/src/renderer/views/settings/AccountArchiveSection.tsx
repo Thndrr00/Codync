@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AccountImportPreview, AccountImportReport, AccountPreviewSection } from '@shared/account-archive'
 import { Button, CardSection, Spinner, Switch, ValueRow } from '../../components/Controls'
 import { VStack } from '../../components/Stack'
@@ -20,6 +20,8 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
   const [included, setIncluded] = useState<Set<string>>(new Set())
   const [resolution, setResolution] = useState<'skip' | 'keepBoth'>('skip')
   const [cwd, setCwd] = useState('')
+  const previewRequest = useRef(0)
+  const online = store.connection.kind === 'online'
 
   const exportAccount = async () => {
     setExporting(true)
@@ -52,11 +54,16 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
   }
 
   useEffect(() => {
+    const request = ++previewRequest.current
     if (!file) return
-    if (included.size === 0 && preview !== null) return
+    // A successful preview stays while every section is off; an offline error retries when the computer answers.
+    if (included.size === 0 && preview !== null && !('error' in preview)) return
     const client = liveClient(store)
-    if (!client) return
-    let cancelled = false
+    if (!client) {
+      // The first file may be chosen before this computer answers; say so instead of spinning forever.
+      if (online) setPreview({ error: 'Connect to this computer to preview an account file' })
+      return
+    }
     void (async () => {
       try {
         const sections = ['bots', 'routines', 'memory', 'artifacts', 'settings'].filter((s) => included.has(s))
@@ -65,19 +72,16 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
           { archive: file.archive, sections, resolution, cwd },
           30_000,
         )
-        if (cancelled) return
+        if (request !== previewRequest.current) return
         setPreview(answer)
         if (included.size === 0) setIncluded(new Set(answer.sections.map((s) => s.section)))
       } catch (e) {
-        if (!cancelled) setPreview({ error: errorText(e) })
+        if (request === previewRequest.current) setPreview({ error: errorText(e) })
       }
     })()
-    return () => {
-      cancelled = true
-    }
     // `preview` is read only to keep one when every section is off; including it would re-request forever.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file, included, resolution, store])
+  }, [file, included, online, resolution, store])
 
   const importAccount = async () => {
     if (!file) return
@@ -100,7 +104,7 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
 
   const bots = !preview || 'error' in preview ? undefined : preview.sections.find((s) => s.section === 'bots')
   const needsFolder = included.has('bots') && (bots?.imported ?? 0) > 0 && !cwd.trim()
-  const offline = store.connection.kind !== 'online'
+  const offline = !online
 
   return (
     <>
