@@ -54,7 +54,13 @@ import kotlinx.coroutines.launch
         loading = true
         error = null
         try {
-            kits = store.loadBrandKits()
+            val loaded = store.loadBrandKits()
+            if (loaded == null) {
+                kits = emptyList()
+                error = "The brand kits aren't available from this computer yet."
+            } else {
+                kits = loaded
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
@@ -76,7 +82,7 @@ import kotlinx.coroutines.launch
         })
         CardForm {
             val current = kits
-            if (current != null) {
+            if (current != null && error == null) {
                 if (current.isEmpty()) {
                     CardSection(footer = "A kit keeps logos, fonts, colors and rules together and generates tokens.css and DESIGN.md.") {
                         row { Text(tr("No brand kit yet."), style = Type.body, color = Palette.secondary) }
