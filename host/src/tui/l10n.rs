@@ -23,6 +23,9 @@ enum AppLanguage {
     Fr,
     De,
     Es,
+    PtBr,
+    Ru,
+    Ar,
 }
 
 impl AppLanguage {
@@ -36,6 +39,9 @@ impl AppLanguage {
             "fr" => Self::Fr,
             "de" => Self::De,
             "es" => Self::Es,
+            "pt-BR" => Self::PtBr,
+            "ru" => Self::Ru,
+            "ar" => Self::Ar,
             _ => Self::System,
         }
     }
@@ -51,6 +57,9 @@ impl AppLanguage {
             Self::Fr => "fr",
             Self::De => "de",
             Self::Es => "es",
+            Self::PtBr => "pt-BR",
+            Self::Ru => "ru",
+            Self::Ar => "ar",
         }
     }
 
@@ -64,45 +73,39 @@ impl AppLanguage {
             Self::Ko => Self::Fr,
             Self::Fr => Self::De,
             Self::De => Self::Es,
-            Self::Es => Self::System,
+            Self::Es => Self::PtBr,
+            Self::PtBr => Self::Ru,
+            Self::Ru => Self::Ar,
+            Self::Ar => Self::System,
         }
     }
 }
 
-static HANS: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../apps/ios/Kit/Sources/CodyncKit/Resources/Languages/zh-Hans.json"))
-        .expect("zh-Hans.json is a string map")
-});
+type Catalog = HashMap<String, String>;
 
-static HANT: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../apps/ios/Kit/Sources/CodyncKit/Resources/Languages/zh-Hant.json"))
-        .expect("zh-Hant.json is a string map")
-});
+/// One shared catalog, embedded at build time from the directory every client reads.
+macro_rules! catalog {
+    ($file:literal) => {
+        LazyLock::new(|| {
+            serde_json::from_str(include_str!(concat!(
+                "../../../apps/ios/Kit/Sources/CodyncKit/Resources/Languages/",
+                $file
+            )))
+            .expect("a language catalog is a string map")
+        })
+    };
+}
 
-static JA: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../apps/ios/Kit/Sources/CodyncKit/Resources/Languages/ja.json"))
-        .expect("ja.json is a string map")
-});
-
-static KO: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../apps/ios/Kit/Sources/CodyncKit/Resources/Languages/ko.json"))
-        .expect("ko.json is a string map")
-});
-
-static FR: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../apps/ios/Kit/Sources/CodyncKit/Resources/Languages/fr.json"))
-        .expect("fr.json is a string map")
-});
-
-static DE: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../apps/ios/Kit/Sources/CodyncKit/Resources/Languages/de.json"))
-        .expect("de.json is a string map")
-});
-
-static ES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../apps/ios/Kit/Sources/CodyncKit/Resources/Languages/es.json"))
-        .expect("es.json is a string map")
-});
+static HANS: LazyLock<Catalog> = catalog!("zh-Hans.json");
+static HANT: LazyLock<Catalog> = catalog!("zh-Hant.json");
+static JA: LazyLock<Catalog> = catalog!("ja.json");
+static KO: LazyLock<Catalog> = catalog!("ko.json");
+static FR: LazyLock<Catalog> = catalog!("fr.json");
+static DE: LazyLock<Catalog> = catalog!("de.json");
+static ES: LazyLock<Catalog> = catalog!("es.json");
+static PT_BR: LazyLock<Catalog> = catalog!("pt-BR.json");
+static RU: LazyLock<Catalog> = catalog!("ru.json");
+static AR: LazyLock<Catalog> = catalog!("ar.json");
 
 static PREFERENCE: LazyLock<Mutex<AppLanguage>> = LazyLock::new(|| Mutex::new(read_preference()));
 
@@ -137,6 +140,8 @@ fn resolved_language(preference: AppLanguage, locale: &str) -> AppLanguage {
     match system_script_of(locale) {
         Some(ChineseScript::Hans) => AppLanguage::Zh,
         Some(ChineseScript::Hant) => AppLanguage::ZhHant,
+        // Every Portuguese region reads the Brazilian catalog, the only Portuguese one.
+        None if locale.to_ascii_lowercase().split(['-', '_', '.']).next() == Some("pt") => AppLanguage::PtBr,
         None => match AppLanguage::parse(locale.to_ascii_lowercase().split(['-', '_', '.']).next().unwrap_or("en")) {
             AppLanguage::System => AppLanguage::En,
             language => language,
@@ -153,6 +158,9 @@ fn active_phrases() -> Option<&'static HashMap<String, String>> {
         AppLanguage::Fr => Some(&FR),
         AppLanguage::De => Some(&DE),
         AppLanguage::Es => Some(&ES),
+        AppLanguage::PtBr => Some(&PT_BR),
+        AppLanguage::Ru => Some(&RU),
+        AppLanguage::Ar => Some(&AR),
         AppLanguage::En | AppLanguage::System => None,
     }
 }
@@ -361,6 +369,9 @@ pub(in crate::tui) fn language_title() -> Cow<'static, str> {
         AppLanguage::Fr => Cow::Borrowed("Français"),
         AppLanguage::De => Cow::Borrowed("Deutsch"),
         AppLanguage::Es => Cow::Borrowed("Español"),
+        AppLanguage::PtBr => Cow::Borrowed("Português (Brasil)"),
+        AppLanguage::Ru => Cow::Borrowed("Русский"),
+        AppLanguage::Ar => Cow::Borrowed("العربية"),
         AppLanguage::System => tr("Follow system"),
     }
 }
@@ -391,6 +402,9 @@ mod tests {
             (AppLanguage::Fr, &*super::FR),
             (AppLanguage::De, &*super::DE),
             (AppLanguage::Es, &*super::ES),
+            (AppLanguage::PtBr, &*super::PT_BR),
+            (AppLanguage::Ru, &*super::RU),
+            (AppLanguage::Ar, &*super::AR),
         ] {
             assert_eq!(
                 super::resolved_language(AppLanguage::System, &format!("{}_XX.UTF-8", language.stored())),
@@ -400,7 +414,8 @@ mod tests {
             assert_ne!(super::translate_with("Settings", table), "Settings");
             assert_eq!(super::translate_with("Unknown phrase", table), "Unknown phrase");
         }
-        assert_eq!(super::resolved_language(AppLanguage::System, "pt_BR"), AppLanguage::En);
+        assert_eq!(super::resolved_language(AppLanguage::System, "pt_PT.UTF-8"), AppLanguage::PtBr);
+        assert_eq!(super::resolved_language(AppLanguage::System, "it_IT"), AppLanguage::En);
     }
 
     #[test]
@@ -452,7 +467,9 @@ mod tests {
         assert_eq!(AppLanguage::Zh.next(), AppLanguage::ZhHant);
         assert_eq!(AppLanguage::ZhHant.next(), AppLanguage::En);
         assert_eq!(AppLanguage::En.next(), AppLanguage::Ja);
-        assert_eq!(AppLanguage::Es.next(), AppLanguage::System);
+        assert_eq!(AppLanguage::Es.next(), AppLanguage::PtBr);
+        assert_eq!(AppLanguage::Ar.next(), AppLanguage::System);
+        assert_eq!(AppLanguage::parse("ar"), AppLanguage::Ar);
         assert_eq!(super::system_script_of("zh_TW.UTF-8"), Some(super::ChineseScript::Hant));
         assert_eq!(super::system_script_of("zh-HK"), Some(super::ChineseScript::Hant));
         assert_eq!(super::system_script_of("zh_CN.UTF-8"), Some(super::ChineseScript::Hans));
@@ -461,3 +478,7 @@ mod tests {
         assert_eq!(super::translate_with("Files", &super::HANT).as_ref(), "檔案");
     }
 }
+
+#[cfg(test)]
+#[path = "l10n_tests.rs"]
+mod l10n_tests;

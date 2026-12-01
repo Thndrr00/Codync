@@ -32,9 +32,9 @@ fn portuguese_system_locales_use_the_brazilian_catalog() {
 }
 
 #[test]
-fn the_language_cycle_appends_portuguese_after_spanish() {
+fn the_language_cycle_appends_portuguese_russian_and_arabic_after_spanish() {
     let mut choice = AppLanguage::System;
-    for identifier in ["zh", "zh-Hant", "en", "ja", "ko", "fr", "de", "es", "pt-BR", "ru", "system"] {
+    for identifier in ["zh", "zh-Hant", "en", "ja", "ko", "fr", "de", "es", "pt-BR", "ru", "ar", "system"] {
         choice = choice.next();
         assert_eq!(choice.stored(), identifier);
         assert_eq!(AppLanguage::parse(identifier), choice);
@@ -76,6 +76,7 @@ fn non_portuguese_system_locale_resolution_is_unchanged() {
         ("de-AT", AppLanguage::De),
         ("es_MX.UTF-8", AppLanguage::Es),
         ("ru_RU.UTF-8", AppLanguage::Ru),
+        ("ar_EG.UTF-8", AppLanguage::Ar),
         ("nl_NL.UTF-8", AppLanguage::En),
         ("C.UTF-8", AppLanguage::En),
         ("", AppLanguage::En),

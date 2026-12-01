@@ -466,6 +466,11 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             let seconds = b["seconds"].as_u64().unwrap_or(0);
             json!({"entry": crate::chat::calls::end(hub, str_arg(&b, "botId")?, call, seconds, &b["lines"])?})
         }
+        "setCallNotes" => {
+            let notes = b["notes"].as_str().unwrap_or_default();
+            let entry = crate::chat::calls::set_notes(hub, str_arg(&b, "botId")?, str_arg(&b, "entryId")?, notes)?;
+            json!({"entry": entry})
+        }
         "stop" => {
             hub.stop_bot(str_arg(&b, "botId")?)?;
             json!({})

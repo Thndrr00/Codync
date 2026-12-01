@@ -18,6 +18,8 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - 「Memory tools」新增「Belief sources」：每則信念顯示來源訊息與日期、信心程度、後來取代或反駁的內容，以及你確認、更正或忘記的紀錄。
 - 「Context」顯示新工作階段會帶入的指令區塊與估算 token、被省略或截斷的內容和原因，並可固定筆記或略過選填區塊；「Benchmark」在固定對話上比較記憶檢索的召回率、精確率、token 與延遲。
 - 「Knowledge packs」可把資料夾或文件設為唯讀知識，Bot 會以 [pack/path:line] 標示引用，並依手動、每日或檔案變更時重新索引。
+- 通話結束後會留下摘要與待辦事項；你可以在通話裡寫下自己的筆記，搜尋也找得到。
+- 設定新增「回報問題」：先看過要送出的內容再確認，可自行附上截圖；訊息與檔案不會被送出。
 - 新的「Artifacts」小工具：在主畫面上看到所選電腦最新的三個 artifact，以及等待你審閱的數量，點一下即可開啟。
 - 匯出或算圖時，「即時動態」會在鎖定畫面與動態島顯示進度，完成後自動結束。
 - 現在可以直接在 artifact 上用 Apple Pencil 或手指標註，並把畫面和說明一起留言給 Bot。
@@ -35,6 +37,8 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - Memory tools now shows where each belief came from (the message and date), its confidence and what contradicted it, and keeps a record of your confirmations, corrections and reasons.
 - Context shows the instruction blocks and estimated tokens a new session opens with, what was left out or cut and why, with controls to pin a note or leave an optional block out; Benchmark compares memory retrieval recall, precision, tokens and latency on a fixed conversation.
 - Knowledge packs attach a folder or documents as read-only knowledge; the bot cites facts as [pack/path:line] and reindexes manually, daily or when files change.
+- A finished call keeps a summary and its action items, and you can add your own notes; search finds all of them.
+- Settings has Report a problem: review exactly what is sent, optionally attach a screenshot; messages and files are never included.
 - A new Artifacts widget shows the three newest artifacts of your selected computer and how many wait for your review; tap one to open it.
 - A Live Activity follows exports and renders on the Lock Screen and Dynamic Island, then ends when the work is done.
 - Annotate an artifact with Apple Pencil or your finger and send the drawing with a note to the bot in one comment.

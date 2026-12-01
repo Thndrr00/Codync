@@ -33,3 +33,20 @@
 .bot-conversation-status {
   padding: 6px 12px;
 }
+.call-record {
+  padding: 8px 0 4px;
+}
+.call-record-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+.call-notes {
+  resize: vertical;
+  min-height: 66px;
+  font: inherit;
+  color: var(--text);
+}

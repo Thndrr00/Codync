@@ -17,7 +17,7 @@ import { DemoBadge } from './views/DemoBadge'
 import { applyTextSize, prefs } from './lib/prefs'
 import { account } from './store/account'
 import { errorReport } from '@shared/error-report'
-import { resolvedLanguage } from './lib/l10n'
+import { isRightToLeft, resolvedLanguage } from './lib/l10n'
 import { useAppLanguage } from './lib/use-language'
 import { applyThemePalette } from './lib/theme-palette'
 
@@ -27,15 +27,19 @@ const report = (error: unknown, mechanism: string) => window.codync.app.reportEr
 window.addEventListener('error', (e) => { if (e.error != null) report(e.error, 'onerror') })
 window.addEventListener('unhandledrejection', (e) => report(e.reason, 'unhandledrejection'))
 
+/** Every window follows the interface language's direction, not only the chat. */
+function Direction() {
+  const language = useAppLanguage()
+  useEffect(() => {
+    document.documentElement.dir = isRightToLeft(language, navigator.language) ? 'rtl' : 'ltr'
+    document.documentElement.lang = resolvedLanguage(language, navigator.language)
+  }, [language])
+  return null
+}
+
 /** The chat window: the real model, or the demo's while the person tries it (the real one keeps running underneath). */
 function ChatRoot({ app }: { app: AppModel }) {
   const demo = useModel(demoMode).model
-  const language = useAppLanguage()
-  useEffect(() => {
-    const arabic = resolvedLanguage(language, navigator.language) === 'ar'
-    document.documentElement.dir = arabic ? 'rtl' : 'ltr'
-    document.documentElement.lang = arabic ? 'ar' : resolvedLanguage(language, navigator.language)
-  }, [language])
   // The person's theme file, followed while the window is open.
   useEffect(() => {
     let live = true
@@ -69,27 +73,29 @@ applyTextSize(prefs.textSize.get())
 const root = createRoot(document.getElementById('root')!)
 
 if (page === 'screen') {
-  root.render(<ScreenWindow />)
+  root.render(<><Direction /><ScreenWindow /></>)
 } else if (page === 'n8n') {
   // The start page: it talks to the host itself, no mirror of the bots.
-  root.render(<N8nWindow />)
+  root.render(<><Direction /><N8nWindow /></>)
 } else if (page === 'opendesign') {
   // The start page: it asks the main process, which holds the token, no mirror of the bots.
-  root.render(<OpenDesignWindow />)
+  root.render(<><Direction /><OpenDesignWindow /></>)
 } else if (page === 'browser') {
   // The Browser panel: it talks to the host itself, like n8n.
   const app = new AppModel(true)
   void app.start()
-  root.render(<AppContext.Provider value={app}><BrowserWindow /></AppContext.Provider>)
+  root.render(<><Direction /><AppContext.Provider value={app}><BrowserWindow /></AppContext.Provider></>)
 } else if (page === 'island') {
   // The island only draws what the chat window sends it: no host connection of its own.
   const island = new IslandModel()
   island.start()
-  root.render(<IslandWindow model={island} />)
+  root.render(<><Direction /><IslandWindow model={island} /></>)
 } else {
   // The pairing window only needs this computer's host, not a mirror of its bots.
   const app = new AppModel(page !== 'pairing')
   void app.start()
   if (page !== 'pairing') void account.start()
-  root.render(page === 'pairing' ? <AppContext.Provider value={app}><PairingWindow /></AppContext.Provider> : <ChatRoot app={app} />)
+  root.render(page === 'pairing'
+    ? <><Direction /><AppContext.Provider value={app}><PairingWindow /></AppContext.Provider></>
+    : <><Direction /><ChatRoot app={app} /></>)
 }

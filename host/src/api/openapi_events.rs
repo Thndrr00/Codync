@@ -8,10 +8,10 @@ use std::sync::LazyLock;
 
 /// Paths, `OpenAPI` 3.1 `webhooks`, methods and schemas added to the base document.
 const EVENTS: &str = r##"{
-  "methods": ["searchMessages", "eventWebhooks", "setEventWebhook"],
-  "requests": ["SearchMessagesRequest", "SetEventWebhookRequest"],
-  "responses": ["SearchMessagesResponse", "EventWebhookStatus"],
-  "table": "\n| `searchMessages` | `SearchMessagesRequest` | `SearchMessagesResponse` |\n| `eventWebhooks` | `EmptyRequest` | `EventWebhookStatus` |\n| `setEventWebhook` | `SetEventWebhookRequest` | `EventWebhookStatus` |",
+  "methods": ["searchMessages", "eventWebhooks", "setEventWebhook", "callEntries", "setCallNotes", "problemReportPreview", "submitProblemReport", "problemReports"],
+  "requests": ["SearchMessagesRequest", "SetEventWebhookRequest", "CallEntriesRequest", "SetCallNotesRequest", "ProblemReportPreviewRequest", "SubmitProblemReportRequest"],
+  "responses": ["SearchMessagesResponse", "EventWebhookStatus", "CallEntriesResponse", "SetCallNotesResponse", "ProblemReportPreview", "ProblemReportResponse", "ProblemReportsResponse"],
+  "table": "\n| `searchMessages` | `SearchMessagesRequest` | `SearchMessagesResponse` |\n| `eventWebhooks` | `EmptyRequest` | `EventWebhookStatus` |\n| `setEventWebhook` | `SetEventWebhookRequest` | `EventWebhookStatus` |\n| `callEntries` | `CallEntriesRequest` | `CallEntriesResponse` |\n| `setCallNotes` | `SetCallNotesRequest` | `SetCallNotesResponse` |\n| `problemReportPreview` | `ProblemReportPreviewRequest` | `ProblemReportPreview` |\n| `submitProblemReport` | `SubmitProblemReportRequest` | `ProblemReportResponse` |\n| `problemReports` | `EmptyRequest` | `ProblemReportsResponse` |",
   "paths": {
     "/events": {
       "get": {
@@ -109,6 +109,119 @@ const EVENTS: &str = r##"{
       },
       "additionalProperties": false
     },
+    "CallEntriesRequest": {
+      "type": "object",
+      "required": ["botId", "callId"],
+      "properties": {
+        "botId": { "type": "string" },
+        "callId": { "type": "string", "maxLength": 64, "pattern": "^[A-Za-z0-9-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "CallEntriesResponse": {
+      "type": "object",
+      "required": ["entries"],
+      "properties": {
+        "entries": { "type": "array", "items": { "type": "object", "additionalProperties": true }, "description": "The newest 500 entries the call carried, each entry once." }
+      },
+      "additionalProperties": false
+    },
+    "SetCallNotesRequest": {
+      "type": "object",
+      "required": ["botId", "entryId", "notes"],
+      "description": "The user's own notes on a call's line. An empty `notes` removes them. At most 4,000 characters.",
+      "properties": {
+        "botId": { "type": "string" },
+        "entryId": { "type": "string" },
+        "notes": { "type": "string", "maxLength": 4000 }
+      },
+      "additionalProperties": false
+    },
+    "SetCallNotesResponse": {
+      "type": "object",
+      "required": ["entry"],
+      "properties": { "entry": { "type": "object", "additionalProperties": true } },
+      "additionalProperties": false
+    },
+    "ProblemReportPreviewRequest": {
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["problem", "crash"] },
+        "description": { "type": "string", "maxLength": 4000 },
+        "includeErrors": { "type": "boolean", "default": true },
+        "includeLog": { "type": "boolean", "default": false },
+        "screenshot": { "type": "string", "contentEncoding": "base64", "maxLength": 1400000 },
+        "botId": { "type": "string" },
+        "entryId": { "type": "string" },
+        "platform": { "type": "string", "enum": ["ios", "android", "macos", "linux", "windows", "other"] },
+        "appVersion": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "ProblemReportPreview": {
+      "type": "object",
+      "required": ["versions", "platform", "correlation", "diagnostics", "errors"],
+      "properties": {
+        "versions": {
+          "type": "object",
+          "required": ["host", "app"],
+          "properties": { "host": { "type": "string" }, "app": { "type": "string" } },
+          "additionalProperties": false
+        },
+        "platform": { "type": "string" },
+        "correlation": { "type": "object", "description": "Bot, entry, turn, agent and session identifiers; never message text.", "additionalProperties": true },
+        "diagnostics": { "type": "object", "description": "The support snapshot, with the host log only when `includeLog` is true.", "additionalProperties": true },
+        "errors": { "type": "array", "items": { "type": "object", "additionalProperties": true }, "description": "Recent $exception payloads: types and frames, never messages." }
+      },
+      "additionalProperties": false
+    },
+    "SubmitProblemReportRequest": {
+      "type": "object",
+      "required": ["consent", "description"],
+      "description": "The same fields as `ProblemReportPreviewRequest`, plus `consent: true`.",
+      "properties": {
+        "consent": { "const": true },
+        "kind": { "type": "string", "enum": ["problem", "crash"] },
+        "description": { "type": "string", "minLength": 3, "maxLength": 4000 },
+        "includeErrors": { "type": "boolean", "default": true },
+        "includeLog": { "type": "boolean", "default": false },
+        "screenshot": { "type": "string", "contentEncoding": "base64", "maxLength": 1400000 },
+        "botId": { "type": "string" },
+        "entryId": { "type": "string" },
+        "platform": { "type": "string" },
+        "appVersion": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "ProblemReport": {
+      "type": "object",
+      "required": ["id", "at", "state", "kind", "description"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "at": { "type": "integer" },
+        "state": { "type": "string", "enum": ["sent"] },
+        "kind": { "type": "string", "enum": ["problem", "crash"] },
+        "description": { "type": "string" },
+        "appVersion": { "type": "string" },
+        "hostVersion": { "type": "string" },
+        "platform": { "type": "string" },
+        "correlation": { "type": "object", "additionalProperties": true },
+        "screenshot": { "oneOf": [{ "type": "object", "properties": { "format": { "type": "string" }, "bytes": { "type": "integer" } }, "required": ["format", "bytes"], "additionalProperties": false }, { "type": "null" }] }
+      },
+      "additionalProperties": false
+    },
+    "ProblemReportResponse": {
+      "type": "object",
+      "required": ["report"],
+      "properties": { "report": { "$ref": "#/components/schemas/ProblemReport" } },
+      "additionalProperties": false
+    },
+    "ProblemReportsResponse": {
+      "type": "object",
+      "required": ["reports"],
+      "properties": { "reports": { "type": "array", "items": { "$ref": "#/components/schemas/ProblemReport" } } },
+      "additionalProperties": false
+    },
     "SearchMessagesRequest": {
       "type": "object",
       "required": ["query", "botIds"],
@@ -199,7 +312,17 @@ mod tests {
     fn event_methods_webhooks_and_stream_join_the_base_document() {
         let document = merged();
         let methods = document["components"]["schemas"]["Method"]["enum"].as_array().expect("a method enum");
-        for method in ["designSystems", "searchMessages", "eventWebhooks", "setEventWebhook"] {
+        for method in [
+            "designSystems",
+            "searchMessages",
+            "eventWebhooks",
+            "setEventWebhook",
+            "callEntries",
+            "setCallNotes",
+            "problemReportPreview",
+            "submitProblemReport",
+            "problemReports",
+        ] {
             assert!(methods.iter().any(|value| value == method), "{method} is documented");
         }
         assert!(document["paths"]["/events"]["get"].is_object());

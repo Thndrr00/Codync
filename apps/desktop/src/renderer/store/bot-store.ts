@@ -587,6 +587,11 @@ export class BotStore extends BotSync {
     return (await (await this.ready()).call<{ entries: Entry[] }>('callEntries', { botId, callId: call })).entries.filter((e) => !isInternalEntry(e))
   }
 
+  /** The user's own notes on a call; empty removes them. The entry comes back as the host saved it. */
+  async setCallNotes(botId: string, entryId: string, notes: string): Promise<Entry> {
+    return (await (await this.ready()).call<{ entry: Entry }>('setCallNotes', { botId, entryId, notes })).entry
+  }
+
   /** The history between a bot and one peer. Never upserted: old notices would break `loadOlder`'s paging. */
   async botConversation(botId: string, peerId: string): Promise<Entry[]> {
     return (await (await this.ready()).botConversation(botId, peerId)).filter((e) => !isInternalEntry(e))

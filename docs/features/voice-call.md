@@ -318,9 +318,14 @@ carries audio and talks to these methods:
   `call`, `callSeconds` and the `transcript`. A call ends once (`call.ended.<id>` in `kv`), so the apps retry it
   across a reconnect; an ended call can't start again. The call's actors (a group's members) hear `CallEnded`. A one-shot of the bot's harness (`chat::oneshot`) titles it from the conversation, in the user's
   language, into the notice's `text` ("Voice chat" until then, or when there's nothing to sum up); older apps
-  show the title too. The line shows a waveform, the title and the length; tapping it opens the conversation
-  (iPhone and Android sheets, the desktop `Sheet`, `o` in the terminal): the user's lines, the voice's lines, what
-  it relayed and the bot's messages, in order. The chat an app holds may not reach back to an older call (the
+  show the title too. The same one-shot writes `callSummary` (what was decided or learned) and `callActions`
+  (the next steps it left); either is left out when there was nothing to say. The user's own `callNotes` live
+  beside them (`setCallNotes {botId, entryId, notes}`; empty removes them, 4,000 characters at most), kept
+  apart from the generated summary: notes are the user's words, never a decision or an action. The line shows a
+  waveform, the title and the length; tapping it opens the conversation (iPhone and Android sheets, the desktop
+  `Sheet`, `o` in the terminal): the summary and actions, the user's lines, the voice's lines, what it relayed
+  and the bot's messages, in order, then the notes (iPhone, Android and desktop edit them; the terminal shows
+  them). The chat an app holds may not reach back to an older call (the
   desktop mirror keeps the newest 200 entries), so opening the conversation fetches the call's own messages,
   `callEntries {botId, callId}` → the newest 500, and merges them with the loaded chat, each entry once; it shows
   a spinner until they arrive and the error if they can't. `logCall` stays for older apps.
@@ -463,9 +468,9 @@ Desktop and iPhone dictation open Voice chat settings when the selected provider
 
 ## Finding a past call
 
-Conversation search includes call titles, captured transcript text and owner-confirmed
-call decisions. Search returns the call's chat entry with a matching excerpt; open it
-to read the transcript. Desktop, iPhone, Android and terminal clients use the same host search.
-A call with transcript capture disabled has only its title and any decisions you
-explicitly confirmed to search. Recognition and generated text remain unverified;
-finding a sentence does not authorize an action.
+Conversation search includes call titles, captured transcript text, the generated summary and action
+items, the user's notes and owner-confirmed call decisions. Search returns the call's chat entry with a
+matching excerpt; open it to read the transcript. Desktop, iPhone, Android and terminal clients use the
+same host search. A call with transcript capture disabled has only its title and any decisions you
+explicitly confirmed to search. Recognition and generated text remain unverified; finding a sentence does
+not authorize an action.

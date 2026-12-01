@@ -494,6 +494,11 @@ export interface EntryData {
   artifact?: ArtifactCard
   callSeconds?: number
   voiceTranscriptText?: string
+  /** notice (a call): what the call decided or taught, and the next steps it left. */
+  callSummary?: string
+  callActions?: string[]
+  /** notice (a call): the user's own notes, kept apart from the generated summary. */
+  callNotes?: string
   /** The voice call it was said in (user), answered during (agent), or that it ends (notice): the chat shows those
    * messages only in the call's conversation. */
   call?: string

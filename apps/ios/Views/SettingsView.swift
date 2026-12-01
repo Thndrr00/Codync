@@ -13,6 +13,7 @@ struct SettingsView: View {
     @AppStorage(Analytics.enabledKey) private var analyticsEnabled = true
     @State private var confirmStartOver = false
     @State private var aboutAnalytics = false
+    @State private var reportProblem = false
 
     var body: some View {
         CardForm {
@@ -52,11 +53,16 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(Palette.text)
+                Button { reportProblem = true } label: {
+                    Text(L10n.tr("Report a problem"))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Palette.text)
                 Button {
                     Analytics.shared.capture(.linkOpened(.issues))
                     openURL(URL(string: "https://github.com/leepokai/Codync/issues")!)
                 } label: {
-                    Text(L10n.tr("Report an issue"))
+                    Text(L10n.tr("Report an issue on GitHub"))
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(Palette.text)
@@ -91,6 +97,7 @@ struct SettingsView: View {
             if phase == .active { Task { notificationsAllowed = await PushRegistrar.shared.isAllowed() } }
         }
         .codyncSheet(isPresented: $aboutAnalytics) { AnalyticsSheet() }
+        .codyncSheet(isPresented: $reportProblem) { ReportProblemView() }
     }
 
     private var notificationsRow: some View {

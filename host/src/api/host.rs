@@ -331,6 +331,10 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             crate::analytics::errors::report(hub, &b)?;
             json!({})
         }
+        "problemReportPreview" => crate::support::preview(hub, &b)?,
+        "submitProblemReport" => crate::support::submit(hub, &b)?,
+        "problemReports" => crate::support::list(hub)?,
+        "problemReportScreenshot" => crate::support::screenshot(hub, &b)?,
         "setScreenEnabled" => {
             hub.screen.set_enabled(&hub.store, b["enabled"].as_bool().unwrap_or(false)).await?;
             hub.screen.state()

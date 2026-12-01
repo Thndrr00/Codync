@@ -141,8 +141,16 @@ that only needs the user to sign in or install the agent reports `needs_setup` a
 older hosts still report it as `failed` with `error` `sign_in`/`not_installed`. Error
 tracking's own issue alerts (new, reopened, spiking) need a Slack or Discord destination.
 
-Errors traced to a root cause are written up in [investigations](../README.md#investigations);
-ways to record more detail are proposed in [error tracking detail](../plans/error-tracking-detail.md).
+Errors traced to a root cause are written up in [investigations](../README.md#investigations).
+
+## Problem reports
+
+*Report a problem* is the consented path for what error tracking deliberately leaves out: the person writes what
+happened, sees the exact report, and sends it. It may include recent `$exception` payloads (still no messages), the
+end of the host log with secrets removed, and a screenshot they pick, plus the bot, turn, agent and session the turn
+belongs to. It is one `problem_report` event, sent with its own consent rather than the analytics switch, and the
+newest 20 reports stay on the computer for the app's status list. Details and the data table:
+[problem reports](problem-reports.md).
 
 ## Metrics
 

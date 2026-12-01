@@ -5,6 +5,9 @@ export class HostError extends Error {
   constructor(status, message) { super(message); this.name = 'HostError'; this.status = status }
 }
 
+/** The event kinds an event webhook can subscribe to. */
+export const eventKinds = Object.freeze(['bot', 'entry', 'artifact'])
+
 /** The host token is a local owner credential. Never put it in a remote URL or a browser bundle. */
 export class HostClient {
   #base
@@ -24,6 +27,24 @@ export class HostClient {
     return this.#json(`/api/${method}`, { method: 'POST', body: JSON.stringify(body), signal })
   }
   async openapi({ signal } = {}) { return this.#json('/api/openapi.json', { signal }) }
+  /** Conversation search: user messages, final replies, call transcripts, summaries and notes. */
+  async search(query, { botIds, scope = 'all', beforeSeq, limit = 30, signal } = {}) {
+    if (!Array.isArray(botIds) || botIds.length === 0) throw new TypeError('botIds must be a non-empty array')
+    return this.call('searchMessages', { query, botIds, scope, ...(beforeSeq === undefined ? {} : { beforeSeq }), limit }, { signal })
+  }
+  async callEntries(botId, callId, { signal } = {}) {
+    return this.call('callEntries', { botId, callId }, { signal })
+  }
+  /** The user's own notes on a call; an empty string removes them. */
+  async setCallNotes(botId, entryId, notes, { signal } = {}) {
+    return this.call('setCallNotes', { botId, entryId, notes }, { signal })
+  }
+  async problemReports({ signal } = {}) { return this.call('problemReports', {}, { signal }) }
+  async problemReportPreview(body, { signal } = {}) { return this.call('problemReportPreview', body, { signal }) }
+  /** Sends only with `consent: true`; the host refuses anything else. */
+  async submitProblemReport(body, { signal } = {}) { return this.call('submitProblemReport', body, { signal }) }
+  async eventWebhooks({ signal } = {}) { return this.call('eventWebhooks', {}, { signal }) }
+  async setEventWebhook(body, { signal } = {}) { return this.call('setEventWebhook', body, { signal }) }
   async #json(path, init) {
     const response = await this.#fetch(new URL(path, this.#base), {
       ...init, redirect: 'error', headers: { Authorization: `Bearer ${this.#token}`, 'Content-Type': 'application/json' },
@@ -34,8 +55,12 @@ export class HostClient {
     return value
   }
   /** Delivers catch-up followed by live events. Handler must apply events synchronously. */
-  subscribe(onEvent, { since = 0, onError = () => {}, signal } = {}) {
+  subscribe(onEvent, { since = 0, types, onError = () => {}, signal } = {}) {
     if (!Number.isSafeInteger(since) || since < 0) throw new TypeError('since must be a nonnegative safe integer')
+    if (types !== undefined && (!Array.isArray(types) || types.some((type) => typeof type !== 'string'))) {
+      throw new TypeError('types must be an array of event names')
+    }
+    const wanted = types === undefined ? null : new Set(types)
     let rev = since, stopped = false, source, timer
     const close = () => { stopped = true; source?.close(); clearTimeout(timer); signal?.removeEventListener('abort', close) }
     const connect = () => {
@@ -52,10 +77,11 @@ export class HostClient {
         try {
           const event = JSON.parse(message.data)
           if (typeof event?.type !== 'string') throw new Error('The host sent an invalid event')
-          onEvent(event)
+          if (!wanted || event.type === 'resync' || wanted.has(event.type)) onEvent(event)
           if (event.type === 'resync') {
             source.close(); timer = setTimeout(connect, 1000)
           } else if (event.type !== 'hello' && Number.isSafeInteger(event.rev)) {
+            // A filtered-out event was still seen, so a reconnect must not ask for it again.
             rev = Math.max(rev, event.rev)
           }
         } catch (error) { close(); onError(error) }

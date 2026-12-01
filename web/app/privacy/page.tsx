@@ -9,7 +9,7 @@ export default function Privacy() {
     <main className="flex-1 flex flex-col items-center px-6 py-16">
       <article className="max-w-2xl w-full space-y-6">
         <h1 className="text-3xl font-bold text-white">Privacy Policy</h1>
-        <p className="text-neutral-400 text-sm">Last updated: November 3, 2026</p>
+        <p className="text-neutral-400 text-sm">Last updated: November 30, 2026</p>
 
         <Section title="Overview">
           Codync is an independent open-source project by leepokai (&quot;we&quot;, &quot;us&quot;). It lets you message the AI agents that run on your own computer. It is built so that your files, conversations and credentials stay on your devices.
@@ -67,6 +67,15 @@ export default function Privacy() {
             <li><strong>OpenAI or Google (optional, voice)</strong>: only if you add your own OpenAI or Gemini API key for calls or dictation. In a realtime call, your voice goes from your phone or computer directly to that provider, together with the bot&apos;s name and description and the chat messages it asks for during the call. In a call&apos;s speech mode, and when you dictate a message with the provider, your recording goes to your computer, which sends it to the provider to be transcribed, together with the names of the bots on that computer as spelling hints, and sends the bot&apos;s replies to the provider to be read aloud. All of it is under your account and the provider&apos;s privacy policy. The key is stored encrypted on your computer and sent only to that provider, never to our relay or services; a realtime call gets a short-lived credential made from it. Without a key, voice uses your device&apos;s own speech recognition.</li>
           </ul>
           <p className="mt-2">This policy covers Codync as we publish it. Codync services run by third parties (for example a hosted host or relay) handle your data under their own privacy policies; we don&apos;t operate them and receive none of that data.</p>
+        </Section>
+
+        <Section title="Problem reports you send">
+          <p className="mb-2">
+            <strong>Report a problem</strong> in Settings is a separate, explicit action. It shows the exact report before anything is sent: what you write, the app and host versions, the platform, the bot, turn and session it happened in, recent error types and code locations (never their messages), optionally the end of the computer&apos;s log with secrets removed, and a screenshot only when you pick one. It never includes your messages, files, file names or paths unless a screenshot you chose shows them. Sending does not depend on the usage analytics switch.
+          </p>
+          <p>
+            The report goes to PostHog, which stores it with the usage analytics described above, and the newest 20 reports and any screenshots stay on your computer. A report is linked to your Codync account when you are signed in, otherwise to that computer&apos;s random install ID.
+          </p>
         </Section>
 
         <Section title="Data retention">

@@ -55,6 +55,7 @@ struct CallConversationView: View {
                             .frame(maxWidth: .infinity).padding(.top, 24)
                     }
                     ForEach(Array(messages.enumerated()), id: \.offset) { _, message in row(message) }
+                    CallRecordView(botId: line.botId, line: entry)
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
@@ -74,6 +75,102 @@ struct CallConversationView: View {
     }
 
     @ViewBuilder private func row(_ message: CallMessage) -> some View {
+        callRow(message)
+    }
+}
+
+/// What the call decided and left to do, and the user's own notes, which never touch the transcript.
+private struct CallRecordView: View {
+    let botId: String
+    let line: Entry
+    @Environment(BotStore.self) private var model
+    @State private var draft: String?
+    @State private var state: SaveState = .idle
+
+    private enum SaveState { case idle, saving, saved, failed }
+
+    private var notes: String { draft ?? line.data.callNotes ?? "" }
+    private var saved: String { (line.data.callNotes ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let summary = line.data.callSummary {
+                block("Summary") {
+                    MarkdownText(summary).equatable()
+                }
+            }
+            if let actions = line.data.callActions, !actions.isEmpty {
+                block("Actions") {
+                    VStack(alignment: .leading, spacing: 5) {
+                        ForEach(Array(actions.enumerated()), id: \.offset) { _, action in
+                            HStack(alignment: .top, spacing: 6) {
+                                Image(systemName: "circle.fill").font(.system(size: 4)).padding(.top, 6)
+                                    .foregroundStyle(Palette.tertiary)
+                                Text(action).font(.footnote).foregroundStyle(Palette.text)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                }
+            }
+            block("Your notes") {
+                VStack(alignment: .leading, spacing: 8) {
+                    TextEditor(text: Binding(
+                        get: { notes },
+                        set: { draft = $0; state = .idle }
+                    ))
+                    .font(.body)
+                    .scrollContentBackground(.hidden)
+                    .frame(minHeight: 76)
+                    .padding(7)
+                    .background(Palette.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .accessibilityLabel("Call notes")
+                    HStack(spacing: 8) {
+                        Button(state == .saving ? "Saving…" : "Save notes") { Task { await save() } }
+                            .buttonStyle(.secondary)
+                            .disabled(state == .saving || notes.trimmingCharacters(in: .whitespacesAndNewlines) == saved)
+                        Text(stateText).font(.caption).foregroundStyle(state == .failed ? Palette.danger : Palette.tertiary)
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .onChange(of: line.id) { _, _ in
+            draft = nil
+            state = .idle
+        }
+    }
+
+    private var stateText: String {
+        switch state {
+        case .saved: L10n.tr("Saved on this computer.")
+        case .failed: L10n.tr("The notes could not be saved.")
+        case .idle, .saving: ""
+        }
+    }
+
+    private func save() async {
+        state = .saving
+        do {
+            _ = try await model.setCallNotes(botId, entryId: line.id, notes: notes)
+            draft = nil
+            state = .saved
+        } catch {
+            state = .failed
+        }
+    }
+
+    @ViewBuilder private func block(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(L10n.tr(title)).font(.caption).fontWeight(.semibold).foregroundStyle(Palette.tertiary)
+            content()
+        }
+    }
+}
+
+private extension CallConversationView {
+    @ViewBuilder func callRow(_ message: CallMessage) -> some View {
         switch message.speaker {
         case .user:
             Text(message.text)

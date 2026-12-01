@@ -16,12 +16,15 @@ fun systemScript(tag: String): ChineseScript? {
 /** The language of this app's own interface. Chats and bots are not translated. `Zh` stays stored as "zh". */
 enum class AppLanguage(val stored: String, val title: String) {
     System("system", "Follow system"), En("en", "English"), Zh("zh", "简体中文"), ZhHant("zh-Hant", "繁體中文"),
-    Ja("ja", "日本語"), Ko("ko", "한국어"), Fr("fr", "Français"), De("de", "Deutsch"), Es("es", "Español"), Ar("ar", "العربية");
+    Ja("ja", "日本語"), Ko("ko", "한국어"), Fr("fr", "Français"), De("de", "Deutsch"), Es("es", "Español"),
+    PtBR("pt-BR", "Português (Brasil)"), Ru("ru", "Русский"), Ar("ar", "العربية");
 
     fun resolved(systemTag: String): AppLanguage {
         if (this != System) return this
         val base = systemTag.lowercase().replace('_', '-').substringBefore('-').substringBefore('.')
         if (base == "zh") return if (systemScript(systemTag) == ChineseScript.Hant) ZhHant else Zh
+        // Every Portuguese region reads the Brazilian catalog, the only Portuguese one.
+        if (base == "pt") return PtBR
         return entries.firstOrNull { it != System && it.stored == base } ?: En
     }
 
@@ -126,7 +129,8 @@ private fun fill(text: String, pieces: List<Piece>, phrase: String, phrases: Map
 }
 
 fun translate(text: String, preference: AppLanguage, systemIsChinese: Boolean, phrases: Map<String, String>): String {
-    if (preference == AppLanguage.En || (preference == AppLanguage.System && !systemIsChinese)) return text
+    // Callers usually resolve `System` first; a table that was loaded for a resolved language is still authoritative.
+    if (preference == AppLanguage.En || (preference == AppLanguage.System && !systemIsChinese && phrases.isEmpty())) return text
     phrases[text]?.let { return it }
     templated(text, phrases)?.let { return it }
     val trimmed = text.trim()

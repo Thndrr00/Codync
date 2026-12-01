@@ -43,6 +43,8 @@ const LOCAL_ONLY: &[&str] = &[
     "fillProtectedCode",
     "track",
     "reportError",
+    // A report's screenshot is a file on this computer.
+    "problemReportScreenshot",
     // Voice keys are entered on the computer itself; phones only use them.
     "setVoiceKey",
     // An export file is a path on this computer.

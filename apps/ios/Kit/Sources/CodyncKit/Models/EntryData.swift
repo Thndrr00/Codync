@@ -67,6 +67,11 @@ public struct EntryData: Codable, Hashable, Sendable {
     public var from: String?
     /// notice: what was said on a realtime call, oldest first.
     public var transcript: [CallLine]?
+    /// notice (a call): what it decided or taught, and the next steps it left.
+    public var callSummary: String?
+    public var callActions: [String]?
+    /// notice (a call): the user's own notes, kept apart from the generated summary.
+    public var callNotes: String?
     /// agent: an artifact card, the bot's artifact as published then (the newest version shows).
     public var artifact: ArtifactRef?
     /// notice: questions the bot asked with `ask_questions`, shown as a card until answered.

@@ -59,6 +59,8 @@ Source review, a passing build, local integration tests and production acceptanc
 - [Agent accounts](features/agent-accounts.md) (isolated profiles and signing out the default account)
 - [Connector setup and credentials](features/connector-credentials.md)
 - [Usage analytics and error tracking](features/analytics.md)
+- [Problem reports and crash triage](features/problem-reports.md)
+- [Accessibility and localization](features/accessibility.md)
 - [Widgets, Live Activities and onboarding](design/mobile-widgets.md)
 - [Notifications and background Live Activity updates](design/push-and-live-activity.md)
 

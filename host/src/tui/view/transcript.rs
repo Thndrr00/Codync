@@ -375,7 +375,23 @@ fn call_lines(app: &App, b: &Bot, line: &Entry) -> Vec<String> {
         said.push((e.created_at, format!("{who}: {}", e.text())));
     }
     said.sort_by_key(|(at, _)| *at);
-    said.into_iter().map(|(_, text)| text).collect()
+    let mut lines: Vec<String> = Vec::new();
+    if let Some(summary) = line.data["callSummary"].as_str() {
+        lines.push(format!("Summary: {summary}"));
+    }
+    if let Some(actions) = line.data["callActions"].as_array().filter(|a| !a.is_empty()) {
+        lines.push("Actions:".to_owned());
+        lines.extend(actions.iter().filter_map(|a| a.as_str()).map(|a| format!("• {a}")));
+    }
+    if !lines.is_empty() {
+        lines.push(String::new());
+    }
+    lines.extend(said.into_iter().map(|(_, text)| text));
+    if let Some(notes) = line.data["callNotes"].as_str() {
+        lines.push(String::new());
+        lines.push(format!("Your notes: {notes}"));
+    }
+    lines
 }
 
 /// The full text a chat line folds away: what a handoff carries, or what an agent taking over was told.
