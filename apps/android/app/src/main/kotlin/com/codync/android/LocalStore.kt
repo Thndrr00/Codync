@@ -108,7 +108,9 @@ class LocalStore(private val context: Context, val contextId: String = "local") 
                 // Queued sends name their attachments by the old absolute paths too; rewrite them before
                 // the source folder goes, so a failed rewrite keeps every file where it was.
                 for (computer in moving) {
-                    MirrorDatabase(context, directory, computer.id).use { it.relocate(outgoing, File(directory, "outgoing")) }
+                    MirrorDatabase(context, directory, computer.id).use {
+                        it.relocate(outgoing, File(directory, "outgoing"))
+                    }
                 }
                 val seeds = from.seeds()
                 try { saveSeeds(seeds) } finally { seeds.fill(0) }

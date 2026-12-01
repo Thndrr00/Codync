@@ -95,6 +95,7 @@ class AppStore(application: Application) : AndroidViewModel(application) {
     internal suspend fun loadContext(userId: String?) {
         try {
             WidgetRefreshWorker.stop(getApplication())
+            var adoptionWarning: String? = null
             val previous = local
             local = LocalStore(getApplication(), userId ?: "local")
             if (userId != null && previous.contextId == "local" && local.contextId != "local") {
@@ -110,7 +111,7 @@ class AppStore(application: Application) : AndroidViewModel(application) {
                     Analytics.capture(AnalyticsEvent.SignedOutPairingsMoved(adoption.computers, adoption.movedKeys))
                 }
                 // A failed move keeps the signed-out folder; tell the person instead of losing drafts silently.
-                adoption?.warning?.let { message -> mutableState.update { it.copy(error = message) } }
+                adoptionWarning = adoption?.warning
             }
             widgetOwner = withContext(Dispatchers.IO) { WidgetStore.activate(getApplication(), local.contextId) }
             PushDelivery.activate(getApplication(), userId)
@@ -120,6 +121,7 @@ class AppStore(application: Application) : AndroidViewModel(application) {
             mutableState.update { AppState(contextId = local.referenceId, generation = it.generation + 1,
                 account = it.account, computers = computers, setupComplete = complete || computers.isNotEmpty() || userId != null) }
             mutableState.update { it.copy(tasks = PushPreferences.tasks(getApplication())) }
+            adoptionWarning?.let { message -> mutableState.update { it.copy(error = message) } }
             openMirror()
             if (userId != null) configureCloud(userId)
             mutableState.update { it.copy(loading = false) }
