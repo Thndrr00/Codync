@@ -3,6 +3,9 @@ use super::*;
 use anyhow::{Context, Result, ensure};
 use std::collections::HashSet;
 
+/// How many changes one batch may carry; a plan offers no more than this.
+const MAX_CHANGES: usize = 100;
+
 pub(super) fn plan(hub: &Hub, bot: &str) -> Result<Value> {
     let now = now_ms();
     let calendar = hub.routines.calendar(bot, now, now + 7 * 86_400_000)?;
@@ -90,7 +93,17 @@ pub(super) fn plan(hub: &Hub, bot: &str) -> Result<Value> {
             slot.3 = proposed + duration;
         }
     }
-    Ok(json!({"suggestions":suggestions,"truncated":calendar["truncated"]}))
+    let (suggestions, too_many) = batched(suggestions);
+    let cut = calendar["truncated"].as_bool().unwrap_or(false) || too_many;
+    Ok(json!({"suggestions":suggestions,"truncated":cut}))
+}
+
+/// The proposals one batch can carry: the first [`MAX_CHANGES`], with whether any were left for the
+/// next plan. A page never offers a batch `apply` would refuse.
+fn batched(mut suggestions: Vec<Value>) -> (Vec<Value>, bool) {
+    let left = suggestions.len() > MAX_CHANGES;
+    suggestions.truncate(MAX_CHANGES);
+    (suggestions, left)
 }
 
 fn estimate(state: &State, id: &str) -> i64 {
@@ -107,7 +120,7 @@ fn estimate(state: &State, id: &str) -> i64 {
 
 pub(super) fn apply(hub: &Hub, bot: &str, changes: &Value) -> Result<()> {
     let items = changes.as_array().context("changes must be a list")?;
-    ensure!(!items.is_empty() && items.len() <= 100, "choose 1 to 100 changes");
+    ensure!(!items.is_empty() && items.len() <= MAX_CHANGES, "choose 1 to {MAX_CHANGES} changes");
     let bots = hub.store.bots()?;
     hub.routines.change(&hub.store, |state| {
         let mut seen = HashSet::new();
@@ -217,8 +230,20 @@ mod tests {
             .unwrap();
         let plan = plan(&hub, "bot").unwrap();
         assert!(plan["suggestions"].is_array());
+        assert_eq!(plan["truncated"], false, "nothing was cut with one routine");
         assert!(plan.get("usage").is_none(), "the page shows proposals, not the whole usage report");
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_plan_carries_no_more_than_one_batch() {
+        let many: Vec<Value> = (0..=MAX_CHANGES).map(|i| json!({"routineId": format!("r{i}")})).collect();
+        let (kept, cut) = batched(many);
+        assert_eq!(kept.len(), MAX_CHANGES, "apply would refuse a larger batch");
+        assert!(cut, "the rest waits for the next plan");
+        let (kept, cut) = batched(vec![json!({"routineId": "r"})]);
+        assert_eq!(kept.len(), 1);
+        assert!(!cut);
     }
 
     #[test]
