@@ -74,6 +74,7 @@ export function BrandKitSettings() {
       return
     }
     let live = true
+    setDetail(null)
     setLoadingDetail(true)
     setError(null)
     store
@@ -199,10 +200,12 @@ export function BrandKitSettings() {
         <CardSection
           title="Brand kits"
           footer={unavailable ? 'Update Codync on this computer to keep logos, fonts, colors and rules together here.' : 'A kit is also a design system, so every bot picker lists it. Applying it gives its system to the bots you choose.'}
-          accessory={<Button onClick={openNew}>{tr('New kit')}</Button>}
+          accessory={unavailable ? undefined : <Button onClick={openNew}>{tr('New kit')}</Button>}
         >
           {kits === null ? (
             <HStack gap={8}><Spinner size={12} /><Text tone="secondary">{tr('Reading this computer’s brand kits…')}</Text></HStack>
+          ) : unavailable ? (
+            <Text tone="secondary">{tr('The brand kits aren’t available from this computer yet.')}</Text>
           ) : kits.length === 0 ? (
             <Text tone="secondary">{tr('No brand kit yet. Make one from a site or from scratch.')}</Text>
           ) : (
