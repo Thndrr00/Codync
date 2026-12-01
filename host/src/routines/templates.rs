@@ -95,7 +95,7 @@ pub fn fill(template: &Template, at: &str, folder: &str, model: &str) -> Result<
     let body = json!({
         "name": template.name,
         "instruction": template.instruction.replace("{folder}", folder),
-        "triggers": [trigger],
+        "triggers": [trigger.clone()],
         "model": if model.is_empty() { Value::Null } else { model.into() },
     });
     Ok(Filled { body, trigger })

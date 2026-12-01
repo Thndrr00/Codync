@@ -368,7 +368,7 @@ mod tests {
         let i = ended(&mut s, "a", Status::Succeeded, Some("all quiet"));
         after_run(&mut s, i, 1_000, true);
         let skipped: Vec<_> = s.runs.iter().skip(1).map(|r| (r.routine_id.as_str(), r.status)).collect();
-        assert_eq!(skipped, [("b", Status::Cancelled), ("c", Status::Cancelled)]);
+        assert_eq!(skipped, vec![("b", Status::Cancelled), ("c", Status::Cancelled)]);
         assert!(s.runs[1].detail.as_deref().unwrap().contains("ALERT"));
         assert_eq!(s.runs[2].detail.as_deref(), Some("Skipped: the step before it did not run"));
     }

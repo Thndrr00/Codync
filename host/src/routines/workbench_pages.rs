@@ -277,7 +277,7 @@ pub(super) fn compare(hub: &Arc<Hub>, bot: &str, values: &Value) -> Vec<Value> {
     else {
         return cards;
     };
-    let pair = json!({"runA": a.id, "runB": b.id});
+    let pair = json!({"runA": a.id.clone(), "runB": b.id.clone()});
     let restore = |run: &Run, label: &str| {
         let mut values = pair.clone();
         values["runId"] = run.id.clone().into();
