@@ -89,6 +89,8 @@ function ServicesSettingsBody() {
       if (!next || !live) return
       // The host's copy is the one kept (a trailing slash, a canonical host): show that, and check it.
       setDrafts((current) => ({ ...current, [id]: live.url ?? '' }))
+      // A new address forgot the old command; show what the host kept (nothing).
+      setUpdateDrafts((current) => ({ ...current, [id]: live.update ?? '' }))
       if (live.url && live.autoUpdate) void act(id, 'serviceCheck', {}, 30_000)
     })()
   }
@@ -120,10 +122,10 @@ function ServicesSettingsBody() {
     })()
   }
 
-  /** Services with a newer release and a line to apply it. */
+  /** Services with a command and a reason to run it: a newer release, or a known release and no version to compare. */
   const updatable = SERVICES.filter(({ id }) => {
     const live = services[id]
-    return Boolean(live?.url && live.updateAvailable && live.update)
+    return Boolean(live?.url && live.update && (live.updateAvailable || (!live.version && live.latest)))
   })
 
   const runUpdate = async (id: string, name: string) => {
@@ -247,10 +249,10 @@ function ServicesSettingsBody() {
                 <Button kind="secondary" disabled={busy === id || !live?.url} onClick={() => void act(id, 'serviceCheck', {}, 30_000)}>
                   {tr('Check for updates')}
                 </Button>
-                {live?.updateAvailable ? (
+                {live?.update ? (
                   <Button
                     kind="secondary"
-                    disabled={updating !== null || busy === id || !live.update}
+                    disabled={updating !== null || busy === id}
                     onClick={() => {
                       if (live.update) setConfirm({ id, name: live.name ?? title, command: live.update })
                     }}
