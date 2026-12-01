@@ -257,7 +257,8 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
         "deleteBackup" => {
             let id = b["id"].as_str().context("Choose a backup")?;
             cloud::backup_delete(hub, id).await?;
-            let records: Vec<Record> = read_history(hub).into_iter().filter(|record| record.id != id).collect();
+            let records: Vec<Record> =
+                read_history(hub).into_iter().filter(|record| record.id.as_str() != id).collect();
             save_history(hub, &records)?;
             Ok(status(hub, &schedule))
         }
