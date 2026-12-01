@@ -20,6 +20,7 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
   const [included, setIncluded] = useState<Set<string>>(new Set())
   const [resolution, setResolution] = useState<'skip' | 'keepBoth'>('skip')
   const [cwd, setCwd] = useState('')
+  const [attempt, setAttempt] = useState(0)
   const previewRequest = useRef(0)
   const online = store.connection.kind === 'online'
 
@@ -81,7 +82,7 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
     })()
     // `preview` is read only to keep one when every section is off; including it would re-request forever.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file, included, online, resolution, store])
+  }, [attempt, file, included, online, resolution, store])
 
   const importAccount = async () => {
     if (!file) return
@@ -132,6 +133,11 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
           {file ? <ValueRow label="File"><span>{file.name}</span></ValueRow> : null}
           {preview === null && file ? <Spinner /> : null}
           {'error' in (preview ?? {}) ? <Text tone="danger">{preview && 'error' in preview ? preview.error : ''}</Text> : null}
+          {preview && 'error' in preview && file ? (
+            <Button kind="secondary" disabled={offline} onClick={() => setAttempt((value) => value + 1)}>
+              {tr('Try again')}
+            </Button>
+          ) : null}
           {preview && !('error' in preview) ? (
             <>
               {preview.sections.map((section) => (
