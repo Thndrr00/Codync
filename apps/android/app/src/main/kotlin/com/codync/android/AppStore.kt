@@ -104,6 +104,8 @@ class AppStore(application: Application) : AndroidViewModel(application) {
                 val adoption = withContext(Dispatchers.IO) {
                     try { local.adopt(previous) } catch (error: Exception) {
                         android.util.Log.w("Codync", "couldn't adopt the signed-out pairings", error)
+                        adoptionWarning = error.message
+                            ?: "Couldn't move this phone's signed-out pairings into the account."
                         null
                     }
                 }
@@ -111,7 +113,7 @@ class AppStore(application: Application) : AndroidViewModel(application) {
                     Analytics.capture(AnalyticsEvent.SignedOutPairingsMoved(adoption.computers, adoption.movedKeys))
                 }
                 // A failed move keeps the signed-out folder; tell the person instead of losing drafts silently.
-                adoptionWarning = adoption?.warning
+                adoptionWarning = adoption?.warning ?: adoptionWarning
             }
             widgetOwner = withContext(Dispatchers.IO) { WidgetStore.activate(getApplication(), local.contextId) }
             PushDelivery.activate(getApplication(), userId)
