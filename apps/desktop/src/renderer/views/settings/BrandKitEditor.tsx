@@ -139,6 +139,17 @@ export function BrandKitEditor({ detail, onClose, onSaved }: {
     })
   }
 
+  /// Takes a role's font out of the token sheet when the row that filled it is removed or changes
+  /// role, so the base family comes back instead of the old stack staying as a hidden override.
+  const resetFontToken = (role: string, family: string) => {
+    const token = role === 'heading' ? 'font-heading' : 'font-body'
+    setTypeScale((current) => {
+      const value = current[token]
+      if (!value || !family || !value.toLowerCase().startsWith(family.toLowerCase())) return current
+      return { ...current, [token]: baseTokens?.type[token] ?? '' }
+    })
+  }
+
   const save = async () => {
     if (busy) return
     if (!name.trim()) {
@@ -257,15 +268,28 @@ export function BrandKitEditor({ detail, onClose, onSaved }: {
                   <Field
                     label="Font family"
                     value={font.family}
-                    onChange={(family) => setFonts((list) => list.map((item, at) => (at === index ? { ...item, family } : item)))}
+                    onChange={(family) => {
+                      resetFontToken(font.role, font.family)
+                      setFonts((list) => list.map((item, at) => (at === index ? { ...item, family } : item)))
+                    }}
                     placeholder="e.g. Inter"
                   />
                   <ChoicePicker
                     selection={font.role}
                     options={[{ id: 'heading', label: 'Heading' }, { id: 'body', label: 'Body' }]}
-                    onChange={(role) => setFonts((list) => list.map((item, at) => (at === index ? { ...item, role } : item)))}
+                    onChange={(role) => {
+                      resetFontToken(font.role, font.family)
+                      setFonts((list) => list.map((item, at) => (at === index ? { ...item, role } : item)))
+                    }}
                   />
-                  <IconButton title="Remove font" icon="minus.circle" onClick={() => setFonts((list) => list.filter((_, at) => at !== index))} />
+                  <IconButton
+                    title="Remove font"
+                    icon="minus.circle"
+                    onClick={() => {
+                      resetFontToken(font.role, font.family)
+                      setFonts((list) => list.filter((_, at) => at !== index))
+                    }}
+                  />
                   <Text size="caption2" tone="secondary" className="brand-kit-row-note">{tr(brandKitFontDetail(font))}</Text>
                 </HStack>
               ))}
