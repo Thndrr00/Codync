@@ -198,6 +198,13 @@ pub fn apply_restore(root: &Path, bot: &str, plan: &Value, actor: &str) -> Resul
         ensure!(sha256(&bytes) == entry.sha256, "{path} failed its integrity check");
         drop(member);
         let target = target(&base, path)?;
+        if let Ok(meta) = std::fs::symlink_metadata(&target) {
+            ensure!(!meta.file_type().is_symlink(), "{path} is a link; restore would leave the workspace");
+            ensure!(
+                std::fs::canonicalize(&target).is_ok_and(|real| real.starts_with(&base)),
+                "{path} points outside the workspace"
+            );
+        }
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent)?;
         }

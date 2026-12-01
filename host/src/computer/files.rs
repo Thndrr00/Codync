@@ -133,11 +133,15 @@ pub fn preview(root: &Path, relative: &str) -> Result<Value> {
     handle.by_ref().take(PREVIEW + 1).read_to_end(&mut bytes)?;
     let truncated = bytes.len() as u64 > PREVIEW;
     bytes.truncate(PREVIEW as usize);
-    if bytes.contains(&0) {
-        return Ok(json!({"text": null, "binary": true, "truncated": truncated, "size": meta.len()}));
+    let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let binary = || Ok(json!({"text": null, "binary": true, "truncated": truncated, "size": meta.len()}));
+    if mime(&name).is_some() || bytes.contains(&0) {
+        return binary();
     }
-    let text = String::from_utf8(bytes).context("This file is not UTF-8 text")?;
-    Ok(json!({"text": text, "binary": false, "truncated": truncated, "size": meta.len()}))
+    match String::from_utf8(bytes) {
+        Ok(text) => Ok(json!({"text": text, "binary": false, "truncated": truncated, "size": meta.len()})),
+        Err(_) => binary(),
+    }
 }
 
 /// The chunk at `offset`, at most [`CHUNK`] bytes, base64 encoded.
@@ -177,7 +181,7 @@ pub fn upload(uploads: &Uploads, bot: &str, root: &Path, body: &Value, actor: &s
     let done = body["done"].as_bool().unwrap_or(false);
     if offset == 0 {
         let target = resolve_new(root, &relative)?;
-        ensure!(!target.exists(), "That file already exists; rename or delete it first");
+        ensure!(std::fs::symlink_metadata(&target).is_err(), "That file already exists; rename or delete it first");
         ensure!(target.parent().is_some_and(|parent| parent.is_dir()), "That folder doesn't exist");
         let temp = temporary(bot)?;
         std::fs::File::create(&temp)?;
@@ -193,7 +197,10 @@ pub fn upload(uploads: &Uploads, bot: &str, root: &Path, body: &Value, actor: &s
     }
     let pending = uploads.take(id).context("That upload is gone; start it again")?;
     let target = resolve_new(root, &pending.relative)?;
-    ensure!(!target.exists(), "That file appeared while it was uploading; rename or delete it first");
+    ensure!(
+        std::fs::symlink_metadata(&target).is_err(),
+        "That file appeared while it was uploading; rename or delete it first"
+    );
     let sha256 = sha256(&pending.temp)?;
     finish_upload(&pending.temp, &target, root)?;
     record(bot, &pending.relative, "uploaded", size, Some(&sha256), actor)?;
@@ -289,7 +296,7 @@ pub fn plan_rename(bot: &str, root: &Path, body: &Value) -> Result<(String, Valu
     ensure!(meta.len() <= MAX_FILE, "A workspace file is at most 100 MiB");
     let parent = source.parent().context("The file has no folder")?;
     let target = resolve_new(root, &join(&from, &name))?;
-    ensure!(!target.exists(), "A file with that name already exists");
+    ensure!(std::fs::symlink_metadata(&target).is_err(), "A file with that name already exists");
     ensure!(target.parent() == Some(parent), "A rename stays in the same folder");
     let sha256 = sha256(&source)?;
     Ok((
@@ -322,7 +329,7 @@ pub fn apply_rename(bot: &str, root: &Path, plan: &Value, actor: &str) -> Result
     let expected = plan["sha256"].as_str().unwrap_or_default();
     ensure!(sha256(&source)? == expected, "The file changed after you reviewed it; reopen the rename");
     let target = resolve_new(root, &to)?;
-    ensure!(!target.exists(), "A file with that name already exists");
+    ensure!(std::fs::symlink_metadata(&target).is_err(), "A file with that name already exists");
     std::fs::rename(&source, &target).with_context(|| format!("renaming {from}"))?;
     let size = std::fs::metadata(&target)?.len();
     record_move(bot, &to, Some(&from), "renamed", size, Some(expected), actor)?;
