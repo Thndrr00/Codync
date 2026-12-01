@@ -217,7 +217,7 @@ pub async fn plan_pull_request(root: &Path, body: &Value) -> Result<(String, Val
     let head = current_branch(root).await?;
     ensure!(head != "HEAD" && head != base, "A pull request needs a branch other than its base");
     let remote = git(root, &["remote", "get-url", "origin"], 64 * 1024).await?;
-    let repo = repo_name(clean(&remote["stdout"])).context("The origin remote isn't a GitHub repository")?;
+    let repo = repo_name(&clean(&remote["stdout"])).context("The origin remote isn't a GitHub repository")?;
     Ok((
         format!("Pull request {head} -> {base}"),
         json!({"kind": "git.pullRequest", "repo": repo, "title": title, "body": text, "base": base, "head": head}),

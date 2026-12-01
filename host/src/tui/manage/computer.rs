@@ -19,6 +19,7 @@ pub enum ComputerResult {
     GitDiff,
     GitLog,
     Tabs,
+    Opened,
     Terminal,
     TerminalSearch,
     Health,
@@ -274,6 +275,18 @@ impl App {
                             ComputerResult::Terminal,
                         );
                     }
+                }
+                ComputerResult::Opened => {
+                    let id = s(&value, "id").to_owned();
+                    sheet.terminal_tab = Some(id.clone());
+                    sheet.terminal_output.clear();
+                    sheet.terminal_since = 0;
+                    self.computer_request(
+                        &mut sheet,
+                        "reconnectTerminalTab",
+                        json!({"tabId":id}),
+                        ComputerResult::Terminal,
+                    );
                 }
                 ComputerResult::Terminal => {
                     let data = s(&value, "data");
@@ -832,7 +845,12 @@ impl App {
             KeyCode::Char('n') => {
                 let cols = 100;
                 let rows = 30;
-                self.computer_request(sheet, "openTerminalTab", json!({"cols":cols,"rows":rows}), ComputerResult::Tabs);
+                self.computer_request(
+                    sheet,
+                    "openTerminalTab",
+                    json!({"cols":cols,"rows":rows}),
+                    ComputerResult::Opened,
+                );
             }
             KeyCode::Char('c') => crate::tui::app::copy(&sheet.terminal_output),
             KeyCode::Char('x') => {
