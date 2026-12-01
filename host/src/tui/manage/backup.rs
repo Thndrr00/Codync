@@ -14,6 +14,8 @@ pub struct Backup {
     pub selected: usize,
     /// The restore waits for `y`.
     pub confirm: bool,
+    /// Keep both sides of a restore conflict instead of what is here.
+    pub keep_both: bool,
     /// The recovery code field has the keys.
     pub typing: bool,
     pub recovery: Editor,
@@ -59,7 +61,7 @@ impl Backup {
                 "Keys".into(),
                 "e on/off · c daily/weekly · h hour · w weekday · F5 back up now · F6 list".into(),
             ));
-            rows.push(("Restore".into(), "tab backup · F7 preview · F8 restore · y confirms".into()));
+            rows.push(("Restore".into(), "tab backup · b keep both · F7 preview · F8 restore · y confirms".into()));
             rows.push(("Recovery".into(), "F9 show code · F10 type a code · Enter use it".into()));
         } else if self.error.is_none() {
             rows.push(("Reading the backup status…".into(), String::new()));
@@ -76,6 +78,9 @@ impl Backup {
                         section["same"].as_u64().unwrap_or(0)
                     ),
                 ));
+                for item in section["items"].as_array().into_iter().flatten() {
+                    rows.push((text(item, "title"), format!("{} — {}", text(item, "status"), text(item, "detail"))));
+                }
             }
         }
         if let Some(report) = &self.report {
@@ -110,9 +115,11 @@ impl Backup {
     fn body(&self) -> Option<Value> {
         let status = self.status.as_ref()?;
         let id = status["backups"].as_array()?.get(self.selected)?["id"].as_str()?.to_owned();
-        Some(
-            json!({"id": id, "sections": ["bots", "routines", "memory", "artifacts", "settings"], "resolution": "skip"}),
-        )
+        Some(json!({
+            "id": id,
+            "sections": ["bots", "routines", "memory", "artifacts", "settings"],
+            "resolution": if self.keep_both { "keepBoth" } else { "skip" },
+        }))
     }
 }
 
@@ -146,6 +153,7 @@ impl App {
             scroll: 0,
             selected: 0,
             confirm: false,
+            keep_both: false,
             typing: false,
             recovery: Editor::default(),
             revealed: None,
@@ -224,6 +232,11 @@ impl App {
             KeyCode::F(6) => {
                 self.call("backupList", json!({}), After::Sheet(Reply::Backup));
                 s.busy = true;
+            }
+            KeyCode::Char('b') => {
+                s.keep_both = !s.keep_both;
+                s.preview = None;
+                s.confirm = false;
             }
             KeyCode::F(7) => {
                 if let Some(mut body) = s.body() {
