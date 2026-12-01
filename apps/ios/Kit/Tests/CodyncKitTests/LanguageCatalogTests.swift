@@ -50,5 +50,15 @@ struct LanguageCatalogTests {
         }
         #expect(arabic["Settings"] != nil)
         #expect(arabic["English"] == "English", "language menus keep native names")
+        // Every screen's shared chrome stays translated as the catalog grows; a new screen adds its words here.
+        let chrome = [
+            "Activity", "Add", "Agent", "Ask me", "Back", "Bots", "Cancel", "Close", "Computers", "Continue", "Copy",
+            "Default", "Delete", "Deny", "Details", "Done", "Library", "Loading…", "Memory", "Model", "Name", "Needs you",
+            "Report a problem", "Reply", "Retry", "Routines", "Save", "Search", "Settings", "Screenshot", "This computer",
+            "Turn {n}", "Usage", "Voice", "{n} tokens",
+        ]
+        for key in chrome {
+            #expect(arabic[key]?.isEmpty == false, "ar: \(key) is still English")
+        }
     }
 }

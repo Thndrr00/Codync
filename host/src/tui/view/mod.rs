@@ -41,6 +41,7 @@ mod privacy;
 mod prompts;
 mod proposals;
 mod replies;
+mod report;
 mod roster;
 mod roster_tools;
 mod routine_calendar;

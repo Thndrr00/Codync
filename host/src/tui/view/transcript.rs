@@ -26,12 +26,19 @@ struct TurnInfo {
     files: BTreeSet<String>,
     /// The turn's last message to the user: the steps line goes under it.
     last_message: Option<String>,
+    /// What the agent reported the turn used, when it reported anything.
+    usage: Option<String>,
 }
 
 fn turn_info(entries: &[&Entry]) -> HashMap<i64, TurnInfo> {
     let mut m: HashMap<i64, TurnInfo> = HashMap::new();
     for e in entries {
-        let ti = m.entry(e.turn).or_insert_with(|| TurnInfo { steps: 0, files: BTreeSet::new(), last_message: None });
+        let ti = m.entry(e.turn).or_insert_with(|| TurnInfo {
+            steps: 0,
+            files: BTreeSet::new(),
+            last_message: None,
+            usage: None,
+        });
         // Counted as the working line counts them while the turn runs.
         ti.steps += usize::from(e.is_working_step());
         match e.kind {
@@ -42,7 +49,10 @@ fn turn_info(entries: &[&Entry]) -> HashMap<i64, TurnInfo> {
                     }
                 }
             }
-            Kind::Agent if e.is_final() => ti.last_message = Some(e.id.clone()),
+            Kind::Agent if e.is_final() => {
+                ti.last_message = Some(e.id.clone());
+                ti.usage = crate::turn_usage::line(&e.data["usage"]);
+            }
             _ => {}
         }
     }
@@ -230,8 +240,13 @@ fn entry_lines(out: &mut Built, app: &App, b: &Bot, e: &Entry, info: &HashMap<i6
                 } else {
                     format!(" · {} file{} changed", ti.files.len(), if ti.files.len() == 1 { "" } else { "s" })
                 };
+                let usage = ti.usage.as_deref().map(|usage| format!(" · {usage}")).unwrap_or_default();
                 out.lines.push(Line::from(Span::styled(
-                    format!("   ↳ {} step{}{files} · o opens them", ti.steps, if ti.steps == 1 { "" } else { "s" }),
+                    format!(
+                        "   ↳ {} step{}{files}{usage} · o opens them",
+                        ti.steps,
+                        if ti.steps == 1 { "" } else { "s" }
+                    ),
                     t.dim,
                 )));
             }

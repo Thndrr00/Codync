@@ -33,6 +33,10 @@ pub(crate) struct Version {
     pub(crate) size: u64,
     pub(crate) sha256: String,
     pub(crate) title: String,
+    /// The bot turn that published this version, when it was recorded: the attribution the versions
+    /// sheet and the turn's trace share.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) turn: Option<i64>,
 }
 
 fn key(bot: &str, id: &str) -> String {
@@ -125,7 +129,13 @@ pub fn remember(store: &Store, bot: &str, artifact: &Artifact) -> Result<()> {
     while saved.iter().any(|kept| kept.at == at) || version_path(bot, &artifact.id, at)?.exists() {
         at += 1;
     }
-    let version = Version { at, size: artifact.size, sha256: artifact.sha256.clone(), title: artifact.title.clone() };
+    let version = Version {
+        at,
+        size: artifact.size,
+        sha256: artifact.sha256.clone(),
+        title: artifact.title.clone(),
+        turn: artifact.turn,
+    };
     let target = version_path(bot, &artifact.id, version.at)?;
     std::fs::create_dir_all(artifacts::root(bot)).context("creating the artifacts folder")?;
     std::fs::copy(&current, &target)
@@ -152,6 +162,7 @@ pub fn list(store: &Store, bot: &str, id: &str) -> Vec<Value> {
                 "size": version.size,
                 "sha256": version.sha256,
                 "title": version.title,
+                "turn": version.turn,
             })
         })
         .collect()
@@ -189,6 +200,8 @@ pub fn restore(hub: &Arc<Hub>, bot: &str, id: &str, at: i64) -> Result<Artifact>
     artifact.size = u64::try_from(html.len())?;
     artifact.sha256 = files::digest_hex(&Sha256::digest(&html));
     artifact.updated_at = now_ms();
+    let turn = hub.store.max_turn(bot);
+    artifact.turn = (turn > 0).then_some(turn);
     artifact.signature = None;
     artifact.approval = artifacts::Approval::Draft;
     artifact.slide_approval.clear();

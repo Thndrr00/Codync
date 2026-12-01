@@ -41,6 +41,7 @@ mod plugin;
 mod privacy;
 mod prompts;
 mod replies;
+mod report;
 mod review;
 mod review_room;
 mod routine_calendar;
@@ -81,6 +82,7 @@ pub use pages::Page;
 pub use plugin::PluginSheet;
 pub use privacy::Privacy;
 pub use prompts::Prompts;
+pub use report::{ReportField, ReportSheet, report_state};
 pub use review::Review;
 pub use review_room::{Line as ReviewRoomLine, ReviewRoom};
 pub use routine_calendar::RoutineCalendar;
@@ -253,6 +255,14 @@ pub enum Reply {
     Team,
     /// A task or handoff was written: the team screen reads again.
     TeamChanged,
+    /// The reports this computer kept (`problemReports`).
+    ReportList,
+    /// What a report will carry (`problemReportPreview`).
+    ReportPreview,
+    /// A report was handed over (`submitProblemReport`).
+    ReportSubmitted,
+    /// A failed report was tried again (`retryProblemReport`).
+    ReportRetried,
 
     /// `pluginScaffold` wrote a minimal plugin: its folder and files.
     PluginScaffolded,

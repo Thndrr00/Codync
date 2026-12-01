@@ -23,6 +23,8 @@ internal data class ProblemReportRow(
     val id: String,
     val at: Long,
     val state: String,
+    val attempts: Long,
+    val nextAttemptAt: Long?,
     val kind: String,
     val description: String,
     val hasScreenshot: Boolean,
@@ -51,6 +53,10 @@ internal suspend fun AppStore.submitProblemReport(
 internal suspend fun AppStore.problemReports(): List<ProblemReportRow> =
     (hostCall("problemReports", JsonObject(emptyMap())).jsonObject["reports"] as? JsonArray)
         .orEmpty().map { reportOf(it.jsonObject) }
+
+/** Tries a failed report again now, with the content the person previewed. */
+internal suspend fun AppStore.retryProblemReport(id: String): ProblemReportRow =
+    reportOf(hostCall("retryProblemReport", buildJsonObject { put("id", id) }).jsonObject["report"]!!.jsonObject)
 
 private fun reportBody(
     description: String,
@@ -90,6 +96,8 @@ private fun reportOf(value: JsonObject): ProblemReportRow = ProblemReportRow(
     id = value["id"]?.jsonPrimitive?.contentOrNull.orEmpty(),
     at = value["at"]?.jsonPrimitive?.longOrNull ?: 0,
     state = value["state"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+    attempts = value["attempts"]?.jsonPrimitive?.longOrNull ?: 0,
+    nextAttemptAt = value["nextAttemptAt"]?.jsonPrimitive?.longOrNull,
     kind = value["kind"]?.jsonPrimitive?.contentOrNull.orEmpty(),
     description = value["description"]?.jsonPrimitive?.contentOrNull.orEmpty(),
     hasScreenshot = value["screenshot"] is JsonObject,

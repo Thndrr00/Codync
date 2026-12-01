@@ -30,6 +30,12 @@ public struct TraceView: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Palette.text)
                             .padding(.leading, 4)
+                        if let usage = entries.last(where: { $0.kind == "agent" && $0.data.final == true })?.data.usage?.line() {
+                            Text(usage)
+                                .font(.caption2)
+                                .foregroundStyle(Palette.tertiary)
+                                .padding(.leading, 4)
+                        }
                         CardSection {
                             ForEach(entries) { TraceRow(entry: $0, unfolded: turn == running) }
                         }

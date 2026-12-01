@@ -20,6 +20,8 @@ import kotlinx.serialization.json.decodeFromJsonElement
     /** Its newest card in the bot's chat, what a message about the artifact replies to; null when no card was posted
      *  (a routine run, a group chat or another bot's request). */
     val entryId: String? = null,
+    /** The bot turn that published the version shown; null from an older host. */
+    val turn: Long? = null,
     /** The user pinned it to the top of the Library. An older host leaves it out. */
     val pinned: Boolean = false,
     /** A page the viewer scrolls, or a deck it pages through. An older host leaves it out. */
@@ -194,7 +196,7 @@ fun hasLibrary(hostVersion: String?): Boolean = hostVersion != null && !AppVersi
 )
 
 /** One saved version of an artifact's HTML (`artifactVersions`): the HTML a publish replaced, kept to go back to. */
-@Serializable data class ArtifactVersion(val at: Long, val size: Long = 0, val sha256: String = "", val title: String = "")
+@Serializable data class ArtifactVersion(val at: Long, val size: Long = 0, val sha256: String = "", val title: String = "", val turn: Long? = null)
 
 /** Where a public link is in its life (`artifactLinks`): live, past its expiry, or revoked. */
 @Serializable enum class ArtifactPublicLinkState {

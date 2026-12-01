@@ -14,6 +14,7 @@ import { CodeBox, DiffView } from './PermissionCard'
 import { filterCounts, matchesFilter, TRACE_FILTERS, type TraceFilterId } from './trace-filter'
 import { useFollowEnd } from './follow-end'
 import { runningTurn, traceTurns } from './trace-turns'
+import { turnUsage, usageLine } from '../../lib/turn-usage'
 import './trace.css'
 import { useTr } from '../../lib/use-language'
 
@@ -42,18 +43,22 @@ export function TraceView({ botId, thread = null }: { botId: string; thread?: st
       <div ref={follow.ref} className="thread-scroll" onScroll={follow.onScroll}>
         <VStack gap={14} className="trace-content">
           {sorted.length === 0 ? <Text tone="tertiary">{tr(`Nothing yet.`)}</Text> : null}
-          {sorted.map(([turn, entries]) => (
-            <VStack key={turn} gap={8}>
-              <Text as="div" size="compactSecondary" weight="semibold" tone="text" truncate className="trace-turn-title">
-                {entries.find((e) => e.kind === 'user')?.data.text ?? `Turn ${turn}`}
-              </Text>
-              <CardSection>
-                {entries.map((e) => (
-                  <TraceRow key={e.id} entry={e} unfolded={turn === running} />
-                ))}
-              </CardSection>
-            </VStack>
-          ))}
+          {sorted.map(([turn, entries]) => {
+            const usage = usageLine(turnUsage(entries), tr)
+            return (
+              <VStack key={turn} gap={8}>
+                <Text as="div" size="compactSecondary" weight="semibold" tone="text" truncate className="trace-turn-title">
+                  {entries.find((e) => e.kind === 'user')?.data.text ?? `Turn ${turn}`}
+                </Text>
+                {usage ? <Text as="div" size="caption2" tone="tertiary" className="trace-turn-usage">{usage}</Text> : null}
+                <CardSection>
+                  {entries.map((e) => (
+                    <TraceRow key={e.id} entry={e} unfolded={turn === running} />
+                  ))}
+                </CardSection>
+              </VStack>
+            )
+          })}
         </VStack>
       </div>
     </SheetPage>

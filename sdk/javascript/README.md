@@ -1,9 +1,18 @@
 # `@codync/host-client`
 
+[![npm](https://img.shields.io/npm/v/@codync/host-client)](https://www.npmjs.com/package/@codync/host-client)
+
 The typed Node client for a Codync host's local API: conversation search, call transcripts and notes, problem
 reports, event webhooks, the `/events` stream and `GET /api/openapi.json`. It is for plugins and external
 automations running on the computer, beside the host. It is not a browser client: the bearer token is a local owner
 credential.
+
+```sh
+npm install @codync/host-client
+```
+
+The package ships `index.mjs`, its `index.d.ts` types and this README; it is published from `sdk/javascript` in
+the Codync repository under Apache-2.0. `npm test` runs the Node tests and `npm run typecheck` checks the types.
 
 ```js
 import { HostClient, eventKinds, verifyEventWebhook } from '@codync/host-client'
@@ -13,6 +22,8 @@ const host = new HostClient({ token, baseUrl: 'http://127.0.0.1:19222' })
 await host.search('release', { botIds: [botId], limit: 20 })
 const { entry } = await host.setCallNotes(botId, callEntryId, 'Ship on Friday.')
 const { reports } = await host.problemReports()
+const failed = reports.find((report) => report.state === 'failed')
+if (failed) await host.retryProblemReport(failed.id)
 await host.setEventWebhook({ url: 'https://example.com/hook', events: ['entry'], secret })
 ```
 

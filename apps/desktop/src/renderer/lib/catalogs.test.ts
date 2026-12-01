@@ -28,4 +28,14 @@ test('Arabic covers a start of the interface and keeps its tokens', () => {
     assert.ok(value.trim(), `ar: ${key}`)
     assert.deepEqual((value.match(/\{[A-Za-z0-9]+\}/g) ?? []).sort(), (key.match(/\{[A-Za-z0-9]+\}/g) ?? []).sort(), `ar: ${key}`)
   }
+  // The chrome every screen shares stays translated as the catalog grows; a new screen adds its words here.
+  const chrome = [
+    'Activity', 'Add', 'Agent', 'Ask me', 'Back', 'Bots', 'Cancel', 'Close', 'Computers', 'Continue', 'Copy',
+    'Default', 'Delete', 'Deny', 'Details', 'Done', 'Library', 'Loading…', 'Memory', 'Model', 'Name', 'Needs you',
+    'Report a problem', 'Reply', 'Retry', 'Routines', 'Save', 'Search', 'Settings', 'Screenshot', 'This computer',
+    'Turn {n}', 'Usage', 'Voice', '{n} tokens',
+  ]
+  for (const key of chrome) {
+    assert.ok(catalog[key]?.trim(), `ar: ${key} is still English`)
+  }
 })

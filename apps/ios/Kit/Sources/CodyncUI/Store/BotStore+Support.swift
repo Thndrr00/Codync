@@ -42,4 +42,9 @@ extension BotStore {
             botId: botId,
             entryId: entryId)
     }
+
+    /// Tries a failed report again now, with the content the person previewed.
+    public func retryProblemReport(id: String) async throws -> ProblemReport {
+        try await ready().retryProblemReport(id: id)
+    }
 }

@@ -13,6 +13,7 @@ import kotlinx.serialization.json.*
 fun AppStore.openBot(id: String?, thread: String? = null) {
     mutableState.update { it.copy(selectedBot = id, thread = thread, trace = false, removedComputer = false) }
     if (id != null) {
+        rememberCrashTurn(id, thread)
         acknowledgeVisible()
         if (thread != null) action("thread:" + thread) {
             val active = ready()
@@ -201,4 +202,12 @@ private suspend fun AppStore.receiveEntries(response: JsonElement) {
     val entries = response.jsonObject.getValue("entries").jsonArray.map { Entry.decode(it.jsonObject) }
     withContext(Dispatchers.IO) { requireNotNull(database).receive(entries) }
     refresh()
+    state.value.readingScopes.firstOrNull()?.let { rememberCrashTurn(it.botId, it.thread) }
+}
+
+/** The last message on screen, for a crash on this launch to join: identifiers only, never its text. */
+private fun AppStore.rememberCrashTurn(botId: String, thread: String?) {
+    state.value.entries.lastOrNull { it.botId == botId && it.threadId == thread && it.isChat }?.let {
+        CrashContext.remember(getApplication<Application>(), it.botId, it.id, it.turn)
+    }
 }

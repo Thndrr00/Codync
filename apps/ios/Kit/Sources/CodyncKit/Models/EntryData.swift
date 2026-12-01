@@ -1,6 +1,9 @@
 import Foundation
 
 public struct EntryData: Codable, Hashable, Sendable {
+    /// What the agent reported its turn used (`host/src/turn_usage.rs`); nil from an older host or a turn
+    /// that reported no numbers.
+    public var usage: TurnUsage?
     /// Host-internal work: retained for revision ordering, never rendered as conversation content.
     public var `internal`: Bool?
     public var connectionRequest: ConnectionRequest?
@@ -148,6 +151,33 @@ extension EntryData {
                 groups.append((r.emoji, [r.bot]))
             }
         }
+    }
+}
+
+/// What one turn's agent reported it used: tokens, and a cost when the adapter sends one.
+public struct TurnUsage: Codable, Hashable, Sendable {
+    public var inputTokens: Int64?
+    public var outputTokens: Int64?
+    public var cachedWriteTokens: Int64?
+    public var cachedReadTokens: Int64?
+    public var totalTokens: Int64?
+    public var costUsd: Double?
+
+    /// The sum of the counts when the agent didn't report its own total.
+    public var tokens: Int64 {
+        totalTokens ?? [inputTokens, outputTokens, cachedWriteTokens, cachedReadTokens].compactMap { $0 }.reduce(0, +)
+    }
+
+    /// "12,340 tokens · $0.03", or nil when nothing was reported.
+    public func line(_ tr: (String) -> String = { L10n.tr($0) }) -> String? {
+        var parts: [String] = []
+        if tokens > 0 {
+            parts.append(tr("{n} tokens").replacingOccurrences(of: "{n}", with: tokens.formatted()))
+        }
+        if let costUsd, costUsd > 0 {
+            parts.append(String(format: "$%.2f", costUsd))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 

@@ -24,6 +24,7 @@ fn stored(bot: &str, at: i64, html: &str) -> Artifact {
         created_at: 1,
         updated_at: at,
         entry_id: None,
+        turn: None,
         rev: 0,
         pinned: false,
         kind: ArtifactKind::Page,
@@ -112,6 +113,29 @@ fn restoring_a_version_brings_back_its_html_and_saves_the_replaced_state() {
     let saved = crate::chat::artifact_versions::list(&hub.store, "bot", &artifact.id);
     assert_eq!(saved.len(), 2, "the replaced Q2 is saved too, so a restore is reversible");
     assert_eq!(saved[0]["at"], 2_000);
+}
+
+#[test]
+fn a_version_keeps_the_turn_that_published_it_and_a_restore_takes_the_current_one() {
+    let hub = fixture();
+    let mut artifact = stored("bot", 1_000, "<h1>Q1</h1>");
+    artifact.turn = Some(4);
+    put(&hub, &mut artifact).unwrap();
+    crate::chat::artifact_versions::remember(&hub.store, "bot", &artifact).unwrap();
+    let saved = crate::chat::artifact_versions::list(&hub.store, "bot", &artifact.id);
+    assert_eq!(saved[0]["turn"], 4, "the saved version names the turn that published it");
+    artifact.updated_at = 2_000;
+    replace(&mut artifact, "<h1>Q2</h1>");
+    save(&hub.store, &artifact).unwrap();
+    // The person restores it from a later turn: the restore belongs to that turn, and the state
+    // it replaced keeps its own.
+    hub.add_entry(&crate::store::Lane::main("bot"), crate::store::EntryKind::Notice, 9, &json!({"text": "restored"}))
+        .unwrap();
+    let restored = crate::chat::artifact_versions::restore(&hub, "bot", &artifact.id, 1_000).unwrap();
+    assert_eq!(restored.turn, Some(9));
+    let saved = crate::chat::artifact_versions::list(&hub.store, "bot", &artifact.id);
+    assert_eq!(saved[0]["at"], 2_000);
+    assert_eq!(saved[0]["turn"], 4, "the replaced version keeps the turn that published it");
 }
 
 #[tokio::test]

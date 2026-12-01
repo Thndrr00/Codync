@@ -17,6 +17,8 @@ pub struct Version {
     pub at: i64,
     pub size: u64,
     pub title: String,
+    /// The bot turn that published it, when the host recorded one.
+    pub turn: Option<i64>,
 }
 
 impl Version {
@@ -25,6 +27,7 @@ impl Version {
             at: v["at"].as_i64()?,
             size: v["size"].as_u64().unwrap_or_default(),
             title: v["title"].as_str().unwrap_or_default().to_owned(),
+            turn: v["turn"].as_i64(),
         })
     }
 }

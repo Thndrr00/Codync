@@ -68,6 +68,9 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - Routines 小工具與 State 頁的 Widget 圖庫會顯示接下來要執行的排程。
 - 每日摘要只會開啟 Bot 清單，不會回覆到剛好排在第一個的 Bot。
 - Routine 的進度會留在 Live Activity，狀態更新與重新註冊活動時都不會消失。
+- 回報問題現在會送出你選擇的截圖與診斷內容；只有成功送達才會標示為已送出，失敗會保留並自動重試。
+- 每個 Artifact 版本會標示是哪個回合發布的；「完整對話」會顯示代理回報的權杖用量與費用。
+- 手機當機回報會帶上最後開啟的對話與回合，方便與該回合的事件對照。
 
 ### en-US
 - Browse studio files, saved HTML revisions and comments in read-only mode.
@@ -115,6 +118,9 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - The Routines widget and the State tab's widget gallery show the next runs.
 - A daily summary opens your bot list and never offers a reply to whichever bot came first.
 - A routine's progress stays on its Live Activity through status updates and activity re-registration.
+- Report a problem now sends the screenshot and diagnostics you chose; it is marked sent only after delivery, and a failed report is kept and retried.
+- Every artifact version names the turn that published it, and the full conversation shows the tokens and cost the agent reported.
+- A crash report carries the chat and turn you last had open, so it lines up with that turn's events.
 
 ## 2.30.0
 

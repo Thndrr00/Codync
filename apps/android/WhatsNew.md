@@ -68,6 +68,9 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Routines 小工具可以只顯示某個 Bot 的排程，長按後選「編輯小工具」即可切換。
 - 每日摘要只會開啟 Bot 清單，不會回覆到剛好排在第一個的 Bot。
 - Routine 的進度也會顯示在即時更新，重新註冊活動時不會消失。
+- 回報問題現在會送出你選擇的截圖與診斷內容；只有成功送達才會標示為已送出，失敗會保留並自動重試。
+- 每個 Artifact 版本會標示是哪個回合發布的；「完整對話」會顯示代理回報的權杖用量與費用。
+- 當機回報會帶上最後開啟的對話與回合，方便與該回合的事件對照。
 
 ### en-US
 - A new design review room compares artifact revisions, shows which comments are answered, and lets you approve or ask the bot for changes with a note.
@@ -113,6 +116,9 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - The Routines widget can follow one bot; touch and hold it, then Edit widget, to choose.
 - A daily summary opens your bot list and never offers a reply to whichever bot came first.
 - A routine's progress also moves the Live update, and survives activity re-registration.
+- Report a problem now sends the screenshot and diagnostics you chose; it is marked sent only after delivery, and a failed report is kept and retried.
+- Every artifact version names the turn that published it, and the full conversation shows the tokens and cost the agent reported.
+- A crash report carries the chat and turn you last had open, so it lines up with that turn's events.
 
 ## 2.39.0
 

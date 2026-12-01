@@ -139,51 +139,91 @@ async fn send(hub: &Arc<Hub>, payload: &Value) -> Result<()> {
     // After a restart the vault key is not cached until something unlocks it.
     crate::market::vault::unlock(hub.clone()).await.context("Unlocking event webhook credentials")?;
     let secret = crate::market::vault::read(store, SECRET)?.context("The event signing secret is unavailable")?;
-    let body = payload.to_string();
-    let signature = crate::design::webhooks::signature(&secret, body.as_bytes());
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(5))
         .redirect(reqwest::redirect::Policy::none())
         .build()?;
+    // Disabling or replacing an endpoint stops its outstanding retries.
+    let saved = serde_json::to_string(&config)?;
+    let attempted =
+        post(&client, &config.url, &secret, payload, || store.kv_get(CONFIG).as_deref() == Some(saved.as_str())).await;
+    if attempted.cancelled {
+        // The address or the selection changed: this delivery no longer belongs to anyone.
+        return Ok(());
+    }
+    // Keep no response body or URL in the receipt; either can contain private data.
+    store.kv_set(
+        STATUS,
+        &json!({"id":payload["id"],"at":crate::store::now_ms(),
+        "event":payload["event"],"rev":payload["rev"],"attempts":attempted.attempts,
+        "state":if attempted.delivered {"delivered"} else {"failed"},"httpStatus":attempted.status})
+        .to_string(),
+    )?;
+    if attempted.delivered {
+        return Ok(());
+    }
+    bail!("Receiver did not accept the event (HTTP {:?})", attempted.status)
+}
+
+struct Attempted {
+    delivered: bool,
+    status: Option<u16>,
+    attempts: u32,
+    /// The endpoint or its selection changed while a retry was waiting.
+    cancelled: bool,
+}
+
+/// Delivers one event with the retry policy, and answers what the last attempt saw. `may_continue` is
+/// asked before every attempt, so disabling or replacing the endpoint stops a retry already waiting.
+async fn post(
+    client: &reqwest::Client,
+    url: &str,
+    secret: &str,
+    payload: &Value,
+    mut may_continue: impl FnMut() -> bool,
+) -> Attempted {
+    let body = payload.to_string();
+    let signature = crate::design::webhooks::signature(secret, body.as_bytes());
     let mut status = None;
+    let mut attempts = 0;
     for attempt in 1..=ATTEMPTS {
-        // Disabling or replacing an endpoint stops its outstanding retries.
-        if store.kv_get(CONFIG).as_deref() != Some(serde_json::to_string(&config)?.as_str()) {
-            return Ok(());
+        if !may_continue() {
+            return Attempted { delivered: false, status, attempts, cancelled: true };
         }
+        attempts = attempt;
         let response = client
-            .post(&config.url)
+            .post(url)
             .header("Content-Type", "application/json")
             .header("X-Codync-Signature", &signature)
             .body(body.clone())
             .send()
             .await;
         status = response.as_ref().ok().map(|r| r.status().as_u16());
-        let delivered = response.as_ref().is_ok_and(|r| r.status().is_success());
-        // Keep no response body or URL in the receipt; either can contain private data.
-        store.kv_set(
-            STATUS,
-            &json!({"id":payload["id"],"at":crate::store::now_ms(),
-            "event":payload["event"],"rev":payload["rev"],"attempts":attempt,
-            "state":if delivered {"delivered"} else {"failed"},"httpStatus":status})
-            .to_string(),
-        )?;
-        if delivered {
-            return Ok(());
+        if response.as_ref().is_ok_and(|r| r.status().is_success()) {
+            return Attempted { delivered: true, status, attempts, cancelled: false };
         }
-        if status.is_some_and(|s| (400..500).contains(&s) && s != 408 && s != 429) {
+        if !retryable(status) {
             break;
         }
         if attempt < ATTEMPTS {
-            tokio::time::sleep(Duration::from_secs(u64::from(attempt))).await;
+            // A test does not wait three seconds for the same policy.
+            let seconds = if cfg!(test) { 0 } else { u64::from(attempt) };
+            tokio::time::sleep(Duration::from_secs(seconds)).await;
         }
     }
-    bail!("Receiver did not accept the event (HTTP {status:?})")
+    Attempted { delivered: false, status, attempts, cancelled: false }
+}
+
+/// A refusal the receiver means (a bad request, a missing endpoint) is not retried; 408, 429 and
+/// everything else (a 5xx, a connection error) is.
+fn retryable(status: Option<u16>) -> bool {
+    !status.is_some_and(|s| (400..500).contains(&s) && s != 408 && s != 429)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tokio::io::AsyncWriteExt as _;
     #[test]
     fn payloads_contain_only_approved_metadata() {
         let payload = metadata(&json!({"type":"entry","rev":4,"entry":{"id":"e","botId":"b","kind":"user",
@@ -211,6 +251,8 @@ mod tests {
     #[test]
     fn endpoints_and_filters_are_validated_before_saving() {
         assert!(checked_config("http://127.0.0.1:9000/hook", &json!(["entry"])).is_ok());
+        let config = checked_config("https://example.com", &json!(["artifact", "bot", "bot"])).unwrap();
+        assert_eq!(config.events, vec!["bot", "artifact"], "each selected kind is kept once, in the catalog order");
         for url in ["http://example.com", "https://user:password@example.com", "https://example.com/#fragment"] {
             assert!(checked_config(url, &json!(["entry"])).is_err());
         }
@@ -226,5 +268,107 @@ mod tests {
             assert!(permit(&Caller::Local, method).is_ok());
             assert!(permit(&device, method).is_err());
         }
+    }
+
+    #[test]
+    fn a_refusal_the_receiver_means_is_not_retried() {
+        assert!(!retryable(Some(400)));
+        assert!(!retryable(Some(404)));
+        assert!(!retryable(Some(422)));
+        assert!(retryable(Some(408)));
+        assert!(retryable(Some(429)));
+        assert!(retryable(Some(500)));
+        assert!(retryable(None), "a connection error is tried again");
+    }
+
+    /// One signed delivery, with the receiver answering 500 twice and then 200.
+    #[tokio::test]
+    async fn delivery_retries_the_signed_body_until_the_receiver_accepts() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/hook", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let mut requests = Vec::new();
+            for status in [500, 500, 200] {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let request = read_request(&mut socket).await;
+                let line = format!("HTTP/1.1 {status} X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                socket.write_all(line.as_bytes()).await.unwrap();
+                requests.push(request);
+            }
+            requests
+        });
+        let secret = "a".repeat(32);
+        let payload = json!({"version":1,"id":"e1","event":"entry","at":1,"rev":2,"entityId":"x","botId":"b"});
+        let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+        let attempted = post(&client, &url, &secret, &payload, || true).await;
+        assert!(attempted.delivered);
+        assert_eq!(attempted.attempts, 3);
+        assert_eq!(attempted.status, Some(200));
+        for request in server.await.unwrap() {
+            let (head, body) = request.split_once("\r\n\r\n").expect("a request");
+            let signature = head
+                .lines()
+                .find_map(|line| {
+                    let (name, value) = line.split_once(':')?;
+                    name.eq_ignore_ascii_case("x-codync-signature").then(|| value.trim())
+                })
+                .expect("the signature header");
+            assert_eq!(signature, crate::design::webhooks::signature(&secret, body.as_bytes()));
+            assert!(body.contains("\"id\":\"e1\""), "the metadata body is unchanged");
+        }
+    }
+
+    /// A 400 means the receiver will not take it: one attempt, no waiting.
+    #[tokio::test]
+    async fn a_definite_refusal_stops_after_one_attempt() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/hook", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            read_request(&mut socket).await;
+            socket
+                .write_all(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                .await
+                .unwrap();
+        });
+        let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+        let payload = json!({"version":1,"id":"e2","event":"bot","at":1,"rev":1,"entityId":"b","botId":"b"});
+        let attempted = post(&client, &url, &"b".repeat(32), &payload, || true).await;
+        assert!(!attempted.delivered);
+        assert_eq!(attempted.attempts, 1);
+        assert_eq!(attempted.status, Some(400));
+        server.await.unwrap();
+    }
+
+    /// Reads one HTTP request, headers and body, so the test can check the exact bytes signed.
+    async fn read_request(socket: &mut tokio::net::TcpStream) -> String {
+        use tokio::io::AsyncReadExt as _;
+        let mut data = Vec::new();
+        let mut buffer = [0_u8; 4096];
+        loop {
+            let read = socket.read(&mut buffer).await.unwrap();
+            if read == 0 {
+                break;
+            }
+            data.extend_from_slice(&buffer[..read]);
+            let Some(start) = body_start(&data) else { continue };
+            let head = String::from_utf8_lossy(&data[..start]).to_string();
+            let length = head
+                .lines()
+                .find_map(|line| {
+                    line.to_ascii_lowercase()
+                        .strip_prefix("content-length:")
+                        .map(|value| value.trim().parse::<usize>().unwrap_or(0))
+                })
+                .unwrap_or(0);
+            if data.len() >= start + length {
+                break;
+            }
+        }
+        String::from_utf8_lossy(&data).into_owned()
+    }
+
+    fn body_start(data: &[u8]) -> Option<usize> {
+        data.windows(4).position(|window| window == b"\r\n\r\n").map(|at| at + 4)
     }
 }

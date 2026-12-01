@@ -78,6 +78,7 @@ pub enum Action {
     CheckUpdate,
     Analytics,
     AboutAnalytics,
+    Report,
     Language,
     ThinkingDetails,
     ImageProvider,
@@ -86,7 +87,7 @@ pub enum Action {
     Appearance(super::super::appearance::Appearance),
 }
 
-pub const ACTIONS: [(&str, &str, Action); 39] = [
+pub const ACTIONS: [(&str, &str, Action); 40] = [
     ("New bot…", "n", Action::NewBot),
     ("New group chat…", "m", Action::NewGroup),
     ("Extensions: agents, connectors, skills…", "A", Action::Market),
@@ -118,6 +119,7 @@ pub const ACTIONS: [(&str, &str, Action); 39] = [
     ("Check for updates", "", Action::CheckUpdate),
     ("Share usage analytics", "", Action::Analytics),
     ("About usage analytics…", "", Action::AboutAnalytics),
+    ("Report a problem…", "", Action::Report),
     ("Appearance: System", "", Action::Appearance(super::super::appearance::Appearance::System)),
     ("Appearance: Light", "", Action::Appearance(super::super::appearance::Appearance::Light)),
     ("Appearance: Dark", "", Action::Appearance(super::super::appearance::Appearance::Dark)),
@@ -616,6 +618,8 @@ pub enum Overlay {
     /// The image prompt catalog (`designPrompts`).
     Prompts(super::super::manage::Prompts),
     Analytics(AnalyticsSheet),
+    /// Report a problem: what will be sent, the person's consent, and the reports kept here.
+    Report(super::super::manage::ReportSheet),
     Network(Box<NetworkSheet>),
     /// A bot's approval rules.
     Rules(Box<super::rules::RulesSheet>),

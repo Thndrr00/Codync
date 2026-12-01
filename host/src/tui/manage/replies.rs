@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 use super::super::app::{After, AgentModel, App, Entry, Overlay, Toggle};
 use super::{Market, MemoryMode, Reply, Shell, Submit, open_browser, s};
 use crate::chat::artifacts::Artifact;
+use crate::tui::l10n::tr;
 
 impl App {
     pub(in crate::tui) fn on_sheet_reply(&mut self, r: Reply, res: Result<Value, String>) {
@@ -435,6 +436,58 @@ impl App {
                 // The card was written; the answer is not the overview.
                 self.sheet("teamOverview", json!({}), Reply::Team);
             }
+            Reply::ReportList => {
+                for o in &mut self.overlays {
+                    if let Overlay::Report(s) = o {
+                        s.reports = Some(v["reports"].as_array().cloned().unwrap_or_default());
+                    }
+                }
+            }
+            Reply::ReportPreview => {
+                for o in &mut self.overlays {
+                    if let Overlay::Report(s) = o {
+                        s.preview = Some(v.clone());
+                        s.busy = None;
+                        s.error = None;
+                        s.status = None;
+                    }
+                }
+            }
+            Reply::ReportSubmitted => {
+                let sent = v["report"]["state"].as_str() == Some("sent");
+                for o in &mut self.overlays {
+                    if let Overlay::Report(s) = o {
+                        s.busy = None;
+                        s.error = None;
+                        s.status = Some(if sent {
+                            tr("Report sent. Thank you.").into_owned()
+                        } else {
+                            tr("The report was saved. Codync will retry it.").into_owned()
+                        });
+                        if sent || v["report"]["state"] == "failed" {
+                            s.description = super::super::app::Editor::default();
+                            s.screenshot = super::super::app::Editor::default();
+                            s.preview = None;
+                        }
+                    }
+                }
+                self.call("problemReports", json!({}), After::Sheet(Reply::ReportList));
+            }
+            Reply::ReportRetried => {
+                let sent = v["report"]["state"].as_str() == Some("sent");
+                for o in &mut self.overlays {
+                    if let Overlay::Report(s) = o {
+                        s.busy = None;
+                        s.error = None;
+                        s.status = Some(if sent {
+                            tr("Report sent. Thank you.").into_owned()
+                        } else {
+                            tr("Still not sent. Codync will try again.").into_owned()
+                        });
+                    }
+                }
+                self.call("problemReports", json!({}), After::Sheet(Reply::ReportList));
+            }
             Reply::PluginScaffolded => {
                 if let Some(i) = self.overlays.iter().rposition(|o| matches!(o, Overlay::Fields(_))) {
                     self.overlays.truncate(i);
@@ -657,6 +710,14 @@ impl App {
             Reply::Privacy => {
                 for o in &mut self.overlays {
                     if let Overlay::Privacy(s) = o {
+                        s.error = Some(e.clone());
+                    }
+                }
+            }
+            Reply::ReportList | Reply::ReportPreview | Reply::ReportSubmitted | Reply::ReportRetried => {
+                for o in &mut self.overlays {
+                    if let Overlay::Report(s) = o {
+                        s.busy = None;
                         s.error = Some(e.clone());
                     }
                 }

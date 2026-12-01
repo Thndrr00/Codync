@@ -9,6 +9,7 @@ pub fn start(hub: &Arc<Hub>) {
     tokio::spawn(crate::slack::run(hub.clone()));
     tokio::spawn(crate::telegram::run(hub.clone()));
     tokio::spawn(crate::health::run(hub.clone()));
+    crate::support::start(hub);
     tokio::spawn({
         let hub = hub.clone();
         async move {

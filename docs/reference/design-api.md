@@ -28,8 +28,11 @@ A failed call answers `{"error": "..."}` with one of these statuses:
 `GET /api/openapi.json` serves an OpenAPI 3.1 document for the design, artifact and plugin
 methods. It needs the same bearer token, because it describes this computer's API, not a public
 one. The document is static, checked in as `host/src/api/openapi.rs`, and a unit test parses it.
-The event stream, conversation search and event webhook part comes from
-`host/src/api/openapi_events.rs`, merged in once: [events API](events-api.md).
+Its `Method` enum names **every** method this host answers (generated from the route tables and
+the dispatch arms in `openapi_methods.rs`), while the method table gives the detailed request and
+answer schemas for the design, artifact, plugin, search, report and webhook methods; every other
+name answers with the generic `Answer` shape. The event stream, conversation search and event
+webhook part comes from `host/src/api/openapi_events.rs`, merged in once: [events API](events-api.md).
 
 ```sh
 curl -s http://127.0.0.1:19222/api/openapi.json \

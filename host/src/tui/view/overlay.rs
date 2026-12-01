@@ -212,6 +212,7 @@ pub(super) fn overlay(buf: &mut Buffer, area: Rect, app: &mut App, top: &Overlay
         Overlay::Backup(s) => super::backup::backup(buf, area, app, s),
         Overlay::Team(t) => super::team::team(buf, area, app, t),
         Overlay::Analytics(s) => super::analytics::analytics(buf, area, s),
+        Overlay::Report(s) => super::report::report(buf, area, s),
         Overlay::Network(n) => super::network::network(buf, area, n),
         Overlay::Rules(s) => super::rules::rules(buf, area, s),
         Overlay::Notifications(s) => super::notifications::notifications(buf, area, app, s),

@@ -271,6 +271,13 @@ public extension HostClient {
         return res.reports
     }
 
+    /// Tries a failed report again now, with the content the person previewed.
+    func retryProblemReport(id: String) async throws -> ProblemReport {
+        struct Res: Decodable { var report: ProblemReport }
+        let res: Res = try await self.call("retryProblemReport", ["id": id])
+        return res.report
+    }
+
     /// The newest 200 bot-to-bot notices between a bot's chat and a peer, oldest first.
     func botConversation(botId: String, peerId: String) async throws -> [Entry] {
         struct Res: Decodable { var entries: [Entry] }

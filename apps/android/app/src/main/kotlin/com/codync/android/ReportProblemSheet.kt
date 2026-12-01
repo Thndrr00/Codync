@@ -59,7 +59,12 @@ import java.time.format.DateTimeFormatter
     var reports by remember { mutableStateOf<List<ProblemReportRow>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var sent by remember { mutableStateOf(false) }
+    var sent by remember { mutableStateOf<String?>(null) }
+    // Captured in composition: the button actions and their coroutines are not composable.
+    val sentText = tr("Report sent. Thank you.")
+    val savedText = tr("The report was saved. Codync will retry it.")
+    val stillText = tr("Still not sent. Codync will try again.")
+    val failedText = tr("The report could not be sent.")
 
     val pickScreenshot = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -83,12 +88,30 @@ import java.time.format.DateTimeFormatter
     }
     LaunchedEffect(store) { loadReports() }
 
+    fun retry(failed: ProblemReportRow) {
+        busy = true
+        error = null
+        scope.launch {
+            try {
+                val report = store.retryProblemReport(failed.id)
+                sent = if (report.state == "sent") sentText else stillText
+                reports = runCatching { store.problemReports() }.getOrDefault(reports)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                error = failure.message ?: failedText
+            } finally {
+                busy = false
+            }
+        }
+    }
+
     Column(Modifier.fillMaxSize().background(Palette.background)) {
         ModalHeader(tr("Report a problem"))
         CardForm {
             CardSection(footer = "Nothing is sent until you confirm. Messages and files stay on this computer; a screenshot is attached only when you choose one.") {
                 row {
-                    PlainTextField(description, { description = it; preview = null; sent = false },
+                    PlainTextField(description, { description = it; preview = null; sent = null },
                         Modifier.fillMaxWidth().clip(RoundedRectangle(12.dp)).background(Palette.surface).padding(10.dp),
                         prompt = tr("What went wrong? What did you expect?"), minLines = 3, maxLines = 8)
                 }
@@ -117,7 +140,7 @@ import java.time.format.DateTimeFormatter
                         SecondaryButton(tr("Preview"), enabled = !busy && description.trim().length >= 3) {
                             busy = true
                             error = null
-                            sent = false
+                            sent = null
                             scope.launch {
                                 try {
                                     preview = store.problemReportPreview(description, includeErrors, includeLog, screenshot, botId, entryId)
@@ -135,8 +158,9 @@ import java.time.format.DateTimeFormatter
                             error = null
                             scope.launch {
                                 try {
-                                    store.submitProblemReport(description, includeErrors, includeLog, screenshot, botId, entryId)
-                                    sent = true
+                                    val report = store.submitProblemReport(description, includeErrors, includeLog, screenshot, botId, entryId)
+                                    // "Sent" is the host's word: a failed delivery stays on the computer and is retried.
+                                    sent = if (report.state == "sent") sentText else savedText
                                     description = ""
                                     screenshot = null
                                     preview = null
@@ -144,7 +168,7 @@ import java.time.format.DateTimeFormatter
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled
                                 } catch (failure: Exception) {
-                                    error = failure.message ?: tr("The report could not be sent.")
+                                    error = failure.message ?: failedText
                                 } finally {
                                     busy = false
                                 }
@@ -166,16 +190,29 @@ import java.time.format.DateTimeFormatter
                         }
                     }
                 }
-                if (sent) row { Text(tr("Report sent. Thank you."), style = Type.footnote, color = Palette.secondary) }
+                sent?.let { note -> row { Text(note, style = Type.footnote, color = Palette.secondary) } }
                 error?.let { message -> row { Text(tr(message), style = Type.footnote, color = Palette.danger) } }
             }
             if (reports.isNotEmpty()) {
                 CardSection(title = "Recent reports") {
                     for (report in reports.take(5)) row {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(Instant.ofEpochMilli(report.at).atZone(ZoneId.systemDefault()).format(FORMAT),
-                                style = Type.caption, color = Palette.secondary)
-                            Text(report.description.ifEmpty { report.kind }, style = Type.caption, color = Palette.secondary)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(Instant.ofEpochMilli(report.at).atZone(ZoneId.systemDefault()).format(FORMAT),
+                                    style = Type.caption, color = Palette.secondary)
+                                Text(report.description.ifEmpty { report.kind }, style = Type.caption, color = Palette.secondary)
+                            }
+                            Text(
+                                when {
+                                    report.state == "sent" -> if (report.hasScreenshot) tr("sent, with screenshot") else tr("sent")
+                                    report.nextAttemptAt != null -> tr("retrying")
+                                    else -> tr("not sent")
+                                },
+                                style = Type.caption, color = Palette.tertiary,
+                            )
+                            if (report.state == "failed") {
+                                SecondaryButton(tr("Retry"), enabled = !busy) { retry(report) }
+                            }
                         }
                     }
                 }

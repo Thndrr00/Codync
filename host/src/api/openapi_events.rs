@@ -6,12 +6,14 @@
 use serde_json::Value;
 use std::sync::LazyLock;
 
+use super::openapi_methods::METHODS;
+
 /// Paths, `OpenAPI` 3.1 `webhooks`, methods and schemas added to the base document.
 const EVENTS: &str = r##"{
-  "methods": ["searchMessages", "eventWebhooks", "setEventWebhook", "callEntries", "setCallNotes", "problemReportPreview", "submitProblemReport", "problemReports"],
-  "requests": ["SearchMessagesRequest", "SetEventWebhookRequest", "CallEntriesRequest", "SetCallNotesRequest", "ProblemReportPreviewRequest", "SubmitProblemReportRequest"],
+  "methods": ["searchMessages", "eventWebhooks", "setEventWebhook", "callEntries", "setCallNotes", "problemReportPreview", "submitProblemReport", "problemReports", "retryProblemReport"],
+  "requests": ["SearchMessagesRequest", "SetEventWebhookRequest", "CallEntriesRequest", "SetCallNotesRequest", "ProblemReportPreviewRequest", "SubmitProblemReportRequest", "RetryProblemReportRequest"],
   "responses": ["SearchMessagesResponse", "EventWebhookStatus", "CallEntriesResponse", "SetCallNotesResponse", "ProblemReportPreview", "ProblemReportResponse", "ProblemReportsResponse"],
-  "table": "\n| `searchMessages` | `SearchMessagesRequest` | `SearchMessagesResponse` |\n| `eventWebhooks` | `EmptyRequest` | `EventWebhookStatus` |\n| `setEventWebhook` | `SetEventWebhookRequest` | `EventWebhookStatus` |\n| `callEntries` | `CallEntriesRequest` | `CallEntriesResponse` |\n| `setCallNotes` | `SetCallNotesRequest` | `SetCallNotesResponse` |\n| `problemReportPreview` | `ProblemReportPreviewRequest` | `ProblemReportPreview` |\n| `submitProblemReport` | `SubmitProblemReportRequest` | `ProblemReportResponse` |\n| `problemReports` | `EmptyRequest` | `ProblemReportsResponse` |",
+  "table": "\n| `searchMessages` | `SearchMessagesRequest` | `SearchMessagesResponse` |\n| `eventWebhooks` | `EmptyRequest` | `EventWebhookStatus` |\n| `setEventWebhook` | `SetEventWebhookRequest` | `EventWebhookStatus` |\n| `callEntries` | `CallEntriesRequest` | `CallEntriesResponse` |\n| `setCallNotes` | `SetCallNotesRequest` | `SetCallNotesResponse` |\n| `problemReportPreview` | `ProblemReportPreviewRequest` | `ProblemReportPreview` |\n| `submitProblemReport` | `SubmitProblemReportRequest` | `ProblemReportResponse` |\n| `problemReports` | `EmptyRequest` | `ProblemReportsResponse` |\n| `retryProblemReport` | `RetryProblemReportRequest` | `ProblemReportResponse` |",
   "paths": {
     "/events": {
       "get": {
@@ -178,7 +180,7 @@ const EVENTS: &str = r##"{
     "SubmitProblemReportRequest": {
       "type": "object",
       "required": ["consent", "description"],
-      "description": "The same fields as `ProblemReportPreviewRequest`, plus `consent: true`.",
+      "description": "The same fields as `ProblemReportPreviewRequest`, plus `consent: true`. The report is saved before its first delivery; a failed delivery keeps it and retries.",
       "properties": {
         "consent": { "const": true },
         "kind": { "type": "string", "enum": ["problem", "crash"] },
@@ -193,13 +195,24 @@ const EVENTS: &str = r##"{
       },
       "additionalProperties": false
     },
+    "RetryProblemReportRequest": {
+      "type": "object",
+      "required": ["id"],
+      "description": "Tries a failed report again now, with the exact content the person previewed.",
+      "properties": { "id": { "type": "string", "format": "uuid" } },
+      "additionalProperties": false
+    },
     "ProblemReport": {
       "type": "object",
       "required": ["id", "at", "state", "kind", "description"],
       "properties": {
         "id": { "type": "string", "format": "uuid" },
         "at": { "type": "integer" },
-        "state": { "type": "string", "enum": ["sent"] },
+        "state": { "type": "string", "enum": ["sending", "sent", "failed"] },
+        "attempts": { "type": "integer", "minimum": 0, "maximum": 6 },
+        "nextAttemptAt": { "type": ["integer", "null"], "description": "When the next automatic retry runs; null when none is scheduled." },
+        "lastError": { "type": ["string", "null"] },
+        "deliveredAt": { "type": ["integer", "null"] },
         "kind": { "type": "string", "enum": ["problem", "crash"] },
         "description": { "type": "string" },
         "appVersion": { "type": "string" },
@@ -269,7 +282,16 @@ fn merged() -> Value {
         serde_json::from_str(super::openapi::OPENAPI).expect("the base OpenAPI document is valid JSON");
     let events: Value = serde_json::from_str(EVENTS).expect("the event OpenAPI fragment is valid JSON");
     let schemas = &mut document["components"]["schemas"];
+    let methods: Value = serde_json::from_str(METHODS).expect("the method list is valid JSON");
+    extend(&mut schemas["Method"]["enum"], &methods);
     extend(&mut schemas["Method"]["enum"], &events["methods"]);
+    // The base document and the generated list overlap: name each method once, in order.
+    if let Some(list) = schemas["Method"]["enum"].as_array_mut() {
+        let mut names: Vec<String> = list.iter().filter_map(Value::as_str).map(str::to_owned).collect();
+        names.sort();
+        names.dedup();
+        *list = names.into_iter().map(Value::String).collect();
+    }
     for (name, schema) in events["schemas"].as_object().into_iter().flatten() {
         schemas[name] = schema.clone();
     }
@@ -322,9 +344,20 @@ mod tests {
             "problemReportPreview",
             "submitProblemReport",
             "problemReports",
+            "retryProblemReport",
+            "designDirections",
+            "setDesignWebhook",
+            "send",
+            "runRoutine",
+            "networkCreate",
         ] {
             assert!(methods.iter().any(|value| value == method), "{method} is documented");
         }
+        // Every method is named once: a duplicated name would make the contract ambiguous.
+        let mut names: Vec<&str> = methods.iter().filter_map(Value::as_str).collect();
+        names.sort_unstable();
+        assert!(names.windows(2).all(|pair| pair[0] != pair[1]), "the method list has no duplicates");
+        assert!(names.len() > 250, "the document names the host's methods, not only the first few");
         assert!(document["paths"]["/events"]["get"].is_object());
         assert!(document["paths"]["/api/{method}"]["post"].is_object());
         assert!(document["webhooks"]["hostEvent"]["post"].is_object());

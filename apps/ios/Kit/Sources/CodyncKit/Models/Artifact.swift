@@ -13,6 +13,8 @@ public struct Artifact: Codable, Hashable, Sendable, Identifiable {
     /// Its newest card in the bot's chat: what a message about the artifact replies to. None when the artifact was
     /// published from a routine run or another bot's request.
     public var entryId: String?
+    /// The bot turn that published the version shown; nil from an older host.
+    public var turn: Int64?
     /// The user pinned it to the top of the Library. False from an older host.
     public var pinned: Bool = false
     /// A page the viewer scrolls, or a deck it pages through. `.page` from an older host.
@@ -72,6 +74,7 @@ extension Artifact {
         createdAt = try c.decodeIfPresent(Int64.self, forKey: .createdAt) ?? 0
         updatedAt = try c.decodeIfPresent(Int64.self, forKey: .updatedAt) ?? 0
         entryId = try c.decodeIfPresent(String.self, forKey: .entryId)
+        turn = try c.decodeIfPresent(Int64.self, forKey: .turn)
         pinned = try c.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
         kind = try c.decodeIfPresent(ArtifactKind.self, forKey: .kind) ?? .page
         slides = try c.decodeIfPresent([ArtifactSlide].self, forKey: .slides) ?? []

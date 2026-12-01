@@ -63,7 +63,12 @@ export interface ProblemReportPreview {
 export interface ProblemReport {
   id: string
   at: number
-  state: 'sent'
+  /** The host's word: `sending`, `sent` once accepted, or `failed` while it waits for a retry. */
+  state: 'sending' | 'sent' | 'failed'
+  attempts?: number
+  nextAttemptAt?: number | null
+  lastError?: string | null
+  deliveredAt?: number | null
   kind: ProblemKind
   description: string
   appVersion?: string
@@ -99,6 +104,7 @@ export interface Methods {
   problemReportPreview: { request: ProblemReportBody; response: ProblemReportPreview }
   submitProblemReport: { request: SubmitProblemReportBody; response: { report: ProblemReport } }
   problemReports: { request: Record<string, never>; response: { reports: ProblemReport[] } }
+  retryProblemReport: { request: { id: string }; response: { report: ProblemReport } }
 }
 
 export interface HostEvent {
@@ -141,6 +147,7 @@ export class HostClient {
   problemReports(options?: { signal?: AbortSignal }): Promise<Methods['problemReports']['response']>
   problemReportPreview(body: ProblemReportBody, options?: { signal?: AbortSignal }): Promise<ProblemReportPreview>
   submitProblemReport(body: SubmitProblemReportBody, options?: { signal?: AbortSignal }): Promise<Methods['submitProblemReport']['response']>
+  retryProblemReport(id: string, options?: { signal?: AbortSignal }): Promise<Methods['retryProblemReport']['response']>
   eventWebhooks(options?: { signal?: AbortSignal }): Promise<WebhookStatus>
   setEventWebhook(body: Methods['setEventWebhook']['request'], options?: { signal?: AbortSignal }): Promise<WebhookStatus>
   subscribe(onEvent: (event: HostEvent) => void, options?: SubscribeOptions): { close(): void; readonly revision: number }

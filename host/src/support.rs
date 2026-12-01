@@ -1,12 +1,13 @@
 //! A problem report the user writes and explicitly confirms: versions, the diagnostics snapshot, recent errors,
-//! optionally the end of the host log and a screenshot, and what turn it happened in. Nothing else is collected:
-//! messages and files never leave the computer unless the user attaches a screenshot themselves.
+//! optionally the end of the host log, a screenshot the person picked, and what turn it happened in. Nothing else is
+//! collected: messages and files never leave the computer unless the user attaches a screenshot themselves.
 //!
-//! The report is kept on this computer (the newest 20) and sent as one `problem_report` event, so the user can see
-//! in the app that it was handed over. The analytics switch does not apply: asking to send this report is its own
-//! consent.
+//! A report is saved on this computer before anything is sent, and its state says what happened: `sending` while the
+//! delivery runs, `sent` once the report channel accepted it, and `failed` when it did not. A failed report keeps the
+//! exact payload the person previewed and is retried on the host's own schedule (and by
+//! `retryProblemReport`) until it is accepted or its attempts run out. The analytics switch does not apply: asking to
+//! send this report is its own consent.
 
-use crate::LockExt;
 use crate::analytics::Event;
 use crate::hub::Hub;
 use anyhow::{Context, Result, bail, ensure};
@@ -14,19 +15,26 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use serde_json::{Map, Value, json};
 use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
 
 const REPORTS: &str = "support.reports";
 const SHOT: &str = "support.report.";
 const MAX_REPORTS: usize = 20;
 const MAX_DESCRIPTION: usize = 4_000;
 const MAX_SCREENSHOT: usize = 1024 * 1024;
+/// How long each retry waits after the previous one, in milliseconds. The first delivery is not delayed.
+const RETRY_AFTER: [u64; 5] = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000, 6 * 60 * 60_000];
+/// The first delivery plus one per entry in [`RETRY_AFTER`].
+const MAX_ATTEMPTS: u32 = 6;
+const RETRY_EVERY: Duration = Duration::from_secs(60);
 
 pub fn list(hub: &Hub) -> Result<Value> {
     let mut reports: Vec<Value> =
         hub.store.kv_get(REPORTS).map(|s| serde_json::from_str(&s)).transpose()?.unwrap_or_default();
     // An older host may have left more than the cap.
     reports.truncate(MAX_REPORTS);
-    Ok(json!({"reports": reports}))
+    Ok(json!({"reports": reports.into_iter().map(public).collect::<Vec<_>>()}))
 }
 
 /// What the report will contain, built exactly as [`submit`] builds it. The app shows this before asking for
@@ -50,7 +58,8 @@ pub fn preview(hub: &Hub, body: &Value) -> Result<Value> {
 }
 
 /// `submitProblemReport`: the user confirmed the preview. `consent` must be true; a report without it is refused.
-pub fn submit(hub: &Hub, body: &Value) -> Result<Value> {
+/// The report is saved before the delivery, so a failed attempt is never lost.
+pub async fn submit(hub: &Arc<Hub>, body: &Value) -> Result<Value> {
     ensure!(body["consent"].as_bool() == Some(true), "Confirm that this report may be sent.");
     let description = body["description"].as_str().unwrap_or_default().trim();
     ensure!(
@@ -68,45 +77,39 @@ pub fn submit(hub: &Hub, body: &Value) -> Result<Value> {
     let id = uuid::Uuid::new_v4().to_string();
     let report = preview(hub, body)?;
     let screenshot = body["screenshot"].as_str().map(|value| save_screenshot(hub, &id, value)).transpose()?;
-    let correlation = report["correlation"].clone();
-    let diagnostics = report["diagnostics"].clone();
-    let errors = report["errors"].clone();
-    let versions = report["versions"].clone();
-    let platform = report["platform"].clone();
-
-    let mut properties = Map::new();
-    properties.insert("report_id".into(), id.clone().into());
-    properties.insert("kind".into(), kind.into());
-    properties.insert("description".into(), description.into());
-    properties.insert("versions".into(), versions.clone());
-    properties.insert("platform".into(), platform.clone());
-    properties.insert("correlation".into(), correlation.clone());
-    properties.insert("errors".into(), errors.clone());
-    if let Some(log) = diagnostics.get("log") {
-        properties.insert("log".into(), log.clone());
-    }
-    if let Some(shot) = &screenshot {
-        properties.insert("screenshot".into(), json!({"format": shot.extension, "bytes": shot.bytes}));
-    }
-    crate::analytics::capture_consented(hub, Event::ProblemReport, properties);
-
+    let payload = payload(&id, kind, description, &report, screenshot.as_ref());
     let record = json!({
         "id": id,
         "at": crate::store::now_ms(),
-        "state": "sent",
+        "state": "sending",
+        "attempts": 0,
+        "lastAttemptAt": crate::store::now_ms(),
         "kind": kind,
         "description": description,
-        "appVersion": versions["app"],
-        "hostVersion": versions["host"],
-        "platform": platform,
-        "correlation": correlation,
+        "appVersion": report["versions"]["app"].clone(),
+        "hostVersion": report["versions"]["host"].clone(),
+        "platform": report["platform"].clone(),
+        "correlation": report["correlation"].clone(),
         "screenshot": screenshot.as_ref().map(|shot| json!({"format": shot.extension, "bytes": shot.bytes})),
+        // The exact consented content, kept only until the report is delivered.
+        "payload": payload,
     });
-    let mut reports = list(hub)?["reports"].as_array().cloned().unwrap_or_default();
-    reports.insert(0, record.clone());
-    reports.truncate(MAX_REPORTS);
-    hub.store.kv_set(REPORTS, &serde_json::to_string(&reports)?)?;
-    Ok(json!({"report": record}))
+    save(hub, record.clone())?;
+    deliver(hub, record).await
+}
+
+/// `retryProblemReport {id}`: tries a failed report again now, with the payload the person previewed.
+pub async fn retry(hub: &Arc<Hub>, body: &Value) -> Result<Value> {
+    let id = body["id"].as_str().context("id is required")?;
+    ensure!(is_report_id(id), "Not a report id.");
+    let Some(mut record) = find(hub, id)? else { bail!("That report is gone.") };
+    ensure!(matches!(record["state"].as_str(), Some("failed" | "sending")), "That report is not waiting to be sent.");
+    record["state"] = "sending".into();
+    record["lastAttemptAt"] = crate::store::now_ms().into();
+    // The user asked now: the retry does not wait for the schedule.
+    record["nextAttemptAt"] = Value::Null;
+    save(hub, record.clone())?;
+    deliver(hub, record).await
 }
 
 /// The screenshot of a report, for the app's own status view. Local callers only: it never crosses the channel.
@@ -124,9 +127,139 @@ pub fn screenshot(hub: &Hub, body: &Value) -> Result<Value> {
     }))
 }
 
+/// Starts the retry loop for reports a failed delivery left on this computer. Called with the host.
+pub fn start(hub: &Arc<Hub>) {
+    let hub = hub.clone();
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(RETRY_EVERY);
+        loop {
+            tick.tick().await;
+            if let Err(error) = retry_due(&hub).await {
+                tracing::warn!(error = format!("{error:#}"), "couldn't retry problem reports");
+            }
+        }
+    });
+}
+
+/// One delivery pass over the reports whose next attempt is due.
+async fn retry_due(hub: &Arc<Hub>) -> Result<()> {
+    let now = crate::store::now_ms();
+    let records = stored(hub)?;
+    for record in records {
+        if !due(&record, now) {
+            continue;
+        }
+        let mut record = record;
+        record["state"] = "sending".into();
+        save(hub, record.clone())?;
+        let _ = deliver(hub, record).await;
+    }
+    Ok(())
+}
+
+/// Sends one saved report and records what happened. The state is `sent` only once the channel accepted it.
+async fn deliver(hub: &Arc<Hub>, mut record: Value) -> Result<Value> {
+    let payload = record["payload"].clone();
+    let attempts = record["attempts"].as_u64().unwrap_or(0).saturating_add(1);
+    let delivered =
+        crate::analytics::send_consented(hub, Event::ProblemReport, properties(&payload), payload["eventId"].as_str())
+            .await;
+    let now = crate::store::now_ms();
+    record["attempts"] = attempts.into();
+    record["lastAttemptAt"] = now.into();
+    record["state"] = if delivered { "sent" } else { "failed" }.into();
+    if delivered {
+        record["deliveredAt"] = now.into();
+        record["nextAttemptAt"] = Value::Null;
+        // Delivered: the consented content is no longer needed on this computer.
+        if let Some(object) = record.as_object_mut() {
+            object.remove("payload");
+        }
+    } else if let Some(record) = record.as_object_mut() {
+        // A failed report keeps exactly what the person previewed for the next attempt.
+        record.insert("lastError".into(), "The report channel did not accept the report.".into());
+        let wait = u64::try_from(attempts.saturating_sub(1)).ok().and_then(|i| RETRY_AFTER.get(i as usize).copied());
+        match wait {
+            Some(wait) if attempts < MAX_ATTEMPTS => {
+                record.insert("nextAttemptAt".into(), now.saturating_add(i64::try_from(wait).unwrap_or(0)).into());
+            }
+            _ => {
+                record.insert("nextAttemptAt".into(), Value::Null);
+            }
+        }
+    }
+    save(hub, record.clone())?;
+    Ok(public(record))
+}
+
+/// What goes on the report event: exactly the previewed parts, plus the screenshot the person chose.
+fn payload(id: &str, kind: &str, description: &str, report: &Value, screenshot: Option<&SavedScreenshot>) -> Value {
+    let mut payload = Map::new();
+    payload.insert("report_id".into(), id.into());
+    payload.insert("eventId".into(), uuid::Uuid::new_v4().to_string().into());
+    payload.insert("kind".into(), kind.into());
+    payload.insert("description".into(), description.into());
+    for key in ["versions", "platform", "correlation", "errors", "diagnostics"] {
+        payload.insert(key.into(), report[key].clone());
+    }
+    if let Some(shot) = screenshot {
+        payload.insert(
+            "screenshot".into(),
+            json!({"format": shot.extension, "bytes": shot.bytes, "data": shot.data.clone()}),
+        );
+    }
+    Value::Object(payload)
+}
+
+fn properties(payload: &Value) -> Map<String, Value> {
+    payload.as_object().cloned().unwrap_or_default()
+}
+
+fn stored(hub: &Hub) -> Result<Vec<Value>> {
+    Ok(hub.store.kv_get(REPORTS).map(|s| serde_json::from_str(&s)).transpose()?.unwrap_or_default())
+}
+
+fn find(hub: &Hub, id: &str) -> Result<Option<Value>> {
+    Ok(stored(hub)?.into_iter().find(|record| record["id"] == id))
+}
+
+fn save(hub: &Hub, record: Value) -> Result<()> {
+    let id = record["id"].as_str().context("the report has no id")?;
+    let mut reports = stored(hub)?;
+    reports.retain(|saved| saved["id"] != id);
+    reports.insert(0, record);
+    reports.truncate(MAX_REPORTS);
+    hub.store.kv_set(REPORTS, &serde_json::to_string(&reports)?)
+}
+
+/// The record an app sees: never the stored payload, which can hold the log and the screenshot.
+fn public(mut record: Value) -> Value {
+    if let Some(object) = record.as_object_mut() {
+        object.remove("payload");
+    }
+    record
+}
+
+/// Whether a saved report should be tried now.
+fn due(record: &Value, now: i64) -> bool {
+    let attempts = record["attempts"].as_u64().unwrap_or(0);
+    if attempts >= u64::from(MAX_ATTEMPTS) {
+        return false;
+    }
+    match record["state"].as_str() {
+        // A host that stopped mid-delivery leaves `sending`: try again once no attempt could still be
+        // running (the request timeout is 15 s), so a background pass never races a live submit.
+        Some("sending") => record["lastAttemptAt"].as_i64().is_none_or(|at| now.saturating_sub(at) > 300_000),
+        Some("failed") => record["nextAttemptAt"].as_i64().is_some_and(|at| at <= now),
+        _ => false,
+    }
+}
+
 struct SavedScreenshot {
     extension: &'static str,
     bytes: usize,
+    /// The exact base64 the person picked, sent with the report (never the file path).
+    data: String,
 }
 
 fn save_screenshot(hub: &Hub, id: &str, value: &str) -> Result<SavedScreenshot> {
@@ -143,7 +276,7 @@ fn save_screenshot(hub: &Hub, id: &str, value: &str) -> Result<SavedScreenshot> 
         &format!("{SHOT}{id}.screenshot"),
         &json!({"path": path.to_string_lossy(), "format": extension}).to_string(),
     )?;
-    Ok(SavedScreenshot { extension, bytes: bytes.len() })
+    Ok(SavedScreenshot { extension, bytes: bytes.len(), data: encoded.to_owned() })
 }
 
 fn image_extension(bytes: &[u8]) -> Option<&'static str> {
@@ -218,5 +351,50 @@ mod tests {
         assert_eq!(platform(&json!({"platform": "plan9"})), "other");
         assert!(is_report_id(&uuid::Uuid::new_v4().to_string()));
         assert!(!is_report_id("not-a-report"));
+    }
+
+    #[test]
+    fn the_payload_carries_the_consented_screenshot_and_diagnostics() {
+        let report = json!({
+            "versions": {"host": "2.0.0", "app": "2.0.0"},
+            "platform": "macos",
+            "correlation": {"botId": "b"},
+            "errors": [{"type": "Exception"}],
+            "diagnostics": {"health": "ok", "log": ["line"]},
+        });
+        let shot = SavedScreenshot { extension: "png", bytes: 3, data: "iVBORw0=".into() };
+        let payload = payload("id", "crash", "it stopped", &report, Some(&shot));
+        let properties = properties(&payload);
+        assert_eq!(properties["kind"], "crash");
+        assert_eq!(properties["screenshot"]["data"], "iVBORw0=");
+        assert_eq!(properties["diagnostics"]["log"][0], "line");
+        assert_eq!(properties["errors"][0]["type"], "Exception");
+        // The public record never carries the payload or the screenshot bytes.
+        let record = json!({"id": "id", "state": "sent", "payload": payload});
+        let public = public(record);
+        assert!(public.get("payload").is_none());
+        assert!(public.to_string().find("iVBORw0=").is_none());
+    }
+
+    #[test]
+    fn a_failed_report_waits_for_its_schedule_and_then_stops() {
+        let now = 1_000_000;
+        let mut record = json!({"state": "failed", "attempts": 1, "nextAttemptAt": now - 1});
+        assert!(due(&record, now));
+        record["nextAttemptAt"] = json!(now + 60_000);
+        assert!(!due(&record, now), "not due yet");
+        record["attempts"] = MAX_ATTEMPTS.into();
+        record["nextAttemptAt"] = json!(now - 1);
+        assert!(!due(&record, now), "a report that used its attempts is not retried");
+        assert!(due(&json!({"state": "sending", "attempts": 0}), now), "a host stopped mid-delivery");
+        assert!(
+            !due(&json!({"state": "sending", "attempts": 1, "lastAttemptAt": now - 10_000}), now),
+            "an attempt is still in flight"
+        );
+        assert!(
+            due(&json!({"state": "sending", "attempts": 1, "lastAttemptAt": now - 600_000}), now),
+            "an attempt was abandoned"
+        );
+        assert!(!due(&json!({"state": "sent", "attempts": 1}), now));
     }
 }

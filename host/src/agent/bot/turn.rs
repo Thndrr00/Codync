@@ -171,6 +171,7 @@ impl Actor {
         self.plan_entry = None;
         self.last_text = None;
         self.sent.clear();
+        self.last_sent_entry = None;
         self.reacted = Reacted::No;
         self.files.summary = None;
         self.files.cancel();
@@ -302,6 +303,8 @@ impl Actor {
         let stopped = self.stop_requested || matches!(&done, Ok(v) if v["stopReason"] == "cancelled");
         self.close_attempt(stopped || done.is_err());
         let mut final_text = None;
+        // The reply's entry, when this turn has one: it carries what the agent reported it used.
+        let mut usage_entry = None;
         let routine = self.active_routine.is_some();
         let grouped = self.active_group.is_some() || routine;
         let delegated = self.active_request.is_some();
@@ -332,12 +335,27 @@ impl Actor {
                         e.data["routineRunId"] = json!(self.active_routine);
                     }
                     self.hub.set_entry(&id, &e.data);
+                    usage_entry = Some(id.clone());
                 }
                 final_text = text;
             }
         }
         if final_text.is_none() {
             final_text = self.files.summary.take();
+        }
+        // A reply sent through `send_message` has its own entry; the usage goes there when no streamed
+        // final reply took it.
+        if usage_entry.is_none() {
+            usage_entry = self.last_sent_entry.take();
+        }
+        // The agent's own numbers (tokens and, when it sends one, the cost) stay on the reply it made
+        // them for. A report that names no numbers leaves the entry as it was.
+        if let (Ok(answer), Some(id)) = (&done, usage_entry.as_deref())
+            && let Some(usage) = crate::turn_usage::reported(&answer["usage"])
+            && let Some(mut e) = self.hub.store.entry(id)
+        {
+            e.data["usage"] = usage;
+            self.hub.set_entry(id, &e.data);
         }
         let stop_reason = match &done {
             Ok(v) => v["stopReason"].as_str().unwrap_or("end_turn").to_owned(),

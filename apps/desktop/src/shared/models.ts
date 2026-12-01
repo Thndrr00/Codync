@@ -406,7 +406,19 @@ export interface ChatQuestion {
   allowOther?: boolean
 }
 
+/** What one turn's agent reported it used: tokens, and a cost when the adapter sends one. */
+export interface TurnUsage {
+  inputTokens?: number
+  outputTokens?: number
+  cachedWriteTokens?: number
+  cachedReadTokens?: number
+  totalTokens?: number
+  costUsd?: number
+}
+
 export interface EntryData {
+  /** What the agent reported its turn used (`host/src/turn_usage.rs`); an older host leaves it out. */
+  usage?: TurnUsage
   /** Internal scheduled input or provisional background output; never rendered. */
   internal?: boolean
   /** notice: questions the bot asked with `ask_questions`, shown as a card until answered. */

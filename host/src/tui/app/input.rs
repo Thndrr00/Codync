@@ -69,6 +69,11 @@ impl App {
                 super::super::manage::RoutineField::Instruction => &mut f.instruction,
                 super::super::manage::RoutineField::When => &mut f.when,
             }),
+            Overlay::Report(s) => match s.field {
+                super::super::manage::ReportField::Description => Some(&mut s.description),
+                super::super::manage::ReportField::Screenshot => Some(&mut s.screenshot),
+                _ => None,
+            },
             _ => None,
         }
     }

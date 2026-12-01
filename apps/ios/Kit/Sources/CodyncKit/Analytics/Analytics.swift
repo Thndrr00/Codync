@@ -94,6 +94,9 @@ public final class Analytics {
     /// A crash MetricKit reported from the last launch, in the session that launch ended in.
     func recordCrash(_ properties: [String: Value]) {
         guard isEnabled else { return }
+        var properties = properties
+        // Which chat and turn the app was on: identifiers only, so PostHog can join the crash to them.
+        properties.merge(CrashContext.properties()) { current, _ in current }
         record("$exception", properties, sessionID: lastLaunchSession)
     }
 

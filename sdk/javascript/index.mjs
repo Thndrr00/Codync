@@ -43,6 +43,8 @@ export class HostClient {
   async problemReportPreview(body, { signal } = {}) { return this.call('problemReportPreview', body, { signal }) }
   /** Sends only with `consent: true`; the host refuses anything else. */
   async submitProblemReport(body, { signal } = {}) { return this.call('submitProblemReport', body, { signal }) }
+  /** Tries a failed report again now, with the content the person previewed. */
+  async retryProblemReport(id, { signal } = {}) { return this.call('retryProblemReport', { id }, { signal }) }
   async eventWebhooks({ signal } = {}) { return this.call('eventWebhooks', {}, { signal }) }
   async setEventWebhook(body, { signal } = {}) { return this.call('setEventWebhook', body, { signal }) }
   async #json(path, init) {

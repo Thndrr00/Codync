@@ -293,16 +293,22 @@ pub fn capture(hub: &Hub, event: Event, properties: Map<String, Value>) {
 
 /// A report the user wrote and explicitly asked to send: its own consent, not the analytics switch, because saying
 /// "send this report" is a decision about this report. Nothing else uses it. It goes out at once, even when the
-/// analytics switch is off, so `flush` does not have to be involved.
-pub fn capture_consented(hub: &Hub, event: Event, mut properties: Map<String, Value>) {
+/// analytics switch is off, and answers whether the channel accepted it.
+pub async fn send_consented(
+    hub: &Hub,
+    event: Event,
+    mut properties: Map<String, Value>,
+    event_id: Option<&str>,
+) -> bool {
     let account = hub.cloud.status().owner.map(|o| o.user_id);
     properties.insert("$process_person_profile".into(), true.into());
-    let payload = event_payload(hub, event.name(), account.as_deref().unwrap_or(&hub.host_id), properties, None);
-    tokio::spawn(async move {
-        if !send(std::slice::from_ref(&payload)).await {
-            tracing::warn!("A consented report could not be sent; it remains on this computer.");
-        }
-    });
+    let client_id = event_id.and_then(|id| uuid::Uuid::parse_str(id).ok());
+    let payload = event_payload(hub, event.name(), account.as_deref().unwrap_or(&hub.host_id), properties, client_id);
+    if !send(std::slice::from_ref(&payload)).await {
+        tracing::warn!("A consented report could not be sent; it remains on this computer.");
+        return false;
+    }
+    true
 }
 
 fn deliver(hub: &Hub, event: Event, mut properties: Map<String, Value>) {
