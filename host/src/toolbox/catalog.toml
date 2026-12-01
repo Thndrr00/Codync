@@ -101,6 +101,18 @@ stance = "Con GPU"
 note = "Modelos en Rust, con servidor compatible OpenAI"
 commands = ["mistralrs"]
 
+[[area.tool]]
+id = "omniroute"
+name = "OmniRoute"
+license = "MIT"
+mode = "engine"
+stance = "Sí"
+note = "Una puerta a cientos de proveedores, con cuotas, respaldo y dashboard"
+commands = ["omniroute"]
+port = 20128
+run = ["serve"]
+health = "/"
+
 [[area]]
 id = "local-voice"
 number = 2
@@ -1289,6 +1301,15 @@ stance = "Sí"
 note = "Encuentra fallos en C, Java y Objective-C antes de ejecutar"
 commands = ["infer"]
 
+[[area.tool]]
+id = "gentle-ai"
+name = "Gentle-AI"
+license = "MIT"
+mode = "process"
+stance = "Opcional"
+note = "Memoria, ODD y revisión para los agentes que ya usas"
+commands = ["gentle-ai"]
+
 [[area]]
 id = "automation"
 number = 7
@@ -2363,6 +2384,15 @@ mode = "binary"
 stance = "Opcional"
 note = "Una shell con tablas y datos de verdad"
 commands = ["nu"]
+
+[[area.tool]]
+id = "gentle-shell"
+name = "Gentle Shell"
+license = "MIT"
+mode = "process"
+stance = "Opcional"
+note = "Espacio de trabajo con agentes en paralelo, tareas y diffs"
+commands = ["gentle-shell", "gentle-pi"]
 
 [[area]]
 id = "testing"

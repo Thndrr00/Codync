@@ -9,7 +9,7 @@ pero el host, Android e iOS no se han compilado.
 | Rama | Base | Commits | Contenido |
 |---|---|---|---|
 | `feat/services-panel` | 2.48 (`feat/openbot-marketplace`) | 30+ | Catálogo, Tools, 30 servicios con comprobación y actualización, Android/iOS Programs y Services, Linux (autostart, bandeja, detección) |
-| `feat/open-toolbox` | 2.54 (`upstream/dev`) | 13 | Catálogo de 752 entradas, detección Nix/Linuxbrew/Guix, 9 motores arrancables, búsqueda por área |
+| `feat/open-toolbox` | 2.54 (`upstream/dev`) | 13 | Catálogo de 755 entradas, detección Nix/Linuxbrew/Guix, 10 motores arrancables, búsqueda por área |
 
 Las dos tienen el mismo `catalog.toml` (hash idéntico) y árbol limpio. No se hizo push.
 
@@ -22,7 +22,7 @@ Las dos tienen el mismo `catalog.toml` (hash idéntico) y árbol limpio. No se h
    cargo clippy --all-targets -- -D warnings
    cargo test
    ```
-   Cubre: catálogo (ids/comandos, 9 motores), `setServiceUpdate`/`forget`, permisos de teléfono
+   Cubre: catálogo (ids/comandos, 10 motores), `setServiceUpdate`/`forget`, permisos de teléfono
    (`toolboxList`/`toolboxScan`/`servicesStatus`/`serviceCheck` permitidos a dispositivos; ejecutar y
    actualizar solo locales), nombre de cada servicio.
 2. **Escritorio**:

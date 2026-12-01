@@ -170,13 +170,13 @@ the host starts itself, beside dev servers and with the same process tree:
 - An engine with no `port` (llama.cpp, SearXNG, Caddy, Prometheus…) is looked for and listed, but
   not started: it needs a model, a config or a package the catalog doesn't describe yet.
 
-Nine entries have their port today: `ollama`, `qdrant`, `meilisearch`, `node-red`,
+Ten entries have their port today: `ollama`, `omniroute`, `qdrant`, `meilisearch`, `node-red`,
 `victoriametrics`, `syncthing`, `minio`, `ntfy` and `mailpit`. Adding one is `port`, `run` and `health` in `catalog.toml`.
 
 ## What this does not do yet
 
 - No `Motor` without a `port` starts: llama.cpp, SearXNG, Caddy and the rest need a model, a config or a
-  package their entry doesn't describe yet. The nine with a port do start.
+  package their entry doesn't describe yet. The ten with a port do start.
 - No `Librería` is linked: `tantivy`, `sqlite-vec` and `tree-sitter` are the ones that would replace
   work the host does by hand.
 - No packaging: a tool is used where the user installed it. Shipping any (the top of `PRIORITY`) is a

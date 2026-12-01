@@ -237,7 +237,7 @@ pub fn tools() -> Vec<Value> {
         }),
         json!({
             "name": START,
-            "description": "Start one of the catalog's engines that is installed on this computer (a Motor: Ollama, Qdrant, Meilisearch, Node-RED, VictoriaMetrics, Syncthing, MinIO, ntfy, Mailpit). The host runs it, keeps its data in Codync's folder, and waits until its port answers. Only engines whose catalog entry names a port can be started; the rest need to be run by the user.",
+            "description": "Start one of the catalog's engines that is installed on this computer (a Motor: Ollama, OmniRoute, Qdrant, Meilisearch, Node-RED, VictoriaMetrics, Syncthing, MinIO, ntfy, Mailpit). The host runs it, keeps its data in Codync's folder, and waits until its port answers. Only engines whose catalog entry names a port can be started; the rest need to be run by the user.",
             "inputSchema": {
                 "type": "object",
                 "properties": {"tool": {"type": "string", "description": "The engine's id from list_tools, e.g. qdrant."}},
