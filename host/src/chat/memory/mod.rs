@@ -14,9 +14,11 @@ mod file_api;
 mod file_tools;
 pub mod files;
 mod import;
+pub mod knowledge;
 mod tools;
-pub(crate) mod workbench;
+mod trail;
 pub mod turns;
+pub(crate) mod workbench;
 
 pub use agent_import::import as import_agent_memory;
 pub use api::call;
@@ -37,14 +39,18 @@ pub fn shared(cfg: &BotConfig) -> bool {
 
 /// The memory section of a bot's instructions: each `MEMORY.md` it sees, then the index of its notes.
 pub fn opening(store: &Store, cfg: &BotConfig) -> String {
-    let memory = match store.memory_read(|c| codync_mem::opening::load(c, &cfg.id, shared(cfg))) {
+    format!("{}\n\n{}", main_memory(store, cfg), files::index(store, cfg))
+}
+
+/// Each `MEMORY.md` the bot sees, as its instructions carry them.
+pub fn main_memory(store: &Store, cfg: &BotConfig) -> String {
+    match store.memory_read(|c| codync_mem::opening::load(c, &cfg.id, shared(cfg))) {
         Ok(opening) => opening.render(|bot| files::folder(bot).display().to_string()),
         Err(error) => {
             tracing::warn!(bot = %cfg.id, error = format!("{error:#}"), "couldn't read memory");
             String::new()
         }
-    };
-    format!("{memory}\n\n{}", files::index(store, cfg))
+    }
 }
 
 /// After memory changed in `bot`'s own layer, or in the shared one (`None`): the apps fetch it again, and every

@@ -27,6 +27,7 @@ pub mod forward;
 pub mod group;
 pub mod handoff;
 pub mod image;
+pub mod instruction_blocks;
 pub mod instruction_history;
 pub mod lead;
 pub mod library;

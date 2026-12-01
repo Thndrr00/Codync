@@ -110,6 +110,9 @@ fn forgetting_is_a_new_version_and_a_restore_brings_the_note_back() {
     )
     .expect("restored");
     assert_eq!(files::read(Some(&f.cfg.id), "home.md").expect("read").as_deref(), Some(NOTE));
+    let decisions = super::super::trail::list(&f.hub.store, &f.cfg.id);
+    assert!(decisions.iter().any(|d| d["action"] == "forgot"), "{decisions:?}");
+    assert!(decisions.iter().any(|d| d["action"] == "restored"), "{decisions:?}");
     // A version of another note is refused.
     assert!(
         dispatch(

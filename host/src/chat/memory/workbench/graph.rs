@@ -146,14 +146,7 @@ pub(super) fn linked_names(from: &str, content: &str) -> Vec<String> {
 }
 
 pub(super) fn act(hub: &Hub, cfg: &BotConfig, action: &str, args: &Value, confirmed: bool) -> Result<()> {
-    let layer = if arg(args, "shared")? == "true" {
-        if !crate::chat::memory::shared(cfg) {
-            bail!("Enable shared memory before editing it.");
-        }
-        None
-    } else {
-        Some(cfg.id.as_str())
-    };
+    let layer = super::layer(cfg, args)?;
     let name = arg(args, "file")?;
     let base = arg(args, "base")?;
     let before = files::read(layer, name)?;

@@ -476,6 +476,7 @@ impl Hub {
         let bot = id.to_owned();
         tokio::task::spawn_blocking(move || {
             crate::chat::memory::files::remove_bot(&bot);
+            crate::chat::memory::knowledge::remove_bot(&bot);
             for folder in folders {
                 if let Err(error) = std::fs::remove_dir_all(&folder)
                     && error.kind() != std::io::ErrorKind::NotFound
