@@ -340,6 +340,10 @@ struct State {
     /// The account's phones that signed out: they keep their access, but get no alerts until they sign back in.
     #[serde(default)]
     signed_out_devices: Vec<SignedOut>,
+    /// The account's plan, when the cloud keeps entitlements. A provider adapter writes it; the
+    /// host applies it without knowing which billing system or cloud produced it.
+    #[serde(default)]
+    entitlement: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize)]
@@ -393,6 +397,15 @@ pub async fn pull(hub: &Hub, base: &str) -> Result<()> {
         hub.store.remove_push_tickets_until(&device.device_key, now - device.signed_out_ago)?;
     }
     super::owner::remember(hub, state.owner.as_ref())?;
+    if let Some(document) = state.entitlement {
+        // A plan the cloud keeps is authoritative for the status surface, never for relay access. A
+        // malformed one mustn't stop the account state from applying: it is refused and logged.
+        if let Err(error) = crate::subscription::Entitlement::from_provider(&document)
+            .and_then(|entitlement| crate::subscription::apply(&hub.store, entitlement))
+        {
+            tracing::warn!(error = format!("{error:#}"), "ignored a cloud entitlement");
+        }
+    }
     let in_account = state.owner.is_some();
     // A pull that works also settles an earlier failed one.
     update_status(hub, |s| {
@@ -750,6 +763,44 @@ mod tests {
     use super::*;
     use crate::chat::team::assistant;
     use crate::remote::identity::Identity;
+
+    #[tokio::test]
+    async fn a_cloud_entitlement_reaches_the_status_surface() {
+        let hub = temp_hub();
+        let fake = Arc::new(FakeCloud::default());
+        let base = fake_cloud(fake.clone()).await;
+        *fake.state.lock().unwrap() = json!({
+            "owner": {"userId": "user_1", "email": "k@example.com"},
+            "entitlement": {
+                "plan": "managed",
+                "status": "active",
+                "provider": "fake",
+                "limits": {"hostedComputers": 1, "vcpus": 2, "memoryGb": 4, "diskGb": 40},
+                "hostedComputer": {"id": "machine-1", "name": "Desk", "state": "running", "provider": "fake"},
+                "periodEnd": 9_999_999_999_999i64
+            }
+        });
+        pull(&hub, &base).await.unwrap();
+        let status = crate::subscription::status(&hub.store, true);
+        assert_eq!(status.plan, crate::subscription::Plan::Managed);
+        assert_eq!(status.status, crate::subscription::State::Active);
+        assert_eq!(status.hosted_computer.unwrap().id, "machine-1");
+        assert_eq!(status.limits.vcpus, 2);
+    }
+
+    #[tokio::test]
+    async fn a_partial_cloud_entitlement_is_ignored() {
+        let hub = temp_hub();
+        let fake = Arc::new(FakeCloud::default());
+        let base = fake_cloud(fake.clone()).await;
+        *fake.state.lock().unwrap() = json!({
+            "owner": {"userId": "user_1"},
+            "entitlement": {"status": "active", "provider": "fake"}
+        });
+        pull(&hub, &base).await.unwrap();
+        let status = crate::subscription::status(&hub.store, true);
+        assert_eq!(status.status, crate::subscription::State::LocalOnly, "no plan named: the free default stands");
+    }
 
     fn temp_hub() -> Arc<Hub> {
         let dir = std::env::temp_dir().join(format!("codync-cloud-{}", uuid::Uuid::new_v4()));

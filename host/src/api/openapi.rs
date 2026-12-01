@@ -42,7 +42,7 @@ pub const OPENAPI: &str = r##"{
     "/api/{method}": {
       "post": {
         "summary": "Run one host method",
-        "description": "The method names the operation and the body carries its arguments. The method table below maps each documented method to its request and answer schema.\n\n| Method | Request | Answer |\n| --- | --- | --- |\n| `privacyDataMap` | `EmptyRequest` | `PrivacyDataMap` |\n| `exportAccount` | `EmptyRequest` | `AccountArchive` |\n| `previewAccountImport` | `{archive, sections?, resolution?, cwd?}` | `AccountImportPreview` |\n| `importAccount` | `{archive, sections?, resolution?, cwd?}` | `AccountImportReport` |\n| `backupStatus`, `backupList` | `EmptyRequest` | `BackupStatus` |\n| `setBackupSchedule` | `{enabled, cadence, hour, weekday}` | `BackupStatus` |\n| `runBackup` | `EmptyRequest` | `{record, status}` |\n| `previewBackup`, `restoreBackup` | `{id, sections?, resolution?, cwd?}` | `AccountImportPreview` or `AccountImportReport` |\n| `deleteBackup` | `{id}` | `BackupStatus` |\n| `revealBackupKey` | `EmptyRequest` | `{key, fingerprint, notice}` |\n| `recoverBackupKey` | `{key}` | `{keyFingerprint}` |\n| `securityCenter` | `EmptyRequest` | `SecurityCenter` |\n| `revokeSecurityDevice` | `DeviceKeyRequest` | `OkResponse` |\n| `designSystems` | `EmptyRequest` | `DesignSystemsResponse` |\n| `designTemplates` | `EmptyRequest` | `DesignTemplatesResponse` |\n| `designPrompts` | `EmptyRequest` | `DesignPromptsResponse` |\n| `designProjects` | `EmptyRequest` | `DesignProjectsResponse` |\n| `designProjectFiles` | `StudioProjectRequest` | `DesignProjectFilesResponse` |\n| `readDesignFile` | `ReadDesignFileRequest` | `ReadDesignFileResponse` |\n| `designSource`, `designStudio` | `EmptyRequest` | `DesignSourceStatus` |\n| `designProjectsShared` | `EmptyRequest` | `DesignProjectsSharedResponse` |\n| `shareDesignProject` | `ShareDesignProjectRequest` | `ShareDesignProjectResponse` |\n| `library` | `LibraryRequest` | `LibraryResponse` |\n| `readArtifact` | `ReadArtifactRequest` | `ReadArtifactResponse` |\n| `exportArtifact` | `ArtifactRequest` | `ExportArtifactResponse` |\n| `exportArtifactFile` | `ExportArtifactFileRequest` | `ExportArtifactFileResponse` |\n| `artifactVersions` | `ArtifactRequest` | `ArtifactVersionsResponse` |\n| `reviewItems` | `ReviewItemsRequest` | `ReviewItemsResponse` |\n| `chatCall` | `ChatCallRequest` | `PublishArtifactResponse` or `ListArtifactsResponse` |\n| `plugins` | `EmptyRequest` | `PluginsResponse` |\n| `installPlugin` | `InstallPluginRequest` | `InstallPluginResponse` |\n| `approvePlugin` | `ApprovePluginRequest` | `ApprovePluginResponse` |\n| `revokePlugin` | `RevokePluginRequest` | `RevokePluginResponse` |\n| `pluginScaffold` | `PluginScaffoldRequest` | `PluginCheckResponse` |\n| `pluginValidate` | `PluginValidateRequest` | `PluginCheckResponse` |\n| `brandKits` | `EmptyRequest` | `BrandKitsResponse` |\n| `brandKit` | `BrandKitRequest` | `BrandKitDetailResponse` |\n| `brandKitBaseTokens` | `BrandKitBaseRequest` | `BrandKitBaseResponse` |\n| `brandKitDocument` | `BrandKitRequest` | `BrandKitDocumentResponse` |\n| `saveBrandKit` | `SaveBrandKitRequest` | `SaveBrandKitResponse` |\n| `applyBrandKit` | `ApplyBrandKitRequest` | `ApplyBrandKitResponse` |\n| `deleteBrandKit` | `BrandKitRequest` | `Answer` |",
+        "description": "The method names the operation and the body carries its arguments. The method table below maps each documented method to its request and answer schema.\n\n| Method | Request | Answer |\n| --- | --- | --- |\n| `privacyDataMap` | `EmptyRequest` | `PrivacyDataMap` |\n| `exportAccount` | `EmptyRequest` | `AccountArchive` |\n| `previewAccountImport` | `{archive, sections?, resolution?, cwd?}` | `AccountImportPreview` |\n| `importAccount` | `{archive, sections?, resolution?, cwd?}` | `AccountImportReport` |\n| `backupStatus`, `backupList` | `EmptyRequest` | `BackupStatus` |\n| `setBackupSchedule` | `{enabled, cadence, hour, weekday}` | `BackupStatus` |\n| `runBackup` | `EmptyRequest` | `{record, status}` |\n| `previewBackup`, `restoreBackup` | `{id, sections?, resolution?, cwd?}` | `AccountImportPreview` or `AccountImportReport` |\n| `deleteBackup` | `{id}` | `BackupStatus` |\n| `revealBackupKey` | `EmptyRequest` | `{key, fingerprint, notice}` |\n| `recoverBackupKey` | `{key}` | `{keyFingerprint}` |\n| `subscriptionStatus`, `retrySubscriptionProvisioning`, `prepareSubscriptionMigration` | `EmptyRequest` | `SubscriptionStatus` |\n| `securityCenter` | `EmptyRequest` | `SecurityCenter` |\n| `revokeSecurityDevice` | `DeviceKeyRequest` | `OkResponse` |\n| `designSystems` | `EmptyRequest` | `DesignSystemsResponse` |\n| `designTemplates` | `EmptyRequest` | `DesignTemplatesResponse` |\n| `designPrompts` | `EmptyRequest` | `DesignPromptsResponse` |\n| `designProjects` | `EmptyRequest` | `DesignProjectsResponse` |\n| `designProjectFiles` | `StudioProjectRequest` | `DesignProjectFilesResponse` |\n| `readDesignFile` | `ReadDesignFileRequest` | `ReadDesignFileResponse` |\n| `designSource`, `designStudio` | `EmptyRequest` | `DesignSourceStatus` |\n| `designProjectsShared` | `EmptyRequest` | `DesignProjectsSharedResponse` |\n| `shareDesignProject` | `ShareDesignProjectRequest` | `ShareDesignProjectResponse` |\n| `library` | `LibraryRequest` | `LibraryResponse` |\n| `readArtifact` | `ReadArtifactRequest` | `ReadArtifactResponse` |\n| `exportArtifact` | `ArtifactRequest` | `ExportArtifactResponse` |\n| `exportArtifactFile` | `ExportArtifactFileRequest` | `ExportArtifactFileResponse` |\n| `artifactVersions` | `ArtifactRequest` | `ArtifactVersionsResponse` |\n| `reviewItems` | `ReviewItemsRequest` | `ReviewItemsResponse` |\n| `chatCall` | `ChatCallRequest` | `PublishArtifactResponse` or `ListArtifactsResponse` |\n| `plugins` | `EmptyRequest` | `PluginsResponse` |\n| `installPlugin` | `InstallPluginRequest` | `InstallPluginResponse` |\n| `approvePlugin` | `ApprovePluginRequest` | `ApprovePluginResponse` |\n| `revokePlugin` | `RevokePluginRequest` | `RevokePluginResponse` |\n| `pluginScaffold` | `PluginScaffoldRequest` | `PluginCheckResponse` |\n| `pluginValidate` | `PluginValidateRequest` | `PluginCheckResponse` |\n| `brandKits` | `EmptyRequest` | `BrandKitsResponse` |\n| `brandKit` | `BrandKitRequest` | `BrandKitDetailResponse` |\n| `brandKitBaseTokens` | `BrandKitBaseRequest` | `BrandKitBaseResponse` |\n| `brandKitDocument` | `BrandKitRequest` | `BrandKitDocumentResponse` |\n| `saveBrandKit` | `SaveBrandKitRequest` | `SaveBrandKitResponse` |\n| `applyBrandKit` | `ApplyBrandKitRequest` | `ApplyBrandKitResponse` |\n| `deleteBrandKit` | `BrandKitRequest` | `Answer` |",
         "parameters": [
           {
             "name": "method",
@@ -107,6 +107,7 @@ pub const OPENAPI: &str = r##"{
                     { "$ref": "#/components/schemas/ApprovePluginResponse" },
                     { "$ref": "#/components/schemas/RevokePluginResponse" },
                     { "$ref": "#/components/schemas/PluginCheckResponse" },
+                    { "$ref": "#/components/schemas/SubscriptionStatus" },
                     { "$ref": "#/components/schemas/Answer" }
                   ]
                 }
@@ -264,6 +265,118 @@ pub const OPENAPI: &str = r##"{
       "OkResponse": {
         "type": "object", "properties": { "ok": { "type": "boolean" } }
       },
+      "SubscriptionProvider": {
+        "type": "object",
+        "required": ["name", "label", "available", "notice"],
+        "properties": {
+          "name": { "type": "string", "description": "The adapter's identifier, `local` until a provider is chosen." },
+          "label": { "type": "string" },
+          "available": { "type": "boolean", "description": "Whether this build can create and manage the machine here." },
+          "notice": { "type": "string", "description": "One sentence shown when the adapter is missing or disabled." }
+        },
+        "additionalProperties": false
+      },
+      "SubscriptionMachine": {
+        "type": "object",
+        "required": ["id", "name", "state", "provider", "address", "region", "createdAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "state": { "type": "string", "enum": ["provisioning", "running", "stopped", "failed"] },
+          "provider": { "type": "string" },
+          "address": { "type": ["string", "null"] },
+          "region": { "type": ["string", "null"] },
+          "createdAt": { "type": ["integer", "null"] }
+        },
+        "additionalProperties": false
+      },
+      "SubscriptionLimits": {
+        "type": "object",
+        "description": "What the plan includes; `0` means not included or not reported, never unlimited.",
+        "required": ["hostedComputers", "vcpus", "memoryGb", "diskGb", "cpuHoursPerMonth", "storageGb", "backupDays", "graceDays", "keepStoppedDays"],
+        "properties": {
+          "hostedComputers": { "type": "integer", "minimum": 0 },
+          "vcpus": { "type": "integer", "minimum": 0 },
+          "memoryGb": { "type": "integer", "minimum": 0 },
+          "diskGb": { "type": "integer", "minimum": 0 },
+          "cpuHoursPerMonth": { "type": "number", "minimum": 0 },
+          "storageGb": { "type": "number", "minimum": 0 },
+          "backupDays": { "type": "integer", "minimum": 0 },
+          "graceDays": { "type": "integer", "minimum": 0, "description": "Read-only days after the period ends." },
+          "keepStoppedDays": { "type": "integer", "minimum": 0, "description": "Days a stopped machine's disk is kept." }
+        },
+        "additionalProperties": false
+      },
+      "SubscriptionUsage": {
+        "type": "object",
+        "required": ["cpuHours", "storageGb", "hostedComputers", "periodStart", "periodEnd"],
+        "properties": {
+          "cpuHours": { "type": "number", "minimum": 0 },
+          "storageGb": { "type": "number", "minimum": 0 },
+          "hostedComputers": { "type": "integer", "minimum": 0 },
+          "periodStart": { "type": ["integer", "null"] },
+          "periodEnd": { "type": ["integer", "null"] }
+        },
+        "additionalProperties": false
+      },
+      "SubscriptionActions": {
+        "type": "object",
+        "required": ["canRetry", "canPrepareMigration", "canChoosePlan", "canManageBilling"],
+        "properties": {
+          "canRetry": { "type": "boolean" },
+          "canPrepareMigration": { "type": "boolean", "description": "Only this computer prepares the bundle." },
+          "canChoosePlan": { "type": "boolean" },
+          "canManageBilling": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      },
+      "SubscriptionMigration": {
+        "type": "object",
+        "required": ["state", "exportedAt", "bundleBytes", "bots", "routines", "memoryNotes", "artifacts"],
+        "properties": {
+          "state": { "type": "string", "enum": ["none", "ready"] },
+          "exportedAt": { "type": ["integer", "null"] },
+          "bundleBytes": { "type": "integer", "minimum": 0 },
+          "bots": { "type": "integer", "minimum": 0 },
+          "routines": { "type": "integer", "minimum": 0 },
+          "memoryNotes": { "type": "integer", "minimum": 0 },
+          "artifacts": { "type": "integer", "minimum": 0 }
+        },
+        "additionalProperties": false
+      },
+      "SubscriptionActivity": {
+        "type": "object",
+        "required": ["at", "action"],
+        "properties": { "at": { "type": "integer" }, "action": { "type": "string" } },
+        "additionalProperties": false
+      },
+      "SubscriptionStatus": {
+        "type": "object",
+        "required": ["plan", "status", "provider", "hostedComputer", "limits", "usage", "periodEnd", "graceEndsAt", "keepStoppedUntil", "plansUrl", "manageUrl", "actions", "migration", "notice", "nextStep", "activity", "localNotice", "billingNotice", "limitsNotice", "warning"],
+        "properties": {
+          "plan": { "type": "string", "enum": ["local", "managed"] },
+          "status": { "type": "string", "enum": ["localOnly", "provisioning", "active", "pastDue", "canceled", "failed"] },
+          "provider": { "$ref": "#/components/schemas/SubscriptionProvider" },
+          "hostedComputer": { "oneOf": [{ "$ref": "#/components/schemas/SubscriptionMachine" }, { "type": "null" }] },
+          "limits": { "$ref": "#/components/schemas/SubscriptionLimits" },
+          "usage": { "oneOf": [{ "$ref": "#/components/schemas/SubscriptionUsage" }, { "type": "null" }] },
+          "periodEnd": { "type": ["integer", "null"] },
+          "graceEndsAt": { "type": ["integer", "null"], "description": "When the read-only grace period ends." },
+          "keepStoppedUntil": { "type": ["integer", "null"], "description": "When a stopped machine's disk is deleted." },
+          "plansUrl": { "type": ["string", "null"], "description": "The owner-configured checkout or plans page; none until configured." },
+          "manageUrl": { "type": ["string", "null"] },
+          "actions": { "$ref": "#/components/schemas/SubscriptionActions" },
+          "migration": { "$ref": "#/components/schemas/SubscriptionMigration" },
+          "notice": { "type": "string", "description": "The one sentence every app shows for this state." },
+          "nextStep": { "type": "string" },
+          "activity": { "type": "array", "items": { "$ref": "#/components/schemas/SubscriptionActivity" } },
+          "localNotice": { "type": "string" },
+          "billingNotice": { "type": "string" },
+          "limitsNotice": { "type": "string" },
+          "warning": { "type": ["string", "null"], "description": "Set when the saved plan couldn't be read; the computer is on the free plan." }
+        },
+        "additionalProperties": false
+      },
       "Method": {
         "type": "string",
         "description": "The documented methods. Other methods answer on the same endpoint with their own shapes.",
@@ -281,6 +394,9 @@ pub const OPENAPI: &str = r##"{
           "deleteBackup",
           "revealBackupKey",
           "recoverBackupKey",
+          "subscriptionStatus",
+          "retrySubscriptionProvisioning",
+          "prepareSubscriptionMigration",
           "securityCenter",
           "revokeSecurityDevice",
           "designSystems",
@@ -1295,6 +1411,9 @@ mod tests {
             "deleteBackup",
             "revealBackupKey",
             "recoverBackupKey",
+            "subscriptionStatus",
+            "retrySubscriptionProvisioning",
+            "prepareSubscriptionMigration",
             "securityCenter",
             "revokeSecurityDevice",
             "designSystems",
@@ -1327,6 +1446,7 @@ mod tests {
             "AccountArchive",
             "AccountImportPreview",
             "AccountImportReport",
+            "SubscriptionStatus",
             "BackupStatus",
             "SecurityCenter",
             "BrandKitsResponse",

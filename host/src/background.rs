@@ -29,6 +29,7 @@ pub fn start(hub: &Arc<Hub>) {
         async move { market::agent_sign_in::refresh(&hub).await }
     });
     tokio::spawn(usage::poll(hub.clone()));
+    tokio::spawn(crate::subscription::run(hub.clone()));
     tokio::spawn(crate::proactive::run(hub.clone()));
     crate::backup::start(hub);
     tokio::spawn(crate::sync::notifications::digest_loop(hub.clone()));
