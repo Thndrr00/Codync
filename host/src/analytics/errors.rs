@@ -231,8 +231,7 @@ mod tests {
         .expect("a report")
         .properties();
         remember(&p);
-        let kept = recent().pop().expect("the payload just remembered");
-        let text = kept.to_string();
+        let text = recent().iter().map(|value| value.to_string()).collect::<String>();
         assert!(text.contains("TypeError"));
         assert!(!text.contains("/Users/me"), "paths outside the code base are cut down");
         assert!(!text.contains("message"));
