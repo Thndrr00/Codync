@@ -25,7 +25,7 @@ fn routine_names(hub: &Hub, bot: &str) -> HashMap<String, String> {
     routines
         .into_iter()
         .map(|(id, owner, name)| {
-            let label = if owner == bot { name } else { format!("{} \u{b7} {name}", bot_name(hub, &owner)) };
+            let label = if owner.as_str() == bot { name } else { format!("{} \u{b7} {name}", bot_name(hub, &owner)) };
             (id, label)
         })
         .collect()
@@ -191,7 +191,7 @@ pub(super) fn webhooks(hub: &Arc<Hub>, bot: &str) -> Vec<Value> {
 pub(super) fn templates(hub: &Arc<Hub>, bot: &str, values: &Value) -> Result<Vec<Value>> {
     let mut bots = agent_bots(hub)?;
     // This bot first: the pickers default to their first choice.
-    bots.sort_by_key(|(id, _)| id != bot);
+    bots.sort_by_key(|(id, _)| id.as_str() != bot);
     let bots: Vec<Value> = bots.iter().map(|(id, name)| choice(id, name)).collect();
     let mut cards = Vec::new();
     if let Some(id) = values["template"].as_str()
@@ -267,8 +267,8 @@ pub(super) fn compare(hub: &Arc<Hub>, bot: &str, values: &Value) -> Vec<Value> {
             "compare",
             json!({}),
             vec![
-                field("runA", "First run", first.unwrap_or(&runs[1].id), list.clone()),
-                field("runB", "Second run", second.unwrap_or(&runs[0].id), list),
+                field("runA", "First run", first.unwrap_or(runs[1].id.as_str()), list.clone()),
+                field("runB", "Second run", second.unwrap_or(runs[0].id.as_str()), list),
             ],
         )],
     )];
