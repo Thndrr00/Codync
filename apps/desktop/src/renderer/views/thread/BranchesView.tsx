@@ -3,7 +3,7 @@ import { Button, ChipChoice, IconButton, SearchField } from '../../components/Co
 import { ModalHeader, SheetPage } from '../../components/Overlay'
 import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
-import { branchStateLabel, branchThread, type Branch } from '../../lib/branches'
+import { branchIsOpen, branchStateLabel, branchThread, type Branch } from '../../lib/branches'
 import { avatarColor } from '../../lib/theme'
 import { useStore } from '../../store/context'
 import { relativeTime } from './chat-items'
@@ -79,7 +79,7 @@ export function BranchesView({ botId, close }: { botId: string; close: () => voi
       }} />
   }
 
-  const shown = (branches ?? []).filter((branch) => (filter === 'all' || branch.state !== 'archived') && branch.name.toLowerCase().includes(query.toLowerCase()))
+  const shown = (branches ?? []).filter((branch) => (filter === 'all' || branchIsOpen(branch)) && branch.name.toLowerCase().includes(query.toLowerCase()))
   return <SheetPage>
     <ModalHeader title="Branches" subtitle="Work in parallel without changing the main chat" onClose={close} />
     <VStack gap={12} className="branches">

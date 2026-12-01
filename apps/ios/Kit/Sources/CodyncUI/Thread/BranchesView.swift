@@ -186,7 +186,7 @@ struct BranchConversationView: View {
                         Text("This branch starts from the main chat. Send it a note to begin.")
                             .font(.subheadline).foregroundStyle(Palette.secondary).padding(24)
                     }
-                    ForEach(entries.filter { $0.kind == "user" || $0.kind == "agent" }) { entry in
+                    ForEach(entries.filter(\.isChat)) { entry in
                         ChatRow(entry: entry, groupStart: true, chat: store.bots[botId], openTrace: { showTrace = true })
                     }
                     if let bot = store.bots[botId], bot.isWorking(in: botId, thread: branch.threadId) {
