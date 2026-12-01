@@ -129,6 +129,7 @@ private fun updateLine(service: ServiceEntry): String {
                 "${service.version} · ${tr("up to date")}$when_"
             }
         service.latest != null -> "${tr("latest release")} ${service.latest}$when_"
+        if service.version != null -> "${service.version}$when_"
         service.checkedAt != null -> "${tr("checked; this instance does not say its version")} · ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(service.checkedAt))}"
         else -> tr("not checked yet")
     }

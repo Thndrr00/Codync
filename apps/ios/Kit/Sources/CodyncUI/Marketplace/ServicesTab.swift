@@ -102,6 +102,7 @@ struct ServicesTab: View {
                 : "\(version) · \(L10n.tr("up to date"))\(checked)"
         }
         if let latest = service.latest { return "\(L10n.tr("latest release")) \(latest)\(checked)" }
+        if let version = service.version { return "\(version)\(checked)" }
         if let date { return "\(L10n.tr("checked; this instance does not say its version")) · \(date)" }
         return L10n.tr("not checked yet")
     }
