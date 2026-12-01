@@ -23,6 +23,16 @@ impl Actor {
         tokio::task::spawn_blocking(move || context::resolve(&hub.store, &cfg, &session)).await?
     }
 
+    /// What a side conversation's new session is told first. A branch gets the main chat it grew from.
+    fn side_intro(&self, root: &str) -> String {
+        if root.starts_with(crate::chat::branches::PREFIX)
+            && let Ok(Some(branch)) = crate::chat::branches::of_thread(&self.hub.store, &self.cfg.id, root)
+        {
+            return crate::chat::branches::intro(&self.hub.store, &branch).unwrap_or_else(|_| Self::thread_intro(root));
+        }
+        Self::thread_intro(root)
+    }
+
     /// The prompt for `text` in session `sid`: what the agent should hear first (its profile, a handoff, a thread's
     /// start, a memory change) and after (a profile update, how to share files).
     fn compose(&mut self, initial: &Snapshot, text: &str) -> Result<String> {
@@ -55,7 +65,7 @@ impl Actor {
             if self.thread_intro.as_ref().is_some_and(|(session, _)| session == sid) {
                 self.thread_intro = None;
             }
-            Some(Self::thread_intro(&root))
+            Some(self.side_intro(&root))
         } else if self.thread_intro.as_ref().is_some_and(|(session, _)| session == sid) {
             self.thread_intro.take().map(|(_, intro)| intro)
         } else {

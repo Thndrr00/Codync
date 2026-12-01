@@ -5,28 +5,71 @@ import { useModel } from '../lib/observable'
 import { foldsAfterRename, rosterGroups, rosterLines, sameRosterGroup, sectionRename, shownRows, shownSection } from '../lib/roster-sections'
 import type { BotStore } from './bot-store'
 import type { AppModel, BotRef } from './app-model'
-import { useState } from 'react'
-import { matchesRoster, type RosterFilter, type RosterGrouping } from '../lib/roster-query'
+import { useEffect, useState } from 'react'
+import { matchesRoster, type RosterFilter, type RosterGrouping, type RosterView } from '../lib/roster-query'
+import { RosterViewsModel } from './roster-views'
 
 /** Device-local section ordering and folding, matching the iPhone roster. */
 export function useComputerRoster(app: AppModel, shown: Set<string>) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<RosterFilter>('all')
   const [grouping, setGrouping] = useState<RosterGrouping>('manual')
+  const [model, setModel] = useState('')
+  const [section, setSection] = useState('')
+  const [computer, setComputer] = useState('')
+  const [activeView, setActiveView] = useState<string | null>(null)
+  const [views] = useState(() => new RosterViewsModel())
+  useModel(views)
   const order = useModel(app.computerOrder).ids
   const [collapsed, setCollapsed] = usePref(prefs.collapsedComputers)
   const [sectionOrders, setSectionOrders] = usePref(prefs.rosterSectionOrder)
   const [folded, setFolded] = usePref(prefs.collapsedRosterSections)
   const computers = orderedComputers(app.computers, order)
+  const storeIds = computers.map((computer) => computer.id).join(',')
+  useEffect(() => {
+    views.follow(computers.map((computer) => app.store(computer.id)).filter((store): store is BotStore => store !== null))
+    return () => views.dispose()
+  }, [app, views, storeIds]) // eslint-disable-line react-hooks/exhaustive-deps
   const allItems = app.roster.filter((item) => shown.has(item.ref.computerId))
-  const filtered = query.trim() !== '' || filter !== 'all'
-  const sections = computerSections(computers.filter((c) => shown.has(c.id)), allItems.filter((i) => matchesRoster(i.bot, query, filter)))
+  const matchesView = (bot: { model?: string | null; section?: string | null }, computerId: string) =>
+    (!model || bot.model === model) && (!section || bot.section === section) && (!computer || computerId === computer)
+  const filtered = query.trim() !== '' || filter !== 'all' || model !== '' || section !== '' || computer !== ''
+  const sections = computerSections(computers.filter((c) => shown.has(c.id) && (!computer || c.id === computer)), allItems.filter((i) => matchesRoster(i.bot, query, filter) && matchesView(i.bot, i.ref.computerId)))
     .map((section) => ({ ...section, store: app.store(section.computer.id) }))
     .filter((section): section is typeof section & { store: BotStore } => section.store !== null)
   const grouped = sections.length > 1
+  const viewModels = [...new Set(allItems.map((item) => item.bot.model).filter((value): value is string => !!value))].sort()
+  const viewSections = [...new Set(allItems.map((item) => item.bot.section).filter((value): value is string => !!value))].sort()
   return {
     sections,
     allItems, query, setQuery, filter, setFilter, grouping, setGrouping, filtered,
+    views: views.views, viewsBusy: views.busy, viewsLoading: !views.loaded, viewsError: views.error,
+    activeView, viewModels, viewSections,
+    currentView: { filter, ...(model ? { model } : {}), ...(section ? { section } : {}), ...(computer ? { computerId: computer } : {}) },
+    viewComputers: computers.filter((c) => shown.has(c.id)).map((c) => ({ id: c.id, name: c.name })),
+    applyView(view: RosterView) {
+      setQuery(''); setFilter(view.filter); setModel(view.model ?? ''); setSection(view.section ?? ''); setComputer(view.computerId ?? ''); setActiveView(view.id)
+    },
+    clearView() {
+      setQuery(''); setFilter('all'); setModel(''); setSection(''); setComputer(''); setActiveView(null)
+    },
+    async saveView(name: string, choices: { filter?: RosterFilter; model?: string; section?: string; computerId?: string } = {}) {
+      const view: RosterView = {
+        id: '', name, filter: choices.filter ?? filter,
+        ...((choices.model ?? model) ? { model: choices.model ?? model } : {}),
+        ...((choices.section ?? section) ? { section: choices.section ?? section } : {}),
+        ...((choices.computerId ?? computer) ? { computerId: choices.computerId ?? computer } : {}),
+      }
+      const saved = await views.save(view)
+      if (saved) {
+        const latest = views.views.find((candidate) => candidate.name === name.trim())
+        if (latest) setActiveView(latest.id)
+      }
+      return saved
+    },
+    async deleteView(id: string) {
+      if (await views.remove(id)) setActiveView((current) => current === id ? null : current)
+    },
     canReorder: !filtered && grouping === 'manual',
     grouped,
     collapsed,

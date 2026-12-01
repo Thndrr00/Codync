@@ -1,6 +1,6 @@
 import Foundation
 
-public enum RosterFilter: String, CaseIterable, Sendable {
+public enum RosterFilter: String, CaseIterable, Codable, Sendable {
     case all, unread, attention, working, pinned
 
     public var title: String {

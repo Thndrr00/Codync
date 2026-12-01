@@ -64,6 +64,7 @@ import kotlinx.coroutines.delay
     showGroupByProject: Boolean,
     bots: List<Bot>,
     modifier: Modifier = Modifier,
+    viewControl: (@Composable () -> Unit)? = null,
 ) {
     val haptics = LocalCodyncHaptics.current
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -102,6 +103,7 @@ import kotlinx.coroutines.delay
                     onGroupByProjectChange(!groupByProject)
                 }
             }
+            viewControl?.invoke()
         }
     }
 }

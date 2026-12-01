@@ -133,6 +133,8 @@ export interface Bot {
   activity: string
   startedAt?: number | null
   workingChat?: string | null
+  /** The side conversation the running turn belongs to (`branch:…`, `doc:…`); null in the main chat. */
+  workingThread?: string | null
   unread: number
   lastMessage?: string | null
   lastAt: number
@@ -208,6 +210,7 @@ export function normalizeBot(raw: Partial<Bot> & { id: string }): Bot {
     activity: raw.activity ?? '',
     startedAt: raw.startedAt ?? null,
     workingChat: raw.workingChat ?? null,
+    workingThread: raw.workingThread ?? null,
     unread: raw.unread ?? 0,
     lastMessage: raw.lastMessage ?? null,
     lastAt: raw.lastAt ?? createdAt,
@@ -246,7 +249,8 @@ export const isGroup = (b: Bot) => b.kind === 'group'
 export const isWorking = (b: Bot) => b.status === 'working' || b.status === 'needsInput'
 export const needsInput = (b: Bot) => b.status === 'needsInput'
 /** Working right now in this chat (its own, or a group it's in). */
-export const isWorkingIn = (b: Bot, chat: string) => isWorking(b) && (b.workingChat ?? b.id) === chat
+export const isWorkingIn = (b: Bot, chat: string, thread?: string | null) =>
+  isWorking(b) && (b.workingChat ?? b.id) === chat && (thread === undefined || (b.workingThread ?? null) === thread)
 export const folderName = (b: Bot) =>
   b.managedWorkspace ? 'Personal workspace' : (b.cwd.split(/[\\/]/).filter(Boolean).pop() ?? b.cwd)
 

@@ -98,6 +98,8 @@ public struct Bot: Codable, Identifiable, Hashable, Sendable {
     public var startedAt: Int64?
     /// Where the running turn talks: the bot's own chat, or a group.
     public var workingChat: String?
+    /// The side conversation the running turn belongs to (`branch:…`, `doc:…`); nil in the main chat.
+    public var workingThread: String?
     /// The fallback it runs on; nil on its own agent.
     public var agentStep: AgentStep?
     /// Agents of its chain resting now.
@@ -111,6 +113,10 @@ public struct Bot: Codable, Identifiable, Hashable, Sendable {
     /// Working right now in this chat (not in a group it's in, or the reverse).
     public func isWorking(in chat: String) -> Bool {
         isWorking && (workingChat ?? id) == chat
+    }
+    /// Working right now in this chat's main conversation (`thread == nil`) or one of its side conversations.
+    public func isWorking(in chat: String, thread: String?) -> Bool {
+        isWorking(in: chat) && (workingThread ?? nil) == thread
     }
     public var needsInput: Bool { status == "needsInput" }
     /// Its band in the list: pinned bots, then the rest. Dragging stays inside a band.
@@ -177,6 +183,7 @@ extension Bot {
         activity = try c.decodeIfPresent(String.self, forKey: .activity) ?? ""
         startedAt = try c.decodeIfPresent(Int64.self, forKey: .startedAt)
         workingChat = try c.decodeIfPresent(String.self, forKey: .workingChat)
+        workingThread = try c.decodeIfPresent(String.self, forKey: .workingThread)
         agentStep = try? c.decodeIfPresent(AgentStep.self, forKey: .agentStep)
         resting = (try? c.decodeIfPresent([AgentRest].self, forKey: .resting)) ?? []
         unread = try c.decodeIfPresent(Int.self, forKey: .unread) ?? 0

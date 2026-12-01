@@ -3,9 +3,10 @@
 //! direct end-to-end encrypted channel phones use (see `channel`).
 
 mod apps_bridge;
-mod attention;
 pub mod apps_runtime;
+mod attention;
 mod bots;
+mod branches;
 mod catalog;
 mod computer_activity;
 pub mod devices;
@@ -26,6 +27,7 @@ mod recipe;
 mod remote;
 mod replies;
 mod roster;
+mod roster_views;
 mod saved_searches;
 
 pub use events::{events_stream, term_events};
@@ -218,6 +220,15 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     }
     if attention::METHODS.contains(&method) {
         return attention::call(hub, caller, method, &b).await;
+    }
+    if branches::METHODS.contains(&method) {
+        return branches::call(hub, method, &b).await;
+    }
+    if method == "conversationOutline" {
+        return crate::chat::outline::call(hub, &b).await;
+    }
+    if roster_views::METHODS.contains(&method) {
+        return roster_views::call(hub, caller, method, &b);
     }
     if replies::METHODS.contains(&method) {
         return replies::call(hub, method, &b);

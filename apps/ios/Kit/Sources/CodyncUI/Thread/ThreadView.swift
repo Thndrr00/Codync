@@ -11,6 +11,8 @@ public struct ThreadView: View {
     public init(botId: String) { self.botId = botId }
     @Environment(BotStore.self) var model
     @State var showTrace = false
+    @State var showBranches = false
+    @State var showOutline = false
     /// The message the composer's next send quotes.
     @State var replyingTo: Entry?
     @State var botChat: BotChatTarget?
@@ -77,6 +79,7 @@ public struct ThreadView: View {
             .readingConversation(botId)
             .reviewReading(botId: botId, unobscured: following && !calling && !showTrace && botChat == nil
                            && openArtifact == nil && openCall == nil && details == nil && !editingGroup
+                           && !showBranches && !showOutline
                            && model.composerDraft(for: botId).isEmpty && model.fileDownloads.export == nil)
             .onChange(of: model.voiceCallRequest, initial: true) { _, _ in
                 if model.takeVoiceCallRequest(for: botId) { startShortcutCall() }
@@ -85,6 +88,12 @@ public struct ThreadView: View {
             .fileExportSheet(model, botId: botId, active: details == nil)
             .codyncSheet(isPresented: $showTrace) {
                 TraceView(botId: botId)
+            }
+            .codyncSheet(isPresented: $showBranches) {
+                BranchesView(botId: botId)
+            }
+            .codyncSheet(isPresented: $showOutline) {
+                ConversationOutlineView(botId: botId)
             }
             .codyncSheet(item: $botChat) { BotConversationView(botId: botId, peerId: $0.id) }
             .codyncSheet(item: $openArtifact) { ArtifactView(target: $0) }
@@ -330,7 +339,7 @@ extension ThreadView {
             .tracked(.screenViewed(.chat))
     }
 
-    private var working: Bool { bot?.isWorking(in: botId) == true && !model.isOffline }
+    private var working: Bool { bot?.isWorking(in: botId, thread: nil) == true && !model.isOffline }
 
     /// iPhone's messages: all this device has, earlier ones from the computer as the reader
     /// scrolls up; the chat follows the newest message until they scroll away, and a reply is
@@ -399,6 +408,17 @@ extension ThreadView {
                 }
                 if model.screen != nil {
                     ToolbarItem(placement: .topBarTrailing) { computerButton }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("Conversation outline", systemImage: "list.bullet.indent") { showOutline = true }
+                        if bot?.isGroup != true {
+                            Button("Branches", systemImage: "arrow.triangle.branch") { showBranches = true }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .accessibilityLabel("Conversation tools")
                 }
             }
     }

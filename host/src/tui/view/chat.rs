@@ -189,6 +189,9 @@ pub(super) fn chat(buf: &mut Buffer, r: Rect, app: &mut App, narrow: bool) {
             app.chat_scroll = total.saturating_sub(to.max(h));
         }
     }
+    if let Some((_, from, to)) = app.focus_entry.take().and_then(|id| built.messages.into_iter().find(|m| m.0 == id)) {
+        app.chat_scroll = total.saturating_sub(h + from.min(to));
+    }
     app.chat_scroll = app.chat_scroll.min(max);
     app.chat_top = total > 0 && app.chat_scroll == max;
     let start = total.saturating_sub(h + app.chat_scroll);

@@ -76,7 +76,7 @@ function DestinationComposer({ botId, thread, reply, about, cancelReply, onCall,
   const composing = useRef(false)
   /** Text pasted into this draft since the last send. */
   const pasted = useRef<string[]>([])
-  const working = !!bot && isWorkingIn(bot, botId)
+  const working = !!bot && isWorkingIn(bot, botId, thread)
   const empty = !draft.trim() && !files.length
   /** A session the person runs in their own terminal: it is read here, answered in that terminal. */
   const terminal = !!bot && bot.backend === 'external'

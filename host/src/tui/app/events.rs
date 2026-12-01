@@ -156,6 +156,28 @@ impl App {
     }
 
     fn on_reply(&mut self, after: After, r: Result<Value, String>) {
+        if matches!(after, After::Attention | After::AttentionDone | After::AttentionBadge) {
+            self.attention_reply(&after, r);
+            return;
+        }
+        if matches!(after, After::Outline) {
+            self.outline_reply(r);
+            return;
+        }
+        match &after {
+            After::Branches => self.branches_reply(r),
+            After::BranchDone => self.branch_done(r),
+            After::BranchCreated => self.branch_created(r),
+            After::BranchThread(root) => self.branch_thread_reply(root, r),
+            After::BranchSent(root) => self.branch_sent(root, r),
+            _ => {}
+        }
+        if matches!(
+            after,
+            After::Branches | After::BranchDone | After::BranchCreated | After::BranchThread(_) | After::BranchSent(_)
+        ) {
+            return;
+        }
         if let After::Replies(bot) = after {
             self.replies_loaded(&bot, r);
             return;
@@ -248,6 +270,15 @@ impl App {
         };
         match after {
             After::Replies(_)
+            | After::Attention
+            | After::AttentionDone
+            | After::AttentionBadge
+            | After::Outline
+            | After::Branches
+            | After::BranchDone
+            | After::BranchCreated
+            | After::BranchThread(_)
+            | After::BranchSent(_)
             | After::Nothing
             | After::Tracked
             | After::Answered(_)

@@ -2,8 +2,10 @@
 
 mod always;
 mod analytics;
+pub mod attention;
 pub mod beliefs;
 mod bot;
+pub mod branches;
 pub mod channels;
 mod editor;
 mod events;
@@ -15,6 +17,7 @@ mod input;
 mod model;
 mod navigate;
 mod new_bot;
+pub mod outline;
 mod overlay_keys;
 pub mod proposals;
 pub mod replies;
@@ -63,6 +66,8 @@ struct PendingSend {
 #[allow(clippy::struct_excessive_bools, reason = "independent UI flags, not a state machine")]
 pub struct App {
     pub roster_tools: roster_tools::RosterTools,
+    /// The attention inbox's roster badge.
+    pub attention: attention::Badge,
     pub client: Client,
     pub(super) tx: UnboundedSender<Msg>,
     pub url: String,
@@ -132,6 +137,8 @@ pub struct App {
     pub reply: Option<String>,
     /// A message picked to act on: reply, react, copy, save its files (`r`, then j/k and ↵).
     pub pick: Option<String>,
+    /// A message the transcript should bring into view on its next draw (a conversation outline's Jump).
+    pub focus_entry: Option<String>,
     /// Chat lines showing their full text: a handoff (`o` on the picked line).
     pub unfolded: HashSet<String>,
     /// Voice calls' own messages, by call id (`callEntries`): the chat loaded here may not reach back to them.
@@ -167,6 +174,7 @@ impl App {
     pub fn new(client: Client, tx: UnboundedSender<Msg>, url: String) -> Self {
         Self {
             roster_tools: roster_tools::RosterTools::default(),
+            attention: attention::Badge::default(),
             download: None,
             exporting: None,
             artifact_titles: super::manage::ArtifactTitles::default(),
@@ -216,6 +224,7 @@ impl App {
             chat_top: false,
             reply: None,
             pick: None,
+            focus_entry: None,
             unfolded: HashSet::new(),
             call_entries: HashMap::new(),
             market: (vec![], vec![]),
@@ -430,6 +439,7 @@ impl App {
     /// Drops expired toasts and keeps the viewed bot marked read.
     pub fn tick(&mut self) {
         self.documents_tick();
+        self.attention_tick();
         if self.selected.is_none()
             && let Some(id) = self.roster().first().map(|b| b.id.clone())
         {

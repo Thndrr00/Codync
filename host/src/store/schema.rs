@@ -186,6 +186,7 @@ impl Store {
         )?;
         migrate(&c)?;
         super::runtime::create_tables(&c)?;
+        super::branches::open(&c)?;
         super::documents::open(&c)?;
         super::mcp_policies::open(&c)?;
         super::discord::open(&c)?;

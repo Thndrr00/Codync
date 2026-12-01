@@ -83,6 +83,8 @@ data class Bot(
     val createdAt: Long = 0,
     val startedAt: Long? = null,
     val workingChat: String? = null,
+    /** The side conversation the running turn belongs to (`branch:…`, `doc:…`); null in the main chat. */
+    val workingThread: String? = null,
     val lastMessage: String? = null,
     val lastAt: Long = 0,
     val status: String = "idle",
@@ -134,6 +136,8 @@ data class Bot(
 
     /** Working right now in this chat (its own, or a group it's in). */
     fun isWorking(chat: String): Boolean = status in listOf("working", "needsInput") && (workingChat ?: id) == chat
+    fun isWorking(chat: String, thread: String?): Boolean =
+        isWorking(chat) && workingThread == thread
 }
 
 object HostClient {

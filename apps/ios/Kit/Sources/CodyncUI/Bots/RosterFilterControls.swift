@@ -6,14 +6,27 @@ public struct RosterFilterControls: View {
     @Binding var filter: RosterFilter
     @Binding var byProject: Bool
     @Binding var showHistory: Bool
+    /// The computers shown, for the roster's attention badge.
+    let attentionStores: [BotStore]
+    /// Opens the unified attention inbox; nil hides its badge.
+    let openAttention: (() -> Void)?
+    /// The saved view narrowing the roster now, and what to do when the person picks one.
+    let activeView: RosterView?
+    let applyView: ((RosterView) -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(query: Binding<String>, filter: Binding<RosterFilter>, byProject: Binding<Bool>, showHistory: Binding<Bool>) {
+    public init(query: Binding<String>, filter: Binding<RosterFilter>, byProject: Binding<Bool>, showHistory: Binding<Bool>,
+                attentionStores: [BotStore] = [], openAttention: (() -> Void)? = nil,
+                activeView: RosterView? = nil, applyView: ((RosterView) -> Void)? = nil) {
         _query = query
         _filter = filter
         _byProject = byProject
         _showHistory = showHistory
+        self.attentionStores = attentionStores
+        self.openAttention = openAttention
+        self.activeView = activeView
+        self.applyView = applyView
     }
 
     public var body: some View {
@@ -28,6 +41,14 @@ public struct RosterFilterControls: View {
                     }
                 } label: { Text(filter.title).font(.caption) }
                 Spacer()
+                if let applyView {
+                    RosterViewsButton(stores: attentionStores, active: activeView, currentFilter: filter, apply: applyView)
+                        .id(attentionStores.map(\.computer.id).joined(separator: ","))
+                }
+                if let openAttention, !attentionStores.isEmpty {
+                    AttentionBadgeButton(stores: attentionStores, open: openAttention)
+                        .id(attentionStores.map(\.computer.id).joined(separator: ","))
+                }
                 Button(byProject ? "By project" : "Manual order") { withAnimation(Motion.reduced(Motion.layout, reduceMotion)) { byProject.toggle() } }
                     .buttonStyle(.secondary)
                 Button { withAnimation(Motion.reduced(Motion.layout, reduceMotion)) { showHistory = true } } label: { Image(systemName: "magnifyingglass").accessibilityLabel("Search history") }

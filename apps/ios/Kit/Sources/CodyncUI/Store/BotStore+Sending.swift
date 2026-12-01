@@ -48,12 +48,12 @@ extension BotStore {
     /// `draft`: whose draft it is (the chat's when nil). `replyTo`: the chat message it quotes.
     @discardableResult
     func sendComposerDraft(to botId: String, draft key: String? = nil, replyTo: ReplyQuote? = nil,
-                           files: [OutgoingFile] = []) -> Bool {
+                           files: [OutgoingFile] = [], thread: String? = nil) -> Bool {
         let key = key ?? botId
         let text = composerDraft(for: key)
         guard !retired, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !files.isEmpty else { return false }
         let pasted = composerPasted[key] ?? []
-        send(text, to: botId, replyTo: replyTo, nonce: UUID().uuidString, files: files, pasted: pasted)
+        send(text, to: botId, replyTo: replyTo, nonce: UUID().uuidString, files: files, pasted: pasted, thread: thread)
         setComposerDraft("", for: key)
         return true
     }
@@ -69,7 +69,8 @@ extension BotStore {
 
     @discardableResult
     func send(_ text: String, to botId: String, replyTo: ReplyQuote?, nonce: String, files: [OutgoingFile] = [],
-              pasted: [String] = [], call: String? = nil, form: [String: JSONSample]? = nil) -> Task<SendProgress, Never>? {
+              pasted: [String] = [], call: String? = nil, form: [String: JSONSample]? = nil,
+              thread: String? = nil) -> Task<SendProgress, Never>? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty || !files.isEmpty || form?.isEmpty == false, !retired else { return nil }
         if call == nil { ReviewInvitation.shared.sent(nonce) }
@@ -83,16 +84,17 @@ extension BotStore {
         }
         let local = Entry(
             id: "local-\(nonce)", seq: Int64.max, botId: botId, rev: 0, kind: "user",
-            turn: 0, data: data, createdAt: Int64(Date.now.timeIntervalSince1970 * 1000), updatedAt: 0
+            turn: 0, data: data, createdAt: Int64(Date.now.timeIntervalSince1970 * 1000), updatedAt: 0,
+            threadId: thread
         )
         upsert(local)
         storage.lastComputerId = computer.id
         if let bot = bots[botId] { onSent?(bot, .sending) }
         // The relay mailbox holds text only: files, and the call a message was said in, wait for the computer.
-        if canQueue, files.isEmpty, call == nil, form == nil, let remote = transport as? any RemoteTransport {
+        if canQueue, files.isEmpty, call == nil, form == nil, thread == nil, let remote = transport as? any RemoteTransport {
             return enqueue(remote, text: trimmed, botId: botId, replyTo: replyTo?.id, nonce: nonce)
         }
-        return deliver(trimmed, botId: botId, replyTo: replyTo?.id, nonce: nonce, pasted: pasted, call: call, form: form)
+        return deliver(trimmed, botId: botId, replyTo: replyTo?.id, nonce: nonce, pasted: pasted, call: call, form: form, thread: thread)
     }
 
     /// A filled-in form on an artifact: sent as the user's message, quoting the artifact's card.
@@ -102,7 +104,8 @@ extension BotStore {
     }
 
     private func deliver(_ text: String, botId: String, replyTo: String?, nonce: String, pasted: [String] = [],
-                         call: String? = nil, form: [String: JSONSample]? = nil) -> Task<SendProgress, Never> {
+                         call: String? = nil, form: [String: JSONSample]? = nil,
+                         thread: String? = nil) -> Task<SendProgress, Never> {
         Task {
             do {
                 // Safe to repeat: the computer skips a nonce it already has.
@@ -120,7 +123,7 @@ extension BotStore {
                     }
                     try Task.checkCancellation()
                     return try await client.send(botId: botId, text: text, clientNonce: nonce, replyTo: replyTo, attachments: ids,
-                                                 pasted: pasted, call: call, form: form)
+                                                 pasted: pasted, call: call, form: form, threadId: thread)
                 }
                 outgoingFiles[nonce] = nil
                 upsert(e)

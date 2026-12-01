@@ -5,7 +5,8 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Filter {
     #[default]
     All,
@@ -57,6 +58,17 @@ pub fn project(bot: &Bot) -> &str {
     }
 }
 
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
+pub struct SavedView {
+    pub name: String,
+    #[serde(default)]
+    pub filter: Filter,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub section: Option<String>,
+}
+
 #[derive(Default)]
 pub struct RosterTools {
     pub query: Editor,
@@ -75,6 +87,9 @@ pub struct RosterTools {
     pub sequence: u64,
     pub stopping: std::collections::HashMap<String, (Option<i64>, std::time::Instant)>,
     pub preferences_context: Option<String>,
+    /// Saved roster views for this device, and the one narrowing the roster now.
+    pub views: Vec<SavedView>,
+    pub active_view: Option<usize>,
 }
 
 impl RosterTools {
@@ -106,6 +121,66 @@ impl App {
             .collect()
     }
 
+    /// Applies the next saved view (or none after the last one).
+    pub(super) fn cycle_view(&mut self) {
+        if self.roster_tools.views.is_empty() {
+            self.flash("No saved views yet: alt-s saves this one");
+            return;
+        }
+        let next = match self.roster_tools.active_view {
+            None => Some(0),
+            Some(index) if index + 1 < self.roster_tools.views.len() => Some(index + 1),
+            Some(_) => None,
+        };
+        self.roster_tools.active_view = next;
+        if let Some(view) = next.and_then(|i| self.roster_tools.views.get(i)) {
+            self.roster_tools.filter = view.filter;
+            self.flash(&format!("View · {}", view.name));
+        } else {
+            self.flash("All bots");
+        }
+        self.save_roster_preferences();
+    }
+
+    /// Saves the current filter, model and section as a device view.
+    pub(super) fn save_view(&mut self) {
+        let model = self.bot().and_then(|bot| bot.model.clone());
+        let section = self.bot().and_then(|bot| bot.section.clone());
+        let filter = self.roster_tools.filter;
+        let name = [filter.title().to_owned(), model.clone().unwrap_or_default(), section.clone().unwrap_or_default()]
+            .into_iter()
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join(" · ");
+        if self
+            .roster_tools
+            .views
+            .iter()
+            .any(|view| view.filter == filter && view.model == model && view.section == section)
+        {
+            self.flash("That view is already saved");
+            return;
+        }
+        self.roster_tools.views.push(SavedView { name: name.clone(), filter, model, section });
+        self.roster_tools.active_view = Some(self.roster_tools.views.len() - 1);
+        self.save_roster_preferences();
+        self.flash(&format!("Saved view · {name}"));
+    }
+
+    /// Removes the view that is narrowing the roster now.
+    pub(super) fn delete_view(&mut self) {
+        let Some(index) = self.roster_tools.active_view else {
+            self.flash("Pick a saved view with V first");
+            return;
+        };
+        if index < self.roster_tools.views.len() {
+            let removed = self.roster_tools.views.remove(index);
+            self.roster_tools.active_view = None;
+            self.save_roster_preferences();
+            self.flash(&format!("Removed view · {}", removed.name));
+        }
+    }
+
     pub(super) fn stop_from_roster(&mut self, id: &str) {
         let Some(bot) = self.bots.get(id).filter(|b| matches!(b.status, Status::Working | Status::NeedsInput)) else {
             return;
@@ -122,7 +197,12 @@ impl App {
     }
 
     pub fn roster_matches(&self, bot: &Bot) -> bool {
+        let view = self.roster_tools.active_view.and_then(|i| self.roster_tools.views.get(i));
         self.roster_tools.filter.matches(bot)
+            && view.is_none_or(|view| {
+                view.model.as_deref().is_none_or(|model| bot.model.as_deref() == Some(model))
+                    && view.section.as_deref().is_none_or(|section| bot.section.as_deref() == Some(section))
+            })
             && (self.roster_tools.history
                 || self.roster_tools.query.text.split_whitespace().all(|term| {
                     let term = term.to_lowercase();

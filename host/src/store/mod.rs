@@ -7,7 +7,9 @@
 
 mod analytics;
 pub mod apps;
+mod attention;
 mod bots;
+mod branches;
 mod computer_activity;
 mod devices;
 mod documents;
@@ -16,14 +18,16 @@ pub mod flow_steps;
 pub mod flows;
 mod inflight;
 pub(crate) mod mcp_policies;
-mod attention;
 mod memory;
 mod model;
 pub mod open_items;
+mod outline;
 mod replies;
 mod research;
 mod roster;
+mod roster_views;
 mod saved_searches;
+pub use roster_views::{RosterView, ViewFilter};
 pub use saved_searches::{SearchScope, search_terms};
 pub mod runtime;
 mod schema;
@@ -37,6 +41,7 @@ pub(crate) mod slack;
 pub(crate) mod whatsapp;
 
 pub use apps::{AppLink, AppLinkMode, BotApp};
+pub use branches::{Branch, BranchState};
 pub use computer_activity::{ComputerActivity, ComputerActivityResult};
 pub use devices::{Device, DeviceSource, Scope};
 pub use documents::{Document, DocumentDraft, ReviewDecision, ReviewStatus};

@@ -8,8 +8,10 @@
 
 mod activity;
 mod analytics;
+mod attention;
 mod beliefs;
 mod bot_chat;
+mod branches;
 mod buffer;
 mod channels;
 mod chat;
@@ -24,6 +26,7 @@ mod lead_agent;
 mod network;
 mod network_rules;
 mod new_bot;
+mod outline;
 mod overlay;
 mod pair;
 mod permission;

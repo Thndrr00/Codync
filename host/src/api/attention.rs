@@ -71,8 +71,19 @@ async fn act(hub: &Arc<Hub>, device: &str, body: &Value) -> Result<Value> {
     Ok(json!({"results": results}))
 }
 
-/// Answers one approval card with its one-time allow or reject choice.
+/// Answers one approval card with its one-time allow or reject choice, or one artifact's review.
 async fn answer(hub: &Arc<Hub>, key: &str, action: Action) -> Result<()> {
+    if let Some(rest) = key.strip_prefix("review:") {
+        let (bot, artifact) = rest.split_once(':').context("unknown review item")?;
+        let approval = if action == Action::Approve {
+            crate::chat::artifacts::Approval::Approved
+        } else {
+            // Rejecting sends it back to draft, which leaves the in-review inbox.
+            crate::chat::artifacts::Approval::Draft
+        };
+        crate::chat::artifacts::set_approval(hub, bot, artifact, approval, "You")?;
+        return Ok(());
+    }
     let entry = key.strip_prefix("approval:").ok_or_else(|| anyhow!("only approvals can be approved or rejected"))?;
     let card = super::permission::card(hub, entry)?;
     let kind = if action == Action::Approve { "allow_once" } else { "reject_once" };

@@ -16,6 +16,8 @@ struct Composer: View {
     var onInterrupt: (() -> Void)?
     /// An artifact's viewer: every message is about the artifact (a reply to its card), from a draft of its own.
     var artifact: Artifact?
+    /// A branch's own conversation; nil in the main chat.
+    var thread: String?
     @Environment(BotStore.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The field owns its text; the store only keeps a copy. A field bound straight to the
@@ -39,8 +41,10 @@ struct Composer: View {
     @ScaledMetric(relativeTo: .body) private var lineHeight: CGFloat = 22
 
     private var bot: Bot? { model.bots[botId] }
-    private var draftKey: String { artifact.map(BotStore.artifactDraftKey) ?? botId }
-    private var working: Bool { bot?.isWorking(in: botId) == true }
+    private var draftKey: String {
+        artifact.map(BotStore.artifactDraftKey) ?? thread.map { "\(botId)/\($0)" } ?? botId
+    }
+    private var working: Bool { bot?.isWorking(in: botId, thread: thread) == true }
 
     private var isEmpty: Bool { draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && files.isEmpty }
 
@@ -418,7 +422,7 @@ struct Composer: View {
         guard canSend else { return }
         withAnimation(Motion.reduced(Motion.conversation, reduceMotion)) {
             guard model.sendComposerDraft(to: botId, draft: draftKey, replyTo: artifact?.replyQuote ?? replyingTo?.replyQuote,
-                                          files: files) else { return }
+                                          files: files, thread: thread) else { return }
             draft = ""
             files = []
             replyingTo = nil

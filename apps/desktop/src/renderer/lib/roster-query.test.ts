@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { normalizeBot } from '../../shared/models.ts'
-import { fastLabel, matchesRoster, rosterElapsed, rosterProject } from './roster-query.ts'
+import { fastLabel, matchesRoster, mergeRosterViews, rosterElapsed, rosterProject } from './roster-query.ts'
 
 test('metadata search combines terms and filters without treating attention as approval', () => {
   const bot = normalizeBot({ id: 'a', name: 'Reviewer', cwd: 'C:\\work\\project', backend: 'codex', status: 'error' })
@@ -28,4 +28,11 @@ test('duration uses host turn start and rejects missing or future timestamps', (
   assert.equal(rosterElapsed(2_000, 1_000), 'Duration unavailable')
   assert.equal(rosterElapsed(1_000, 62_000), '1:01')
   assert.equal(rosterElapsed(1_000, 3_662_000), '1:01:01')
+})
+
+test('the same saved view on two computers is one row with both badges', () => {
+  const first = { id: 'v1', name: 'Reviewers', filter: 'attention' as const, count: 2 }
+  const second = { ...first, count: 3 }
+  assert.deepEqual(mergeRosterViews([first], [second]), [{ ...first, count: 5 }])
+  assert.deepEqual(mergeRosterViews([first], []), [first])
 })
