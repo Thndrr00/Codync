@@ -63,9 +63,21 @@ When a fallback takes a turn over, it hears what it needs before the turn's mess
 - **The way back:** "Back on Claude Code."
 - **A signed-out agent:** moving past one also posts that agent's sign-in card. Its **Sign in** button opens the agent's sign-in sheet; once you're signed in, the bot goes back to that agent on its next message.
 - **Every agent failed:** a failure notice says how each one is, for example "No agent in this bot's list could answer: Claude Code reached its usage limit (resets in 2 h); Codex …". If one of them was signed out, the turn's messages wait on its sign-in card and go out again once you sign in (messages older than 24 hours aren't resent).
-- **No fallbacks yet:** when a bot without fallbacks stops because its agent ran out of usage, was rate limited or was overloaded, the notice offers **Add a fallback**, which opens the Agent card. In the terminal UI, pick the notice and press `A`.
+- **No fallbacks yet:** when a bot whose chain is only its own agent (no fallbacks and OmniRoute off) stops because its agent ran out of usage, was rate limited or was overloaded, the notice offers **Add a fallback**, which opens the Agent card. In the terminal UI, pick the notice and press `A`.
 
 The Agent card shows the state too. While the bot is on a fallback, its first row reads, for example, "Using Codex until Claude Code resets at 3:00 PM", with **Switch back**. The fallback in use is marked **In use**, and a resting agent shows "Usage resets 3:00 PM" or "Resting until 3:00 PM". In the terminal UI, the bot's Details page (`R`) shows the agent in use and the chain.
+
+## Routing through OmniRoute
+
+On the computer, a bot can also send its work through [OmniRoute](https://github.com/diegosouzapw/OmniRoute), a local gateway on `127.0.0.1:20128` with its own dashboard, keys and provider fallback. Its **OmniRoute** row in the Agent card has three positions:
+
+- **Off:** the bot uses its own agent and account.
+- **Now:** every turn goes through the gateway from the start, and so do the bot's routines and summaries. OmniRoute chooses the provider and applies its own fallback.
+- **On quota:** your account answers first. When it reaches its usage limit or runs out of credits, the bot continues on OmniRoute in the same chat, and comes back when the limit resets. A rate limit, a signed-out agent or one that won't start doesn't move it there, and neither does another agent's rest.
+
+Only Claude Code, Codex and OpenCode can be routed, and changing to another agent turns the route off. The gateway's key is typed on the computer and kept in its vault; a phone only shows whether it's saved and whether the key was accepted. The host starts the gateway when a routed turn needs it unless you turn that off. Before pointing the bot at the gateway, Codync checks that what answers on the port really is OmniRoute: another program holding `127.0.0.1:20128` is reported as such and never receives the key.
+
+> **Note:** OmniRoute routes to third-party providers with their own terms and quotas. Codync doesn't create accounts or bypass their limits.
 
 ## Going back
 

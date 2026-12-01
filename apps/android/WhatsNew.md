@@ -7,6 +7,18 @@ released version's section; a version without one gets the PRs' "What's New: And
 else a generic "Bug fixes and improvements" line. Delete old sections.
 -->
 
+## 2.49.0
+
+### zh-Hant
+- Bot 的 Agent 卡片新增 OmniRoute：可以選擇不啟用、立即使用，或在帳戶額度用完後才使用這台電腦上的本機閘道。
+- 閘道的金鑰只留在電腦上；手機顯示金鑰是否已儲存、OmniRoute 是否在執行，以及它是否接受了金鑰。
+- 只有 Claude Code、Codex 和 OpenCode 可以經過 OmniRoute；換成其他代理程式會自動關閉這條路徑。
+
+### en-US
+- A bot's Agent card now offers OmniRoute, the gateway on your computer: off, from the first turn, or only after your account reaches its limit.
+- The gateway's key stays on the computer; your phone shows whether it is saved, whether OmniRoute is running and whether it accepted the key.
+- Only Claude Code, Codex and OpenCode can go through it; changing to another agent turns the route off.
+
 ## 2.48.0
 
 ### zh-Hant

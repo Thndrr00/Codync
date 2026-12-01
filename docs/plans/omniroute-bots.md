@@ -143,19 +143,22 @@ siguiente estado.
 | Gemini, Cursor, Copilot, etc. | No se enrutan todavía | No hay contrato verificado por agente; la tarjeta lo dice y `validate` lo rechaza para el agente propio. |
 
 Cuando el paso está enrutado, `select_model` no manda `session/set_config_option`: el modelo es el de
-OmniRoute (`auto` por defecto), no un id del proveedor directo. `for_background` y los trabajos de
-nombre/dreaming no se enrutan (usan su propio agente), para no gastar cuota ajena en tareas internas.
+OmniRoute (`auto` por defecto), no un id del proveedor directo. En `Now` los trabajos de nombre,
+dreaming, rutinas y resúmenes (`chat::oneshot`) también pasan por `apply`, porque si no seguirían
+gastando la cuenta de la que el bot se apartó; en `OnQuota` no se enrutan: no hay una conversación que
+seguir ni un límite implícito al que reaccionar.
 
 ## Fallback
 
 - **Ahora**: `effective` marca `routed` en el paso 0 (y en los fallbacks soportados). El primer turno
   ya inyecta el entorno. Si OmniRoute falla, la cadena normal sigue con el siguiente agente.
-- **Al agotar la cuota**: el paso 0 usa la cuenta normal. Cuando el agente responde
-  `usageLimit`, `outOfCredits` o `rateLimited` (`fallback/reason.rs`), `fall_back` registra el descanso
-  de la cuenta y `next_step` permite el paso sintético. `switch_to` parka la sesión directa bajo
-  `omniroute:claude`, arranca el mismo agente con el entorno de la pasarela y lleva el carry de la
-  conversación. `next_step` no entra en OmniRoute por `signedOut`, `notStarting`, `modelMissing` ni
-  `overloaded`: solo por cuota/créditos/rate limit.
+- **Al agotar la cuota**: el paso 0 usa la cuenta normal. Solo cuando el agente responde
+  `usageLimit` u `outOfCredits` (`fallback/reason.rs`) y ese descanso es el de la cuenta del propio bot,
+  `fall_back` lo registra y `next_step` permite el paso sintético. `switch_to` parka la sesión directa
+  bajo `omniroute:claude`, arranca el mismo agente con el entorno de la pasarela y lleva el carry de la
+  conversación. `next_step` no entra en OmniRoute por `rateLimited`, `signedOut`, `notStarting`,
+  `modelMissing` ni `overloaded`, ni por el descanso de otro paso: un rate limit es transitorio y el
+  agente lo reintenta solo.
 - Vuelta: cuando el descanso de la cuenta termina (o el usuario pulsa «Switch back»), el paso 0 vuelve
   a ser el primero disponible y `park` reanuda su sesión.
 - El descanso del paso de OmniRoute se guarda como `omniroute#<agente>`, así que un fallo de la
@@ -186,14 +189,23 @@ Una sola tarjeta, «OmniRoute», dentro de la tarjeta **Agent** del editor y del
 Por cliente:
 
 - **Escritorio** (`BotEditorView.tsx:275-310`): tarjeta nueva entre cuenta/modelo y claves del bot;
-  el alta (`NewBotView.tsx:60`, `NewBotParts.tsx`) reutiliza el mismo componente.
+  el alta (`NewBotView.tsx:60`, `NewBotParts.tsx`) reutiliza el mismo componente. Muestra el estado real
+  del motor (`parado`, `arrancando`, `en marcha`, con puerto y si lo arrancó Codync o ya estaba), deja
+  guardar/borrar la clave y arrancar/parar un motor que arrancó el host.
 - **iOS** (`BotEditorView.swift:190-211`): filas nuevas después de `AgentModelPicker` y antes de
-  `FallbackList`; `BotDraft`/`Bot` en `CodyncKit` ganan `omniroute`.
-- **Android** (`BotSettingsForm.kt:154-179`): después de `botAccountRow` y antes de `BotAgentKeys`;
-  `BotDraft`/`Bot` en `core` ganan `omniroute`.
-- **TUI** (`host/src/tui/app/ui.rs:214-240`, `forms.rs:278-396`): campo `OmniRoute` que cicla las tres
-  posiciones; la clave se escribe en el ordenador (no en el móvil) y el TUI solo muestra si está
-  guardada. El TUI sí tiene editor de bots, así que aplica.
+  `FallbackList`; `BotDraft`/`Bot` en `CodyncKit` ganan `omniroute`. El modo, el combo y el arranque
+  automático se editan; la clave y el motor se muestran y se administran en el ordenador (la API los
+  marca `LOCAL_ONLY`, como las claves de voz).
+- **Android** (`BotSettingsForm.kt:154-179`): después de `botAccountRow` y antes de `BotAgentKeys`, y en
+  el alta (`NewBotParts.kt`); `BotDraft`/`Bot` en `core` ganan `omniroute`. Mismo reparto que iOS.
+- **TUI** (`host/src/tui/app/ui.rs:214-240`, `forms.rs:278-396`): campos `OmniRoute` (Off → Now → On
+  quota) y `OmniRoute model`; la línea de estado muestra el puerto y si el agente es soportado. La clave
+  se escribe en el escritorio (el TUI no pide secretos en línea) y el alta rápida del TUI sigue siendo
+  mínima, como hoy con fallbacks y cuentas: el editor sí tiene la opción. La lista de fallbacks del
+  Details muestra «OmniRoute · auto (on quota)» cuando aplica.
+
+Los tres modos son los mismos valores de cable (`off`, `now`, `onQuota`) en los cuatro clientes; cambiar
+de agente a uno no soportado apaga la ruta en vez de guardar un bot que el host rechazaría.
 
 ## Seguridad y ToS
 

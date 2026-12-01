@@ -75,6 +75,31 @@ A signed-out rest also ends when the agent is signed in (`agent_sign_in::agent_s
 finishing, a re-check), for each of its accounts; a usage rest stays.
 Usage windows only time a usage limit's rest; they never skip an agent on their own (extra usage can go past 100%).
 
+## OmniRoute as the last step
+
+A bot may also route through the local [OmniRoute](https://github.com/diegosouzapw/OmniRoute) gateway
+(`agent::omniroute`, `docs/plans/omniroute-bots.md`). It is not an agent: the same ACP agent is launched with
+the gateway's URL and key. The bot's `omniroute` setting has three positions:
+
+- `off`: nothing changes; the agent keeps its own account and environment.
+- `now`: every step the host can point at the gateway (Claude Code, Codex, OpenCode) uses it from the first turn, and so
+  do the bot's background jobs (routine runs and summaries, `chat::oneshot`), which would otherwise keep spending the
+  account the person routed away from.
+- `onQuota`: an implicit step after the bot's fallbacks, on the bot's own agent. It is entered only after the bot's own
+  account reports `usageLimit` or `outOfCredits`; a rate limit, a sign-in, a start error, a model the agent lacks or an
+  overload never enter it, and neither does another agent's rest. Its rest is `omniroute#<agent>`, apart from the
+  account's, and the bot goes back when the account's rest ends. Background jobs stay on their own agent: they have no
+  chat to carry over and an implicit step has no limit to react to.
+
+Before pointing an agent at the gateway, the host checks the saved key exists, starts the engine when the bot says so,
+and reads the listener on `127.0.0.1:20128`: only one that answers as OmniRoute (its dashboard, or its `server` header)
+receives the key. Another program on that port is reported as such and the turn fails instead of handing it the key. A
+routed step drops the account's own provider key from the agent's environment (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`),
+so the gateway's token is the one the CLI uses, and a dedicated account's `ANTHROPIC_AUTH_TOKEN` survives the profile
+isolation (`agent::account::isolate_process_env`).
+
+The gateway's own combos do the provider fallback. Codync only decides which route a step uses and when to take it.
+
 ## Carrying the turn over
 
 When a turn fails with a reason, the actor (`Actor::fall_back`) records the rest and, if an agent is left, starts the
@@ -94,10 +119,10 @@ turn keeps its number, messages, routine run, room turn or bot request; permissi
     sent and its last note, with "check what's already done before you redo any step". It follows a handoff the user
     approved, which waits for the next turn if this one can't start at all.
 - **Every agent failed** (the turn ran out of agents): the failure notice as before, saying how each agent is ("No agent in this bot's list could
-  answer: Claude Code reached its usage limit (resets in 2 h); Codex …"). The turn's messages wait on the sign-in card
-  of the first agent it left signed out, and go out again once that agent is signed in. A routine run's 1/5/15-minute retries still
-  follow. A bot without fallbacks whose agent ran out of usage, was rate limited or overloaded gets `addFallback` on the
-  notice.
+  answer: Claude Code reached its usage limit (resets in 2 h); Codex …"), OmniRoute's step included when the bot has it. The turn's messages wait
+  on the sign-in card of the first agent it left signed out, and go out again once that agent is signed in. A routine run's 1/5/15-minute retries still
+  follow. A bot whose chain is only its own agent (no fallbacks, OmniRoute off) gets `addFallback` on the notice when its agent ran out of usage,
+  was rate limited or overloaded.
 - **Going back.** Each turn starts on the first step that isn't resting, so the bot goes back on its first turn after
   the reset, never mid-turn; after signing in to a signed-out agent, on its next message. Switch back (`switchBack`)
   clears its own agent's rest and moves an idle bot now.
@@ -116,11 +141,14 @@ command, and its model options while the model stays.
 iPhone, Android, desktop and terminal show the same things:
 
 - **Details → Agent card**: while on a fallback, a first row "Using Codex until Claude Code resets at 3:00 PM" with
-  **Switch back**; under Model and Fast mode, **Fallbacks** with an info button and **+** (an Add fallback sheet with
-  the Agent and Model pickers, the bot's own agent and those already listed left out); a row per fallback with its
-  number, logo, "Agent · Model", "Usage resets 3:00 PM" / "Resting until 3:00 PM" while resting, an **In use** chip,
-  and a ⋯ menu (Move up, Move down, Remove); "No fallbacks yet."; a caption; and the "Let the bot change its
-  fallbacks" switch. The bot's own Agent row says when it resets.
+  **Switch back** (on the gateway it reads "Using OmniRoute (Claude Code) …"); under Model and Fast mode, the
+  **OmniRoute** card (Off, Now, On quota: the same three positions in the four clients) and **Fallbacks** with an info
+  button and **+** (an Add fallback sheet with the Agent and Model pickers, the bot's own agent and those already listed
+  left out); a row per fallback with its number, logo, "Agent · Model", "Usage resets 3:00 PM" / "Resting until 3:00
+  PM" while resting, an **In use** chip, and a ⋯ menu (Move up, Move down, Remove); "No fallbacks yet."; a caption; and
+  the "Let the bot change its fallbacks" switch. The bot's own Agent row says when it resets. Phone apps show whether
+  the gateway's key is saved (and whether OmniRoute accepted it) and the engine's state, and name a port that another
+  program holds; the key itself is typed only on the computer (desktop), which also starts and stops the engine.
 - **Chat**: one line where another agent took over ("Claude Code reached its usage limit (resets in 2 h). Codex carried
   on.") or the bot's own came back ("Back on Claude Code."); it unfolds to what the agent was told. Moving past a
   signed-out agent also posts its sign-in card (`connectionRequest` kind `agent`), whose Sign in opens the agent's
@@ -135,9 +163,10 @@ iPhone, Android, desktop and terminal show the same things:
 
 All additive (no `minApp` change):
 
-- Bot: `fallbacks`, `selfFallbacks` (settings; `createBot`/`updateBot`); `agentStep: {step, agent, model, since,
-  reason} | null` and `resting: [{agent, until, reason}]` (agent bots only).
-- Method: `switchBack {botId}`.
+- Bot: `fallbacks`, `selfFallbacks` (settings; `createBot`/`updateBot`); `omniroute: {mode: off|now|onQuota, model,
+  autostart}` (settings; omitted by an older host); `agentStep: {step, agent, model, since, reason, via} | null` and
+  `resting: [{agent, until, reason, via}]` (agent bots only), `via: "omniroute"` on the gateway step.
+- Method: `switchBack {botId}`; local-only `omnirouteStatus`, `setOmniRouteKey {key}`, `clearOmniRouteKey`.
 - Notices: `agentSwitch: {from, to, back, reason, resetsAt, carried}`; failure notices' `addFallback: true`.
 - Analytics: `agent_fell_back {agent, reason}`; `turn_finished` once per agent the turn ran on.
 
