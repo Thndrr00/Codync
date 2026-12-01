@@ -35,6 +35,7 @@ export function WorkspaceGitPanel({ botId, store }: { botId: string; store: BotS
     }
   }, [model.panel, base])
   const panel = model.panel
+  const diff = model.diff
   const toggle = (path: string) => {
     const next = new Set(chosen)
     if (next.has(path)) next.delete(path)
@@ -80,10 +81,10 @@ export function WorkspaceGitPanel({ botId, store }: { botId: string; store: BotS
         <Button disabled={model.busy || !message.trim() || (!all && !chosen.size)} onClick={() => { void model.commit(message, all, all ? [] : [...chosen]); setMessage('') }}>{tr('Commit')}</Button>
         <Button kind="secondary" disabled={!panel.status.length} onClick={() => void model.showDiff(null)}>{tr('Show all changes')}</Button>
       </HStack>
-      {model.diff ? <VStack gap={4}>
-        <HStack gap={6}><Text weight="semibold" grow>{model.diff.path ?? tr('All changes')}{model.diff.staged ? ` · ${tr('staged')}` : ''}</Text>
-          <Text size="caption" tone="tertiary">{model.diff.truncated ? tr('cut at 1 MiB') : ''}</Text></HStack>
-        <pre className="workspace-text workspace-diff-text">{model.diff.text || tr('No changes here.')}</pre>
+      {diff ? <VStack gap={4}>
+        <HStack gap={6}><Text weight="semibold" grow>{diff.path ?? tr('All changes')}{diff.staged ? ` · ${tr('staged')}` : ''}</Text>
+          <Text size="caption" tone="tertiary">{diff.truncated ? tr('cut at 1 MiB') : ''}</Text></HStack>
+        <pre className="workspace-text workspace-diff-text">{diff.text || tr('No changes here.')}</pre>
       </VStack> : null}
     </> : null}
     {tab === 'branches' ? <>

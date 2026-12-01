@@ -63,21 +63,21 @@ export function WorkspaceFilesPanel({ botId, store }: { botId: string; store: Bo
     {model.truncated ? <Text size="caption" tone="tertiary">{tr('Showing the first 500 entries; open a more specific folder.')}</Text> : null}
     {model.info ? <VStack gap={8} className="workspace-preview">
       <HStack gap={8}>
-        <Text weight="semibold" grow truncate>{model.info.name}</Text>
-        <Text size="caption" tone="secondary">{byteCount(model.info.size)}</Text>
+        <Text weight="semibold" grow truncate>{model.info!.name}</Text>
+        <Text size="caption" tone="secondary">{byteCount(model.info!.size)}</Text>
         <Button kind="secondary" disabled={model.busy} onClick={() => { const path = workspacePath(model.path, model.info!.name); void model.download(path) }}>{tr('Download')}</Button>
         <Button kind="secondary" onClick={() => void model.loadHistory(model.historyPath ?? workspacePath(model.path, model.info!.name))}>{tr('History')}</Button>
         <IconButton title={tr('Close preview')} icon="xmark" size={16} onClick={() => model.closePreview()} />
       </HStack>
-      {model.info.image && model.image ? <img className="workspace-image" src={model.image} alt={model.info.name} /> : null}
-      {model.info.image && !model.image ? <Text size="caption" tone="secondary">{tr('Loading preview…')}</Text> : null}
-      {model.preview?.text !== null && model.preview?.text !== undefined ? <pre className="workspace-text">{model.preview.text}</pre> : null}
+      {model.info!.image && model.image ? <img className="workspace-image" src={model.image} alt={model.info!.name} /> : null}
+      {model.info!.image && !model.image ? <Text size="caption" tone="secondary">{tr('Loading preview…')}</Text> : null}
+      {model.preview && model.preview.text !== null ? <pre className="workspace-text">{model.preview.text}</pre> : null}
       {model.preview?.binary ? <Text size="caption" tone="secondary">{tr('This file is binary; download it to open it.')}</Text> : null}
       {model.preview?.truncated ? <Text size="caption" tone="tertiary">{tr('Preview cut at 128 KiB.')}</Text> : null}
       {model.history !== null ? <VStack gap={5} className="workspace-history">
         <Text weight="semibold">{tr('Change history')}</Text>
-        {!model.history.length ? <Text size="caption" tone="tertiary">{tr('No changes recorded for this file yet.')}</Text> : null}
-        {model.history.map((event, index) => <HStack key={`${event.at}:${index}`} gap={6}>
+        {!model.history!.length ? <Text size="caption" tone="tertiary">{tr('No changes recorded for this file yet.')}</Text> : null}
+        {model.history!.map((event, index) => <HStack key={`${event.at}:${index}`} gap={6}>
           <Text size="caption" weight="semibold">{event.action}</Text>
           <Text size="caption" tone="secondary" grow truncate>{event.from ? `${event.from} → ${event.path}` : event.path}</Text>
           <Text size="caption2" tone="tertiary">{byteCount(event.size)} · {when(event.at)} · {event.actor}</Text>
