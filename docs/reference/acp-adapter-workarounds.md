@@ -5,7 +5,7 @@ of the protocol or behave in their own way, and the host patches around them. Th
 each one can be deleted once its adapter is fixed. When enough of an adapter's rows are gone, we can reconsider how
 Codync uses that adapter, or replace it with another implementation.
 
-The table is also what **Settings → Extensions health** and the terminal's **Extension health** show for
+The table is also what **Settings → Health** and the terminal's **Extension health** show for
 each adapter (`acpAdapters` in `host/src/agent/adapters.rs`), together with the live registry version,
 health, upstream issue links and each agent's recent failures. A row changed here changes there in
 the same commit.

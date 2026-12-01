@@ -5,7 +5,7 @@ the credential vault's references, plugins waiting for review, and the ACP adapt
 agent. The host owns all four panels; desktop, iPhone, Android and the terminal render the same
 answers.
 
-- **Desktop:** **Settings → Extensions health** (or **Health**) has the complete panels, including
+- **Desktop:** **Settings → Health** (the Extensions health page) has the complete panels, including
   every adapter workaround and the failure history.
 - **iPhone / Android:** **Computer management → Extensions health** shows connectors with Test,
   Enable/Disable and Reinstall; vault references with Test and Rotate; the plugin review queue with
