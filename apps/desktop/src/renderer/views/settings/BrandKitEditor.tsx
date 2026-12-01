@@ -56,6 +56,10 @@ export function BrandKitEditor({ detail, onClose, onSaved }: {
   const [siteUrl, setSiteUrl] = useState(kit?.sourceUrl ?? '')
   const [site, setSite] = useState<BrandKitSiteAssets | null>(null)
   const [reading, setReading] = useState(false)
+  const [extraGroup, setExtraGroup] = useState<'colors' | 'type' | 'shape'>('colors')
+  const [extraToken, setExtraToken] = useState('')
+  const [extraValue, setExtraValue] = useState('')
+  const [extraError, setExtraError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -106,6 +110,39 @@ export function BrandKitEditor({ detail, onClose, onSaved }: {
       live = false
     }
   }, [base, detail, seeded, store])
+
+  /// Adds a token the base doesn't carry (a status color, a third font, a pill radius). The host
+  /// validates the same prefixes again when the kit is saved.
+  const addToken = () => {
+    const token = extraToken.trim().replace(/^--/, '')
+    const value = extraValue.trim()
+    if (!token || !value) {
+      setExtraError(tr('Give the token a name and a value.'))
+      return
+    }
+    const valid =
+      extraGroup === 'colors'
+        ? token.startsWith('color-')
+        : extraGroup === 'type'
+          ? /^(font|text|weight|tracking)-/.test(token)
+          : /^(radius|shadow|border)-/.test(token)
+    if (!valid) {
+      setExtraError(
+        extraGroup === 'colors'
+          ? tr('A color token starts with color-.')
+          : extraGroup === 'type'
+            ? tr('A type token starts with font-, text-, weight- or tracking-.')
+            : tr('A shape token starts with radius-, shadow- or border-.'),
+      )
+      return
+    }
+    if (extraGroup === 'colors') setColors((current) => ({ ...current, [token]: value }))
+    else if (extraGroup === 'type') setTypeScale((current) => ({ ...current, [token]: value }))
+    else setShape((current) => ({ ...current, [token]: value }))
+    setExtraError(null)
+    setExtraToken('')
+    setExtraValue('')
+  }
 
   const readSite = async () => {
     const url = siteUrl.trim()
@@ -228,6 +265,9 @@ export function BrandKitEditor({ detail, onClose, onSaved }: {
                   }}
                 />
               </ValueRow>
+              <Text size="caption2" tone="tertiary">
+                {tr('Changing the base keeps the current token values as overrides; clear a value to inherit the new base.')}
+              </Text>
               <Field label="Source site" value={sourceUrl} onChange={setSourceUrl} placeholder="https://acme.example" />
             </CardSection>
             <CardSection title="Colors" footer="Each value is a token in tokens.css. A value equal to the base is inherited and leaves the sheet alone.">
@@ -247,6 +287,22 @@ export function BrandKitEditor({ detail, onClose, onSaved }: {
               {Object.entries(layout).map(([token, value]) => (
                 <ValueRow key={token} label={`--${token}`} detail={value} />
               ))}
+            </CardSection>
+            <CardSection
+              title="Add a token"
+              footer="For a value the base doesn't carry, such as color-success, font-accent or radius-pill. It joins the group above."
+            >
+              <HStack gap={8} className="brand-kit-row">
+                <ChoicePicker
+                  selection={extraGroup}
+                  options={[{ id: 'colors', label: 'Color' }, { id: 'type', label: 'Type' }, { id: 'shape', label: 'Shape' }]}
+                  onChange={setExtraGroup}
+                />
+                <Field label="Token name" value={extraToken} onChange={setExtraToken} placeholder="color-success" />
+                <Field label="Token value" value={extraValue} onChange={setExtraValue} placeholder="#1a7f37" />
+                <Button kind="secondary" onClick={addToken}>{tr('Add')}</Button>
+              </HStack>
+              {extraError ? <Text size="caption" tone="danger" role="alert">{extraError}</Text> : null}
             </CardSection>
             <CardSection title="Dark palette" footer="Overrides for the dark sheet; an empty value follows the light palette.">
               {Object.keys(colors).length === 0 ? (
