@@ -311,8 +311,11 @@ impl Routines {
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]
-    use super::super::{new_run, tests::routine};
+    use super::super::{Output, new_run, tests::routine};
     use super::*;
+    use crate::remote::identity::Identity;
+    use crate::store::BotConfig;
+    use std::path::PathBuf;
 
     fn finished(output: &str, ms: i64, tokens: u64) -> Run {
         let mut run = new_run(&routine(), Value::Null, None);
@@ -322,6 +325,43 @@ mod tests {
         run.output = Some(output.into());
         run.tokens = Some(tokens);
         run
+    }
+
+    /// A hub with two agent bots and one routine (`routine`) on `bot`.
+    fn hub(name: &str) -> (Arc<Hub>, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("codync-compare-{name}-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        for (id, bot) in [("bot", "Mika"), ("other", "Nori")] {
+            let cfg: BotConfig =
+                serde_json::from_value(json!({"id": id, "name": bot, "cwd": dir.display().to_string()})).unwrap();
+            store.save_bot(&cfg).unwrap();
+        }
+        let hub = Hub::new(store, format!("compare-{name}"), Identity::load_or_create(&dir).unwrap(), "t".into(), 0);
+        hub.routines
+            .change(&hub.store, |s| {
+                s.routines.push(routine());
+                Ok(())
+            })
+            .unwrap();
+        (hub, dir)
+    }
+
+    fn keep(hub: &Hub, run: Run) -> String {
+        let id = run.id.clone();
+        hub.routines
+            .change(&hub.store, |s| {
+                s.runs.push(run);
+                Ok(())
+            })
+            .unwrap();
+        id
+    }
+
+    fn artifact(store: &Store, bot: &str, id: &str, title: &str, rev: i64, updated_at: i64) {
+        let value = json!({"id": id, "botId": bot, "title": title, "size": 10, "sha256": "",
+            "createdAt": updated_at, "updatedAt": updated_at, "rev": rev});
+        store.kv_set(&format!("artifact.{bot}.{id}"), &value.to_string()).unwrap();
     }
 
     #[test]
@@ -351,5 +391,106 @@ mod tests {
         assert!(kept.len() <= MAX_OUTPUT + '\u{2026}'.len_utf8());
         assert!(kept.ends_with('\u{2026}'));
         assert_eq!(kept_output(Some("  ")), None);
+    }
+
+    #[test]
+    fn touched_artifacts_lists_only_what_the_run_changed() {
+        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let changed = uuid::Uuid::new_v4().to_string();
+        artifact(&store, "bot", &changed, "Report", 2, 1_500);
+        artifact(&store, "bot", &uuid::Uuid::new_v4().to_string(), "Before the run", 1, 500);
+        artifact(&store, "other", &uuid::Uuid::new_v4().to_string(), "Another bot's", 1, 2_000);
+        let touched = touched_artifacts(&store, "bot", 1_000);
+        assert_eq!(touched, [RunArtifact { id: changed, title: "Report".into(), rev: 2 }]);
+    }
+
+    #[test]
+    fn a_run_keeps_the_tokens_it_used_and_the_cost_it_was_reported() {
+        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let routines = Routines::default();
+        routines
+            .change(&store, |s| {
+                s.runs.push(finished("out", 1_000, 0));
+                Ok(())
+            })
+            .unwrap();
+        let id = routines.state.locked().runs[0].id.clone();
+        assert_eq!(routines.find_run("bot", &id).unwrap().tokens, Some(0));
+        routines.add_tokens(&store, &id, 40).unwrap();
+        routines.add_tokens(&store, &id, 60).unwrap();
+        routines.add_tokens(&store, &id, 0).unwrap();
+        assert_eq!(routines.find_run("bot", &id).unwrap().tokens, Some(100));
+        // A cost the agent didn't report as a real amount is ignored.
+        routines.set_cost(&store, &id, f64::NAN, "USD").unwrap();
+        routines.set_cost(&store, &id, -0.5, "USD").unwrap();
+        routines.set_cost(&store, &id, 0.5, "").unwrap();
+        routines.set_cost(&store, &id, 0.5, "usdollars").unwrap();
+        assert!(routines.find_run("bot", &id).unwrap().cost.is_none(), "an amount that isn't a real cost is ignored");
+        routines.set_cost(&store, &id, 0.0123, "EUR").unwrap();
+        let kept = routines.find_run("bot", &id).unwrap();
+        assert_eq!(kept.cost_currency.as_deref(), Some("EUR"));
+        assert!(kept.cost.is_some_and(|amount| (amount - 0.0123).abs() < 1e-9), "the run keeps its reported cost");
+        assert!(describe(&kept).contains("Cost: 0.0123 EUR"));
+    }
+
+    #[tokio::test]
+    async fn a_restored_output_reaches_the_chat_and_is_sent_to_the_outputs() {
+        let (hub, dir) = hub("restore");
+        let id = keep(&hub, finished("the old report", 1_000, 10));
+        hub.routines
+            .change(&hub.store, |s| {
+                s.routines[0].outputs = vec![Output {
+                    kind: "discordReact".into(),
+                    target: "\u{1f44d}".into(),
+                    account: None,
+                    value: None,
+                }];
+                Ok(())
+            })
+            .unwrap();
+        hub.routines.restore_output(&hub, "bot", &id).unwrap();
+        let entries = hub.store.history("bot", i64::MAX, 10).unwrap();
+        assert_eq!(entries.len(), 1, "one notice in the chat");
+        assert_eq!(entries[0].kind, EntryKind::Notice.as_str());
+        let data = &entries[0].data;
+        let text = data["text"].as_str().unwrap();
+        assert!(text.starts_with("Restored output of Check from the run of "), "{text}");
+        assert!(text.contains("the old report"), "{text}");
+        assert_eq!((data["routineId"].as_str(), data["runId"].as_str()), (Some("routine"), Some(id.as_str())));
+        assert_eq!(data["source"], "scheduled_task");
+        assert!(data["restoredAt"].as_i64().is_some());
+        // The re-send is fire-and-forget: let its task start (no Discord is set up here, so it
+        // fails on its own and retries later without failing the restore).
+        tokio::task::yield_now().await;
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_restored_output_of_a_threaded_run_stays_in_its_thread() {
+        let (hub, dir) = hub("thread");
+        let mut run = finished("threaded reply", 1_000, 10);
+        run.thread_root = Some("root-1".into());
+        let id = keep(&hub, run);
+        hub.routines.restore_output(&hub, "bot", &id).unwrap();
+        assert!(hub.store.history("bot", i64::MAX, 10).unwrap().is_empty(), "not in the main chat");
+        let thread = hub.store.thread("bot", "root-1", 10).unwrap();
+        assert_eq!(thread.len(), 1);
+        assert!(thread[0].data["text"].as_str().unwrap().contains("threaded reply"));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_run_without_a_kept_output_or_another_bots_run_cannot_be_restored() {
+        let (hub, dir) = hub("empty");
+        let mut run = finished("", 1_000, 10);
+        run.output = None;
+        let id = keep(&hub, run);
+        let message = hub.routines.restore_output(&hub, "bot", &id).unwrap_err().to_string();
+        assert!(message.contains("kept no output"), "{message}");
+        assert!(hub.routines.restore_output(&hub, "bot", "missing").is_err());
+        let kept = keep(&hub, finished("mine", 1_000, 10));
+        assert!(hub.routines.restore_output(&hub, "other", &kept).is_err(), "only the run's own bot can restore it");
+        assert!(hub.store.history("bot", i64::MAX, 10).unwrap().is_empty());
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

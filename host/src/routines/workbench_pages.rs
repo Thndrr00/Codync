@@ -180,7 +180,9 @@ pub(super) fn webhooks(hub: &Arc<Hub>, bot: &str) -> Vec<Value> {
                 compare::bounded(&c.body, BODY_SHOWN),
                 compare::bounded(&response, BODY_SHOWN),
             );
-            let actions = if c.truncated {
+            // A call whose routine moved to another bot can't be replayed from here (and the host
+            // would refuse it), so its card offers no replay.
+            let actions = if c.truncated || !hub.routines.owns(bot, &c.routine_id) {
                 vec![]
             } else {
                 vec![

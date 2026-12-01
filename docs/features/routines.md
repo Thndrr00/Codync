@@ -44,9 +44,13 @@ history, clamped to between one minute and one day) and reports a next run that 
 
 Each proposal names the current and proposed next run and why. **Apply all reschedules** sends the
 whole batch in one `applyPlan`, checking every routine's `updatedAt` first so a stale plan can't
-overwrite an edit; later occurrences keep their saved schedule. **Move a routine** changes its bot
-and future runs in the same way, and refuses while the routine is running or while a Routine Flow
-link would be left on the old bot. The planner never moves a run that has already started.
+overwrite an edit; later occurrences keep their saved schedule. A batch takes 1 to 100 routines, each
+listed once, and applies whole or not at all: if one routine is stale, running or no longer the
+bot's, none of the batch changes. The plan itself carries at most those 100 proposals and says when
+it left more for the next one, so the page never offers a batch the host would refuse. **Move a
+routine** changes its bot and future runs in the same way, and refuses while the routine is running,
+while a Routine Flow link would be left on the old bot, or when the destination isn't an agent bot.
+The planner never moves a run that has already started.
 
 ### Pipelines between routines
 
@@ -75,8 +79,10 @@ are stored as `[redacted]` and are never replayed. A body is kept whole up to 16
 non-text body is shown cut and can't be replayed. **Replay with the same key** reuses the delivery
 id, so a delivery already handled returns its first run; **Replay with a new key** sends a fresh
 `Idempotency-Key` and queues a new run. Replay skips the key check because the host already
-authenticated the original call and the user asked for it; the replayed call is recorded too. Calls
-to unknown routine ids are not kept, so probing can't fill the log.
+authenticated the original call and the user asked for it; the replayed call is recorded too. A call
+can only be replayed while its routine is still the bot's whose inspector shows it, so a routine
+that moved to another bot can't be run from the page that kept the old call. Calls to unknown routine
+ids are not kept, so probing can't fill the log.
 
 ### Templates
 
@@ -351,10 +357,13 @@ deleting the routine (`routines/retry.rs`), waiting retries vs. Stop, the tick a
 scheduled fire (`routines/runner.rs`), timezone calculation, invalid schedules, event filters,
 persistence, pause/resume, bot ownership, bearer/HMAC checks, GitHub event mapping and
 the relay's hook registration, acks and retries. Routine tools add unit tests for the duration
-estimate (`routines/planner.rs`), link conditions, retries, skips, loop refusal and cascade
-cancellation (`routines/pipeline.rs`), webhook redaction and replay keys (`routines/webhook_log.rs`),
-template parameters and next runs (`routines/templates.rs`), and the run diff, changed numbers and
-bounded output (`routines/compare.rs`). `cloud/test/hooks.test.ts` covers the
+estimate, the 1–100 change cap, stale plans, a batch that applies whole or not at all and moves to
+agent bots only (`routines/planner.rs`), link conditions, retries, skips, loop refusal and cascade
+cancellation (`routines/pipeline.rs`), webhook redaction, record/recent per bot, replay with the same
+or a new key and a replay refused once the routine belongs to another bot (`routines/webhook_log.rs`),
+template parameters, next runs and installing as an ordinary routine (`routines/templates.rs`), and
+the run diff, changed numbers, bounded output, artifact tracking, tokens and cost, and restoring a
+reply into the chat or its thread (`routines/compare.rs`). `cloud/test/hooks.test.ts` covers the
 edge checks, queue limits, deduplication, ordering, retry and expiry; the cloud e2e
 (`npm run e2e`, step 5b) delivers through a real Worker and host, including a signed
 GitHub delivery queued while the host was down. Swift tests cover the wire model and

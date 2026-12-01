@@ -182,9 +182,14 @@ fn planner_cards(hub: &Arc<Hub>, bot: &str) -> Result<Vec<Value>> {
     if suggestions.is_empty() {
         cards.push(card("Load planner", "No overlapping runs or near-capacity usage windows found in the next seven days. Duration estimates use recent runs, or five minutes when history is empty.", vec![]));
     } else {
+        let mut detail =
+            "Review the proposed next-run changes above. Later occurrences keep their saved schedule.".to_owned();
+        if plan["truncated"] == true {
+            detail.push_str(" This plan stops at the first 100 proposals; apply them, then plan again for the rest.");
+        }
         cards.push(card(
             "Reschedule batch",
-            "Review the proposed next-run changes above. Later occurrences keep their saved schedule.",
+            &detail,
             vec![action("Apply all reschedules", "applyPlan", json!({"changes": suggestions}), vec![])],
         ));
     }

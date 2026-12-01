@@ -131,6 +131,7 @@ impl Routines {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
+    use crate::store::Store;
 
     #[test]
     fn a_filled_template_is_a_cron_routine_in_the_folder() {
@@ -160,5 +161,32 @@ mod tests {
             assert!(t.instruction.contains("{folder}"), "{}", t.id);
             time(t.default_time).unwrap();
         }
+    }
+
+    #[test]
+    fn installing_a_template_saves_a_routine_its_bot_can_run() {
+        let dir = std::env::temp_dir().join(format!("codync-template-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let cfg: crate::store::BotConfig =
+            serde_json::from_value(json!({"id": "bot", "name": "Mika", "cwd": dir.display().to_string()})).unwrap();
+        store.save_bot(&cfg).unwrap();
+        let hub = Hub::new(
+            store,
+            "template-test".into(),
+            crate::remote::identity::Identity::load_or_create(&dir).unwrap(),
+            "t".into(),
+            0,
+        );
+        let folder = dir.display().to_string();
+        let filled = fill(find("morningBrief").unwrap(), "08:30", &folder, "").unwrap();
+        let saved = hub.routines.install_template(&hub, "bot", &filled).unwrap();
+        assert_eq!(saved["routine"]["name"], "Morning brief");
+        assert_eq!(saved["routine"]["model"], Value::Null);
+        assert!(saved["routine"]["instruction"].as_str().unwrap().contains(&folder));
+        assert!(saved["routine"]["nextRunAt"].as_i64().is_some(), "the cron already has its next run");
+        let listing = hub.routines.list("bot", |_| false);
+        assert_eq!(listing["routines"].as_array().unwrap().len(), 1, "saved through the ordinary editor path");
+        let _ = std::fs::remove_dir_all(dir);
     }
 }
