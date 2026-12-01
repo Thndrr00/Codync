@@ -244,6 +244,8 @@ mod tests {
     #[test]
     fn endpoints_and_filters_are_validated_before_saving() {
         assert!(checked_config("http://127.0.0.1:9000/hook", &json!(["entry"])).is_ok());
+        let config = checked_config("https://example.com", &json!(["artifact", "bot", "bot"])).unwrap();
+        assert_eq!(config.events, vec!["bot", "artifact"], "each selected kind is kept once, in the catalog order");
         for url in ["http://example.com", "https://user:password@example.com", "https://example.com/#fragment"] {
             assert!(checked_config(url, &json!(["entry"])).is_err());
         }
