@@ -93,7 +93,7 @@ impl Schedule {
     ///
     /// A schedule that never ran (an upgraded host, or one enabled just before its hour) is due once its
     /// scheduled time on the current day has passed, not a day or a week later. It does not fire before that
-    /// time or on another weekday, so enabling it at noon still waits for tomorrow's early hour.
+    /// time, and a weekly schedule waits for its configured weekday.
     fn passed_today(&self, now: i64) -> bool {
         let Some(now) = Local.timestamp_millis_opt(now).single() else { return false };
         let date = now.date_naive();
