@@ -7,7 +7,7 @@ use crate::hub::Hub;
 use crate::market;
 use crate::market::openbot;
 use crate::market::{Installed, connector_ids, enable_new};
-use anyhow::{Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use serde_json::{Value, json};
 use std::ops::ControlFlow;
 use std::sync::Arc;
@@ -40,6 +40,10 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             }
             ready
         }
+        "credentialVault" => crate::credential_vault::list(&hub.store)?,
+        "credentialRotate" => crate::credential_vault::rotate(hub, str_arg(&b, "id")?, b["value"].as_str()).await?,
+        "credentialTest" => crate::credential_vault::test(hub, str_arg(&b, "id")?).await?,
+        "credentialAudit" => crate::credential_vault::audit(hub),
         "credentialStatus" => market::passwords::status(&hub.store)?,
         "credentialLogins" => market::logins::list(&hub.store)?,
         "credentialSaveLogin" => {
@@ -63,6 +67,14 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         "credentialSetOnePassword" => {
             market::passwords::set_token(&hub.store, b["token"].as_str().unwrap_or_default()).await?
         }
+        "connectorHealth" => crate::connector_health::overview(hub)?,
+        "connectorTest" => crate::connector_health::test(hub, str_arg(&b, "id")?).await?,
+        "setConnectorEnabled" => crate::connector_health::set_enabled(
+            hub,
+            str_arg(&b, "id")?,
+            b["enabled"].as_bool().context("`enabled` must be a boolean")?,
+        )?,
+        "reinstallConnector" => crate::connector_health::reinstall(hub, str_arg(&b, "id")?).await?,
         "connectorRuntime" => {
             let id = str_arg(&b, "id")?;
             // Registry-backed packages may advance between background checks;

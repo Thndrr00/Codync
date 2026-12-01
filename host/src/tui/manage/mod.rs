@@ -20,6 +20,7 @@ mod diff;
 pub(in crate::tui) mod documents;
 mod fields;
 mod flow;
+mod health;
 mod library;
 mod library_export;
 mod library_items;
@@ -55,6 +56,7 @@ pub use fields::{
     voice_decision_fields,
 };
 pub use flow::{FlowSheet, FlowStage, Target};
+pub use health::{Health, HealthMode};
 pub use library_items::{ArtifactTitles, BatchExport, Deck, LibraryItem, Row as LibraryRow, SearchHit};
 pub use memory::{MemoryMode, MemorySheet, Scroll, Section};
 pub use network::{NetReply, NetworkSheet, Recovery, Step};
@@ -109,6 +111,10 @@ pub enum Reply {
     },
     /// The review inbox (`reviewItems`).
     Review,
+    /// The extension health center (`extensionsHealth`).
+    Health,
+    /// One health action finished; read the center again.
+    HealthAction,
     /// The upload ids marked as a bot's design reference (`designReferences`).
     DesignReferences(String),
     /// An artifact's versions (`artifactVersions`), for its open list.

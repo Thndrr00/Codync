@@ -5,6 +5,11 @@ of the protocol or behave in their own way, and the host patches around them. Th
 each one can be deleted once its adapter is fixed. When enough of an adapter's rows are gone, we can reconsider how
 Codync uses that adapter, or replace it with another implementation.
 
+The table is also what **Settings → Extensions health** and the terminal's **Extension health** show for
+each adapter (`acpAdapters` in `host/src/agent/adapters.rs`), together with the live registry version,
+health, upstream issue links and each agent's recent failures. A row changed here changes there in
+the same commit.
+
 Last checked: **2026-11-02**. Versions in the ACP registry then: claude-acp 0.99.1, codex-acp 2.5.0, pi-acp 0.0.34,
 cursor 2026.10.22, gemini 0.66.0, github-copilot-cli 1.0.105, grok-build 1.0.73, kilo 7.8.18, opencode 2.2.5,
 qwen-code 0.26.5.

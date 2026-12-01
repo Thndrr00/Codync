@@ -7,6 +7,7 @@ use chacha20poly1305::{
     XChaCha20Poly1305, XNonce,
     aead::{Aead, KeyInit, Payload},
 };
+use sha2::{Digest as _, Sha256};
 use std::sync::Arc;
 use zeroize::Zeroizing;
 
@@ -92,7 +93,21 @@ pub fn write(store: &Store, slot: &str, value: &str) -> Result<()> {
         .encrypt(&nonce.into(), Payload { msg: value.as_bytes(), aad: slot.as_bytes() })
         .map_err(|_| anyhow!("Could not encrypt credentials"))?;
     let bytes: Vec<u8> = nonce.into_iter().chain(sealed).collect();
-    store.kv_set(slot, &format!("{PREFIX}{}", STANDARD.encode(bytes)))
+    store.kv_set(slot, &format!("{PREFIX}{}", STANDARD.encode(bytes)))?;
+    // A fingerprint and the time let the vault list a reference without ever decrypting it for a
+    // client. An empty value is a cleared credential, so it has no reference to list.
+    let meta = format!("vault.meta.{slot}");
+    if value.is_empty() {
+        store.kv_delete(&meta)?;
+    } else {
+        let fingerprint = STANDARD.encode(Sha256::digest(value.as_bytes()));
+        let record = serde_json::json!({
+            "updatedAt": crate::store::now_ms(),
+            "fingerprint": &fingerprint[..12],
+        });
+        store.kv_set(&meta, &record.to_string())?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

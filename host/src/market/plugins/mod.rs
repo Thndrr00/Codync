@@ -19,7 +19,7 @@
 
 mod install;
 pub mod manifest;
-mod registry;
+pub mod registry;
 mod scaffold;
 
 pub(crate) use install::copy_tree;
@@ -28,8 +28,17 @@ pub use manifest::Kind;
 pub use scaffold::{resolve, scaffold, validate};
 
 /// Methods this module answers (see `api::dispatch`).
-pub const METHODS: &[&str] =
-    &["plugins", "installPlugin", "approvePlugin", "revokePlugin", "pluginScaffold", "pluginValidate"];
+pub const METHODS: &[&str] = &[
+    "plugins",
+    "pluginReviewQueue",
+    "pluginReview",
+    "pluginDiff",
+    "installPlugin",
+    "approvePlugin",
+    "revokePlugin",
+    "pluginScaffold",
+    "pluginValidate",
+];
 
 /// Where installed plugins live: `~/.codync/plugins`.
 pub fn root() -> std::path::PathBuf {

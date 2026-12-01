@@ -187,6 +187,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             crate::market::agent_sign_in::refresh(hub).await;
             json!({"backends": backends::list()})
         }
+        "acpAdapters" => crate::agent::adapters::panel(hub)?,
         "usage" => {
             if b["refresh"].as_bool().unwrap_or(false) {
                 usage::refresh(hub).await;

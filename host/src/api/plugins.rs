@@ -29,6 +29,9 @@ const MAX_MEMBERS: usize = 8;
 pub(super) async fn call(hub: &Arc<Hub>, method: &str, b: Value) -> Result<ControlFlow<Value, Value>> {
     Ok(ControlFlow::Break(match method {
         "plugins" => plugins::list()?,
+        "pluginReviewQueue" => crate::plugin_review::queue()?,
+        "pluginReview" => crate::plugin_review::review(str_arg(&b, "id")?, str_arg(&b, "version")?)?,
+        "pluginDiff" => crate::plugin_review::diff(str_arg(&b, "id")?, str_arg(&b, "from")?, str_arg(&b, "to")?)?,
         "installPlugin" => install(&b).await?,
         "approvePlugin" => approve(hub, &b).await?,
         "revokePlugin" => json!({"plugin": plugins::revoke(str_arg(&b, "id")?, b["version"].as_str())?}),
