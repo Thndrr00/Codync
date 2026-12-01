@@ -429,4 +429,61 @@ mod tests {
         assert_eq!(routines.cancel_pipeline(&store, "bot", &root).unwrap(), 1);
         assert_eq!(routines.state.locked().runs.last().unwrap().status, Status::Cancelled);
     }
+
+    #[test]
+    fn a_link_is_refused_when_it_would_start_itself_or_point_nowhere() {
+        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let routines = Routines::default();
+        routines
+            .change(&store, |st| {
+                *st = state_with(vec![]);
+                Ok(())
+            })
+            .unwrap();
+        let itself = Link { routine_id: "a".into(), when: Condition::Succeeded, text: String::new(), retries: 0 };
+        assert_eq!(
+            routines.connect(&store, "bot", "a", itself).unwrap_err().to_string(),
+            "a routine can't start itself"
+        );
+        let missing = Link { routine_id: "gone".into(), when: Condition::Succeeded, text: String::new(), retries: 0 };
+        assert_eq!(
+            routines.connect(&store, "bot", "a", missing).unwrap_err().to_string(),
+            "the next routine was not found"
+        );
+        let empty_text =
+            Link { routine_id: "b".into(), when: Condition::OutputContains, text: "  ".into(), retries: 0 };
+        assert!(routines.connect(&store, "bot", "a", empty_text).unwrap_err().to_string().contains("type the text"));
+        let too_many = Link { routine_id: "b".into(), when: Condition::Succeeded, text: String::new(), retries: 9 };
+        assert!(routines.connect(&store, "bot", "a", too_many).unwrap_err().to_string().contains("at most 5"));
+        assert!(routines.state.locked().routines[0].pipeline.is_empty(), "a refused link is not saved");
+    }
+
+    #[test]
+    fn a_routine_starts_at_most_ten_others() {
+        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let routines = Routines::default();
+        routines
+            .change(&store, |st| {
+                let mut root = routine();
+                root.id = "root".into();
+                st.routines.push(root);
+                for i in 0..=MAX_LINKS {
+                    let mut next = routine();
+                    next.id = format!("r{i}");
+                    st.routines.push(next);
+                }
+                Ok(())
+            })
+            .unwrap();
+        for i in 0..=MAX_LINKS {
+            let next =
+                Link { routine_id: format!("r{i}"), when: Condition::Succeeded, text: String::new(), retries: 0 };
+            let result = routines.connect(&store, "bot", "root", next);
+            if i < MAX_LINKS {
+                result.unwrap();
+            } else {
+                assert!(result.unwrap_err().to_string().contains("at most 10"), "the eleventh link is refused");
+            }
+        }
+    }
 }
