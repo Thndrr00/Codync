@@ -142,16 +142,17 @@ internal class WorkspaceToolsModel(private val botId: String, private val store:
         }
     }
 
-    fun load(path: String = this.path) {
+    fun load(path: String? = null) {
         if (!active() || loading) return
+        val folder = path ?: this.path
         val asked = ++sequence
         loading = true; error = null
         scope.launch {
             try {
-                val value = call("listComputerFiles", buildJsonObject { put("path", path) })
+                val value = call("listComputerFiles", buildJsonObject { put("path", folder) })
                 if (asked != sequence || !active()) return@launch
                 files = WireJson.decodeFromJsonElement<WorkspaceListing>(value).items
-                this@WorkspaceToolsModel.path = path
+                this@WorkspaceToolsModel.path = folder
                 preview = null; info = null; previewImage = null; history = emptyList()
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) { if (asked == sequence) fail(failure) }
@@ -239,7 +240,7 @@ internal class WorkspaceToolsModel(private val botId: String, private val store:
             val chunk = call("downloadWorkspaceFile", buildJsonObject { put("path", target); put("offset", offset) }, 60_000)
             val data = chunk["data"]?.jsonPrimitive?.content?.let { Base64.decode(it, Base64.DEFAULT) } ?: throw IllegalStateException("The download was truncated.")
             if (data.isEmpty()) break
-            out.write(data); offset += data.size
+            out.write(data); offset += data.size.toLong()
         } while (true)
         val bytes = out.toByteArray()
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
