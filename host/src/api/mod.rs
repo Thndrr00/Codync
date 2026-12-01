@@ -58,7 +58,7 @@ impl std::error::Error for UnknownMethod {}
 pub fn error_status(e: &anyhow::Error) -> (StatusCode, String) {
     if e.is::<UnknownMethod>() {
         (StatusCode::NOT_FOUND, e.to_string())
-    } else if e.is::<Forbidden>() {
+    } else if e.is::<Forbidden>() || e.is::<crate::teams::Denied>() {
         (StatusCode::FORBIDDEN, e.to_string())
     } else if e.is::<crate::remote::cloud::Conflict>() {
         (StatusCode::CONFLICT, e.to_string())
@@ -75,6 +75,7 @@ fn str_arg<'a>(b: &'a Value, k: &str) -> Result<&'a str> {
 /// Runs one API method for `caller` (permissions per spec §6.6).
 pub async fn dispatch(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Result<Value> {
     devices::permit(caller, method)?;
+    crate::teams::permit(hub, caller, method, &b)?;
     let observed = crate::analytics::observe_call(hub, caller, method, &b);
     let audited = b.clone();
     let result = route(hub, caller, method, b).await;
@@ -101,6 +102,9 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     }
     if matches!(method, "beliefs" | "beliefAction" | "undoMemoryChange") {
         return crate::chat::memory::beliefs::call(hub, method, &b).await;
+    }
+    if crate::teams::METHODS.contains(&method) {
+        return crate::teams::call(hub, caller, method, &b).await;
     }
     if crate::chat::artifact_fetch::METHODS.contains(&method) {
         return crate::chat::artifact_fetch::call(hub, method, &b).await;

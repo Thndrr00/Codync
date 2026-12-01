@@ -95,8 +95,33 @@ Under Ask each call first posts an approval card in the manager's chat (Allow / 
 
 A bot made this way records its creator (`createdBy`, next to `createdAt`); clients show "Created by Lead · Oct 20, 2026" in the bot's settings (Profile), and the terminal UI on the settings form's Name row. Only the host sets it: `createBot` and `updateBot` ignore it.
 
+## Roles, tasks, handoffs and the control room
+
+The team surface (`host/src/teams/`) sits on top of the same messages; it adds no second transport and no per-client
+logic.
+
+- **Roles** (`teams/roles.rs`, `teamRoles` / `setTeamRole`): owner, editor, operator and reader, assigned per bot or
+  group to a paired device (`local` is always the owner). The powers are separate: chat, approve, change rules,
+  install extensions and view artifacts. A device with no role keeps the owner role it had before roles existed, so
+  the feature only takes powers away when the owner assigns a role. `teams::permit` runs in `api::dispatch` before a
+  route; refusals are 403 (`teams::Denied`). Owner changes are audited (`audit.rs`).
+- **Tasks** (`teams/tasks.rs`, `teamTasks` / `createTeamTask` / `updateTeamTask`): cards with a title, detail, owner,
+  state (todo, doing, blocked, done), blocker, links to a conversation or routine, and evidence. A card created from
+  a message posts a notice in that conversation so it keeps its place in the chat. Bots use the `team_task` tool
+  (`list`, `create`, `move`, `evidence`, `assign`) through the existing `codync-team` MCP server.
+- **Handoffs** (`teams/handoff.rs`, `teamHandoffs` / `handoffTask`): a title and context package leave from the lead
+  (or a named bot) to a target chosen by health, usage headroom, model match and open cards, or named explicitly
+  (`name@computer` reaches another computer). The request is the existing `message_bot`, so the reply returns to the
+  origin's chat; the host's assignment ledger and the transport's settle points update the card. The handoff's task
+  moves to doing and keeps evidence.
+- **Control room** (`teams/room.rs`, `teamOverview` / `teamAction`): the roster, groups, runtime, budgets, pending
+  approvals, failed routine runs, tasks and handoffs as one answer, plus `pause`, `askSummary`, `reassign` and
+  `clearBlocker`. `askSummary` starts an ordinary turn in the bot's chat; `pause` is the existing Stop. The desktop
+  renders the live graph; iPhone, Android and the terminal UI show the summary and the safe actions.
+
 ## Code and verification
 
+- `host/src/teams/`: roles, tasks, handoffs and the control room, with unit tests beside each module.
 - `host/src/chat/team/remote.rs` and `directory.rs`: requests to and from other computers, and `list_bots`;
   `host/tests/network_e2e.rs` runs two hosts in one network.
 

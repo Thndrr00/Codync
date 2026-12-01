@@ -152,7 +152,9 @@ async fn send(hub: &Arc<Hub>, node: &Node, source: &BotConfig, to: &Target, lett
         }
         Err(error) => {
             hub.waiting.take(&id);
-            finish_entry(hub, &entry, RequestStatus::Failed, &format!("{error:#}"), None);
+            let detail = format!("{error:#}");
+            finish_entry(hub, &entry, RequestStatus::Failed, &detail, None);
+            crate::teams::handoff::settled(hub, &id, "failed", &detail);
             return Err(error);
         }
     };
@@ -281,6 +283,7 @@ fn replied(hub: &Hub, id: &str, waiter: Waiter, m: &Message) {
         Some(RequestStatus::Cancelled) => {
             let detail = format!("{peer} was stopped before finishing. Partial work may have happened.");
             finish_entry(hub, &entry, RequestStatus::Cancelled, &detail, None);
+            crate::teams::handoff::settled(hub, id, "cancelled", &detail);
             return;
         }
         Some(RequestStatus::Failed) => {
@@ -295,6 +298,9 @@ fn replied(hub: &Hub, id: &str, waiter: Waiter, m: &Message) {
             Ok(truncate(&m.body, MAX_MESSAGE_BYTES))
         }
     };
+    if let Some(assignment) = crate::teams::handoff::outcome_line(&outcome) {
+        crate::teams::handoff::settled(hub, id, assignment.0, &assignment.1);
+    }
     let reply =
         BotReply { request_id: id.to_owned(), quote: waiter.quote, from_name: peer.clone(), outcome, hops: m.hops };
     let _ = hub.send_cmd(&sender, Cmd::BotReply(reply));

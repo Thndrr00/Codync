@@ -47,7 +47,12 @@ was walked through on an emulator against a real host.
 
 ### Not ported yet
 
-Nothing from the iPhone app is missing beyond the upstream 2.21–2.24 additions not ported yet: agent fallbacks UI, interface languages, renewing access, the new-bot profile sheet.
+Nothing from the iPhone app is missing: the 2.21–2.24 additions are ported too. Agent fallbacks live in
+`FallbackRows.kt` and the bot's Agent card (`BotSettingsForm.kt`, including "Let the bot change its fallbacks");
+the new-bot profile is `NewBotView.kt` with `PurposeField` (`NewBotParts.kt`); interface languages are
+`AppLanguageStore.kt` with the Settings language row; and renewing access is the "Request new approval" action in
+`AccessRequestView.kt` (`AppStore.requestAccess(..., renew = true)`). Their regression tests are
+`FallbacksTest.kt`, `AppLanguageTest.kt`, `NewBotAgentDefaultsTest.kt` and `AccountScreenTest.explicitRenewal*`.
 
 ### Not verified (needs an account, a key, a device or the real Mac)
 

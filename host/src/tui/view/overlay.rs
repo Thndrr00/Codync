@@ -183,6 +183,7 @@ pub(super) fn overlay(buf: &mut Buffer, area: Rect, app: &mut App, top: &Overlay
         Overlay::Health(h) => super::health::health(buf, area, app, h),
         Overlay::AccountArchive(s) => super::account_archive::account_archive(buf, area, app, s),
         Overlay::Backup(s) => super::backup::backup(buf, area, app, s),
+        Overlay::Team(t) => super::team::team(buf, area, app, t),
         Overlay::Analytics(s) => super::analytics::analytics(buf, area, s),
         Overlay::Network(n) => super::network::network(buf, area, n),
         Overlay::Rules(s) => super::rules::rules(buf, area, s),

@@ -57,6 +57,7 @@ import com.codync.android.design.*
     var aboutAnalytics by remember { mutableStateOf(false) }
     var reportProblem by remember { mutableStateOf(false) }
     var channels by remember { mutableStateOf(false) }
+    var team by remember { mutableStateOf(false) }
     LaunchedEffect(reselectToken) { if (reselectToken > 0) scroll.animateScrollTo(0) }
     LaunchedEffect(active) { if (active) store.refreshCloud() }
     CardForm(Modifier.background(Palette.background).statusBarsPadding(), PaddingValues(start = 20.dp, top = 12.dp, end = 20.dp, bottom = bottomInset), scroll) {
@@ -64,6 +65,7 @@ import com.codync.android.design.*
         if (computers != null) CardSection {
             row { RowLabel("Computer management", "desktopcomputer", chevron = true, modifier = Modifier.plainButton(action = computers)) }
             row { RowLabel("Channels", "paperplane", chevron = true, modifier = Modifier.plainButton { channels = true }) }
+            row { RowLabel("Team", "person.3", chevron = true, modifier = Modifier.plainButton { team = true }) }
         }
         AppearanceSection()
         val appLanguage = LocalAppLanguage.current
@@ -137,6 +139,7 @@ import com.codync.android.design.*
     CodyncSheet(aboutAnalytics, { aboutAnalytics = false }, detents = setOf(SheetDetent.Medium, SheetDetent.Expanded)) { AnalyticsSheet() }
     CodyncSheet(reportProblem, { reportProblem = false }, detents = setOf(SheetDetent.Medium, SheetDetent.Expanded)) { ReportProblemSheet(store) }
     CodyncSheet(channels, { channels = false }, detents = setOf(SheetDetent.Medium, SheetDetent.Expanded)) { ChannelsSheet(state, store) }
+    CodyncSheet(team, { team = false }, detents = setOf(SheetDetent.Medium, SheetDetent.Expanded)) { TeamView(store) }
     CodyncDialog("Start over?", confirmStartOver, { confirmStartOver = false },
         "Signs out of every account and forgets every computer on this phone, then shows the welcome again. Your computers keep their bots and chats; pair again to use them.") {
         listOf(DialogAction("Start over", destructive = true, action = store::startOver))

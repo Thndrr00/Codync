@@ -70,6 +70,7 @@ mod signing;
 mod slack;
 mod store;
 mod support;
+mod teams;
 mod telegram;
 mod theme;
 mod tui;

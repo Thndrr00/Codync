@@ -45,6 +45,7 @@ mod services;
 mod skill;
 mod studio;
 mod style;
+mod team;
 mod time;
 mod trace;
 mod transcript;

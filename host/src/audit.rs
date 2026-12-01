@@ -42,6 +42,9 @@ pub fn action(method: &str) -> Option<&'static str> {
         "reinstallConnector" => "A connector was reinstalled",
         "approvePlugin" => "A plugin was approved",
         "revokePlugin" => "A plugin was revoked",
+        "setTeamRole" => "A bot's role changed",
+        "handoffTask" => "Work was handed to another bot",
+        "teamAction" => "The team was intervened in",
         _ => return None,
     })
 }
@@ -82,6 +85,9 @@ pub fn detail(method: &str, body: &Value) -> String {
         "setConnectorEnabled" => {
             format!("{} {}", if body["enabled"] == true { "on" } else { "off" }, at("id"))
         }
+        "setTeamRole" => format!("{} {} {}", at("botId"), at("actor"), at("role")),
+        "handoffTask" => format!("{} → {}", at("fromBotId"), at("toBotId")),
+        "teamAction" => format!("{} {}", at("action"), at("botId")),
         "approvePlugin" | "revokePlugin" => {
             let version = at("version");
             if version.is_empty() { at("id") } else { format!("{} {}", at("id"), version) }
@@ -106,6 +112,11 @@ pub fn record(hub: &Hub, method: &str, body: &Value) {
 
 fn read(hub: &Hub) -> Vec<Value> {
     hub.store.kv_read(KV).ok().flatten().and_then(|raw| serde_json::from_str(&raw).ok()).unwrap_or_default()
+}
+
+/// The log's lines, oldest first, for a screen that needs only some of them (the team screen).
+pub(crate) fn lines(hub: &Hub) -> Vec<Value> {
+    read(hub)
 }
 
 fn append(hub: &Hub, action: &str, detail: &str) -> Result<()> {

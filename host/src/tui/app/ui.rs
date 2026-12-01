@@ -64,6 +64,7 @@ pub enum Action {
     Health,
     AccountArchive,
     Backup,
+    Team,
     RefreshAgents,
     Pair,
     Network,
@@ -84,7 +85,7 @@ pub enum Action {
     Appearance(super::super::appearance::Appearance),
 }
 
-pub const ACTIONS: [(&str, &str, Action); 37] = [
+pub const ACTIONS: [(&str, &str, Action); 38] = [
     ("New bot…", "n", Action::NewBot),
     ("New group chat…", "m", Action::NewGroup),
     ("Extensions: agents, connectors, skills…", "A", Action::Market),
@@ -102,6 +103,7 @@ pub const ACTIONS: [(&str, &str, Action); 37] = [
     ("Extension health: connectors, credentials and plugins…", "", Action::Health),
     ("Account archive…", "", Action::AccountArchive),
     ("Cloud backup…", "", Action::Backup),
+    ("Team: control room, tasks, handoffs and roles…", "T", Action::Team),
     ("Refresh agents", "", Action::RefreshAgents),
     ("Pair a phone…", "P", Action::Pair),
     ("Network: your other computers…", "N", Action::Network),
@@ -570,6 +572,8 @@ pub enum Overlay {
     AccountArchive(super::super::manage::AccountArchive),
     /// Encrypted cloud backups: schedule, run, restore and the recovery code.
     Backup(super::super::manage::Backup),
+    /// The team: control room, tasks, handoffs and roles.
+    Team(super::super::manage::Team),
     /// The collections an artifact belongs to, over its Library.
     Collections(CollectionPicker),
     /// The review inbox: artifacts waiting for the user's look, over the bot's pages.

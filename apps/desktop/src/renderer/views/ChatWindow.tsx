@@ -34,6 +34,7 @@ import { BotFilesSheet } from './bots/BotFilesSheet'
 import { MarketplaceView } from './marketplace/MarketplaceView'
 import { SignInCodeDialog } from './marketplace/ConnectorSheets'
 import { SettingsView, type SettingsPage } from './settings/SettingsView'
+import { TeamView } from './team/TeamView'
 import { ApprovalSheet } from './settings/ApprovalSheet'
 import { SearchPalette } from './SearchPalette'
 import { AccountWelcomeView, useWelcomeGate } from './AccountWelcomeView'
@@ -283,6 +284,7 @@ function ChatSplitView() {
   const [canvasBot, setCanvasBot] = useState<string | null>(null)
   const [canvasStore, setCanvasStore] = useState<BotStore | null>(null)
   const [settings, setSettings] = useState<SettingsPage | null>(null)
+  const [teamOpen, setTeamOpen] = useState(false)
   const openVoiceSettings = useCallback(() => setSettings('voice'), [])
   const [showAccount, setShowAccount] = useState(false)
   const [windowSize, setWindowSize] = useState({ width: window.innerWidth, height: window.innerHeight })
@@ -454,7 +456,7 @@ function ChatSplitView() {
     )
   }
 
-  const railActive = canvasBot !== null ? 'canvas' : settings === 'usage' ? 'usage' : marketplace !== null ? 'marketplace' : settings !== null ? 'settings' : 'bots'
+  const railActive = canvasBot !== null ? 'canvas' : teamOpen ? 'team' : settings === 'usage' ? 'usage' : marketplace !== null ? 'marketplace' : settings !== null ? 'settings' : 'bots'
   const width = compact ? 76 : sidebarWidth
   return (
     <div className={`split ${showAccount || context ? 'covered' : ''}`}>
@@ -462,8 +464,15 @@ function ChatSplitView() {
         <div className="sidebar-rail">
           <AppRail
             active={railActive}
-            onBots={() => { setSettings(null); setMarketplace(null); setCanvasBot(null) }}
+            onBots={() => { setSettings(null); setMarketplace(null); setCanvasBot(null); setTeamOpen(false) }}
+            onTeam={() => {
+              setSettings(null)
+              setMarketplace(null)
+              setCanvasBot(null)
+              setTeamOpen(true)
+            }}
             onCanvas={() => {
+              setTeamOpen(false)
               if (selectedBot && selectedStore) {
                 setCanvasBot(selectedBot.id)
                 setCanvasStore(selectedStore)
@@ -475,12 +484,12 @@ function ChatSplitView() {
               setCanvasBot(first.bot.id)
               setCanvasStore(first.store)
             }}
-            onUsage={() => setSettings('usage')}
+            onUsage={() => { setTeamOpen(false); setSettings('usage') }}
             onN8n={() => window.codync.n8n.open()}
             onOpenDesign={() => void window.codync.opendesign.open()}
             onBrowser={() => void window.codync.browser.open()}
-            onExtensions={() => openMarketplace()}
-            onSettings={() => setSettings('general')}
+            onExtensions={() => { setTeamOpen(false); openMarketplace() }}
+            onSettings={() => { setTeamOpen(false); setSettings('general') }}
             onAccount={() => setShowAccount((s) => !s)}
             accountOpen={showAccount}
             update={<UpdateBadge size={24} />}
@@ -580,6 +589,7 @@ function ChatSplitView() {
         { id: 'channels', title: 'Channels', icon: 'bubble.left.and.bubble.right', run: () => { setSearching(false); openMarketplace('channels') } },
         { id: 'agents', title: 'Agents', icon: 'terminal', run: () => { setSearching(false); openMarketplace('agents') } },
         { id: 'skills', title: 'Skills', icon: 'book.pages', run: () => { setSearching(false); openMarketplace('skills') } },
+        { id: 'team', title: 'Team', icon: 'person.3', run: () => { setSearching(false); setSettings(null); setMarketplace(null); setTeamOpen(true) } },
         { id: 'usage', title: 'Usage', icon: 'gauge.with.dots.needle.33percent', run: () => { setSearching(false); setSettings('usage') } },
         { id: 'network', title: 'Network', icon: 'network', run: () => { setSearching(false); setSettings('network') } },
         { id: 'voice', title: 'Voice', icon: 'waveform', run: () => { setSearching(false); setSettings('voice') } },
@@ -639,6 +649,17 @@ function ChatSplitView() {
             </VStack>
           </StoreContext.Provider>
         ) : null}
+      </Sheet>
+      <Sheet open={teamOpen} onClose={() => setTeamOpen(false)} width={Math.min(1040, windowSize.width - 60)} height={Math.min(820, windowSize.height - 50)}>
+        <VStack gap={14} className="team-sheet">
+          <ModalHeader
+            icon="person.3"
+            title={tr('Team')}
+            subtitle={tr('What the team is doing, what is blocked, and who may do what.')}
+            onClose={() => setTeamOpen(false)}
+          />
+          <TeamView store={app.local} />
+        </VStack>
       </Sheet>
       <Sheet open={settings !== null} onClose={() => setSettings(null)} width={Math.min(800, windowSize.width - 80)} height={Math.min(620, sheetHeight)}>
         {settings ? <SettingsView page={settings} setPage={setSettings} onExtensions={() => { setSettings(null); openMarketplace('channels') }} /> : null}

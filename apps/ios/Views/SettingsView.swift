@@ -14,6 +14,13 @@ struct SettingsView: View {
     @State private var confirmStartOver = false
     @State private var aboutAnalytics = false
     @State private var reportProblem = false
+    @State private var showTeam = false
+
+    /// The selected computer's team, or the first one this phone can reach.
+    private var teamStore: BotStore? {
+        let id = app.selection?.computerId ?? app.computers.first?.id
+        return id.flatMap { app.store(for: $0) }
+    }
 
     var body: some View {
         CardForm {
@@ -27,6 +34,18 @@ struct SettingsView: View {
             LanguageSettings()
 
             ThinkingDetailsSettings()
+
+            if teamStore != nil {
+                CardSection("Team", footer: "The lead bot's control room, the task board, handoffs, and who may do what with each bot.") {
+                    Button {
+                        showTeam = true
+                    } label: {
+                        ValueRow("Open team", value: "Control room")
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
 
             ShortcutLeadSettings()
 
@@ -98,6 +117,9 @@ struct SettingsView: View {
         }
         .codyncSheet(isPresented: $aboutAnalytics) { AnalyticsSheet() }
         .codyncSheet(isPresented: $reportProblem) { ReportProblemView() }
+        .codyncSheet(isPresented: $showTeam) {
+            if let store = teamStore { TeamView(store: store) }
+        }
     }
 
     private var notificationsRow: some View {

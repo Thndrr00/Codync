@@ -49,6 +49,7 @@ mod security_center;
 mod services;
 mod skill;
 mod studio;
+mod team;
 mod when;
 
 pub use account_archive::AccountArchive;
@@ -86,6 +87,7 @@ pub use security_center::SecurityCenter;
 pub use services::Services;
 pub use skill::SkillSheet;
 pub use studio::Studio;
+pub use team::Team;
 pub use when::complete_zone;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -243,6 +245,10 @@ pub enum Reply {
     SecurityRevoked,
     /// The brand kits this computer keeps (`brandKits`), read-only.
     BrandKits,
+    /// The team screen (`teamOverview` and safe `teamAction`s).
+    Team,
+    /// A task or handoff was written: the team screen reads again.
+    TeamChanged,
 
     /// `pluginScaffold` wrote a minimal plugin: its folder and files.
     PluginScaffolded,
