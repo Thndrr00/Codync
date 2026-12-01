@@ -108,7 +108,8 @@ impl Routines {
             if busy(s, &routine.id) {
                 bail!(Refused::Busy);
             }
-            let run = new_run(routine, std::mem::take(&mut s.runs[old].event), None);
+            let mut run = new_run(routine, std::mem::take(&mut s.runs[old].event), None);
+            run.pipeline = s.runs[old].pipeline.clone();
             s.runs[old].retryable = false;
             s.runs.push(run.clone());
             Ok(run)
