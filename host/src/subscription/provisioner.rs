@@ -91,7 +91,7 @@ impl Provisioner for LocalProvisioner {
     }
 
     fn provision<'a>(&'a self, _request: ProvisionRequest) -> BoxFuture<'a, ProvisionResult<Machine>> {
-        Box::pin(async { Err(ProvisionError { message: LocalProvisioner.notice(), retryable: false }) })
+        Box::pin(async { Err(ProvisionError { message: self.notice(), retryable: false }) })
     }
 
     fn describe<'a>(&'a self, machine: &'a str) -> BoxFuture<'a, ProvisionResult<Machine>> {
@@ -184,7 +184,7 @@ fn configured_name_with(entitlement: &super::model::Entitlement, from_env: Optio
         .provider
         .clone()
         .or(from_env)
-        .map(|name| name.trim().to_owned())
+        .map(|name| name.trim().chars().filter(|character| !character.is_control()).take(64).collect::<String>())
         .filter(|name| !name.is_empty())
         .unwrap_or_else(|| "local".into())
 }
