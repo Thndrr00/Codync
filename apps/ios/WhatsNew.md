@@ -6,6 +6,22 @@ any left). tools/asc-submit.py reads the released version's section;
 a version without one gets a generic "Bug fixes and improvements" line. Delete old sections.
 -->
 
+## 2.55.0
+
+### zh-Hant
+- Bot 詳情新增「Computer」頁：可直接瀏覽工作區檔案、預覽文字與圖片、上傳、下載、重新命名及刪除；重新命名與刪除會先顯示變更內容，等你確認後才執行，每個檔案也保留變更記錄。
+- 新增工作區快照：可在危險操作前建立快照、比較新增／修改／刪除的檔案，並只還原你勾選的檔案；還原前會先自動建立「還原前」快照，所以可以復原。
+- 新增 Git 面板：查看分支、變更、差異與最近提交，建立或切換分支、提交、推送，並透過電腦上的 GitHub 連線建立 Pull Request；所有寫入都需要你批准。
+- 終端機分頁在手機上為唯讀：可查看即時輸出、搜尋、複製及批准關閉分頁；輸入仍在電腦或終端機介面進行。
+- 新增電腦健康頁：查看各服務的記憶體、CPU、磁碟、使用中的連接埠與大型檔案，並可勾選安全清理項目後批准刪除。
+
+### en-US
+- A bot's details now has a Computer page: browse its workspace, preview text and images, upload, download, rename and delete. Rename and delete show the exact change and wait for your approval, and every file keeps its change history.
+- Workspace snapshots: take one before a risky change, compare added, modified and deleted files, and restore only the files you select. A "Before restore" snapshot is taken first, so a restore can be undone.
+- A Git panel shows the branch, changes, diff and recent commits; create or switch branches, commit, push and open a pull request through the computer's GitHub connection. Every write waits for your approval.
+- Terminals are read-only on the phone: read live output, search it, copy it and approve closing a tab. Typing stays on the computer or in the terminal UI.
+- A Health page shows memory, CPU, disk, listening ports and large files per service, with a safe cleanup list you select and approve.
+
 ## 2.54.0
 
 ### zh-Hant

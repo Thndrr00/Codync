@@ -30,6 +30,28 @@ line into "back to normal". Older duplicate banners are coalesced when the host 
 | Terminal | one amber word in the header when memory is short |
 | iPhone | not done (no iOS work was asked for) |
 
+## Health panel and cleanup
+
+`computerHealthPanel {botId}` adds the per-service and cleanup view used by the desktop **Health**
+tab, iPhone and Android **Computer → Health**, and the terminal UI's Health tab. It contains:
+
+- the existing reading, plus CPU and RSS for the host, n8n and OpenDesign (`pid` and `rss` when the
+  service runs), and the screen helper's state;
+- disk used by the workspace, n8n data, studio data, snapshots and shared files;
+- the workspace's 25 largest files (at least 10 MiB, build output excluded);
+- listening TCP ports and the owning process, from `netstat` on Windows and `lsof`/`ss`/`netstat`
+  elsewhere; a computer without a readable tool says so rather than inventing ports;
+- cleanup candidates: unfinished uploads older than a day, host temporary files older than a week,
+  snapshots beyond the newest ten, and workspace files of at least 25 MiB.
+
+`prepareComputerAction` with `cleanup {candidateIds}` recomputes the list and returns the exact
+paths and sizes for review. On approval, `resolveComputerAction` recomputes it again, refuses a
+candidate whose size changed, confines every path to the workspace or Codync's data folder, and
+only removes files. `cleanup` needs **Workspace files**; reading the panel also needs it.
+
+The hosts' protected-entry and capability rules still apply: a phone approves a plan, it does not
+run cleanup itself. Effects completed before a revoked capability cannot be undone.
+
 ## Not done
 
 - "Ask before an expensive turn when little memory is free": there is no measure of what makes a turn expensive. The limit

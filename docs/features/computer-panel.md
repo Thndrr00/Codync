@@ -13,8 +13,14 @@ cover Codync's built-in tools; an ACP harness's own filesystem, network, termina
 or computer tools remain governed by its independent permissions.
 
 The panel APIs use Control authorization: `computerPanel`, `listComputerFiles`,
-`readComputerFile`, `runComputerCommand`. Agent-facing `workspace_list`,
-`workspace_read` and `workspace_shell` use the same host implementation and gates.
+`readComputerFile`, `runComputerCommand`, the workspace file manager
+([workspace-files](workspace-files.md)), snapshots ([workspace-snapshots](workspace-snapshots.md)),
+the git panel ([git-panel](git-panel.md)), workspace terminals
+([workspace-terminals](workspace-terminals.md)) and the health panel
+([computer-health](computer-health.md#health-panel-and-cleanup)). Every mutation goes through
+`prepareComputerAction` / `resolveComputerAction`, which binds the reviewed plan to the bot and
+executes it once. Agent-facing `workspace_list`, `workspace_read` and `workspace_shell` use the same
+host implementation and gates.
 Only metadata enters activity history; actor identity distinguishes bot, local
 owner and paired device. Existing activity records retain their bot identity.
 
