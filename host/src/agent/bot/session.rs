@@ -183,6 +183,7 @@ impl Actor {
             conn.acp.kill().await;
         }
         if !self.cfg.connectors.is_empty()
+            || self.cfg.routed
             || self.hub.store.kv_read(&format!("agent-env:{}", self.cfg.backend))?.is_some()
         {
             crate::market::vault::unlock(self.hub.clone()).await?;
@@ -215,6 +216,8 @@ impl Actor {
                 let config = json!({"compact_prompt": codync_mem::compaction::KEEP});
                 env.push(("CODEX_CONFIG".into(), config.to_string()));
             }
+            // A routed step goes to the local gateway; the engine starts here when the bot says so.
+            crate::agent::omniroute::apply(&self.hub, &self.cfg, &mut env).await?;
             let mut last_err = None;
             let count = candidates.len();
             for (i, candidate) in candidates.into_iter().enumerate() {

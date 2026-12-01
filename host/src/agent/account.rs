@@ -177,7 +177,11 @@ pub(super) fn isolate_process_env(process: &mut tokio::process::Command, env: &[
         "XAI_API_KEY",
         "OPENCODE_API_KEY",
     ] {
-        process.env_remove(key);
+        // A key the bot's own environment sets stays: it was saved on purpose (an API-key sign-in, or the
+        // gateway token OmniRoute's route puts in `ANTHROPIC_AUTH_TOKEN`).
+        if !env.iter().any(|(set, _)| set == key) {
+            process.env_remove(key);
+        }
     }
     for key in [
         // Another harness's profile must not point this one at its credentials.
@@ -513,11 +517,11 @@ mod tests {
         }
     }
     #[test]
-    fn dedicated_process_removes_saved_and_inherited_credential_overrides() {
+    fn dedicated_process_removes_inherited_credential_overrides() {
         let mut process = tokio::process::Command::new("unused-test-executable");
-        let mut env = profile_env("antigravity", Path::new("isolated-profile"));
-        env.push(("GEMINI_API_KEY".into(), "saved-key".into()));
+        let env = profile_env("antigravity", Path::new("isolated-profile"));
         process.envs(env.iter().map(|(key, value)| (key, value)));
+        process.env("GEMINI_API_KEY", "ambient-key");
         isolate_process_env(&mut process, &env);
         let vars: std::collections::BTreeMap<_, _> = process.as_std().get_envs().collect();
         for key in [
@@ -533,6 +537,32 @@ mod tests {
         assert_eq!(
             vars.get(std::ffi::OsStr::new("AGY_ACP_FORCE_FILE_STORAGE")),
             Some(&Some(std::ffi::OsStr::new("1")))
+        );
+    }
+
+    #[test]
+    fn a_dedicated_profile_keeps_a_credential_its_own_environment_sets() {
+        // A Claude account routed through the gateway: `CLAUDE_CONFIG_DIR` makes the process dedicated, and
+        // the gateway token is the only credential the agent may use.
+        let mut process = tokio::process::Command::new("unused-test-executable");
+        let env = vec![
+            ("CLAUDE_CONFIG_DIR".to_owned(), "isolated-profile".to_owned()),
+            ("ANTHROPIC_AUTH_TOKEN".to_owned(), "gateway-key".to_owned()),
+            ("ANTHROPIC_BASE_URL".to_owned(), "http://127.0.0.1:20128".to_owned()),
+        ];
+        process.envs(env.iter().map(|(key, value)| (key, value)));
+        process.env("ANTHROPIC_API_KEY", "ambient-key");
+        isolate_process_env(&mut process, &env);
+        let vars: std::collections::BTreeMap<_, _> = process.as_std().get_envs().collect();
+        assert_eq!(
+            vars.get(std::ffi::OsStr::new("ANTHROPIC_AUTH_TOKEN")),
+            Some(&Some(std::ffi::OsStr::new("gateway-key"))),
+            "the route's token must survive"
+        );
+        assert_eq!(vars.get(std::ffi::OsStr::new("ANTHROPIC_API_KEY")), Some(&None), "an ambient key is dropped");
+        assert_eq!(
+            vars.get(std::ffi::OsStr::new("CLAUDE_CONFIG_DIR")),
+            Some(&Some(std::ffi::OsStr::new("isolated-profile")))
         );
     }
 

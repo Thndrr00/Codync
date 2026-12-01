@@ -44,6 +44,10 @@ struct Portable {
     fallbacks: Vec<Fallback>,
     #[serde(default)]
     self_fallbacks: bool,
+    /// The bot's OmniRoute route, without anything that belongs to the exporting computer: no key
+    /// (it lives in that computer's vault) and no engine choice.
+    #[serde(default)]
+    omniroute: crate::store::OmniRouteSettings,
 }
 
 impl Portable {
@@ -60,6 +64,8 @@ impl Portable {
             permission: bot.permission,
             fallbacks: bot.fallbacks.iter().map(|f| Fallback { command: None, ..f.clone() }).collect(),
             self_fallbacks: bot.self_fallbacks,
+            // The mode and combo travel; the key and the engine stay with this computer.
+            omniroute: crate::store::OmniRouteSettings { autostart: true, ..bot.omniroute.clone() },
         }
     }
 

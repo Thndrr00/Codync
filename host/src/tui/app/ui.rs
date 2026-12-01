@@ -198,6 +198,10 @@ pub enum Field {
     Fast,
     Fallbacks,
     SelfFallbacks,
+    /// The local OmniRoute gateway: off, now, or when the account's quota runs out (`agent::omniroute`).
+    OmniRoute,
+    /// The combo or model OmniRoute routes to; empty uses `auto`.
+    OmniRouteModel,
     Folder,
     Approvals,
     Notify,
@@ -211,7 +215,7 @@ pub enum Field {
     Skills,
 }
 
-pub const FIELDS: [Field; 26] = [
+pub const FIELDS: [Field; 28] = [
     Field::Name,
     Field::Instructions,
     Field::Check,
@@ -227,6 +231,8 @@ pub const FIELDS: [Field; 26] = [
     Field::Fast,
     Field::Fallbacks,
     Field::SelfFallbacks,
+    Field::OmniRoute,
+    Field::OmniRouteModel,
     Field::Folder,
     Field::Approvals,
     Field::Notify,
@@ -268,6 +274,9 @@ pub struct Form {
     /// Agents that carry on, in order, when the bot's own can't answer.
     pub fallbacks: Vec<crate::store::Fallback>,
     pub self_fallbacks: bool,
+    /// The local OmniRoute gateway this bot may route through, and the combo it routes to.
+    pub omniroute: crate::store::OmniRouteSettings,
+    pub omniroute_model: Editor,
     pub cwd: String,
     pub auto: bool,
     pub notify: bool,
@@ -320,6 +329,7 @@ impl Form {
             Field::Name => Some(&mut self.name),
             Field::Instructions => Some(&mut self.instructions),
             Field::Model => Some(&mut self.model),
+            Field::OmniRouteModel => Some(&mut self.omniroute_model),
             other => other.slot().map(|slot| &mut self.character[slot]),
         }
     }

@@ -57,6 +57,9 @@ const LOCAL_ONLY: &[&str] = &[
     "reportError",
     // Voice keys are entered on the computer itself; phones only use them.
     "setVoiceKey",
+    // OmniRoute's gateway key is entered on the computer itself; phones only choose whether a bot uses it.
+    "setOmniRouteKey",
+    "clearOmniRouteKey",
     // An export file is a path on this computer.
     "previewImport",
     "importBots",
@@ -315,6 +318,9 @@ mod tests {
         assert!(permit(&both, "servicesStatus").is_ok(), "phones see the services' addresses and updates");
         assert!(permit(&both, "serviceCheck").is_ok());
         assert!(permit(&both, "setServiceUrl").is_err(), "addresses are set on the computer");
+        assert!(permit(&both, "omnirouteStatus").is_ok(), "phones see whether the gateway runs, never its key");
+        assert!(permit(&both, "setOmniRouteKey").is_err(), "the gateway key is typed on the computer");
+        assert!(permit(&both, "clearOmniRouteKey").is_err());
         assert!(permit(&both, "screenOffer").is_ok());
         assert!(permit(&both, "screenPrepare").is_ok());
         assert!(permit(&control, "screenPrepare").is_err());

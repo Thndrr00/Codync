@@ -13,6 +13,7 @@ pub(crate) fn validate(cfg: &BotConfig) -> Result<()> {
     if cfg.name.trim().is_empty() {
         bail!("name is required");
     }
+    crate::agent::omniroute::check(cfg)?;
     if cfg.is_group() {
         return Ok(());
     }

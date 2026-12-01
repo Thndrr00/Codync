@@ -28,7 +28,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-pub use catalog::{Area, Tool};
+pub use catalog::{Area, Tool, find};
 use detect::Found;
 pub use run::MAX_TIMEOUT;
 

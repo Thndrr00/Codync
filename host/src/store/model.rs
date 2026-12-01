@@ -115,6 +115,46 @@ impl EntryKind {
     }
 }
 
+/// How a bot sends its agent's requests through OmniRoute (`agent::omniroute`).
+///
+/// Off keeps the bot on its own account. Now routes every turn through the local gateway from the start.
+/// OnQuota keeps the account first and adds OmniRoute as the last step of the fallback chain, entered only
+/// after the account reaches its usage limit or runs out of credits.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum OmniRouteMode {
+    #[default]
+    Off,
+    Now,
+    OnQuota,
+}
+
+/// The bot's OmniRoute setup. The API key is never here: it lives in the vault (`agent::omniroute`).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct OmniRouteSettings {
+    #[serde(default)]
+    pub mode: OmniRouteMode,
+    /// The model or combo OmniRoute routes to (`auto` when unset), not the agent's own model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// The host starts the local engine when a routed turn needs it.
+    #[serde(default = "yes")]
+    pub autostart: bool,
+}
+
+impl Default for OmniRouteSettings {
+    fn default() -> Self {
+        Self { mode: OmniRouteMode::Off, model: None, autostart: true }
+    }
+}
+
+impl OmniRouteSettings {
+    pub fn on(&self) -> bool {
+        self.mode != OmniRouteMode::Off
+    }
+}
+
 /// A roster row is an agent bot or a group chat of bots (wire values `agent` / `group`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -184,6 +224,12 @@ pub struct BotConfig {
     /// The bot may set its own fallbacks (`chat` server's `set_fallbacks`). On unless the user turns it off.
     #[serde(default = "yes")]
     pub self_fallbacks: bool,
+    /// The local OmniRoute gateway this bot may route through (`agent::omniroute`).
+    #[serde(default, deserialize_with = "omniroute_settings")]
+    pub omniroute: OmniRouteSettings,
+    /// Set only on the config `agent::fallback::effective` hands the actor for a routed step; never stored or sent.
+    #[serde(skip)]
+    pub routed: bool,
     #[serde(default)]
     pub pinned: bool,
     /// The computer's lead bot, which the host makes (see `chat::lead`): first in the roster, never deleted or hidden.
@@ -305,6 +351,11 @@ pub struct Fallback {
 
 fn yes() -> bool {
     true
+}
+
+/// `null` from a client that has no OmniRoute switch means "off", not a broken bot.
+fn omniroute_settings<'de, D: serde::Deserializer<'de>>(value: D) -> Result<OmniRouteSettings, D::Error> {
+    Ok(Option::<OmniRouteSettings>::deserialize(value)?.unwrap_or_default())
 }
 
 fn null_as_false<'de, D: serde::Deserializer<'de>>(value: D) -> Result<bool, D::Error> {

@@ -10,7 +10,7 @@ pub(super) use park::resume_step;
 use super::{Actor, Done, NoticeStyle};
 use crate::LockExt;
 use crate::agent::fallback::{self, Reason, carry, rest};
-use crate::store::{BotConfig, Entry, EntryKind, Lane, now_ms};
+use crate::store::{BotConfig, Entry, EntryKind, Lane, Store, now_ms};
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
 
@@ -60,28 +60,45 @@ pub(super) struct Relay {
 
 /// The bot as it runs on `current`'s agent with `base`'s settings, also when that agent is no longer in its chain.
 pub(super) fn running(base: &BotConfig, current: &BotConfig) -> BotConfig {
-    match fallback::step_of(base, &current.backend) {
+    match fallback::step_of(base, current) {
         Some(step) => fallback::effective(base, step),
         None => BotConfig {
             backend: current.backend.clone(),
             command: current.command.clone(),
             model: current.model.clone(),
             model_options: current.model_options.clone(),
+            routed: current.routed,
             ..base.clone()
         },
     }
 }
 
+/// Whether the bot's own account reached its usage limit, or ran out of credits, at `now`: the only failures that
+/// enter OmniRoute's `OnQuota` step. A rate limit is transient, and another agent's rest isn't this account's.
+fn quota_reached(store: &Store, base: &BotConfig, now: i64) -> bool {
+    matches!(
+        rest::get(store, &fallback::account(base, 0), now).map(|rest| rest.reason),
+        Some(Reason::UsageLimit | Reason::OutOfCredits)
+    )
+}
+
 impl Actor {
     /// The step of the agent the bot is on (its own: 0).
     fn step(&self) -> Option<usize> {
-        fallback::step_of(&self.base, &self.cfg.backend)
+        fallback::step_of(&self.base, &self.cfg)
     }
 
     /// The first step, in order, whose agent this turn hasn't failed on and that isn't resting. A signed-out agent
-    /// rests too: the sign-in state an app last checked can be stale.
+    /// rests too: the sign-in state an app last checked can be stale. OmniRoute's step is entered only after the
+    /// bot's own account reached a usage limit or ran out of credits, never for a rate limit, a sign-in or a start
+    /// error.
     fn next_step(&self, now: i64) -> Option<usize> {
+        let gateway = fallback::omniroute_step(&self.base);
+        let quota_failed = quota_reached(&self.hub.store, &self.base, now);
         (0..fallback::steps(&self.base)).find(|&s| {
+            if gateway == Some(s) && !quota_failed {
+                return false;
+            }
             let account = fallback::account(&self.base, s);
             !self.relay.tried.contains(&account)
                 && !self.relay.no_model.contains(&account)
@@ -153,7 +170,14 @@ impl Actor {
     fn tell_switch(&self, from: &BotConfig, target: usize) -> Option<String> {
         let to = self.cfg.backend.clone();
         let from_account = rest::account(from);
-        let from = from.backend.as_str();
+        let from_backend = from.backend.clone();
+        let from_name = if from.routed {
+            format!("OmniRoute ({})", fallback::name(&from_backend))
+        } else {
+            fallback::name(&from_backend)
+        };
+        let to_name =
+            if self.cfg.routed { format!("OmniRoute ({})", fallback::name(&to)) } else { fallback::name(&to) };
         // Toward the bot's own agent, or away from one it no longer uses.
         let back = fallback::step_of(&self.base, from).is_none_or(|s| target < s);
         let (reason, until) = self
@@ -163,20 +187,20 @@ impl Actor {
             .unzip();
         let until = until.flatten();
         let text = if back {
-            format!("Back on {}.", fallback::name(&to))
+            format!("Back on {to_name}.")
         } else {
             let why = reason.map_or("can't answer right now", Reason::phrase);
             let when = until
                 .filter(|_| reason == Some(Reason::UsageLimit))
                 .map(|t| format!(" (resets {})", carry::in_words(t - now_ms())))
                 .unwrap_or_default();
-            format!("{} {why}{when}. {} carried on.", fallback::name(from), fallback::name(&to))
+            format!("{from_name} {why}{when}. {to_name} carried on.")
         };
         let data = json!({
             "text": text,
             "style": "info",
             "agentSwitch": {
-                "from": from, "to": to, "back": back, "reason": reason, "resetsAt": until, "carried": null,
+                "from": from_backend, "to": to, "back": back, "reason": reason, "resetsAt": until, "carried": null,
             },
         });
         self.line(data)
@@ -207,7 +231,8 @@ impl Actor {
             Some(entries)
         };
         if !self.session_fresh {
-            let left = self.hub.store.kv_get(&park::left_key(bot, &self.cfg.backend)).and_then(|v| v.parse().ok());
+            let id = self.step().map_or_else(|| self.cfg.backend.clone(), |s| fallback::step_id(&self.base, s));
+            let left = self.hub.store.kv_get(&park::left_key(bot, &id)).and_then(|v| v.parse().ok());
             return carry::catch_up(&carry::said(&messages(left.unwrap_or(i64::MAX))?));
         }
         let entries = messages(0)?;
@@ -259,7 +284,7 @@ impl Actor {
             if reason == Reason::SignedOut {
                 crate::agent::backends::set_signed_in(&agent, Some(false));
             }
-            let resets = rest::reset_time(&self.hub.usage.locked(), &agent, now);
+            let resets = if self.cfg.routed { None } else { rest::reset_time(&self.hub.usage.locked(), &agent, now) };
             let rest = rest::record(&self.hub.store, &account, reason, now, resets);
             if rest.is_some() {
                 fallback::tell_bots(&self.hub, &account);
@@ -332,17 +357,19 @@ impl Actor {
         self.relay.carried = None;
     }
 
-    /// The failure notice: with a failure that moves on, a bot without fallbacks offers to add one, and a bot whose
-    /// agents all failed this turn (`fall_back` ran out of them) says how each one is.
+    /// The failure notice: with a failure that moves on, a bot whose chain is only its own agent offers to add one
+    /// (OmniRoute's step counts as one), and a bot whose agents all failed this turn (`fall_back` ran out of them)
+    /// says how each one is.
     pub(super) fn failure_notice(&self, error: &anyhow::Error, text: &str) {
         let mut data = json!({"text": text, "style": NoticeStyle::Error});
+        let steps = fallback::steps(&self.base);
         match fallback::reason::of(error) {
             Some(Reason::UsageLimit | Reason::OutOfCredits | Reason::RateLimited | Reason::Overloaded)
-                if self.base.fallbacks.is_empty() =>
+                if steps == 1 =>
             {
                 data["addFallback"] = true.into();
             }
-            Some(_) if self.relay.exhausted && !self.base.fallbacks.is_empty() => {
+            Some(_) if self.relay.exhausted && steps > 1 => {
                 data["text"] = format!("{text}\n\n{}", self.chain_note()).into();
             }
             _ => {}
@@ -357,11 +384,12 @@ impl Actor {
         let parts: Vec<String> = (0..fallback::steps(&self.base))
             .map(|s| {
                 let agent = fallback::backend(&self.base, s);
+                let named = fallback::step_name(&self.base, s);
                 match rest::get(&self.hub.store, &fallback::account(&self.base, s), now) {
                     Some(r) => {
                         let when = if r.reason == Reason::UsageLimit { "resets" } else { "back" };
                         let wait = carry::in_words(r.until - now);
-                        format!("{} {} ({when} {wait})", fallback::name(agent), r.reason.phrase())
+                        format!("{named} {} ({when} {wait})", r.reason.phrase())
                     }
                     None => format!("{} couldn't answer", fallback::name(agent)),
                 }
@@ -420,6 +448,40 @@ impl Actor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::store::Fallback;
+
+    fn bot() -> BotConfig {
+        serde_json::from_value(json!({"id": "b", "name": "B", "backend": "claude", "model": "opus"})).expect("bot")
+    }
+
+    #[test]
+    fn the_gateway_step_opens_only_on_the_accounts_own_usage_limit() {
+        let store = Store::open(std::path::Path::new(":memory:")).expect("a store");
+        let base = bot();
+        let now = 1_000;
+        assert!(!quota_reached(&store, &base, now), "nothing resting: the account answers first");
+        for (reason, expected) in [
+            (Reason::UsageLimit, true),
+            (Reason::OutOfCredits, true),
+            (Reason::RateLimited, false),
+            (Reason::Overloaded, false),
+            (Reason::SignedOut, false),
+            (Reason::NotStarting, false),
+        ] {
+            rest::clear(&store, &fallback::account(&base, 0));
+            rest::record(&store, &fallback::account(&base, 0), reason, now, None);
+            assert_eq!(quota_reached(&store, &base, now), expected, "{reason:?}");
+        }
+        // Another agent's rest isn't the bot's own account.
+        rest::clear(&store, &fallback::account(&base, 0));
+        let mut with_fallback = base.clone();
+        with_fallback.fallbacks = vec![Fallback { backend: "codex".into(), ..Fallback::default() }];
+        rest::record(&store, &fallback::account(&with_fallback, 1), Reason::UsageLimit, now, None);
+        assert!(!quota_reached(&store, &with_fallback, now));
+        // The gateway's own rest never opens it again.
+        rest::record(&store, &rest::omniroute_account("claude"), Reason::UsageLimit, now, None);
+        assert!(!quota_reached(&store, &with_fallback, now));
+    }
 
     #[test]
     fn a_bot_keeps_running_an_agent_that_left_its_chain_until_it_moves_off() {

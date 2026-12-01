@@ -245,6 +245,8 @@ mod tests {
             account: None,
             fallbacks: vec![],
             self_fallbacks: true,
+            omniroute: crate::store::OmniRouteSettings::default(),
+            routed: false,
             pinned: false,
             lead: false,
             position: 0,

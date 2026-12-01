@@ -78,8 +78,12 @@ pub struct Bot {
     pub fallbacks: Vec<crate::store::Fallback>,
     /// The bot may set its own fallbacks.
     pub self_fallbacks: bool,
+    /// The local OmniRoute gateway this bot may route through (`agent::omniroute`).
+    pub omniroute: crate::store::OmniRouteSettings,
     /// The fallback agent it's on now; `None` on its own.
     pub agent_step: Option<String>,
+    /// `omniroute` when the step it's on goes through the gateway.
+    pub agent_via: Option<String>,
     /// Agents of its chain resting now.
     pub resting: Vec<Rest>,
     pub connectors: Vec<String>,
@@ -103,6 +107,8 @@ pub struct Rest {
     pub agent: String,
     pub until: i64,
     pub reason: Reason,
+    /// `omniroute` for the gateway step on that agent, which rests apart from the account itself.
+    pub via: Option<String>,
 }
 
 fn strs(v: &Value) -> Vec<String> {
@@ -226,7 +232,9 @@ impl Bot {
                 .or_else(|| (v["harnessMemoryShared"] == true).then_some(OwnMemory::Shared)),
             fallbacks: serde_json::from_value(v["fallbacks"].clone()).unwrap_or_default(),
             self_fallbacks: v["selfFallbacks"].as_bool().unwrap_or(true),
+            omniroute: serde_json::from_value(v["omniroute"].clone()).unwrap_or_default(),
             agent_step: v["agentStep"]["agent"].as_str().map(str::to_owned),
+            agent_via: v["agentStep"]["via"].as_str().map(str::to_owned),
             resting: serde_json::from_value(v["resting"].clone()).unwrap_or_default(),
             connectors: strs(&v["connectors"]),
             skills: strs(&v["skills"]),
@@ -258,9 +266,10 @@ impl Bot {
         }
     }
 
-    /// Agent `agent`'s rest, while it lasts at `now`.
+    /// Agent `agent`'s own rest, while it lasts at `now`. The gateway's step on that agent rests apart from the
+    /// account (`agent::fallback::rest`), so it isn't the account's rest.
     pub fn rests(&self, agent: &str, now: i64) -> Option<&Rest> {
-        self.resting.iter().find(|r| r.agent == agent && r.until > now)
+        self.resting.iter().find(|r| r.agent == agent && r.via.is_none() && r.until > now)
     }
 
     /// A turn is running: working, or waiting on the user.
@@ -304,6 +313,21 @@ mod tests {
         .expect("a bot");
         assert_eq!((bot.verify_command.as_str(), bot.background_model.as_str()), ("npm test", "haiku"));
         assert_eq!(bot.personality, ["s".to_owned(), "p".to_owned(), String::new()]);
+    }
+
+    #[test]
+    fn a_gateways_rest_is_not_the_accounts() {
+        let bot = Bot::parse(&json!({
+            "id": "b", "name": "B", "backend": "claude",
+            "resting": [
+                {"agent": "claude", "until": 9_000, "reason": "usageLimit", "via": "omniroute"},
+                {"agent": "codex", "until": 9_000, "reason": "usageLimit"}
+            ]
+        }))
+        .expect("a bot");
+        assert!(bot.rests("claude", 1_000).is_none(), "only the gateway step is resting");
+        assert!(bot.rests("codex", 1_000).is_some(), "another agent's own rest still shows");
+        assert!(bot.rests("codex", 9_000).is_none(), "a rest is over at its time");
     }
 
     #[test]

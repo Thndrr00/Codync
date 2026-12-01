@@ -50,6 +50,11 @@ pub(crate) fn launch_commands(cfg: &BotConfig) -> Result<Vec<Candidate>> {
 /// chosen model, then sets that model's options (effort, fast…). Returns the answer holding
 /// the session's config options now: a model can change them.
 pub(crate) async fn select_model(acp: &Acp, res: &Value, sid: &str, cfg: &BotConfig) -> Result<Value> {
+    // A routed step's model belongs to OmniRoute (its own model/combo): the agent must not switch it back to a
+    // model id it knows from its direct provider.
+    if cfg.routed {
+        return Ok(res.clone());
+    }
     let selected = cfg.model.as_deref().filter(|m| !m.is_empty());
     let (model, options) = model_choice(res, selected.unwrap_or("Default"), &cfg.model_options);
     let set = |id: &str, value: &str| {

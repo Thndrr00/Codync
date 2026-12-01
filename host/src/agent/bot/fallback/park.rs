@@ -35,7 +35,8 @@ fn logged(bot: &str, what: &str, result: anyhow::Result<()>) {
 
 /// The bot as the agent its main session was on when the host stopped runs it.
 pub(in crate::agent::bot) fn resume_step(hub: &Hub, base: &BotConfig) -> BotConfig {
-    let step = hub.store.kv_get(&on_key(&base.id)).and_then(|b| fallback::step_of(base, &b)).unwrap_or(0);
+    let saved = hub.store.kv_get(&on_key(&base.id)).unwrap_or_default();
+    let step = (0..fallback::steps(base)).find(|&s| fallback::step_id(base, s) == saved).unwrap_or(0);
     let cfg = fallback::effective(base, step);
     if step > 0 {
         hub.set_runtime(&base.id, |r| r.agent_step = Some(AgentStep::new(&cfg, step, None)));
@@ -47,7 +48,7 @@ impl Actor {
     /// Moves the main session to step `target`'s agent: parks this agent's session and resumes the other's.
     pub(super) async fn switch_to(&mut self, target: usize) {
         let bot = self.base.id.clone();
-        let from = self.cfg.backend.clone();
+        let from = self.step().map_or_else(|| self.cfg.backend.clone(), |s| fallback::step_id(&self.base, s));
         // What this agent has seen of the chat: not a message that starts a turn it won't answer.
         let unseen = self
             .relay
@@ -76,7 +77,8 @@ impl Actor {
         }
         let left_session = self.session_id.clone();
         self.cfg = fallback::effective(&self.base, target);
-        let key = parked_key(&bot, &self.cfg.backend);
+        let to = fallback::step_id(&self.base, target);
+        let key = parked_key(&bot, &to);
         let parked = self.hub.store.kv_get(&key).filter(|s| !s.is_empty());
         logged(&bot, "take the agent's parked session", self.hub.store.kv_delete(&key));
         self.set_session(None, parked.as_deref());
@@ -86,18 +88,19 @@ impl Actor {
         self.mark_step();
     }
 
-    /// Records which agent the bot is on, for a host restart and the apps.
+    /// Records which step the bot is on, for a host restart and the apps.
     pub(super) fn mark_step(&self) {
         let (bot, step) = (self.base.id.clone(), self.step().unwrap_or(0));
-        let stored = if step == 0 {
-            self.hub.store.kv_delete(&on_key(&bot))
-        } else {
-            self.hub.store.kv_set(&on_key(&bot), &self.cfg.backend)
-        };
+        let id = fallback::step_id(&self.base, step);
+        let stored =
+            if step == 0 { self.hub.store.kv_delete(&on_key(&bot)) } else { self.hub.store.kv_set(&on_key(&bot), &id) };
         logged(&bot, "record the bot's agent", stored);
         // Still on the same agent and model (a settings change elsewhere): it's been on it since it moved.
-        let same =
-            self.hub.runtime(&bot).agent_step.filter(|s| s.agent == self.cfg.backend && s.model == self.cfg.model);
+        let same = self.hub.runtime(&bot).agent_step.filter(|s| {
+            s.agent == self.cfg.backend
+                && s.model == self.cfg.model
+                && s.via.as_deref() == self.cfg.routed.then_some("omniroute")
+        });
         let reason = self.relay.stopped.map(|(r, _)| r);
         let on = (step > 0).then(|| same.unwrap_or_else(|| AgentStep::new(&self.cfg, step, reason)));
         self.hub.set_runtime(&bot, |r| r.agent_step = on);
@@ -107,13 +110,14 @@ impl Actor {
     /// chain.
     pub(super) fn forget_changed(&self, old: &BotConfig) {
         for step in 0..fallback::steps(old) {
-            let agent = fallback::backend(old, step);
-            let same = fallback::step_of(&self.base, agent).is_some_and(|s| {
-                let (a, b) = (fallback::effective(old, step), fallback::effective(&self.base, s));
-                (a.command, a.model, a.model_options) == (b.command, b.model, b.model_options)
+            let was = fallback::effective(old, step);
+            let same = fallback::step_of(&self.base, &was).is_some_and(|s| {
+                let now = fallback::effective(&self.base, s);
+                (was.command, was.model, was.model_options) == (now.command, now.model, now.model_options)
             });
-            if !same && agent != self.cfg.backend {
-                let forgot = self.hub.store.kv_delete(&parked_key(&self.base.id, agent));
+            let id = fallback::step_id(old, step);
+            if !same && id != fallback::step_id(&self.base, self.step().unwrap_or(0)) {
+                let forgot = self.hub.store.kv_delete(&parked_key(&self.base.id, &id));
                 logged(&self.base.id, "forget a parked session", forgot);
             }
         }
@@ -124,7 +128,8 @@ impl Actor {
     pub(in crate::agent::bot) fn forget_parked(&mut self) {
         let bot = self.base.id.clone();
         for step in 0..fallback::steps(&self.base) {
-            let forgot = self.hub.store.kv_delete(&parked_key(&bot, fallback::backend(&self.base, step)));
+            let id = fallback::step_id(&self.base, step);
+            let forgot = self.hub.store.kv_delete(&parked_key(&bot, &id));
             logged(&bot, "forget a parked session", forgot);
         }
         self.relay.recap = None;

@@ -21,6 +21,7 @@ pub mod loop_guard;
 pub(crate) mod modes;
 pub mod new_bot;
 pub mod node;
+pub mod omniroute;
 pub mod own_memory;
 pub mod personality;
 pub mod registry;

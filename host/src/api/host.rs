@@ -144,6 +144,13 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             )
             .await?
         }
+        // The local OmniRoute gateway: its key stays in the vault, and its engine is the catalog's.
+        "omnirouteStatus" => crate::agent::omniroute::status(hub).await?,
+        "setOmniRouteKey" => crate::agent::omniroute::save_key(hub, str_arg(&b, "key")?).await?,
+        "clearOmniRouteKey" => {
+            crate::agent::omniroute::clear_key(&hub.store)?;
+            crate::agent::omniroute::status(hub).await?
+        }
         "hello" => {
             let port = hub.port;
             let icons = crate::icons::snapshot(&hub.store)?;

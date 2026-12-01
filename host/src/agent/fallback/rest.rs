@@ -38,7 +38,15 @@ fn key(account: &str) -> String {
 
 /// Whose usage a rest is about: the agent's account, or a custom command's own (two custom commands are two agents).
 pub fn account(cfg: &crate::store::BotConfig) -> String {
+    if cfg.routed {
+        return omniroute_account(&cfg.backend);
+    }
     account_of(&cfg.backend, cfg.command.as_deref())
+}
+
+/// The gateway step's own rest key, apart from the account it takes over from.
+pub fn omniroute_account(backend: &str) -> String {
+    format!("omniroute#{backend}")
 }
 
 /// `account` of agent `backend` run by `command`, if a custom one.

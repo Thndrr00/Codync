@@ -93,7 +93,7 @@ impl Actor {
                 let old = std::mem::replace(&mut self.base, *base);
                 // On its own agent the bot takes the new one; on a fallback it keeps that agent (its step may have
                 // moved) until `settle_chain` moves it off one it no longer uses.
-                let cfg = if crate::agent::fallback::step_of(&old, &self.cfg.backend) == Some(0) {
+                let cfg = if crate::agent::fallback::step_of(&old, &self.cfg) == Some(0) {
                     crate::agent::fallback::effective(&self.base, 0)
                 } else {
                     super::fallback::running(&self.base, &self.cfg)
@@ -109,6 +109,8 @@ impl Actor {
                     || cfg.cwd != self.cfg.cwd
                     || cfg.model != self.cfg.model
                     || cfg.model_options != self.cfg.model_options
+                    || cfg.routed != self.cfg.routed
+                    || cfg.omniroute.model != self.cfg.omniroute.model
                     || (memory_changed && !resumes);
                 self.tools_changed |= cfg.connectors != self.cfg.connectors
                     || cfg.computer != self.cfg.computer

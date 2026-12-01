@@ -63,6 +63,8 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
             Field::Fast => "Fast mode",
             Field::Fallbacks => "Fallbacks",
             Field::SelfFallbacks => "Bot edits",
+            Field::OmniRoute => "OmniRoute",
+            Field::OmniRouteModel => "OmniRoute model",
             Field::Folder => "Workspace",
             Field::Approvals => "Approvals",
             Field::Notify => "Notify",
@@ -230,6 +232,28 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
                 let s = if f.self_fallbacks { "◉ On   ○ Off" } else { "○ On   ◉ Off" };
                 put(buf, vx, y, vw, s, t.text.patch(base));
             }
+            Field::OmniRoute => {
+                use crate::store::OmniRouteMode;
+                let s = match f.omniroute.mode {
+                    OmniRouteMode::Off => "◉ Off   ○ Now   ○ On quota",
+                    OmniRouteMode::Now => "○ Off   ◉ Now   ○ On quota",
+                    OmniRouteMode::OnQuota => "○ Off   ○ Now   ◉ On quota",
+                };
+                put(buf, vx, y, vw, s, t.text.patch(base));
+                let hint = if !crate::agent::omniroute::supports(&f.backend) {
+                    "Claude Code, Codex or OpenCode only"
+                } else if f.omniroute.mode != OmniRouteMode::Off {
+                    "127.0.0.1:20128"
+                } else {
+                    ""
+                };
+                if !hint.is_empty() {
+                    rput(buf, inner.right(), y, &tr(hint), t.dim.patch(base));
+                }
+            }
+            Field::OmniRouteModel => {
+                text_field(buf, &f.omniroute_model, "auto", y);
+            }
             Field::Folder => {
                 put(
                     buf,
@@ -355,6 +379,9 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
     } else if f.current() == Field::SelfFallbacks {
         let line = tr("Let the bot change its fallbacks: it can set this list itself, for example when you ask it to.");
         put(buf, inner.x, by - 1, inner.width, &line, t.dim.patch(t.panel));
+    } else if f.current() == Field::OmniRoute || f.current() == Field::OmniRouteModel {
+        let line = "OmniRoute, on this computer: every turn now, or only after your account's limit. Its key and engine are set in the desktop app.";
+        put(buf, inner.x, by - 1, inner.width, line, t.dim.patch(t.panel));
     } else if f.current() == Field::Team {
         let line =
             "Let this bot create bots and change any bot's setup, its own included. The bots it creates can too.";
@@ -381,6 +408,7 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
         Field::Fallbacks => "←→ pick · space add / model · a agent · [ ] move · x remove",
         Field::Fast
         | Field::SelfFallbacks
+        | Field::OmniRoute
         | Field::Color
         | Field::Shape
         | Field::Approvals
@@ -391,7 +419,7 @@ pub(super) fn form_view(buf: &mut Buffer, area: Rect, app: &App, f: &Form) {
         | Field::Network
         | Field::Assistants => "←→ change · tab next field",
         Field::Instructions | Field::Soul | Field::Persona | Field::Heartbeat => "⇧↵ new line · tab next field",
-        Field::Name | Field::Check | Field::Background => "tab next field · ^s save",
+        Field::Name | Field::Check | Field::Background | Field::OmniRouteModel => "tab next field · ^s save",
     };
     rput(buf, inner.right(), by, hint, t.dim.patch(t.panel));
 }

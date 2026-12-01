@@ -32,7 +32,11 @@ pub(in crate::tui) fn rest_note(bot: &Bot, agent: &str) -> Option<String> {
 pub(in crate::tui) fn using_line(app: &App, bot: &Bot) -> Option<String> {
     let agent = bot.agent_step.as_deref()?;
     let own = app.agent_name(&bot.backend);
-    let using = app.agent_name(agent);
+    let using = if bot.agent_via.as_deref() == Some("omniroute") {
+        format!("OmniRoute ({})", app.agent_name(agent))
+    } else {
+        app.agent_name(agent)
+    };
     Some(match bot.rests(&bot.backend, now_ms()) {
         Some(rest) => format!("Using {using} until {own} resets {}", when_future(rest.until)),
         None => format!("Using {using} while {own} can't answer"),
@@ -41,6 +45,12 @@ pub(in crate::tui) fn using_line(app: &App, bot: &Bot) -> Option<String> {
 
 /// The Details page's chain: "Fallbacks: 1 Codex · gpt-5.5 (in use) · 2 Gemini CLI · default".
 pub(in crate::tui) fn chain_line(app: &App, bot: &Bot) -> Option<String> {
-    let steps: Vec<String> = bot.fallbacks.iter().enumerate().map(|(i, f)| step_item(app, Some(bot), i, f)).collect();
+    let mut steps: Vec<String> =
+        bot.fallbacks.iter().enumerate().map(|(i, f)| step_item(app, Some(bot), i, f)).collect();
+    // `OnQuota`: the gateway is the last step, entered only after the account's own limit.
+    if bot.omniroute.mode == crate::store::OmniRouteMode::OnQuota {
+        let combo = bot.omniroute.model.as_deref().filter(|m| !m.trim().is_empty()).unwrap_or("auto");
+        steps.push(format!("{} OmniRoute · {combo} (on quota)", steps.len() + 1));
+    }
     (!steps.is_empty()).then(|| format!("Fallbacks: {}", steps.join(" · ")))
 }

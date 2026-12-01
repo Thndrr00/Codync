@@ -11,7 +11,7 @@ pub mod rest;
 pub use reason::Reason;
 
 use crate::hub::Hub;
-use crate::store::{BotConfig, Fallback, Store};
+use crate::store::{BotConfig, Fallback, OmniRouteMode, Store};
 use anyhow::{Result, bail};
 use serde_json::{Value, json};
 use std::collections::HashSet;
@@ -19,9 +19,23 @@ use std::collections::HashSet;
 /// Most fallbacks a bot has.
 pub const MAX_FALLBACKS: usize = 3;
 
+/// The implicit last step: the bot's own agent through OmniRoute, entered only after an account reaches a usage
+/// limit or runs out of credits (`OmniRouteMode::OnQuota`).
+pub fn omniroute_step(cfg: &BotConfig) -> Option<usize> {
+    (cfg.omniroute.mode == OmniRouteMode::OnQuota).then(|| 1 + cfg.fallbacks.len())
+}
+
+/// Whether step `step` sends its requests through OmniRoute.
+pub fn routed(cfg: &BotConfig, step: usize) -> bool {
+    if !crate::agent::omniroute::supports(backend(cfg, step)) {
+        return false;
+    }
+    cfg.omniroute.mode == OmniRouteMode::Now || omniroute_step(cfg) == Some(step)
+}
+
 /// How many steps the bot's chain has, its own agent included.
 pub fn steps(cfg: &BotConfig) -> usize {
-    1 + cfg.fallbacks.len()
+    1 + cfg.fallbacks.len() + usize::from(omniroute_step(cfg).is_some())
 }
 
 /// Step `step`'s fallback; `None` for the bot's own agent (and a step past the end).
@@ -43,12 +57,23 @@ pub fn effective(cfg: &BotConfig, step: usize) -> BotConfig {
         out.model.clone_from(&f.model);
         out.model_options.clone_from(&f.model_options);
     }
+    out.routed = routed(cfg, step);
     out
 }
 
-/// The step that runs agent `backend`, if the chain has it.
-pub fn step_of(cfg: &BotConfig, backend: &str) -> Option<usize> {
-    (0..steps(cfg)).find(|&s| self::backend(cfg, s) == backend)
+/// Identifies a step's process, its parked session and its rest: the agent, or the gateway step on top of it.
+pub fn step_id(cfg: &BotConfig, step: usize) -> String {
+    if routed(cfg, step) { format!("omniroute:{}", backend(cfg, step)) } else { backend(cfg, step).to_owned() }
+}
+
+/// What the user calls step `step`, saying when it goes through OmniRoute.
+pub fn step_name(cfg: &BotConfig, step: usize) -> String {
+    if routed(cfg, step) { format!("OmniRoute ({})", name(backend(cfg, step))) } else { name(backend(cfg, step)) }
+}
+
+/// The step that runs `current`'s agent on the same route, if the chain has it.
+pub fn step_of(cfg: &BotConfig, current: &BotConfig) -> Option<usize> {
+    (0..steps(cfg)).find(|&s| backend(cfg, s) == current.backend && routed(cfg, s) == current.routed)
 }
 
 /// Drops fallbacks that repeat an earlier agent (the bot's own included), as when the user makes a fallback the
@@ -58,8 +83,12 @@ pub fn tidy(cfg: &mut BotConfig) {
     cfg.fallbacks.retain(|f| seen.insert(f.backend.clone()));
 }
 
-/// Whose usage step `step` runs on (see `rest::account`).
+/// Whose usage step `step` runs on (see `rest::account`). The gateway step is keyed apart from the account
+/// it takes over from, so its failures never mark the person's own account as resting.
 pub fn account(cfg: &BotConfig, step: usize) -> String {
+    if routed(cfg, step) {
+        return rest::omniroute_account(backend(cfg, step));
+    }
     match fallback_at(cfg, step) {
         Some(f) => rest::account_of(&f.backend, f.command.as_deref()),
         None => rest::account(cfg),
@@ -71,7 +100,12 @@ pub fn resting(store: &Store, cfg: &BotConfig, now: i64) -> Vec<Value> {
     (0..steps(cfg))
         .filter_map(|s| {
             let r = rest::get(store, &account(cfg, s), now)?;
-            Some(json!({"agent": backend(cfg, s), "until": r.until, "reason": r.reason}))
+            Some(json!({
+                "agent": backend(cfg, s),
+                "until": r.until,
+                "reason": r.reason,
+                "via": routed(cfg, s).then_some("omniroute"),
+            }))
         })
         .collect()
 }
@@ -122,6 +156,9 @@ pub fn check(cfg: &BotConfig) -> Result<()> {
 
 /// What the user calls agent `backend`.
 pub fn name(backend: &str) -> String {
+    if let Some(rest) = backend.strip_prefix("omniroute:") {
+        return format!("OmniRoute ({})", name(rest));
+    }
     if backend == "custom" {
         return "Custom command".into();
     }
@@ -161,8 +198,50 @@ mod tests {
         assert_eq!((codex.backend.as_str(), codex.model.as_deref()), ("codex", Some("gpt-5.5")));
         assert_eq!(codex.id, "b");
         assert_eq!(effective(&cfg, 2).model, None);
-        assert_eq!(step_of(&cfg, "gemini"), Some(2));
+        assert_eq!(step_of(&cfg, &effective(&cfg, 2)), Some(2));
         assert_eq!(backend(&cfg, 9), "claude", "a step past the end is the bot's own");
+    }
+
+    #[test]
+    fn on_quota_adds_the_gateway_as_the_last_step_on_the_bots_own_agent() {
+        let mut cfg = bot(&[("codex", Some("gpt-5.5"))]);
+        cfg.omniroute.mode = OmniRouteMode::OnQuota;
+        cfg.omniroute.model = Some("auto".into());
+        assert_eq!(steps(&cfg), 3, "own agent, one fallback, OmniRoute");
+        let gateway = effective(&cfg, 2);
+        assert_eq!(gateway.backend, "claude");
+        assert_eq!(gateway.model.as_deref(), Some("opus"), "the agent's model, not the fallback's");
+        assert!(gateway.routed);
+        assert!(!effective(&cfg, 0).routed);
+        assert_eq!(account(&cfg, 2), "omniroute#claude");
+        assert_eq!(step_of(&cfg, &gateway), Some(2));
+        assert_eq!(step_name(&cfg, 2), "OmniRoute (Claude Code)");
+    }
+
+    #[test]
+    fn a_gateway_step_keeps_its_own_identity_and_rest() {
+        let mut cfg = bot(&[("codex", Some("gpt-5.5"))]);
+        cfg.omniroute.mode = OmniRouteMode::OnQuota;
+        assert_eq!(step_id(&cfg, 0), "claude");
+        assert_eq!(step_id(&cfg, 1), "codex");
+        assert_eq!(step_id(&cfg, 2), "omniroute:claude", "the same agent, parked apart");
+        assert_eq!(account(&cfg, 0), "claude");
+        assert_eq!(account(&cfg, 2), "omniroute#claude", "the gateway's rest never marks the account");
+        assert_ne!(account(&cfg, 0), account(&cfg, 2));
+        cfg.omniroute.mode = OmniRouteMode::Now;
+        assert_eq!(steps(&cfg), 2, "Now adds no step");
+        assert_eq!(step_id(&cfg, 0), "omniroute:claude");
+    }
+
+    #[test]
+    fn now_routes_every_supported_step_without_adding_a_step() {
+        let mut cfg = bot(&[("codex", Some("gpt-5.5"))]);
+        cfg.omniroute.mode = OmniRouteMode::Now;
+        assert_eq!(steps(&cfg), 2);
+        assert!(effective(&cfg, 0).routed);
+        assert!(effective(&cfg, 1).routed);
+        assert_eq!(step_of(&cfg, &effective(&cfg, 0)), Some(0));
+        assert_eq!(step_of(&cfg, &effective(&cfg, 1)), Some(1));
     }
 
     #[test]

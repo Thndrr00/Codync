@@ -71,11 +71,21 @@ pub struct AgentStep {
     pub model: Option<String>,
     pub since: i64,
     pub reason: Option<crate::agent::fallback::Reason>,
+    /// `omniroute` when this step's requests go through the local gateway instead of the agent's account.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub via: Option<String>,
 }
 
 impl AgentStep {
     pub fn new(cfg: &BotConfig, step: usize, reason: Option<crate::agent::fallback::Reason>) -> Self {
-        Self { step, agent: cfg.backend.clone(), model: cfg.model.clone(), since: crate::store::now_ms(), reason }
+        Self {
+            step,
+            agent: cfg.backend.clone(),
+            model: cfg.model.clone(),
+            since: crate::store::now_ms(),
+            reason,
+            via: cfg.routed.then_some("omniroute".to_owned()),
+        }
     }
 }
 

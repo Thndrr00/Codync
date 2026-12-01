@@ -24,6 +24,10 @@ const TAIL_LINES: usize = 20;
 #[derive(Default)]
 pub struct Engines {
     running: Mutex<BTreeMap<String, Running>>,
+    /// Engines whose start was asked and hasn't opened their port yet: the UI says "starting".
+    starting: Mutex<std::collections::BTreeSet<String>>,
+    /// One start at a time per engine: two bots asking at once must not launch two processes on one port.
+    starts: Mutex<BTreeMap<String, Arc<AsyncMutex<()>>>>,
 }
 
 struct Running {
@@ -32,13 +36,27 @@ struct Running {
     since: i64,
 }
 
+/// Removes its engine from `starting` when the start ends, however it ends.
+struct Starting<'a> {
+    set: &'a Mutex<std::collections::BTreeSet<String>>,
+    id: String,
+}
+
+impl Drop for Starting<'_> {
+    fn drop(&mut self) {
+        self.set.locked().remove(&self.id);
+    }
+}
+
 impl Engines {
     /// Whether it is running here, with the address it answers on.
     pub fn state(&self, tool: &Tool) -> Value {
         let running = self.running.locked().get(&tool.id).map(|running| (running.port, running.since));
+        let starting = running.is_none() && self.starting.locked().contains(&tool.id);
         json!({
             "tool": tool.id,
             "running": running.is_some(),
+            "starting": starting,
             "port": running.map(|(port, _)| port),
             "url": running.map(|(port, _)| format!("http://127.0.0.1:{port}")),
             "since": running.map(|(_, since)| since),
@@ -55,6 +73,9 @@ impl Engines {
         let Some(port) = tool.port else {
             bail!("{} can't be started by this host yet: its catalog entry has no port. {}", tool.name, tool.note);
         };
+        // One start at a time per engine: the second caller waits and then finds the first one's child up.
+        let gate = self.gate(&tool.id);
+        let _start = gate.lock().await;
         let existing = {
             let running = self.running.locked();
             running.get(&tool.id).map(|running| running.child.clone())
@@ -69,6 +90,9 @@ impl Engines {
         let program = detect::locate_tool(tool).await.with_context(|| {
             format!("{} isn't installed on this computer (no {} on PATH)", tool.name, tool.commands.join(" or "))
         })?;
+        // While it opens its port, the state says it is starting (a client shows that, not "stopped").
+        let _starting = Starting { set: &self.starting, id: tool.id.clone() };
+        self.starting.locked().insert(tool.id.clone());
         let folder = folder(tool);
         tokio::fs::create_dir_all(&folder).await?;
         let log = log_path(tool);
@@ -120,6 +144,11 @@ impl Engines {
             let _ = child.wait().await;
         }
         Ok(self.state(tool))
+    }
+
+    /// The lock that serializes `id`'s starts, shared by everyone who asks for it.
+    fn gate(&self, id: &str) -> Arc<AsyncMutex<()>> {
+        self.starts.locked().entry(id.to_owned()).or_insert_with(|| Arc::new(AsyncMutex::new(()))).clone()
     }
 
     /// Ends every engine this host started: on the way out, nothing is left holding a port.
@@ -177,8 +206,30 @@ mod tests {
         let engines = Engines::default();
         let state = engines.state(qdrant);
         assert_eq!(state["running"], false);
+        assert_eq!(state["starting"], false);
         assert_eq!(state["port"], Value::Null);
         assert_eq!(state["startable"], true);
         assert_eq!(state["health"], "/healthz");
+    }
+
+    #[test]
+    fn one_engine_never_starts_twice_at_once() {
+        let engines = Engines::default();
+        assert!(Arc::ptr_eq(&engines.gate("omniroute"), &engines.gate("omniroute")), "one start at a time");
+        assert!(!Arc::ptr_eq(&engines.gate("omniroute"), &engines.gate("qdrant")), "engines start in parallel");
+    }
+
+    #[test]
+    fn an_engine_that_is_opening_its_port_says_it_is_starting() {
+        let qdrant = catalog::find("qdrant").expect("qdrant");
+        let engines = Engines::default();
+        engines.starting.locked().insert("qdrant".to_owned());
+        let state = engines.state(qdrant);
+        assert_eq!(state["running"], false);
+        assert_eq!(state["starting"], true, "a client shows 'starting' instead of 'stopped'");
+        {
+            let _starting = Starting { set: &engines.starting, id: "qdrant".to_owned() };
+        }
+        assert_eq!(engines.state(qdrant)["starting"], false, "the guard clears it however the start ends");
     }
 }

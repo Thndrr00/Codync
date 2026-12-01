@@ -3,7 +3,7 @@
 use crate::agent::acp::{self, Acp, Incoming};
 use crate::agent::bot::{Adapter, Instructions};
 use crate::hub::Hub;
-use crate::store::BotConfig;
+use crate::store::{BotConfig, OmniRouteMode};
 use anyhow::{Result, anyhow, bail};
 use serde_json::json;
 use std::sync::Arc;
@@ -15,16 +15,21 @@ const TIMEOUT: Duration = Duration::from_mins(3);
 /// Claude gets a real system prompt, no tools, no settings and no saved session; an agent with ACP
 /// `systemPrompt` gets the instructions there, other harnesses inline. None of them may remember the job.
 pub async fn one_shot(hub: &Arc<Hub>, cfg: &BotConfig, system: &str, user: &str) -> Result<String> {
+    // A bot routed "now" sends these jobs through the gateway too, or they would keep spending its own account;
+    // "when the quota runs out" covers the chat, not background work.
+    let mut cfg = cfg.clone();
+    cfg.routed = cfg.omniroute.mode == OmniRouteMode::Now && crate::agent::omniroute::supports(&cfg.backend);
     let cwd = crate::service::data_dir().join("background");
     tokio::fs::create_dir_all(&cwd).await?;
     let cwd = cwd.to_string_lossy().into_owned();
     if hub.store.kv_read(&format!("agent-env:{}", cfg.backend))?.is_some() {
         crate::market::vault::unlock(hub.clone()).await?;
     }
-    let env = crate::agent::auth::launch_env(&hub.store, &cfg.backend, Some(&cfg.id))?;
+    let mut env = crate::agent::auth::launch_env(&hub.store, &cfg.backend, Some(&cfg.id))?;
+    crate::agent::omniroute::apply(hub, &cfg, &mut env).await?;
     let mut conn = None;
     let mut last_err = None;
-    for candidate in crate::agent::bot::launch_commands(cfg)? {
+    for candidate in crate::agent::bot::launch_commands(&cfg)? {
         let started = async {
             let mut command = [candidate.resolve(|_| {}).await?.acp()];
             let mut env = env.clone();
@@ -45,9 +50,11 @@ pub async fn one_shot(hub: &Arc<Hub>, cfg: &BotConfig, system: &str, user: &str)
         let mut params = json!({"cwd": cwd, "mcpServers": []});
         let text = match conn.instructions() {
             Instructions::ClaudeMeta => {
+                // Under the gateway the job's model is OmniRoute's combo: `haiku` is an id only Anthropic knows.
+                let model = if cfg.routed { crate::agent::omniroute::model(&cfg) } else { "haiku" };
                 params["_meta"] = json!({
                     "systemPrompt": system,
-                    "claudeCode": {"options": {"tools": [], "persistSession": false, "settingSources": [], "model": "haiku"}},
+                    "claudeCode": {"options": {"tools": [], "persistSession": false, "settingSources": [], "model": model}},
                 });
                 user.to_owned()
             }
@@ -62,7 +69,7 @@ pub async fn one_shot(hub: &Arc<Hub>, cfg: &BotConfig, system: &str, user: &str)
         // Same model as the bot: the harness default may be another (local) model that
         // would load next to the bot's, or a cloud one the user kept these chats away from.
         if conn.adapter != Adapter::Claude {
-            crate::agent::bot::select_model(&acp, &res, &sid, cfg).await?;
+            crate::agent::bot::select_model(&acp, &res, &sid, &cfg).await?;
         }
         let prompt = acp.request("session/prompt", json!({"sessionId": sid, "prompt": [{"type": "text", "text": text}]}));
         tokio::pin!(prompt);

@@ -146,6 +146,8 @@ impl App {
             fast: b.fast_mode,
             fallbacks: b.fallbacks.clone(),
             self_fallbacks: b.self_fallbacks,
+            omniroute: b.omniroute.clone(),
+            omniroute_model: Editor::with(b.omniroute.model.as_deref().unwrap_or_default()),
             cwd: if b.managed_workspace { String::new() } else { b.cwd.clone() },
             auto: b.auto,
             notify: b.notify,
@@ -269,6 +271,7 @@ impl App {
                         | Field::Color
                         | Field::Shape
                         | Field::ModelOptions
+                        | Field::OmniRoute
                         | Field::Connectors
                         | Field::Skills
                 ) =>
@@ -276,6 +279,19 @@ impl App {
                 let d: isize = if k.code == KeyCode::Left { -1 } else { 1 };
                 let space = k.code == KeyCode::Char(' ');
                 match field {
+                    Field::OmniRoute if !space => {
+                        // Off → Now → On quota, and the other way with ←: the same three positions every app shows.
+                        if !self.omniroute_agent_supported(&f.backend) {
+                            f.error =
+                                Some("OmniRoute works with Claude Code, Codex and OpenCode on this computer.".into());
+                        } else {
+                            use crate::store::OmniRouteMode::{Now, Off, OnQuota};
+                            f.error = None;
+                            let modes = [Off, Now, OnQuota];
+                            let at = modes.iter().position(|m| *m == f.omniroute.mode).unwrap_or(0);
+                            f.omniroute.mode = modes[cycle(at, d, modes.len())];
+                        }
+                    }
                     Field::Agent if !space => {
                         let ids = self.agent_choices();
                         if !ids.is_empty() {
@@ -286,6 +302,10 @@ impl App {
                             f.model_options = Default::default();
                             let own = f.backend.clone();
                             f.fallbacks.retain(|x| x.backend != own);
+                            // OmniRoute only routes some agents: another one turns the route off rather than failing the save.
+                            if !crate::agent::omniroute::supports(&f.backend) {
+                                f.omniroute.mode = crate::store::OmniRouteMode::Off;
+                            }
                             self.want_models(&f.backend);
                         }
                     }
@@ -368,6 +388,11 @@ impl App {
         v.sort_by_key(|b| !b["installed"].as_bool().unwrap_or(false));
         v.iter().filter_map(|b| b["id"].as_str().map(str::to_owned)).collect()
     }
+
+    /// Whether the bot's agent is one OmniRoute can be pointed at (`agent::omniroute::supports`).
+    fn omniroute_agent_supported(&self, backend: &str) -> bool {
+        crate::agent::omniroute::supports(backend)
+    }
 }
 
 impl Form {
@@ -394,6 +419,14 @@ impl Form {
             "fastMode": self.fast,
             "fallbacks": self.fallbacks,
             "selfFallbacks": self.self_fallbacks,
+            "omniroute": {
+                "mode": self.omniroute.mode,
+                "model": match self.omniroute_model.text.trim() {
+                    "" => Value::Null,
+                    model => model.into(),
+                },
+                "autostart": self.omniroute.autostart,
+            },
             "notify": self.notify,
             "computer": self.computer,
             "manageTeam": self.manage_team.unwrap_or_default(),
@@ -502,6 +535,48 @@ mod tests {
         assert_eq!(f.changes(), json!({}));
         f.notify = false;
         assert_eq!(f.changes(), json!({"notify": false}), "a model changed elsewhere meanwhile stays");
+    }
+
+    #[tokio::test]
+    async fn the_omniroute_field_cycles_off_now_and_on_quota_on_a_supported_agent() {
+        let mut app = test_app();
+        let bot = json!({"id": "b", "name": "B", "backend": "claude"});
+        app.bots.insert("b".into(), Bot::parse(&bot).expect("a bot"));
+        app.selected = Some("b".into());
+        app.edit_bot();
+        let Some(Overlay::Form(mut f)) = app.overlays.pop() else { panic!("the editor opens") };
+        f.field = FIELDS.iter().position(|x| *x == Field::OmniRoute).expect("an OmniRoute field");
+        let modes =
+            [crate::store::OmniRouteMode::Now, crate::store::OmniRouteMode::OnQuota, crate::store::OmniRouteMode::Off];
+        for expected in modes {
+            let Some(Overlay::Form(next)) = app.form_key(f, KeyEvent::from(KeyCode::Right)) else {
+                panic!("the editor stays");
+            };
+            f = next;
+            assert_eq!(f.omniroute.mode, expected);
+        }
+        // The combo goes in the body only when typed; empty means OmniRoute's `auto`.
+        f.omniroute_model = Editor::with("glm/glm-5.2");
+        assert_eq!(f.body()["omniroute"]["model"], "glm/glm-5.2");
+        f.omniroute_model = Editor::default();
+        assert!(f.body()["omniroute"]["model"].is_null());
+        assert_eq!(f.body()["omniroute"]["autostart"], true);
+    }
+
+    #[tokio::test]
+    async fn omniroute_is_refused_on_an_agent_the_host_cannot_point_at_it() {
+        let mut app = test_app();
+        let bot = json!({"id": "b", "name": "B", "backend": "gemini"});
+        app.bots.insert("b".into(), Bot::parse(&bot).expect("a bot"));
+        app.selected = Some("b".into());
+        app.edit_bot();
+        let Some(Overlay::Form(mut f)) = app.overlays.pop() else { panic!("the editor opens") };
+        f.field = FIELDS.iter().position(|x| *x == Field::OmniRoute).expect("an OmniRoute field");
+        let Some(Overlay::Form(f)) = app.form_key(f, KeyEvent::from(KeyCode::Right)) else {
+            panic!("the editor stays");
+        };
+        assert_eq!(f.omniroute.mode, crate::store::OmniRouteMode::Off, "the switch does not move");
+        assert!(f.error.is_some(), "the form says which agents work");
     }
 
     #[tokio::test]

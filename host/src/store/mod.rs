@@ -47,7 +47,8 @@ pub use flow_steps::{FlowRun, FlowStep, NewStep, StepStatus};
 pub use flows::{FlowChange, FlowLink};
 pub use model::{
     AVATAR_COLORS, AVATAR_SHAPES, ActionClass, BotConfig, BotKind, BotRow, Entry, EntryKind, Fallback, Lane,
-    Permission, ProactiveSettings, RulePolicy, lane_key, message_text, run_session_key,
+    OmniRouteMode, OmniRouteSettings, Permission, ProactiveSettings, RulePolicy, lane_key, message_text,
+    run_session_key,
 };
 pub use week::Week;
 
