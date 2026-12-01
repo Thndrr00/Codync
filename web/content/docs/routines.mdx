@@ -54,6 +54,16 @@ If the bot set up triggers the editor doesn't offer, the editor shows them as **
 
 A routine can have several triggers; it runs when any of them fires.
 
+## Plan, link and compare routines
+
+Open **Tools** beside **List** and **Calendar** (iPhone, Android, desktop; `p` in the terminal's routines sheet). It puts five helpers in one place:
+
+- **Load planner** looks at the next seven days and points out a routine whose next run overlaps another run on the same bot, on another bot using the same agent and model, or with a usage window that is almost used up. It proposes a later time; **Apply all reschedules** changes them together, and **Move a routine** hands it to another bot. A plan is checked against the routine's last edit, so a stale tab can't overwrite a newer change.
+- **Pipelines** start another routine when one ends: when it succeeds, when it fails, when it ends either way, or when its reply contains a phrase you type. The next routine gets the reply and the artifacts the first one touched. A step can be retried before the next one starts; if a step is skipped, everything after it is skipped too. **Cancel pipeline** stops the waiting steps; one already running finishes and what follows it doesn't start.
+- **Webhook inspector** lists recent calls with their headers, body, answer and how long they took. **Replay with the same key** returns the run that delivery already started; **Replay with a new key** starts a new run. Passwords and signatures are never kept.
+- **Templates** are ready recipes for a morning brief, a test watch, a dependency check, a weekly summary or a cleanup report. Choose the time, bot, folder and optional model, preview the next runs, then install it as an ordinary routine.
+- **Compare runs** shows two finished runs side by side: their reply, artifacts, duration, tokens and cost, with the changed lines marked. **Restore** puts an older reply back in the chat and sends it to the routine's outputs again.
+
 ## Test, pause, delete
 
 - **Test run** (the play button in the editor; `r` in the terminal UI's list) runs the routine now. It does the real task, side effects included, and works on a paused routine. If a retry is waiting, Test run runs it now. The bot doesn't test a routine it just created unless you ask it to.

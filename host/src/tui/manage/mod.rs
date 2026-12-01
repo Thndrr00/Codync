@@ -39,6 +39,7 @@ mod replies;
 mod review;
 mod review_room;
 mod routine_calendar;
+mod routine_tools;
 mod routines;
 mod security_center;
 mod services;
@@ -72,6 +73,7 @@ pub use prompts::Prompts;
 pub use review::Review;
 pub use review_room::{Line as ReviewRoomLine, ReviewRoom};
 pub use routine_calendar::RoutineCalendar;
+pub use routine_tools::RoutineTools;
 pub use security_center::SecurityCenter;
 pub use services::Services;
 pub use skill::SkillSheet;
@@ -203,6 +205,7 @@ pub enum Reply {
     DesignProjects,
     /// The next seven days of a bot's routines (`routineCalendar`).
     RoutineCalendar,
+    RoutineTools,
     /// The services this computer runs (`servicesOverview`), read-only.
     Services,
     Privacy,

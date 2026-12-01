@@ -20,6 +20,8 @@ pub(super) fn routine() -> Routine {
         limit_policy: "wait".into(),
         outputs: vec![],
         thread: false,
+        model: None,
+        pipeline: vec![],
     }
 }
 #[test]
@@ -140,7 +142,7 @@ fn two_routines_at_the_same_minute_are_marked_as_a_conflict() {
         json!({"routineId": "b", "at": 60_000}),
         json!({"routineId": "c", "at": 120_000}),
     ];
-    mark_conflicts(&mut runs, &mut scheduled);
+    super::calendar::mark_conflicts(&mut runs, &mut scheduled);
     assert_eq!(runs[0]["conflict"], 2);
     assert_eq!(scheduled[0]["conflict"], 2);
     assert_eq!(scheduled[1]["conflict"], 2);

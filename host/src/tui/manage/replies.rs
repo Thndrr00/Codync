@@ -243,6 +243,20 @@ impl App {
                     }
                 }
             }
+            Reply::RoutineTools => {
+                for o in &mut self.overlays {
+                    if let Overlay::RoutineTools(t) = o {
+                        t.data = Some(v.clone());
+                        t.error = None;
+                        t.busy = false;
+                        t.values.clear();
+                        t.draft = Default::default();
+                        t.cursor = 0;
+                        t.field = 0;
+                        t.scroll = 0;
+                    }
+                }
+            }
             Reply::RoutineCalendar => {
                 for o in &mut self.overlays {
                     if let Overlay::RoutineCalendar(c) = o {
@@ -455,6 +469,15 @@ impl App {
                 for o in &mut self.overlays {
                     if let Overlay::DesignProjects(p) = o {
                         p.error = Some(e.clone());
+                    }
+                }
+            }
+            // An older host has no routine tools: the page says so.
+            Reply::RoutineTools => {
+                for o in &mut self.overlays {
+                    if let Overlay::RoutineTools(t) = o {
+                        t.error = Some(e.clone());
+                        t.busy = false;
                     }
                 }
             }
@@ -691,6 +714,14 @@ impl App {
                 }
                 Overlay::Routines(l) => {
                     calls.push(("routines", json!({"botId": l.bot}), After::Sheet(Reply::Routines(l.bot.clone()))));
+                }
+                Overlay::RoutineTools(t) => {
+                    let section = t.data.as_ref().and_then(|d| d["section"].as_str()).unwrap_or("planner");
+                    calls.push((
+                        "routineWorkbench",
+                        json!({"botId": t.bot, "values": {"section": section}}),
+                        After::Sheet(Reply::RoutineTools),
+                    ));
                 }
                 Overlay::Flow(f) => {
                     calls.push((

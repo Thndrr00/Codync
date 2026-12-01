@@ -154,6 +154,7 @@ impl Routines {
             let i = s.runs.iter().position(|r| r.id == id).context("routine run not found")?;
             let mut withdrawn = Vec::new();
             let mut flow = None;
+            let cancelled = s.cancelled_pipelines.iter().any(|x| x.as_str() == id);
             let r = &mut s.runs[i];
             if r.status.active() {
                 flow = super::flow::start_for(
@@ -168,11 +169,15 @@ impl Routines {
                 r.finished_at = Some(now);
                 r.failure_code = failed.then(|| failure_code(status, timed_out, detail.as_deref()));
                 r.detail = detail;
+                r.output = super::compare::kept_output(text.as_deref().filter(|t| !crate::chat::group::is_pass(t)));
+                r.artifacts =
+                    super::compare::touched_artifacts(&hub.store, &r.bot_id, r.started_at.unwrap_or(r.created_at));
                 r.result = text.filter(|t| !crate::chat::group::is_pass(t));
                 r.report_pending = r.result.is_some() || failed;
-                if failed {
+                if failed && !cancelled {
                     withdrawn = retry::after_failure(s, i, safe, now);
                 }
+                super::pipeline::after_run(s, i, now, safe);
                 if !s.runs[i].retryable {
                     s.runs[i].event = Value::Null;
                 }

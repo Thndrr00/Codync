@@ -64,6 +64,11 @@ impl App {
                 })));
                 return None;
             }
+            (KeyCode::Char('p'), _) => {
+                self.overlays.push(Overlay::Routines(l));
+                self.open_routine_tools(bot);
+                return None;
+            }
             (KeyCode::Char('v'), _) => {
                 self.overlays.push(Overlay::Routines(l));
                 self.open_routine_calendar(bot);

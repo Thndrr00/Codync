@@ -25,6 +25,8 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - 現在可以直接在 artifact 上用 Apple Pencil 或手指標註，並把畫面和說明一起留言給 Bot。
 - 「電腦管理」新增「OpenDesign」與「Design projects」：唯讀查看工作室狀態、版本、目錄、專案、算圖佇列、備份與更新，以及這台電腦共用的設計專案與讀取它們的 Bot。
 - 每個 Bot 的 Routine 新增「Calendar」：用日曆看未來七天的執行與排程，依日期分組，並標出同一分鐘重疊的 Routine。
+- Routine 新增「Tools」：負載規劃會找出重疊的執行、同一個模型太忙或用量視窗快滿，並可整批改時間或把 Routine 移到另一個 Bot；也能把 Routine 串成流程（條件、重試、跳過與取消）。
+- 「Tools」還有 Webhook 檢查器（標頭、內容、回應、耗時，可用同一個或新的 idempotency key 重送）、可預覽並安裝的 Routine 範本，以及兩次執行的並排比較（輸出、artifacts、時間、tokens、費用），可還原舊的輸出。
 - 「電腦管理」新增「Services」：唯讀查看這台電腦的 n8n 與 OpenDesign 是否執行、版本與連接埠。
 
 ### en-US
@@ -44,6 +46,8 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - Annotate an artifact with Apple Pencil or your finger and send the drawing with a note to the bot in one comment.
 - Computer management has read-only OpenDesign and Design projects rows: the studio's state, version, catalog, projects, renders, backups and update, plus the folders shared on the computer and the bots that read them.
 - Every bot's Routines now has a Calendar view of the next seven days, grouped by day, marking routines that overlap at the same minute.
+- Routines has a Tools page: the load planner finds overlapping runs, a busy model or a nearly used usage window, then reschedules in a batch or moves a routine to another bot; it also links routines into pipelines with conditions, retries, skips and cancellation.
+- Tools also has a webhook inspector (headers, body, response, duration; replay with the same or a new idempotency key), routine templates with a next-run preview, and a side-by-side run comparison (output, artifacts, duration, tokens, cost) that can restore an older output.
 - Computer management has a read-only Services page for n8n and OpenDesign: whether each runs, its version and its port.
 
 ## 2.30.0

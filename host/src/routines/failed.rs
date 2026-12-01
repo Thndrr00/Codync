@@ -67,6 +67,7 @@ mod tests {
                 run("b", Status::Failed),
                 run("a", Status::Interrupted),
             ],
+            ..State::default()
         };
         assert_eq!(purge(&mut state, Some("a")), 2);
         assert_eq!(state.runs.len(), 3);

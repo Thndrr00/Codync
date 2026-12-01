@@ -376,7 +376,12 @@ impl Actor {
         let cheap = self.active_routine.is_some()
             || self.proactive_turn
             || (self.cfg.saver && self.hub.budget.saving(&self.cfg.id, crate::store::now_ms()));
-        let cfg = if cheap { super::launch::for_background(&self.cfg) } else { self.cfg.clone() };
+        let mut cfg = if cheap { super::launch::for_background(&self.cfg) } else { self.cfg.clone() };
+        // A routine that names its own model (a template's parameter) runs on it, without the bot's model options.
+        if let Some(model) = self.active_routine.as_deref().and_then(|run| self.hub.routines.model_for_run(run)) {
+            cfg.model = Some(model);
+            cfg.model_options.clear();
+        }
         let options = select_model(&conn.acp, response, sid, &cfg).await?;
         self.note_options(sid, &options, Listing::Session);
         if let Some(conn) = self.conn.as_mut() {
