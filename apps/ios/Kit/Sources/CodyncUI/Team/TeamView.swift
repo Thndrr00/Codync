@@ -94,13 +94,13 @@ public struct TeamView: View {
         CardSection("Current work") {
             ForEach(data.nodes) { node in
                 HStack(spacing: 10) {
-                    Circle().fill(statusColor(node.status)).frame(width: 8, height: 8)
+                    Circle().fill(teamStatusColor(node.status)).frame(width: 8, height: 8)
                     VStack(alignment: .leading, spacing: 1) {
                         HStack(spacing: 5) {
                             Text(node.name).foregroundStyle(Palette.text)
                             if node.lead { Text(L10n.tr("Lead")).font(.caption2).foregroundStyle(Palette.secondary) }
                         }
-                        Text(L10n.tr(node.activity.isEmpty ? statusTitle(node.status) : node.activity))
+                        Text(L10n.tr(node.activity.isEmpty ? teamStatusTitle(node.status) : node.activity))
                             .font(.caption).foregroundStyle(Palette.secondary).lineLimit(1)
                     }
                     Spacer()
@@ -161,7 +161,7 @@ public struct TeamView: View {
                             Capsule().fill(Palette.border)
                                 .overlay(alignment: .leading) {
                                     Capsule().fill(share > 0.9 ? Palette.danger : Palette.accent)
-                                        .frame(width: bar.size.width * share)
+                                        .frame(width: bar.size.width * CGFloat(share))
                                 }
                         }
                         .frame(width: 90, height: 4)
@@ -210,7 +210,7 @@ enum TeamTab: String, CaseIterable {
     }
 }
 
-func statusColor(_ status: String) -> Color {
+func teamStatusColor(_ status: String) -> Color {
     switch status {
     case "working": Palette.accent
     case "needsInput": Palette.warning
@@ -219,7 +219,7 @@ func statusColor(_ status: String) -> Color {
     }
 }
 
-func statusTitle(_ status: String) -> String {
+func teamStatusTitle(_ status: String) -> String {
     switch status {
     case "working": "Working"
     case "needsInput": "Needs you"
@@ -250,9 +250,9 @@ private struct TeamGraph: View {
                     if let at = positions[node.botId] {
                         VStack(spacing: 2) {
                             ZStack {
-                                Circle().fill(node.status == "idle" ? Palette.surface : statusColor(node.status))
+                                Circle().fill(node.status == "idle" ? Palette.surface : teamStatusColor(node.status))
                                     .frame(width: node.lead ? 40 : 30, height: node.lead ? 40 : 30)
-                                    .overlay(Circle().stroke(statusColor(node.status), lineWidth: node.lead ? 2 : 1))
+                                    .overlay(Circle().stroke(teamStatusColor(node.status), lineWidth: node.lead ? 2 : 1))
                                 Text(String(node.name.prefix(1)).uppercased())
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(node.status == "idle" ? Palette.text : Palette.onAccent)
@@ -295,4 +295,5 @@ private struct TeamGraph: View {
         return out
     }
 }
+
 
