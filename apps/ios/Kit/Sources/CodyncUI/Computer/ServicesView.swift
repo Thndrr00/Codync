@@ -1,8 +1,9 @@
 import CodyncKit
 import SwiftUI
 
-/// The services this computer runs (`servicesOverview`): n8n and OpenDesign, read-only from a phone.
-/// Starting, stopping, ports and updates stay in Settings on the computer.
+/// The services this computer runs (`servicesOverview`): n8n, OpenDesign and ComfyUI, read-only
+/// from a phone. ComfyUI's queue is live; starting, stopping, ports and updates stay in Settings
+/// on the computer.
 public struct ServicesView: View {
     @Environment(BotStore.self) private var store
     @State private var overview: ServicesOverview?
@@ -35,6 +36,9 @@ public struct ServicesView: View {
                                 }
                                 if let port = service.port {
                                     ValueRow("Port", value: String(port))
+                                }
+                                if let queue = service.queue {
+                                    ValueRow("Queue", value: queue.summary)
                                 }
                             }
                         }

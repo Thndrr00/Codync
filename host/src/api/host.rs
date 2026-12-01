@@ -174,6 +174,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 "screen": hub.screen.state(),
                 "n8n": hub.n8n.state(),
                 "opendesign": hub.opendesign.state(),
+                "comfyui": hub.comfyui.state(),
                 "analytics": hub.analytics.state(),
                 // This phone paired without the computer joining its account: it calls `joinAccount` to finish.
                 "joinAccount": join_account.is_some(),
@@ -331,7 +332,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             hub.screen.set_enabled(&hub.store, b["enabled"].as_bool().unwrap_or(false)).await?;
             hub.screen.state()
         }
-        "servicesOverview" => services_overview(hub),
+        "servicesOverview" => services_overview(hub).await,
         "n8nStatus" => hub.n8n.state(),
         "n8nStart" => {
             hub.n8n.enable(hub)?;
@@ -383,6 +384,40 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             let on = b["on"].as_bool().context("`on` must be a boolean")?;
             hub.opendesign.set_offline(&hub.store, on)?
         }
+        "comfyStatus" => hub.comfyui.status().await,
+        "comfyStart" => {
+            hub.comfyui.enable(hub)?;
+            hub.comfyui.status().await
+        }
+        "comfyStop" => {
+            hub.comfyui.stop().await;
+            hub.comfyui.status().await
+        }
+        "setComfyEnabled" => {
+            if b["enabled"].as_bool().context("`enabled` must be a boolean")? {
+                hub.comfyui.enable(hub)?;
+            } else {
+                hub.comfyui.disable(&hub.store).await?;
+            }
+            hub.comfyui.status().await
+        }
+        "setComfyPath" => {
+            hub.comfyui.set_path(&hub.store, str_arg(&b, "path")?).await?;
+            hub.comfyui.status().await
+        }
+        "setComfyPort" => {
+            let port = b["port"].as_u64().context("`port` is required")?;
+            hub.comfyui.set_port(&hub.store, u16::try_from(port).context("`port` must be 1024 or higher")?).await?;
+            hub.comfyui.status().await
+        }
+        "comfyModels" => hub.comfyui.models().await?,
+        "comfyQueue" => hub.comfyui.queue().await?,
+        "comfyBackups" => hub.comfyui.backups(),
+        "backupComfy" => hub.comfyui.backup_now().await?,
+        "comfyUpdate" => hub.comfyui.update_info().await,
+        "comfyUpdateCheck" => hub.comfyui.update_check().await?,
+        "comfyUpdateApply" => hub.comfyui.update_apply(hub).await?,
+        "comfyRollback" => hub.comfyui.rollback(hub).await?,
         "publishToStudio"
         | "importFromStudio"
         | "openInStudio"
@@ -404,9 +439,10 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
 
 /// `servicesOverview {}`: the services this computer runs, sanitized for a phone or the terminal.
 /// No install paths, logs or loopback URLs cross it; actions stay on the desktop.
-fn services_overview(hub: &Arc<Hub>) -> Value {
+async fn services_overview(hub: &Arc<Hub>) -> Value {
     let n8n = hub.n8n.state();
     let studio = hub.opendesign.state();
+    let comfy = hub.comfyui.status().await;
     let n8n_version = n8n["update"]["installed"].clone();
     json!({
         "services": [
@@ -425,6 +461,15 @@ fn services_overview(hub: &Arc<Hub>) -> Value {
                 "state": studio["state"],
                 "port": studio["port"],
                 "version": studio["version"],
+            },
+            {
+                "id": "comfyui",
+                "name": "ComfyUI",
+                "enabled": comfy["enabled"],
+                "state": comfy["state"],
+                "port": comfy["port"],
+                "version": comfy["version"],
+                "queue": comfy["queue"],
             },
         ],
     })

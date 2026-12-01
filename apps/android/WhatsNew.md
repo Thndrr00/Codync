@@ -16,6 +16,7 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 「電腦管理」新增「OpenDesign」與「Design projects」：唯讀查看工作室狀態、版本、目錄、專案、算圖佇列、備份與更新，以及這台電腦共用的設計專案與讀取它們的 Bot。
 - 每個 Bot 的 Routine 新增「Calendar」：用日曆看未來七天的執行與排程，依日期分組，並標出同一分鐘重疊的 Routine。
 - 「電腦管理」新增「Services」：唯讀查看這台電腦的 n8n 與 OpenDesign 是否執行、版本與連接埠。
+- 「Services」現在也顯示 ComfyUI，以及它正在產生與等待中的佇列數量。
 
 ### en-US
 - A new Artifacts widget shows the three newest artifacts of your selected computer and how many wait for your review; tap one to open it.
@@ -24,6 +25,7 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Computer management has read-only OpenDesign and Design projects rows: the studio's state, version, catalog, projects, renders, backups and update, plus the folders shared on the computer and the bots that read them.
 - Every bot's Routines now has a Calendar view of the next seven days, grouped by day, marking routines that overlap at the same minute.
 - Computer management has a read-only Services page for n8n and OpenDesign: whether each runs, its version and its port.
+- Services now includes ComfyUI, with how many jobs run and wait in its queue.
 
 ## 2.39.0
 

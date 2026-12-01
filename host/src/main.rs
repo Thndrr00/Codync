@@ -16,6 +16,7 @@ mod channels;
 mod chat;
 mod cli;
 mod cloud_cli;
+mod comfyui;
 mod compat;
 mod computer;
 mod design;

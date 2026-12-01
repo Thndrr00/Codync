@@ -1,0 +1,35 @@
+ComfyUI is the image and video graph editor Codync runs for you, the way it runs n8n and OpenDesign. Point Codync at your ComfyUI folder and it starts the editor on this computer, keeps it on if you ask, and shows its models, queue, backups and updates in one place.
+
+Your checkout, Python environment and models stay yours. Codync installs nothing and never moves or deletes a model file.
+
+## What you need
+
+- A ComfyUI folder with `main.py` and the `comfy` package.
+- Python: the folder's own `.venv` or `venv` if it has one, otherwise `python3` on the computer (or `python` / `py` on Windows).
+
+## Set it up
+
+ComfyUI is a desktop feature. Its settings are in **Settings → ComfyUI**.
+
+1. Choose the **Install folder** with **Change…**: the folder that holds `main.py`.
+2. Pick the **Port** (default 8188) and **Save** it.
+3. Turn on **Run ComfyUI with this computer** and choose **Start**. **Open** opens its editor in your browser.
+
+**Stop** stops it but leaves it on, so it starts again with Codync. Turning the switch off keeps it off.
+
+## Models and queue
+
+The **Models** section lists the folders under `<your ComfyUI>/models` and how many files each has. **Queue** shows what is generating now and what waits, read from ComfyUI itself.
+
+On iPhone, Android and the terminal, **Computer management → Services** shows ComfyUI's state, version, port and live queue, read-only. Starting, stopping and updates stay in Settings on the computer.
+
+## Backups and updates
+
+A backup keeps what is yours: the `user` folder with your workflows and settings, and `extra_model_paths.yaml`. Models are not copied. The newest five backups stay in `~/.codync/comfyui-backups`.
+
+- **Back up now** writes one. A running instance pauses only while the folder is read.
+- **Check for updates** looks at your checkout's git upstream and changes nothing.
+- **Update now** writes a backup, fast-forwards the checkout and restarts ComfyUI.
+- **Roll back** returns to the commit the last update replaced, with another backup first.
+
+If your folder is not a git checkout, Codync says so and leaves it alone. Nothing here needs a Codync account: it all runs on your computer.

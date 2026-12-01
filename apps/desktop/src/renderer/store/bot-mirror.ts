@@ -90,6 +90,8 @@ export class BotMirror extends Observable {
   n8n: N8nState | null = null
   /** The OpenDesign studio this computer runs; null on a host that predates it. */
   opendesign: OpenDesignState | null = null
+  /** The ComfyUI checkout this computer runs; null on a host that predates it. */
+  comfyui: import('@shared/models').ComfyState | null = null
   /** This computer's WhatsApp link; null until known. */
   whatsapp: import('@shared/models').WhatsAppState | null = null
   accessRequests: AccessRequest[] = []
