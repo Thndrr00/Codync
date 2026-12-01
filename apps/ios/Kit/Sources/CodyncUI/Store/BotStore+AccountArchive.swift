@@ -5,14 +5,14 @@ import Foundation
 extension BotStore {
     /// This computer's whole account as one portable JSON file (`exportAccount`).
     public func exportAccount() async throws -> Data {
-        try await ready().transport.call("exportAccount", body: Data("{}".utf8))
+        try await ready().transport.call("exportAccount", body: Data("{}".utf8), timeout: 120)
     }
 
     /// What importing `file` would do; `sections` empty means all of them.
     public func previewAccountImport(file: Data, sections: Set<String>, resolution: String,
                                      cwd: String) async throws -> AccountImportPreview {
         try await ready().call("previewAccountImport", AccountArchiveBody(
-            file: file, sections: sections, resolution: resolution, cwd: cwd))
+            file: file, sections: sections, resolution: resolution, cwd: cwd), timeout: 120)
     }
 
     /// Imports `file` with the conflicts already chosen in the preview.
