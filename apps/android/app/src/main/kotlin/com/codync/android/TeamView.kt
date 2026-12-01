@@ -250,7 +250,8 @@ private suspend fun storeAction(store: AppStore, action: String, botId: String? 
 }
 
 private suspend fun storeTeamCreate(store: AppStore, title: String, owner: String, state: TeamTaskState, link: String) {
-    store.createTeamTask(title, botId = owner.ifEmpty { null }, state = state, conversationBotId = link.ifEmpty { null })
+    store.createTeamTask(title, botId = owner.takeIf { it.isNotEmpty() }, state = state,
+        conversationBotId = link.takeIf { it.isNotEmpty() })
 }
 
 @Composable private fun TeamTaskCard(store: AppStore, task: TeamTask, data: TeamOverview, busy: Boolean, act: (suspend () -> Unit) -> Unit) {
@@ -350,7 +351,8 @@ private fun botName(data: TeamOverview, id: String): String =
                             enabled = title.isNotBlank() && context.isNotBlank() && !busy) {
                             act {
                                 storeHandoff(store, title.trim(), context.trim(),
-                                    target.ifEmpty { remoteTarget.trim().ifEmpty { null } }, task.ifEmpty { null })
+                                    target.ifEmpty { remoteTarget.trim() }.takeIf { it.isNotEmpty() },
+                                    task.takeIf { it.isNotEmpty() })
                                 title = ""
                                 context = ""
                                 adding = false
