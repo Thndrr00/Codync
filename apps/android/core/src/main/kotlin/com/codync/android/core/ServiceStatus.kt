@@ -10,6 +10,7 @@ import kotlinx.serialization.Serializable
     val state: String = "stopped",
     val port: Int? = null,
     val version: String? = null,
+    val queue: ServiceQueue? = null,
 ) {
     val stateLabel: String
         get() = when (state) {
@@ -18,6 +19,20 @@ import kotlinx.serialization.Serializable
             "missing" -> "Not installed"
             "error" -> "Not running"
             else -> "Stopped"
+        }
+}
+
+/** What a service is doing now; only ComfyUI reports a queue today. */
+@Serializable data class ServiceQueue(
+    val available: Boolean = false,
+    val running: Int = 0,
+    val pending: Int = 0,
+) {
+    val summary: String
+        get() = when {
+            !available -> "Queue unavailable"
+            running + pending == 0 -> "Queue empty"
+            else -> "$running running · $pending waiting"
         }
 }
 

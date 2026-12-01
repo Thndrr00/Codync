@@ -142,6 +142,20 @@ const LOCAL_ONLY: &[&str] = &[
     // Backups live beside this computer's studio data, so only it lists or writes them.
     "openDesignBackups",
     "backupOpenDesign",
+    // ComfyUI's folder, port, process, models and updates belong to this computer. Phones read
+    // its state and queue through `servicesOverview`.
+    "comfyStart",
+    "comfyStop",
+    "setComfyEnabled",
+    "setComfyPath",
+    "setComfyPort",
+    "comfyModels",
+    "comfyBackups",
+    "backupComfy",
+    "comfyUpdate",
+    "comfyUpdateCheck",
+    "comfyUpdateApply",
+    "comfyRollback",
     // Checking OpenDesign's releases, choosing a channel and installing a build are the computer's.
     "openDesignUpdatePolicy",
     "setOpenDesignUpdatePolicy",

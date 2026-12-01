@@ -180,6 +180,7 @@ pub(super) fn overlay(buf: &mut Buffer, area: Rect, app: &mut App, top: &Overlay
         Overlay::Services(s) => super::services::services(buf, area, app, s),
         Overlay::Privacy(s) => super::privacy::privacy(buf, area, app, s),
         Overlay::SecurityCenter(s) => super::security_center::security_center(buf, area, app, s),
+        Overlay::Health(h) => super::health::health(buf, area, app, h),
         Overlay::Analytics(s) => super::analytics::analytics(buf, area, s),
         Overlay::Network(n) => super::network::network(buf, area, n),
         Overlay::Rules(s) => super::rules::rules(buf, area, s),

@@ -306,6 +306,26 @@ impl App {
             Reply::SecurityRevoked => {
                 self.sheet("securityCenter", json!({}), Reply::SecurityCenter);
             }
+            Reply::Health => {
+                for o in &mut self.overlays {
+                    if let Overlay::Health(h) = o {
+                        h.error = None;
+                        h.busy = false;
+                        h.data = Some(v.clone());
+                        let last = h.lines().len().saturating_sub(1);
+                        h.cursor = h.cursor.min(last);
+                        h.scroll = h.scroll.min(last);
+                    }
+                }
+            }
+            Reply::HealthAction => {
+                for o in &mut self.overlays {
+                    if let Overlay::Health(h) = o {
+                        h.error = None;
+                    }
+                }
+                self.sheet("extensionsHealth", json!({}), Reply::Health);
+            }
             Reply::PluginScaffolded => {
                 if let Some(i) = self.overlays.iter().rposition(|o| matches!(o, Overlay::Fields(_))) {
                     self.overlays.truncate(i);
@@ -526,6 +546,14 @@ impl App {
                 for o in &mut self.overlays {
                     if let Overlay::SecurityCenter(s) = o {
                         s.error = Some(e.clone());
+                    }
+                }
+            }
+            Reply::Health | Reply::HealthAction => {
+                for o in &mut self.overlays {
+                    if let Overlay::Health(h) = o {
+                        h.error = Some(e.clone());
+                        h.busy = false;
                     }
                 }
             }

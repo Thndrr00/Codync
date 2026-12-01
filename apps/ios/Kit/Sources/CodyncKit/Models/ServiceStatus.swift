@@ -9,6 +9,8 @@ public struct ServiceStatus: Codable, Hashable, Identifiable, Sendable {
     public var state: String
     public var port: Int?
     public var version: String?
+    /// ComfyUI's queue, when the host reports one.
+    public var queue: ServiceQueue?
 
     public var stateLabel: String {
         switch state {
@@ -18,6 +20,21 @@ public struct ServiceStatus: Codable, Hashable, Identifiable, Sendable {
         case "error": "Not running"
         default: "Stopped"
         }
+    }
+}
+
+/// What a service is doing now; only ComfyUI reports a queue today.
+public struct ServiceQueue: Codable, Hashable, Sendable {
+    public var available: Bool
+    public var running: Int
+    public var pending: Int
+
+    public var summary: String {
+        guard available else { return L10n.tr("Queue unavailable") }
+        if running + pending == 0 { return L10n.tr("Queue empty") }
+        return L10n.tr("{running} running · {pending} waiting")
+            .replacingOccurrences(of: "{running}", with: String(running))
+            .replacingOccurrences(of: "{pending}", with: String(pending))
     }
 }
 

@@ -58,6 +58,27 @@ it would run the same way, so its sign-in survives. New values or another way to
 it (package runtime or hosted) rebuild it in place, under the same id, so each bot
 keeps it on or off as before (`install_server` in `host/src/market/install.rs`).
 
+## The vault's owner view
+
+`credentialVault` lists references, never values: encrypted records (`vault:<slot>`) and each
+connector environment or header field (`connector:<id>:<field>`). An item names its service (n8n,
+OpenDesign, ComfyUI, Linear, Notion, Figma, GitHub, Discord, Slack, Telegram, Composio, company
+sign-in, 1Password or the connector), its label, when it was saved and a short fingerprint. Values
+stay in the encrypted record and never enter an answer or a log line.
+
+- `credentialRotate {id, value?}` saves the provider's new value for a key, or generates a new secret
+  for the slots Codync owns (`opendesign.token`, the design webhook secret and the SCIM token).
+  Rotating OpenDesign's token restarts a running studio; connector fields are replaced in place and
+  every bot using that connector refreshes its tools.
+- `credentialTest {id}` decrypts the record and asks OpenDesign, Linear, Notion or Figma whether it
+  accepts the value; other records report that the encrypted record opens. The connector form of a
+  field uses the same MCP handshake as `connectorTest`.
+- `credentialAudit` returns the local security log's credential lines, newest first. Rotations and
+  tests name only the slot or field.
+
+The same list is in **Extensions health** on every client. The desktop and terminal show the whole
+list; a provider key is typed only when its Rotate asks for it and is never read back.
+
 ## Conversation requests
 
 The built-in `connectors` MCP offers search_connectors, list_connectors,

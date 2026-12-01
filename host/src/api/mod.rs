@@ -304,6 +304,11 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     if documents::METHODS.contains(&method) {
         return documents::call(hub, method, b);
     }
+    if method == "extensionsHealth" {
+        // One answer for the terminal: connector health, vault references, plugin queue and adapters.
+        market::vault::unlock(hub.clone()).await?;
+        return crate::connector_health::everything(hub);
+    }
     if market::plugins::METHODS.contains(&method) {
         return match plugins::call(hub, method, b).await? {
             ControlFlow::Break(value) => Ok(value),

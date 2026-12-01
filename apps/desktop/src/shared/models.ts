@@ -674,6 +674,53 @@ export interface N8nUpdate {
   versions: Array<{ version: string; path: string; current: boolean }>
 }
 
+/** The ComfyUI checkout the host runs; `url` is set once its folder is. */
+export interface ComfyState {
+  enabled: boolean
+  state: 'stopped' | 'starting' | 'running' | 'error' | 'missing'
+  error: string | null
+  url: string | null
+  port: number
+  path: string | null
+  version: string | null
+  /** The queue from `/queue`; absent until `comfyStatus` or `servicesOverview` reads it. */
+  queue?: ComfyQueue
+  /** The newest backup kept beside this computer's data. */
+  backup: ComfyBackup | null
+}
+
+export interface ComfyQueue {
+  available: boolean
+  running: number
+  pending: number
+  items: Array<{ id: string; number?: number | null; state: string }>
+}
+
+export interface ComfyBackup {
+  name: string
+  path: string
+  size: number
+  createdAt?: number
+}
+
+export interface ComfyUpdate {
+  manageable: boolean
+  installed?: string
+  latest?: string
+  upstream?: string
+  updateAvailable?: boolean
+  message?: string
+  backup?: ComfyBackup | null
+  previous?: string
+  updated?: boolean
+  rolledBack?: boolean
+}
+
+export interface ComfyModels {
+  count: number
+  folders: Array<{ name: string; models: Array<{ name: string; size: number }> }>
+}
+
 export interface Hello {
   hostId: string
   name: string
@@ -687,6 +734,8 @@ export interface Hello {
   n8n?: N8nState
   /** The OpenDesign studio this computer runs; absent on a host that predates it. */
   opendesign?: OpenDesignState
+  /** The ComfyUI checkout this computer runs; absent on a host that predates it. */
+  comfyui?: ComfyState
   icons?: Record<string, { dataUrl: string; tinted: boolean }>
   iconsRevision?: number
   urls?: string[]

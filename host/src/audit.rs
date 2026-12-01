@@ -30,6 +30,12 @@ pub fn action(method: &str) -> Option<&'static str> {
         "rotateScim" => "A SCIM token was made",
         "addMember" => "A member was added to the company directory",
         "removeMember" => "A member was removed from the company directory",
+        "credentialRotate" => "A credential was rotated",
+        "credentialTest" => "A credential was tested",
+        "setConnectorEnabled" => "A connector was turned on or off",
+        "reinstallConnector" => "A connector was reinstalled",
+        "approvePlugin" => "A plugin was approved",
+        "revokePlugin" => "A plugin was revoked",
         _ => return None,
     })
 }
@@ -59,9 +65,17 @@ pub fn detail(method: &str, body: &Value) -> String {
         "disconnectEnterprise" | "rotateScim" | "removeMember" => String::new(),
         "addMember" => at("email"),
         "revokeDevice" | "revokeSecurityDevice" => at("key"),
-        _ => {
-            [at("peer"), at("computer"), at("key"), at("name")].into_iter().find(|v| !v.is_empty()).unwrap_or_default()
+        "setConnectorEnabled" => {
+            format!("{} {}", if body["enabled"] == true { "on" } else { "off" }, at("id"))
         }
+        "approvePlugin" | "revokePlugin" => {
+            let version = at("version");
+            if version.is_empty() { at("id") } else { format!("{} {}", at("id"), version) }
+        }
+        _ => [at("peer"), at("computer"), at("key"), at("name"), at("id")]
+            .into_iter()
+            .find(|v| !v.is_empty())
+            .unwrap_or_default(),
     }
     .chars()
     .take(120)

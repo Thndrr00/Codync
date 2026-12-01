@@ -19,6 +19,7 @@ mod design_projects;
 mod fallbacks;
 mod forms;
 mod goto;
+mod health;
 mod help;
 mod info_page;
 mod lead_agent;

@@ -29,6 +29,11 @@ impl Services {
             if let Some(port) = service["port"].as_u64() {
                 rows.push(("Port".into(), port.to_string()));
             }
+            if let Some(queue) = service.get("queue").filter(|queue| queue["available"] == true) {
+                let running = queue["running"].as_u64().unwrap_or(0);
+                let pending = queue["pending"].as_u64().unwrap_or(0);
+                rows.push(("Queue".into(), format!("{running} running · {pending} waiting")));
+            }
         }
         if rows.is_empty() {
             rows.push(("No services are configured on this computer yet".into(), String::new()));

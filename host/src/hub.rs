@@ -132,6 +132,8 @@ pub struct Hub {
     pub n8n: Arc<crate::n8n::N8n>,
     /// The `OpenDesign` studio this computer runs.
     pub opendesign: Arc<crate::opendesign::OpenDesign>,
+    /// The ComfyUI graph editor this computer runs.
+    pub comfyui: Arc<crate::comfyui::ComfyUI>,
     pub computer: crate::computer::Access,
     /// Setup terminals (installs, sign-ins).
     pub terms: Arc<crate::agent::term::Terms>,
@@ -151,6 +153,7 @@ impl Hub {
         let n8n =
             Arc::new(crate::n8n::N8n::new(&store, events.clone(), format!("http://127.0.0.1:{port}"), token.clone()));
         let opendesign = Arc::new(crate::opendesign::OpenDesign::new(&store, events.clone()));
+        let comfyui = Arc::new(crate::comfyui::ComfyUI::new(&store, events.clone()));
         Arc::new(Self {
             computer: crate::computer::Access::default(),
             analytics: crate::analytics::Analytics::load(&store),
@@ -189,6 +192,7 @@ impl Hub {
             screen,
             n8n,
             opendesign,
+            comfyui,
             terms: Arc::default(),
             external: crate::external::External::default(),
         })
@@ -227,6 +231,8 @@ impl Hub {
         self.n8n.start(self);
         // The OpenDesign studio does too, and reports `missing` when no install is present.
         self.opendesign.start(self);
+        // ComfyUI comes back on its loopback port when its service is on.
+        self.comfyui.start();
         // A number linked in an earlier run comes back without anyone opening WhatsApp.
         if service::data_dir().join("whatsapp").join("auth").join("creds.json").is_file() {
             self.whatsapp.start(self);

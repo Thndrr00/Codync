@@ -254,6 +254,7 @@ export class BotSync extends BotMirror {
         this.network = event.network
         this.n8n = event.n8n ?? null
         this.opendesign = event.opendesign ?? null
+        this.comfyui = event.comfyui ?? null
         if (event.rev < this.rev) this.rev = 0
         this.floors = snapshotFloors(this.entries, this.rev === 0 ? 0 : this.requestedSince)
         break
@@ -300,6 +301,9 @@ export class BotSync extends BotMirror {
         break
       case 'opendesign':
         this.opendesign = event.opendesign ?? null
+        break
+      case 'comfyui':
+        this.comfyui = event.comfyui ?? null
         break
       case 'whatsapp':
         this.whatsapp = event.whatsapp
@@ -359,6 +363,7 @@ export class BotSync extends BotMirror {
     this.screen = null
     this.n8n = null
     this.opendesign = null
+    this.comfyui = null
     this.saveCache()
   }
 

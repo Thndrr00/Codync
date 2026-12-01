@@ -162,6 +162,7 @@ private struct ComputerRows: View {
     @State private var designProjects = false
     @State private var brandKits = false
     @State private var services = false
+    @State private var health = false
 
     var body: some View {
         summary
@@ -179,6 +180,8 @@ private struct ComputerRows: View {
             Button { brandKits = true } label: { RowLabel("Brand kits", systemImage: "paintpalette", chevron: true) }
                 .buttonStyle(.plain)
             Button { services = true } label: { RowLabel("Services", systemImage: "server.rack", chevron: true) }
+                .buttonStyle(.plain)
+            Button { health = true } label: { RowLabel("Extensions health", systemImage: "stethoscope", chevron: true) }
                 .buttonStyle(.plain)
             if store.screen != nil {
                 Button(action: openScreen) { RowLabel("Screen", systemImage: "display", chevron: true) }
@@ -233,6 +236,7 @@ private struct ComputerRows: View {
                 items.append(MenuItem("Design projects", icon: "folder") { designProjects = true })
                 items.append(MenuItem("Brand kits", icon: "paintpalette") { brandKits = true })
                 items.append(MenuItem("Services", icon: "server.rack") { services = true })
+                items.append(MenuItem("Extensions health", icon: "stethoscope") { health = true })
             }
             if store.screen != nil, store.connection == .online {
                 items.append(MenuItem("Screen", icon: "display", action: openScreen))
@@ -254,6 +258,7 @@ private struct ComputerRows: View {
         .codyncSheet(isPresented: $designProjects) { DesignProjectsView().environment(store) }
         .codyncSheet(isPresented: $brandKits) { BrandKitsView().environment(store) }
         .codyncSheet(isPresented: $services) { ServicesView().environment(store) }
+        .codyncSheet(isPresented: $health) { ExtensionsHealthView().environment(store) }
         .codyncSheet(isPresented: $networkSheet) { NetworkSheet().environment(store) }
         .codyncOverlay(isPresented: $coloring) { close in
             ZStack {

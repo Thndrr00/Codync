@@ -32,6 +32,8 @@ import { FormSheet } from '../marketplace/pieces'
 import { AnalyticsSheet } from './AnalyticsSheet'
 import { N8nSettings } from './N8nSettings'
 import { OpenDesignSettings } from './OpenDesignSettings'
+import { ComfySettings } from './ComfySettings'
+import { ExtensionsHealthView } from './ExtensionsHealthView'
 import { ImageGenerationSettings } from './ImageGenerationSettings'
 import { DiagnosticsView } from './DiagnosticsView'
 import { AgentImportSection } from './AgentImportSection'
@@ -44,7 +46,7 @@ import { ReviewPage } from './ReviewPage'
 import { BrandKitSettings } from './BrandKitSettings'
 
 /** The chat window's Settings: pages in a sidebar, ChatGPT's settings layout. */
-export type SettingsPage = 'general' | 'computers' | 'network' | 'access' | 'voice' | 'usage' | 'updates' | 'diagnostics' | 'n8n' | 'opendesign' | 'images' | 'review' | 'brand'
+export type SettingsPage = 'general' | 'computers' | 'network' | 'access' | 'voice' | 'usage' | 'updates' | 'diagnostics' | 'n8n' | 'opendesign' | 'comfyui' | 'health' | 'images' | 'review' | 'brand'
 
 const thisComputer = isMac ? 'This Mac' : 'This computer'
 const pages: { id: SettingsPage; title: string; label?: string; group: string; icon: string }[] = [
@@ -60,11 +62,13 @@ const pages: { id: SettingsPage; title: string; label?: string; group: string; i
   { id: 'diagnostics', title: 'System diagnostics', label: 'Diagnostics', group: thisComputer, icon: 'stethoscope' },
   { id: 'n8n', title: 'n8n', group: thisComputer, icon: 'point.3.connected.trianglepath.dotted' },
   { id: 'opendesign', title: 'OpenDesign', group: thisComputer, icon: 'pencil' },
+  { id: 'comfyui', title: 'ComfyUI', group: thisComputer, icon: 'square.stack.3d.up' },
+  { id: 'health', title: 'Extensions health', label: 'Health', group: thisComputer, icon: 'stethoscope' },
   { id: 'images', title: 'Image generation', group: thisComputer, icon: 'photo' },
 ]
 
 /** Each page as `screen_viewed` names it; Computer access and Voice chat report themselves. */
-const pageScreens: Record<SettingsPage, Screen | null> = { general: 'settings', review: null, brand: null, updates: 'settings', computers: 'computers', network: 'settings', usage: 'usage', access: null, voice: null, diagnostics: null, n8n: null, opendesign: null, images: null }
+const pageScreens: Record<SettingsPage, Screen | null> = { general: 'settings', review: null, brand: null, updates: 'settings', computers: 'computers', network: 'settings', usage: 'usage', access: null, voice: null, diagnostics: null, n8n: null, opendesign: null, comfyui: null, health: null, images: null }
 
 /** `page` is the window's: a command (the menu bar's network rows) can turn the open sheet to another page. */
 export function SettingsView({ page, setPage, onExtensions }: { page: SettingsPage; setPage: (page: SettingsPage) => void; onExtensions?: () => void }) {
@@ -150,6 +154,10 @@ function PageContent({ page, onExtensions, onPage }: { page: SettingsPage; onExt
       return <N8nSettings />
     case 'opendesign':
       return <OpenDesignSettings />
+    case 'comfyui':
+      return <ComfySettings />
+    case 'health':
+      return <ExtensionsHealthView />
     case 'images':
       return <ImageGenerationSettings />
   }

@@ -31,6 +31,9 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 「電腦管理」新增「Services」：唯讀查看這台電腦的 n8n 與 OpenDesign 是否執行、版本與連接埠。
 - 「電腦管理」新增「Brand kits」：唯讀查看這台電腦的品牌標誌、字體、顏色與規則；在桌面上可編輯並套用到 Bot。
 - 匯出品牌套件時也會產生 DESIGN.md，和 tokens.css 一起放在 zip 裡。
+- 「Services」現在也顯示 ComfyUI，以及它正在產生與等待中的佇列數量。
+- 「電腦管理」新增「Extensions health」：查看每個連接器的工具、登入狀態與最後錯誤，並可測試、停用或重新安裝；金鑰清單只顯示參照，可測試與輪換，也可查看外掛的權限、檔案與更新差異後核准或撤銷。
+- 「Extensions health」也顯示每個代理轉接器的版本、健康狀態、已套用的 workaround 數量與最近的失敗。
 
 ### en-US
 - A new design review room compares artifact revisions, shows which comments are answered, and lets you approve or ask the bot for changes with a note.
@@ -54,6 +57,9 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Computer management has a read-only Services page for n8n and OpenDesign: whether each runs, its version and its port.
 - Computer management has a read-only Brand kits page: the logos, fonts, colors and rules this computer keeps. Edit a kit and apply it to bots on the desktop.
 - Exporting a brand kit now writes DESIGN.md beside tokens.css in the zip.
+- Services now includes ComfyUI, with how many jobs run and wait in its queue.
+- Computer management has Extensions health: each connector's tools, sign-in and last error, with Test, Disable and Reinstall; credential references with Test and Rotate; and each plugin's permissions, files and update diff before you approve or revoke it.
+- Extensions health also summarizes every agent adapter's version, health, applied workarounds and recent failures.
 
 ## 2.39.0
 

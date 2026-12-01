@@ -18,6 +18,10 @@ pasted path), **Approve**, **Revoke**, and **Scaffold** (an id and a title write
 desktop and terminal only). A quarantined plugin says so everywhere and is never presented as
 approved. The section stays out on a host without the methods (`2.39.0`).
 
+The review queue in **Extensions health** adds what the approval needs: the permissions approval
+grants, every file the payload brings and, for an update, the diff since the last approved version.
+The owner approves or revokes from there without going back to the registry.
+
 ## The manifest
 
 ```json
@@ -79,6 +83,21 @@ folder the manifest sits in. Nothing in a plugin is executed at any point: files
   `issues` is a list of `{path, message}`: `path` is a manifest field (`od.routines`) or a
   plugin-relative file. `path` is relative to the bot's workspace or the plugins folder, never
   absolute, and can't leave either.
+- `pluginReviewQueue {}` → `{items, count}`. Every installed payload still waiting for approval, with
+  its kind, capabilities, permission sentences and file count. The queue is the owner's review list;
+  a staged plugin is never offered as usable.
+- `pluginReview {id, version}` → the queue row plus `files` (`{path, size, sha256}`), the full
+  `permissions` and, when an earlier approved version exists, `diff` and `diffFrom`. The files are
+  relative to the quarantine folder; no absolute path is returned.
+- `pluginDiff {id, from, to}` → `{files: {added, removed, changed}, manifest, permissions}`. A
+  capability that appears or disappears is called out, so a version that asks for more than the one
+  reviewed does not look like a small update.
+
+Approval is the only path from quarantine to installed payload, and a bot has no method that stages,
+approves or marks a plugin reviewed. `approvePlugin` re-reads the folder and its digest, so a payload
+that changed after the review is refused instead of installed. The review queue is visible in
+**Extensions health** on every client (see [Extension health](extension-health.md)); the desktop and
+terminal show the whole file list and diff, the phones show the permissions and the first files.
 
 ## Quarantine
 

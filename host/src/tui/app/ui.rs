@@ -61,6 +61,7 @@ pub enum Action {
     Services,
     Privacy,
     SecurityCenter,
+    Health,
     RefreshAgents,
     Pair,
     Network,
@@ -81,7 +82,7 @@ pub enum Action {
     Appearance(super::super::appearance::Appearance),
 }
 
-pub const ACTIONS: [(&str, &str, Action); 34] = [
+pub const ACTIONS: [(&str, &str, Action); 35] = [
     ("New bot…", "n", Action::NewBot),
     ("New group chat…", "m", Action::NewGroup),
     ("Extensions: agents, connectors, skills…", "A", Action::Market),
@@ -96,6 +97,7 @@ pub const ACTIONS: [(&str, &str, Action); 34] = [
     ("Services of this computer…", "", Action::Services),
     ("Data and privacy…", "", Action::Privacy),
     ("Security center…", "", Action::SecurityCenter),
+    ("Extension health: connectors, credentials and plugins…", "", Action::Health),
     ("Refresh agents", "", Action::RefreshAgents),
     ("Pair a phone…", "P", Action::Pair),
     ("Network: your other computers…", "N", Action::Network),
@@ -558,6 +560,8 @@ pub enum Overlay {
     Services(super::super::manage::Services),
     Privacy(super::super::manage::Privacy),
     SecurityCenter(super::super::manage::SecurityCenter),
+    /// Extension health: connectors, vault references, plugins and adapters.
+    Health(super::super::manage::Health),
     /// The collections an artifact belongs to, over its Library.
     Collections(CollectionPicker),
     /// The review inbox: artifacts waiting for the user's look, over the bot's pages.
