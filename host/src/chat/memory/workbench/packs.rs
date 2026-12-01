@@ -151,5 +151,9 @@ pub(super) fn act(hub: &Hub, cfg: &BotConfig, name: &str, args: &Value, confirme
         }
         _ => bail!("Unknown knowledge pack action."),
     }
+    if name != "packSearch" {
+        // The instructions carry each pack's name, size and policy: make every screen reload them.
+        crate::chat::memory::screen_changed(hub, &cfg.id);
+    }
     Ok(())
 }

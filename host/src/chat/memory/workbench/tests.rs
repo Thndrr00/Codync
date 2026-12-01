@@ -168,7 +168,9 @@ fn context_leaves_out_optional_blocks_and_pins_notes_in_full() {
     let before = blocks::render(&f.hub.store, &f.cfg);
     assert!(before.ends_with(&crate::chat::memory::opening(&f.hub.store, &f.cfg)), "no choices: the opening ends it");
     assert!(before.contains("Notes: one topic each"));
+    let rev = f.hub.store.memory_rev();
     change(&f, "contextSource", json!({"source": "notesIndex", "omit": "true"}), false).unwrap();
+    assert!(f.hub.store.memory_rev() > rev, "the apps reload the changed choices");
     assert!(!blocks::render(&f.hub.store, &f.cfg).contains("Notes: one topic each"));
     assert!(change(&f, "contextSource", json!({"source": "memory", "omit": "true"}), false).is_err());
     let view = change(&f, "contextPin", json!({"note": "false|home.md", "pin": "true"}), false).unwrap();

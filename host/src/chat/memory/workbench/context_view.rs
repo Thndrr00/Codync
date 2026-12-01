@@ -201,5 +201,8 @@ pub(super) fn act(hub: &Hub, cfg: &BotConfig, name: &str, args: &Value) -> Resul
         }
         _ => bail!("Unknown context action."),
     }
-    blocks::save_choices(&hub.store, &cfg.id, &chosen)
+    blocks::save_choices(&hub.store, &cfg.id, &chosen)?;
+    // The choice changes the next snapshot, not memory itself: move the screen's revision so every client reloads.
+    crate::chat::memory::screen_changed(hub, &cfg.id);
+    Ok(())
 }
