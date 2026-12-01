@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let devicelogin = &data["devicelogin"];
+    if devicelogin.is_object() {
+        line(buf, &mut y, tr("Device login").into_owned(), t.bold.patch(t.panel));
+        let headline = devicelogin["headline"].as_str().unwrap_or("");
+        let code = devicelogin["code"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {code}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let appsdir = &data["appsdir"];
     if appsdir.is_object() {
         line(buf, &mut y, tr("Apps directory").into_owned(), t.bold.patch(t.panel));

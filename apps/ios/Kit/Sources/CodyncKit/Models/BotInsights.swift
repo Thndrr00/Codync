@@ -161,6 +161,7 @@ public struct BotInsights: Decodable, Sendable {
     public let cloudfiles: InsightCloudFiles
     public let cloudpages: InsightCloudPages
     public let appsdir: InsightAppsDir
+    public let devicelogin: InsightDeviceLogin
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -190,6 +191,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed device login summary.
+public struct InsightDeviceLogin: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let state: String
+    public let url: String
+    public let code: String
+    public let expires: Int
     public let summary: [InsightSummaryRow]
 }
 

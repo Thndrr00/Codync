@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Login por dispositivo de AppuBot (25 adiciones + UI en 4 clientes)
+
+`bdots_device_login.rs` añade 20 helpers puros y 5 constantes adaptados de
+`apps/desktop/src/main/core/services/deviceLogin.ts` de **AppuBot** (Apache 2.0): lectura de la
+salida de login, códigos, enlaces, caducidad, tokens y envoltura de pseudo-terminal. El endpoint
+`botInsights` añade el campo `devicelogin`; la sección «Device login» se muestra en los cuatro
+clientes. Reutiliza `bdots_desk`.
+
 ## Directorio de apps de AppuBot (23 adiciones + UI en 4 clientes)
 
 `bdots_apps_directory.rs` añade 15 helpers puros y 8 constantes adaptados de

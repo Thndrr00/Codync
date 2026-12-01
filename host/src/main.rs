@@ -56,6 +56,7 @@ mod bdots_cron;
 mod bdots_csi;
 mod bdots_desk;
 mod bdots_desktop_frames;
+mod bdots_device_login;
 mod bdots_devices;
 mod bdots_dictation;
 mod bdots_diff;

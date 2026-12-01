@@ -4269,6 +4269,23 @@ fn apps_directory_view() -> Value {
     })
 }
 
+/// Device login output from AppuBot.
+fn device_login_view() -> Value {
+    use crate::bdots_device_login as d;
+
+    let output = d::read_login_output("open https://x/device code: ABCD-EFGHI\nexpires in 10 minutes", 1_000);
+    json!({
+        "headline": format!("{} · {} · {}", d::STATES.len(), d::LOGIN_TIMEOUT_MS / 60_000, d::URLS_POLL_MS),
+        "tone": if d::can_finish("waiting", true) { "good" } else { "secondary" },
+        "icon": "iphone.gen3.badge.key",
+        "state": "waiting",
+        "url": output["url"].as_str().unwrap_or(""),
+        "code": output["code"].as_str().unwrap_or(""),
+        "expires": output["expiresAt"].as_u64().unwrap_or(0),
+        "summary": d::summary("waiting", true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4483,6 +4500,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "cloudfiles": cloud_files_view(),
         "cloudpages": cloud_pages_view(),
         "appsdir": apps_directory_view(),
+        "devicelogin": device_login_view(),
         "description": description,
         "model": model,
         "provider": provider,

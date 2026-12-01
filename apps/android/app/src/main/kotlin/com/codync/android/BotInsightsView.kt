@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val devicelogin = insights.devicelogin
+            CardSection("Device login") {
+                row { Text(devicelogin.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("State", devicelogin.state) }
+                row { ValueRow("Code", devicelogin.code) }
+                row { ValueRow("URL", devicelogin.url) }
+            }
             val appsdir = insights.appsdir
             CardSection("Apps directory") {
                 row { Text(appsdir.headline, style = Type.subheadline.semibold, color = Palette.text) }
