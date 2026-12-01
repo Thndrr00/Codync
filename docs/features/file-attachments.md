@@ -78,4 +78,5 @@ The terminal UI shows only the card.
 
 This feature adds no previews of other file types, folder packaging, background
 transfers, persistent resume or Watch UI. Existing bots do not publish workspace files
-automatically: they must call `send_file`.
+automatically: they must call `send_file`. Browsing, previewing and changing the bot's
+workspace is a different surface: [workspace files](workspace-files.md).
