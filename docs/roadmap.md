@@ -28,7 +28,9 @@ Where it stands:
 Next steps:
 
 1. Decide the managed-computer model: what a subscriber gets (a hosted computer per bot or per account, storage,
-   usage limits) and which backend runs it. Write the decision in `docs/design/` before building.
+   usage limits) and which backend runs it. The recommended offer, the backend contract, entitlement model, migration
+   and the five open owner decisions are in [managed cloud](design/managed-cloud.md); no code starts until they are
+   answered.
 2. Pick the backend (Boat first, Memoh only if its role is confirmed). Prove one end-to-end path: sign in, create a
    cloud computer, pair a phone, run a bot, read the reply.
 3. Billing and entitlement on the account side, with the free app unchanged (no in-app purchase for the app itself).
