@@ -165,7 +165,7 @@ public struct TurnUsage: Codable, Hashable, Sendable {
 
     /// The sum of the counts when the agent didn't report its own total.
     public var tokens: Int64 {
-        totalTokens ?? [inputTokens, outputTokens, cachedWriteTokens, cachedReadTokens].compactMap(\.self).reduce(0, +)
+        totalTokens ?? [inputTokens, outputTokens, cachedWriteTokens, cachedReadTokens].compactMap { $0 }.reduce(0, +)
     }
 
     /// "12,340 tokens · $0.03", or nil when nothing was reported.
