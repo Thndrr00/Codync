@@ -17,6 +17,7 @@ struct BotListView: View {
     @State private var query = ""
     @State private var filter = RosterFilter.all
     @State private var showHistory = false
+    @State private var showEverything = false
     @AppStorage("rosterByProject") private var byProject = false
     @AppStorage("collapsedRosterProjects") private var collapsedProjects = "[]"
     /// A bot whose agent starts over with a fresh context, once confirmed.
@@ -140,7 +141,8 @@ struct BotListView: View {
                 // A newer app release (dismissible; everything still works). Computers update
                 // themselves, so a newer host gets no reminder here.
                 AppUpdateReminder()
-                RosterFilterControls(query: $query, filter: $filter, byProject: $byProject, showHistory: $showHistory)
+                RosterFilterControls(query: $query, filter: $filter, byProject: $byProject, showHistory: $showHistory,
+                                     showEverything: $showEverything)
                 if !roster.isEmpty && !roster.contains(where: { filter.matches($0.bot, query: query) }) {
                     VStack {
                         Text("No bots match these filters").foregroundStyle(Palette.secondary)
@@ -220,6 +222,22 @@ struct BotListView: View {
         .codyncSheet(isPresented: $showHistory) {
             RosterHistoryView(stores: shownStores) { store, hit in
                 accounts.selection = BotReference(accountId: accounts.accountId, computerId: store.computer.id, botId: hit.botId)
+            }.id(accounts.accountId)
+        }
+        .codyncSheet(isPresented: $showEverything) {
+            GlobalSearchView(stores: shownStores) { store, action in
+                switch action.kind {
+                case .openSettings:
+                    app.tab = .settings
+                case .openBot, .openMessage, .openArtifact, .openRoutine, .openFile:
+                    guard let botId = action.botId, store.bots[botId] != nil else { return }
+                    accounts.selection = BotReference(accountId: accounts.accountId, computerId: store.computer.id, botId: botId)
+                    if action.kind == .openArtifact, let id = action.artifactId {
+                        store.artifactOpen = ArtifactOpen(botId: botId, id: id, title: "")
+                    } else if action.kind == .openRoutine, let id = action.routineId {
+                        store.routineOpen = id
+                    }
+                }
             }.id(accounts.accountId)
         }
         .codyncSheet(item: $creating) { target in

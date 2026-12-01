@@ -89,6 +89,8 @@ public final class BotStore {
     public internal(set) var artifactReviews: [ArtifactReviewItem] = []
     /// An artifact a `codync://artifact/<id>` link asked to open; its chat takes it and clears it.
     public var artifactOpen: ArtifactOpen?
+    /// A routine a global search result asked to open (its details editor).
+    public var routineOpen: String?
     public var lastError: String?
     /// The open conversation (navigation path).
     public var selection: String?
@@ -153,6 +155,16 @@ public final class BotStore {
     /// Permission cards whose answer is on its way, with the chosen option: the card shows
     /// a spinner on it and takes no second answer.
     public internal(set) var answering: [String: String] = [:]
+    /// The host's draft and reading position for each chat, shared with every device.
+    public internal(set) var syncedChats: [String: SyncedChat] = [:]
+    /// A draft another device changed while this one had newer text.
+    var draftConflicts: [String: (local: String, remote: SyncedChat)] = [:]
+    /// The position the next transcript restores, per chat.
+    var readingAnchors: [String: ScrollAnchor] = [:]
+    /// Work written while the computer was unreachable, oldest first.
+    public internal(set) var offlineOperations: [OfflineOperation] = []
+    @ObservationIgnored var draftSyncTasks: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored var readingSyncTasks: [String: Task<Void, Never>] = [:]
 
     /// The chats on screen, by the view showing each.
     @ObservationIgnored var readingViews: [UUID: String] = [:]
@@ -175,6 +187,7 @@ public final class BotStore {
         makeTransport = transport
         usage = storage.usage[computer.id] ?? Usage()
         composerDrafts = Self.chatDrafts(storage.composerDrafts[computer.id] ?? [:])
+        offlineOperations = storage.offlineOperations[computer.id] ?? []
         loadCache()
     }
 

@@ -24,6 +24,8 @@ public struct ThreadView: View {
     /// The chat stays on the newest message until the reader scrolls away.
     @State var following = true
     @State var loadingEarlier = false
+    /// The position another device left, placed once by the list.
+    @State var readingAnchor: ScrollAnchor?
     @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     var bot: Bot? { model.bots[botId] }
@@ -73,6 +75,11 @@ public struct ThreadView: View {
                 guard let request, request.botId == botId else { return }
                 openArtifact = ArtifactTarget(botId: request.botId, id: request.id, title: request.title)
                 model.artifactOpen = nil
+            }
+            .onChange(of: model.routineOpen, initial: true) { _, routineId in
+                guard let routineId, model.bots[botId] != nil else { return }
+                details = DetailsRequest(tab: .details, routineId: routineId)
+                model.routineOpen = nil
             }
             .readingConversation(botId)
             .reviewReading(botId: botId, unobscured: following && !calling && !showTrace && botChat == nil
@@ -368,7 +375,10 @@ extension ThreadView {
         return ConversationList(rows: rows, following: $following, nearTop: { showEarlier() }, refresh: {
             model.restartStream()
             _ = try? await model.ready()
-        })
+        }, initialFraction: readingAnchor?.ratio, onScroll: { model.saveReadingPosition(botId, ratio: $0) })
+            .onAppear {
+                if readingAnchor == nil { readingAnchor = model.takeReadingAnchor(botId) }
+            }
     }
 
     private var moreOnComputer: Bool {

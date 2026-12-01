@@ -654,7 +654,8 @@ struct BotLiveActivity: Widget {
     }
 
     private func presentation(_ context: ActivityViewContext<BotActivityAttributes>) -> BotActivityPresentation {
-        .init(status: context.state.status, activity: context.state.activity, isStale: context.isStale, call: context.state.call)
+        let activity = context.state.routine == true && context.state.activity.isEmpty ? "Routine running" : context.state.activity
+        return .init(status: context.state.status, activity: activity, isStale: context.isStale, call: context.state.call)
     }
 
     /// The time shown: the call's length while this phone is on a call with the bot, else how long it has worked.

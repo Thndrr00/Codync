@@ -41,15 +41,21 @@ public struct BotActivityAttributes: ActivityAttributes {
         public var callMuted: Bool?
         /// Changes trigger a local redraw; remote status updates still use the shared local pointer.
         public var customIconRevision: String?
+        /// A routine is running for this bot; the name stays on the computer.
+        public var routine: Bool?
+        /// 0…1 for a measured routine, nil while it has no steps to count.
+        public var progress: Double?
 
         public init(status: String, activity: String, startedAt: Date?, call: CallState? = nil, callStartedAt: Date? = nil,
-                    callMuted: Bool? = nil) {
+                    callMuted: Bool? = nil, routine: Bool? = nil, progress: Double? = nil) {
             self.status = status
             self.activity = activity
             self.startedAt = startedAt
             self.call = call
             self.callStartedAt = callStartedAt
             self.callMuted = callMuted
+            self.routine = routine
+            self.progress = progress
         }
     }
 

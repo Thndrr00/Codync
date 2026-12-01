@@ -6,14 +6,17 @@ public struct RosterFilterControls: View {
     @Binding var filter: RosterFilter
     @Binding var byProject: Bool
     @Binding var showHistory: Bool
+    @Binding var showEverything: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(query: Binding<String>, filter: Binding<RosterFilter>, byProject: Binding<Bool>, showHistory: Binding<Bool>) {
+    public init(query: Binding<String>, filter: Binding<RosterFilter>, byProject: Binding<Bool>,
+                showHistory: Binding<Bool>, showEverything: Binding<Bool>) {
         _query = query
         _filter = filter
         _byProject = byProject
         _showHistory = showHistory
+        _showEverything = showEverything
     }
 
     public var body: some View {
@@ -32,6 +35,10 @@ public struct RosterFilterControls: View {
                     .buttonStyle(.secondary)
                 Button { withAnimation(Motion.reduced(Motion.layout, reduceMotion)) { showHistory = true } } label: { Image(systemName: "magnifyingglass").accessibilityLabel("Search history") }
                     .buttonStyle(.secondary)
+                Button { withAnimation(Motion.reduced(Motion.layout, reduceMotion)) { showEverything = true } } label: {
+                    Image(systemName: "sparkle.magnifyingglass").accessibilityLabel("Search everything")
+                }
+                .buttonStyle(.secondary)
             }
         }.padding(.vertical, 8)
     }

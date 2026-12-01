@@ -362,10 +362,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().delegate = self
         let open = UNNotificationAction(identifier: "openConversation", title: "Open conversation", options: [.foreground])
         let review = UNNotificationAction(identifier: "reviewRequest", title: "Review request", options: [.foreground])
+        // These answer the card without opening the chat. The option ids travel sealed in the
+        // notification, so a button never offers something the card doesn't.
+        let approve = UNNotificationAction(identifier: "approveRequest", title: "Approve", options: [])
+        let reject = UNNotificationAction(identifier: "rejectRequest", title: "Reject", options: [.destructive])
+        let reply = UNTextInputNotificationAction(identifier: "replyToBot", title: "Reply", options: [.foreground],
+                                                  textInputButtonTitle: "Send", textInputPlaceholder: "Reply…")
         UNUserNotificationCenter.current().setNotificationCategories([
             UNNotificationCategory(identifier: "done", actions: [open], intentIdentifiers: []),
-            UNNotificationCategory(identifier: "needsInput", actions: [review], intentIdentifiers: []),
+            UNNotificationCategory(identifier: "needsInput", actions: [approve, reject, reply, review], intentIdentifiers: []),
             UNNotificationCategory(identifier: "failed", actions: [open], intentIdentifiers: []),
+            UNNotificationCategory(identifier: "digest", actions: [open], intentIdentifiers: []),
         ])
         #if DEBUG
         PushRegistrar.shared.verifyDeliveryIfRequested()
@@ -397,7 +404,24 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             guard let ctx, let computerId, let botId else { return }
             // Only open it in the account it was sent to, on a computer that account still has.
             let accounts = AppStore.shared.accounts
-            guard ctx == accounts.storage.id, accounts.store(for: computerId) != nil else { return }
+            guard ctx == accounts.storage.id, let store = accounts.store(for: computerId) else { return }
+            let action = response.actionIdentifier
+            if action == "approveRequest" || action == "rejectRequest",
+               let sealed = info["sealed"] as? String,
+               let alert = DeviceIdentity.openPush(sealed: sealed, computerId: computerId, contextID: ctx),
+               let approval = alert.approval {
+                let wantsAllow = action == "approveRequest"
+                let option = approval.options.first { wantsAllow ? $0.kind.hasPrefix("allow") : $0.kind.hasPrefix("reject") }
+                if let option {
+                    store.answerNotification(entryId: approval.entryId, optionId: option.optionId)
+                    return
+                }
+            }
+            if action == "replyToBot", let reply = (response as? UNTextInputNotificationResponse)?.userText,
+               !reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                store.send(reply, to: botId)
+                return
+            }
             AppStore.shared.tab = .bots
             accounts.selection = BotReference(accountId: accounts.accountId, computerId: computerId, botId: botId)
         }

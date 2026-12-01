@@ -10,4 +10,17 @@ public struct PushAlert: Decodable, Sendable {
     /// The chat, its first members and the speaker: names and avatars only, sent with the alert
     /// so a bot the phone hasn't seen yet still shows its face.
     public let faces: [Bot]?
+    /// The pending approval the notification may answer without opening the chat.
+    public let approval: PushApproval?
+}
+
+public struct PushApproval: Decodable, Sendable, Hashable {
+    public let entryId: String
+    public let options: [PushApprovalOption]
+}
+
+public struct PushApprovalOption: Decodable, Sendable, Hashable {
+    public let optionId: String
+    public let name: String
+    public let kind: String
 }

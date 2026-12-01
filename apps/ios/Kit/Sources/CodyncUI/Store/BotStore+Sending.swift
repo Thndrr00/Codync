@@ -18,6 +18,7 @@ extension BotStore {
         }
         composerDrafts[botId] = text.isEmpty ? nil : text
         persistComposerDrafts()
+        draftChanged(botId)
     }
 
     /// Drafts saved before 2.20.1 were keyed `["<bot>",null]`; a thread's (`["<bot>","<root>"]`) is dropped.
@@ -127,6 +128,13 @@ extension BotStore {
                 if let bot = bots[botId] { onSent?(bot, .delivered) }
                 return .delivered
             } catch {
+                if let error = error as? HostError, error.isTransient, outgoingFiles[nonce] == nil, call == nil, form == nil {
+                    // No relay mailbox: keep the message on this phone until the computer is back.
+                    queueOffline(OfflineOperation(id: "message:\(nonce)", kind: "message", botId: botId,
+                                                  clientNonce: nonce, replyTo: replyTo, text: text))
+                    markLocal(nonce: nonce, botId: botId, status: "queued")
+                    return .queued
+                }
                 if outgoingFiles[nonce] != nil { lastError = "Couldn't send the files: \(error.localizedDescription)" }
                 markLocal(nonce: nonce, botId: botId, status: "failed")
                 return .failed
