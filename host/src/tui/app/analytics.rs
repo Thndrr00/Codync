@@ -60,7 +60,7 @@ impl App {
             Overlay::Library(_) | Overlay::Deck(_) | Overlay::Versions(_) | Overlay::PublicLinks(_) => {
                 Some(Screen::Library)
             }
-            Overlay::Routines(_) | Overlay::Flow(_) => Some(Screen::Routines),
+            Overlay::Routines(_) | Overlay::RoutineTools(_) | Overlay::Flow(_) => Some(Screen::Routines),
             Overlay::Market(_) => Some(Screen::Marketplace),
             Overlay::Help(_) => Some(Screen::Help),
             Overlay::Form(_) => Some(Screen::BotDetails),

@@ -36,6 +36,7 @@ mod prompts;
 mod replies;
 mod review;
 mod routine_calendar;
+mod routine_tools;
 mod routines;
 mod services;
 mod skill;
@@ -65,6 +66,7 @@ pub use plugin::PluginSheet;
 pub use prompts::Prompts;
 pub use review::Review;
 pub use routine_calendar::RoutineCalendar;
+pub use routine_tools::RoutineTools;
 pub use services::Services;
 pub use skill::SkillSheet;
 pub use studio::Studio;
@@ -190,6 +192,7 @@ pub enum Reply {
     DesignProjects,
     /// The next seven days of a bot's routines (`routineCalendar`).
     RoutineCalendar,
+    RoutineTools,
     /// The services this computer runs (`servicesOverview`), read-only.
     Services,
 

@@ -537,6 +537,7 @@ pub enum Overlay {
     BotChat(BotChatSheet),
     Routines(RoutineList),
     RoutineCalendar(super::super::manage::RoutineCalendar),
+    RoutineTools(super::super::manage::RoutineTools),
     Flow(Box<FlowSheet>),
     Routine(Box<RoutineForm>),
     Library(Library),

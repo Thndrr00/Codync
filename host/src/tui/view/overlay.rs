@@ -141,6 +141,21 @@ pub(super) fn overlay(buf: &mut Buffer, area: Rect, app: &mut App, top: &Overlay
         Overlay::McpTools(sheet) => super::super::sheets::mcp_tools(buf, area, sheet),
         Overlay::BotChat(c) => super::bot_chat::bot_chat(buf, area, app, c),
         Overlay::Routines(l) => super::super::sheets::routines(buf, area, app, l),
+        Overlay::RoutineTools(t) => {
+            let rows = t.rows();
+            super::info_page::info_page(
+                buf,
+                area,
+                super::info_page::InfoPage {
+                    title: "Routine tools",
+                    rows: &rows,
+                    error: t.error.as_deref(),
+                    loading: t.busy,
+                    scroll: t.scroll,
+                    footer: " ↑↓ action · tab field · ←→ choice · type value · enter apply · PgUp/PgDn scroll · F5 refresh · esc back",
+                },
+            );
+        }
         Overlay::RoutineCalendar(c) => super::routine_calendar::routine_calendar(buf, area, app, c),
         Overlay::Routine(f) => super::super::sheets::routine(buf, area, f),
         Overlay::Flow(f) => super::super::sheets::flow(buf, area, app, f),
