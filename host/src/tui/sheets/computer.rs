@@ -1,7 +1,12 @@
 use super::{Buffer, Rect, centered, footer, frame_box, input_line, put, row, s, theme, window};
 use crate::tui::manage::computer::{ComputerMode, ComputerSheet};
 use crate::tui::view::style::Theme;
+use base64::Engine as _;
+use image::GenericImageView as _;
+use ratatui::layout::Position;
+use ratatui::style::Color;
 use ratatui::widgets::{Paragraph, Widget, Wrap};
+use serde_json::Value;
 use std::fmt::Write as _;
 
 const TABS: [&str; 7] = ["Status", "Files", "Snapshots", "Git", "Terminal", "Health", "Activity"];
@@ -112,6 +117,10 @@ pub fn draw(buf: &mut Buffer, area: Rect, sheet: &ComputerSheet) {
 }
 
 fn draw_files(buf: &mut Buffer, body: Rect, sheet: &ComputerSheet, palette: &Theme) {
+    if let Some(image) = &sheet.preview_image {
+        draw_image(buf, body, image);
+        return;
+    }
     if let Some(text) = &sheet.preview {
         Paragraph::new(text.as_str())
             .wrap(Wrap { trim: false })
@@ -169,6 +178,37 @@ fn draw_files(buf: &mut Buffer, body: Rect, sheet: &ComputerSheet, palette: &The
     }
 }
 
+/// The terminal's half-block image: upper pixel as the foreground, lower pixel as the background.
+fn draw_image(buf: &mut Buffer, body: Rect, value: &Value) {
+    let Some(data) = value["data"].as_str() else { return };
+    let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(data) else { return };
+    let Ok(image) = image::load_from_memory(&bytes) else { return };
+    let width = body.width.min(96);
+    let height = body.height.saturating_sub(1).saturating_mul(2).min(120);
+    let thumb = image.thumbnail(u32::from(width), u32::from(height)).to_rgba8();
+    for y in 0..thumb.height() / 2 {
+        for x in 0..thumb.width() {
+            let top = thumb.get_pixel(x, y * 2).0;
+            let bottom = thumb.get_pixel(x, y * 2 + 1).0;
+            if let Some(cell) = buf
+                .cell_mut(Position::new(body.x + u16::try_from(x).unwrap_or(0), body.y + u16::try_from(y).unwrap_or(0)))
+            {
+                cell.set_symbol("▀");
+                cell.set_fg(Color::Rgb(top[0], top[1], top[2]));
+                cell.set_bg(Color::Rgb(bottom[0], bottom[1], bottom[2]));
+            }
+        }
+    }
+    put(
+        buf,
+        body.x,
+        body.y + body.height.saturating_sub(1),
+        body.width,
+        &format!("{} · {}×{} · Esc closes", s(value, "name"), value["width"], value["height"]),
+        crate::tui::view::style::theme().secondary,
+    );
+}
+
 fn draw_snapshots(buf: &mut Buffer, body: Rect, sheet: &ComputerSheet, palette: &Theme) {
     if sheet.diff.is_some() {
         put(
@@ -197,8 +237,11 @@ fn draw_snapshots(buf: &mut Buffer, body: Rect, sheet: &ComputerSheet, palette: 
         return;
     }
     put(buf, body.x, body.y, body.width, "Snapshots (c takes one; Enter compares)", palette.secondary);
-    for (index, snapshot) in sheet.snapshots.iter().take(usize::from(body.height.saturating_sub(1))).enumerate() {
-        let y = body.y + 1 + u16::try_from(index).unwrap_or(0);
+    let list_height = usize::from(body.height.saturating_sub(1));
+    let offset = window(sheet.cursor, list_height);
+    for (line, index) in (offset..sheet.snapshots.len()).take(list_height).enumerate() {
+        let snapshot = &sheet.snapshots[index];
+        let y = body.y + 1 + u16::try_from(line).unwrap_or(0);
         let style = row(buf, body, y, index == sheet.cursor);
         put(
             buf,
@@ -266,7 +309,8 @@ fn draw_terminal(buf: &mut Buffer, body: Rect, sheet: &ComputerSheet, palette: &
         }
     }
     if sheet.terminal_tab.is_some() {
-        let _ = writeln!(text, "\n{}", sheet.terminal_output);
+        let _ = writeln!(text, "\n[{}]", if sheet.terminal_alive { "running" } else { "ended" });
+        let _ = writeln!(text, "{}", sheet.terminal_output);
         if !sheet.terminal_matches.is_empty() {
             let _ = writeln!(text, "\nMatches:");
             for hit in sheet.terminal_matches.iter().take(10) {

@@ -11,6 +11,7 @@ pub enum ComputerResult {
     State,
     Files,
     Preview,
+    Image,
     Changed,
     History,
     Snapshots,
@@ -26,6 +27,7 @@ pub enum ComputerResult {
     Approval,
     Resolved,
     Upload,
+    DownloadInfo,
     Download,
 }
 #[derive(Clone)]
@@ -56,6 +58,7 @@ struct Download {
     path: String,
     name: String,
     size: u64,
+    sha256: String,
     data: Vec<u8>,
 }
 pub struct ComputerSheet {
@@ -70,6 +73,8 @@ pub struct ComputerSheet {
     requested_folder: String,
     pub site: Editor,
     pub preview: Option<String>,
+    pub preview_image: Option<Value>,
+    pub preview_path: String,
     pub history: Option<Value>,
     pub scroll: u16,
     pub mode: ComputerMode,
@@ -102,6 +107,8 @@ pub struct ComputerSheet {
     pub rename: Editor,
     upload: Option<Upload>,
     download: Option<Download>,
+    download_path: String,
+    download_name: String,
     request: u64,
 }
 fn s<'a>(value: &'a Value, key: &str) -> &'a str {
@@ -125,6 +132,8 @@ impl App {
             requested_folder: String::new(),
             site: Editor::default(),
             preview: None,
+            preview_image: None,
+            preview_path: String::new(),
             history: None,
             scroll: 0,
             mode: ComputerMode::Browse,
@@ -157,6 +166,8 @@ impl App {
             rename: Editor::default(),
             upload: None,
             download: None,
+            download_path: String::new(),
+            download_name: String::new(),
             request: 0,
         });
         self.computer_request(&mut sheet, "computerPanel", json!({}), ComputerResult::State);
@@ -217,12 +228,28 @@ impl App {
                     sheet.rows = value["items"].as_array().cloned().unwrap_or_default();
                     sheet.cursor = 0;
                     sheet.preview = None;
+                    sheet.preview_image = None;
+                    sheet.preview_path.clear();
                     sheet.history = None;
                 }
                 ComputerResult::Preview => {
-                    sheet.preview = Some(s(&value, "text").into());
-                    sheet.notice =
-                        value["truncated"].as_bool().filter(|cut| *cut).map(|_| "Preview cut at 128 KiB".into());
+                    if value["image"].as_bool() == Some(true) && !sheet.preview_path.is_empty() {
+                        let path = sheet.preview_path.clone();
+                        self.computer_request(
+                            &mut sheet,
+                            "workspaceImagePreview",
+                            json!({"path":path}),
+                            ComputerResult::Image,
+                        );
+                    } else {
+                        sheet.preview = Some(s(&value, "text").into());
+                        sheet.notice =
+                            value["truncated"].as_bool().filter(|cut| *cut).map(|_| "Preview cut at 128 KiB".into());
+                        sheet.scroll = 0;
+                    }
+                }
+                ComputerResult::Image => {
+                    sheet.preview_image = Some(value);
                     sheet.scroll = 0;
                 }
                 ComputerResult::History => sheet.history = Some(value),
@@ -332,6 +359,19 @@ impl App {
                         self.send_upload(&mut sheet);
                     }
                 }
+                ComputerResult::DownloadInfo => {
+                    let path = sheet.download_path.clone();
+                    let name = sheet.download_name.clone();
+                    let download = Download {
+                        path,
+                        name,
+                        size: value["size"].as_u64().unwrap_or(0),
+                        sha256: s(&value, "sha256").to_owned(),
+                        data: Vec::new(),
+                    };
+                    sheet.download = Some(download);
+                    self.next_download(&mut sheet);
+                }
                 ComputerResult::Download => {
                     if let Some(download) = &mut sheet.download
                         && let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(s(&value, "data"))
@@ -342,11 +382,17 @@ impl App {
                         sheet.download.as_ref().is_some_and(|download| download.data.len() as u64 >= download.size);
                     if finished {
                         if let Some(download) = sheet.download.take() {
-                            let folder = dirs::download_dir().unwrap_or_else(|| std::path::PathBuf::from("."));
-                            let path = folder.join(&download.name);
-                            match std::fs::write(&path, &download.data) {
-                                Ok(()) => sheet.notice = Some(format!("Saved {}", path.display())),
-                                Err(error) => sheet.error = Some(format!("Could not save {}: {error}", path.display())),
+                            if download.sha256.len() == 64 && sha256(&download.data) == download.sha256 {
+                                let folder = dirs::download_dir().unwrap_or_else(|| std::path::PathBuf::from("."));
+                                let path = folder.join(&download.name);
+                                match std::fs::write(&path, &download.data) {
+                                    Ok(()) => sheet.notice = Some(format!("Saved {}", path.display())),
+                                    Err(error) => {
+                                        sheet.error = Some(format!("Could not save {}: {error}", path.display()));
+                                    }
+                                }
+                            } else {
+                                sheet.error = Some("The download failed its integrity check; try again".into());
                             }
                         }
                     } else {
@@ -412,11 +458,15 @@ impl App {
             } else if sheet.terminal_tab.is_some() && sheet.tab == 4 {
                 sheet.terminal_tab = None;
                 sheet.terminal_output.clear();
-            } else if sheet.preview.take().is_none() && sheet.history.take().is_none() {
+            } else if sheet.preview.take().is_none()
+                && sheet.preview_image.take().is_none()
+                && sheet.history.take().is_none()
+            {
                 return None;
             }
         } else if key.code == KeyCode::Tab {
             sheet.preview = None;
+            sheet.preview_image = None;
             sheet.history = None;
             sheet.git_diff = None;
             sheet.tab = (sheet.tab + 1) % 7;
@@ -429,8 +479,11 @@ impl App {
             return Some(Overlay::Computer(sheet));
         } else if sheet.mode != ComputerMode::Browse {
             if enter {
+                let before = sheet.mode;
                 self.computer_submit(&mut sheet);
-                sheet.mode = ComputerMode::Browse;
+                if sheet.mode == before {
+                    sheet.mode = ComputerMode::Browse;
+                }
             } else {
                 match sheet.mode {
                     ComputerMode::Path => sheet.path.key(key),
@@ -518,6 +571,10 @@ impl App {
                 );
             }
             ComputerMode::PullRequest => {
+                sheet.notice = Some("Title saved; type the description, then Enter".into());
+                sheet.mode = ComputerMode::PullRequestBody;
+            }
+            ComputerMode::PullRequestBody => {
                 let title = sheet.pr_title.text.clone();
                 let body = sheet.pr_body.text.clone();
                 let base = if sheet.branch.text.trim().is_empty() { "main" } else { sheet.branch.text.trim() };
@@ -528,7 +585,6 @@ impl App {
                     ComputerResult::Approval,
                 );
             }
-            ComputerMode::PullRequestBody => {} // the text stays in the field until P opens the request
             ComputerMode::Rename => {
                 let Some(row) = sheet.rows.get(sheet.cursor) else { return };
                 let path = if sheet.folder.is_empty() {
@@ -654,7 +710,7 @@ impl App {
             self.computer_scroll_key(sheet, key);
             return;
         }
-        if sheet.preview.is_some() {
+        if sheet.preview.is_some() || sheet.preview_image.is_some() {
             self.computer_scroll_key(sheet, key);
             return;
         }
@@ -702,16 +758,18 @@ impl App {
                 if let Some(row) =
                     sheet.rows.get(sheet.cursor).filter(|row| row["directory"] != true && row["link"] != true)
                 {
-                    let name = s(row, "name").to_owned();
-                    let path =
-                        if sheet.folder.is_empty() { name.clone() } else { format!("{}/{}", sheet.folder, name) };
-                    sheet.download = Some(Download {
-                        path: path.clone(),
-                        name,
-                        size: row["size"].as_u64().unwrap_or(0),
-                        data: Vec::new(),
-                    });
-                    self.next_download(sheet);
+                    sheet.download_name = s(row, "name").to_owned();
+                    sheet.download_path = if sheet.folder.is_empty() {
+                        sheet.download_name.clone()
+                    } else {
+                        format!("{}/{}", sheet.folder, sheet.download_name)
+                    };
+                    self.computer_request(
+                        sheet,
+                        "workspaceFileInfo",
+                        json!({"path":sheet.download_path}),
+                        ComputerResult::DownloadInfo,
+                    );
                 }
             }
             KeyCode::Enter => {
@@ -722,6 +780,7 @@ impl App {
                         format!("{}/{}", sheet.folder, s(row, "name"))
                     };
                     let directory = row["directory"] == true;
+                    sheet.preview_path = if directory { String::new() } else { path.clone() };
                     self.computer_request(
                         sheet,
                         if directory { "listComputerFiles" } else { "readComputerFile" },
@@ -930,4 +989,9 @@ impl App {
 
 fn strip_terminal(text: &str) -> String {
     text.chars().filter(|c| !c.is_control() || *c == '\n' || *c == '\t').collect()
+}
+
+fn sha256(bytes: &[u8]) -> String {
+    use sha2::{Digest as _, Sha256};
+    format!("{:x}", Sha256::digest(bytes))
 }
