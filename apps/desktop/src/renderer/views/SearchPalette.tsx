@@ -113,6 +113,7 @@ function PaletteBody({
     onClose()
   }
 
+  useEffect(() => { onQuery?.('') }, [onQuery])
   useEffect(() => setActive(0), [query, filter, allResults])
   useEffect(() => {
     list.current?.children[active]?.scrollIntoView({ block: 'nearest' })
