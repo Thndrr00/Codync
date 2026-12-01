@@ -115,9 +115,22 @@ pub fn matrix() -> Value {
     json!(rows)
 }
 
-fn roles(store: &Store) -> BTreeMap<String, BTreeMap<String, Role>> {
-    // A failed read is treated as no roles: the default owner keeps each device working.
-    super::read(store, KV).unwrap_or_default()
+/// The stored roles; an unreadable value is an error, never an empty map (which would read as
+/// every device being an owner).
+fn roles(store: &Store) -> Result<BTreeMap<String, BTreeMap<String, Role>>> {
+    super::read(store, KV)
+}
+
+/// What a caller is told when the stored roles can't be read: nothing changes until they can.
+const UNREADABLE: &str =
+    "This computer can't read its team roles right now, so it won't let you change anything. Try again shortly.";
+
+/// The caller's role with `bot`; unreadable roles deny rather than grant the owner default.
+fn role_or_deny(store: &Store, bot: &str, who: &str) -> Result<Role> {
+    role_of(store, bot, who).map_err(|error| {
+        tracing::warn!(bot, error = format!("{error:#}"), "couldn't read team roles; refusing the call");
+        anyhow::Error::new(Denied(UNREADABLE.into()))
+    })
 }
 
 fn save(store: &Store, map: &BTreeMap<String, BTreeMap<String, Role>>) -> Result<()> {
@@ -131,12 +144,13 @@ pub(super) fn actor(caller: &Caller) -> &str {
     }
 }
 
-/// The role `actor` has with `bot`; an unassigned device keeps the owner role.
-pub fn role_of(store: &Store, bot: &str, actor: &str) -> Role {
+/// The role `actor` has with `bot`; an unassigned device keeps the owner role. Roles that can't be
+/// read are an error so no caller mistakes them for "everyone is an owner".
+pub fn role_of(store: &Store, bot: &str, actor: &str) -> Result<Role> {
     if actor == LOCAL {
-        return Role::Owner;
+        return Ok(Role::Owner);
     }
-    roles(store).get(bot).and_then(|actors| actors.get(actor)).copied().unwrap_or(Role::Owner)
+    Ok(roles(store)?.get(bot).and_then(|actors| actors.get(actor)).copied().unwrap_or(Role::Owner))
 }
 
 fn known_bot(store: &Store, id: &str) -> Result<BotConfig> {
@@ -153,10 +167,10 @@ fn checked_actor(store: &Store, actor: &str) -> Result<String> {
     Ok(actor.to_owned())
 }
 
-fn actors(store: &Store) -> Vec<(String, String, String)> {
+fn actors(store: &Store) -> Result<Vec<(String, String, String)>> {
     let mut rows = vec![(LOCAL.to_owned(), "This computer".to_owned(), "local".to_owned())];
-    rows.extend(store.devices().unwrap_or_default().into_iter().map(device_row));
-    rows
+    rows.extend(store.devices()?.into_iter().map(device_row));
+    Ok(rows)
 }
 
 fn device_row(device: Device) -> (String, String, String) {
@@ -180,8 +194,8 @@ pub fn list(hub: &Hub, caller: &Caller, b: &Value) -> Result<Value> {
 
 fn one(hub: &Hub, bot: &str, you: &str) -> Result<Value> {
     let config = known_bot(&hub.store, bot)?;
-    let stored = roles(&hub.store).get(bot).cloned().unwrap_or_default();
-    let rows: Vec<Value> = actors(&hub.store)
+    let stored = roles(&hub.store)?.get(bot).cloned().unwrap_or_default();
+    let rows: Vec<Value> = actors(&hub.store)?
         .into_iter()
         .map(|(key, name, platform)| {
             let role = if key == LOCAL { Role::Owner } else { stored.get(&key).copied().unwrap_or(Role::Owner) };
@@ -211,13 +225,13 @@ fn one(hub: &Hub, bot: &str, you: &str) -> Result<Value> {
 pub fn set(hub: &Hub, caller: &Caller, b: &Value) -> Result<Value> {
     let bot = known_bot(&hub.store, b["botId"].as_str().ok_or_else(|| anyhow::anyhow!("`botId` is required"))?)?;
     let caller_key = actor(caller);
-    if caller_key != LOCAL && role_of(&hub.store, &bot.id, caller_key) != Role::Owner {
+    if caller_key != LOCAL && role_or_deny(&hub.store, &bot.id, caller_key)? != Role::Owner {
         return Err(Denied("Only an owner of this bot can change its roles.".into()).into());
     }
     let who = checked_actor(&hub.store, b["actor"].as_str().unwrap_or_default())?;
     ensure!(who != LOCAL, "this computer is always the owner");
     let role = b["role"].as_str().unwrap_or_default();
-    let mut all = roles(&hub.store);
+    let mut all = roles(&hub.store)?;
     {
         let entry = all.entry(bot.id.clone()).or_default();
         if matches!(role, "" | "clear" | "default") {
@@ -317,7 +331,7 @@ pub fn permit(hub: &Hub, caller: &Caller, method: &str, body: &Value) -> Result<
     let Some(power) = needed(method) else { return Ok(()) };
     let Some(bot) = target(hub, method, body) else { return Ok(()) };
     let who = actor(caller);
-    let role = role_of(&hub.store, &bot, who);
+    let role = role_or_deny(&hub.store, &bot, who)?;
     if role.allows(power) {
         return Ok(());
     }
@@ -334,10 +348,29 @@ pub fn permit(hub: &Hub, caller: &Caller, method: &str, body: &Value) -> Result<
 mod tests {
     use super::*;
     use crate::store::tests::temp_store;
+    use std::path::Path;
 
     fn bot(store: &Store, id: &str) {
         let cfg: BotConfig = serde_json::from_value(json!({"id": id, "name": id, "cwd": "/tmp"})).unwrap();
         store.save_bot(&cfg).unwrap();
+    }
+
+    fn temp_hub() -> std::sync::Arc<Hub> {
+        let dir = std::env::temp_dir().join(format!("codync-teams-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = Store::open(Path::new(":memory:")).unwrap();
+        let identity = crate::remote::identity::Identity::load_or_create(&dir).unwrap();
+        Hub::new(store, "h".into(), identity, "t".into(), 0)
+    }
+
+    fn phone() -> Caller {
+        Caller::Device { key: "phone".into(), scopes: Vec::new() }
+    }
+
+    fn assign(store: &Store, bot: &str, actor: &str, role: Role) {
+        let mut all = BTreeMap::new();
+        all.insert(bot.to_owned(), BTreeMap::from([(actor.to_owned(), role)]));
+        save(store, &all).unwrap();
     }
 
     #[test]
@@ -351,7 +384,7 @@ mod tests {
         assert!(!Role::Reader.allows(Power::Chat));
         let store = temp_store();
         bot(&store, "b1");
-        assert_eq!(role_of(&store, "b1", "phone"), Role::Owner);
+        assert_eq!(role_of(&store, "b1", "phone").unwrap(), Role::Owner);
     }
 
     #[test]
@@ -368,13 +401,26 @@ mod tests {
     fn a_role_belongs_to_one_actor_and_clearing_restores_the_owner() {
         let store = temp_store();
         bot(&store, "b1");
-        let mut all = BTreeMap::new();
-        all.insert("b1".to_owned(), BTreeMap::from([("phone".to_owned(), Role::Reader)]));
-        save(&store, &all).unwrap();
-        assert_eq!(role_of(&store, "b1", "phone"), Role::Reader);
-        assert_eq!(role_of(&store, "b1", "tablet"), Role::Owner, "another device keeps the default");
+        assign(&store, "b1", "phone", Role::Reader);
+        assert_eq!(role_of(&store, "b1", "phone").unwrap(), Role::Reader);
+        assert_eq!(role_of(&store, "b1", "tablet").unwrap(), Role::Owner, "another device keeps the default");
+        let mut all = roles(&store).unwrap();
         all.get_mut("b1").unwrap().remove("phone");
         save(&store, &all).unwrap();
-        assert_eq!(role_of(&store, "b1", "phone"), Role::Owner);
+        assert_eq!(role_of(&store, "b1", "phone").unwrap(), Role::Owner);
+    }
+
+    #[test]
+    fn unreadable_roles_deny_instead_of_making_every_device_an_owner() {
+        let hub = temp_hub();
+        bot(&hub.store, "b1");
+        hub.store.kv_set(KV, "{ this is not roles").unwrap();
+        assert!(role_of(&hub.store, "b1", "phone").is_err(), "a corrupt value is an error, not no roles");
+        let denied = permit(&hub, &phone(), "send", &json!({"botId": "b1", "text": "hi"}));
+        assert!(denied.is_err(), "a device must not act while the roles can't be read");
+        assert!(
+            permit(&hub, &Caller::Local, "send", &json!({"botId": "b1", "text": "hi"})).is_ok(),
+            "this computer is always the owner"
+        );
     }
 }

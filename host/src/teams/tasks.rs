@@ -88,8 +88,9 @@ pub struct Task {
     pub evidence: Vec<Evidence>,
 }
 
-fn tasks(hub: &Hub) -> Vec<Task> {
-    super::read(&hub.store, KV).unwrap_or_default()
+/// The board; an unreadable value is an error, never an empty board a write would replace.
+fn tasks(hub: &Hub) -> Result<Vec<Task>> {
+    super::read(&hub.store, KV)
 }
 
 fn save(hub: &Hub, list: &[Task]) -> Result<()> {
@@ -128,20 +129,28 @@ fn find<'a>(list: &'a mut [Task], id: &str) -> Result<&'a mut Task> {
     list.iter_mut().find(|task| task.id == id).ok_or_else(|| anyhow::anyhow!("unknown task"))
 }
 
-/// The bot responsible for a card, when it has one.
+/// The bot responsible for a card, when it has one. Best effort: a board that can't be read leaves
+/// the owner unknown, so the check falls back to the lead bot like an unassigned card.
 pub(super) fn owner(hub: &Hub, id: &str) -> Option<String> {
-    tasks(hub).into_iter().find(|task| task.id == id)?.bot_id
+    let board = match tasks(hub) {
+        Ok(board) => board,
+        Err(error) => {
+            tracing::warn!(error = format!("{error:#}"), "couldn't read the team board to find a card's owner");
+            return None;
+        }
+    };
+    board.into_iter().find(|task| task.id == id)?.bot_id
 }
 
 /// Where a card stands, when it exists.
-pub(super) fn state(hub: &Hub, id: &str) -> Option<State> {
-    tasks(hub).into_iter().find(|task| task.id == id).map(|task| task.state)
+pub(super) fn state(hub: &Hub, id: &str) -> Result<Option<State>> {
+    Ok(tasks(hub)?.into_iter().find(|task| task.id == id).map(|task| task.state))
 }
 
 pub fn list(hub: &Hub, b: &Value) -> Result<Value> {
     let bot = b["botId"].as_str().filter(|bot| !bot.is_empty());
     let state = b["state"].as_str().filter(|state| !state.is_empty()).map(State::parse).transpose()?;
-    let mut rows: Vec<Task> = tasks(hub)
+    let mut rows: Vec<Task> = tasks(hub)?
         .into_iter()
         .filter(|task| bot.is_none_or(|bot| task.bot_id.as_deref() == Some(bot)))
         .filter(|task| state.is_none_or(|state| task.state == state))
@@ -182,7 +191,7 @@ pub(super) fn make(hub: &Hub, creator: &str, b: &Value) -> Result<Value> {
         updated_at: now,
         evidence: Vec::new(),
     };
-    let mut list = tasks(hub);
+    let mut list = tasks(hub)?;
     ensure!(list.len() < MAX_TASKS, "the board already has {MAX_TASKS} tasks");
     list.insert(0, task.clone());
     save(hub, &list)?;
@@ -220,7 +229,7 @@ pub fn update(hub: &Hub, caller: &Caller, b: &Value) -> Result<Value> {
 
 pub(super) fn apply(hub: &Hub, who: &str, b: &Value) -> Result<Value> {
     let id = b["taskId"].as_str().ok_or_else(|| anyhow::anyhow!("`taskId` is required"))?;
-    let mut list = tasks(hub);
+    let mut list = tasks(hub)?;
     let task = find(&mut list, id)?;
     if let Some(title) = checked_text(b["title"].as_str(), "title", MAX_TITLE)? {
         ensure!(!title.is_empty(), "a task needs a title");

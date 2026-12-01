@@ -30,18 +30,29 @@ fn key(bot: &str) -> String {
     format!("design.references.{bot}")
 }
 
-/// The bot's references, oldest first.
-pub fn all(store: &Store, bot: &str) -> Vec<Reference> {
-    store.kv_get(&key(bot)).and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+/// The bot's references, oldest first. An unreadable value is an error, never "none marked", so a
+/// later mark can't write over references nobody could read.
+pub fn all(store: &Store, bot: &str) -> Result<Vec<Reference>> {
+    match store.kv_read(&key(bot))? {
+        Some(text) if !text.trim().is_empty() => Ok(serde_json::from_str(&text)?),
+        _ => Ok(Vec::new()),
+    }
 }
 
 fn save(store: &Store, bot: &str, refs: &[Reference]) -> Result<()> {
     store.kv_set(&key(bot), &serde_json::to_string(refs)?)
 }
 
-/// The line added to a bot's instructions, `None` when the user marked none.
+/// The line added to a bot's instructions, `None` when the user marked none. Best effort: a bot's
+/// turn still runs when its references can't be read, and nothing is written.
 pub fn line(store: &Store, bot: &str) -> Option<String> {
-    let refs = all(store, bot);
+    let refs = match all(store, bot) {
+        Ok(refs) => refs,
+        Err(error) => {
+            tracing::warn!(bot, error = format!("{error:#}"), "a bot's design references could not be read");
+            return None;
+        }
+    };
     if refs.is_empty() {
         return None;
     }
@@ -72,13 +83,13 @@ fn bot_of(hub: &Hub, b: &Value) -> Result<crate::store::BotConfig> {
 
 fn list(hub: &Hub, b: &Value) -> Result<Value> {
     let cfg = bot_of(hub, b)?;
-    Ok(json!({"references": all(&hub.store, &cfg.id)}))
+    Ok(json!({"references": all(&hub.store, &cfg.id)?}))
 }
 
 fn mark(hub: &Hub, b: &Value) -> Result<Value> {
     let cfg = bot_of(hub, b)?;
     let upload = b["uploadId"].as_str().filter(|id| !id.is_empty()).context("uploadId is required")?;
-    let mut refs = all(&hub.store, &cfg.id);
+    let mut refs = all(&hub.store, &cfg.id)?;
     let had = refs.iter().any(|r| r.id == upload);
     let on = b["on"].as_bool().unwrap_or(!had);
     if on && !had {
@@ -110,5 +121,13 @@ mod tests {
         assert!(text.contains("file-11.png"), "{text}");
         assert!(!text.contains("file-12.png"), "only the first twelve are named: {text}");
         assert!(text.contains("(and 3 more)"), "{text}");
+    }
+
+    #[test]
+    fn unreadable_references_are_an_error_not_none_marked() {
+        let store = Store::open(std::path::Path::new(":memory:")).expect("store");
+        store.kv_set(&key("bot"), "[not a reference").expect("write");
+        assert!(all(&store, "bot").is_err(), "a corrupt value must not read as none marked");
+        assert!(line(&store, "bot").is_none(), "the agent's brief still renders");
     }
 }

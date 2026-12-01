@@ -65,9 +65,10 @@ impl Activity {
     }
 }
 
-/// Appends an entry, dropping the oldest once the ring is full.
+/// Appends an entry, dropping the oldest once the ring is full. An unreadable ring is an error:
+/// appending to an empty one would write over every entry it holds.
 pub fn record(store: &Store, entry: Activity) -> Result<()> {
-    let mut entries = ring(store);
+    let mut entries = ring(store)?;
     entries.push(entry);
     if entries.len() > MAX {
         let excess = entries.len() - MAX;
@@ -94,9 +95,12 @@ pub fn record_share(store: &Store, actor: &str, project: &crate::design::project
     record(store, entry)
 }
 
-/// The ring, oldest first. An unreadable or older record reads as empty.
-fn ring(store: &Store) -> Vec<Activity> {
-    store.kv_get(KEY).and_then(|saved| serde_json::from_str(&saved).ok()).unwrap_or_default()
+/// The ring, oldest first. An unreadable record is an error, never an empty ring.
+fn ring(store: &Store) -> Result<Vec<Activity>> {
+    match store.kv_read(KEY)? {
+        Some(saved) if !saved.trim().is_empty() => Ok(serde_json::from_str(&saved)?),
+        _ => Ok(Vec::new()),
+    }
 }
 
 /// `designActivity {projectId?, limit?}`: the newest entries first, narrowed to one project when named.
@@ -106,7 +110,7 @@ pub fn call(store: &Store, method: &str, b: &Value) -> Result<Value> {
     }
     let project = b["projectId"].as_str().map(str::trim).filter(|id| !id.is_empty());
     let limit = b["limit"].as_u64().map_or(DEFAULT_LIMIT, |limit| usize::try_from(limit).unwrap_or(MAX).clamp(1, MAX));
-    let activity: Vec<Activity> = ring(store)
+    let activity: Vec<Activity> = ring(store)?
         .into_iter()
         .rev()
         .filter(|entry| project.is_none_or(|id| entry.project_id.as_deref() == Some(id)))
@@ -131,7 +135,7 @@ mod tests {
         for n in 0..MAX + 5 {
             record(&store, entry(n)).expect("recorded");
         }
-        let kept = ring(&store);
+        let kept = ring(&store).expect("ring");
         assert_eq!(kept.len(), MAX);
         assert_eq!(
             kept.first().map(|entry| entry.artifact_id.clone()),
@@ -142,6 +146,15 @@ mod tests {
         let listed = call(&store, "designActivity", &json!({"limit": 3})).expect("listed");
         assert_eq!(listed["activity"].as_array().map(Vec::len), Some(3));
         assert_eq!(listed["activity"][0]["artifactId"], format!("a{}", MAX + 4));
+    }
+
+    #[test]
+    fn an_unreadable_ring_is_not_replaced_by_one_new_entry() {
+        let store = crate::store::tests::temp_store();
+        store.kv_set(KEY, "[not activity").expect("write");
+        assert!(record(&store, entry(1)).is_err(), "a write must not replace a ring it can't read");
+        assert_eq!(store.kv_get(KEY).as_deref(), Some("[not activity"), "the old value is untouched");
+        assert!(call(&store, "designActivity", &json!({})).is_err(), "a read says so instead of showing nothing");
     }
 
     #[test]

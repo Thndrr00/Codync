@@ -67,8 +67,9 @@ pub struct Handoff {
     pub updated_at: i64,
 }
 
-fn list_all(hub: &Hub) -> Vec<Handoff> {
-    super::read(&hub.store, KV).unwrap_or_default()
+/// The handoff ledger; an unreadable value is an error, never an empty list a write would replace.
+fn list_all(hub: &Hub) -> Result<Vec<Handoff>> {
+    super::read(&hub.store, KV)
 }
 
 fn save(hub: &Hub, list: &[Handoff]) -> Result<()> {
@@ -153,7 +154,7 @@ fn pick(hub: &Hub, source: &BotConfig, model: Option<&str>) -> Result<BotConfig>
 
 pub fn list(hub: &Hub, b: &Value) -> Result<Value> {
     let limit = b["limit"].as_u64().unwrap_or(50).clamp(1, 200) as usize;
-    let mut rows = list_all(hub);
+    let mut rows = list_all(hub)?;
     for row in &mut rows {
         refresh(hub, row);
     }
@@ -224,8 +225,14 @@ fn task_update(status: Status, detail: &str) -> Option<(State, Value)> {
 
 fn finish_task(hub: &Hub, task: &str, status: Status, by: &str, detail: &str) {
     let Some((state, mut update)) = task_update(status, detail) else { return };
-    if super::tasks::state(hub, task) == Some(state) {
-        return;
+    // A card whose board can't be read is left alone: moving it now would write over the board.
+    match super::tasks::state(hub, task) {
+        Ok(Some(current)) if current == state => return,
+        Ok(_) => {}
+        Err(error) => {
+            tracing::warn!(task, error = format!("{error:#}"), "a handoff's card could not be read");
+            return;
+        }
     }
     update["taskId"] = json!(task);
     if let Err(error) = super::tasks::apply(hub, by, &update) {
@@ -322,7 +329,7 @@ pub async fn send(hub: &Arc<Hub>, caller: &Caller, b: &Value) -> Result<Value> {
             }),
         )?,
     };
-    let mut list = list_all(hub);
+    let mut list = list_all(hub)?;
     list.insert(0, handoff.clone());
     list.truncate(MAX_HANDOFFS);
     save(hub, &list)?;
@@ -337,7 +344,13 @@ pub async fn send(hub: &Arc<Hub>, caller: &Caller, b: &Value) -> Result<Value> {
 /// The outcome arrived in the origin's chat: the card follows it. Called for every `message_bot`
 /// request; one that isn't a handoff is ignored.
 pub fn settled(hub: &Hub, request_id: &str, status: &str, detail: &str) {
-    let mut list = list_all(hub);
+    let mut list = match list_all(hub) {
+        Ok(list) => list,
+        Err(error) => {
+            tracing::warn!(error = format!("{error:#}"), "a handoff's result was not saved: its ledger can't be read");
+            return;
+        }
+    };
     let Some(row) = list.iter_mut().find(|row| row.request_id == request_id) else { return };
     let status = match status {
         "completed" | "sent" => Status::Completed,
