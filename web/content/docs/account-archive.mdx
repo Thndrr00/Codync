@@ -1,0 +1,34 @@
+# Account archive
+
+An account archive is one file with the parts of your account you can take to another
+computer: bots and their instructions and settings, routines, memory and the titles and
+collections of artifacts. Folders, connectors, secrets, conversations and artifact contents stay
+on the computer that made it, and the file is readable JSON, so keep it private.
+
+## Export
+
+- **iPhone and Android:** open **Computer management**, choose your computer, then **Account
+  archive**. The share sheet saves the file where you want.
+- **desktop:** in **Settings → General**, use **Account archive → Export account file**.
+- **terminal:** press `^k`, choose **Account archive**, set the path and press `F5`. The
+  headless command is `codync-host account export <file>`.
+
+## Import
+
+An import never changes anything before you see a preview. Choose the file, then decide what to
+bring in and what to do when an item already exists:
+
+- **Keep what is here** leaves the existing bot, routine or note alone and skips the incoming one.
+- **Keep both** adds the incoming one beside it, renamed with `(imported)` or `-imported`.
+- A shared `MEMORY.md` merges the facts it lacks instead of being duplicated.
+
+Imported routines start turned off. New bots need a folder on the computer; existing bots and
+their memory import without one. After the import, a report says how many items came in and
+which ones failed, item by item.
+
+On iPhone and Android the same preview and choices are in **Account archive**. On desktop they
+are below **Export**. In the terminal, `F6` previews, `Tab` switches to Keep both and `F7`
+imports after you confirm. The headless command is
+`codync-host account preview <file>` or `codync-host account import <file> --yes`.
+
+Older computers don't know these methods; update Codync on the computer to use them.

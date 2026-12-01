@@ -151,4 +151,8 @@ fn renamed_notes_stay_valid_names() {
 fn naming_no_sections_means_all_of_them() {
     assert_eq!(super::sections(&json!({})).unwrap().len(), Section::ALL.len());
     assert_eq!(super::sections(&json!({"sections": []})).unwrap().len(), Section::ALL.len());
+    let archive = Archive::parse(&file()).unwrap();
+    let plan = Plan::new(&archive, &here(), &super::sections(&json!({"sections": []})).unwrap(), Resolution::Skip);
+    assert!(plan.items.iter().any(|item| item.section == Section::Bots));
+    assert_eq!(plan.preview(&archive)["sections"].as_array().unwrap().len(), Section::ALL.len());
 }
