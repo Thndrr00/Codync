@@ -27,10 +27,15 @@ import kotlinx.coroutines.launch
     Column(Modifier.fillMaxSize()) {
         ModalHeader("Branches")
         CardForm {
-            model.error?.let { message -> row { Text(message, style = Type.caption, color = Palette.danger) } }
-            if (model.branches.isEmpty()) {
-                row { Text("No branches yet. Start one to work in parallel without changing the main chat.", style = Type.subheadline, color = Palette.secondary) }
-            } else {
+            if (model.error != null || model.branches.isEmpty()) {
+                CardSection {
+                    model.error?.let { message -> row { Text(message, style = Type.caption, color = Palette.danger) } }
+                    if (model.branches.isEmpty()) {
+                        row { Text("No branches yet. Start one to work in parallel without changing the main chat.", style = Type.subheadline, color = Palette.secondary) }
+                    }
+                }
+            }
+            if (model.branches.isNotEmpty()) {
                 CardSection {
                     for (branch in model.branches) row {
                         Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -60,27 +65,31 @@ import kotlinx.coroutines.launch
             CardSection("New branch") {
                 row { PlainTextField(name, { name = it }, prompt = "For example: try the parser rewrite") }
                 row {
-                    for (id in BranchColors) {
-                        Box(
-                            Modifier.size(26.dp).clip(CircleShape).background(AvatarPalette.tint(id))
-                                .clickable { color = id }
-                                .padding(2.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (color == id) Box(Modifier.size(10.dp).clip(CircleShape).background(Palette.background))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        for (id in BranchColors) {
+                            Box(
+                                Modifier.size(26.dp).clip(CircleShape).background(AvatarPalette.tint(id))
+                                    .clickable { color = id }
+                                    .padding(2.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (color == id) Box(Modifier.size(10.dp).clip(CircleShape).background(Palette.background))
+                            }
                         }
                     }
                 }
                 row {
-                    PrimaryButton("Start branch", enabled = !model.busy && name.isNotBlank()) {
-                        scope.launch {
-                            model.create(name.trim(), color)?.let {
-                                name = ""
-                                open(it)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        PrimaryButton("Start branch", enabled = !model.busy && name.isNotBlank()) {
+                            scope.launch {
+                                model.create(name.trim(), color)?.let {
+                                    name = ""
+                                    open(it)
+                                }
                             }
                         }
+                        SecondaryButton("Close") { close() }
                     }
-                    SecondaryButton("Close") { close() }
                 }
             }
         }

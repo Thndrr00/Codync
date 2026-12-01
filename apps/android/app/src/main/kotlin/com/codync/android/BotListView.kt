@@ -179,7 +179,7 @@ import kotlinx.serialization.json.putJsonArray
                         query = searchQuery,
                         onQueryChange = { searchQuery = it },
                         filter = activeFilter,
-                        onFilterSelect = { activeFilter = it },
+                        onFilterSelect = { activeFilter = it; appliedView = null },
                         groupByProject = preferences.groupByProject,
                         onGroupByProjectChange = preferences::updateGroupByProject,
                         showGroupByProject = preferences.presentation == RosterPresentation.List,
