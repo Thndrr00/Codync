@@ -7,6 +7,7 @@ import SwiftUI
 /// Computer management (`ComputersView`).
 struct SettingsView: View {
     @Environment(AppStore.self) private var app
+    @Environment(AccountStore.self) private var accounts
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var notificationsAllowed: Bool?
@@ -51,6 +52,10 @@ struct SettingsView: View {
 
             CardSection("Notifications", footer: "Get a result summary, a request for input, or a failure notice. Notification previews follow your iOS settings.") {
                 notificationsRow
+            }
+
+            if let store = accounts.computers.compactMap({ accounts.store(for: $0.id) }).first {
+                NotificationRulesView(store: store)
             }
 
             CardSection(footer: "Which features you use, never your messages, code or files. Helps us spot bugs sooner and make Codync better for you.") {

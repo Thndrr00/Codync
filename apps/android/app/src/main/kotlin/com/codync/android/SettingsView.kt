@@ -99,6 +99,7 @@ import com.codync.android.design.*
         }
         SecuritySection()
         NotificationsSection()
+        NotificationRulesSection(state, store)
         GettingStartedSection(state)
         EnterpriseSection(state, store)
         BrowserSection(state, store)

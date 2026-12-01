@@ -15,6 +15,8 @@ import kotlinx.serialization.Serializable
     val faces: List<Bot> = emptyList(),
     /** A pending approval this alert can answer without opening the app; null for other alerts. */
     val approval: PushApproval? = null,
+    /** A daily summary: held alerts with no one chat to reply in. */
+    val digest: List<PushDigestItem> = emptyList(),
 ) {
     /** Who the alert is from, for a conversation notification; null when no face came for the chat. */
     fun conversation(botId: String): AlertConversation? {
@@ -27,10 +29,17 @@ import kotlinx.serialization.Serializable
     companion object {
         fun decode(plain: String): PushAlert = WireJson.decodeFromString<PushAlert>(plain).run {
             copy(title = title.take(120), subtitle = subtitle?.take(120), body = body.take(400), faces = faces.take(8),
-                approval = approval?.sanitized())
+                approval = approval?.sanitized(),
+                digest = digest.take(50).map { it.copy(botName = it.botName.take(80), title = it.title.take(160), body = it.body.take(400)) })
         }
     }
 }
+
+/** One line of a daily summary. */
+@Serializable data class PushDigestItem(
+    val botId: String = "", val botName: String = "", val kind: String = "",
+    val title: String = "", val body: String = "", val from: String? = null, val at: Long = 0,
+)
 
 /** One option of a pending approval, as the agent offered it. */
 @Serializable data class PushOption(val optionId: String, val name: String, val kind: String = "")

@@ -146,6 +146,8 @@ extension BotStore {
                     }
                 }
                 onConnected?(self)
+                // Drafts, reading positions and work queued offline follow every reconnect.
+                Task { [weak self] in await self?.loadSyncedState() }
             case .connecting:
                 stopEvents()
                 setConnection(.connecting)

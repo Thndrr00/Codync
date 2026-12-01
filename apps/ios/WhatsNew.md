@@ -38,6 +38,11 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - 「電腦管理」新增「Data and privacy」：查看資料儲存位置、保留時間、離開電腦的內容，以及匯出與刪除說明。
 - 「電腦管理」新增「Account archive」：把 Bot、設定、Routine、記憶與 artifact 中繼資料匯出成一個檔案，或先預覽再匯入，並選擇衝突時保留哪一份。
 - 「電腦管理」新增「Cloud backup」：排程加密備份到 Codync 雲端、用預覽還原，並顯示可在遺失這台電腦的金鑰時使用的復原碼；雲端只看得到密文。
+- 草稿與閱讀位置會在所有裝置之間同步；若另一台裝置改過草稿，可選擇保留本機或採用對方的版本。
+- 搜尋一切：用同一個搜尋框找 Bot、訊息、Artifacts、檔案、Routines 與設定。
+- 每個 Bot 可有自己的通知規則、安靜時段與每日摘要。
+- 可直接從通知批准、拒絕或回覆，不必先開啟對話。
+- Routine 執行時會在 Live Activity 顯示進度。
 - 新的「Artifacts」小工具：在主畫面上看到所選電腦最新的三個 artifact，以及等待你審閱的數量，點一下即可開啟。
 - 匯出或算圖時，「即時動態」會在鎖定畫面與動態島顯示進度，完成後自動結束。
 - 現在可以直接在 artifact 上用 Apple Pencil 或手指標註，並把畫面和說明一起留言給 Bot。
@@ -76,6 +81,11 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - Computer management now includes Data and privacy: storage locations, retention, what leaves your computer, and export and deletion guidance.
 - Computer management now includes Account archive: export bots, settings, routines, memory and artifact metadata as one file, or preview an import and choose what to keep when an item already exists.
 - Computer management now includes Cloud backup: schedule encrypted backups to the Codync cloud, restore with a preview, and see a recovery code for when this computer's key is lost. The cloud only receives ciphertext.
+- Drafts and reading positions stay in sync across your devices; when another device changed a draft, choose yours or theirs.
+- Search everything: bots, messages, artifacts, files, routines and settings from one search field.
+- Each bot can have its own notification rules, quiet hours and a daily summary.
+- Approve, reject or reply from a notification without opening the conversation first.
+- A routine's run shows its progress in the Live Activity.
 - A new Artifacts widget shows the three newest artifacts of your selected computer and how many wait for your review; tap one to open it.
 - A Live Activity follows exports and renders on the Lock Screen and Dynamic Island, then ends when the work is done.
 - Annotate an artifact with Apple Pencil or your finger and send the drawing with a note to the bot in one comment.

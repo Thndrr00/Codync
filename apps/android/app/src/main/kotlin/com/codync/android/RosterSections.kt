@@ -63,6 +63,7 @@ import kotlinx.coroutines.delay
     onGroupByProjectChange: (Boolean) -> Unit,
     showGroupByProject: Boolean,
     bots: List<Bot>,
+    onSearchEverything: () -> Unit,
     modifier: Modifier = Modifier,
     viewControl: (@Composable () -> Unit)? = null,
 ) {
@@ -92,6 +93,10 @@ import kotlinx.coroutines.delay
                     if (filter != option) haptics.perform(CodyncHaptic.TabSwitch)
                     onFilterSelect(option)
                 }
+            }
+            FilterChipPill(label = "Everything", selected = false, icon = "sparkle.magnifyingglass") {
+                haptics.perform(CodyncHaptic.Toggle)
+                onSearchEverything()
             }
             if (showGroupByProject) {
                 FilterChipPill(

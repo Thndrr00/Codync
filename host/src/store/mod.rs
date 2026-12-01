@@ -33,6 +33,7 @@ pub use saved_searches::{SearchScope, search_terms};
 pub mod runtime;
 mod schema;
 mod setup;
+pub(crate) mod sync;
 mod visibility;
 pub(crate) mod week;
 mod workspaces;

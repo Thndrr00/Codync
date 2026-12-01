@@ -31,6 +31,7 @@ impl App {
             searched: String::new(),
             collection: None,
             collections: Vec::new(),
+            focus: None,
         }));
     }
 
@@ -341,8 +342,16 @@ impl App {
             if let Overlay::Library(l) = o
                 && l.bot == bot
             {
+                let focused = l.focus.take().and_then(|id| {
+                    items.iter().position(|item| matches!(item, LibraryItem::Artifact(a) if a.id == id))
+                });
                 l.items = Some(items.clone());
                 l.clamp_cursor();
+                if let Some(index) = focused
+                    && let Some(row) = l.rows().iter().position(|row| matches!(row, Row::Item(i) if *i == index))
+                {
+                    l.cursor = row;
+                }
             }
         }
     }
@@ -468,6 +477,7 @@ mod tests {
             searched: String::new(),
             collection: None,
             collections: Vec::new(),
+            focus: None,
         }));
         let file = json!({"id": "x", "name": "a.csv", "size": 9, "sha256": "0".repeat(64)});
         app.library_loaded(

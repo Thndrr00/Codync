@@ -33,6 +33,7 @@ mod new_bot;
 mod outline;
 mod overlay;
 mod pair;
+mod palette;
 mod permission;
 mod plugin;
 mod privacy;

@@ -15,6 +15,8 @@ public enum HostEvent: Sendable {
     case call(CallCue)
     /// The computer's network changed (members, roles, presence, offered bots, cloud assistants).
     case network(NetworkView)
+    /// Another device saved a draft or reading position for `chat`.
+    case syncState(SyncedChat, latestSeq: Int64)
     case resync
     /// An event this app version couldn't decode (host newer/older than the app).
     case undecodable(type: String)
@@ -165,6 +167,9 @@ public struct HostClient: Sendable {
         case "network":
             // Not worth a rewind: the next stream's hello carries the view again.
             return (try? d.decode(NetworkWrap.self, from: data)).map { .network($0.network) }
+        case "syncState":
+            guard let event = try? d.decode(SyncedChatEvent.self, from: data) else { return .undecodable(type: "syncState") }
+            return .syncState(event.chat, latestSeq: event.latestSeq ?? 0)
         case "resync":
             return .resync
         default:

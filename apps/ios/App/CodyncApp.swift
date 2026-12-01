@@ -364,10 +364,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().delegate = self
         let open = UNNotificationAction(identifier: "openConversation", title: "Open conversation", options: [.foreground])
         let review = UNNotificationAction(identifier: "reviewRequest", title: "Review request", options: [.foreground])
+        // These answer the card without opening the chat. The option ids travel sealed in the
+        // notification, so a button never offers something the card doesn't.
+        let approve = UNNotificationAction(identifier: "approveRequest", title: "Approve", options: [])
+        let reject = UNNotificationAction(identifier: "rejectRequest", title: "Reject", options: [.destructive])
+        let reply = UNTextInputNotificationAction(identifier: "replyToBot", title: "Reply", options: [.foreground],
+                                                  textInputButtonTitle: "Send", textInputPlaceholder: "Reply…")
         UNUserNotificationCenter.current().setNotificationCategories([
             UNNotificationCategory(identifier: "done", actions: [open], intentIdentifiers: []),
-            UNNotificationCategory(identifier: "needsInput", actions: [review], intentIdentifiers: []),
+            UNNotificationCategory(identifier: "needsInput", actions: [approve, reject, reply, review], intentIdentifiers: []),
             UNNotificationCategory(identifier: "failed", actions: [open], intentIdentifiers: []),
+            UNNotificationCategory(identifier: "digest", actions: [open], intentIdentifiers: []),
         ])
         #if DEBUG
         PushRegistrar.shared.verifyDeliveryIfRequested()
@@ -399,7 +406,22 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             guard let ctx, let computerId, let botId else { return }
             // Only open it in the account it was sent to, on a computer that account still has.
             let accounts = AppStore.shared.accounts
-            guard ctx == accounts.storage.id, accounts.store(for: computerId) != nil else { return }
+            guard ctx == accounts.storage.id, let store = accounts.store(for: computerId) else { return }
+            let action = response.actionIdentifier
+            if action == "approveRequest" || action == "rejectRequest",
+               let sealed = info["sealed"] as? String,
+               let alert = DeviceIdentity.openPush(sealed: sealed, computerId: computerId, contextID: ctx),
+               let approval = alert.approval {
+                if let option = approval.option(for: action) {
+                    store.answerNotification(entryId: approval.entryId, optionId: option.optionId)
+                    return
+                }
+            }
+            if action == "replyToBot", let reply = (response as? UNTextInputNotificationResponse)?.userText,
+               !reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                store.send(reply, to: botId)
+                return
+            }
             AppStore.shared.tab = .bots
             accounts.selection = BotReference(accountId: accounts.accountId, computerId: computerId, botId: botId)
         }
@@ -455,12 +477,17 @@ enum BotsWidgetFeed {
     }
     private static var shown: [Snapshot]?
     private static var scope: String?
+    private static var routinesAt = Date.distantPast
 
-    static func reset() { shown = nil; scope = nil }
+    static func reset() { shown = nil; scope = nil; routinesAt = .distantPast }
 
     static func update(_ roster: [RosterItem], storage: SharedStore.Context) {
         guard storage.id == SharedStore.activeContext.id else { return }
         storage.bots = roster.map { BotSnapshot(computerId: $0.ref.computerId, bot: $0.bot) }
+        if Date().timeIntervalSince(routinesAt) > 5 * 60 {
+            routinesAt = Date()
+            Task { @MainActor in await refreshRoutines(roster, storage: storage) }
+        }
         let currentScope = storage.id
         let signature = roster.filter { !$0.bot.hidden }.map { Snapshot($0.bot, computerId: $0.ref.computerId) }
         guard signature != shown || scope != currentScope else { return }
@@ -468,6 +495,27 @@ enum BotsWidgetFeed {
         scope = currentScope
         WidgetCenter.shared.reloadTimelines(ofKind: "CodyncBots")
         WidgetCenter.shared.reloadTimelines(ofKind: "CodyncTeam")
+        WidgetCenter.shared.reloadTimelines(ofKind: "CodyncRoutines")
         ControlCenter.shared.reloadControls(ofKind: "CodyncLeadBot")
+    }
+
+    /// The Routines widget shows only the next few enabled runs; instructions stay home.
+    private static func refreshRoutines(_ roster: [RosterItem], storage: SharedStore.Context) async {
+        var snapshots: [RoutineSnapshot] = []
+        for item in roster where !item.bot.hidden && item.bot.kind != "group" {
+            guard let client = item.store.client else { continue }
+            guard let listing = try? await client.routines(botId: item.bot.id) else { continue }
+            for routine in listing.routines where routine.enabled {
+                let next = routine.nextRunAt ?? routine.nextRuns?.first
+                snapshots.append(RoutineSnapshot(routineId: routine.id, computerId: item.ref.computerId,
+                                                 botId: item.bot.id, botName: item.bot.name,
+                                                 name: routine.name, nextRunAt: next, enabled: routine.enabled))
+            }
+        }
+        guard storage.id == SharedStore.activeContext.id else { return }
+        storage.routines = Array(snapshots.sorted {
+            ($0.nextRunAt ?? .max) < ($1.nextRunAt ?? .max)
+        }.prefix(24))
+        WidgetCenter.shared.reloadTimelines(ofKind: "CodyncRoutines")
     }
 }

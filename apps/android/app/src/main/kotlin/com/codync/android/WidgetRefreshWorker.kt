@@ -51,7 +51,21 @@ class WidgetRefreshWorker(context: Context, parameters: WorkerParameters) : Coro
                     val bots = HostClient.bots(channel)
                     val response = channel.call("usage", buildJsonObject { put("refresh", false) })
                     val usage = UsageReport.decode(response)
-                    withContext(Dispatchers.IO) { WidgetStore.publish(context, owner, current, bots, usage, true, true, expectedRevision = revision) }
+                    val routines = mutableListOf<WidgetRoutine>()
+                    for (bot in bots.filter { !it.deleted && !it.hidden && it.kind != "group" }) {
+                        val listing = runCatching {
+                            WireJson.decodeFromJsonElement<RoutineListing>(
+                                channel.call("routines", buildJsonObject { put("botId", bot.id) }))
+                        }.getOrNull()
+                        for (routine in listing?.routines.orEmpty().filter { it.enabled }) {
+                            routines += WidgetRoutine(routine.id, bot.id, bot.name, routine.name, routine.nextRunAt)
+                        }
+                    }
+                    val sortedRoutines = routines.sortedBy { it.nextRunAt ?: Long.MAX_VALUE }.take(24)
+                    withContext(Dispatchers.IO) {
+                        WidgetStore.publish(context, owner, current, bots, usage, true, true,
+                            expectedRevision = revision, routines = sortedRoutines)
+                    }
                 } finally { channel.close() }
             }
         }

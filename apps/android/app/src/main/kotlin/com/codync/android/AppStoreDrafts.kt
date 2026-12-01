@@ -18,6 +18,8 @@ fun AppStore.editDraft(botId: String, thread: String?, text: String, draftKey: S
     if (current?.text == text || current == null && text.isEmpty()) return
     try { updateDraft((current ?: ComposerDraft(botId, thread, draftKey = draftKey.takeUnless { it == ComposerDraft.lane(botId, thread) })).copy(text = text)) }
     catch (error: Exception) { showError(error) }
+    // The chat draft is shared; a document conversation's stays on this phone.
+    if (thread == null) syncDraft(botId, text)
 }
 
 /** Quotes a whole message into the draft of the conversation it belongs to (idea 34's fallback). */

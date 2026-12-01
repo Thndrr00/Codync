@@ -179,6 +179,14 @@ private enum class Trailing { Interrupt, Stop, Call, Send }
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    if (thread == null && state.draftConflicts[bot.id] != null) Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("This draft changed on another device.", Modifier.weight(1f), style = Type.caption, color = Palette.secondary)
+        Text("Keep mine", Modifier.clickable { store.resolveDraftConflict(bot.id, keepMine = true) }, style = Type.caption, color = Palette.text)
+        Text("Use theirs", Modifier.clickable { store.resolveDraftConflict(bot.id, keepMine = false) }, style = Type.caption, color = Palette.text)
+    }
     AnimatedVisibility(commands.isNotEmpty(), enter = fadeIn(Motion.fade()) + expandVertically(Motion.layoutSize),
         exit = fadeOut(Motion.fade()) + shrinkVertically(Motion.layoutSize)) {
         CommandList(commands, ::run, Modifier.padding(horizontal = 16.dp))

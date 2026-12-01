@@ -62,6 +62,14 @@ pub enum After {
     Implemented,
     Connection(String, super::super::connections::Step),
     Hello,
+    /// Every chat's synced draft and reading position (`syncState`).
+    SyncState,
+    /// The command palette's host search.
+    Search,
+    /// One chat's draft reached the host.
+    DraftSaved(String),
+    /// One chat's reading position reached the host.
+    ReadingSaved,
     /// `testApprovalRule`: what the host says about a command tried in the rules sheet.
     RuleTest,
     /// `securityProfiles`.

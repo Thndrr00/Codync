@@ -139,6 +139,17 @@ pub struct Goto {
     pub cursor: usize,
 }
 
+/// Two devices changed one draft: the terminal offers the same two choices as the apps.
+#[derive(Clone)]
+pub struct DraftConflict {
+    pub bot: String,
+    pub local: String,
+    pub remote: String,
+    pub remote_rev: i64,
+    /// Which choice is highlighted (0 keeps this terminal's text).
+    pub choice: usize,
+}
+
 pub enum ConfirmAct {
     Delete(String),
     NewSession(String),
@@ -539,6 +550,10 @@ pub enum Overlay {
     Computer(Box<super::super::manage::computer::ComputerSheet>),
     McpTools(Box<super::super::manage::mcp_tools::McpToolsSheet>),
     RosterTools,
+    /// One search across the computer (⌘P/Ctrl+P).
+    Palette(Box<super::Palette>),
+    /// A draft another device changed while this terminal had newer text.
+    DraftConflict(DraftConflict),
     Goto(Goto),
     Help(Editor),
     LeadAgent(usize),

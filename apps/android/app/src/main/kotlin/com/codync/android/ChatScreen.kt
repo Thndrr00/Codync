@@ -43,11 +43,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -64,6 +66,9 @@ import com.codync.android.core.*
 import com.codync.android.design.*
 import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangle
+
+/** A routine the command palette (or a run's notice) opens over its bot's chat. */
+internal data class OpenRoutine(val botId: String, val routineId: String)
 
 /**
  * One endless conversation with a bot or a group, as iOS `ThreadView`: only deliberate messages
@@ -97,6 +102,12 @@ import com.kyant.shapes.RoundedRectangle
         viewing = request
         store.clearOpenArtifact()
     }
+    LaunchedEffect(state.openRoutine) {
+        val request = state.openRoutine ?: return@LaunchedEffect
+        if (request.botId != bot.id) return@LaunchedEffect
+        openRoutine(request.routineId)
+        store.clearOpenRoutine()
+    }
     // The bot whose conversation with this one is open.
     var peer by remember(bot.id) { mutableStateOf<String?>(null) }
     /** The voice call whose conversation is open (its line's entry id). */
@@ -114,6 +125,31 @@ import com.kyant.shapes.RoundedRectangle
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     var composerHeight by remember { mutableIntStateOf(0) }
     val scroll = rememberConversationScroll()
+    // The other device's position is placed once; from then on this chat's own scrolling wins.
+    LaunchedEffect(bot.id) {
+        val anchor = store.takeReadingAnchor(bot.id)
+        if (anchor?.ratio != null && anchor.ratio < 0.995) {
+            scroll.pendingRestore = anchor.ratio.toFloat()
+            scroll.following.value = false
+        }
+    }
+    LaunchedEffect(bot.id, scroll.list) {
+        snapshotFlow {
+            val info = scroll.list.layoutInfo
+            if (info.totalItemsCount == 0) null
+            else {
+                val first = info.visibleItemsInfo.firstOrNull() ?: return@snapshotFlow null
+                val span = (info.viewportEndOffset - info.viewportStartOffset).coerceAtLeast(1)
+                ((first.index + (-first.offset).toFloat().coerceAtLeast(0f) / first.size.coerceAtLeast(1)).toFloat() / info.totalItemsCount)
+                    .coerceIn(0f, 1f)
+            }
+        }.distinctUntilChanged().collect { fraction ->
+            if (fraction == null || scroll.pendingRestore != null) return@collect
+            kotlinx.coroutines.delay(1_200)
+            val seq = state.entries.lastOrNull { it.botId == bot.id }?.seq ?: 0
+            store.saveReadingPosition(bot.id, seq, fraction.toDouble())
+        }
+    }
     val density = LocalDensity.current
     // The main chat ignores an open thread: it stays put underneath.
     val chatState = state.copy(thread = null, trace = false)
@@ -210,6 +246,16 @@ import com.kyant.shapes.RoundedRectangle
     val working = bot.isWorking(bot.id) && state.connection is LinkState.Ready
     val more = bot.id !in state.historyComplete
     val details by ThinkingDetails.enabled.collectAsStateWithLifecycle()
+    // A command-palette message opens its conversation with that line in view.
+    LaunchedEffect(state.focusEntry, items) {
+        val id = state.focusEntry ?: return@LaunchedEffect
+        val index = items.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            scroll.following.value = false
+            scroll.list.scrollToItem(index)
+            store.clearFocusEntry()
+        }
+    }
     // Pull to refresh reconnects, like Reconnect in the title menu, until the link is back.
     ConversationList(scroll, entries.map { it.id }, items.lastOrNull()?.id, entries.lastOrNull()?.rev, working, padding, store::refreshConnection, indicatorTop) {
         if (more) item("earlier") {

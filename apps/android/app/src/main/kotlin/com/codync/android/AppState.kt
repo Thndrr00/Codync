@@ -6,7 +6,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
 /** Where a link lands once everything open is closed: the roster, or a sheet over it. */
-enum class LinkPage { Bots, Usage, Computers, Extensions }
+enum class LinkPage { Bots, Usage, Computers, Settings, Extensions }
 
 /** Everything the UI renders for the active account and its computer; `AppStore` owns the only writer. */
 data class AppState(
@@ -29,6 +29,12 @@ data class AppState(
     val entries: List<Entry> = emptyList(),
     val pending: List<PendingSend> = emptyList(),
     val drafts: Map<String, ComposerDraft> = emptyMap(),
+    /** The host's draft and reading position for each chat, shared with every device. */
+    val syncedChats: Map<String, SyncedChat> = emptyMap(),
+    /** A draft another device changed while this one had newer text. */
+    val draftConflicts: Map<String, SyncedChat> = emptyMap(),
+    /** Work written while the computer was unreachable (approvals, routines, drafts, reading). */
+    val offlineOperations: List<OfflineOperation> = emptyList(),
     val uploadProgress: Map<String, Int> = emptyMap(),
     /** Files bots shared that this phone is downloading, has downloaded or couldn't, by file ID. */
     val fileDownloads: Map<String, FileDownloadState> = emptyMap(),
@@ -81,6 +87,10 @@ data class AppState(
     val error: String? = null,
     /** An artifact a widget link asked to open; its chat takes it and clears it. */
     val openArtifact: OpenArtifact? = null,
+    /** A message the command palette opened; its chat places it and clears it. */
+    val focusEntry: String? = null,
+    /** A routine the command palette opened; its chat shows it and clears it. */
+    val openRoutine: OpenRoutine? = null,
 ) {
     /** Connection alone cannot make a cached roster current before event catch-up. */
     internal val widgetBotsCurrent: Boolean get() {

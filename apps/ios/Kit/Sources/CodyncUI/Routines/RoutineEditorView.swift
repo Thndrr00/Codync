@@ -444,7 +444,7 @@ struct RoutineEditorView: View {
     }
 
     private func save() {
-        guard let client = model.client, canSave else { return }
+        guard canSave else { return }
         // Saving ends editing (a new webhook routine stays open on its URL and key, not under the keyboard).
         typing = false
         busy = true
@@ -452,7 +452,7 @@ struct RoutineEditorView: View {
         Task {
             defer { busy = false }
             do {
-                let result = try await client.saveRoutine(botId: botId, id: routine?.id, name: name,
+                let result = try await model.saveRoutineOrQueue(botId: botId, id: routine?.id, name: name,
                     instruction: instruction, schedule: schedule, timeoutSeconds: timeout,
                     missedPolicy: missedPolicy, limitPolicy: limitPolicy)
                 saved(result)

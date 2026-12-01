@@ -107,6 +107,7 @@ const bridge: CodyncBridge = {
   app: {
     reportError() {},
     openExternal: (url) => void window.open(url, '_blank', 'noopener'),
+    openPath() {},
     copy: (text) => void navigator.clipboard?.writeText(text).catch(() => {}),
     pickFiles: async () => ({ files: [], rejected: [] }),
     pickExport: async () => null,

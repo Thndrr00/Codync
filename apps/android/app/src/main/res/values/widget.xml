@@ -3,6 +3,7 @@
     <string name="widget_loading">Codync · Open the app for the latest report</string>
     <string name="widget_bots_description">Latest bot status and unread counts</string>
     <string name="widget_artifacts_description">The three newest artifacts and what waits for review</string>
+    <string name="widget_routines_description">The next routines on your computer, soonest first</string>
     <string name="widget_lock_summary_description">Activity counts and freshness without bot names or messages</string>
     <string name="widget_team_description">Four bots as characters, the ones that need you first</string>
     <string name="widget_provider_description">Latest limits from your selected provider</string>

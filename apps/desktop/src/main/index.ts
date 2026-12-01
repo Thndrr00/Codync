@@ -4,7 +4,8 @@ import { execFileSync } from 'node:child_process'
 import { hostname } from 'node:os'
 import { join } from 'node:path'
 import { app, autoUpdater, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, session, shell, type IpcMainInvokeEvent, type OpenDialogOptions } from 'electron'
-import type { HostSnapshot, WindowCommand } from '../shared/ipc'
+import type { AppNotification, HostSnapshot, WindowCommand } from '../shared/ipc'
+import { showAppNotification } from './notifications'
 import { devPort, HostController } from './host-controller'
 import { registerAgentImport } from './agent-import'
 import { registerAccountArchive } from './account-archive'
@@ -184,9 +185,11 @@ function registerIPC(tray: Tray) {
   ipcMain.handle('host:snapshot', () => snapshot())
   ipcMain.on('host:install', () => void host.install())
   ipcMain.on('host:restart', () => host.restart())
+  ipcMain.on('app:notify', (_e, notification: AppNotification) => showAppNotification(notification, send))
   ipcMain.on('app:openExternal', (_e, url: string) => {
     if (/^(https?|mailto|x-apple\.systempreferences):/.test(url)) void shell.openExternal(url)
   })
+  ipcMain.on('app:openPath', (_e, path: string) => void shell.openPath(path))
   ipcMain.on('app:openSettings', (_e, url: string) => {
     if (url.startsWith('x-apple.systempreferences:')) void shell.openExternal(url)
   })

@@ -36,7 +36,12 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 「Memory tools」新增信念來源（訊息、日期、信心、反駁與你的決定）、可固定或略過區塊的 Context、固定對話的記憶檢索 Benchmark，以及附 [pack/path:line] 引用的唯讀 Knowledge packs。
 - 通話結束後會留下摘要與待辦事項；你可以在通話裡寫下自己的筆記，搜尋也找得到。
 - 設定新增「回報問題」：先看過要送出的內容再確認，可自行附上截圖；訊息與檔案不會被送出。
+- 草稿與閱讀位置會在所有裝置之間同步；若另一台裝置改過草稿，可選擇保留本機或採用對方的版本。
+- 搜尋一切：用同一個搜尋框找 Bot、訊息、Artifacts、檔案、Routines 與設定。
+- 每個 Bot 可有自己的通知規則、安靜時段與每日摘要。
+- 離線時寫的訊息、批准的請求、建立的 Routine、草稿和閱讀位置會在重新連線後送出。
 - 新的「Artifacts」小工具：在主畫面上看到所選電腦最新的三個 artifact，以及等待你審閱的數量，點一下即可開啟。
+- 新的「Routines」小工具：列出電腦接下來要執行的例行工作，點一下即可開啟對應的對話。
 - 現在可以直接在 artifact 上用觸控筆或手指標註，並把畫面和說明一起留言給 Bot。
 - 從其他 App 分享圖片或連結到 Codync 時，可以先選 Bot，再決定是否送出。
 - 「電腦管理」新增「OpenDesign」與「Design projects」：唯讀查看工作室狀態、版本、目錄、專案、算圖佇列、備份與更新，以及這台電腦共用的設計專案與讀取它們的 Bot。
@@ -72,7 +77,12 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Memory tools adds belief sources (message, date, confidence, contradictions and your decisions), a Context view with pin and leave-out controls, a fixed retrieval Benchmark, and read-only Knowledge packs cited as [pack/path:line].
 - A finished call keeps a summary and its action items, and you can add your own notes; search finds all of them.
 - Settings has Report a problem: review exactly what is sent, optionally attach a screenshot; messages and files are never included.
+- Drafts and reading positions stay in sync across your devices; when another device changed a draft, choose yours or theirs.
+- Search everything: bots, messages, artifacts, files, routines and settings from one search field.
+- Each bot can have its own notification rules, quiet hours and a daily summary.
+- Messages, approvals, routines, drafts and reading positions written offline go out when the connection returns.
 - A new Artifacts widget shows the three newest artifacts of your selected computer and how many wait for your review; tap one to open it.
+- A new Routines widget lists the next runs of your computer; tap one to open its chat.
 - Annotate an artifact with your stylus or finger and send the drawing with a note to the bot in one comment.
 - Sharing an image or a link to Codync from another app now lets you pick the bot first and send when you are ready.
 - Computer management has read-only OpenDesign and Design projects rows: the studio's state, version, catalog, projects, renders, backups and update, plus the folders shared on the computer and the bots that read them.

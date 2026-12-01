@@ -95,6 +95,17 @@ struct Composer: View {
                     .padding(.horizontal, 16)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+            if model.draftConflicts[botId] != nil {
+                HStack(spacing: 8) {
+                    Text("This draft changed on another device.")
+                        .font(.footnote)
+                        .foregroundStyle(Palette.secondary)
+                    Button("Keep mine") { Task { await model.resolveDraftConflict(botId, keepMine: true) } }
+                    Button("Use theirs") { Task { await model.resolveDraftConflict(botId, keepMine: false) } }
+                }
+                .font(.footnote.weight(.medium))
+                .padding(.horizontal, 16)
+            }
             if !suggestions.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {

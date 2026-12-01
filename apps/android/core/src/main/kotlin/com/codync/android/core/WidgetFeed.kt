@@ -19,6 +19,10 @@ import kotlinx.serialization.Serializable
 @Serializable data class WidgetArtifact(val id: String, val botId: String, val title: String, val updatedAt: Long = 0,
     val approval: String = "approved")
 
+/** One upcoming routine as the widget lists it: which bot, which routine and when. */
+@Serializable data class WidgetRoutine(val id: String, val botId: String, val botName: String = "", val name: String,
+    val nextRunAt: Long? = null)
+
 @Serializable data class WidgetFeed(val scope: String = "local", val computerId: String? = null,
     val computerName: String = "", val bots: List<WidgetBot> = emptyList(), val botsAt: Long = 0,
     val usage: UsageReport = UsageReport(), val usageAt: Long = 0,
@@ -29,9 +33,11 @@ import kotlinx.serialization.Serializable
     /** The newest artifacts the app has seen, newest first; a background read keeps what it knew. */
     val artifacts: List<WidgetArtifact> = emptyList(), val artifactsAt: Long = 0,
     /** How many artifacts wait for the user's review (`reviewItems`). */
-    val reviewCount: Int = 0)
+    val reviewCount: Int = 0,
+    /** The next enabled routines, soonest first. */
+    val routines: List<WidgetRoutine> = emptyList(), val routinesAt: Long = 0)
 
-enum class WidgetKind { Provider, Usage, Bots, Team, LockSummary, Overview, Artifacts }
+enum class WidgetKind { Provider, Usage, Bots, Team, LockSummary, Overview, Artifacts, Routines }
 
 /** Freshness state for lock screen summary (`plan-widget-bloqueo-android.md` Phase 3). */
 enum class WidgetFreshness { NoComputer, NoData, Fresh, Stale }

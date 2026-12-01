@@ -145,15 +145,18 @@ public struct BotActivityCard<Face: View, Mark: View>: View {
     let state: BotActivityPresentation
     let startedAt: Date?
     let link: URL?
+    /// A routine's measured progress, shown as a bar while it runs.
+    let progress: Double?
     let face: Face
     let mark: Mark
 
     public init(name: String, state: BotActivityPresentation, startedAt: Date? = nil, link: URL? = nil,
-                @ViewBuilder face: () -> Face, @ViewBuilder mark: () -> Mark) {
+                progress: Double? = nil, @ViewBuilder face: () -> Face, @ViewBuilder mark: () -> Mark) {
         self.name = name
         self.state = state
         self.startedAt = startedAt
         self.link = link
+        self.progress = progress
         self.face = face()
         self.mark = mark()
     }
@@ -168,6 +171,11 @@ public struct BotActivityCard<Face: View, Mark: View>: View {
                 }
                 Spacer(minLength: 8)
                 mark
+            }
+            if let progress {
+                ProgressView(value: min(1, max(0, progress)))
+                    .tint(state.tint)
+                    .accessibilityLabel("Routine progress")
             }
             ActivityProgress(state: state)
             if state.phase == .needsInput {

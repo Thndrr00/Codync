@@ -237,9 +237,19 @@ function DestinationComposer({ botId, thread, reply, about, cancelReply, onCall,
     send: ['arrow.up', 'Send'],
   } as const)[trailing]
   const enabled = trailing !== 'send' || canSend
+  const conflict = draftKey === botId ? store.draftConflicts.get(botId) : undefined
 
   return (
     <VStack>
+      {conflict ? (
+        <div className="draft-conflict" role="status">
+          <Text size="subheadline" tone="secondary">{tr('This draft changed on another device.')}</Text>
+          <HStack gap={6}>
+            <button className="press" onClick={() => void store.resolveDraftConflict(botId, 'mine')}>{tr('Keep mine')}</button>
+            <button className="press" onClick={() => void store.resolveDraftConflict(botId, 'theirs')}>{tr('Use theirs')}</button>
+          </HStack>
+        </div>
+      ) : null}
       <ComposerReveal open={suggestions.length > 0}>
         <div className="mentions">
           {suggestions.map((m) => (

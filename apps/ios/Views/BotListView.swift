@@ -18,6 +18,7 @@ struct BotListView: View {
     @State private var filter = RosterFilter.all
     @State private var showHistory = false
     @State private var showAttention = false
+    @State private var showEverything = false
     /// The saved view narrowing the roster, until filters are cleared.
     @State private var savedView: RosterView?
     @AppStorage("rosterByProject") private var byProject = false
@@ -147,6 +148,7 @@ struct BotListView: View {
                 // themselves, so a newer host gets no reminder here.
                 AppUpdateReminder()
                 RosterFilterControls(query: $query, filter: $filter, byProject: $byProject, showHistory: $showHistory,
+                                     showEverything: $showEverything,
                                      attentionStores: shownStores, openAttention: { showAttention = true },
                                      activeView: savedView, applyView: { view in
                                          withAnimation(Motion.reduced(Motion.layout, reduceMotion)) {
@@ -246,6 +248,24 @@ struct BotListView: View {
                 showAttention = false
             }
             .id(accounts.accountId)
+        }
+        .codyncSheet(isPresented: $showEverything) {
+            GlobalSearchView(stores: shownStores) { store, action in
+                switch action.kind {
+                case .openSettings:
+                    app.tab = .settings
+                case .openBot, .openMessage, .openArtifact, .openRoutine, .openFile:
+                    guard let botId = action.botId, store.bots[botId] != nil else { return }
+                    accounts.selection = BotReference(accountId: accounts.accountId, computerId: store.computer.id, botId: botId)
+                    if action.kind == .openArtifact, let id = action.artifactId {
+                        store.artifactOpen = ArtifactOpen(botId: botId, id: id, title: "")
+                    } else if action.kind == .openRoutine, let id = action.routineId {
+                        store.routineOpen = id
+                    } else if action.kind == .openMessage, let id = action.entryId {
+                        store.entryOpen = id
+                    }
+                }
+            }.id(accounts.accountId)
         }
         .codyncSheet(item: $creating) { target in
             if let store = accounts.store(for: target.computerId) {

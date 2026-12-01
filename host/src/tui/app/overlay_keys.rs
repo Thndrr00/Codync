@@ -5,8 +5,8 @@ use serde_json::json;
 
 use super::super::manage::{AnalyticsSheet, Reply};
 use super::{
-    ACTIONS, Action, After, App, Bot, ConfirmAct, Dir, Editor, FILTERS, FolderPicker, Goto, GotoItem, Overlay,
-    PairCode, contains, fuzzy,
+    ACTIONS, Action, After, App, Bot, ConfirmAct, Dir, DraftConflict, Editor, FILTERS, FolderPicker, Goto, GotoItem,
+    Overlay, PairCode, Palette, contains, fuzzy,
 };
 
 impl App {
@@ -110,6 +110,8 @@ impl App {
             Overlay::Computer(sheet) => self.computer_key(sheet, k),
             Overlay::McpTools(sheet) => self.mcp_tools_key(sheet, k),
             Overlay::RosterTools => self.roster_tools_key(k),
+            Overlay::Palette(p) => self.palette_key(*p, k),
+            Overlay::DraftConflict(c) => self.draft_conflict_key(c, k),
             Overlay::Goto(g) => self.goto_key(g, k),
             Overlay::Help(mut e) => {
                 if k.code == KeyCode::Esc || k.code == KeyCode::Char('?') && e.text.is_empty() {
@@ -246,6 +248,131 @@ impl App {
         if let Some(o) = keep {
             // Anything the handler opened stays on top of the overlay it came from.
             self.overlays.insert(depth.min(self.overlays.len()), o);
+        }
+    }
+
+    /// One search across the host; Enter opens the row's chat, message, artifact or routine.
+    fn palette_key(&mut self, mut p: Palette, k: KeyEvent) -> Option<Overlay> {
+        match k.code {
+            KeyCode::Esc => return None,
+            KeyCode::Down => p.cursor = (p.cursor + 1).min(p.results.len().saturating_sub(1)),
+            KeyCode::Up => p.cursor = p.cursor.saturating_sub(1),
+            KeyCode::Enter => {
+                if let Some(action) = p.results.get(p.cursor).map(|row| row["action"].clone()) {
+                    self.run_palette_action(&action);
+                }
+                return None;
+            }
+            _ => {
+                let before = p.query.text.clone();
+                p.query.key(k);
+                if p.query.text != before {
+                    p.loading = true;
+                    self.search_palette(&p.query.text);
+                }
+            }
+        }
+        Some(Overlay::Palette(Box::new(p)))
+    }
+
+    /// Keeps this terminal's draft or takes the computer's copy.
+    fn draft_conflict_key(&mut self, mut c: DraftConflict, k: KeyEvent) -> Option<Overlay> {
+        match k.code {
+            KeyCode::Esc => None,
+            KeyCode::Left | KeyCode::Right | KeyCode::Up | KeyCode::Down | KeyCode::Tab => {
+                c.choice = usize::from(c.choice == 0);
+                Some(Overlay::DraftConflict(c))
+            }
+            KeyCode::Enter => {
+                if c.choice == 0 {
+                    self.synced_drafts.insert(c.bot.clone(), c.local.clone());
+                    // An explicit `null` base is the conflict resolver's forced write.
+                    self.call(
+                        "saveSyncedDraft",
+                        json!({"botId": c.bot.clone(), "draft": c.local.clone(), "baseRev": null}),
+                        After::DraftSaved(c.bot.clone()),
+                    );
+                    Some(Overlay::DraftConflict(c))
+                } else {
+                    self.drafts.insert(c.bot.clone(), Editor::with(&c.remote));
+                    self.synced_drafts.insert(c.bot.clone(), c.remote);
+                    self.synced_revisions.insert(c.bot.clone(), c.remote_rev);
+                    self.draft_conflicts.remove(&c.bot);
+                    None
+                }
+            }
+            _ => Some(Overlay::DraftConflict(c)),
+        }
+    }
+
+    fn run_palette_action(&mut self, action: &serde_json::Value) {
+        let kind = action["kind"].as_str().unwrap_or_default();
+        if let Some(bot) = action["botId"].as_str() {
+            self.select(bot);
+        }
+        match kind {
+            "openBot" => self.focus = super::Focus::Chat,
+            "openMessage" => {
+                if let Some(id) = action["entryId"].as_str() {
+                    self.reveal_message(id);
+                }
+            }
+            "openArtifact" => {
+                let Some(artifact) = action["artifactId"].as_str() else { return };
+                let selected = self.selected.clone().unwrap_or_default();
+                self.open_library();
+                if let Some(Overlay::Library(library)) = self.overlays.last_mut()
+                    && library.bot == selected
+                {
+                    library.focus = Some(artifact.to_owned());
+                }
+            }
+            "openRoutine" => {
+                let Some(routine) = action["routineId"].as_str() else { return };
+                let selected = self.selected.clone().unwrap_or_default();
+                self.open_routines();
+                if let Some(Overlay::Routines(list)) = self.overlays.last_mut()
+                    && list.bot == selected
+                {
+                    list.focus = Some(routine.to_owned());
+                }
+            }
+            "openFile" => {
+                if let Some(path) = action["path"].as_str() {
+                    self.flash(&format!("File: {path}"));
+                }
+            }
+            "openSettings" => self.open_palette_setting(action["settingsId"].as_str().unwrap_or_default()),
+            _ => {}
+        }
+    }
+
+    /// The settings the terminal can show open their sheet; the rest say where they live.
+    fn open_palette_setting(&mut self, id: &str) {
+        match id {
+            "approval" => self.run_action(Action::Rules),
+            "access" | "privacy" => self.run_action(Action::Computer),
+            "usage" => self.run_action(Action::Usage),
+            "updates" => self.run_action(Action::CheckUpdate),
+            "analytics" => self.run_action(Action::AboutAnalytics),
+            "notifications" => self.flash("Notification rules are edited in Codync for desktop, iPhone or Android; they apply to this computer's alerts."),
+            "voice" => self.flash("Voice runs in the Codync apps; this terminal uses text."),
+            "appearance" => self.flash("The terminal follows its own light or dark theme."),
+            _ => {}
+        }
+    }
+
+    /// Puts a message under the reader's eye, or says it is outside the loaded window.
+    fn reveal_message(&mut self, id: &str) {
+        let Some(bot) = self.selected.clone() else { return };
+        let Some(list) = self.entries.get(&bot) else { return };
+        let messages: Vec<&super::Entry> = list.values().filter(|entry| entry.kind != super::Kind::Notice).collect();
+        if let Some(index) = messages.iter().position(|entry| entry.id == id) {
+            self.chat_scroll = messages.len().saturating_sub(index + 1);
+            self.focus = super::Focus::Chat;
+            self.typing = false;
+        } else {
+            self.flash("That message is outside the loaded history. Open its chat and scroll up.");
         }
     }
 

@@ -6,6 +6,7 @@ public struct RosterFilterControls: View {
     @Binding var filter: RosterFilter
     @Binding var byProject: Bool
     @Binding var showHistory: Bool
+    @Binding var showEverything: Bool
     /// The computers shown, for the roster's attention badge.
     let attentionStores: [BotStore]
     /// Opens the unified attention inbox; nil hides its badge.
@@ -19,6 +20,7 @@ public struct RosterFilterControls: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(query: Binding<String>, filter: Binding<RosterFilter>, byProject: Binding<Bool>, showHistory: Binding<Bool>,
+                showEverything: Binding<Bool>,
                 attentionStores: [BotStore] = [], openAttention: (() -> Void)? = nil,
                 activeView: RosterView? = nil, applyView: ((RosterView) -> Void)? = nil,
                 onFilterChange: (() -> Void)? = nil) {
@@ -26,6 +28,7 @@ public struct RosterFilterControls: View {
         _filter = filter
         _byProject = byProject
         _showHistory = showHistory
+        _showEverything = showEverything
         self.attentionStores = attentionStores
         self.openAttention = openAttention
         self.activeView = activeView
@@ -58,6 +61,10 @@ public struct RosterFilterControls: View {
                     .buttonStyle(.secondary)
                 Button { withAnimation(Motion.reduced(Motion.layout, reduceMotion)) { showHistory = true } } label: { Image(systemName: "magnifyingglass").accessibilityLabel("Search history") }
                     .buttonStyle(.secondary)
+                Button { withAnimation(Motion.reduced(Motion.layout, reduceMotion)) { showEverything = true } } label: {
+                    Image(systemName: "sparkle.magnifyingglass").accessibilityLabel("Search everything")
+                }
+                .buttonStyle(.secondary)
             }
         }.padding(.vertical, 8)
     }

@@ -1,4 +1,5 @@
 import { isChat, type AccessRequest, type CloudStatus, type Entry, type PairingRequest } from '@shared/models'
+import type { SyncedChat } from '@shared/sync'
 import { isOutsideLoadedWindow, snapshotFloors } from '@shared/mirror-window'
 import { HostClient, HostError, type HostEvent } from '../client/host-client'
 import { undoOnFailure } from '../lib/undo-on-failure'
@@ -134,8 +135,17 @@ export class BotSync extends BotMirror {
       this.connection = next
       this.changed()
     }
-    if (recovering) for (const botId of new Set(this.readingViews.values())) this.markRead(botId)
+    if (recovering) {
+      for (const botId of new Set(this.readingViews.values())) this.markRead(botId)
+      this.onLinkReady()
+    }
   }
+
+  /** A subclass fetches what only the host knows once the link is back (drafts, queue). */
+  protected onLinkReady() {}
+
+  /** A subclass keeps another device's draft or reading position. */
+  protected onSyncedChat(_chat: SyncedChat, _latestSeq: number) {}
 
   /** Events (catch-up since `rev`, then live) for as long as the store lives. */
   private runEvents(client: HostClient) {
@@ -308,6 +318,20 @@ export class BotSync extends BotMirror {
       case 'whatsapp':
         this.whatsapp = event.whatsapp
         this.changed()
+        break
+      case 'syncState':
+        this.onSyncedChat(event.chat, event.latestSeq)
+        break
+      case 'notificationDigest':
+        // The host already applied the rules; show the one summary while the window is away.
+        if (typeof window !== 'undefined' && typeof document !== 'undefined' && window.codync
+          && (document.visibilityState !== 'visible' || !document.hasFocus())) {
+          window.codync.app.notify({
+            title: event.title,
+            body: event.body,
+            ref: event.botId ? `${this.computer.id}/${event.botId}` : '',
+          })
+        }
         break
       case 'accessRequests':
         this.accessRequests = event.requests

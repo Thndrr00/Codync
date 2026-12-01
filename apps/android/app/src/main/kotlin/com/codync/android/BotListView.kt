@@ -80,6 +80,7 @@ import kotlinx.serialization.json.putJsonArray
     var confirmDelete by remember { mutableStateOf<Bot?>(null) }
     var attentionOpen by rememberSaveable(state.contextId) { mutableStateOf(false) }
     var searchQuery by rememberSaveable(state.contextId) { mutableStateOf("") }
+    var palette by rememberSaveable(state.contextId) { mutableStateOf(false) }
     var activeFilter by rememberSaveable(state.contextId) { mutableStateOf(RosterFilter.All) }
     var appliedView by remember(state.contextId) { mutableStateOf<com.codync.android.core.RosterView?>(null) }
     var searchReqSeq by remember { mutableLongStateOf(0L) }
@@ -184,7 +185,8 @@ import kotlinx.serialization.json.putJsonArray
                         onGroupByProjectChange = preferences::updateGroupByProject,
                         showGroupByProject = preferences.presentation == RosterPresentation.List,
                         bots = allRoster,
-                        Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
+                        onSearchEverything = { palette = true },
+                        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
                         viewControl = {
                             RosterViewsButton(store, state, appliedView, activeFilter.toViewFilter()) { view ->
                                 appliedView = view
@@ -261,6 +263,9 @@ import kotlinx.serialization.json.putJsonArray
             attentionOpen = false
             store.openBot(item.botId)
         }, { attentionOpen = false })
+    }
+    if (palette) CodyncSheet(true, { palette = false }) {
+        CommandPalette(state, store) { palette = false }
     }
     val deleting = confirmDelete
     CodyncDialog(

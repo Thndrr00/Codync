@@ -146,7 +146,9 @@ const bridge: CodyncBridge = {
   },
   app: {
     reportError: (report) => ipcRenderer.send('app:reportError', report),
+    notify: (notification) => ipcRenderer.send('app:notify', notification),
     openExternal: (url) => ipcRenderer.send('app:openExternal', url),
+    openPath: (path) => ipcRenderer.send('app:openPath', path),
     copy: (text) => ipcRenderer.send('app:copy', text),
     pickFiles: () => ipcRenderer.invoke('app:pickFiles'),
     pickExport: () => ipcRenderer.invoke('app:pickExport'),

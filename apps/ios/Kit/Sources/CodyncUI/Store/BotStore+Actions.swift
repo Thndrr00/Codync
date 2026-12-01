@@ -114,6 +114,10 @@ extension BotStore {
         Task {
             do {
                 try await withLink(replay: true, op)
+            } catch let error as HostError where error.isTransient {
+                // The computer is unreachable: the same answer is safe to replay on reconnect.
+                queueOffline(OfflineOperation(id: "approval:\(entry.id):\(choice)", kind: "approval", botId: entry.botId,
+                                              entryId: entry.id, optionId: choice.isEmpty ? nil : choice))
             } catch {
                 lastError = error.localizedDescription
             }

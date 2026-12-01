@@ -46,13 +46,15 @@ import { ResearchSettingsSection } from './ResearchSettingsSection'
 import { HiddenBotsSection } from './HiddenBotsSection'
 import { ReviewPage } from './ReviewPage'
 import { BrandKitSettings } from './BrandKitSettings'
+import { NotificationSettingsView } from './NotificationSettingsView'
 
 /** The chat window's Settings: pages in a sidebar, ChatGPT's settings layout. */
-export type SettingsPage = 'general' | 'computers' | 'network' | 'access' | 'voice' | 'usage' | 'updates' | 'diagnostics' | 'n8n' | 'opendesign' | 'comfyui' | 'health' | 'images' | 'review' | 'brand'
+export type SettingsPage = 'general' | 'notifications' | 'computers' | 'network' | 'access' | 'voice' | 'usage' | 'updates' | 'diagnostics' | 'n8n' | 'opendesign' | 'comfyui' | 'health' | 'images' | 'review' | 'brand'
 
 const thisComputer = isMac ? 'This Mac' : 'This computer'
 const pages: { id: SettingsPage; title: string; label?: string; group: string; icon: string }[] = [
   { id: 'general', title: 'General', group: 'Personal', icon: 'gearshape' },
+  { id: 'notifications', title: 'Notifications', group: 'Personal', icon: 'bell' },
   { id: 'review', title: 'Review', group: 'Personal', icon: 'checkmark.seal' },
   { id: 'brand', title: 'Brand kits', group: 'Personal', icon: 'paintpalette' },
   { id: 'computers', title: 'Computers & devices', label: 'Computers', group: thisComputer, icon: 'desktopcomputer' },
@@ -70,7 +72,7 @@ const pages: { id: SettingsPage; title: string; label?: string; group: string; i
 ]
 
 /** Each page as `screen_viewed` names it; Computer access and Voice chat report themselves. */
-const pageScreens: Record<SettingsPage, Screen | null> = { general: 'settings', review: null, brand: null, updates: 'settings', computers: 'computers', network: 'settings', usage: 'usage', access: null, voice: null, diagnostics: null, n8n: null, opendesign: null, comfyui: null, health: null, images: null }
+const pageScreens: Record<SettingsPage, Screen | null> = { general: 'settings', notifications: 'settings', review: null, brand: null, updates: 'settings', computers: 'computers', network: 'settings', usage: 'usage', access: null, voice: null, diagnostics: null, n8n: null, opendesign: null, comfyui: null, health: null, images: null }
 
 /** `page` is the window's: a command (the menu bar's network rows) can turn the open sheet to another page. */
 export function SettingsView({ page, setPage, onExtensions }: { page: SettingsPage; setPage: (page: SettingsPage) => void; onExtensions?: () => void }) {
@@ -128,6 +130,8 @@ function PageContent({ page, onExtensions, onPage }: { page: SettingsPage; onExt
       return <BrandKitSettings />
     case 'general':
       return <GeneralSettings onExtensions={onExtensions} onAccess={() => onPage('access')} />
+    case 'notifications':
+      return <NotificationSettingsView />
     case 'computers':
       return <ComputersView />
     case 'network':

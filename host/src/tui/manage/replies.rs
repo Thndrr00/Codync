@@ -83,6 +83,12 @@ impl App {
                             && l.bot == bot
                         {
                             let items = v["routines"].as_array().cloned().unwrap_or_default();
+                            if let Some(focus) = l.focus.take() {
+                                l.cursor = items
+                                    .iter()
+                                    .position(|routine| routine["id"].as_str() == Some(focus.as_str()))
+                                    .unwrap_or(l.cursor);
+                            }
                             l.cursor = l.cursor.min(items.len().saturating_sub(1));
                             l.items = Some(items);
                             l.runs = v["runs"].as_array().cloned().unwrap_or_default();

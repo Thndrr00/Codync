@@ -137,6 +137,8 @@ extension BotStore {
             screen = s
         case let .network(view):
             network = view
+        case let .syncState(chat, latestSeq):
+            applySyncedChat(chat, latestSeq: latestSeq)
         case let .artifact(artifact):
             artifacts.upsert(artifact)
             artifactsChanged()

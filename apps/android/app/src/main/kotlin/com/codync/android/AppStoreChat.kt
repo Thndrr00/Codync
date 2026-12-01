@@ -191,7 +191,8 @@ internal fun AppStore.forwardEntry(entry: Entry, toBotId: String, done: () -> Un
 fun AppStore.respond(entry: Entry, option: String?) = action("permission:" + entry.id) {
     // A command or a file change on the computer takes a thumb first; a deny never does.
     if (!Approvals.confirmCurrent(entry, option)) return@action
-    val active = ready()
+    // The same answer is safe to replay; keep it while the computer is unreachable.
+    val active = try { ready() } catch (error: Exception) { queueOfflineApproval(entry, option); return@action }
     active.call("respondPermission", body("entryId" to entry.id, "optionId" to option))
     delay(2_000)
 }

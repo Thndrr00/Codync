@@ -259,6 +259,11 @@ internal object NotificationDisplay {
      * An approval can't be used from the lock screen; a reply never sends twice (the intent carries one nonce).
      */
     private fun addAlertActions(context: Context, builder: NotificationCompat.Builder, tag: String, scope: String, computer: String, bot: String, alert: PushAlert) {
+        // A digest speaks for several bots: its only action is opening the app, never replying to one.
+        if (alert.digest.isNotEmpty()) {
+            builder.addAction(NotificationCompat.Action.Builder(0, "Open Codync", open(context, scope, computer, bot)).build())
+            return
+        }
         val approval = alert.approval
         if (approval != null) {
             // Only a platform that can require the unlock before running an action offers the answer inline;

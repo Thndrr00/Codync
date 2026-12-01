@@ -137,6 +137,11 @@ fun AppStore.connect() {
                                 }
                                 mutableState.update { it.copy(rosterLoaded = true) }
                                 refresh()
+                                launch {
+                                    loadSyncedState()
+                                    flushOffline()
+                                    resumePendingSends()
+                                }
                                 backoff = 1_000
                                 reconcileMailbox(active)
                                 acknowledgeVisible()
@@ -180,7 +185,9 @@ private suspend fun AppStore.consumeEvents(active: EncryptedChannel, cursor: Lon
             var next: JsonObject? = source.receiveCatching().getOrThrow()
             var resync = false
             while (next != null && batch.size < 64) {
-                when (val event = decode(next)) {
+                if (next.text("type") == "syncState") {
+                    applySyncedEvent(next)
+                } else when (val event = decode(next)) {
                     null -> {}
                     MirrorEvent.Resync -> { resync = true; break }
                     else -> batch.add(event)

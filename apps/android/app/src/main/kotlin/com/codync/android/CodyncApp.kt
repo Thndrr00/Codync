@@ -66,6 +66,10 @@ private enum class Root { Loading, Welcome, Pairing, Tabs }
                     // The Settings destination, with Computer management over it.
                     showComputers = true
                 }
+                LinkPage.Settings -> {
+                    requestedTab = AppTab.Computers
+                    requestedTabToken++
+                }
                 LinkPage.Extensions -> {
                     requestedTab = AppTab.Extensions
                     requestedTabToken++

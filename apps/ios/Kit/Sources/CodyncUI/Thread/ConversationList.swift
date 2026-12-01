@@ -29,6 +29,10 @@ struct ConversationList: View {
     var nearTop: (() -> Void)?
     /// Letting go of a full pull past the top: the force refresh, its indicator held until it returns.
     var refresh: (() async -> Void)?
+    /// Another device's position (0…1) to place once, when the rows first lay out.
+    var initialFraction: Double?
+    /// Where the reader is now, for the synced reading position.
+    var onScroll: ((Double) -> Void)?
     @State private var pull = PullToRefresh()
     /// The safe area (under the bars, above the composer and the keyboard) and the whole screen.
     @State private var safeFrame = CGRect.zero
@@ -43,6 +47,7 @@ struct ConversationList: View {
             // The list itself stays inside the safe area (so its rows never see one) and
             // reaches out past it.
             ConversationCollection(rows: rows, following: $following, nearTop: nearTop, refresh: refresh, pull: pull,
+                                   initialFraction: initialFraction, onScroll: onScroll,
                                    outsets: UIEdgeInsets(top: max(0, safeFrame.minY - fullFrame.minY), left: 0,
                                                          bottom: max(0, fullFrame.maxY - safeFrame.maxY), right: 0))
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { safeFrame = $0 }
@@ -62,6 +67,8 @@ private struct ConversationCollection: UIViewRepresentable {
     let nearTop: (() -> Void)?
     let refresh: (() async -> Void)?
     let pull: PullToRefresh
+    let initialFraction: Double?
+    let onScroll: ((Double) -> Void)?
     /// How far past its frame the list reaches: under the bars, the composer and the keyboard.
     let outsets: UIEdgeInsets
 
@@ -88,6 +95,7 @@ private struct ConversationCollection: UIViewRepresentable {
         private var lastId: String?
         private var lastOffset: CGFloat = 0
         private var reduceMotion = false
+        private var restored = false
 
         func makeView() -> ConversationCollectionView {
             let size = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .estimated(80))
@@ -185,6 +193,22 @@ private struct ConversationCollection: UIViewRepresentable {
                 applyKeepingPlace(snapshot)
             }
             if jump || sent { view.scrollToEnd(animated: !reduceMotion) }
+            if !restored, let fraction = parent.initialFraction, !rows.isEmpty {
+                restored = true
+                DispatchQueue.main.async { [weak self] in self?.restore(fraction) }
+            }
+        }
+
+        /// Places the list where the other device left it. Following turns off, so simply
+        /// growing content doesn't pull the reader back to the newest message.
+        private func restore(_ fraction: Double) {
+            guard fraction < 0.995 else { return }
+            view.layoutIfNeeded()
+            let maxOffset = max(0, view.contentSize.height + view.adjustedContentInset.bottom - view.bounds.height)
+            guard maxOffset > 0 else { return }
+            view.following = false
+            view.contentOffset.y = CGFloat(min(1, max(0, fraction))) * maxOffset
+            setFollowing(false)
         }
 
         /// Rows going in or out above: the first row on screen stays where it is.
@@ -227,6 +251,10 @@ private struct ConversationCollection: UIViewRepresentable {
             let y = scrollView.contentOffset.y
             defer { lastOffset = y }
             trackPull(scrollView)
+            if !view.updatingViewport, scrollView.contentSize.height > 0 {
+                let maxOffset = max(1, scrollView.contentSize.height + scrollView.adjustedContentInset.bottom - scrollView.bounds.height)
+                parent?.onScroll?(min(1, max(0, y / maxOffset)))
+            }
             // Only the reader's own scrolling changes following; layout never does.
             guard !view.updatingViewport, scrollView.isTracking || scrollView.isDecelerating else { return }
             setFollowing(view.followingAfterScroll(from: lastOffset))

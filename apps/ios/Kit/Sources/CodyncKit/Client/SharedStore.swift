@@ -48,7 +48,7 @@ public enum SharedStore {
         }
 
         fileprivate static let names = ["computers", "bots", "usage", "lastComputerId", "composerDrafts", "computerOrder",
-                                        "shortcutLeadComputer", "artifacts", "artifactReviewCounts"]
+                                        "shortcutLeadComputer", "artifacts", "artifactReviewCounts", "offlineOperations", "routines"]
         fileprivate func key(_ name: String) -> String { accountID == nil ? name : "account.\(id).\(name)" }
         public static func digest(_ value: String) -> String {
             SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -75,6 +75,11 @@ public enum SharedStore {
             get { read([BotSnapshot].self, "bots") ?? [] }
             nonmutating set { write(newValue, "bots") }
         }
+        /// The Routines widget's upcoming runs, soonest first.
+        public var routines: [RoutineSnapshot] {
+            get { read([RoutineSnapshot].self, "routines") ?? [] }
+            nonmutating set { write(newValue, "routines") }
+        }
         /// The widgets' snapshot of every computer's artifacts, newest first per computer.
         public var artifacts: [ArtifactSnapshot] {
             get { read([ArtifactSnapshot].self, "artifacts") ?? [] }
@@ -93,6 +98,11 @@ public enum SharedStore {
         public var composerDrafts: [ComputerID: [String: String]] {
             get { read([ComputerID: [String: String]].self, "composerDrafts") ?? [:] }
             nonmutating set { write(newValue, "composerDrafts") }
+        }
+        /// Messages, approvals and routines written while a computer was unreachable.
+        public var offlineOperations: [ComputerID: [OfflineOperation]] {
+            get { read([ComputerID: [OfflineOperation]].self, "offlineOperations") ?? [:] }
+            nonmutating set { write(newValue, "offlineOperations") }
         }
 
         /// The computer whose lead a shortcut that names no bot calls (Settings); nil: the first computer with one.

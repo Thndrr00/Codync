@@ -121,6 +121,15 @@ impl Actor {
                     self.tools.insert(tool_id, e.id);
                 }
                 self.set_activity(&working);
+                // Each tool the routine asks for moves its Live Activity forward. The total
+                // isn't known, so the bar approaches 0.9 and the end fills it.
+                if self.active_routine.is_some() {
+                    #[allow(clippy::cast_precision_loss)]
+                    let steps = self.tools.len() as f64;
+                    let progress = 0.15 + 0.75 * (steps / (steps + 3.0));
+                    self.hub.set_runtime(&self.id(), |r| r.routine_progress = Some(progress));
+                    crate::remote::push::live_activity_routine(&self.hub, &self.cfg.id, Some(progress), false);
+                }
             }
             "tool_call_update" => {
                 let tool_id = u["toolCallId"].as_str().unwrap_or_default();

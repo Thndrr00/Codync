@@ -3,6 +3,7 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::layout::Position;
 use serde_json::json;
+use std::time::Instant;
 
 use super::editor::move_line;
 use super::{
@@ -78,6 +79,11 @@ impl App {
             return;
         }
         let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
+        if ctrl && k.code == KeyCode::Char('p') {
+            self.overlays.push(Overlay::Palette(Box::new(super::palette::Palette::new())));
+            self.search_palette("");
+            return;
+        }
         if ctrl && k.code == KeyCode::Char('f') {
             self.overlays.push(Overlay::RosterTools);
             return;
@@ -188,6 +194,7 @@ impl App {
 
     pub(super) fn scroll_chat(&mut self, delta: isize) {
         self.chat_scroll = self.chat_scroll.saturating_add_signed(delta);
+        self.reading_changed = Some(Instant::now());
     }
 
     pub(super) fn scroll_trace(&mut self, delta: isize) {

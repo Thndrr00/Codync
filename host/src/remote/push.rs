@@ -125,6 +125,10 @@ pub fn notify_with(
     if bot.notify == Some(false) || bot.hidden || hub.phone_connected() {
         return;
     }
+    // Rules, quiet hours and the digest decide before the relay sees anything.
+    if !crate::sync::notifications::should_push(hub, bot, from, title, body, kind) {
+        return;
+    }
     // A new approval replaces the alert for the same chat: throttling it would leave the older card's
     // buttons on screen while the agent waits for the new one.
     if approval.is_none() && throttled((bot.id.clone(), kind), Duration::from_secs(5)) {
@@ -179,6 +183,77 @@ pub fn notify_with(
     }
 }
 
+/// One summary instead of the alerts held by quiet hours or the daily digest. It names
+/// the bots and the count; the sealed payload holds the short lines.
+pub fn notify_digest(hub: &Hub, bot: &BotConfig, title: &str, body: &str, items: &[crate::store::sync::DigestItem]) {
+    purge_dead_tickets(hub);
+    if bot.notify == Some(false) || bot.hidden || hub.phone_connected() {
+        return;
+    }
+    let Some(relay) = relay_url(hub) else { return };
+    let secret = json!({
+        "title": crate::agent::acp::truncate(title, 80),
+        "subtitle": "Summary",
+        "body": crate::agent::acp::truncate(body, 400),
+        "digest": items,
+        "faces": faces(hub, bot, None),
+    });
+    let secret = secret.to_string();
+    let computer_id = hub.identity.computer_id();
+    let mut notifications = Vec::new();
+    for t in hub.store.push_tickets() {
+        let mut data = json!({"botId": bot.id, "computerId": computer_id, "ctx": t.ctx, "digest": true});
+        if let Some(key) = t.push_key.as_deref().and_then(|k| crypto::unb64_n::<32>(k).ok()) {
+            let eph = StaticSecret::from(crypto::random::<32>());
+            match crypto::seal_push(&hub.identity.cid_raw(), &key, secret.as_bytes(), &eph) {
+                Ok(sealed) => data["sealed"] = sealed.into(),
+                Err(error) => tracing::warn!(error = format!("{error:#}"), "couldn't seal a digest"),
+            }
+        }
+        notifications.push(json!({
+            "ticket": t.ticket,
+            "alert": {"title": "Codync", "body": "Your bots have a summary. Open Codync to read it."},
+            "mutableContent": true,
+            "threadId": format!("{computer_id}:digest"),
+            "category": "digest",
+            "data": data,
+        }));
+    }
+    if !notifications.is_empty() {
+        post(format!("{relay}/push-batch"), json!({"notifications": notifications}));
+    }
+}
+
+/// A routine starting or finishing updates the bot's Live Activity. The routine's name
+/// stays off the wire: the card says a routine is running, not which one.
+pub fn live_activity_routine(hub: &Hub, bot_id: &str, progress: Option<f64>, finished: bool) {
+    purge_dead_tickets(hub);
+    let Some(relay) = relay_url(hub) else { return };
+    let tickets = if finished { hub.store.take_activity_tickets(bot_id) } else { hub.store.activity_tickets(bot_id) };
+    if tickets.is_empty() {
+        return;
+    }
+    let rt = hub.runtime(bot_id);
+    #[allow(clippy::cast_precision_loss)]
+    let started_at = rt.started_at.map(|ms| ms as f64 / 1000.0 - SWIFT_REFERENCE_EPOCH);
+    let timestamp = crate::store::now_ms() / 1000;
+    let activity = json!({
+        "event": if finished { "end" } else { "update" },
+        "timestamp": timestamp,
+        "staleDate": timestamp + 15 * 60,
+        "contentState": {
+            "status": if finished { "idle" } else { "working" },
+            "activity": "",
+            "startedAt": started_at,
+            "routine": true,
+            "progress": progress,
+        },
+    });
+    for ticket in tickets {
+        post(format!("{relay}/push"), json!({"ticket": ticket, "liveActivity": activity}));
+    }
+}
+
 /// Live Activities carry only status and dates. Task text stays in the encrypted channel.
 pub fn live_activity_update(hub: &Hub, bot_id: &str, rt: &Runtime) {
     purge_dead_tickets(hub);
@@ -200,7 +275,8 @@ fn activity_payload(rt: &Runtime) -> Value {
         "event": if terminal { "end" } else { "update" },
         "timestamp": timestamp,
         "staleDate": timestamp + 15 * 60,
-        "contentState": {"status": rt.status, "activity": "", "startedAt": started_at},
+        "contentState": {"status": rt.status, "activity": "", "startedAt": started_at,
+            "routine": rt.routine_progress.is_some(), "progress": rt.routine_progress},
     })
 }
 
@@ -217,6 +293,18 @@ mod tests {
         });
         assert_eq!(payload["event"], "end");
         assert_eq!(payload["contentState"]["status"], "error");
+        assert_eq!(payload["contentState"]["activity"], "");
+    }
+
+    #[test]
+    fn a_running_routine_keeps_its_step_bar_through_ordinary_updates() {
+        let payload = activity_payload(&Runtime {
+            status: BotStatus::Working,
+            routine_progress: Some(0.55),
+            ..Runtime::default()
+        });
+        assert_eq!(payload["contentState"]["routine"], true);
+        assert_eq!(payload["contentState"]["progress"], 0.55);
         assert_eq!(payload["contentState"]["activity"], "");
     }
 
