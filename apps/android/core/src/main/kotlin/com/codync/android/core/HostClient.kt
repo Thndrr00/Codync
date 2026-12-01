@@ -181,6 +181,10 @@ object HostClient {
     suspend fun designProjectsShared(channel: EncryptedChannel): List<SharedDesignProject> =
         SharedDesignProject.list(channel.call("designProjectsShared"))
 
+    /** The brand kits this computer keeps (`brandKits`), read-only on a phone; none from an older host. */
+    suspend fun brandKits(channel: EncryptedChannel): List<BrandKit> =
+        BrandKit.list(channel.call("brandKits"))
+
     /** A read-only view of the computer's OpenDesign studio (`studioOverview`); older hosts have none. */
     suspend fun studioOverview(channel: EncryptedChannel): StudioOverview? =
         StudioOverview.from(channel.call("studioOverview"))
