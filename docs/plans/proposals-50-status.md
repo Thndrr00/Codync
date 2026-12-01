@@ -16,7 +16,7 @@ No sustituye al backlog: registra qué está integrado, qué límites quedan y q
 | 21-25 Diseño | Sala de revisión, aprobación de artifacts, colecciones, navegador de estudio y brand kits | `82d68ad12` |
 | 26-30 Archivos | File manager, snapshots, panel Git, terminales y salud/limpieza | `b27dbe59c`, `a5365dab7` |
 | 31-35 Servicios | ComfyUI gestionado, salud de conectores, bóveda, cola de plugins y panel ACP | `db442d662` |
-| 36-40 Seguridad | Centro de seguridad, backup cifrado, export/import de cuenta, mapa de privacidad y require sign-in | `575a148cc` + correcciones finales |
+| 36-40 Seguridad | Centro de seguridad, backup cifrado, export/import de cuenta, mapa de privacidad y require sign-in | `575a148cc`, `f3d2873b2` |
 | 41-45 Multi-dispositivo | Cola offline, borradores/lectura sincronizados, command palette, reglas de notificación y push/Live Activities/widgets | `d4d11030f` |
 | 46-50 Producto | Suscripción cloud (decisión), llamadas, reporte de problemas, accesibilidad y SDK/webhooks | `11e36efd3` |
 
@@ -33,7 +33,9 @@ No sustituye al backlog: registra qué está integrado, qué límites quedan y q
 - **50 SDK/API:** webhooks firmados, OpenAPI ampliado y SDK JS tipado; el OpenAPI no enumera todos
   los métodos del host y el SDK sigue siendo privado para plugins externos.
 - **37/38/40 Seguridad:** los flujos de backup, el primer import en iPhone/escritorio y la migración
-  de pairing están corregidos en la rama; queda verificarlos compilando y ejecutando.
+  de pairing están corregidos e integrados; queda verificarlos compilando y ejecutando. El despliegue
+  de cloud (buckets R2, migración `0008_backups.sql`, `deploy:dev`/`deploy:main`) sigue siendo manual.
+  Los fallos de un backup programado se escriben solo en el log del host.
 - **11/13/15 Rutinas:** el planificador, el replay de webhooks y la comparación tienen la funcionalidad
   principal; faltan casos límite y pruebas de integración.
 - **45 Multi-dispositivo:** el terminal no tiene editor de reglas de notificación; el widget de
