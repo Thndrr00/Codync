@@ -27,7 +27,7 @@ const MAX_HTML: usize = 2 * 1024 * 1024;
 const MAX_LOGOS: usize = 8;
 const MAX_FONTS: usize = 12;
 
-const WARNING: &str = "Logos and fonts belong to their owners. A logo may be a trademark and a font may be licensed per use; check the site's terms before shipping either. Codync lists their addresses only and downloads or bundles nothing.";
+pub const WARNING: &str = "Logos and fonts belong to their owners. A logo may be a trademark and a font may be licensed per use; check the site's terms before shipping either. Codync lists their addresses only and downloads or bundles nothing.";
 
 pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
     match method {
@@ -249,19 +249,59 @@ async fn export(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     let id = b["id"].as_str().map(str::trim).filter(|id| !id.is_empty()).context("`id` is required")?;
     let (name, tokens) = super::resolved(&hub.store, id)?;
     let brief = super::brief_of(&hub.store, id).unwrap_or_default();
+    let brand_kit = super::kits::get(&hub.store, id);
     let source = super::custom::get(&hub.store, id).and_then(|system| system.source_url);
     let mut warnings: Vec<String> = Vec::new();
-    let (logos, fonts) = match source.as_deref() {
-        Some(url) => match fetch(url).await {
-            Ok(assets) => (assets.logos, assets.fonts),
-            Err(error) => {
-                warnings.push(format!("The site couldn't be read for logos: {error:#}"));
-                (Vec::new(), Vec::new())
-            }
+    let (logos, fonts) = match &brand_kit {
+        Some(kit) => (
+            kit.logos.iter().map(|logo| Logo { kind: logo.kind.clone(), url: logo.url.clone() }).collect(),
+            kit.fonts
+                .iter()
+                .map(|font| {
+                    let status = super::font::status(&font.family);
+                    Font { family: status.family, available: status.available, fallback: status.fallback }
+                })
+                .collect(),
+        ),
+        None => match source.as_deref() {
+            Some(url) => match fetch(url).await {
+                Ok(assets) => (assets.logos, assets.fonts),
+                Err(error) => {
+                    warnings.push(format!("The site couldn't be read for logos: {error:#}"));
+                    (Vec::new(), Vec::new())
+                }
+            },
+            None => (Vec::new(), Vec::new()),
         },
-        None => (Vec::new(), Vec::new()),
     };
-    let css = super::tokens::css_resolved(&name, id, &tokens);
+    let (css, design_md) = match &brand_kit {
+        Some(kit) => super::kits::documents(&hub.store, kit)?,
+        None => {
+            let css = super::tokens::css_resolved(&name, id, &tokens);
+            let rules: Vec<String> = brief
+                .lines()
+                .find(|line| line.starts_with("Rules:"))
+                .map(|line| line.trim_start_matches("Rules:").trim().to_owned())
+                .filter(|line| !line.is_empty())
+                .into_iter()
+                .collect();
+            let logo_pairs: Vec<(String, String)> =
+                logos.iter().map(|logo| (logo.kind.clone(), logo.url.clone())).collect();
+            let font_lines: Vec<String> = fonts
+                .iter()
+                .map(|font| {
+                    if font.available {
+                        format!("**{}** — installed", font.family)
+                    } else {
+                        format!("**{}** — not installed; use {}", font.family, font.fallback)
+                    }
+                })
+                .collect();
+            let description = format!("Codync design system {name} ({id}).");
+            let md = super::kits_document::system_md(&name, &description, &tokens, &logo_pairs, &font_lines, &rules);
+            (css, md)
+        }
+    };
     let style = json!({
         "name": name.clone(),
         "id": id,
@@ -271,7 +311,7 @@ async fn export(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     let count = logos.len();
     let folder =
         dirs::download_dir().or_else(dirs::home_dir).context("this computer has no Downloads or home folder")?;
-    let kit = Kit { name, id: id.to_owned(), css, style, brief, logos, fonts, warnings };
+    let kit = Kit { name, id: id.to_owned(), css, style, brief, design_md, logos, fonts, warnings };
     let path = tokio::task::spawn_blocking(move || write_kit(&folder, kit)).await??;
     let bytes = std::fs::metadata(&path).with_context(|| format!("reading {}", path.display()))?.len();
     Ok(json!({
@@ -289,6 +329,7 @@ struct Kit {
     css: String,
     style: String,
     brief: String,
+    design_md: String,
     logos: Vec<Logo>,
     fonts: Vec<Font>,
     warnings: Vec<String>,
@@ -316,13 +357,14 @@ fn write_kit(folder: &Path, kit: Kit) -> Result<PathBuf> {
         let options = zip::write::SimpleFileOptions::default();
         write_member(&mut zip, options, "tokens.css", kit.css.as_bytes())?;
         write_member(&mut zip, options, "tokens.json", kit.style.as_bytes())?;
+        write_member(&mut zip, options, "DESIGN.md", kit.design_md.as_bytes())?;
         write_member(&mut zip, options, "brief.md", format!("# {}\n\n{}\n", kit.name, kit.brief).as_bytes())?;
         let mut logos = String::new();
         for logo in &kit.logos {
             logos.push_str(&format!("{} {}\n", logo.kind, logo.url));
         }
         if logos.is_empty() {
-            logos.push_str("No logo was found on the site; add the mark by hand.\n");
+            logos.push_str("No logo is listed; add the mark by hand.\n");
         }
         for warning in &kit.warnings {
             logos.push_str(&format!("\n{warning}\n"));

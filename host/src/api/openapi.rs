@@ -42,7 +42,7 @@ pub const OPENAPI: &str = r##"{
     "/api/{method}": {
       "post": {
         "summary": "Run one host method",
-        "description": "The method names the operation and the body carries its arguments. The method table below maps each documented method to its request and answer schema.\n\n| Method | Request | Answer |\n| --- | --- | --- |\n| `privacyDataMap` | `EmptyRequest` | `PrivacyDataMap` |\n| `designSystems` | `EmptyRequest` | `DesignSystemsResponse` |\n| `designTemplates` | `EmptyRequest` | `DesignTemplatesResponse` |\n| `designPrompts` | `EmptyRequest` | `DesignPromptsResponse` |\n| `designProjects` | `EmptyRequest` | `DesignProjectsResponse` |\n| `designProjectFiles` | `StudioProjectRequest` | `DesignProjectFilesResponse` |\n| `readDesignFile` | `ReadDesignFileRequest` | `ReadDesignFileResponse` |\n| `designSource`, `designStudio` | `EmptyRequest` | `DesignSourceStatus` |\n| `designProjectsShared` | `EmptyRequest` | `DesignProjectsSharedResponse` |\n| `shareDesignProject` | `ShareDesignProjectRequest` | `ShareDesignProjectResponse` |\n| `library` | `LibraryRequest` | `LibraryResponse` |\n| `readArtifact` | `ReadArtifactRequest` | `ReadArtifactResponse` |\n| `exportArtifact` | `ArtifactRequest` | `ExportArtifactResponse` |\n| `exportArtifactFile` | `ExportArtifactFileRequest` | `ExportArtifactFileResponse` |\n| `artifactVersions` | `ArtifactRequest` | `ArtifactVersionsResponse` |\n| `reviewItems` | `ReviewItemsRequest` | `ReviewItemsResponse` |\n| `chatCall` | `ChatCallRequest` | `PublishArtifactResponse` or `ListArtifactsResponse` |\n| `plugins` | `EmptyRequest` | `PluginsResponse` |\n| `installPlugin` | `InstallPluginRequest` | `InstallPluginResponse` |\n| `approvePlugin` | `ApprovePluginRequest` | `ApprovePluginResponse` |\n| `revokePlugin` | `RevokePluginRequest` | `RevokePluginResponse` |\n| `pluginScaffold` | `PluginScaffoldRequest` | `PluginCheckResponse` |\n| `pluginValidate` | `PluginValidateRequest` | `PluginCheckResponse` |",
+        "description": "The method names the operation and the body carries its arguments. The method table below maps each documented method to its request and answer schema.\n\n| Method | Request | Answer |\n| --- | --- | --- |\n| `privacyDataMap` | `EmptyRequest` | `PrivacyDataMap` |\n| `designSystems` | `EmptyRequest` | `DesignSystemsResponse` |\n| `designTemplates` | `EmptyRequest` | `DesignTemplatesResponse` |\n| `designPrompts` | `EmptyRequest` | `DesignPromptsResponse` |\n| `designProjects` | `EmptyRequest` | `DesignProjectsResponse` |\n| `designProjectFiles` | `StudioProjectRequest` | `DesignProjectFilesResponse` |\n| `readDesignFile` | `ReadDesignFileRequest` | `ReadDesignFileResponse` |\n| `designSource`, `designStudio` | `EmptyRequest` | `DesignSourceStatus` |\n| `designProjectsShared` | `EmptyRequest` | `DesignProjectsSharedResponse` |\n| `shareDesignProject` | `ShareDesignProjectRequest` | `ShareDesignProjectResponse` |\n| `library` | `LibraryRequest` | `LibraryResponse` |\n| `readArtifact` | `ReadArtifactRequest` | `ReadArtifactResponse` |\n| `exportArtifact` | `ArtifactRequest` | `ExportArtifactResponse` |\n| `exportArtifactFile` | `ExportArtifactFileRequest` | `ExportArtifactFileResponse` |\n| `artifactVersions` | `ArtifactRequest` | `ArtifactVersionsResponse` |\n| `reviewItems` | `ReviewItemsRequest` | `ReviewItemsResponse` |\n| `chatCall` | `ChatCallRequest` | `PublishArtifactResponse` or `ListArtifactsResponse` |\n| `plugins` | `EmptyRequest` | `PluginsResponse` |\n| `installPlugin` | `InstallPluginRequest` | `InstallPluginResponse` |\n| `approvePlugin` | `ApprovePluginRequest` | `ApprovePluginResponse` |\n| `revokePlugin` | `RevokePluginRequest` | `RevokePluginResponse` |\n| `pluginScaffold` | `PluginScaffoldRequest` | `PluginCheckResponse` |\n| `pluginValidate` | `PluginValidateRequest` | `PluginCheckResponse` |",\\n        "description": "The method names the operation and the body carries its arguments. The method table below maps each documented method to its request and answer schema.\n\n| Method | Request | Answer |\n| --- | --- | --- |\n| `designSystems` | `EmptyRequest` | `DesignSystemsResponse` |\n| `brandKits` | `EmptyRequest` | `BrandKitsResponse` |\n| `brandKit` | `BrandKitRequest` | `BrandKitDetailResponse` |\n| `brandKitBaseTokens` | `BrandKitBaseRequest` | `BrandKitBaseResponse` |\n| `brandKitDocument` | `BrandKitRequest` | `BrandKitDocumentResponse` |\n| `saveBrandKit` | `SaveBrandKitRequest` | `SaveBrandKitResponse` |\n| `applyBrandKit` | `ApplyBrandKitRequest` | `ApplyBrandKitResponse` |\n| `deleteBrandKit` | `BrandKitRequest` | `Answer` |\n| `designTemplates` | `EmptyRequest` | `DesignTemplatesResponse` |\n| `designPrompts` | `EmptyRequest` | `DesignPromptsResponse` |\n| `designProjects` | `EmptyRequest` | `DesignProjectsResponse` |\n| `designProjectFiles` | `StudioProjectRequest` | `DesignProjectFilesResponse` |\n| `readDesignFile` | `ReadDesignFileRequest` | `ReadDesignFileResponse` |\n| `designSource`, `designStudio` | `EmptyRequest` | `DesignSourceStatus` |\n| `designProjectsShared` | `EmptyRequest` | `DesignProjectsSharedResponse` |\n| `shareDesignProject` | `ShareDesignProjectRequest` | `ShareDesignProjectResponse` |\n| `library` | `LibraryRequest` | `LibraryResponse` |\n| `readArtifact` | `ReadArtifactRequest` | `ReadArtifactResponse` |\n| `exportArtifact` | `ArtifactRequest` | `ExportArtifactResponse` |\n| `exportArtifactFile` | `ExportArtifactFileRequest` | `ExportArtifactFileResponse` |\n| `artifactVersions` | `ArtifactRequest` | `ArtifactVersionsResponse` |\n| `reviewItems` | `ReviewItemsRequest` | `ReviewItemsResponse` |\n| `chatCall` | `ChatCallRequest` | `PublishArtifactResponse` or `ListArtifactsResponse` |\n| `plugins` | `EmptyRequest` | `PluginsResponse` |\n| `installPlugin` | `InstallPluginRequest` | `InstallPluginResponse` |\n| `approvePlugin` | `ApprovePluginRequest` | `ApprovePluginResponse` |\n| `revokePlugin` | `RevokePluginRequest` | `RevokePluginResponse` |\n| `pluginScaffold` | `PluginScaffoldRequest` | `PluginCheckResponse` |\n| `pluginValidate` | `PluginValidateRequest` | `PluginCheckResponse` |",
         "parameters": [
           {
             "name": "method",
@@ -212,6 +212,13 @@ pub const OPENAPI: &str = r##"{
           "designPrompts",
           "designDirections",
           "designTokens",
+          "brandKits",
+          "brandKit",
+          "brandKitBaseTokens",
+          "brandKitDocument",
+          "saveBrandKit",
+          "applyBrandKit",
+          "deleteBrandKit",
           "designInsights",
           "designProjects",
           "designProjectFiles",
@@ -492,6 +499,175 @@ pub const OPENAPI: &str = r##"{
         "type": "object",
         "required": ["project"],
         "properties": { "project": { "$ref": "#/components/schemas/SharedProject" } },
+        "additionalProperties": false
+      },
+      "BrandKitLogo": {
+        "type": "object",
+        "required": ["kind", "url"],
+        "properties": {
+          "kind": { "type": "string", "examples": ["icon"] },
+          "url": { "type": "string", "description": "An http(s) address; the file is never downloaded." }
+        },
+        "additionalProperties": false
+      },
+      "BrandKitFont": {
+        "type": "object",
+        "required": ["family", "role"],
+        "properties": {
+          "family": { "type": "string", "maxLength": 80 },
+          "role": { "type": "string", "enum": ["heading", "body"] },
+          "available": { "type": "boolean", "description": "Whether this computer has the family." },
+          "fallback": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "BrandKit": {
+        "type": "object",
+        "required": ["id", "name", "base", "swatch", "rules", "logos", "fonts", "bots", "systemId"],
+        "properties": {
+          "id": { "type": "string", "examples": ["kit-acme-1a2b"] },
+          "name": { "type": "string", "maxLength": 80 },
+          "description": { "type": "string", "maxLength": 400 },
+          "sourceUrl": { "type": ["string", "null"] },
+          "base": { "type": "string" },
+          "swatch": { "$ref": "#/components/schemas/Swatch" },
+          "rules": { "type": "array", "items": { "type": "string", "maxLength": 240 } },
+          "logos": { "type": "array", "items": { "$ref": "#/components/schemas/BrandKitLogo" } },
+          "fonts": { "type": "array", "items": { "$ref": "#/components/schemas/BrandKitFont" } },
+          "bots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "name"],
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" },
+                "kind": { "type": "string", "enum": ["bot", "group"] }
+              },
+              "additionalProperties": false
+            }
+          },
+          "systemId": { "type": "string", "description": "The imported design system bots follow; equal to `id`." },
+          "createdAt": { "type": "integer" },
+          "updatedAt": { "type": "integer" },
+          "licenseWarning": { "type": "string" }
+        },
+        "additionalProperties": true
+      },
+      "BrandKitsResponse": {
+        "type": "object",
+        "required": ["kits", "count"],
+        "properties": {
+          "kits": { "type": "array", "items": { "$ref": "#/components/schemas/BrandKit" } },
+          "count": { "type": "integer" },
+          "licenseWarning": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "BrandKitRequest": {
+        "type": "object",
+        "required": ["id"],
+        "properties": { "id": { "type": "string" } },
+        "additionalProperties": false
+      },
+      "BrandKitDetailResponse": {
+        "type": "object",
+        "required": ["kit", "tokens", "baseTokens", "css", "designMd"],
+        "properties": {
+          "kit": { "$ref": "#/components/schemas/BrandKit" },
+          "tokens": { "type": "object", "description": "Resolved colors, type, shape and layout.", "additionalProperties": true },
+          "baseTokens": { "type": "object", "description": "The base system's groups, before the kit's edits.", "additionalProperties": true },
+          "css": { "type": "string", "description": "The generated `tokens.css`." },
+          "designMd": { "type": "string", "description": "The generated `DESIGN.md`." },
+          "filenames": { "type": "object", "additionalProperties": { "type": "string" } },
+          "licenseWarning": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "BrandKitBaseRequest": {
+        "type": "object",
+        "required": ["base"],
+        "properties": { "base": { "type": "string", "description": "A built-in or imported design system id." } },
+        "additionalProperties": false
+      },
+      "BrandKitBaseResponse": {
+        "type": "object",
+        "required": ["base", "name", "tokens"],
+        "properties": {
+          "base": { "type": "string" },
+          "name": { "type": "string" },
+          "tokens": { "type": "object", "description": "The base's resolved colors, type, shape and layout.", "additionalProperties": true }
+        },
+        "additionalProperties": false
+      },
+      "BrandKitDocumentResponse": {
+        "type": "object",
+        "required": ["id", "name", "tokensCss", "designMd"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "tokensCss": { "type": "string" },
+          "designMd": { "type": "string" },
+          "filenames": { "type": "object", "additionalProperties": { "type": "string" } }
+        },
+        "additionalProperties": false
+      },
+      "SaveBrandKitRequest": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "id": { "type": "string", "description": "Omitted to create a kit." },
+          "name": { "type": "string", "maxLength": 80 },
+          "description": { "type": "string", "maxLength": 400 },
+          "sourceUrl": { "type": ["string", "null"] },
+          "base": { "type": "string" },
+          "overrides": { "type": "object", "description": "colors, typeScale and shape over the base.", "additionalProperties": true },
+          "dark": { "type": "object", "description": "A colors-only group for the dark sheet." },
+          "rules": {
+            "oneOf": [
+              { "type": "array", "items": { "type": "string" } },
+              { "type": "string", "description": "One rule per line." }
+            ]
+          },
+          "logos": { "type": "array", "items": { "$ref": "#/components/schemas/BrandKitLogo" } },
+          "fonts": { "type": "array", "items": { "$ref": "#/components/schemas/BrandKitFont" } }
+        },
+        "additionalProperties": false
+      },
+      "SaveBrandKitResponse": {
+        "type": "object",
+        "required": ["kit", "systemId"],
+        "properties": {
+          "kit": { "$ref": "#/components/schemas/BrandKit" },
+          "systemId": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "ApplyBrandKitRequest": {
+        "type": "object",
+        "required": ["id", "botIds"],
+        "properties": {
+          "id": { "type": "string" },
+          "botIds": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+        },
+        "additionalProperties": false
+      },
+      "ApplyBrandKitResponse": {
+        "type": "object",
+        "required": ["id", "applied", "bots"],
+        "properties": {
+          "id": { "type": "string" },
+          "applied": { "type": "integer" },
+          "bots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "name"],
+              "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
+              "additionalProperties": false
+            }
+          }
+        },
         "additionalProperties": false
       },
       "LibraryRequest": {
@@ -1006,6 +1182,13 @@ mod tests {
             "securityCenter",
             "revokeSecurityDevice",
             "designSystems",
+            "brandKits",
+            "brandKit",
+            "brandKitBaseTokens",
+            "brandKitDocument",
+            "saveBrandKit",
+            "applyBrandKit",
+            "deleteBrandKit",
             "designProjects",
             "designTemplates",
             "designPrompts",
@@ -1025,6 +1208,14 @@ mod tests {
         for schema in [
             "PrivacyDataMap",
             "SecurityCenter",
+            "BrandKitsResponse",
+            "BrandKitDetailResponse",
+            "BrandKitBaseResponse",
+            "BrandKitDocumentResponse",
+            "SaveBrandKitRequest",
+            "SaveBrandKitResponse",
+            "ApplyBrandKitRequest",
+            "ApplyBrandKitResponse",
             "DesignSystemsResponse",
             "DesignTemplatesResponse",
             "DesignPromptsResponse",

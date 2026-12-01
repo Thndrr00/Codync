@@ -10,6 +10,7 @@ mod activity;
 mod analytics;
 mod beliefs;
 mod bot_chat;
+mod brand_kits;
 mod buffer;
 mod channels;
 mod chat;

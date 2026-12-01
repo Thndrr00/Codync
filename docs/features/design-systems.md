@@ -538,6 +538,49 @@ Logos and fonts belong to their owners. `extractBrandAssets` lists addresses onl
 that a logo may be a trademark and a font may be licensed per use; check the site's terms before shipping either.
 `exportBrandKit` writes a file on this computer, so only this computer may call it.
 
+## Brand kit workspace
+
+A brand kit is one workspace for a brand's logos, fonts, colors and rules. It is not a second design
+system: the kit's id is also the id of an imported design system (`design.custom.<id>`), so bots
+follow it through the ordinary `designSystem` field, every picker lists it, and `designTokens`,
+`designSystemDiff`, the profile brief and the artifact look all keep working unchanged.
+
+The host owns the kit (`host/src/design/kits.rs`). Seven methods cover it:
+
+- `brandKits {}` answers `{kits: [kit], count, licenseWarning}`; each kit carries its `swatch`, its
+  `logos` (`{kind, url}`), its `fonts` (`{family, role, available, fallback}`), its `rules`, the
+  `bots` and groups that follow it, and `systemId` (the same as `id`).
+- `brandKit {id}` answers the same kit plus its resolved `tokens` and `baseTokens` (color, type,
+  shape and layout groups), the generated `css` (`tokens.css`) and `designMd` (`DESIGN.md`).
+- `brandKitBaseTokens {base}` answers `{base, name, tokens}`, the base's resolved groups, so the
+  editor can tell an inherited value from an override without parsing a stylesheet.
+- `brandKitDocument {id}` answers just `{tokensCss, designMd, filenames}` for a preview or a copy.
+- `saveBrandKit {id?, name, description?, sourceUrl?, base?, overrides?, dark?, rules?, logos?,
+  fonts?}` creates or updates a kit and its design system. `overrides` takes the same `colors`,
+  `typeScale` and `shape` groups as `mergeDesignSystem`; a kit can't use itself as its base. `fonts`
+  fills `font-heading`/`font-body` unless the person edited those tokens. A logo is an http(s)
+  address (never a file), at most 12; a font is a family and a `heading`/`body` role, at most 6.
+- `applyBrandKit {id, botIds}` saves each named bot's `designSystem` through the hub, so a running
+  agent hears the identity change without a restart. Every id is checked first and all are saved
+  or none; a group chat is refused and uses its own group editor.
+- `deleteBrandKit {id}` removes the kit and its design system, refusing while a bot or group still
+  follows it and naming three of them.
+
+Every save keeps the kit's design system in sync: the system's description says it is a brand kit,
+its brief teaches the palette, type, shape, layout, fonts, logos and rules, and its version history
+is the ordinary `systemVersions` / `restoreSystem` history. `mergeDesignSystem` refuses a kit id so
+an edit can't bypass the kit. `exportBrandKit {id}` on a kit exports the kit's own logos and fonts
+and adds `DESIGN.md` to `tokens.css`, `tokens.json`, `brief.md`, `logos.txt`, `fonts.txt` and
+`LICENSE.txt`; a non-kit system gets a `DESIGN.md` built from its own tokens too.
+
+The desktop's **Settings → Brand kits** is the full editor: create a kit from scratch or from a
+site (`extractBrandAssets`), edit the token sheet, font roles, logo addresses and rules, preview
+and copy both documents, export the zip, delete it, and apply it to any number of bots. iPhone,
+Android and the terminal show the same kits read-only under **Computer management → Brand kits**
+(iOS/Android) or the actions menu (terminal): palette, base, followers, logos, fonts and rules, with
+one line saying that editing and applying stay on the computer. An older host answers an unknown
+method and the page says so instead of showing an empty kit list.
+
 ## Clients
 
 The picker belongs in every client: one row in the bot's settings with a swatch and the name, fetched with
@@ -556,8 +599,9 @@ backups and update status) and keep the bot design-system picker and the shared 
 methods they can call.
 
 Implementation status: the host (catalog, validation, profile brief, profile update, API) and all four clients
-implement the picker for bots and groups. iPhone and Android still need their builds and emulator checks (they were
-written on Windows, without Xcode or an emulator); their model decoding and draft plumbing are covered by unit tests.
+implement the picker for bots and groups. Brand kits follow the same split: the host, the desktop's editor and every
+client's read-only page are written; the iPhone and Android builds and emulator checks still need a Mac (they were
+written on Windows, without Xcode or an emulator), while their model decoding and the TUI's rows have unit tests.
 
 ## Compatibility
 
@@ -583,7 +627,12 @@ sheet stays empty. The extra `export`, `versions`,
 `importStudioSystem` are additive too; `designFileVersions` and `designFileVersion` are new host
 methods an older host answers as unknown. `importStudioSystem` keeps the project path working, and
 a client that leaves `projectId` out reads the studio's own library. `importDesignFolder` is additive
-too: an older host answers an unknown method and the bot settings leave **Import folder…** out. A group's
+too: an older host answers an unknown method and the bot settings leave **Import folder…** out.
+The seven brand kit methods (`brandKits`, `brandKit`, `brandKitBaseTokens`, `brandKitDocument`,
+`saveBrandKit`, `applyBrandKit`, `deleteBrandKit`) are additive in the same way: an older host answers an unknown
+method, the desktop leaves the page's editor out, and the phone and terminal pages say so. A kit's
+design system is an ordinary imported system, so a client that only knows `designSystems` sees and
+picks it without knowing brand kits exist. A group's
 `designSystem` is the same additive field on its bot row: an older client ignores it and an older host
 leaves a group's members on their workspace pin. MCP write tools are classified by this host, not by the
 daemon, so an older studio needs no change.

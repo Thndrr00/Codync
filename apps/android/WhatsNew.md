@@ -29,6 +29,8 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 每個 Bot 的 Routine 新增「Calendar」：用日曆看未來七天的執行與排程，依日期分組，並標出同一分鐘重疊的 Routine。
 - Routine 新增「Tools」：規劃負載、把 Routine 串成流程、檢查並重送 Webhook、預覽並安裝範本，以及比較兩次執行並還原輸出。
 - 「電腦管理」新增「Services」：唯讀查看這台電腦的 n8n 與 OpenDesign 是否執行、版本與連接埠。
+- 「電腦管理」新增「Brand kits」：唯讀查看這台電腦的品牌標誌、字體、顏色與規則；在桌面上可編輯並套用到 Bot。
+- 匯出品牌套件時也會產生 DESIGN.md，和 tokens.css 一起放在 zip 裡。
 
 ### en-US
 - A new design review room compares artifact revisions, shows which comments are answered, and lets you approve or ask the bot for changes with a note.
@@ -50,6 +52,8 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Every bot's Routines now has a Calendar view of the next seven days, grouped by day, marking routines that overlap at the same minute.
 - Routines has a Tools page: plan the load, link routines into pipelines, inspect and replay webhooks, install templates, and compare two runs side by side.
 - Computer management has a read-only Services page for n8n and OpenDesign: whether each runs, its version and its port.
+- Computer management has a read-only Brand kits page: the logos, fonts, colors and rules this computer keeps. Edit a kit and apply it to bots on the desktop.
+- Exporting a brand kit now writes DESIGN.md beside tokens.css in the zip.
 
 ## 2.39.0
 

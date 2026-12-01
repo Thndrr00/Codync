@@ -257,6 +257,16 @@ impl App {
                     }
                 }
             }
+            Reply::BrandKits => {
+                let kits = v["kits"].as_array().cloned().unwrap_or_default();
+                for o in &mut self.overlays {
+                    if let Overlay::BrandKits(b) = o {
+                        b.error = None;
+                        b.scroll = 0;
+                        b.kits = Some(kits.clone());
+                    }
+                }
+            }
             Reply::RoutineCalendar => {
                 for o in &mut self.overlays {
                     if let Overlay::RoutineCalendar(c) = o {
@@ -478,6 +488,14 @@ impl App {
                     if let Overlay::RoutineTools(t) = o {
                         t.error = Some(e.clone());
                         t.busy = false;
+                    }
+                }
+            }
+            // An older host has no brand kits: the page says so.
+            Reply::BrandKits => {
+                for o in &mut self.overlays {
+                    if let Overlay::BrandKits(b) = o {
+                        b.error = Some(e.clone());
                     }
                 }
             }

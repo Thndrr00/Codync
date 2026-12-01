@@ -176,6 +176,7 @@ pub(super) fn overlay(buf: &mut Buffer, area: Rect, app: &mut App, top: &Overlay
         Overlay::Replies(s) => super::replies::replies(buf, area, app, s),
         Overlay::Studio(s) => super::studio::studio(buf, area, app, s),
         Overlay::DesignProjects(p) => super::design_projects::design_projects(buf, area, app, p),
+        Overlay::BrandKits(b) => super::brand_kits::brand_kits(buf, area, app, b),
         Overlay::Services(s) => super::services::services(buf, area, app, s),
         Overlay::Privacy(s) => super::privacy::privacy(buf, area, app, s),
         Overlay::SecurityCenter(s) => super::security_center::security_center(buf, area, app, s),

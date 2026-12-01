@@ -601,6 +601,13 @@ public extension HostClient {
         return SharedDesignProject.list(in: data)
     }
 
+    /// The brand kits this computer keeps (`brandKits`): logos, fonts, colors and rules in one place,
+    /// read-only from a phone. None from an older host.
+    func brandKits() async throws -> [BrandKit] {
+        let data = try await transport.call("brandKits", body: try Self.encoder.encode(Empty()), timeout: 20)
+        return BrandKit.list(in: data)
+    }
+
     /// The render templates this host offers, for Extensions > Templates.
     func designTemplates() async throws -> [DesignTemplate] {
         struct Res: Decodable { var templates: [DesignTemplate] }

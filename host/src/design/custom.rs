@@ -166,6 +166,13 @@ pub fn restore(store: &Store, id: &str, at: i64) -> Result<Custom> {
     Ok(system)
 }
 
+/// Removes an imported system and its history (`deleteBrandKit`).
+pub fn delete(store: &Store, id: &str) -> Result<()> {
+    let _guard = VERSIONS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    store.kv_delete(&versions_key(id))?;
+    store.kv_delete(&key(id))
+}
+
 /// A short id from a site's name, unique enough to stand alone in `BotConfig::design_system`.
 pub fn new_id(name: &str) -> String {
     let mut slug = String::new();

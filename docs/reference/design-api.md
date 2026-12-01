@@ -47,6 +47,20 @@ curl -s http://127.0.0.1:19222/api/openapi.json \
 | `designTokens` | `{systemId?, theme?: "light" or "dark", format?: "css" or "style-dictionary"}` | `{systemId, name, theme, css}` or `{systemId, name, theme, format, tokens}` |
 | `designInsights` | `{botId?}` | The totals this computer's visual work adds up to |
 | `snippets` | `{query?}` | `{snippets: [{id, name, description, html}], query, count}`: the reusable HTML fragments matching `query` |
+| `brandKits` | `{}` | `{kits: [{id, name, description, sourceUrl?, base, swatch, rules, logos, fonts, bots, systemId, createdAt, updatedAt, licenseWarning}], count, licenseWarning}` |
+| `brandKit` | `{id}` | `{kit, tokens, baseTokens, css, designMd, filenames, licenseWarning}`: the kit, its resolved and base token groups, and both documents |
+| `brandKitBaseTokens` | `{base}` | `{base, name, tokens}`: one base system's resolved groups, for the editor |
+| `brandKitDocument` | `{id}` | `{id, name, tokensCss, designMd, filenames}`: just the generated files |
+| `saveBrandKit` | `{id?, name, description?, sourceUrl?, base?, overrides?, dark?, rules?, logos?, fonts?}` | `{kit, systemId}`: creates or updates the kit and its imported design system |
+| `applyBrandKit` | `{id, botIds}` | `{id, applied, bots: [{id, name}]}`: gives each named bot the kit's design system |
+| `deleteBrandKit` | `{id}` | `{id, name, deleted}`: removes the kit and its system; refused while a bot follows it |
+
+A brand kit's `id` is the design system's id too. `logos` are `{kind, url}` addresses (never files)
+and `fonts` are `{family, role}` with `role` `heading` or `body`; `brandKits` adds each font's
+`available` and `fallback` on this computer. `overrides` takes the same `colors`, `typeScale` and
+`shape` groups as `mergeDesignSystem`; `dark` is a colors-only group. `applyBrandKit` checks every
+bot before changing any and refuses a group chat. A kit's system is listed by `designSystems` like
+any imported system, and `mergeDesignSystem` refuses its id so kit edits stay in one place.
 
 A system's `swatch` is `{background, surface, text, accent}`. Its `contrast` is a WCAG report over
 the pairs it actually has: `[{name, fg, bg, fgColor, bgColor, ratio, aa, aaa, fixed?, fixedRatio?}]`,

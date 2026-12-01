@@ -28,6 +28,8 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - Routine 新增「Tools」：負載規劃會找出重疊的執行、同一個模型太忙或用量視窗快滿，並可整批改時間或把 Routine 移到另一個 Bot；也能把 Routine 串成流程（條件、重試、跳過與取消）。
 - 「Tools」還有 Webhook 檢查器（標頭、內容、回應、耗時，可用同一個或新的 idempotency key 重送）、可預覽並安裝的 Routine 範本，以及兩次執行的並排比較（輸出、artifacts、時間、tokens、費用），可還原舊的輸出。
 - 「電腦管理」新增「Services」：唯讀查看這台電腦的 n8n 與 OpenDesign 是否執行、版本與連接埠。
+- 「電腦管理」新增「Brand kits」：唯讀查看這台電腦的品牌標誌、字體、顏色與規則；在桌面上可編輯並套用到 Bot。
+- 匯出品牌套件時也會產生 DESIGN.md，和 tokens.css 一起放在 zip 裡。
 
 ### en-US
 - Browse studio files, saved HTML revisions and comments in read-only mode.
@@ -49,6 +51,8 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - Routines has a Tools page: the load planner finds overlapping runs, a busy model or a nearly used usage window, then reschedules in a batch or moves a routine to another bot; it also links routines into pipelines with conditions, retries, skips and cancellation.
 - Tools also has a webhook inspector (headers, body, response, duration; replay with the same or a new idempotency key), routine templates with a next-run preview, and a side-by-side run comparison (output, artifacts, duration, tokens, cost) that can restore an older output.
 - Computer management has a read-only Services page for n8n and OpenDesign: whether each runs, its version and its port.
+- Computer management has a read-only Brand kits page: the logos, fonts, colors and rules this computer keeps. Edit a kit and apply it to bots on the desktop.
+- Exporting a brand kit now writes DESIGN.md beside tokens.css in the zip.
 
 ## 2.30.0
 

@@ -113,6 +113,9 @@ fn merge(store: &Store, b: &Value) -> Result<Value> {
     if super::is_known(id) {
         bail!("{id} is a built-in design system; merge into an imported id instead");
     }
+    if super::kits::is_kit(store, id) {
+        bail!("{id} is a brand kit; edit it in the brand kit workspace");
+    }
     let base_id = arg(b, "base")?;
     let (base_name, base_tokens) = super::resolved(store, base_id)?;
     let overrides = b["overrides"].as_object().context("`overrides` must be an object")?;
@@ -179,7 +182,7 @@ fn merge(store: &Store, b: &Value) -> Result<Value> {
 
 /// A parsed `overrides` object, refusing anything outside colors, type and shape. A `dark` group
 /// is parsed by the same function; then only colors get through.
-fn parse_patch(value: &Value, dark: bool) -> Result<Patch> {
+pub(super) fn parse_patch(value: &Value, dark: bool) -> Result<Patch> {
     let groups = value.as_object().context("overrides must be an object")?;
     let mut patch = Patch::default();
     for (group, entries) in groups {
@@ -324,6 +327,9 @@ fn restore(store: &Store, b: &Value) -> Result<Value> {
     let id = arg(b, "id")?;
     if super::is_known(id) {
         bail!("{id} is a built-in design system; it keeps no versions");
+    }
+    if super::kits::is_kit(store, id) {
+        bail!("{id} is a brand kit; edit it in the brand kit workspace");
     }
     let at = match b.get("at") {
         Some(Value::Number(number)) => number.as_i64().context("`at` must be an epoch millisecond")?,
