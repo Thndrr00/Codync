@@ -6,9 +6,10 @@ approve closing one.
 
 ## The host
 
-`openTerminalTab {botId, cols?, rows?}` starts a shell (PowerShell on Windows, `$SHELL -l` elsewhere)
-with `TERM=xterm-256color`, up to eight live tabs per bot. Each tab keeps 512 KiB of scrollback and
-its exit code. Finished tabs stay readable for 30 minutes.
+`openTerminalTab {botId, cols?, rows?, snapshotBefore?}` starts a shell (PowerShell on Windows,
+`$SHELL -l` elsewhere) with `TERM=xterm-256color`, up to eight live tabs per bot. `snapshotBefore`
+writes the workspace snapshot first and needs **Workspace files** too. Each tab keeps 512 KiB of
+scrollback and its exit code. Finished tabs stay readable for 30 minutes.
 
 - `terminalTabs` lists id, title, folder, creation time, last activity, alive/exit and buffer size.
 - `readTerminalTab {tabId, since}` returns new output from a byte offset; `reset` says the oldest
