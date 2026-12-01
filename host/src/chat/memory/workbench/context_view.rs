@@ -76,7 +76,16 @@ pub(super) fn section(hub: &Hub, cfg: &BotConfig) -> Result<Value> {
             tokens::estimate(&snapshot.system)
         );
     }
-    let mut items = vec![item("summary", "Next session", &format!("{sent} tokens"), &summary, vec![], vec![])];
+    let omitted = all.iter().filter(|b| b.omitted).count();
+    let trimmed = all.iter().filter(|b| !b.trimmed.is_empty()).count();
+    let mut detail = format!("{sent} tokens · {} blocks", all.len());
+    if trimmed > 0 {
+        let _ = write!(detail, " · {trimmed} trimmed");
+    }
+    if omitted > 0 {
+        let _ = write!(detail, " · {omitted} left out");
+    }
+    let mut items = vec![item("summary", "Next session", &detail, &summary, vec![], vec![])];
     let chosen = blocks::choices(&hub.store, &cfg.id);
     for block in &all {
         let mut text = String::new();

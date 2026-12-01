@@ -105,7 +105,7 @@ pub fn choices(store: &Store, bot_id: &str) -> Choices {
 }
 
 pub fn save_choices(store: &Store, bot_id: &str, choices: &Choices) -> Result<()> {
-    if choices.omit.iter().any(|source| !source.optional()) {
+    if choices.omit.iter().any(|source| !(*source).optional()) {
         anyhow::bail!("That instruction block is always sent; it can't be left out.");
     }
     if choices.pin.len() > PIN_MAX {

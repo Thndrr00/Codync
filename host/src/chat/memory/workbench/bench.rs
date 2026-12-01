@@ -141,7 +141,7 @@ pub(super) fn run(strategy: Strategy, opening_tokens: usize) -> Result<Run> {
         recall += ratio(hits, answers.len());
         precision += ratio(hits, found.len());
         read += tokens::estimate(MEMORY)
-            + sizes.iter().filter(|(name, _)| found.contains(name)).map(|(_, t)| *t).sum::<usize>();
+            + sizes.iter().filter(|(name, _)| found.contains(*name)).map(|(_, t)| *t).sum::<usize>();
         if hits < answers.len() {
             misses.push(question.to_owned());
         }
@@ -198,8 +198,19 @@ pub(super) fn section(hub: &Hub, cfg: &BotConfig) -> Value {
                     }
                 }
             }
-            let latest =
-                runs.first().map(|r| format!("{} · recall {:.0}%", ymd(r.at), r.recall * 100.0)).unwrap_or_default();
+            let latest = runs
+                .first()
+                .map(|r| {
+                    format!(
+                        "{} · recall {:.0}% · precision {:.0}% · {} tok · {} µs",
+                        ymd(r.at),
+                        r.recall * 100.0,
+                        r.precision * 100.0,
+                        r.tokens,
+                        r.latency_us
+                    )
+                })
+                .unwrap_or_default();
             items.push(item("compare", "Strategies compared", &latest, &compare, vec![], vec![]));
             let table: Vec<String> = runs.iter().map(|r| format!("{}  {}", ymd(r.at), row(r))).collect();
             items.push(item("history", "History", &format!("{} runs", runs.len()), &table.join("\n"), vec![], vec![]));

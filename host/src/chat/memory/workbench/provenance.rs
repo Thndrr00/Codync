@@ -44,6 +44,11 @@ pub(super) fn section(hub: &Hub, cfg: &BotConfig) -> Result<Value> {
                 );
             }
             let replaced = contradictions(&versions);
+            let changes = if replaced.is_empty() {
+                String::new()
+            } else {
+                format!(" · {} contradicted line(s)", replaced.len())
+            };
             text.push_str("\nReplaced or contradicted:\n");
             text.push_str(&if replaced.is_empty() { "Nothing yet.".to_owned() } else { replaced.join("\n") });
             let notices = hub.store.memory_notices(&cfg.id, &note.name, shared, NOTICES)?;
@@ -105,12 +110,14 @@ pub(super) fn section(hub: &Hub, cfg: &BotConfig) -> Result<Value> {
                 &format!("{}:{}", if shared { "shared" } else { "bot" }, note.name),
                 &note.name,
                 &format!(
-                    "{} · {} confidence · {} · {}{}",
+                    "{} · {} confidence · {} · {}{}{} · {}",
                     belief.kind.as_str(),
                     belief.confidence.as_str(),
                     belief.confirmed.map_or_else(|| "never confirmed".to_owned(), |d| format!("confirmed {d}")),
                     if shared { "Shared" } else { "This bot" },
-                    if note.deleted { " · forgotten" } else { "" }
+                    if note.deleted { " · forgotten" } else { "" },
+                    changes,
+                    crate::agent::acp::truncate(&source, 120)
                 ),
                 &text,
                 vec![],

@@ -190,7 +190,7 @@ fn bar_fills_by_share() {
 
 #[test]
 fn benchmark_scores_the_fixed_conversation_and_keeps_history() {
-    assert_eq!(bench::terms("Who is on call for Lumen?"), ["call", "lumen"]);
+    assert_eq!(bench::terms("Who is on call for Lumen?"), vec!["call".to_owned(), "lumen".to_owned()]);
     let lines = bench::run(bench::Strategy::Lines, 0).unwrap();
     let both = bench::run(bench::Strategy::Combined, 0).unwrap();
     assert!(both.recall >= lines.recall);
