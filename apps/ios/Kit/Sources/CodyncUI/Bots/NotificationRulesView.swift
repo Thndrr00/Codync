@@ -25,6 +25,14 @@ public struct NotificationRulesView: View {
             if loading {
                 Text("Reading rules…").foregroundStyle(Palette.secondary)
             } else {
+                ValueRow("Time zone") {
+                    TextField("Empty uses this computer's zone", text: Binding(
+                        get: { settings.timezone },
+                        set: { settings.timezone = $0 }
+                    ))
+                    .plainTextInput()
+                    .fieldBox()
+                }
                 ValueRow("Quiet from") {
                     timeMenu(settings.quietStart) { settings.quietStart = $0 }
                 }

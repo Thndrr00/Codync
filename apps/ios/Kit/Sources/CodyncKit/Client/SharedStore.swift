@@ -1,4 +1,4 @@
-﻿import CryptoKit
+import CryptoKit
 import Foundation
 import os
 
@@ -81,6 +81,10 @@ public enum SharedStore {
             nonmutating set { write(newValue, "routines") }
         }
         /// The widgets' snapshot of every computer's artifacts, newest first per computer.
+        public var artifacts: [ArtifactSnapshot] {
+            get { read([ArtifactSnapshot].self, "artifacts") ?? [] }
+            nonmutating set { write(newValue, "artifacts") }
+        }
         /// How many artifacts wait for the user's review on each computer (`reviewItems`).
         public var artifactReviewCounts: [ComputerID: Int] {
             get { read([ComputerID: Int].self, "artifactReviewCounts") ?? [:] }

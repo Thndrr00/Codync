@@ -173,15 +173,11 @@ public struct BotActivityCard<Face: View, Mark: View>: View {
                 mark
             }
             if let progress {
-                ProgressView(value: min(1, max(0, progress))).tint(state.tint)
-                    .accessibilityLabel("Routine progress")
-            }
-            ActivityProgress(state: state)
-            if let progress {
                 ProgressView(value: min(1, max(0, progress)))
                     .tint(state.tint)
                     .accessibilityLabel("Routine progress")
             }
+            ActivityProgress(state: state)
             if state.phase == .needsInput {
                 ActivityReviewButton(state: state, link: link).transition(.activityRow)
             }

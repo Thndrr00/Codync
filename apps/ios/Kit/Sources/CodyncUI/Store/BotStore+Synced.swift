@@ -1,4 +1,4 @@
-﻿import CodyncKit
+import CodyncKit
 import Foundation
 import os
 
@@ -163,9 +163,14 @@ extension BotStore {
         storage.offlineOperations = all
     }
 
-    /// Adds an operation written while the computer was unreachable, once per id.
+    /// Adds an operation written while the computer was unreachable, once per id. A draft
+    /// or reading position keeps only its newest text or place.
     func queueOffline(_ operation: OfflineOperation) {
-        guard !offlineOperations.contains(where: { $0.id == operation.id }) else { return }
+        if operation.kind == "draft" || operation.kind == "reading" {
+            offlineOperations.removeAll { $0.id == operation.id }
+        } else {
+            guard !offlineOperations.contains(where: { $0.id == operation.id }) else { return }
+        }
         offlineOperations.append(operation)
         persistOffline()
     }
@@ -184,9 +189,6 @@ extension BotStore {
                     if operation.kind == "message", let nonce = operation.clientNonce {
                         markLocal(nonce: nonce, botId: operation.botId, status: "delivering")
                     }
-                    // A reading position is "applied" by definition in the reconcile probe;
-                    // the position itself still has to be written.
-                    if operation.kind == "reading" { await replay(operation, with: live) }
                 case "conflict":
                     lastError = conflictText(operation, result)
                 default:
