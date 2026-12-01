@@ -67,3 +67,13 @@
   color: var(--secondary);
   font-size: var(--text-body);
 }
+
+.palette-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}

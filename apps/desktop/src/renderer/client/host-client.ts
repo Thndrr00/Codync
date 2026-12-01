@@ -17,6 +17,7 @@ import type { ArtifactAudit, ArtifactAuditReport, ArtifactMetrics, ArtifactMetri
 import type { OpenDesignState, OpenDesignUpdateState } from '@shared/design'
 import { parseCallCue, type CallCue } from '@shared/calls'
 import type { NetworkView } from '@shared/network'
+import type { SyncedChat } from '@shared/sync'
 
 /** How a client reaches a host API. Only loopback today: the computer's own host or an SSH tunnel. */
 export type HostRoute = 'loopback' | 'direct' | 'relay'
@@ -93,6 +94,8 @@ export type HostEvent =
   /** These bots' routine-flow canvases changed: load them again. */
   | { type: 'routineFlow'; rev: number; botIds: string[] }
   | { type: 'whatsapp'; whatsapp: import('@shared/models').WhatsAppState }
+  /** A draft or reading position another device saved. */
+  | { type: 'syncState'; chat: SyncedChat; latestSeq: number }
   | { type: 'resync' }
   /** An event this app version couldn't read (host newer/older than the app). */
   | { type: 'undecodable'; kind: string }
@@ -128,6 +131,11 @@ export function parseEvent(line: string): HostEvent | null {
     }
     case 'whatsapp':
       return { type, whatsapp: raw.whatsapp as import('@shared/models').WhatsAppState }
+    case 'syncState': {
+      const chat = raw.chat as SyncedChat | undefined
+      if (!chat || typeof chat.botId !== 'string') return { type: 'undecodable', kind: 'syncState' }
+      return { type, chat, latestSeq: Number(raw.latestSeq ?? 0) }
+    }
     case 'n8n': {
       const n8n = normalizeN8n(raw.n8n as N8nState | undefined)
       return n8n ? { type, n8n } : null

@@ -117,8 +117,7 @@ export function RoutineEditorView({ botId, routine, saved }: {
     setBusy(true)
     setError(null)
     try {
-      const client = await store.ready()
-      const result = await client.call<{ routine: Routine }>('saveRoutine', {
+      const result = await store.saveRoutine({
         botId,
         id: routine?.id ?? null,
         name,
@@ -130,7 +129,7 @@ export function RoutineEditorView({ botId, routine, saved }: {
         outputs,
         thread,
       })
-      saved(result.routine)
+      saved(result)
     } catch (e) {
       setError(errorText(e))
     } finally {

@@ -54,10 +54,12 @@ export function optionLabel(o: PermissionOption) {
 }
 
 /** Approval card in Grok Bot's choice-card style: what the agent wants, where it runs, the answers. */
-export function PermissionCard({ entry, hostName, answering, respond, propose }: {
+export function PermissionCard({ entry, hostName, answering, queued = false, respond, propose }: {
   entry: Entry
   hostName: string
   answering: string | null
+  /** The answer waits on this device until the computer is reachable. */
+  queued?: boolean
   respond: (option: string | null, rule?: ApprovalRule) => void
   /** Asks the host which rule "always allow" would keep; without it the answer goes straight to the agent. */
   propose?: () => Promise<RuleProposal | null>
@@ -122,6 +124,7 @@ export function PermissionCard({ entry, hostName, answering, respond, propose }:
                 </button>
               </div>
             ))}
+            {queued ? <Text as="div" size="caption" tone="secondary">{tr('Your answer is queued and sends when this computer is reachable.')}</Text> : null}
           </div>
         ) : (
           <Text as="div" size="caption" weight="medium" tone="secondary">{outcome(entry)}</Text>

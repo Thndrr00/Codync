@@ -262,3 +262,20 @@
 .command-detail.warning {
   color: var(--attention);
 }
+
+.draft-conflict {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+.draft-conflict button {
+  color: var(--text);
+  font-size: var(--text-subheadline);
+  padding: 4px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--background);
+}

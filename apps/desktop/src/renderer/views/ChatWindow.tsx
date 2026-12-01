@@ -14,6 +14,8 @@ import { useApp, StoreContext } from '../store/context'
 import { analytics } from '../store/analytics'
 import { refKey, sameRef, parseRef } from '../store/app-model'
 import type { BotStore } from '../store/bot-store'
+import { openRosterHit } from '../store/roster-query'
+import type { GlobalSearchResults, SearchAction } from '@shared/sync'
 import { useComputerRoster } from '../store/computer-roster'
 import { BotRoster } from './BotRoster'
 import { ExtensionsMovedTip } from './ExtensionsMovedTip'
@@ -255,6 +257,10 @@ function ChatSplitView() {
   const [sidebarWidth, setSidebarWidth] = usePref(prefs.sidebarWidth)
   const [hidden, setHidden] = usePref(prefs.hiddenComputers)
   const [searching, setSearching] = useState(false)
+  const [searchResults, setSearchResults] = useState<GlobalSearchResults | null>(null)
+  const [focus, setFocus] = useState<{ botId: string; artifactId?: string; routineId?: string } | null>(null)
+  const searchSequence = useRef(0)
+  const lastBotStatus = useRef(new Map<string, string>())
   // Command palette: Ctrl+K (⌘K on a Mac) from anywhere in the window.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -309,6 +315,103 @@ function ChatSplitView() {
   const localOnline = !!app.local && onlineStores.includes(app.local)
   const roster = useComputerRoster(app, shown)
   const visibleRoster = roster.items
+
+  // The palette asks every visible computer once, then merges the groups. Each result's
+  // action carries its computer, so a row opens where it lives.
+  const searchEverything = useCallback(
+    (query: string) => {
+      const sequence = ++searchSequence.current
+      if (!query.trim()) {
+        setSearchResults(null)
+        return
+      }
+      const sources = [...new Set(visibleRoster.map((item) => item.store))]
+      void Promise.all(sources.map(async (store) => ({ computerId: store.computer.id, result: await store.globalSearch(query) }))).then((answers) => {
+        if (sequence !== searchSequence.current) return
+        const merged: GlobalSearchResults = { query, bots: [], messages: [], artifacts: [], files: [], routines: [], settings: [] }
+        const settings = new Set<string>()
+        for (const { computerId, result } of answers) {
+          if (!result) continue
+          const tag = (action: SearchAction) => ({ ...action, computerId })
+          merged.bots.push(...result.bots.map((item) => ({ ...item, action: tag(item.action) })))
+          merged.messages.push(...result.messages.map((item) => ({ ...item, action: tag(item.action) })))
+          merged.artifacts.push(...result.artifacts.map((item) => ({ ...item, action: tag(item.action) })))
+          merged.files.push(...result.files.map((item) => ({ ...item, action: tag(item.action) })))
+          merged.routines.push(...result.routines.map((item) => ({ ...item, action: tag(item.action) })))
+          for (const item of result.settings) {
+            if (settings.has(item.id)) continue
+            settings.add(item.id)
+            merged.settings.push({ ...item, action: tag(item.action) })
+          }
+        }
+        setSearchResults(merged)
+      })
+    },
+    [visibleRoster],
+  )
+
+  const runSearchAction = useCallback(
+    (action: SearchAction) => {
+      if (action.kind === 'openSettings') {
+        const pages: Record<string, SettingsPage> = {
+          notifications: 'notifications',
+          approval: 'general',
+          access: 'access',
+          appearance: 'general',
+          voice: 'voice',
+          usage: 'usage',
+          updates: 'updates',
+          analytics: 'general',
+          privacy: 'general',
+        }
+        setSettings(pages[action.settingsId ?? ''] ?? 'general')
+        return
+      }
+      if (action.kind === 'openFile') {
+        if (action.path) void window.codync.app.openExternal(action.path)
+        return
+      }
+      const item = visibleRoster.find((candidate) => candidate.store.computer.id === action.computerId && candidate.bot.id === action.botId)
+      if (!item) return
+      app.select(item.ref)
+      if (action.kind === 'openMessage' && action.entryId && action.botId) {
+        void openRosterHit(item, { botId: action.botId, id: action.entryId, threadId: null, text: '', seq: 0 })
+      } else if (action.kind === 'openArtifact' && action.artifactId) {
+        setFocus({ botId: action.botId!, artifactId: action.artifactId })
+        setTimeout(() => setFocus(null), 1500)
+      } else if (action.kind === 'openRoutine' && action.routineId) {
+        setFocus({ botId: action.botId!, routineId: action.routineId })
+        setTimeout(() => setFocus(null), 1500)
+      }
+    },
+    [app, visibleRoster],
+  )
+
+  // A bot that starts needing the person while the window is away gets a system card.
+  // The first status seen is only a baseline: opening the app must not replay old ones.
+  useEffect(() => {
+    for (const item of visibleRoster) {
+      const key = refKey(item.ref)
+      const status = item.bot.status
+      const previous = lastBotStatus.current.get(key)
+      lastBotStatus.current.set(key, status)
+      if (previous === undefined || previous === status || (status !== 'needsInput' && status !== 'error')) continue
+      if (document.visibilityState === 'visible' && document.hasFocus()) continue
+      const permission = item.store
+        .chatEntries(item.bot.id)
+        .filter((entry) => entry.kind === 'permission' && entry.data.status === 'pending')
+        .at(-1)
+      const options = (permission?.data.options ?? [])
+        .filter((option) => option.kind === 'allow_once' || option.kind === 'reject_once')
+        .map((option) => ({ title: option.name, optionId: option.optionId, entryId: permission!.id }))
+      window.codync.app.notify({
+        title: item.bot.name,
+        body: permission?.data.title ?? (status === 'needsInput' ? 'Needs your input' : 'Stopped with an error'),
+        ref: key,
+        options,
+      })
+    }
+  }, [visibleRoster])
 
   const create = (kind: CreateTarget['kind']) => {
     // The selected bot's computer if it's online, else this computer, else any online one.
@@ -431,7 +534,7 @@ function ChatSplitView() {
   if (selected && selectedStore && selectedBot) {
     detail = (
       <StoreContext.Provider value={selectedStore}>
-        <ThreadView key={refKey(selected)} botId={selected.botId} />
+        <ThreadView key={refKey(selected)} botId={selected.botId} focus={focus?.botId === selected.botId ? focus : null} />
       </StoreContext.Provider>
     )
   } else if (!onlineStores.length && ssh.state.profiles.length) {
@@ -568,12 +671,13 @@ function ChatSplitView() {
         </div>
       ) : null}
 
-      <SearchPalette open={searching} items={visibleRoster} onPick={(ref) => app.select(ref)} onClose={() => setSearching(false)} actions={[
+      <SearchPalette open={searching} items={visibleRoster} onPick={(ref) => app.select(ref)} onClose={() => setSearching(false)} allResults={searchResults} onQuery={searchEverything} onAction={runSearchAction} actions={[
         ...(onlineStores.length ? [
           { id: 'new-bot', title: 'New bot', icon: 'plus', run: () => { setSearching(false); create('bot') } },
           { id: 'new-group', title: 'New group', icon: 'person.2', run: () => { setSearching(false); create('group') } },
         ] : []),
         { id: 'settings', title: 'Settings', icon: 'gearshape', run: () => { setSearching(false); setSettings('general') } },
+        { id: 'notifications', title: 'Notifications', icon: 'bell', run: () => { setSearching(false); setSettings('notifications') } },
         { id: 'computers', title: 'Computers', icon: 'desktopcomputer', run: () => { setSearching(false); setSettings('computers') } },
         { id: 'account', title: 'Account', icon: 'person.crop.circle', run: () => { setSearching(false); setShowAccount(true) } },
         { id: 'extensions', title: 'Extensions', icon: 'square.grid.2x2', run: () => { setSearching(false); openMarketplace() } },

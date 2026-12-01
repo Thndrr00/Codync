@@ -29,7 +29,18 @@ import { cleanRules, type ApprovalEvaluation, type ApprovalRule, type RulePropos
 import type { HostHealth } from '@shared/health'
 import type { SecurityProfile } from '@shared/security-profiles'
 import type { HostClient } from '../client/host-client'
+import type {
+  GlobalSearchResults,
+  NotificationSettings,
+  NotificationView,
+  OfflineOperation,
+  OfflineResult,
+  SyncedChat,
+  SyncedChatValue,
+} from '@shared/sync'
 import { readSharedFile } from '../../shared/files.ts'
+import { MemoryStorage } from '../lib/memory-storage'
+import { OfflineQueue, offlineId } from './offline-queue'
 import { FileDownloads } from './file-downloads'
 import { BotSections } from './bot-sections'
 import { BotSync, sleep } from './bot-sync'
@@ -71,6 +82,20 @@ export const QUICK_REACTIONS = ['Ã°Å¸â€˜Â', 'Ã¢ÂÂ¤Ã¯Â¸Â
  */
 export class BotStore extends BotSync {
   private documentStores = new Map<string, DocumentsStore>()
+  /** The host's copy of every chat's draft and reading position, by bot id. */
+  syncedChats = new Map<string, SyncedChat>()
+  /** A draft another device changed while this one had newer text; the composer offers both. */
+  draftConflicts = new Map<string, { local: string; remote: SyncedChat }>()
+  /** A one-shot anchor for the next transcript that opens a chat. */
+  private readingAnchors = new Map<string, { seq: number; ratio: number }>()
+  private draftTimers = new Map<string, ReturnType<typeof setTimeout>>()
+  private readingTimers = new Map<string, ReturnType<typeof setTimeout>>()
+  private outbox: OfflineQueue | null = null
+  private watchingDrafts = false
+  private syncingState = false
+  private flushing = false
+  /** The queued answer to a card, while the computer is unreachable. */
+  queuedAnswers = new Map<string, OfflineOperation>()
   routineDrafts = new Map<string, string>()
   documentsFor(botId: string) {
     let documents = this.documentStores.get(botId)
@@ -85,7 +110,368 @@ export class BotStore extends BotSync {
 
   override retire() {
     for (const documents of this.documentStores.values()) documents.retire()
+    for (const timer of [...this.draftTimers.values(), ...this.readingTimers.values()]) clearTimeout(timer)
+    this.draftTimers.clear(); this.readingTimers.clear(); this.outbox?.retire()
     this.documentStores.clear(); this.fileDownloads.retire(); super.retire()
+  }
+
+  override start() {
+    if (!this.watchingDrafts) {
+      this.watchingDrafts = true
+      // Every edit reaches the host after a pause; the local draft is the source until it answers.
+      this.composerDrafts.subscribe(() => this.draftsChanged())
+    }
+    super.start()
+  }
+
+  protected override onLinkReady() {
+    void this.loadSyncedState()
+  }
+
+  protected override onSyncedChat(chat: SyncedChat, latestSeq: number) {
+    this.syncedChats.set(chat.botId, chat)
+    const local = this.composerDrafts.get(chat.botId)
+    if (!local) this.composerDrafts.adopt(chat.botId, chat.draft)
+    else if (local !== chat.draft) this.draftConflicts.set(chat.botId, { local, remote: chat })
+    // A reader at the newest message stays there; this only places a fresh view.
+    if (chat.scrollAnchor && typeof chat.scrollAnchor.ratio === 'number' && chat.lastReadSeq < latestSeq) {
+      this.readingAnchors.set(chat.botId, { seq: chat.scrollAnchor.seq ?? chat.lastReadSeq, ratio: chat.scrollAnchor.ratio })
+    }
+    this.changed()
+  }
+
+  /** The operations waiting for the computer, oldest first. */
+  get offlineOperations(): OfflineOperation[] {
+    return this.offlineQueue().all
+  }
+
+  private offlineQueue() {
+    if (!this.outbox) {
+      this.outbox = new OfflineQueue(
+        this.volatile ? new MemoryStorage() : localStorage,
+        `codync-offline-v1-${JSON.stringify([this.contextId, this.computer.id])}`,
+        () => this.setError("Couldn't save the offline queue on this device. Keep this window open until it sends."),
+      )
+    }
+    return this.outbox
+  }
+
+  // MARK: synced drafts and reading
+
+  private draftsChanged() {
+    if (this.volatile) return
+    for (const [key, text] of this.composerDrafts.entries()) {
+      // Artifact and document drafts (`<bot>/...`) stay on this device.
+      if (key.includes('/')) continue
+      const saved = this.syncedChats.get(key)
+      if (saved?.draft === text) continue
+      this.scheduleDraftSync(key)
+    }
+  }
+
+  private scheduleDraftSync(botId: string) {
+    const previous = this.draftTimers.get(botId)
+    if (previous) clearTimeout(previous)
+    this.draftTimers.set(
+      botId,
+      setTimeout(() => {
+        this.draftTimers.delete(botId)
+        void this.pushDraft(botId)
+      }, 700),
+    )
+  }
+
+  private async pushDraft(botId: string) {
+    const client = this.live
+    if (!client || this.retired) return
+    const text = this.composerDrafts.get(botId)
+    const baseRev = this.syncedChats.get(botId)?.draftRev ?? 0
+    try {
+      const answer = await client.call<{ saved: boolean; state: SyncedChatValue }>('saveSyncedDraft', { botId, draft: text, baseRev })
+      if (answer.saved) {
+        this.syncedChats.set(botId, answer.state.chat)
+        this.draftConflicts.delete(botId)
+      } else if (text !== answer.state.chat.draft) {
+        this.draftConflicts.set(botId, { local: text, remote: answer.state.chat })
+      }
+      this.changed()
+    } catch (error) {
+      // Offline: the next `onLinkReady` pushes every non-empty draft again.
+      if (!(error instanceof HostError && error.isTransient)) this.lastError = error instanceof Error ? error.message : String(error)
+      this.changed()
+    }
+  }
+
+  /** Resolves a draft another device changed: keep the local text or take theirs. */
+  async resolveDraftConflict(botId: string, choice: 'mine' | 'theirs') {
+    const conflict = this.draftConflicts.get(botId)
+    if (!conflict) return
+    if (choice === 'theirs') this.composerDrafts.set(botId, conflict.remote.draft)
+    try {
+      const answer = await (await this.ready()).call<{ result: { chat?: SyncedChat } }>('resolveOfflineConflict', {
+        id: `draft:${botId}`,
+        kind: 'draft',
+        botId,
+        resolution: choice === 'mine' ? 'keepMine' : 'keepTheirs',
+        draft: conflict.local,
+      })
+      if (answer.result.chat) this.syncedChats.set(botId, answer.result.chat)
+      this.draftConflicts.delete(botId)
+      this.changed()
+    } catch (error) {
+      this.lastError = error instanceof Error ? error.message : String(error)
+      this.changed()
+    }
+  }
+
+  /** The anchor the next transcript for `botId` restores once, or null. */
+  takeReadingAnchor(botId: string) {
+    const anchor = this.readingAnchors.get(botId) ?? null
+    this.readingAnchors.delete(botId)
+    return anchor
+  }
+
+  /** Saves where this device is reading; a fraction keeps it useful across widths. */
+  saveReadingPosition(botId: string, seq: number, ratio: number) {
+    if (this.volatile) return
+    const previous = this.readingTimers.get(botId)
+    if (previous) clearTimeout(previous)
+    this.readingTimers.set(
+      botId,
+      setTimeout(() => {
+        this.readingTimers.delete(botId)
+        void (async () => {
+          try {
+            const answer = await (await this.ready()).call<{ state: SyncedChatValue }>('saveReadingPosition', {
+              botId,
+              seq,
+              anchor: { seq, ratio },
+            })
+            this.syncedChats.set(botId, answer.state.chat)
+          } catch {
+            // The next scroll or reconnect saves again.
+          }
+        })()
+      }, 1200),
+    )
+  }
+
+  // MARK: the host's shared state
+
+  /** Loads every device's drafts and reading positions, then replays what was written offline. */
+  async loadSyncedState() {
+    const client = this.live
+    if (!client || this.retired || this.syncingState) return
+    this.syncingState = true
+    try {
+      const answer = await client.call<{ chats: SyncedChatValue[] }>('syncState', {})
+      for (const { chat } of answer.chats) {
+        this.syncedChats.set(chat.botId, chat)
+        // A draft typed here is newer than any other device's copy.
+        this.composerDrafts.adopt(chat.botId, chat.draft)
+        if (chat.scrollAnchor && typeof chat.scrollAnchor.ratio === 'number') {
+          this.readingAnchors.set(chat.botId, { seq: chat.scrollAnchor.seq ?? chat.lastReadSeq, ratio: chat.scrollAnchor.ratio })
+        }
+      }
+      // Text typed while offline is newer than the copy that just arrived.
+      for (const [botId, text] of this.composerDrafts.entries()) {
+        if (!botId.includes('/') && this.syncedChats.get(botId)?.draft !== text) this.scheduleDraftSync(botId)
+      }
+      this.changed()
+    } catch (error) {
+      if (!(error instanceof HostError && error.isTransient)) this.lastError = error instanceof Error ? error.message : String(error)
+    } finally {
+      this.syncingState = false
+    }
+    await this.flushOffline()
+  }
+
+  // MARK: offline queue
+
+  /** A message that couldn't leave: the bubble says queued and the host gets it on reconnect. */
+  queueMessage(
+    botId: string,
+    nonce: string,
+    text: string,
+    payload: { replyTo?: ReplyQuote | null; thread?: string | null; call?: string | null; form?: Record<string, unknown> | null; pasted?: string[] } = {},
+  ) {
+    const operation = this.offlineQueue().add({
+      id: offlineId('message', nonce),
+      kind: 'message',
+      botId,
+      clientNonce: nonce,
+      text,
+      payload: {
+        replyTo: payload.replyTo ?? null,
+        thread: payload.thread ?? null,
+        call: payload.call ?? null,
+        form: payload.form ?? null,
+        pasted: payload.pasted ?? [],
+      },
+    })
+    if (operation) {
+      this.markLocal(nonce, botId, 'queued')
+      this.changed()
+    }
+  }
+
+  /** An approval answered while offline. The same option is safe to replay. */
+  queueApproval(entry: Entry, optionId: string | null, rule?: ApprovalRule) {
+    const id = `approval:${entry.id}:${optionId ?? 'none'}`
+    const operation = this.offlineQueue().add({
+      id,
+      kind: 'approval',
+      botId: entry.botId,
+      entryId: entry.id,
+      optionId,
+      payload: rule ? { rule } : {},
+    })
+    if (operation) {
+      this.queuedAnswers.set(entry.id, operation)
+      this.changed()
+    }
+  }
+
+  /** Reconciles the queue with the host, then replays only what it hasn't seen. */
+  async flushOffline() {
+    const client = this.live
+    const queue = this.offlineQueue()
+    if (!client || this.retired || this.flushing || queue.size === 0) return
+    this.flushing = true
+    try {
+      const operations = queue.all.map((operation) => ({
+        id: operation.id,
+        kind: operation.kind,
+        botId: operation.botId,
+        clientNonce: operation.clientNonce,
+        entryId: operation.entryId,
+        optionId: operation.optionId,
+        routineId: operation.routineId,
+        routineName: operation.routineName,
+        baseRev: operation.baseRev,
+        draft: operation.draft,
+      }))
+      const answer = await client.call<{ results: OfflineResult[] }>('offlineReconcile', { operations })
+      for (const result of answer.results) {
+        const operation = queue.find(result.id)
+        if (!operation) continue
+        if (result.status === 'applied') {
+          queue.remove([operation.id])
+          this.queuedAnswers.delete(operation.entryId ?? '')
+          if (operation.kind === 'message' && operation.clientNonce) this.markLocal(operation.clientNonce, operation.botId, 'delivering')
+          continue
+        }
+        if (result.status === 'conflict') {
+          queue.update(operation.id, { status: 'conflict', detail: String(result.result.reason ?? 'Changed on the computer.') })
+          continue
+        }
+        try {
+          await this.replay(client, operation)
+          queue.remove([operation.id])
+          this.queuedAnswers.delete(operation.entryId ?? '')
+        } catch (error) {
+          if (error instanceof HostError && error.isTransient) throw error
+          queue.update(operation.id, { status: 'failed', detail: error instanceof Error ? error.message : String(error) })
+        }
+      }
+      this.changed()
+    } catch (error) {
+      // Still offline (or it dropped again): the queue stays for the next recovery.
+      if (!(error instanceof HostError && error.isTransient)) this.lastError = error instanceof Error ? error.message : String(error)
+      this.changed()
+    } finally {
+      this.flushing = false
+    }
+  }
+
+  private async replay(client: HostClient, operation: OfflineOperation) {
+    if (operation.kind === 'message') {
+      const payload = (operation.payload ?? {}) as { replyTo?: ReplyQuote | null; thread?: string | null; call?: string | null; form?: Record<string, unknown> | null; pasted?: string[] }
+      this.send(operation.text ?? '', operation.botId, {
+        nonce: operation.clientNonce,
+        replyTo: payload.replyTo ?? null,
+        thread: payload.thread ?? null,
+        call: payload.call ?? null,
+        form: payload.form ?? null,
+        pasted: payload.pasted ?? [],
+      })
+      return
+    }
+    if (operation.kind === 'approval') {
+      const rule = (operation.payload as { rule?: ApprovalRule } | undefined)?.rule
+      await client.call('respondPermission', { entryId: operation.entryId, optionId: operation.optionId, ...(rule ? { rule } : {}) })
+      return
+    }
+    if (operation.kind === 'routine') {
+      await client.call('saveRoutine', { ...operation.routine, clientNonce: operation.clientNonce })
+    }
+  }
+
+  /** Drops a queued operation the person no longer wants. */
+  discardOffline(id: string) {
+    const operation = this.offlineQueue().find(id)
+    this.offlineQueue().remove([id])
+    if (operation?.kind === 'approval' && operation.entryId) this.queuedAnswers.delete(operation.entryId)
+    this.changed()
+  }
+
+  /** Saves a routine, or keeps it queued when the computer can't be reached. */
+  async saveRoutine(body: Record<string, unknown>) {
+    const nonce = crypto.randomUUID()
+    try {
+      const result = await (await this.ready()).call<{ routine: import('../../views/routines/routine').Routine }>('saveRoutine', { ...body, clientNonce: nonce })
+      return result.routine
+    } catch (error) {
+      if (!(error instanceof HostError && error.isTransient)) throw error
+      const operation = this.offlineQueue().add({
+        id: offlineId('routine', nonce),
+        kind: 'routine',
+        botId: String(body.botId ?? ''),
+        clientNonce: nonce,
+        routineName: typeof body.name === 'string' ? body.name : undefined,
+        routine: { ...body, clientNonce: nonce },
+      })
+      if (operation) this.changed()
+      const now = Date.now()
+      return {
+        id: `offline-${nonce}`,
+        botId: String(body.botId ?? ''),
+        name: typeof body.name === 'string' ? body.name : 'Routine',
+        instruction: typeof body.instruction === 'string' ? body.instruction : '',
+        triggers: [],
+        enabled: true,
+        createdAt: now,
+        updatedAt: now,
+        triggerDescriptions: [],
+        nextRunAt: null,
+      } as import('../../views/routines/routine').Routine
+    }
+  }
+
+  // MARK: host reads for the new surfaces
+
+  async globalSearch(query: string): Promise<GlobalSearchResults | null> {
+    try {
+      return await (await this.ready()).call<GlobalSearchResults>('globalSearch', { query })
+    } catch {
+      return null
+    }
+  }
+
+  async notificationView(): Promise<NotificationView | null> {
+    try {
+      return await (await this.ready()).call<NotificationView>('notificationRules', {})
+    } catch {
+      return null
+    }
+  }
+
+  async saveNotificationSettings(settings: NotificationSettings): Promise<NotificationView | null> {
+    try {
+      return await (await this.ready()).call<NotificationView>('setNotificationRules', { settings })
+    } catch {
+      return null
+    }
   }
 
   private outgoingFiles = new Map<string, OutgoingFile[]>()
@@ -137,7 +523,12 @@ export class BotStore extends BotSync {
       } catch (error) {
         if (this.outgoingFiles.has(nonce)) this.lastError = `Couldn't send the files: ${error instanceof Error ? error.message : error}`
         for (const file of this.outgoingFiles.get(nonce) ?? []) this.uploadPercents.delete(file.id)
-        this.markLocal(nonce, botId, 'failed')
+        if (error instanceof HostError && error.isTransient && !files.length) {
+          // The computer is unreachable: keep the message and its nonce for the replay.
+          this.queueMessage(botId, nonce, trimmed, { replyTo, thread, call, form, pasted })
+        } else {
+          this.markLocal(nonce, botId, 'failed')
+        }
       }
     })()
   }
@@ -329,8 +720,13 @@ export class BotStore extends BotSync {
     void (async () => {
       try {
         await this.withLink(op, true)
+        this.queuedAnswers.delete(entry.id)
       } catch (error) {
-        this.lastError = error instanceof Error ? error.message : String(error)
+        if (error instanceof HostError && error.isTransient) {
+          this.queueApproval(entry, choice ? choice : null)
+        } else {
+          this.lastError = error instanceof Error ? error.message : String(error)
+        }
       }
       this.answering.delete(entry.id)
       this.changed()

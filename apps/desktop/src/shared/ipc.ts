@@ -98,6 +98,16 @@ export interface TraySummary {
   language: 'en' | 'zh' | 'zh-Hant' | 'ja' | 'ko' | 'fr' | 'de' | 'es' | 'pt-BR' | 'ru' | 'ar'
 }
 
+/** A system notification for a bot that needs the person while the window is away. */
+export interface AppNotification {
+  title: string
+  body: string
+  /** `<computerId>/<botId>`, the same key the tray uses. */
+  ref: string
+  /** Buttons for an approval: the option ids `respondPermission` accepts. */
+  options?: { title: string; optionId: string; entryId: string }[]
+}
+
 /** Things the tray menu (or the app menu) asks the window to do. */
 export type WindowCommand =
   | { kind: 'openBot'; ref: string }
@@ -291,6 +301,8 @@ export interface CodyncBridge {
   app: {
     /** Error tracking: an uncaught error in this window (shared/error-report.ts). */
     reportError(report: ErrorReport): void
+    /** A system notification (only while the window is hidden or unfocused). */
+    notify(notification: AppNotification): void
     openExternal(url: string): void
     copy(text: string): void
     /** Files picked in the system dialog: name and bytes. */

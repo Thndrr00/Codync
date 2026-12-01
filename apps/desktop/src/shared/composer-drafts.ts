@@ -42,6 +42,18 @@ export class ComposerDrafts {
     return this.values.get(bot) ?? ''
   }
 
+  /** Every saved draft, for syncing the chats (artifact drafts keep their own key). */
+  entries(): [string, string][] {
+    return [...this.values]
+  }
+
+  /** Takes another device's draft when this one has nothing typed. */
+  adopt(bot: string, text: string) {
+    if (this.retired || this.values.has(bot) || !text) return
+    this.values.set(bot, text)
+    this.save()
+  }
+
   /** Whether any chat holds text to send. */
   get dirty() {
     return [...this.values.values()].some((text) => text.trim().length > 0)

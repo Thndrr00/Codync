@@ -50,7 +50,7 @@ const WIDE = 740
  * One endless conversation with a bot or a group chat. Only deliberate messages show here; tool
  * calls and thinking live in the "Full conversation" sheet. Replying to a message quotes it in the composer.
  */
-export const ThreadView = memo(function ThreadView({ botId }: { botId: string }) {
+export const ThreadView = memo(function ThreadView({ botId, focus }: { botId: string; focus?: { artifactId?: string; routineId?: string } | null }) {
   const store = useStore()
   const tr = useTr()
   const bot = store.bots.get(botId) ?? null
@@ -169,6 +169,14 @@ export const ThreadView = memo(function ThreadView({ botId }: { botId: string })
     setShowSettings(true)
     if (!wide) setCompactDetails(true)
   }, [wide])
+
+  // A global search result opens the artifact or routine in its own chat.
+  useEffect(() => {
+    if (focus?.artifactId) openArtifact(focus.artifactId)
+  }, [focus?.artifactId, openArtifact])
+  useEffect(() => {
+    if (focus?.routineId) presentRoutine(focus.routineId)
+  }, [focus?.routineId, presentRoutine])
 
   // This bot's Agent card is on the Details tab; a group member's is in its settings.
   const presentAgent = useCallback((id: string) => (id === botId ? presentRoutine(null) : setEditingMember(id)), [botId, presentRoutine])
@@ -397,6 +405,9 @@ const Transcript = memo(function Transcript({ botId, openTrace, onReply, openFor
   const scroller = useRef<HTMLDivElement>(null)
   const lastScrollTop = useRef(0)
   const keepPlace = useRef<number | null>(null)
+  // The position another device left: placed once, after the first layout with messages.
+  const pendingAnchor = useRef(store.takeReadingAnchor(botId))
+  const restored = useRef(false)
   const last = items[items.length - 1]
   const jump = usePresence(!following && items.length > 0, 200)
   const arrivals = useArrivals([...items.map((i) => i.id), ...(live ? ['working'] : [])], following)
@@ -410,6 +421,11 @@ const Transcript = memo(function Transcript({ botId, openTrace, onReply, openFor
   useEffect(() => {
     if (!firstShown && items[0]) setFirstShown(items[0].id)
   }, [firstShown, items])
+
+  useEffect(() => {
+    pendingAnchor.current = store.takeReadingAnchor(botId)
+    restored.current = false
+  }, [botId, store])
 
   const showEarlier = async () => {
     if (loadingEarlier) return
@@ -432,6 +448,16 @@ const Transcript = memo(function Transcript({ botId, openTrace, onReply, openFor
   useLayoutEffect(() => {
     const el = scroller.current
     if (!el) return
+    if (!restored.current) {
+      restored.current = true
+      const anchor = pendingAnchor.current
+      if (anchor && anchor.ratio < 0.995 && el.scrollHeight > el.clientHeight) {
+        el.scrollTop = anchor.ratio * (el.scrollHeight - el.clientHeight)
+        followingRef.current = false
+        setFollowing(false)
+        return
+      }
+    }
     if (keepPlace.current !== null && !followingRef.current) {
       el.scrollTop = el.scrollHeight - keepPlace.current
       keepPlace.current = null
@@ -470,6 +496,12 @@ const Transcript = memo(function Transcript({ botId, openTrace, onReply, openFor
           if (el.scrollTop < lastScrollTop.current - 1 && !atEnd) setFollowing(false)
           else if (atEnd) setFollowing(true)
           lastScrollTop.current = el.scrollTop
+          if (all.length > 0) {
+            const ratio = Math.min(1, Math.max(0, el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)))
+            const at = all[Math.min(all.length - 1, Math.floor(ratio * all.length))]
+            const seq = at?.kind === 'entry' ? at.entry.seq : (entries[entries.length - 1]?.seq ?? 0)
+            store.saveReadingPosition(botId, seq, ratio)
+          }
           if (more && el.scrollTop < 200 && !loadingEarlier) void showEarlier()
         }}
       >
