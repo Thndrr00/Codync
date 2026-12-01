@@ -50,22 +50,62 @@ impl App {
     }
 
     /// The screen the user is on, other than the conversation: the topmost overlay that is
-    /// one, else the full trace.
+    /// one, else the full trace. Every overlay says where it belongs; nothing falls through.
     fn screen_on_top(&self) -> Option<Screen> {
         let overlay = self.overlays.iter().rev().find_map(|o| match o {
             Overlay::Usage(_) => Some(Screen::Usage),
             Overlay::Pair(_) => Some(Screen::Pairing),
             Overlay::Network(_) => Some(Screen::Network),
-            Overlay::Memory(_) => Some(Screen::Memory),
-            Overlay::Library(_) | Overlay::Deck(_) | Overlay::Versions(_) | Overlay::PublicLinks(_) => {
-                Some(Screen::Library)
-            }
-            Overlay::Routines(_) | Overlay::RoutineTools(_) | Overlay::Flow(_) => Some(Screen::Routines),
+            Overlay::Memory(_) | Overlay::MemoryWorkbench(_) | Overlay::Beliefs(_) => Some(Screen::Memory),
+            Overlay::Library(_)
+            | Overlay::Deck(_)
+            | Overlay::Versions(_)
+            | Overlay::PublicLinks(_)
+            | Overlay::Collections(_)
+            | Overlay::Comments(_)
+            | Overlay::Review(_) => Some(Screen::Library),
+            Overlay::Routines(_)
+            | Overlay::RoutineTools(_)
+            | Overlay::Flow(_)
+            | Overlay::RoutineCalendar(_)
+            | Overlay::Routine(_)
+            | Overlay::Proposals(_) => Some(Screen::Routines),
             Overlay::Market(_) => Some(Screen::Marketplace),
             Overlay::Help(_) => Some(Screen::Help),
-            Overlay::Form(_) => Some(Screen::BotDetails),
-            Overlay::Group(g) if g.group_id.is_some() => Some(Screen::BotDetails),
-            _ => None,
+            Overlay::Form(_)
+            | Overlay::Group(_)
+            | Overlay::Rules(_)
+            | Overlay::Always(_)
+            | Overlay::LeadAgent(_)
+            | Overlay::Channels(_)
+            | Overlay::NewBot(_)
+            | Overlay::Folder(_)
+            | Overlay::Fields(_)
+            | Overlay::Agent(_)
+            | Overlay::Skill(_)
+            | Overlay::Plugin(_)
+            | Overlay::RosterTools => Some(Screen::BotDetails),
+            Overlay::BotChat(_)
+            | Overlay::Outline(_)
+            | Overlay::Branches(_)
+            | Overlay::BranchChat(_)
+            | Overlay::DraftConflict(_) => Some(Screen::Chat),
+            Overlay::Computer(_) | Overlay::Services(_) => Some(Screen::Computers),
+            Overlay::Backup(_) | Overlay::AccountArchive(_) => Some(Screen::Account),
+            Overlay::Privacy(_) | Overlay::SecurityCenter(_) | Overlay::Health(_) | Overlay::McpTools(_) => {
+                Some(Screen::Settings)
+            }
+            // Their own screens have no reported name yet, so they count as `Other` rather than vanish.
+            Overlay::Attention(_)
+            | Overlay::Replies(_)
+            | Overlay::Team(_)
+            | Overlay::Studio(_)
+            | Overlay::DesignProjects(_)
+            | Overlay::BrandKits(_)
+            | Overlay::Prompts(_)
+            | Overlay::Documents(_) => Some(Screen::Other),
+            // Transient pickers, dialogs and sheets: the screen under them stays the one in view.
+            Overlay::Palette(_) | Overlay::Goto(_) | Overlay::Confirm(_) | Overlay::Analytics(_) => None,
         });
         overlay.or_else(|| (self.trace == TraceMode::Full).then_some(Screen::Trace))
     }
@@ -95,6 +135,39 @@ impl App {
 mod tests {
     use super::super::{Width, test_app};
     use super::*;
+
+    #[tokio::test]
+    async fn the_new_surfaces_report_a_screen_instead_of_nothing() {
+        let mut app = test_app();
+        app.seen.opened = true;
+        let surfaces = [
+            (Overlay::Privacy(crate::tui::manage::Privacy { data: None, error: None, scroll: 0 }), Screen::Settings),
+            (
+                Overlay::Team(crate::tui::manage::Team { data: None, error: None, scroll: 0, pick: 0, draft: None }),
+                Screen::Other,
+            ),
+            (Overlay::RosterTools, Screen::BotDetails),
+            (
+                Overlay::AccountArchive(crate::tui::manage::AccountArchive {
+                    path: Default::default(),
+                    preview: None,
+                    report: None,
+                    error: None,
+                    scroll: 0,
+                    keep_both: false,
+                    confirm: false,
+                    busy: false,
+                }),
+                Screen::Account,
+            ),
+        ];
+        for (overlay, screen) in surfaces {
+            app.overlays.clear();
+            app.overlays.push(overlay);
+            app.report_screen();
+            assert_eq!(app.seen.screen, Some(screen), "a surface is reported, never left out");
+        }
+    }
 
     #[tokio::test]
     async fn screens_count_as_they_open_and_chats_as_the_bot_changes() {
