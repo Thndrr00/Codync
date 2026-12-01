@@ -5,6 +5,7 @@ import java.io.File
 import java.util.UUID
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -25,6 +26,7 @@ class LocalStoreAdoptTest {
         val adoption = account.adopt(local)
 
         assertNotNull(adoption)
+        assertNull("every file moved", adoption!!.warning)
         assertTrue("the identity moves with the pairings", account.hasIdentity())
         assertFalse("the signed-out context is erased", local.hasIdentity())
         val drafts = File(account.directory, "drafts-test.json").readText()

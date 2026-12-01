@@ -17,7 +17,7 @@ import javax.crypto.spec.GCMParameterSpec
 import kotlinx.serialization.json.Json
 
 /** Account-scoped, atomic storage excluded from both backup and device transfer. */
-class LocalStore(context: Context, val contextId: String = "local") {
+class LocalStore(private val context: Context, val contextId: String = "local") {
     private val scopeId = MessageDigest.getInstance("SHA-256").digest(contextId.toByteArray())
         .joinToString("") { "%02x".format(it) }
     val referenceId = referenceId(contextId)
@@ -79,13 +79,15 @@ class LocalStore(context: Context, val contextId: String = "local") {
         write(AtomicFile(File(directory, "identity")), cipher.iv + cipher.doFinal(seeds))
     }
 
-    /// What `adopt` did: how many computers came over, and whether this context's keys came with them.
-    data class Adoption(val computers: Int, val movedKeys: Boolean)
+    /// What `adopt` did: how many computers came over, whether this context's keys came with them, and
+    /// what couldn't be moved (the signed-out copy is then kept so no draft or attachment is lost).
+    data class Adoption(val computers: Int, val movedKeys: Boolean, val warning: String? = null)
 
     /**
      * Sign-in is required: the signed-out context's computers move into this account context, then it is
      * erased. A new context takes the keys and every file (drafts, order, mirrors); one that already has
-     * its own key only merges the computer list, so those computers need a new scan.
+     * its own key only merges the computer list, so those computers need a new scan. When a move fails, the
+     * computers still merge but the signed-out folder stays on disk and `warning` says what failed.
      */
     fun adopt(from: LocalStore): Adoption? {
         require(contextId != "local" && from.contextId == "local") { "Only into an account context" }
@@ -99,26 +101,34 @@ class LocalStore(context: Context, val contextId: String = "local") {
                     if (file.isDirectory) file.copyRecursively(target, overwrite = true)
                     else file.copyTo(target, overwrite = true)
                 }
+                val outgoing = File(from.directory, "outgoing")
                 if (!AttachmentFiles.moved(from.directory, directory) || !DraftBook.relocate(from.directory, directory)) {
                     throw java.io.IOException("Couldn't move this phone's drafts and attachments into the account")
+                }
+                // Queued sends name their attachments by the old absolute paths too; rewrite them before
+                // the source folder goes, so a failed rewrite keeps every file where it was.
+                for (computer in moving) {
+                    MirrorDatabase(context, directory, computer.id).use { it.relocate(outgoing, File(directory, "outgoing")) }
                 }
                 val seeds = from.seeds()
                 try { saveSeeds(seeds) } finally { seeds.fill(0) }
                 from.erase()
                 return Adoption(moving.size, true)
             } catch (error: Exception) {
-                // Fall through to the merge: a context that couldn't take every file keeps the computers.
-                android.util.Log.w("Codync", "adopting the signed-out context fell back to merging computers", error)
+                android.util.Log.w("Codync", "adopting the signed-out context kept its files after a failed move", error)
+                val warning = error.message ?: "Couldn't move this phone's drafts and attachments into the account."
+                return merge(from, moving, warning)
             }
         }
         return merge(from, moving)
     }
 
-    private fun merge(from: LocalStore, moving: List<Computer>): Adoption {
+    /** Merges the computer list; the signed-out copy is erased unless `warning` says its files couldn't move. */
+    private fun merge(from: LocalStore, moving: List<Computer>, warning: String? = null): Adoption {
         val known = computers().map { it.id }.toSet()
         saveComputers(computers() + moving.filter { it.id !in known })
-        from.erase()
-        return Adoption(moving.size, false)
+        if (warning == null) from.erase()
+        return Adoption(moving.size, false, warning)
     }
 
     fun computers(): List<Computer> {

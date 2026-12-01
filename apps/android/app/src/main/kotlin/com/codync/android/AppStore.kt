@@ -106,23 +106,11 @@ class AppStore(application: Application) : AndroidViewModel(application) {
                         null
                     }
                 }
-                if (adoption?.movedKeys == true) {
-                    // The copied mirrors name their outgoing attachments by the old account's absolute paths.
-                    val from = java.io.File(previous.directory, "outgoing")
-                    val to = java.io.File(local.directory, "outgoing")
-                    for (computer in withContext(Dispatchers.IO) { local.computers() }) {
-                        withContext(Dispatchers.IO) {
-                            try {
-                                MirrorDatabase(getApplication(), local.directory, computer.id).use { it.relocate(from, to) }
-                            } catch (error: Exception) {
-                                android.util.Log.w("Codync", "couldn't relocate queued sends for ${computer.id}", error)
-                            }
-                        }
-                    }
-                }
                 if (adoption != null && adoption.computers > 0) {
                     Analytics.capture(AnalyticsEvent.SignedOutPairingsMoved(adoption.computers, adoption.movedKeys))
                 }
+                // A failed move keeps the signed-out folder; tell the person instead of losing drafts silently.
+                adoption?.warning?.let { message -> mutableState.update { it.copy(error = message) } }
             }
             widgetOwner = withContext(Dispatchers.IO) { WidgetStore.activate(getApplication(), local.contextId) }
             PushDelivery.activate(getApplication(), userId)
