@@ -27,7 +27,10 @@
 //! `design::activity` keeps those projects' recent history (`designActivity`), and `design::review` makes a
 //! local, account-free review link for one artifact (`reviewerLink`). `design::contrast` measures
 //! the palette and proposes a fix (`contrastFix`); `design::font` checks this computer's fonts, and
-//! `design::assets` previews a site's marks and writes a brand kit. `design::insights` adds up the
+//! `design::assets` previews a site's marks and writes a brand kit. `design::kits` is the brand kit
+//! workspace itself: logos, fonts, colors and rules in one place, with `tokens.css` and `DESIGN.md`
+//! generated from it and the kit applied to bots through the ordinary design system.
+//! `design::insights` adds up the
 //! artifacts and counters (`designInsights`), and `design::charts` and `design::icons` are the static
 //! catalogs a bot starts a chart or an icon from (`chartPresets`, `iconCatalog`). `design::outline` reads
 //! a published artifact's headings, landmarks and images for screen-reader inspection (`pageOutline`),
@@ -72,6 +75,8 @@ pub mod html;
 pub mod icons;
 pub mod insights;
 pub mod integrations;
+pub mod kits;
+pub mod kits_document;
 pub mod library;
 pub mod links;
 pub mod lint;
