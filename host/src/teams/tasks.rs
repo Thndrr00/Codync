@@ -133,6 +133,11 @@ pub(super) fn owner(hub: &Hub, id: &str) -> Option<String> {
     tasks(hub).into_iter().find(|task| task.id == id)?.bot_id
 }
 
+/// Where a card stands, when it exists.
+pub(super) fn state(hub: &Hub, id: &str) -> Option<State> {
+    tasks(hub).into_iter().find(|task| task.id == id).map(|task| task.state)
+}
+
 pub fn list(hub: &Hub, b: &Value) -> Result<Value> {
     let bot = b["botId"].as_str().filter(|bot| !bot.is_empty());
     let state = b["state"].as_str().filter(|state| !state.is_empty()).map(State::parse).transpose()?;

@@ -64,7 +64,10 @@ pub fn detail(method: &str, body: &Value) -> String {
         "revokeDevice" => at("key"),
         "setTeamRole" => format!("{} {} {}", at("botId"), at("actor"), at("role")),
         "handoffTask" => format!("{} → {}", at("fromBotId"), at("toBotId")),
-        "teamAction" => format!("{} {}", at("action"), at("botId")),
+        "teamAction" => {
+            let target = [at("botId"), at("taskId")].into_iter().find(|value| !value.is_empty()).unwrap_or_default();
+            format!("{} {target}", at("action"))
+        }
         _ => {
             [at("peer"), at("computer"), at("key"), at("name")].into_iter().find(|v| !v.is_empty()).unwrap_or_default()
         }
@@ -133,6 +136,7 @@ mod tests {
         assert_eq!(detail("setApproval", &json!({"approval": "auto", "mode": "ask"})), "auto");
         assert_eq!(detail("networkRemove", &json!({"peer": "n2a_x"})), "n2a_x");
         assert_eq!(detail("setAssistants", &json!({"enabled": false})), "off");
+        assert_eq!(detail("teamAction", &json!({"action": "clearBlocker", "taskId": "t1"})), "clearBlocker t1");
         assert_eq!(
             detail("setSecurityAllowlist", &json!({"hosts": ["127.0.0.1", "nas.local"]})),
             "127.0.0.1, nas.local"

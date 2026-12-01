@@ -4,6 +4,7 @@
 //! origin's conversation; this module keeps the card, chooses a healthy target and follows the
 //! assignment the host already records.
 
+use super::tasks::State;
 use crate::api::devices::Caller;
 use crate::hub::Hub;
 use crate::store::{BotConfig, BotRow};
@@ -180,14 +181,55 @@ fn refresh(hub: &Hub, row: &mut Handoff) {
         | crate::store::runtime::AssignmentStatus::Continue => Status::Running,
         _ => Status::Queued,
     };
-    if status != row.status {
-        row.status = status;
-        row.updated_at = assignment.updated_at;
-        match status {
-            Status::Completed => row.result = assignment.outcome_detail.clone(),
-            Status::Failed | Status::Cancelled => row.error = assignment.outcome_detail.clone(),
-            _ => {}
+    if status == row.status {
+        return;
+    }
+    row.status = status;
+    row.updated_at = assignment.updated_at;
+    match status {
+        Status::Completed => row.result = assignment.outcome_detail.clone(),
+        Status::Failed | Status::Cancelled => row.error = assignment.outcome_detail.clone(),
+        _ => return,
+    }
+    if let Some(task) = row.task_id.clone() {
+        finish_task(hub, &task, status, &row.to_bot_id, assignment.outcome_detail.as_deref().unwrap_or_default());
+    }
+}
+
+/// The card change a finished handoff makes: done with the result, blocked with the failure, or
+/// back to todo when it was cancelled.
+fn task_update(status: Status, detail: &str) -> Option<(State, Value)> {
+    let line = truncate(detail, 490);
+    match status {
+        Status::Completed => {
+            Some((State::Done, json!({"state": "done", "evidence": format!("Handoff completed: {line}")})))
         }
+        Status::Failed => {
+            let reason = if detail.trim().is_empty() { "The handoff failed." } else { detail };
+            Some((
+                State::Blocked,
+                json!({
+                    "state": "blocked",
+                    "blocker": truncate(reason, 199),
+                    "evidence": format!("Handoff failed: {line}"),
+                }),
+            ))
+        }
+        Status::Cancelled => {
+            Some((State::Todo, json!({"state": "todo", "evidence": format!("Handoff cancelled: {line}")})))
+        }
+        Status::Queued | Status::Running => None,
+    }
+}
+
+fn finish_task(hub: &Hub, task: &str, status: Status, by: &str, detail: &str) {
+    let Some((state, mut update)) = task_update(status, detail) else { return };
+    if super::tasks::state(hub, task) == Some(state) {
+        return;
+    }
+    update["taskId"] = json!(task);
+    if let Err(error) = super::tasks::apply(hub, by, &update) {
+        tracing::warn!(error = format!("{error:#}"), "a handoff's card did not follow its result");
     }
 }
 
@@ -303,6 +345,9 @@ pub fn settled(hub: &Hub, request_id: &str, status: &str, detail: &str) {
         "cancelled" => Status::Cancelled,
         _ => return,
     };
+    if row.status == status {
+        return;
+    }
     row.status = status;
     row.updated_at = crate::store::now_ms();
     match status {
@@ -313,22 +358,14 @@ pub fn settled(hub: &Hub, request_id: &str, status: &str, detail: &str) {
         Status::Failed | Status::Cancelled => {
             row.error = Some(truncate(detail, 2_000));
         }
-        _ => {}
+        _ => return,
     }
     if let Some(task) = row.task_id.clone() {
-        let line = match status {
-            Status::Completed => "Handoff completed".to_owned(),
-            Status::Failed => "Handoff failed".to_owned(),
-            Status::Cancelled => "Handoff cancelled".to_owned(),
-            _ => return,
-        };
-        let _ = super::tasks::apply(
-            hub,
-            &row.to_bot_id,
-            &json!({"taskId": task, "evidence": format!("{line}: {}", truncate(detail, 500))}),
-        );
+        finish_task(hub, &task, status, &row.to_bot_id, detail);
     }
-    let _ = save(hub, &list);
+    if let Err(error) = save(hub, &list) {
+        tracing::warn!(error = format!("{error:#}"), "a handoff's result was not saved");
+    }
 }
 
 /// The status and line for a request outcome, for the transport's own settle points.
@@ -357,6 +394,27 @@ mod tests {
         assert_eq!(serde_json::to_string(&Status::Running).unwrap(), "\"running\"");
         assert_eq!(Status::parse("completed"), Status::Completed);
         assert_eq!(Status::parse("something else"), Status::Queued);
+    }
+
+    #[test]
+    fn a_finished_handoff_moves_its_card_and_keeps_the_reason() {
+        let (state, done) = task_update(Status::Completed, "all good").unwrap();
+        assert_eq!(state, State::Done);
+        assert_eq!(done["state"], "done");
+        assert_eq!(done["evidence"], "Handoff completed: all good");
+
+        let (state, failed) = task_update(Status::Failed, "boom").unwrap();
+        assert_eq!(state, State::Blocked);
+        assert_eq!(failed["state"], "blocked");
+        assert_eq!(failed["blocker"], "boom");
+
+        let (state, cancelled) = task_update(Status::Cancelled, "stopped").unwrap();
+        assert_eq!(state, State::Todo);
+        assert_eq!(cancelled["state"], "todo");
+
+        assert!(task_update(Status::Running, "").is_none());
+        let (_, long) = task_update(Status::Failed, &"x".repeat(300)).unwrap();
+        assert_eq!(long["blocker"].as_str().unwrap().chars().count(), 200);
     }
 
     #[test]
