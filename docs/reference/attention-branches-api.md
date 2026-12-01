@@ -81,4 +81,6 @@ branch accepts new messages; all states stay readable.
 ```
 
 `filter` is `all`, `unread`, `attention`, `working` or `pinned`. `saveRosterView {view}` adds or replaces by id;
-`deleteRosterView {id}` removes one. Views are per authenticated device and capped at 20.
+`deleteRosterView {id}` removes one. Views are per authenticated device and capped at 20. A client that shows
+several computers saves one id to each, so its merged list is one row whose `count`s add up; the terminal UI
+uses the same methods for the host it runs on.
