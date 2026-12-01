@@ -57,6 +57,9 @@ const LOCAL_ONLY: &[&str] = &[
     "pairing",
     "computerCall",
     "computerTools",
+    // A terminal is typed in at the computer; phones read its output and approve closing it.
+    "openTerminalTab",
+    "writeTerminalTab",
     "chatCall",
     "teamCall",
     "agentCall",

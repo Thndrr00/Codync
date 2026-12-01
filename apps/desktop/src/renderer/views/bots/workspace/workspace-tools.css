@@ -1,0 +1,38 @@
+.workspace-panel { min-width: 0; }
+.workspace-grow { flex: 1; min-width: 0; }
+.workspace-files-list, .workspace-snapshot-list, .workspace-git-status { display: flex; flex-direction: column; gap: 2px; }
+.workspace-file-row, .workspace-snapshot-row, .workspace-branch-row, .workspace-commit-row, .workspace-health-row, .workspace-diff-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 5px 6px; border-radius: 7px;
+}
+.workspace-file-row:hover, .workspace-snapshot-row:hover, .workspace-diff-row:hover { background: var(--fill); }
+.workspace-file-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.workspace-file-name:disabled { cursor: default; }
+.workspace-file-size { min-width: 58px; text-align: right; }
+.workspace-snapshot-row.selected { background: var(--fill); }
+.workspace-preview { padding: 10px; border-radius: 10px; background: var(--fill); min-width: 0; }
+.workspace-text { max-height: 420px; overflow: auto; margin: 0; padding: 10px; border-radius: 8px; background: var(--surface); color: var(--text); font: 12px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; }
+.workspace-diff-text { max-height: 320px; }
+.workspace-image { display: block; max-width: 100%; max-height: 420px; object-fit: contain; border-radius: 8px; }
+.workspace-history { max-height: 220px; overflow: auto; }
+.workspace-upload { padding: 8px; border-radius: 8px; background: var(--fill); }
+.workspace-progress { height: 4px; border-radius: 2px; background: var(--quaternary); overflow: hidden; }
+.workspace-progress > div { height: 100%; background: var(--accent); transition: width 120ms ease; }
+.workspace-diff { padding: 10px; border-radius: 10px; background: var(--fill); }
+.workspace-diff-row { cursor: pointer; }
+.workspace-diff-row.disabled { opacity: 0.55; cursor: default; }
+.workspace-check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--secondary); }
+.workspace-hash { font-family: var(--mono); min-width: 54px; }
+.workspace-pr { padding: 10px; border-radius: 10px; background: var(--fill); }
+.workspace-terminal-layout { min-height: 280px; }
+.workspace-terminal-tabs { width: 168px; flex: none; max-height: 340px; overflow: auto; }
+.workspace-terminal-tab { padding: 4px; border-radius: 6px; }
+.workspace-terminal-tab.selected { background: var(--fill); }
+.workspace-terminal-tab .workspace-file-name { flex-direction: column; align-items: flex-start; gap: 0; }
+.workspace-terminal-output {
+  min-height: 260px; max-height: 360px; overflow: auto; margin: 0; padding: 10px; border-radius: 8px;
+  background: var(--surface); color: var(--text); font: 12px/1.45 var(--mono); white-space: pre-wrap; word-break: break-word;
+}
+.workspace-terminal-matches { max-height: 120px; overflow: auto; }
+.workspace-health-summary { padding: 8px 10px; border-radius: 10px; background: var(--fill); }
+.workspace-health-summary > * { min-width: 96px; }
+.workspace-cleanup { padding: 10px; border-radius: 10px; background: var(--fill); }

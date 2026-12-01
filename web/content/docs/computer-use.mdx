@@ -118,3 +118,35 @@ A profile can also use its own **browser proxy**, set beside the profile name: `
 The desktop app's rail has a **Browser** button: it opens a browser of Codync's own, with a tab strip and an address bar, and mirrors the page it shows. Typing and clicking happen in the browser's window; the panel keeps its tabs, so a sign-in flow that opens several pages stays in one place. Up to twelve tabs; **Close all tabs** ends the browser.
 
 The panel runs on Windows for now, uses the same isolated profile folder as protected entries, and keeps no cookies between runs beyond that folder. The phone's Settings screen shows the same tabs and page picture over the computer connection.
+
+## Workspace files
+
+Every bot with a folder has a file manager. On the computer it is **Files** in the bot's computer panel; on iPhone and Android it is **Computer → Files**; the terminal UI has it in the computer sheet.
+
+Open a folder to browse it, a text file to preview up to 128 KiB, or an image to see it. **Upload** writes a file in chunks, refuses anything over 100 MiB, and never replaces an existing one. **Download** saves a copy with its size and SHA-256 checked. **Rename** and **Delete** first show exactly what will change; nothing happens until you approve. A file edited between the review and the approval is refused, so you are never asked to approve a stale version. On iPhone and Android a file that cannot be read reports the error instead of disappearing.
+
+Each file keeps its change history: uploads, renames, deletes and restores made through this panel, with time, size and who did it. Changes an agent makes with its own tools are not intercepted.
+
+## Snapshots and restore
+
+A snapshot is a checked copy of the workspace kept outside it. Build folders, dependencies and `.git` are skipped. Take one before a risky change. On the desktop, turn on **Snapshot first** before **New terminal** to take one automatically.
+
+Open a snapshot to compare it with the workspace: added, modified and deleted files. Select the files to bring back, then approve. Codync first snapshots the current state as **Before restore**, so the restore itself can be undone. Files you did not select are left alone. Old snapshots can be deleted, one approved archive at a time.
+
+## Git
+
+If the bot's folder is a git repository, **Git** shows its branch, changes, diff and recent commits. **Commit** stages what you reviewed and commits with your message. Create or switch branches, **Push** the current branch, or open a pull request with a title, description and base branch.
+
+Every write waits for approval. A pull request uses the GitHub connection you set up on the computer under **Settings → GitHub**; without one, Codync says so and changes nothing. Push is separate from opening a pull request, in that order.
+
+## Terminals
+
+A bot can have several terminals. On the desktop and in the terminal UI, **New terminal** starts a shell in the bot's folder; each tab keeps its own output, and you can search, copy, reconnect after a dropped connection and close it. Closing stops the shell, never the bot.
+
+On iPhone and Android, terminals are read-only: you see the live output, search it, copy it and approve closing a tab, but typing stays on the computer. Every terminal needs the bot's **Shell commands** permission, and writing is refused from a paired phone.
+
+## Health and cleanup
+
+**Health** shows memory, CPU and disk, the host and services, disk used by each service, the ports in use and the workspace's largest files. It also lists safe cleanup candidates: stale uploads, host temporary files, snapshots beyond the newest ten and workspace files of at least 25 MiB.
+
+Tick the files you mean to remove and approve the exact list. Codync recomputes the list at execution, refuses anything that changed, and never removes a folder. This is the one computer action the phone cannot run: iPhone and Android show the list, but cleanup is approved on the computer itself.

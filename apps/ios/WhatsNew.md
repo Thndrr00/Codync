@@ -39,6 +39,11 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - 「Extensions health」也顯示每個代理轉接器的版本、健康狀態、已套用的 workaround 數量與最近的失敗。
 - 「設定」新增「Team」：領隊 Bot 的控制室、任務看板、交接工作，以及誰能對每個 Bot 做什麼；角色分別決定對話、核准、修改規則、安裝擴充功能與查看 artifact 的權限。
 - 任務可指定負責的 Bot、狀態與阻礙，Bot 能移動卡片並留下佐證；交接工作會帶著完整脈絡送到較有空閒的 Bot 或另一台電腦，結果回到原本的對話。
+- Bot 詳情新增「Computer」頁：可直接瀏覽工作區檔案、預覽文字與圖片、上傳、下載、重新命名及刪除；重新命名與刪除會先顯示變更內容，等你確認後才執行，每個檔案也保留變更記錄。
+- 新增工作區快照：可在危險操作前建立快照、比較新增／修改／刪除的檔案，並只還原你勾選的檔案；還原前會先自動建立「還原前」快照，所以可以復原。
+- 新增 Git 面板：查看分支、變更、差異與最近提交，建立或切換分支、提交、推送，並透過電腦上的 GitHub 連線建立 Pull Request；所有寫入都需要你批准。
+- 終端機分頁在手機上為唯讀：可查看即時輸出、搜尋、複製及批准關閉分頁；輸入仍在電腦或終端機介面進行。
+- 新增電腦健康頁：查看各服務的記憶體、CPU、磁碟、使用中的連接埠、大型檔案與安全清理清單；清理只能在電腦上批准執行，手機只讀取清單。
 
 ### en-US
 - Browse studio files, saved HTML revisions and comments in read-only mode.
@@ -71,6 +76,11 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - Extensions health also summarizes every agent adapter's version, health, applied workarounds and recent failures.
 - Settings has a new Team screen: the lead bot's control room, a task board with owners, states, blockers and evidence, handoffs that choose a healthy target, and who may do what with each bot.
 - Roles decide separately whether someone can chat, approve, change rules, install extensions or see artifacts, and every role change is kept in the security log.
+- A bot's details now has a Computer page: browse its workspace, preview text and images, upload, download, rename and delete. Rename and delete show the exact change and wait for your approval, and every file keeps its change history.
+- Workspace snapshots: take one before a risky change, compare added, modified and deleted files, and restore only the files you select. A "Before restore" snapshot is taken first, so a restore can be undone.
+- A Git panel shows the branch, changes, diff and recent commits; create or switch branches, commit, push and open a pull request through the computer's GitHub connection. Every write waits for your approval.
+- Terminals are read-only on the phone: read live output, search it, copy it and approve closing a tab. Typing stays on the computer or in the terminal UI.
+- A Health page shows memory, CPU, disk, listening ports, large files and a safe cleanup list. Cleanup is approved on the computer itself; the phone only reads the list.
 
 ## 2.30.0
 

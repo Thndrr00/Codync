@@ -513,6 +513,11 @@ impl OpenDesign {
         Ok(())
     }
 
+    /// The running daemon's pid, for the computer health panel.
+    pub async fn pid(&self) -> Option<u32> {
+        self.process.lock().await.as_ref().and_then(Process::pid)
+    }
+
     /// A watchdog: the daemon died on its own, so the state says what it last printed.
     fn watch_exit(self: Arc<Self>, generation: u64, hub: Arc<Hub>) {
         tokio::spawn(async move {

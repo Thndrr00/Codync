@@ -44,7 +44,7 @@ mod security_center;
 mod services;
 mod skill;
 mod studio;
-mod style;
+pub(crate) mod style;
 mod team;
 mod time;
 mod trace;

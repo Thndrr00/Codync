@@ -1,9 +1,13 @@
 # Computer panel and capability control
 
-The host owns the panel, workspace operations and capability checks. Windows and
-TUI expose Status, Files, Terminal and Activity. Android exposes Status, Files
-and Activity, following catalog item 26's explicit mobile adaptation. It can
-revoke shell permission while a command runs elsewhere.
+The host owns the panel, workspace operations and capability checks. Every client
+shows the same surfaces: desktop and the terminal UI expose Status, Files,
+Snapshots, Git, Terminal, Health and Activity; iPhone and Android expose Status,
+Files, Snapshots, Git, read-only Terminal, Health and Activity inside a bot's
+**Computer** page. Any client can revoke shell permission while a command runs
+elsewhere, and a phone can approve a prepared file, snapshot, git or terminal
+change without typing into a terminal. Cleanup is the exception: a phone reads
+the list, but only the computer prepares and executes it.
 
 `computerPermissions` contains independent `browser`, `files` and `shell` booleans,
 all false when absent. Existing bots must explicitly enable capabilities after
@@ -13,8 +17,15 @@ cover Codync's built-in tools; an ACP harness's own filesystem, network, termina
 or computer tools remain governed by its independent permissions.
 
 The panel APIs use Control authorization: `computerPanel`, `listComputerFiles`,
-`readComputerFile`, `runComputerCommand`. Agent-facing `workspace_list`,
-`workspace_read` and `workspace_shell` use the same host implementation and gates.
+`readComputerFile`, `runComputerCommand` (the legacy one-shot command kept for older clients;
+the current panel opens terminal tabs instead), the workspace file manager
+([workspace-files](workspace-files.md)), snapshots ([workspace-snapshots](workspace-snapshots.md)),
+the git panel ([git-panel](git-panel.md)), workspace terminals
+([workspace-terminals](workspace-terminals.md)) and the health panel
+([computer-health](computer-health.md#health-panel-and-cleanup)). Every mutation goes through
+`prepareComputerAction` / `resolveComputerAction`, which binds the reviewed plan to the bot and
+executes it once. Agent-facing `workspace_list`, `workspace_read` and `workspace_shell` use the same
+host implementation and gates.
 Only metadata enters activity history; actor identity distinguishes bot, local
 owner and paired device. Existing activity records retain their bot identity.
 
