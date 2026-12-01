@@ -79,6 +79,18 @@ describe("encrypted backups", () => {
     expect((await signed(host, "GET", `/v1/host/backups/${id}`)).status).toBe(404);
   });
 
+  it("keeps the ciphertext when the row is not this account's to delete", async () => {
+    const host = await claimedHost();
+    const bytes = new TextEncoder().encode("the old account's data");
+    const id = `bkp-${crypto.randomUUID()}`;
+    await signed(host, "PUT", `/v1/host/backups/${id}?sha256=${await digest(bytes)}`, bytes);
+    // Same computer, another account: the delete removes no row, so the ciphertext stays put.
+    await env.DB.prepare("UPDATE computers SET owner_user_id = ? WHERE id = ?").bind(`other_${host.cid}`, host.cid).run();
+    expect((await signed(host, "DELETE", `/v1/host/backups/${id}`)).status).toBe(200);
+    expect(await env.DB.prepare("SELECT 1 FROM backups WHERE id = ?").bind(id).first()).not.toBeNull();
+    expect(await env.BACKUPS!.get(`${host.cid}/${id}`)).not.toBeNull();
+  });
+
   it("needs a signed request", async () => {
     const response = await SELF.fetch(`${ORIGIN}/v1/host/backups`);
     expect(response.status).toBe(401);

@@ -91,14 +91,20 @@ export async function downloadBackup(c: Ctx, [id]: string[]): Promise<Response> 
 export async function deleteBackup(c: Ctx, [id]: string[]): Promise<unknown> {
   if (!ID.test(id!)) throw new ApiError("badRequest", "Invalid backup id");
   const computer = await host(c);
-  await c.env.DB.prepare("DELETE FROM backups WHERE id = ? AND computer_id = ? AND owner_user_id = ?")
+  const deleted = await c.env.DB.prepare("DELETE FROM backups WHERE id = ? AND computer_id = ? AND owner_user_id = ?")
     .bind(id, computer.id, computer.owner_user_id)
     .run();
-  if (c.env.BACKUPS) await c.env.BACKUPS.delete(`${computer.id}/${id}`);
+  // Only the row that went away takes its ciphertext with it: object names are shared with an id
+  // the account may no longer own, so a refused delete must not reach R2.
+  if (deleted.meta.changes > 0 && c.env.BACKUPS) await c.env.BACKUPS.delete(`${computer.id}/${id}`);
   return Response.json({ deleted: true }, { headers: { "Cache-Control": "no-store" } });
 }
 
-/** Drops backups of computers or accounts that are gone, and anything older than 90 days. */
+/**
+ * Drops backups of computers or accounts that are gone, and anything older than 90 days. A row the
+ * 0009 migration kept with an empty owner (its computer had none then) has no active account to
+ * join to, so it is swept here, row and ciphertext together.
+ */
 export async function sweepBackups(env: Env, now: number): Promise<void> {
   const bucket = env.BACKUPS;
   if (!bucket) return;
