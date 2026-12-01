@@ -2,7 +2,7 @@ package com.codync.android.core
 
 import kotlinx.serialization.Serializable
 
-/** One service this computer runs (`servicesOverview`), sanitized for a phone. */
+/** One service this computer runs (`servicesOverview`): n8n, OpenDesign or ComfyUI, sanitized for a phone. */
 @Serializable data class ServiceStatus(
     val id: String,
     val name: String,
