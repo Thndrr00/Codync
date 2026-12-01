@@ -1,5 +1,13 @@
 //! Durable bot routines, shared by API clients and the built-in MCP server.
+mod calendar;
 mod check;
+pub mod compare;
+pub mod pipeline;
+mod planner;
+mod templates;
+pub mod webhook_log;
+pub mod workbench;
+mod workbench_pages;
 pub use check::Checked;
 mod editor;
 pub mod events;
@@ -29,11 +37,7 @@ use crate::{
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{
-    collections::{HashMap, HashSet},
-    str::FromStr,
-    sync::{Arc, Mutex},
-};
+use std::sync::{Arc, Mutex};
 
 const STATE_KEY: &str = "routines.v1";
 const MAX_FINISHED_RUNS: usize = 1000;
@@ -87,6 +91,12 @@ pub struct Routine {
     /// Runs post in a thread of the bot's chat instead of its main one.
     #[serde(default)]
     pub thread: bool,
+    /// The model this routine's runs use instead of the bot's (a template's parameter).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// The routines this one starts when a run of it ends (`pipeline`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pipeline: Vec<pipeline::Link>,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -155,6 +165,23 @@ pub struct Run {
     /// Occurrences that came due and did not run; the run's `status` says what happened to them.
     #[serde(default)]
     pub missed: Option<schedule::Missed>,
+    /// The run's final reply, kept (bounded) for comparing runs; the chat has the full one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output: Option<String>,
+    /// Tokens the run's turns used, as the agent reported them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tokens: Option<u64>,
+    /// What the run cost, when the agent reported a cost.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost_currency: Option<String>,
+    /// The artifacts the bot created or changed while the run ran.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub artifacts: Vec<compare::RunArtifact>,
+    /// The upstream run of a pipeline that started this one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pipeline: Option<pipeline::Origin>,
 }
 
 impl Run {
@@ -168,6 +195,9 @@ impl Run {
 struct State {
     routines: Vec<Routine>,
     runs: Vec<Run>,
+    /// Running pipeline steps whose pipeline was cancelled: their links skip when they end.
+    #[serde(default)]
+    cancelled_pipelines: Vec<String>,
 }
 
 pub struct Routines {
@@ -214,34 +244,6 @@ fn hook_set(state: &State) -> Vec<Hook> {
 
 fn webhook_key() -> String {
     format!("{}{}", uuid::Uuid::new_v4().simple(), uuid::Uuid::new_v4().simple())
-}
-
-/// Marks each run and occurrence with how many different routines share its minute: more than one
-/// is a schedule conflict. A run and the occurrence it stood for count once.
-fn mark_conflicts(runs: &mut [Value], scheduled: &mut [Value]) {
-    let mut by_at: HashMap<i64, HashSet<String>> = HashMap::new();
-    for run in runs.iter() {
-        let (Some(routine), Some(at)) = (run["routineId"].as_str(), at_of(run)) else { continue };
-        by_at.entry(at).or_default().insert(routine.to_owned());
-    }
-    for occurrence in scheduled.iter() {
-        let (Some(routine), Some(at)) = (occurrence["routineId"].as_str(), at_of(occurrence)) else { continue };
-        by_at.entry(at).or_default().insert(routine.to_owned());
-    }
-    for run in runs.iter_mut() {
-        if let Some(at) = at_of(run) {
-            run["conflict"] = json!(by_at.get(&at).map_or(1, HashSet::len));
-        }
-    }
-    for occurrence in scheduled.iter_mut() {
-        if let Some(at) = at_of(occurrence) {
-            occurrence["conflict"] = json!(by_at.get(&at).map_or(1, HashSet::len));
-        }
-    }
-}
-
-fn at_of(value: &Value) -> Option<i64> {
-    value["scheduledFor"].as_i64().or_else(|| value["at"].as_i64()).or_else(|| value["createdAt"].as_i64())
 }
 
 impl Routines {
@@ -329,81 +331,6 @@ impl Routines {
         self.state.locked().routines.iter().any(|r| r.id == id && r.bot_id == bot && !r.deleted)
     }
 
-    /// The bot's calendar for [from, to]: the runs that stand for moments in the window, and the
-    /// clock occurrences of its enabled routines that are still to come.
-    pub fn calendar(&self, bot: &str, from: i64, to: i64) -> Result<Value> {
-        if to.saturating_sub(from) > 60 * 86_400_000 {
-            bail!("the calendar window must be at most 60 days");
-        }
-        let state = self.state.locked();
-        let mut runs = state
-            .runs
-            .iter()
-            .filter(|r| r.bot_id == bot)
-            .filter_map(|run| {
-                let at = run.scheduled_for.unwrap_or(run.created_at);
-                (from..=to).contains(&at).then(|| {
-                    json!({"id": run.id, "routineId": run.routine_id, "at": at, "status": run.status,
-                            "skipped": run.status == Status::Cancelled && run.scheduled_for.is_some()})
-                })
-            })
-            .collect::<Vec<_>>();
-        let now = now_ms();
-        let mut scheduled: Vec<Value> = vec![];
-        for r in state.routines.iter().filter(|r| r.bot_id == bot && !r.deleted && r.enabled) {
-            for (trigger, next) in r.triggers.iter().zip(&r.next_runs) {
-                match trigger {
-                    Trigger::Interval { seconds } => {
-                        let Some(step) = seconds.checked_mul(1000).filter(|s| *s > 0) else {
-                            continue;
-                        };
-                        let mut at = next.unwrap_or(now);
-                        if at <= now {
-                            at += (now.saturating_sub(at) / step + 1) * step;
-                        }
-                        while at <= to && scheduled.len() < 1000 {
-                            scheduled.push(json!({"routineId": r.id, "at": at}));
-                            at += step;
-                        }
-                    }
-                    Trigger::Once { at } => {
-                        if *at > now && *at <= to {
-                            scheduled.push(json!({"routineId": r.id, "at": at}));
-                        }
-                    }
-                    Trigger::Cron { expression, time_zone } => {
-                        let (Ok(zone), Ok(cron)) =
-                            (time_zone.parse::<chrono_tz::Tz>(), croner::Cron::from_str(expression))
-                        else {
-                            continue;
-                        };
-                        let Some(mut t) =
-                            chrono::DateTime::<chrono::Utc>::from_timestamp_millis(now).map(|d| d.with_timezone(&zone))
-                        else {
-                            continue;
-                        };
-                        while let Ok(next) = cron.find_next_occurrence(&t, false) {
-                            t = next;
-                            let at = t.timestamp_millis();
-                            if at > to || scheduled.len() >= 1000 {
-                                break;
-                            }
-                            scheduled.push(json!({"routineId": r.id, "at": at}));
-                        }
-                    }
-                    Trigger::Webhook | Trigger::Event { .. } | Trigger::Watch { .. } => {}
-                }
-            }
-        }
-        scheduled.sort_by_key(|e| e["at"].as_i64().unwrap_or(0));
-        mark_conflicts(&mut runs, &mut scheduled);
-        Ok(json!({
-            "routines": state.routines.iter().filter(|r| r.bot_id == bot && !r.deleted).map(public).collect::<Vec<_>>(),
-            "runs": runs,
-            "scheduled": scheduled,
-        }))
-    }
-
     pub fn save(&self, hub: &Hub, bot: &str, body: &Value) -> Result<Value> {
         let row = hub
             .store
@@ -471,6 +398,12 @@ impl Routines {
                 ),
                 outputs: wanted_outputs.or_else(|| old.as_ref().map(|r| r.outputs.clone())).unwrap_or_default(),
                 thread: body["thread"].as_bool().unwrap_or_else(|| old.as_ref().is_some_and(|r| r.thread)),
+                model: match body.get("model") {
+                    Some(Value::String(m)) if !m.trim().is_empty() => Some(m.trim().to_owned()),
+                    Some(Value::String(_) | Value::Null) => None,
+                    _ => old.as_ref().and_then(|r| r.model.clone()),
+                },
+                pipeline: old.as_ref().map(|r| r.pipeline.clone()).unwrap_or_default(),
             };
             if !(1..=86_400).contains(&r.timeout_seconds) {
                 bail!("timeoutSeconds must be between 1 and 86400");
@@ -522,6 +455,10 @@ impl Routines {
             r.enabled = false;
             r.webhook_key.clear();
             cancel_pending(s, id);
+            // Links that pointed at it go with it, so no pipeline keeps a dead step.
+            for other in &mut s.routines {
+                other.pipeline.retain(|link| link.routine_id.as_str() != id);
+            }
             Ok(retry::forget(s, |run| run.routine_id == id))
         })?;
         retry::withdraw(hub, &withdrawn);
@@ -630,9 +567,24 @@ impl Routines {
 
     /// One delivery from the local endpoint or the cloud: checks the key or signature, then
     /// queues a run when the event matches. Retries of a delivery id return its first run.
+    /// Every call to a known routine is kept for the webhook inspector (`webhook_log`).
     pub fn receive(&self, hub: &Hub, id: &str, headers: &hooks::Headers, body: &[u8]) -> Result<Value, Refused> {
+        let started = std::time::Instant::now();
+        let authorized = self
+            .state
+            .locked()
+            .routines
+            .iter()
+            .any(|r| r.id == id && !r.deleted && hooks::authorized(&r.webhook_key, headers, body));
+        let result = if authorized { self.deliver(hub, id, headers, body) } else { Err(Refused::Unauthorized) };
+        webhook_log::record(hub, id, webhook_log::Source::Delivery, headers, body, &result, started.elapsed());
+        result
+    }
+
+    /// A delivery whose sender is known to be allowed: queues a run when the event matches.
+    fn deliver(&self, hub: &Hub, id: &str, headers: &hooks::Headers, body: &[u8]) -> Result<Value, Refused> {
         let r = self.state.locked().routines.iter().find(|r| r.id == id && !r.deleted).cloned();
-        let Some(r) = r.filter(|r| hooks::authorized(&r.webhook_key, headers, body)) else {
+        let Some(r) = r else {
             return Err(Refused::Unauthorized);
         };
         let delivery = hooks::delivery_id(headers)?;
@@ -673,7 +625,7 @@ pub(crate) fn public(r: &Routine) -> Value {
     json!({"id":r.id,"botId":r.bot_id,"name":r.name,"instruction":r.instruction,"triggers":r.triggers,"enabled":r.enabled,"createdAt":r.created_at,"updatedAt":r.updated_at,
         "timeoutSeconds":r.timeout_seconds,"lastError":r.last_error,"missedPolicy":r.missed_policy,"limitPolicy":r.limit_policy,
         "outputs":r.outputs,"outputDescriptions":r.outputs.iter().map(outputs::describe).collect::<Vec<_>>(),
-        "thread":r.thread,
+        "thread":r.thread,"model":r.model,"pipeline":r.pipeline,
         "triggerDescriptions":r.triggers.iter().map(Trigger::description).collect::<Vec<_>>(),"nextRunAt": if r.enabled {r.next_runs.iter().flatten().min().copied()} else {None}})
 }
 fn new_run(r: &Routine, event: Value, delivery_id: Option<String>) -> Run {
@@ -698,6 +650,12 @@ fn new_run(r: &Routine, event: Value, delivery_id: Option<String>) -> Run {
         failure_code: None,
         scheduled_for: None,
         missed: None,
+        output: None,
+        tokens: None,
+        cost: None,
+        cost_currency: None,
+        artifacts: Vec::new(),
+        pipeline: None,
     }
 }
 

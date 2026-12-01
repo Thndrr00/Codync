@@ -170,6 +170,18 @@ impl Actor {
                 if let Some(used) = u["used"].as_u64() {
                     self.track_usage(used, u["size"].as_u64().unwrap_or(0));
                 }
+                // A routine run has a session of its own, so the session's total cost is the run's.
+                if let Some(run) = &self.active_routine
+                    && let Some(amount) = u["cost"]["amount"].as_f64()
+                    && let Err(error) = self.hub.routines.set_cost(
+                        &self.hub.store,
+                        run,
+                        amount,
+                        u["cost"]["currency"].as_str().unwrap_or("USD"),
+                    )
+                {
+                    tracing::warn!(bot = %self.cfg.id, run = %run, error = format!("{error:#}"), "couldn't record a routine run's cost");
+                }
             }
             "plan" => {
                 let data = json!({"entries": u["entries"].clone(), "author": self.cfg.id});

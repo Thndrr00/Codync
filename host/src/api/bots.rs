@@ -15,6 +15,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         return Ok(ControlFlow::Break(answer));
     }
     Ok(ControlFlow::Break(match method {
+        "routineWorkbench" => crate::routines::workbench::call(hub, &b)?,
         "routineSchedule" => crate::routines::schedule_preview(&b, crate::store::now_ms())?,
         "browserProxy" => {
             let bot = str_arg(&b, "botId")?;

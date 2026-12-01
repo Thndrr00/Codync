@@ -8,6 +8,12 @@ impl Actor {
     /// Counts a finished turn's `usage` and reacts to any budget it crossed.
     pub(super) fn count_spend(&self, usage: &serde_json::Value) {
         let tokens = crate::budget::spent(usage);
+        // The turn was a routine run's (one turn at a time): the run keeps its own count for comparing runs.
+        if let Some(run) = &self.active_routine
+            && let Err(error) = self.hub.routines.add_tokens(&self.hub.store, run, tokens)
+        {
+            tracing::warn!(bot = %self.cfg.id, run = %run, error = format!("{error:#}"), "couldn't count a routine run's tokens");
+        }
         for (key, crossed) in self.hub.budget.record(&self.hub.store, &self.cfg.id, crate::store::now_ms(), tokens) {
             self.budget_crossed(&key, crossed);
         }

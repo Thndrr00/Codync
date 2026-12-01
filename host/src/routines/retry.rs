@@ -41,6 +41,7 @@ pub fn after_failure(s: &mut State, failed: usize, safe: bool, now: i64) -> Vec<
             s.runs[wake].not_before.unwrap_or(now)
         } else {
             let mut next = new_run(routine, run.event.clone(), None);
+            next.pipeline = run.pipeline.clone();
             next.attempt = attempt;
             next.not_before = Some(now + delay * 1000);
             s.runs.push(next);
@@ -128,7 +129,7 @@ mod tests {
         let mut run: Run = new_run(&r, json!({"source":"schedule"}), None);
         run.status = Status::Failed;
         run.attempt = attempt;
-        (State { routines: vec![r], runs: vec![run] }, 0)
+        (State { routines: vec![r], runs: vec![run], ..State::default() }, 0)
     }
 
     #[test]
