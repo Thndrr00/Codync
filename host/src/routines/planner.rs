@@ -90,7 +90,7 @@ pub(super) fn plan(hub: &Hub, bot: &str) -> Result<Value> {
             slot.3 = proposed + duration;
         }
     }
-    Ok(json!({"suggestions":suggestions,"truncated":calendar["truncated"],"usage":usage}))
+    Ok(json!({"suggestions":suggestions,"truncated":calendar["truncated"]}))
 }
 
 fn estimate(state: &State, id: &str) -> i64 {
@@ -159,7 +159,40 @@ pub(super) fn apply(hub: &Hub, bot: &str, changes: &Value) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::unwrap_used)]
     use super::*;
+    use crate::remote::identity::Identity;
+    use crate::store::BotConfig;
+    use std::path::PathBuf;
+
+    /// A hub with two agent bots and one routine (`routine`) on `bot`, ready for the calendar.
+    fn hub(name: &str) -> (Arc<Hub>, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("codync-planner-{name}-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        for (id, bot) in [("bot", "Mika"), ("other", "Nori")] {
+            let cfg: BotConfig =
+                serde_json::from_value(json!({"id": id, "name": bot, "cwd": dir.display().to_string()})).unwrap();
+            store.save_bot(&cfg).unwrap();
+        }
+        let hub = Hub::new(store, format!("planner-{name}"), Identity::load_or_create(&dir).unwrap(), "t".into(), 0);
+        hub.routines
+            .change(&hub.store, |s| {
+                s.routines.push(super::super::tests::routine());
+                Ok(())
+            })
+            .unwrap();
+        (hub, dir)
+    }
+
+    fn updated_at(hub: &Hub, id: &str) -> i64 {
+        hub.routines.state.locked().routines.iter().find(|r| r.id == id).unwrap().updated_at
+    }
+
+    fn next_runs(hub: &Hub, id: &str) -> Vec<Option<i64>> {
+        hub.routines.state.locked().routines.iter().find(|r| r.id == id).unwrap().next_runs.clone()
+    }
+
     #[test]
     fn duration_estimate_ignores_unfinished_runs_and_uses_median() {
         let r = super::super::tests::routine();
@@ -171,5 +204,106 @@ mod tests {
             state.runs.push(run);
         }
         assert_eq!(estimate(&state, &r.id), 120_000);
+    }
+
+    #[test]
+    fn a_plan_names_its_suggestions_without_the_usage_report() {
+        let (hub, dir) = hub("plan");
+        hub.routines
+            .change(&hub.store, |s| {
+                s.routines[0].triggers = vec![Trigger::Interval { seconds: 3600 }];
+                Ok(())
+            })
+            .unwrap();
+        let plan = plan(&hub, "bot").unwrap();
+        assert!(plan["suggestions"].is_array());
+        assert!(plan.get("usage").is_none(), "the page shows proposals, not the whole usage report");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_batch_keeps_between_one_and_a_hundred_changes() {
+        let (hub, dir) = hub("cap");
+        let at = now_ms() + 3_600_000;
+        let item = json!({"routineId": "routine", "updatedAt": 0, "to": at});
+        assert_eq!(apply(&hub, "bot", &json!([])).unwrap_err().to_string(), "choose 1 to 100 changes");
+        assert_eq!(
+            apply(&hub, "bot", &Value::Array(vec![item.clone(); 101])).unwrap_err().to_string(),
+            "choose 1 to 100 changes"
+        );
+        let repeated = apply(&hub, "bot", &Value::Array(vec![item; 2])).unwrap_err().to_string();
+        assert!(repeated.contains("duplicate routine"), "{repeated}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_plan_made_before_an_edit_is_refused() {
+        let (hub, dir) = hub("stale");
+        let stale = json!([{"routineId": "routine", "updatedAt": updated_at(&hub, "routine") + 1,
+            "to": now_ms() + 3_600_000}]);
+        let message = apply(&hub, "bot", &stale).unwrap_err().to_string();
+        assert!(message.contains("refresh the plan"), "{message}");
+        assert_eq!(next_runs(&hub, "routine"), [Some(60_000)], "a refused plan changes nothing");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_batch_that_fails_partway_changes_nothing() {
+        let (hub, dir) = hub("atomic");
+        let mut later = super::super::tests::routine();
+        later.id = "later".into();
+        later.next_runs = vec![Some(120_000)];
+        later.updated_at = 5;
+        hub.routines
+            .change(&hub.store, |s| {
+                s.routines.push(later);
+                Ok(())
+            })
+            .unwrap();
+        let at = now_ms() + 3_600_000;
+        let batch = json!([
+            {"routineId": "routine", "updatedAt": 0, "to": at},
+            {"routineId": "later", "updatedAt": 4, "to": at},
+        ]);
+        assert!(apply(&hub, "bot", &batch).is_err(), "the second change is stale");
+        assert_eq!(next_runs(&hub, "routine"), [Some(60_000)], "the first change is not kept");
+        assert_eq!(updated_at(&hub, "routine"), 0);
+        assert_eq!(next_runs(&hub, "later"), [Some(120_000)]);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn an_approved_batch_reschedules_and_moves() {
+        let (hub, dir) = hub("apply");
+        let at = now_ms() + 3_600_000;
+        let batch = json!([{"routineId": "routine", "updatedAt": 0, "to": at, "targetBotId": "other"}]);
+        apply(&hub, "bot", &batch).unwrap();
+        let state = hub.routines.state.locked();
+        let routine = state.routines.iter().find(|r| r.id == "routine").unwrap();
+        assert_eq!(routine.next_runs, [Some(at)]);
+        assert_eq!(routine.bot_id, "other");
+        assert!(routine.updated_at > 0);
+        drop(state);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_move_only_goes_to_an_agent_bot() {
+        let (hub, dir) = hub("move");
+        let group: BotConfig = serde_json::from_value(
+            json!({"id": "team", "kind": "group", "name": "Team", "cwd": dir.display().to_string()}),
+        )
+        .unwrap();
+        hub.store.save_bot(&group).unwrap();
+        let batch = json!([{"routineId": "routine", "updatedAt": 0, "targetBotId": "team"}]);
+        assert_eq!(apply(&hub, "bot", &batch).unwrap_err().to_string(), "choose an agent bot");
+        let missing = json!([{"routineId": "routine", "updatedAt": 0, "targetBotId": "removed"}]);
+        assert_eq!(apply(&hub, "bot", &missing).unwrap_err().to_string(), "choose an agent bot");
+        assert_eq!(
+            hub.routines.state.locked().routines[0].bot_id,
+            "bot",
+            "a refused move leaves the routine where it was"
+        );
+        let _ = std::fs::remove_dir_all(dir);
     }
 }
