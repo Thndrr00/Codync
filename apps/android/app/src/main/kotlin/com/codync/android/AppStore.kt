@@ -101,6 +101,16 @@ class AppStore(application: Application) : AndroidViewModel(application) {
                 // Computers paired before sign-in was required move into this account, keys included when
                 // this context is new. A failure keeps the signed-out copy and never blocks sign-in.
                 val adoption = withContext(Dispatchers.IO) { runCatching { local.adopt(previous) }.getOrNull() }
+                if (adoption?.movedKeys == true) {
+                    // The copied mirrors name their outgoing attachments by the old account's absolute paths.
+                    val from = java.io.File(previous.directory, "outgoing").absolutePath
+                    val to = java.io.File(local.directory, "outgoing").absolutePath
+                    for (computer in withContext(Dispatchers.IO) { local.computers() }) {
+                        withContext(Dispatchers.IO) {
+                            runCatching { MirrorDatabase(getApplication(), local.directory, computer.id).use { it.relocate(from, to) } }
+                        }
+                    }
+                }
                 if (adoption != null && adoption.computers > 0) {
                     Analytics.capture(AnalyticsEvent.SignedOutPairingsMoved(adoption.computers, adoption.movedKeys))
                 }
