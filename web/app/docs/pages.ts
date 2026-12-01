@@ -11,6 +11,12 @@ export const docSections: { title: string; pages: DocPage[] }[] = [
         title: "Getting started",
         description: "Install Codync on your computer, pair your iPhone, create your first bot and send it a message.",
       },
+      {
+        slug: "cross-device",
+        title: "Drafts, offline work and alerts",
+        description:
+          "Keep drafts and reading positions on every device, queue messages and approvals offline, search everything, and choose notification rules, quiet hours and a daily summary.",
+      },
     ],
   },
   {
@@ -25,6 +31,12 @@ export const docSections: { title: string; pages: DocPage[] }[] = [
         slug: "agents",
         title: "Agents",
         description: "Which coding agents Codync runs, how it finds them, and how to install, sign in and pick models.",
+      },
+      {
+        slug: "cross-device",
+        title: "Across your devices",
+        description:
+          "Drafts and reading positions, working offline, searching everything, notification rules, quiet hours and routing answers from a notification.",
       },
       {
         slug: "conversations",
