@@ -60,6 +60,7 @@ mod shell;
 mod signing;
 mod slack;
 mod store;
+mod sync;
 mod telegram;
 mod theme;
 mod tui;

@@ -91,6 +91,11 @@ pub async fn dispatch(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -
 }
 
 async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Result<Value> {
+    // Cross-device state, global search and notification rules are their own group so
+    // every client reaches them through the same names.
+    if let Some(answer) = crate::sync::call(hub, caller, method, &b)? {
+        return Ok(answer);
+    }
     if crate::chat::artifact_fetch::METHODS.contains(&method) {
         return crate::chat::artifact_fetch::call(hub, method, &b).await;
     }

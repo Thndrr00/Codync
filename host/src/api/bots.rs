@@ -41,7 +41,18 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             b["from"].as_i64().context("from is required")?,
             b["to"].as_i64().context("to is required")?,
         )?,
-        "saveRoutine" => hub.routines.save(hub, str_arg(&b, "botId")?, &b)?,
+        "saveRoutine" => {
+            // A routine created while offline keeps the id its first replay got, so the
+            // same queued operation never makes a second routine.
+            let bot = str_arg(&b, "botId")?.to_owned();
+            let mut b = b;
+            if b["id"].is_null()
+                && let Some(nonce) = b["clientNonce"].as_str().filter(|nonce| !nonce.is_empty())
+            {
+                b["id"] = crate::sync::offline_routine_id(hub, &bot, nonce)?.into();
+            }
+            hub.routines.save(hub, &bot, &b)?
+        }
         "setRoutineEnabled" => hub.routines.set_enabled(
             &hub.store,
             str_arg(&b, "botId")?,

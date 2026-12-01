@@ -466,6 +466,9 @@ impl Hub {
                 tracing::warn!(bot = id, error = format!("{error:#}"), "couldn't queue a deleted bot's public links");
             }
             let rev = self.store.delete_bot(id)?;
+            if let Err(error) = self.store.forget_synced_chat(id) {
+                tracing::warn!(bot = id, error = %error, "couldn't forget a deleted bot's synced draft");
+            }
             self.computer.revoke_all(id);
             let _ =
                 self.events.send(json!({"type": "bot", "rev": rev, "bot": {"id": id, "deleted": true, "rev": rev}}));

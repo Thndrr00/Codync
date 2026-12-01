@@ -185,6 +185,7 @@ impl Routines {
         }
         hub.drop_side(&format!("{bot}|{id}"));
         self.release(&bot);
+        crate::remote::push::live_activity_routine(hub, &bot, Some(1.0), true);
         Ok(())
     }
 
