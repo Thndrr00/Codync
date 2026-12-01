@@ -131,7 +131,7 @@ public final class ComputerToolsStore {
 
     public func upload(name: String, data: Data) async {
         guard busy == false else { return }
-        guard data.count <= 100 * 1024 * 1024 else {
+        guard !WorkspaceLimits.isTooLarge(Int64(data.count)) else {
             error = "A workspace file is at most 100 MiB."
             return
         }
@@ -173,6 +173,9 @@ public final class ComputerToolsStore {
             var body = WorkspaceRequest(botId: botId)
             body.path = path
             let info: WorkspaceFileInfo = try await request("workspaceFileInfo", body)
+            guard !WorkspaceLimits.isTooLarge(info.size) else {
+                throw FileDownloadError.tooLarge
+            }
             let bytes = try await fetchData(path, info: info)
             let folder = FileManager.default.temporaryDirectory.appendingPathComponent("codync-workspace-\(UUID().uuidString)", isDirectory: true)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -186,6 +189,7 @@ public final class ComputerToolsStore {
     }
 
     private func fetchData(_ path: String, info: WorkspaceFileInfo) async throws -> Data {
+        guard !WorkspaceLimits.isTooLarge(info.size) else { throw FileDownloadError.tooLarge }
         var bytes = Data(capacity: Int(info.size))
         var offset: Int64 = 0
         while offset < info.size {
@@ -193,7 +197,8 @@ public final class ComputerToolsStore {
             body.path = path
             body.offset = offset
             let chunk: [String: CodableValue] = try await request("downloadWorkspaceFile", body)
-            guard let text = chunk["data"]?.string, let data = Data(base64Encoded: text), !data.isEmpty else {
+            guard let text = chunk["data"]?.string, let data = Data(base64Encoded: text), !data.isEmpty,
+                  Int64(data.count) <= info.size - offset else {
                 throw CocoaError(.fileReadCorruptFile)
             }
             bytes.append(data)

@@ -16,6 +16,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 
+internal const val WORKSPACE_FILE_LIMIT = 100L * 1024 * 1024
+
+/** The host refuses a workspace file above the limit; the phone checks before reading or saving one. */
+internal fun workspaceFileTooLarge(size: Long) = size > WORKSPACE_FILE_LIMIT
+
 @Serializable internal data class WorkspaceEntry(
     val name: String, val directory: Boolean, val link: Boolean = false,
     val size: Long = 0, val modified: Long? = null,
@@ -172,7 +177,7 @@ internal class WorkspaceToolsModel(private val botId: String, private val store:
                 val text = WireJson.decodeFromJsonElement<WorkspacePreview>(call("previewWorkspaceFile", buildJsonObject { put("path", target) }))
                 if (asked != sequence || !active()) return@launch
                 info = saved; preview = text; history = emptyList()
-                if (saved.image && saved.size <= 20 * 1024 * 1024) previewImage = fetchData(target, saved.sha256)
+                if (saved.image && saved.size <= 20 * 1024 * 1024) previewImage = fetchData(target, saved.size, saved.sha256)
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) { if (asked == sequence) fail(failure) }
             finally { if (asked == sequence) loading = false }
@@ -194,7 +199,7 @@ internal class WorkspaceToolsModel(private val botId: String, private val store:
 
     fun upload(name: String, data: ByteArray) {
         if (!active() || busy) return
-        if (data.size > 100 * 1024 * 1024) {
+        if (workspaceFileTooLarge(data.size.toLong())) {
             error = "A workspace file is at most 100 MiB."
             return
         }
@@ -228,7 +233,11 @@ internal class WorkspaceToolsModel(private val botId: String, private val store:
         scope.launch {
             try {
                 val info = WireJson.decodeFromJsonElement<WorkspaceFileInfo>(call("workspaceFileInfo", buildJsonObject { put("path", target) }))
-                val bytes = fetchData(target, info.sha256)
+                if (workspaceFileTooLarge(info.size)) {
+                    error = "A workspace file is at most 100 MiB."
+                    return@launch
+                }
+                val bytes = fetchData(target, info.size, info.sha256)
                 val folder = withContext(Dispatchers.IO) { store.attachments.shareFolder() }
                 withContext(Dispatchers.IO) {
                     folder.mkdirs()
@@ -241,15 +250,18 @@ internal class WorkspaceToolsModel(private val botId: String, private val store:
         }
     }
 
-    private suspend fun fetchData(target: String, sha256: String): ByteArray {
+    private suspend fun fetchData(target: String, size: Long, sha256: String): ByteArray {
+        check(!workspaceFileTooLarge(size)) { "A workspace file is at most 100 MiB." }
         var offset = 0L
-        val out = java.io.ByteArrayOutputStream()
-        do {
+        val out = java.io.ByteArrayOutputStream(size.toInt())
+        while (offset < size) {
             val chunk = call("downloadWorkspaceFile", buildJsonObject { put("path", target); put("offset", offset) }, 60_000)
-            val data = chunk["data"]?.jsonPrimitive?.content?.let { Base64.decode(it, Base64.DEFAULT) } ?: throw IllegalStateException("The download was truncated.")
-            if (data.isEmpty()) break
+            val data = chunk["data"]?.jsonPrimitive?.content?.let { Base64.decode(it, Base64.DEFAULT) }
+                ?: throw IllegalStateException("The download was truncated.")
+            if (data.isEmpty()) throw IllegalStateException("The download was truncated.")
+            check(offset + data.size <= size) { "The download was larger than the file." }
             out.write(data); offset += data.size.toLong()
-        } while (true)
+        }
         val bytes = out.toByteArray()
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         check(digest == sha256) { "The file failed its integrity check; try the download again." }

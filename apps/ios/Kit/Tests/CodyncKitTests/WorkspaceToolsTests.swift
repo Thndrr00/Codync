@@ -2,6 +2,11 @@ import Foundation
 import Testing
 @testable import CodyncKit
 
+@Test func aWorkspaceFileBeyondTheLimitIsRefused() {
+    #expect(!WorkspaceLimits.isTooLarge(WorkspaceLimits.maxFile))
+    #expect(WorkspaceLimits.isTooLarge(WorkspaceLimits.maxFile + 1))
+}
+
 @Test func decodesWorkspaceSnapshotDiffAndApproval() throws {
     let diff = try JSONDecoder().decode(WorkspaceSnapshotDiff.self, from: Data(#"""
     {"snapshotId":"s1","added":[{"path":"new.md","size":4}],"modified":[],"deleted":[{"path":"old.md","size":2}],"files":2,"bytes":6}

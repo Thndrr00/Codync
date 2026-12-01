@@ -135,7 +135,7 @@ struct ComputerFilesView: View {
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
                 if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
-                   size > 100 * 1024 * 1024 {
+                   WorkspaceLimits.isTooLarge(Int64(size)) {
                     Task { @MainActor in model.report("A workspace file is at most 100 MiB.") }
                     return
                 }

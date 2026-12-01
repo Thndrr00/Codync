@@ -3,11 +3,17 @@ package com.codync.android
 import com.codync.android.core.WireJson
 import kotlinx.serialization.decodeFromString
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WorkspaceToolsTest {
+    @Test fun aWorkspaceFileBeyondTheLimitIsRefused() {
+        assertFalse(workspaceFileTooLarge(WORKSPACE_FILE_LIMIT))
+        assertTrue(workspaceFileTooLarge(WORKSPACE_FILE_LIMIT + 1))
+    }
+
     @Test fun listingAndDiffDecodeTheHostShape() {
         val listing = WireJson.decodeFromString<WorkspaceListing>(
             """{"items":[{"name":"src","directory":true,"link":false,"size":0,"modified":5}],"truncated":false}""",
