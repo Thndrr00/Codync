@@ -303,7 +303,7 @@ impl Services {
             "stderr": stderr,
             "timedOut": timed_out,
             "ms": u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
-            "services": state["services"].clone(),
+            "services": state,
         }))
     }
 
@@ -421,21 +421,15 @@ async fn check(url: &str, service: &str) -> Result<(Option<String>, Option<Strin
                 .with_context(|| format!("asking {url}"))?;
             Ok(None)
         }
-    }
-    .unwrap_or(None);
+    }?;
     let latest = if service == "forgejo" {
         // Forgejo lives on Codeberg; its API lists releases the same way.
-        get_json("https://codeberg.org/api/v1/repos/forgejo/forgejo/releases?limit=1")
-            .await
-            .ok()
-            .and_then(|v| v.as_array().and_then(|releases| releases.first().cloned()))
-            .and_then(|release| text(&release["tag_name"]))
+        let releases = get_json("https://codeberg.org/api/v1/repos/forgejo/forgejo/releases?limit=1").await?;
+        releases.as_array().and_then(|releases| releases.first()).and_then(|release| text(&release["tag_name"]))
     } else {
         let repo = SERVICES.iter().find(|(id, _, _)| *id == service).map(|(_, _, repo)| *repo).unwrap_or_default();
-        get_json(&format!("https://api.github.com/repos/{repo}/releases/latest"))
-            .await
-            .ok()
-            .and_then(|v| text(&v["tag_name"]))
+        let release = get_json(&format!("https://api.github.com/repos/{repo}/releases/latest")).await?;
+        text(&release["tag_name"])
     }
     .map(|tag| tag_version(&tag));
     Ok((version, latest))

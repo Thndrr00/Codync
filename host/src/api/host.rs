@@ -398,9 +398,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         }
         "serviceUpdate" => {
             let answer = hub.services.update(&hub.store, str_arg(&b, "service")?).await?;
-            if let Some(state) = answer.get("services") {
-                let _ = hub.events.send(json!({"type": "services", "services": state.clone()}));
-            }
+            let _ = hub.events.send(json!({"type": "services", "services": hub.services.state_local()}));
             answer
         }
         "computerTools" => crate::screen::computer_tools(hub).await,

@@ -81,6 +81,10 @@ service, but the command and the update itself stay on the computer: `setService
 `serviceUpdate` are local-only, and `servicesStatus` and the `services` events leave the command out
 for a paired device.
 
+A service that doesn't tell its version without signing in has nothing to compare, so **Update** is
+manual: it appears whenever a command is saved, and **Update all** includes it when the latest release
+is known. The ten-minute limit stops the shell that ran the line; a daemon it starts can keep running.
+
 ## Adding a service
 
 One shared list, the host's table and the demo's sample state:
