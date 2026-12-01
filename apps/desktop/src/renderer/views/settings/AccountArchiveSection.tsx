@@ -114,7 +114,7 @@ export function AccountArchiveSection({ store }: { store: BotStore }) {
       >
         <VStack className="settings-stack">
           <Text size="caption" tone="secondary">
-            {tr('Give the file to nobody you don’t trust: memory and bot instructions are readable in it.')}
+            {tr("Give the file to nobody you don't trust: memory and bot instructions are readable in it.")}
           </Text>
           <Button kind="secondary" disabled={exporting || offline} onClick={() => void exportAccount()}>
             {exporting ? tr('Preparing…') : tr('Export account file')}
