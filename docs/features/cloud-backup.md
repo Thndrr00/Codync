@@ -66,8 +66,13 @@ The cloud is deployed by hand ([releasing cloud changes](../guides/environments-
 
 1. Create the R2 buckets `codync-backups` (main) and `codync-backups-dev` (dev), and set the
    `BACKUPS` binding in `cloud/wrangler.toml` (already there).
-2. Apply migration `0008_backups.sql`: `npx wrangler d1 migrations apply codync-dev --env dev --remote`
-   and `npx wrangler d1 migrations apply codync --remote`.
+2. Apply the migrations, `0008_backups.sql` and `0009_backups_owner.sql`:
+   `npx wrangler d1 migrations apply codync-dev --env dev --remote` and
+   `npx wrangler d1 migrations apply codync --remote`. `0008` first created the table before a
+   backup was scoped to its account, and D1 never re-runs a migration it already applied, so
+   `0009` rebuilds `backups` with `owner_user_id` (backfilled from the computer's owner), keeping
+   the rows and adding the account-scoped index. A database that only has `0008` is repaired by
+   the same step; there is no need to recreate it.
 3. Deploy `npm run deploy:dev`, test a backup end to end on dev, then `npm run deploy:main`.
 
 Tests: host `backup::tests` (weekly/daily next run, import body), `backup::crypto` (seal/open),

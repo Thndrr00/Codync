@@ -34,7 +34,7 @@ No sustituye al backlog: registra qué está integrado, qué límites quedan y q
   los métodos del host y el SDK sigue siendo privado para plugins externos.
 - **37/38/40 Seguridad:** los flujos de backup, el primer import en iPhone/escritorio y la migración
   de pairing están corregidos e integrados; queda verificarlos compilando y ejecutando. El despliegue
-  de cloud (buckets R2, migración `0008_backups.sql`, `deploy:dev`/`deploy:main`) sigue siendo manual.
+  de cloud (buckets R2, migraciones `0008`/`0009`, `deploy:dev`/`deploy:main`) sigue siendo manual.
   Los fallos de un backup programado se escriben solo en el log del host.
 - **11/13/15 Rutinas:** el planificador, el replay de webhooks y la comparación tienen la funcionalidad
   principal; faltan casos límite y pruebas de integración.
