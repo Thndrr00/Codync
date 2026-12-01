@@ -38,7 +38,6 @@ impl Status {
             _ => Self::Queued,
         }
     }
-
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
