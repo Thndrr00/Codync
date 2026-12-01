@@ -54,7 +54,7 @@ Source review, a passing build, local integration tests and production acceptanc
 - [Terminal agent sessions](features/terminal-sessions.md) (Claude Code, Gemini CLI and friends in your own terminal, with approvals from Codync)
 - [Extensions and agent setup](features/marketplace.md)
 - [Local tools](features/toolbox.md) (the open catalog: which programs this computer has, running one, starting an engine)
-- [Services](features/services.md) (Penpot, Gitea, Forgejo, Karakeep, Outline, Vaultwarden, Immich, Uptime Kuma, Linkding, Grafana, Mealie, Umami, Paperless-ngx and Jellyfin in windows of their own, like n8n's editor)
+- [Services](features/services.md) (Penpot, Gitea, Forgejo, Karakeep, Linkding, Linkwarden, Outline, Memos, Docmost, Vaultwarden, Immich, Uptime Kuma, Grafana, Mealie, Umami, Paperless-ngx, Jellyfin, Navidrome, Miniflux, Vikunja, Shlink, Home Assistant, Actual Budget, Wallabag, Nextcloud, AdGuard Home, Syncthing, qBittorrent, TriliumNext and Pi-hole in windows of their own, like n8n's editor)
 - [Agent accounts](features/agent-accounts.md) (isolated profiles and signing out the default account)
 - [Connector setup and credentials](features/connector-credentials.md)
 - [Usage analytics and error tracking](features/analytics.md)

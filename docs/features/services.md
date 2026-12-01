@@ -1,10 +1,14 @@
 # Services
 
 The user's own web services, each in a window of Codync beside n8n's editor: **Penpot** (design),
-**Gitea** and **Forgejo** (code), **Karakeep** and **Linkding** (bookmarks), **Outline** (wiki),
-**Vaultwarden** (passwords), **Immich** (photos), **Uptime Kuma** (status), **Grafana**
-(dashboards), **Mealie** (recipes), **Umami** (analytics), **Paperless-ngx** (documents) and
-**Jellyfin** (media). They enter as **Solo URL**: each
+**Gitea** and **Forgejo** (code), **Karakeep**, **Linkding** and **Linkwarden** (bookmarks and saved
+links), **Outline**, **Memos** and **Docmost** (wikis and notes), **Vaultwarden** (passwords),
+**Immich** (photos), **Uptime Kuma** (status), **Grafana** (dashboards), **Mealie** (recipes),
+**Umami** (analytics), **Paperless-ngx** (documents), **Jellyfin** and **Navidrome** (media),
+**Miniflux** (feeds), **Vikunja** (tasks), **Shlink** (short links), **Home Assistant** (home),
+**Actual Budget** (finances), **Wallabag** (reading), **Nextcloud** (files), **AdGuard Home**
+(DNS), **Syncthing** (file sync), **qBittorrent** (downloads), **TriliumNext** (notes) and
+**Pi-hole** (DNS). They enter as **Solo URL**: each
 needs its own database and stack, so the host doesn't run them. It keeps the address of each, how
 its window signs in, and the last update check; a window shows the service.
 
@@ -12,15 +16,15 @@ its window signs in, and the last update check; a window shows the service.
 
 | | |
 |---|---|
-| Rail | One icon per service, after n8n: `square.and.pencil`, `network` (Gitea and Forgejo), `book`, `doc`, `lock.shield`, `photo`, `checkmark.seal`, `link`, `chart.bar`, `fork.knife`, `chart.line.uptrend.xyaxis`, `archivebox` and `film`. A dot marks one with a newer release out. With no address yet it opens Settings instead |
-| Settings | **Services**: per service, its address, **Save**, **Open**, how it signs in, **Check for updates** and whether it checks by itself; the heading counts the ones with an address (`3/14`) and **Check all** asks every configured instance at once |
-| Host | `service.<id>.url`, `.auth`, `.auto`, `.version`, `.latest` and `.checked` in `kv`; `servicesStatus`, `setServiceUrl`, `setServiceOption` and `serviceCheck` in `host/src/api/host.rs`, `host/src/services.rs` |
+| Rail | One icon per service, after n8n: the icon `apps/desktop/src/shared/services.ts` names for it (a few repeat by kind: link, doc, network, chart.bar). A dot marks one with a newer release out. With no address yet it opens Settings instead |
+| Settings | **Services**: per service, its address, **Save**, **Open**, how it signs in, **Check for updates** and whether it checks by itself; the heading counts the ones with an address (`3/30`) and **Check all** asks every configured instance at once |
+| Host | `service.<id>.url`, `.auth`, `.auto`, `.update`, `.version`, `.latest` and `.checked` in `kv`; `servicesStatus`, `setServiceUrl`, `setServiceOption`, `serviceCheck`, `setServiceUpdate` and `serviceUpdate` in `host/src/api/host.rs`, `host/src/services.rs` |
 | App | `apps/desktop/src/shared/services.ts` (the one list), `main/services.ts` (the windows), `views/settings/ServicesSettings.tsx`, `views/AppRail.tsx` |
 
-`hello` carries `services` — one entry per service with `url`, `auth`, `autoUpdate`, `version`,
-`latest`, `checkedAt`, `error` and `updateAvailable` — so the rail and Settings know them as soon as
-a window opens. Every change answers with the whole state and sends a `services` event; an empty
-`url` clears that service.
+`hello` carries `services` — one entry per service with `name`, `url`, `auth`, `autoUpdate`,
+`update`, `version`, `latest`, `checkedAt`, `error` and `updateAvailable` — so the rail and Settings
+know them as soon as a window opens. Every change answers with the whole state and sends a `services`
+event; an empty `url` clears that service.
 
 On iPhone and Android, the computer's **Extensions → Services** lists the ones with an address,
 opens one in the browser and asks for its check; the address itself is still set on the computer.
@@ -43,8 +47,8 @@ injected and no credentials are stored: the service's own login runs in the wind
 
 - The instance's version, where it says one without signing in: Gitea's and Forgejo's
   `/api/v1/version`, Immich's `/api/server-info/version`, Grafana's `/api/health`, Mealie's
-  `/api/app/about`, Paperless-ngx's `/api/status/` and Jellyfin's `/System/Info/Public`. The
-  others only prove they answer.
+  `/api/app/about`, Paperless-ngx's `/api/status/`, Jellyfin's `/System/Info/Public`, Vikunja's
+  `/api/v1/info` and Nextcloud's `/status.php`. The others only prove they answer.
 - The project's latest release, from its GitHub releases (`v` stripped), and whether it is later
   than the instance's version.
 

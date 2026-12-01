@@ -1,7 +1,6 @@
-//! The user's own web services, each in a window of Codync beside n8n's editor: Penpot, Gitea,
-//! Forgejo, Karakeep, Outline, Vaultwarden, Immich, Uptime Kuma, Linkding, Grafana, Mealie,
-//! Umami, Paperless-ngx and Jellyfin. Each needs its own database or media, so the host doesn't
-//! run it; it keeps the address, how the window signs in, and the last update check of each.
+//! The user's own web services, each in a window of Codync beside n8n's editor. Each needs its own
+//! database or stack, so the host doesn't run it; it keeps the address, how the window signs in,
+//! and the last update check of each.
 
 use crate::LockExt;
 use crate::store::Store;
@@ -29,6 +28,22 @@ pub const SERVICES: &[(&str, &str, &str)] = &[
     ("umami", "Umami", "umami-software/umami"),
     ("paperless", "Paperless-ngx", "paperless-ngx/paperless-ngx"),
     ("jellyfin", "Jellyfin", "jellyfin/jellyfin"),
+    ("linkwarden", "Linkwarden", "linkwarden/linkwarden"),
+    ("miniflux", "Miniflux", "miniflux/v2"),
+    ("vikunja", "Vikunja", "go-vikunja/vikunja"),
+    ("shlink", "Shlink", "shlinkio/shlink"),
+    ("memos", "Memos", "usememos/memos"),
+    ("docmost", "Docmost", "docmost/docmost"),
+    ("navidrome", "Navidrome", "navidrome/navidrome"),
+    ("home-assistant", "Home Assistant", "home-assistant/core"),
+    ("actual", "Actual Budget", "actualbudget/actual"),
+    ("wallabag", "Wallabag", "wallabag/wallabag"),
+    ("nextcloud", "Nextcloud", "nextcloud/server"),
+    ("adguard-home", "AdGuard Home", "AdguardTeam/AdGuardHome"),
+    ("syncthing", "Syncthing", "syncthing/syncthing"),
+    ("qbittorrent", "qBittorrent", "qbittorrent/qBittorrent"),
+    ("trilium", "TriliumNext", "TriliumNext/Trilium"),
+    ("pihole", "Pi-hole", "pi-hole/pi-hole"),
 ];
 
 /// How the window signs in: its own session in Codync, or the one the app already has.
@@ -345,6 +360,10 @@ async fn check(url: &str, service: &str) -> Result<(Option<String>, Option<Strin
         }
         "jellyfin" => {
             get_json(&format!("{}/System/Info/Public", url.trim_end_matches('/'))).await.map(|v| text(&v["Version"]))
+        }
+        "vikunja" => get_json(&format!("{}/api/v1/info", url.trim_end_matches('/'))).await.map(|v| text(&v["version"])),
+        "nextcloud" => {
+            get_json(&format!("{}/status.php", url.trim_end_matches('/'))).await.map(|v| text(&v["versionstring"]))
         }
         // The rest don't say their version without signing in: the check still proves it answers.
         _ => {
