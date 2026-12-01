@@ -99,6 +99,13 @@ class LocalStore(context: Context, val contextId: String = "local") {
                     if (file.isDirectory) file.copyRecursively(target, overwrite = true)
                     else file.copyTo(target, overwrite = true)
                 }
+                // Drafts name their attachments by absolute path; they now live in this context's outgoing folder.
+                val oldOutgoing = File(from.directory, "outgoing").absolutePath
+                val newOutgoing = File(directory, "outgoing").absolutePath
+                directory.listFiles().orEmpty().filter { it.name.startsWith("drafts-") && it.name.endsWith(".json") }.forEach { drafts ->
+                    val text = drafts.readText()
+                    if (text.contains(oldOutgoing)) write(AtomicFile(drafts), text.replace(oldOutgoing, newOutgoing).toByteArray())
+                }
                 val seeds = from.seeds()
                 try { saveSeeds(seeds) } finally { seeds.fill(0) }
                 from.erase()

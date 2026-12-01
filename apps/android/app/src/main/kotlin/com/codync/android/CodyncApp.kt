@@ -97,7 +97,7 @@ private enum class Root { Loading, Welcome, Pairing, Tabs }
     val root = when {
         state.loading -> Root.Loading
         mustSignIn -> Root.Welcome
-        onboarding && !welcomed -> Root.Welcome
+        onboarding && !welcomed && !signedIn -> Root.Welcome
         onboarding -> Root.Pairing
         else -> Root.Tabs
     }
