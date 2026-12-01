@@ -32,6 +32,18 @@ class DraftBookTest {
         assertTrue(file.exists())
     }
 
+    @Test fun relocatingAnAdoptedContextRewritesItsOutgoingPaths() {
+        val from = File(root, "from").apply { mkdirs() }
+        val to = File(root, "to").apply { mkdirs() }
+        val old = File(from, "outgoing/photo.jpg").apply { requireNotNull(parentFile).mkdirs(); writeText("photo") }
+        val draft = """[{"botId":"bot","text":"Unsent","nonce":"${UUID.randomUUID()}","files":[{"path":"${old.absolutePath}","name":"photo.jpg","size":5}]}]"""
+        File(to, "drafts-$computer.json").writeText(draft)
+        assertTrue(DraftBook.relocate(from, to))
+        val rewritten = File(to, "drafts-$computer.json").readText()
+        assertTrue(rewritten.contains(File(to, "outgoing/photo.jpg").absolutePath))
+        assertFalse(rewritten.contains(old.absolutePath))
+    }
+
     @Test fun aCrashAfterPendingCommitCannotRestoreAnotherSendForTheSameDraft() {
         val draft = ComposerDraft("bot", text = "Send once")
         val book = DraftBook(root, computer)

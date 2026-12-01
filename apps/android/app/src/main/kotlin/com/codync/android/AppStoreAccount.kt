@@ -41,6 +41,23 @@ fun AppStore.signOut() = sessionAction {
     }
 }
 
+fun AppStore.deleteAccount() = sessionAction {
+    val old = state.value.account.accounts.firstOrNull { it.userId == state.value.account.userId }
+        ?: throw IOException("Sign in again to delete your account.")
+    NativeAccounts.deleteAccount()
+    transitions.withLock {
+        val remaining = com.clerk.api.Clerk.auth.sessions
+            .firstOrNull { it.user?.id != old.userId && it.status == com.clerk.api.session.Session.SessionStatus.ACTIVE }
+            ?.user?.id
+        retireContext()
+        withContext(Dispatchers.IO) {
+            LocalStore(getApplication(), old.userId).erase()
+            File(getApplication<Application>().cacheDir, "codync-images-${LocalStore.referenceId(old.userId)}").deleteRecursively()
+        }
+        loadContext(remaining)
+    }
+}
+
 fun AppStore.refreshCloud() = action("cloud") {
     val client = cloud ?: return@action
     try {

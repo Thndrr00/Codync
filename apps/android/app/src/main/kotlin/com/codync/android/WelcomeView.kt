@@ -84,7 +84,11 @@ import kotlin.math.sin
                     // account show up without scanning a code.
                     if (state.account.configured) SignInButtons(state, store)
                     else WideButton("Get started", action = start)
-                    state.account.error?.let { Text(it, style = Type.footnote, color = Palette.danger) }
+                    state.account.error?.let { message ->
+                        Text(message, style = Type.footnote, color = Palette.danger)
+                        LinkButton("Try again", enabled = "session" !in state.busy, color = Palette.secondary,
+                            style = Type.footnote) { store.retryAccounts() }
+                    }
                 }
             }
         }

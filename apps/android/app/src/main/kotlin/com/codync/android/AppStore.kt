@@ -100,14 +100,23 @@ class AppStore(application: Application) : AndroidViewModel(application) {
             if (userId != null && previous.contextId == "local" && local.contextId != "local") {
                 // Computers paired before sign-in was required move into this account, keys included when
                 // this context is new. A failure keeps the signed-out copy and never blocks sign-in.
-                val adoption = withContext(Dispatchers.IO) { runCatching { local.adopt(previous) }.getOrNull() }
+                val adoption = withContext(Dispatchers.IO) {
+                    try { local.adopt(previous) } catch (error: Exception) {
+                        android.util.Log.w("Codync", "couldn't adopt the signed-out pairings", error)
+                        null
+                    }
+                }
                 if (adoption?.movedKeys == true) {
                     // The copied mirrors name their outgoing attachments by the old account's absolute paths.
-                    val from = java.io.File(previous.directory, "outgoing").absolutePath
-                    val to = java.io.File(local.directory, "outgoing").absolutePath
+                    val from = java.io.File(previous.directory, "outgoing")
+                    val to = java.io.File(local.directory, "outgoing")
                     for (computer in withContext(Dispatchers.IO) { local.computers() }) {
                         withContext(Dispatchers.IO) {
-                            runCatching { MirrorDatabase(getApplication(), local.directory, computer.id).use { it.relocate(from, to) } }
+                            try {
+                                MirrorDatabase(getApplication(), local.directory, computer.id).use { it.relocate(from, to) }
+                            } catch (error: Exception) {
+                                android.util.Log.w("Codync", "couldn't relocate queued sends for ${computer.id}", error)
+                            }
                         }
                     }
                 }
