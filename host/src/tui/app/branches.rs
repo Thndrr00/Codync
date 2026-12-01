@@ -254,10 +254,7 @@ impl App {
                 s.error = Some(error);
             }
         }
-        self.call(
-            "thread",
-            json!({"botId": self.selected.clone().unwrap_or_default(), "rootId": root}),
-            After::BranchThread(root.to_owned()),
-        );
+        let bot = self.selected.clone().unwrap_or_default();
+        self.call("thread", json!({"botId": bot, "rootId": root}), After::BranchThread(root.to_owned()));
     }
 }
