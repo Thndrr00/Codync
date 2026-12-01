@@ -118,7 +118,7 @@ pub(super) fn linked_names(from: &str, content: &str) -> Vec<String> {
     for rest in content.split("](").skip(1) {
         let Some((destination, _)) = rest.split_once(')') else { continue };
         let destination = destination.split('#').next().unwrap_or_default().trim();
-        if destination.contains([':', '\\']) || destination.starts_with('/') {
+        if destination.contains(':') || destination.contains('\\') || destination.starts_with('/') {
             continue;
         }
         let path = Path::new(from).parent().unwrap_or(Path::new("")).join(destination);
