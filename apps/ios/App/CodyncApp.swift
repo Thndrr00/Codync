@@ -410,9 +410,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                let sealed = info["sealed"] as? String,
                let alert = DeviceIdentity.openPush(sealed: sealed, computerId: computerId, contextID: ctx),
                let approval = alert.approval {
-                let wantsAllow = action == "approveRequest"
-                let option = approval.options.first { wantsAllow ? $0.kind.hasPrefix("allow") : $0.kind.hasPrefix("reject") }
-                if let option {
+                if let option = approval.option(for: action) {
                     store.answerNotification(entryId: approval.entryId, optionId: option.optionId)
                     return
                 }

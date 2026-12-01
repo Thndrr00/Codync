@@ -17,6 +17,17 @@ public struct PushAlert: Decodable, Sendable {
 public struct PushApproval: Decodable, Sendable, Hashable {
     public let entryId: String
     public let options: [PushApprovalOption]
+
+    /// The option a notification action answers, if the card offers one of that kind.
+    public func option(for actionIdentifier: String) -> PushApprovalOption? {
+        let prefix: String
+        switch actionIdentifier {
+        case "approveRequest": prefix = "allow"
+        case "rejectRequest": prefix = "reject"
+        default: return nil
+        }
+        return options.first { $0.kind.hasPrefix(prefix) }
+    }
 }
 
 public struct PushApprovalOption: Decodable, Sendable, Hashable {

@@ -32,6 +32,15 @@ struct SyncedStateTests {
         #expect(decoded.progress == 0.55)
     }
 
+    @Test("a notification's approve and reject actions pick the card's own option")
+    func notificationActions() throws {
+        let json = #"{"entryId":"e1","options":[{"optionId":"a","name":"Allow","kind":"allow_once"},{"optionId":"d","name":"Deny","kind":"reject_once"}]}"#
+        let approval = try JSONDecoder().decode(PushApproval.self, from: Data(json.utf8))
+        #expect(approval.option(for: "approveRequest")?.optionId == "a")
+        #expect(approval.option(for: "rejectRequest")?.optionId == "d")
+        #expect(approval.option(for: "openConversation") == nil)
+    }
+
     @Test("a notification rule decodes by its host event and channel names")
     func notificationRuleDecodes() throws {
         let json = #"{"id":"r1","botId":"b1","event":"needsInput","channel":"off","quietStart":1320,"quietEnd":480,"enabled":true}"#
