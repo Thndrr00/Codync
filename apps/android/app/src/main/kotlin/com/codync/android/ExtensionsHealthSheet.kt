@@ -23,7 +23,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.codync.android.core.AcpAdapter
 import com.codync.android.core.AcpAdapterOverview
-import com.codync.android.core.ConnectorHealth
 import com.codync.android.core.ConnectorHealthOverview
 import com.codync.android.core.CredentialAuditLine
 import com.codync.android.core.CredentialReference

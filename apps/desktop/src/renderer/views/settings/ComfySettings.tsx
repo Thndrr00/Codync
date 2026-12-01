@@ -134,7 +134,7 @@ function ComfySettingsBody() {
               </Button>
             )}
             {live?.url ? (
-              <Button kind="secondary" onClick={() => void window.codync.app.openExternal(live.url!)}>
+              <Button kind="secondary" onClick={() => { if (live?.url) void window.codync.app.openExternal(live.url) }}>
                 {tr('Open')}
               </Button>
             ) : null}
