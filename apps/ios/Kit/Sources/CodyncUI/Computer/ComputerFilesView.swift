@@ -134,6 +134,11 @@ struct ComputerFilesView: View {
                 guard let url = urls.first else { return }
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
+                if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+                   size > 100 * 1024 * 1024 {
+                    Task { @MainActor in model.report("A workspace file is at most 100 MiB.") }
+                    return
+                }
                 do {
                     let data = try Data(contentsOf: url)
                     Task { await model.upload(name: url.lastPathComponent, data: data) }

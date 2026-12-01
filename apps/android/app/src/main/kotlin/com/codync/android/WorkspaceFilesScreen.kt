@@ -36,9 +36,15 @@ import kotlinx.coroutines.withContext
         if (uri != null) scope.launch {
             try {
                 val (name, bytes) = withContext(Dispatchers.IO) {
-                    val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                        if (cursor.moveToFirst()) cursor.getString(0) else null
-                    } ?: uri.lastPathSegment ?: "upload"
+                    var name = uri.lastPathSegment ?: "upload"
+                    var declaredSize = -1L
+                    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst()) {
+                            name = cursor.getString(0) ?: name
+                            if (!cursor.isNull(1)) declaredSize = cursor.getLong(1)
+                        }
+                    }
+                    if (declaredSize > 100L * 1024 * 1024) throw java.io.IOException("A workspace file is at most 100 MiB.")
                     val stream = context.contentResolver.openInputStream(uri)
                         ?: throw java.io.IOException("The document provider returned no stream.")
                     name to stream.use { it.readBytes() }
