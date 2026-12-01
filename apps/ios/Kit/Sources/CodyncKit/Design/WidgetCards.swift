@@ -385,7 +385,7 @@ public struct RoutinesWidgetCard: View {
                     .foregroundStyle(Palette.secondary)
                 Spacer(minLength: 0)
             } else {
-                ForEach(routines.prefix(limit)) { routine in
+                ForEach(Array(routines.prefix(limit))) { routine in
                     if let link = links[routine.id] {
                         Link(destination: link) { row(routine) }
                     } else {

@@ -255,17 +255,17 @@ internal object NotificationDisplay {
         // A summary is its own notification: it never replaces the first bot's alert, and it
         // opens where every bot it mentions can be found.
         val tag = if (summary) "$scope/$computer/digest" else "$scope/$computer/$bot"
-        val open = if (summary) openSummary(context, scope, computer) else open(context, scope, computer, bot)
+        val openIntent = if (summary) openSummary(context, scope, computer) else open(context, scope, computer, bot)
         val builder = builder(context, scope, computer, bot, ALERTS, kind.orEmpty(), if (summary) WidgetPage.Team else null)
             .setContentTitle(alert.title).setContentText(alert.body)
             .setSubText(alert.subtitle).setStyle(NotificationCompat.BigTextStyle().bigText(alert.body))
             .setAutoCancel(true).setCategory(if (summary) NotificationCompat.CATEGORY_STATUS else NotificationCompat.CATEGORY_MESSAGE)
         if (!summary) alert.conversation(bot)?.let { conversation ->
             // A system that refuses the conversation still shows the plain alert; the message carries what happened instead of the sub text.
-            try { AlertConversations.style(context, builder, tag, computer, open, alert.body, alert.subtitle, conversation); builder.setSubText(null) }
+            try { AlertConversations.style(context, builder, tag, computer, openIntent, alert.body, alert.subtitle, conversation); builder.setSubText(null) }
             catch (error: Exception) { android.util.Log.w("Codync", "Alert shown without its conversation", error) }
         }
-        addAlertActions(context, builder, tag, scope, computer, bot, alert, kind, open)
+        addAlertActions(context, builder, tag, scope, computer, bot, alert, kind, openIntent)
         try { context.getSystemService(NotificationManager::class.java).notify(tag, 1, builder.build()) } catch (_: SecurityException) { }
     }
 
@@ -294,16 +294,17 @@ internal object NotificationDisplay {
             is PushAction.Approve -> {
                 // Only a platform that can require the unlock before running an action offers the answer inline;
                 // everywhere else the tap opens the card.
-                if (Build.VERSION.SDK_INT < 31) break
-                val approval = alert.approval ?: break
-                val option = action.option
-                val path = "approve/$tag/${option.optionId}"
-                val intent = actionIntent(context, NotificationActionReceiver.ACTION_APPROVE, path, scope, computer, bot)
-                    .putExtra(NotificationActionReceiver.EXTRA_NONCE, NotificationActionPlan.freshNonce())
-                    .putExtra(NotificationActionReceiver.EXTRA_ENTRY, approval.entryId)
-                    .putExtra(NotificationActionReceiver.EXTRA_OPTION, option.optionId)
-                builder.addAction(NotificationCompat.Action.Builder(0, option.name, actionPending(context, intent, path))
-                    .setAuthenticationRequired(true).build())
+                val approval = alert.approval
+                if (Build.VERSION.SDK_INT >= 31 && approval != null) {
+                    val option = action.option
+                    val path = "approve/$tag/${option.optionId}"
+                    val intent = actionIntent(context, NotificationActionReceiver.ACTION_APPROVE, path, scope, computer, bot)
+                        .putExtra(NotificationActionReceiver.EXTRA_NONCE, NotificationActionPlan.freshNonce())
+                        .putExtra(NotificationActionReceiver.EXTRA_ENTRY, approval.entryId)
+                        .putExtra(NotificationActionReceiver.EXTRA_OPTION, option.optionId)
+                    builder.addAction(NotificationCompat.Action.Builder(0, option.name, actionPending(context, intent, path))
+                        .setAuthenticationRequired(true).build())
+                }
             }
         }
     }
@@ -349,7 +350,7 @@ internal object NotificationDisplay {
         channels(context)
         val percent = if (watch.finished) null else watch.progress?.let { (it * 100).roundToInt().coerceIn(0, 100) }
         val text = when (watch.status) { "working" -> watch.activity.ifEmpty {
-                if (percent != null) "Routine running · $percent%" else "Working…" }
+                if (percent != null) "Routine running Â· $percent%" else "Workingâ€¦" }
             "needsInput" -> "Needs your approval"
             "error" -> "Could not finish"; else -> "Done" }
         val tag = "$scope/$computer/${watch.botId}"

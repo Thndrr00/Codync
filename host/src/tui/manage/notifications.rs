@@ -317,7 +317,7 @@ impl App {
         if let Ok(settings) = serde_json::from_value::<NotificationSettings>(value["settings"].clone()) {
             sheet.settings = settings;
         }
-        sheet.pending = value["pending"].as_array().map_or(0, Vec::len);
+        sheet.pending = value["pending"].as_array().map_or(0, |items| items.len());
         sheet.loading = false;
         sheet.saving = false;
         sheet.dirty = false;

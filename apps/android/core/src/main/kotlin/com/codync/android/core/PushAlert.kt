@@ -55,11 +55,14 @@ sealed interface PushAction {
  * never replies to whichever bot happened to be first; only an input request offers the
  * agent's own approval options or a reply.
  */
-fun PushAlert.actions(kind: String?): List<PushAction> = when {
-    digest.isNotEmpty() -> listOf(PushAction.OpenSummary)
-    kind == "needsInput" && approval != null -> approval.options.map { PushAction.Approve(it) }
-    kind == "needsInput" -> listOf(PushAction.Reply)
-    else -> listOf(PushAction.OpenConversation)
+fun PushAlert.actions(kind: String?): List<PushAction> {
+    val approval = approval
+    return when {
+        digest.isNotEmpty() -> listOf(PushAction.OpenSummary)
+        kind == "needsInput" && approval != null -> approval.options.map { PushAction.Approve(it) }
+        kind == "needsInput" -> listOf(PushAction.Reply)
+        else -> listOf(PushAction.OpenConversation)
+    }
 }
 
 /** One option of a pending approval, as the agent offered it. */
