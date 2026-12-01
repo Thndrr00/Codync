@@ -59,7 +59,11 @@ import java.util.Date
         CardForm {
             val now = status
             if (now == null) {
-                CardSection { row { Spinner() } }
+                CardSection {
+                    row {
+                        if (error != null) Text(error!!, style = Type.body, color = Palette.danger) else Spinner()
+                    }
+                }
             } else {
                 CardSection("Schedule", now.notice) {
                     row { SwitchRow("Back up on a schedule", null, now.enabled, { on -> scope.launch { save(enabled = on) } }) }
