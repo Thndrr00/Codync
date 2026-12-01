@@ -6,6 +6,8 @@ test('a template keeps the setup, not the bot identity, fallbacks or who reaches
   const encoded = encodeTemplate({
     id: 'b1', name: 'Reviewer', description: '', avatarColor: 'red', avatarShape: 'blob', backend: 'claude',
     cwd: '/src', permission: 'ask', model: null, pinned: true, fallbacks: [], offeredToNetwork: false, reachableByAssistants: false,
+    // The route belongs to this computer: its key is in its vault and its engine is its own.
+    omniroute: { mode: 'now', model: 'auto', autostart: true },
   })
   assert.equal(
     encoded,

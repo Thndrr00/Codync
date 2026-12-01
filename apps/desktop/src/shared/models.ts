@@ -65,6 +65,8 @@ export interface Bot {
   fallbacks: Fallback[]
   /** The bot may set its own fallbacks; null from an older host (no fallbacks there). */
   selfFallbacks: boolean | null
+  /** The local OmniRoute gateway this bot may route through; missing from an older host. */
+  omniroute?: OmniRouteSettings
   /** The fallback the bot is on right now; null on its own agent. */
   agentStep: AgentStep | null
   /** Agents of its chain (its own included) resting now; one whose `until` passed isn't. */
@@ -158,6 +160,7 @@ export function normalizeBot(raw: Partial<Bot> & { id: string }): Bot {
     account: raw.account ?? null,
     fallbacks: raw.fallbacks ?? [],
     selfFallbacks: raw.selfFallbacks ?? null,
+    omniroute: raw.omniroute ?? { mode: 'off', model: null, autostart: true },
     agentStep: raw.agentStep ?? null,
     resting: raw.resting ?? [],
     pinned: raw.pinned ?? false,
@@ -210,6 +213,39 @@ export interface Fallback {
   modelOptions: Record<string, string>
 }
 
+/** How a bot uses the local OmniRoute gateway: never, from the first turn, or after its account's limit. */
+export type OmniRouteMode = 'off' | 'now' | 'onQuota'
+
+export interface OmniRouteSettings {
+  mode: OmniRouteMode
+  /** The model or combo OmniRoute routes to; empty/absent lets OmniRoute choose (`auto`). */
+  model?: string | null
+  /** The host starts the local engine when a routed turn needs it. */
+  autostart: boolean
+}
+
+export const OMNIROUTE_OFF: OmniRouteSettings = { mode: 'off', model: null, autostart: true }
+
+/** The agents the host can point at OmniRoute (`agent::omniroute::supports`). */
+export const OMNIROUTE_AGENTS = ['claude', 'codex', 'opencode']
+export const omnirouteSupports = (backend: string) => OMNIROUTE_AGENTS.includes(backend)
+
+/** What the host knows about its local OmniRoute, never its key. */
+export interface OmniRouteStatus {
+  installed: boolean
+  running: boolean
+  /** A start was asked and the port hasn't opened yet. */
+  starting: boolean
+  /** Already running before the host started it (a person's own instance). */
+  external: boolean
+  port: number
+  url: string
+  keySaved: boolean
+  /** Null until the engine answers a check. */
+  keyWorks: boolean | null
+  error: string | null
+}
+
 /** Why an agent can't answer: usageLimit ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· outOfCredits ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· rateLimited ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· overloaded ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· signedOut ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· notStarting ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· modelMissing */
 export type FallbackReason = string
 
@@ -220,6 +256,8 @@ export interface AgentStep {
   model: string | null
   since: number
   reason: FallbackReason | null
+  /** `omniroute` when this step goes through the local gateway. */
+  via?: string | null
 }
 
 /** An agent that can't answer until `until`. */
@@ -227,6 +265,8 @@ export interface Resting {
   agent: string
   until: number
   reason: FallbackReason
+  /** `omniroute` when the resting step is the gateway on that agent, not the account itself. */
+  via?: string | null
 }
 
 export const isGroup = (b: Bot) => b.kind === 'group'
@@ -825,6 +865,8 @@ export interface BotDraft {
   account?: string | null
   fallbacks?: Fallback[]
   selfFallbacks?: boolean
+  /** The bot's OmniRoute route; undefined keeps the host's settings (off on a new bot). */
+  omniroute?: OmniRouteSettings
   pinned?: boolean
   hidden?: boolean
   notify?: boolean | null
@@ -873,6 +915,7 @@ export function draftOf(bot: Bot): BotDraft {
     account: bot.account ?? null,
     fallbacks: bot.fallbacks,
     selfFallbacks: bot.selfFallbacks ?? undefined,
+    omniroute: bot.omniroute ?? OMNIROUTE_OFF,
     pinned: bot.pinned,
     hidden: bot.hidden,
     notify: bot.notify ?? null,

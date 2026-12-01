@@ -758,6 +758,29 @@ export class BotStore extends BotSync {
     await (await this.ready()).call('setAgentEnv', { backend, vars, botId })
   }
 
+  /** The computer's local OmniRoute: installed, running and whether its key was accepted (never the key). */
+  async omnirouteStatus(): Promise<import('@shared/models').OmniRouteStatus> {
+    return (await this.ready()).call('omnirouteStatus', {}, 30_000)
+  }
+
+  /** Saves the gateway key in this computer's vault; only the computer may do this. */
+  async setOmniRouteKey(key: string): Promise<import('@shared/models').OmniRouteStatus> {
+    return (await this.ready()).call('setOmniRouteKey', { key }, 30_000)
+  }
+
+  async clearOmniRouteKey(): Promise<import('@shared/models').OmniRouteStatus> {
+    return (await this.ready()).call('clearOmniRouteKey', {}, 30_000)
+  }
+
+  /** Starts or stops the catalog engine; a person-run instance is left alone by `stop`. */
+  async startOmniRoute(): Promise<void> {
+    await (await this.ready()).call('toolboxStart', { tool: 'omniroute' }, 90_000)
+  }
+
+  async stopOmniRoute(): Promise<void> {
+    await (await this.ready()).call('toolboxStop', { tool: 'omniroute' }, 30_000)
+  }
+
   async authenticateAgentAccount(backend: string): Promise<AgentAccount> {
     const result = await (await this.ready()).call<{ account: AgentAccount }>('accountAuthenticate', { backend }, 660_000)
     return result.account

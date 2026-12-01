@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { clockTime, moveFallback, restLine, restOf, stepBanner, withBackend } from './fallbacks.ts'
-import { draftOf, normalizeBot } from './models.ts'
+import { OMNIROUTE_OFF, draftOf, normalizeBot } from './models.ts'
 
 const now = new Date(2026, 9, 21, 10, 0).getTime()
 const at3 = new Date(2026, 9, 21, 15, 0).getTime()
@@ -26,6 +26,19 @@ test('a rest that ended no longer counts', () => {
   assert.equal(restOf(bot, 'claude', now - 2)?.reason, 'usageLimit')
 })
 
+test('a gateway rest is not the account rest', () => {
+  const bot = normalizeBot({
+    id: 'b',
+    resting: [
+      { agent: 'claude', until: at3, reason: 'usageLimit', via: 'omniroute' },
+      { agent: 'codex', until: at3, reason: 'usageLimit' },
+    ],
+  })
+  assert.equal(restOf(bot, 'claude', now), null, 'the gateway step rests apart from the account')
+  assert.equal(restOf(bot, 'claude', now, 'omniroute')?.reason, 'usageLimit')
+  assert.equal(restOf(bot, 'codex', now)?.agent, 'codex')
+})
+
 test('the banner names the fallback, and when the own agent is back if it says', () => {
   const step = { step: 1, agent: 'codex', model: null, since: now, reason: 'usageLimit' }
   assert.equal(stepBanner(normalizeBot({ id: 'b', backend: 'claude' }), name, now), null)
@@ -33,6 +46,12 @@ test('the banner names the fallback, and when the own agent is back if it says',
   assert.equal(stepBanner(resting, name, now), `Using Codex until Claude Code resets at ${time(at3)}`)
   const failing = normalizeBot({ id: 'b', backend: 'claude', agentStep: step, resting: [{ agent: 'claude', until: now - 1, reason: 'usageLimit' }] })
   assert.equal(stepBanner(failing, name, now), "Using Codex while Claude Code can't answer")
+})
+
+test('the banner says when the step it runs is the gateway on that agent', () => {
+  const step = { step: 2, agent: 'claude', model: 'auto', since: now, reason: 'usageLimit', via: 'omniroute' }
+  const routed = normalizeBot({ id: 'b', backend: 'claude', agentStep: step, resting: [{ agent: 'claude', until: at3, reason: 'usageLimit' }] })
+  assert.equal(stepBanner(routed, name, now), `Using OmniRoute (Claude Code) until Claude Code resets at ${time(at3)}`)
 })
 
 test('fallbacks move within the list', () => {
@@ -58,6 +77,13 @@ test('an older host has no fallbacks to show or send', () => {
   assert.equal(normalizeBot({ id: 'b', selfFallbacks: false }).selfFallbacks, false)
 })
 
+test('an older host has no route, and an agent it cannot route turns it off', () => {
+  const bot = normalizeBot({ id: 'b', backend: 'claude' })
+  assert.deepEqual(bot.omniroute, { mode: 'off', model: null, autostart: true })
+  const draft = { ...draftOf(bot), omniroute: { mode: 'onQuota' as const, model: 'auto', autostart: true } }
+  assert.equal(withBackend(draft, 'codex').omniroute?.mode, 'onQuota', 'Codex is routed too')
+  assert.deepEqual(withBackend(draft, 'gemini').omniroute, OMNIROUTE_OFF)
+})
 
 test('switching harness clears its model and effort, selecting the same harness preserves them', () => {
   const draft = draftOf(normalizeBot({ id: 'b', backend: 'claude', model: 'opus', modelOptions: { effort: 'high' } }))

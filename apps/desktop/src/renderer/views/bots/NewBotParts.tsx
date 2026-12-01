@@ -9,6 +9,7 @@ import { useStore } from '../../store/context'
 import { useTr } from '../../lib/use-language'
 import { AgentModelPicker } from './AgentModelPicker'
 import { AgentAccountPicker } from './AgentAccountPicker'
+import { OmniRouteCard } from './OmniRouteCard'
 import { useAgentModels } from './agent-models'
 import { agentChoice } from './Fallbacks'
 import { AutoTextArea, Field } from './parts'
@@ -59,6 +60,7 @@ export function AgentAndModel({ draft, onChange }: { draft: BotDraft; onChange: 
         onChange={(id) => onChange((d) => (d.account === id ? d : { ...d, account: id, model: null, modelOptions: {} }))} />
       {notice ? <Text size="caption" tone="attention" className="fade-in">{tr(notice)}</Text> : null}
       <AgentModelPicker backend={draft.backend} models={models} selection={draft.model} onChange={setModel} options={draft.modelOptions ?? {}} onOptionsChange={setOptions} sessionNote={false} />
+      <OmniRouteCard draft={draft} onChange={onChange} />
     </VStack>
   )
 }

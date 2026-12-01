@@ -68,6 +68,14 @@ export function FallbacksRow({ draft, bot, onChange }: { draft: BotDraft; bot: B
       ) : (
         <Text tone="secondary">{tr(`No fallbacks yet.`)}</Text>
       )}
+      {draft.omniroute?.mode === 'onQuota' ? (
+        <Text size="caption" tone="secondary" className="fade-in">
+          {tr('Last: OmniRoute ({combo}), after your account reaches its limit.').replace(
+            '{combo}',
+            draft.omniroute.model || 'auto',
+          )}
+        </Text>
+      ) : null}
       <Text size="caption" tone="secondary">
         {tr('If {agent} runs out of usage or can\'t answer, the bot carries on with the next one. Chat, memory and workspace carry over.').replace('{agent}', store.backendName(draft.backend))}
       </Text>
