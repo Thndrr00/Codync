@@ -10,6 +10,7 @@ import { RoutineEditorView } from './RoutineEditorView'
 import './routines.css'
 import { useTr } from '../../lib/use-language'
 import { RoutineRunHistory } from './RoutineRunHistory'
+import { RoutineToolsView } from './RoutineToolsView'
 import { RoutineCalendarView } from './RoutineCalendarView'
 import { RoutineFlowView } from './flow/RoutineFlowView'
 
@@ -27,7 +28,7 @@ export function RoutinesView({ botId, initialId, onClose }: { botId: string; ini
   const [routines, setRoutines] = useState<Routine[]>([])
   const [runs, setRuns] = useState<RoutineRun[]>([])
   const [editing, setEditing] = useState<EditorTarget | null>(null)
-  const [view, setView] = useState<'list' | 'flow' | 'calendar'>('list')
+  const [view, setView] = useState<'list' | 'flow' | 'calendar' | 'tools'>('list')
   const [canvasOpen, setCanvasOpen] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -124,12 +125,12 @@ export function RoutinesView({ botId, initialId, onClose }: { botId: string; ini
         <IconButton title="Set up a routine" icon="plus" disabled={store.isOffline} onClick={() => open(null)} />
         {onClose ? <IconButton title="Close routines" icon="xmark" onClick={onClose} /> : null}
       </HStack>
-      <SegmentedChoice selection={view} options={[{ id: 'list', label: 'List' }, { id: 'calendar', label: 'Calendar' }, { id: 'flow', label: 'Flow' }]} onChange={(next) => {
+      <SegmentedChoice selection={view} options={[{ id: 'list', label: 'List' }, { id: 'tools', label: 'Tools' }, { id: 'calendar', label: 'Calendar' }, { id: 'flow', label: 'Flow' }]} onChange={(next) => {
         setView(next)
         // The canvas needs room: the details column is too narrow for a graph.
         if (next === 'flow') setCanvasOpen(true)
       }} />
-      {view === 'flow' ? <RoutineFlowView botId={botId} onExpand={() => setCanvasOpen(true)} /> : view === 'calendar' ? (
+      {view === 'tools' ? <RoutineToolsView botId={botId} /> : view === 'flow' ? <RoutineFlowView botId={botId} onExpand={() => setCanvasOpen(true)} /> : view === 'calendar' ? (
         <RoutineCalendarView botId={botId} />
       ) : (
         <>

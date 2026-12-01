@@ -1,0 +1,8 @@
+.routine-tools-section { padding-block: 12px; }
+.routine-tools-detail { white-space: pre-wrap; overflow-wrap: anywhere; }
+.routine-tools-form { display: grid; gap: 10px; }
+.routine-tools-form label { display: grid; gap: 6px; }
+.routine-tools-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.routine-tools-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.routine-tools-columns pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+@media (max-width: 600px) { .routine-tools-columns { grid-template-columns: 1fr; } }
