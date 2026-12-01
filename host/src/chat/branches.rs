@@ -135,7 +135,7 @@ fn merge(hub: &Arc<Hub>, bot: &str, id: &str, requested: Option<&str>) -> Result
         "text": format!("Branch brought back · {}\n{summary}", branch.name),
         "heading": format!("Branch · {} came back", branch.name),
         "style": "info",
-        "branch": {"id": branch.id, "name": branch.name, "color": branch.color, "summary": summary},
+        "branch": {"id": branch.id, "name": branch.name, "color": branch.color, "summary": &summary},
     });
     hub.add_entry(&lane, EntryKind::Notice, turn, &data).context("couldn't bring the branch back")?;
     hub.store.merge_branch(bot, id, &summary)
