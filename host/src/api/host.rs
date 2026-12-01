@@ -25,6 +25,8 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         m if crate::account_archive::METHODS.contains(&m) => crate::account_archive::call(hub, m, &b).await?,
         // Encrypted cloud backups: schedule, run, list and restore (proposal 37).
         m if crate::backup::METHODS.contains(&m) => crate::backup::call(hub, m, &b).await?,
+        // Codync Cloud: the account's plan, its limits and the move off this computer (proposal 46).
+        m if crate::subscription::METHODS.contains(&m) => crate::subscription::call(hub, caller, m, &b).await?,
         "securityCenter" => super::security_center::overview(hub, caller)?,
         "revokeSecurityDevice" => super::security_center::revoke(hub, caller, &b)?,
         "enterpriseStatus" => crate::enterprise::status(&hub.store)?,

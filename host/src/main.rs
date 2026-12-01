@@ -69,6 +69,7 @@ mod shell;
 mod signing;
 mod slack;
 mod store;
+mod subscription;
 mod support;
 mod sync;
 mod teams;

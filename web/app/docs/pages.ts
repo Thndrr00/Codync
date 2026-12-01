@@ -143,6 +143,12 @@ export const docSections: { title: string; pages: DocPage[] }[] = [
           "Run the Codync host on a headless Linux server or cloud VM, pair your phone with it, and reach it from anywhere.",
       },
       {
+        slug: "cloud-computers",
+        title: "Codync Cloud",
+        description:
+          "A computer hosted by Codync that stays on: the plan's state, limits, billing links and moving your setup from a local computer.",
+      },
+      {
         slug: "updates",
         title: "Updates",
         description:

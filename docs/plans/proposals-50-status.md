@@ -18,12 +18,13 @@ No sustituye al backlog: registra qué está integrado, qué límites quedan y q
 | 31-35 Servicios | ComfyUI gestionado, salud de conectores, bóveda, cola de plugins y panel ACP | `db442d662` |
 | 36-40 Seguridad | Centro de seguridad, backup cifrado, export/import de cuenta, mapa de privacidad y require sign-in | `575a148cc`, `f3d2873b2` |
 | 41-45 Multi-dispositivo | Cola offline, borradores/lectura sincronizados, command palette, reglas de notificación y push/Live Activities/widgets | `d4d11030f` |
-| 46-50 Producto | Suscripción cloud (decisión), llamadas, reporte de problemas, accesibilidad y SDK/webhooks | `11e36efd3` |
+| 46-50 Producto | Suscripción cloud (host, clientes y migración; backend/facturación pendientes), llamadas, reporte de problemas, accesibilidad y SDK/webhooks | `11e36efd3` |
 
 ## Límites conocidos
 
-- **46 Suscripción cloud:** solo el documento de decisión (`docs/design/managed-cloud.md`). No hay
-  aprovisionamiento, facturación ni entitlement porque falta elegir backend/proveedor.
+- **46 Suscripción cloud:** el host y los cuatro clientes ya tienen plan, estados, límites, uso, alta de migración
+  y el adaptador local; el adaptador de un proveedor real y la fila D1 con su webhook de facturación siguen
+  pendientes de elegir backend/proveedor. Ver [Codync Cloud](../features/managed-cloud.md).
 - **47 Llamadas:** transcripción, resumen, acciones, notas y búsqueda; la atribución de artifacts
   por turno y el coste solo aparecen si el agente los reporta.
 - **48 Reporte de problemas:** host, escritorio, iPhone y Android con consentimiento y correlación;

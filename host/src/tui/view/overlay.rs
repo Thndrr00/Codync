@@ -207,6 +207,7 @@ pub(super) fn overlay(buf: &mut Buffer, area: Rect, app: &mut App, top: &Overlay
         Overlay::Services(s) => super::services::services(buf, area, app, s),
         Overlay::Privacy(s) => super::privacy::privacy(buf, area, app, s),
         Overlay::SecurityCenter(s) => super::security_center::security_center(buf, area, app, s),
+        Overlay::Subscription(s) => super::subscription::subscription(buf, area, app, s),
         Overlay::Health(h) => super::health::health(buf, area, app, h),
         Overlay::AccountArchive(s) => super::account_archive::account_archive(buf, area, app, s),
         Overlay::Backup(s) => super::backup::backup(buf, area, app, s),

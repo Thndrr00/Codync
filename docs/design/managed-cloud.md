@@ -1,8 +1,9 @@
 # Managed cloud subscription
 
-Status: **decision needed**, 2026-11-30. This is the decision the [roadmap](../roadmap.md#1-cloud-plan) asks for
-before the managed-computer work starts. No provisioning, billing or entitlement code is written until the owner
-picks the offer and the backend; a fake "cloud computer" would be worse than none.
+Status: **host contract implemented, 2026-12-01; offer and provider still owner decisions.** The free app keeps
+working on a computer the person runs, and every client now shows the plan, limits and hosted computer through the
+host; see [Codync Cloud](../features/managed-cloud.md). Provisioning and billing still need the owner to pick the
+offer and backend: no adapter creates a machine until then, and a fake "cloud computer" is worse than none.
 
 ## What the product promises
 

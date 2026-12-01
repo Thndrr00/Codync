@@ -24,16 +24,20 @@ Where it stands:
   (boat.dev); bring-your-own cloud comes later. Memoh (self-hosted per-bot cloud computers) is a possible option; its
   role is not decided yet.
 - `cloud/` is deployed by hand, never by CI ([deployment](guides/environments-and-deployment.md#releasing-cloud-changes)).
+- The host side is in place: `subscriptionStatus`, the provider-agnostic `Provisioner` with the local adapter, limits,
+  plan states, the lapse sweep and the migration bundle. Every client has the status surface. What remains is the
+  owner's offer and backend, the provider adapter, the D1 entitlement row and its signed billing webhook
+  ([Codync Cloud](features/managed-cloud.md)).
 
 Next steps:
 
-1. Decide the managed-computer model: what a subscriber gets (a hosted computer per bot or per account, storage,
-   usage limits) and which backend runs it. The recommended offer, the backend contract, entitlement model, migration
-   and the five open owner decisions are in [managed cloud](design/managed-cloud.md); no code starts until they are
-   answered.
-2. Pick the backend (Boat first, Memoh only if its role is confirmed). Prove one end-to-end path: sign in, create a
-   cloud computer, pair a phone, run a bot, read the reply.
-3. Billing and entitlement on the account side, with the free app unchanged (no in-app purchase for the app itself).
+1. Answer the five open owner decisions (price and limits, backend contract, region, grace period and support) in
+   [managed cloud](design/managed-cloud.md); the host contract already carries their values.
+2. Pick the backend (Boat first, Memoh only if its role is confirmed) and implement `Provisioner` for it. Prove one
+   end-to-end path: sign in, create a cloud computer, pair a phone, run a bot, read the reply.
+3. Billing and entitlement on the account side: write `entitlements` from a signed webhook, include it in
+   `/v1/host/state`, and set the plans and billing pages. The free app stays unchanged (no in-app purchase for the app
+   itself).
 4. Bring-your-own cloud: the same host API against a user's own cloud. Only after step 2 is stable.
 
 Done when: a new user can subscribe, get a working cloud computer, and use it from the iPhone and desktop apps with
