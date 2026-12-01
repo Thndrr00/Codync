@@ -95,15 +95,15 @@ impl App {
             Overlay::Privacy(_) | Overlay::SecurityCenter(_) | Overlay::Health(_) | Overlay::McpTools(_) => {
                 Some(Screen::Settings)
             }
-            // Their own screens have no reported name yet, so they count as `Other` rather than vanish.
-            Overlay::Attention(_)
-            | Overlay::Replies(_)
-            | Overlay::Team(_)
-            | Overlay::Studio(_)
-            | Overlay::DesignProjects(_)
-            | Overlay::BrandKits(_)
-            | Overlay::Prompts(_)
-            | Overlay::Documents(_) => Some(Screen::Other),
+            // Each of the newer surfaces is reported as itself, so its use can be told apart.
+            Overlay::Attention(_) => Some(Screen::Attention),
+            Overlay::Replies(_) => Some(Screen::Replies),
+            Overlay::Team(_) => Some(Screen::Team),
+            Overlay::Studio(_) => Some(Screen::Studio),
+            Overlay::DesignProjects(_) => Some(Screen::DesignProjects),
+            Overlay::BrandKits(_) => Some(Screen::BrandKits),
+            Overlay::Prompts(_) => Some(Screen::Prompts),
+            Overlay::Documents(_) => Some(Screen::Documents),
             // Transient pickers, dialogs and sheets: the screen under them stays the one in view.
             Overlay::Palette(_) | Overlay::Goto(_) | Overlay::Confirm(_) | Overlay::Analytics(_) => None,
         });
@@ -144,7 +144,58 @@ mod tests {
             (Overlay::Privacy(crate::tui::manage::Privacy { data: None, error: None, scroll: 0 }), Screen::Settings),
             (
                 Overlay::Team(crate::tui::manage::Team { data: None, error: None, scroll: 0, pick: 0, draft: None }),
-                Screen::Other,
+                Screen::Team,
+            ),
+            (
+                Overlay::Attention(Box::new(super::super::attention::Inbox {
+                    items: None,
+                    snoozed_count: 0,
+                    error: None,
+                    busy: false,
+                    cursor: 0,
+                    picked: Default::default(),
+                    kind: 0,
+                    bot: 0,
+                    age: 0,
+                    snoozed: false,
+                    failures: Vec::new(),
+                })),
+                Screen::Attention,
+            ),
+            (
+                Overlay::Replies(super::super::replies::Replies {
+                    bot: "b1".into(),
+                    items: None,
+                    error: None,
+                    busy: false,
+                    cursor: 0,
+                    editing: false,
+                    id: None,
+                    name: Default::default(),
+                    text: Default::default(),
+                    global: false,
+                    field: 0,
+                }),
+                Screen::Replies,
+            ),
+            (Overlay::Prompts(crate::tui::manage::Prompts { items: None, cursor: 0, error: None }), Screen::Prompts),
+            (
+                Overlay::BrandKits(crate::tui::manage::BrandKits { kits: None, error: None, scroll: 0 }),
+                Screen::BrandKits,
+            ),
+            (
+                Overlay::DesignProjects(crate::tui::manage::DesignProjects { projects: None, error: None, scroll: 0 }),
+                Screen::DesignProjects,
+            ),
+            (
+                Overlay::Studio(crate::tui::manage::Studio {
+                    overview: None,
+                    error: None,
+                    scroll: 0,
+                    request: None,
+                    history: Vec::new(),
+                }),
+                Screen::Studio,
             ),
             (Overlay::RosterTools, Screen::BotDetails),
             (

@@ -133,6 +133,14 @@ host answers and sends it once the host is up.
 | `library` | a chat's Library (iPhone: the details tab; Android: its sheet) | library tab | library overlay |
 | `artifact` | an artifact's viewer | an artifact's viewer | — (opens in the browser) |
 | `network` | network sheet (Network on a computer's card in Manage computers) | — (part of `computers`) | network sheet |
+| `attention` | — | — | attention inbox |
+| `replies` | — | — | saved replies |
+| `team` | — | — | team overlay |
+| `studio` | — | — | OpenDesign studio |
+| `design_projects` | — | — | design projects |
+| `brand_kits` | — | — | brand kits |
+| `prompts` | — | — | image prompt catalog |
+| `documents` | — | — | documents sheet |
 
 ## Funnels
 

@@ -179,6 +179,14 @@ pub enum Screen {
     Library,
     Artifact,
     Network,
+    Attention,
+    Replies,
+    Team,
+    Studio,
+    DesignProjects,
+    BrandKits,
+    Prompts,
+    Documents,
     #[serde(other)]
     Other,
 }
