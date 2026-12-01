@@ -32,5 +32,5 @@ network failure can leave the result of the last keystrokes unknown; Codync neve
 
 Desktop's **Terminal** tab has tabs, live output, search, copy, reconnect, a send box, Ctrl+C and
 close. **Snapshot first** writes a workspace snapshot before the shell opens. The terminal UI has the same list and keys: `n` new, Enter attach, `i` type, Esc leave typing,
-`r` refresh, `/` search, `x` close. iPhone and Android list tabs, show live output, search, copy
+`c` copy, `r` refresh, `/` search, `x` close. iPhone and Android list tabs, show live output, search, copy
 and close with approval, with a note that typing stays on the computer.

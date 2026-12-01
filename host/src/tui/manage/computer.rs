@@ -824,6 +824,7 @@ impl App {
                 let rows = 30;
                 self.computer_request(sheet, "openTerminalTab", json!({"cols":cols,"rows":rows}), ComputerResult::Tabs);
             }
+            KeyCode::Char('c') => crate::tui::app::copy(&sheet.terminal_output),
             KeyCode::Char('x') => {
                 if let Some(id) = sheet.terminal_tab.clone() {
                     self.computer_request(
