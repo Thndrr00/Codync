@@ -40,7 +40,7 @@ flowchart LR
 - The extension then turns the alert into a communication notification (`INSendMessageIntent`) so the banner shows the bot's avatar instead of the app icon. A group alert carries the speaking member (`from`, sealed with the text) and shows as a group conversation: the group's avatar and name, with the member as sender. The sealed alert carries `faces` (name, shape and color of the chat, its first two members and the speaker), so a bot created while the app was closed still gets its avatar; alerts from an older host fall back to the widget snapshot in the App Group, and a bot in neither keeps the plain banner. Needs the app's Communication Notifications entitlement and `NSUserActivityTypes: INSendMessageIntent`. [Apple communication notifications](https://developer.apple.com/documentation/usernotifications/implementing-communication-notifications)
 - ActivityKit renders both Lock Screen and Dynamic Island. A separate Dynamic Island Worker or event API is unnecessary. APNs updates use a dedicated activity token, not the normal notification token. [Apple ActivityKit push updates](https://developer.apple.com/documentation/ActivityKit/starting-and-updating-live-activities-with-activitykit-push-notifications)
 
-Remote activity content contains only `status`, empty `activity`, and `startedAt`. During a voice call the app also sets `call`, `callStartedAt` and `callMuted` locally (the call's layout with its mute and end buttons) ([the call outside the app](../features/voice-call.md#the-call-outside-the-app)); the computer never sends them, so a remote update drops them and the app puts them back, and the app doesn't end the activity while the call lasts. Foreground app updates may show the current step from the encrypted connection; a remote update clears that free text. The notification service extension is not an ActivityKit decryption stage. The UI therefore does not promise private task summaries in background Live Activities. Bot identity and its deep link are set locally when starting the activity.
+Remote activity content contains only `status`, empty `activity`, `startedAt`, and, while a routine runs, `routine` with a bounded `progress` (0–1). During a voice call the app also sets `call`, `callStartedAt` and `callMuted` locally (the call's layout with its mute and end buttons) ([the call outside the app](../features/voice-call.md#the-call-outside-the-app)); the computer never sends them, so a remote update drops them and the app puts them back, and the app doesn't end the activity while the call lasts. Foreground app updates may show the current step from the encrypted connection; a remote update clears that free text. The routine's name stays on the computer. The notification service extension is not an ActivityKit decryption stage. The UI therefore does not promise private task summaries in background Live Activities. Bot identity and its deep link are set locally when starting the activity.
 
 ## Registration and lifecycle
 
@@ -75,7 +75,9 @@ Live Activity requests carry:
     "contentState": {
       "status": "needsInput",
       "activity": "",
-      "startedAt": 812192700
+      "startedAt": 812192700,
+      "routine": true,
+      "progress": 0.55
     }
   }
 }
@@ -122,6 +124,8 @@ Deployment order: Worker → host → iOS. The optional encrypted subtitle remai
 | Task succeeds in background | Decrypted bot title, status subtitle, result excerpt; activity ends |
 | Task fails in background | Failure alert and error activity; no success checkmark |
 | Permission requested | Review action opens scoped conversation; activity stays live |
+| Routine running | Lock Screen and Dynamic Island bars move with each tool; a status or activity re-registration keeps the step, and the end fills it |
+| Routine progress invalid or carrying task text | Worker rejects before APNs |
 | Stop receiving state updates | Stale UI hides the old foreground step |
 | Reopen app with an active activity | Token observer resumes and registration retries on transient failure |
 | Wrong key / signed extension missing access | Readable generic fallback and a diagnostic log |

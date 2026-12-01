@@ -21,6 +21,10 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 「電腦管理」新增「OpenDesign」與「Design projects」：唯讀查看工作室狀態、版本、目錄、專案、算圖佇列、備份與更新，以及這台電腦共用的設計專案與讀取它們的 Bot。
 - 每個 Bot 的 Routine 新增「Calendar」：用日曆看未來七天的執行與排程，依日期分組，並標出同一分鐘重疊的 Routine。
 - 「電腦管理」新增「Services」：唯讀查看這台電腦的 n8n 與 OpenDesign 是否執行、版本與連接埠。
+- 通知規則現在也能在終端機編輯：選擇 Bot、事件、通知管道、安靜時段與每日摘要。
+- Routines 小工具可以只顯示某個 Bot 的排程，長按後選「編輯小工具」即可切換。
+- 每日摘要只會開啟 Bot 清單，不會回覆到剛好排在第一個的 Bot。
+- Routine 的進度也會顯示在即時更新，重新註冊活動時不會消失。
 
 ### en-US
 - Drafts and reading positions stay in sync across your devices; when another device changed a draft, choose yours or theirs.
@@ -34,7 +38,10 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Computer management has read-only OpenDesign and Design projects rows: the studio's state, version, catalog, projects, renders, backups and update, plus the folders shared on the computer and the bots that read them.
 - Every bot's Routines now has a Calendar view of the next seven days, grouped by day, marking routines that overlap at the same minute.
 - Computer management has a read-only Services page for n8n and OpenDesign: whether each runs, its version and its port.
-
+- Notification rules are editable from the terminal too: bot, event, channel, quiet hours and the daily summary.
+- The Routines widget can follow one bot; touch and hold it, then Edit widget, to choose.
+- A daily summary opens your bot list and never offers a reply to whichever bot came first.
+- A routine's progress also moves the Live update, and survives activity re-registration.
 ## 2.39.0
 
 ### zh-Hant
