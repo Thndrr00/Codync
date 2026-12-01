@@ -152,10 +152,12 @@ impl Services {
         let mut entries = BTreeMap::new();
         for (id, _, _) in SERVICES {
             let entry = Entry {
-                // OmniRoute is local and known: its dashboard opens without typing an address.
-                url: store
-                    .kv_get(&key(id, "url"))
-                    .or_else(|| (*id == "omniroute").then(|| "http://127.0.0.1:20128/".to_owned())),
+                // OmniRoute is local and known: its dashboard opens without typing an address, until
+                // the person clears it, which is kept so it doesn't come back on the next start.
+                url: store.kv_get(&key(id, "url")).or_else(|| {
+                    (*id == "omniroute" && store.kv_get(&key(id, "cleared")).is_none())
+                        .then(|| "http://127.0.0.1:20128/".to_owned())
+                }),
                 auth: store.kv_get(&key(id, "auth")).as_deref().and_then(Auth::parse).unwrap_or_default(),
                 auto_update: store.kv_get(&key(id, "auto")).as_deref() != Some("off"),
                 update: store.kv_get(&key(id, "update")),
@@ -202,6 +204,8 @@ impl Services {
         let previous = self.entries.locked().get(id).and_then(|entry| entry.url.clone());
         if url.is_empty() {
             store.kv_delete(&key(id, "url"))?;
+            // A known default doesn't come back after the person clears it.
+            store.kv_set(&key(id, "cleared"), "1")?;
             forget(store, id)?;
             {
                 let mut entries = self.entries.locked();
@@ -218,6 +222,8 @@ impl Services {
         }
         let url = parsed.to_string();
         store.kv_set(&key(id, "url"), &url)?;
+        // An address brings a cleared default back into use.
+        store.kv_delete(&key(id, "cleared"))?;
         // Another instance: what was known of the old one doesn't apply.
         if previous.as_deref() != Some(url.as_str()) {
             forget(store, id)?;
@@ -338,7 +344,13 @@ impl Services {
                     store.kv_set(&key(id, "checked"), &checked.to_string())?;
                 }
                 Err(error) => {
-                    entry.error = Some(format!("{error:#}"));
+                    let reason = format!("{error:#}");
+                    // A service on this computer that isn't up isn't a network fault to read through.
+                    entry.error = Some(if loopback(&url) && reason.contains(&format!("asking {url}")) {
+                        format!("Nothing answers at {url}. Is {} running?", name_of(id))
+                    } else {
+                        reason
+                    });
                     // A failed check doesn't count as one: try again the next time the page opens.
                     entry.checked_at = None;
                     store.kv_delete(&key(id, "checked"))?;
@@ -444,6 +456,12 @@ async fn check(url: &str, service: &str) -> Result<(Option<String>, Option<Strin
     Ok((version, latest))
 }
 
+/// Whether a service's address is this computer itself, where "not answering" means "not running".
+fn loopback(url: &str) -> bool {
+    url::Url::parse(url)
+        .is_ok_and(|url| url.host_str().is_some_and(|host| matches!(host, "127.0.0.1" | "localhost" | "::1" | "[::1]")))
+}
+
 /// A release tag as a version: `v1.2.3` and `release-1.2.3` both become `1.2.3`.
 fn tag_version(tag: &str) -> String {
     tag.trim_start_matches('v').trim_start_matches("release-").to_owned()
@@ -502,13 +520,27 @@ mod tests {
     }
 
     #[test]
+    fn a_service_on_this_computer_is_told_apart_from_one_on_the_network() {
+        assert!(loopback("http://127.0.0.1:20128/"));
+        assert!(loopback("http://localhost:8384"));
+        assert!(loopback("http://[::1]:8080/"));
+        assert!(!loopback("http://192.168.1.10:8080/"));
+        assert!(!loopback("https://git.example.com"));
+    }
+
+    #[test]
     fn the_gateway_on_this_computer_has_its_dashboard_without_typing_it() {
         let store = Store::open(std::path::Path::new(":memory:")).expect("a store in memory");
         let services = Services::new(&store);
         assert_eq!(services.state_local()["services"]["omniroute"]["url"], "http://127.0.0.1:20128/");
         // A saved address still wins: the default is only where its dashboard usually is.
         services.set_url(&store, "omniroute", "https://gateway.example.com").expect("a real address");
-        assert_eq!(services.state_local()["services"]["omniroute"]["url"], "https://gateway.example.com");
+        assert_eq!(services.state_local()["services"]["omniroute"]["url"], "https://gateway.example.com/");
+        // Clearing it keeps it cleared, rather than showing the default again on the next start.
+        services.set_url(&store, "omniroute", "").expect("clearing it");
+        assert_eq!(services.state_local()["services"]["omniroute"]["url"], Value::Null);
+        let restarted = Services::new(&store);
+        assert_eq!(restarted.state_local()["services"]["omniroute"]["url"], Value::Null);
     }
 
     #[test]
