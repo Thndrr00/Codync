@@ -172,12 +172,13 @@ pub(super) fn webhooks(hub: &Arc<Hub>, bot: &str) -> Vec<Value> {
                 webhook_log::Source::Replay => "Replay",
             };
             let headers = c.headers.iter().map(|(k, v)| format!("  {k}: {v}")).collect::<Vec<_>>().join("\n");
+            let response = serde_json::to_string_pretty(&c.response).unwrap_or_default();
             let detail = format!(
                 "{source} \u{b7} {} ms \u{b7} delivery id {}\nHeaders:\n{headers}\nBody:\n{}\nResponse:\n{}",
                 c.duration_ms,
                 c.delivery_id.as_deref().unwrap_or("none"),
                 compare::bounded(&c.body, BODY_SHOWN),
-                serde_json::to_string_pretty(&c.response).unwrap_or_default(),
+                compare::bounded(&response, BODY_SHOWN),
             );
             let actions = if c.truncated {
                 vec![]
