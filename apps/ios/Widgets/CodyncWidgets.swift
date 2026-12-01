@@ -659,6 +659,7 @@ struct RoutinesWidgetView: View {
         } else {
             RoutinesWidgetCard(routines: entry.routines, links: entry.links,
                                limit: family == .systemSmall ? 2 : 3)
+                .widgetURL(entry.routines.first.flatMap { entry.links[$0.id] } ?? AppEnvironment.current.link("bot"))
         }
     }
 
