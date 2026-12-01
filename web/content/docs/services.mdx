@@ -1,6 +1,6 @@
 You already run some web services yourself, on this computer or on a server: your own design tool, your git server, your passwords. Codync doesn't run them and doesn't replace them. The desktop app gives each one a window of its own, beside n8n's editor, and keeps its address.
 
-The services with a window are **Penpot** (design), **Gitea** and **Forgejo** (code), **Karakeep**, **Linkding** and **Linkwarden** (bookmarks and saved links), **Outline**, **Memos** and **Docmost** (wikis and notes), **Vaultwarden** (passwords), **Immich** (photos), **Uptime Kuma** (status), **Grafana** (dashboards), **Mealie** (recipes), **Umami** (analytics), **Paperless-ngx** (documents), **Jellyfin** and **Navidrome** (media), **Miniflux** (feeds), **Vikunja** (tasks), **Shlink** (short links), **Home Assistant** (home), **Actual Budget** (finances), **Wallabag** (reading), **Nextcloud** (files), **AdGuard Home** (DNS), **Syncthing** (file sync), **qBittorrent** (downloads), **TriliumNext** (notes) and **Pi-hole** (DNS).
+The services with a window are **Penpot** (design), **Gitea** and **Forgejo** (code), **Karakeep**, **Linkding** and **Linkwarden** (bookmarks and saved links), **Outline**, **Memos** and **Docmost** (wikis and notes), **Vaultwarden** (passwords), **Immich** (photos), **Uptime Kuma** (status), **Grafana** (dashboards), **Mealie** (recipes), **Umami** (analytics), **Paperless-ngx** (documents), **Jellyfin** and **Navidrome** (media), **Miniflux** (feeds), **Vikunja** (tasks), **Shlink** (short links), **Home Assistant** (home), **Actual Budget** (finances), **Wallabag** (reading), **Nextcloud** (files), **AdGuard Home** (DNS), **Syncthing** (file sync), **qBittorrent** (downloads), **TriliumNext** (notes), **Pi-hole** (DNS) and **OmniRoute** (its local dashboard).
 
 ## Add one
 
@@ -8,14 +8,16 @@ The services with a window are **Penpot** (design), **Gitea** and **Forgejo** (c
 2. Type its address, such as `https://git.example.com`, and choose **Save**.
 3. Choose **Open**, or the service's icon in the sidebar, to open its window.
 
-The window loads the instance as it is. A link that leaves the service's own site opens in your browser instead.
+The window loads the instance as it is. A link that leaves the service's own site opens in your browser instead. **OmniRoute** needs no address: its dashboard is `http://127.0.0.1:20128/`, and the **Dashboard** button on a bot's OmniRoute card opens it in that window too.
 
 ## Sign-in
 
 Each service picks how its window signs in:
 
 - **Its own** keeps a session for that service alone. What you sign in there never touches the session the rest of Codync uses, and it stays signed in between runs.
-- **The app's** uses the session the rest of Codync already has.
+- **The app's** uses the session the rest of Codync already has, so a service you already signed in opens signed in — Codync's automatic sign-in.
+
+Both are available on every client: the desktop picks the choice in Settings (and restarts that window), and the phone and tablet open the service in a sheet inside Codync with **Codync's** or **Its own** at the top.
 
 Nothing is injected and no password is stored: the service's own sign-in page runs in the window, as in a browser. Changing the choice closes that service's window so the next open starts with the other session.
 
@@ -29,4 +31,4 @@ Codync doesn't install a server it doesn't run, but it can run the update line y
 
 The addresses, the sign-in choice and the last check stay on this computer, in the host's store. The windows talk to your instances directly; Codync's cloud isn't in between.
 
-On iPhone and Android, the computer's **Extensions → Services** lists the instances that have an address, opens one in the browser and asks for its update check. Editing an address stays on the computer.
+On iPhone and Android, the computer's **Extensions → Services** lists the instances that have an address and opens one inside Codync, in a sheet with **Codync's** session or **Its own** (the phone's browser), then **Open in browser**. Editing an address stays on the computer. An instance that lives on the computer's `127.0.0.1` (OmniRoute's dashboard does) says **On the computer** there instead, since that address on a phone is the phone itself.

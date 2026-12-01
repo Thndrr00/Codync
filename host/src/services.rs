@@ -44,6 +44,7 @@ pub const SERVICES: &[(&str, &str, &str)] = &[
     ("qbittorrent", "qBittorrent", "qbittorrent/qBittorrent"),
     ("trilium", "TriliumNext", "TriliumNext/Trilium"),
     ("pihole", "Pi-hole", "pi-hole/pi-hole"),
+    ("omniroute", "OmniRoute", "diegosouzapw/OmniRoute"),
 ];
 
 /// How the window signs in: its own session in Codync, or the one the app already has.
@@ -151,7 +152,10 @@ impl Services {
         let mut entries = BTreeMap::new();
         for (id, _, _) in SERVICES {
             let entry = Entry {
-                url: store.kv_get(&key(id, "url")),
+                // OmniRoute is local and known: its dashboard opens without typing an address.
+                url: store
+                    .kv_get(&key(id, "url"))
+                    .or_else(|| (*id == "omniroute").then(|| "http://127.0.0.1:20128/".to_owned())),
                 auth: store.kv_get(&key(id, "auth")).as_deref().and_then(Auth::parse).unwrap_or_default(),
                 auto_update: store.kv_get(&key(id, "auto")).as_deref() != Some("off"),
                 update: store.kv_get(&key(id, "update")),

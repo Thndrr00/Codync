@@ -191,6 +191,11 @@ export function OmniRouteCard({
               {engine}
             </Text>
             <IconButton title={tr('Check again')} icon="arrow.clockwise" disabled={busy} onClick={() => void refresh()} />
+            {status?.running ? (
+              <Button kind="secondary" onClick={() => void window.codync.services.open('omniroute')}>
+                {tr('Dashboard')}
+              </Button>
+            ) : null}
             {status?.running && !status.external ? (
               <Button kind="secondary" disabled={busy} onClick={() => void run(() => store.stopOmniRoute())}>
                 {tr('Stop')}

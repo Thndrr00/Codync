@@ -8,38 +8,48 @@ links), **Outline**, **Memos** and **Docmost** (wikis and notes), **Vaultwarden*
 **Miniflux** (feeds), **Vikunja** (tasks), **Shlink** (short links), **Home Assistant** (home),
 **Actual Budget** (finances), **Wallabag** (reading), **Nextcloud** (files), **AdGuard Home**
 (DNS), **Syncthing** (file sync), **qBittorrent** (downloads), **TriliumNext** (notes) and
-**Pi-hole** (DNS). They enter as **Solo URL**: each
+**Pi-hole** (DNS) and **OmniRoute** (the gateway's own dashboard). They enter as **Solo URL**: each
 needs its own database and stack, so the host doesn't run them. It keeps the address of each, how
-its window signs in, and the last update check; a window shows the service.
+its window signs in, and the last update check; a window shows the service. OmniRoute is the
+exception with a known address: its dashboard is `http://127.0.0.1:20128/`, so its card in a bot's
+Agent settings opens it straight away and Settings only asks for an address to move it.
 
 ## Where it is
 
 | | |
 |---|---|
 | Rail | One icon per service, after n8n: the icon `apps/desktop/src/shared/services.ts` names for it (a few repeat by kind: link, doc, network, chart.bar). A dot marks one with a newer release out. With no address yet it opens Settings instead |
-| Settings | **Services**: per service, its address, **Save**, **Open**, how it signs in, **Check for updates** and whether it checks by itself; the heading counts the ones with an address (`3/30`) and **Check all** asks every configured instance at once |
+| Settings | **Services**: per service, its address, **Save**, **Open**, how it signs in, **Check for updates** and whether it checks by itself; the heading counts the ones with an address (`3/31`) and **Check all** asks every configured instance at once |
 | Host | `service.<id>.url`, `.auth`, `.auto`, `.update`, `.version`, `.latest` and `.checked` in `kv`; `servicesStatus`, `setServiceUrl`, `setServiceOption`, `serviceCheck`, `setServiceUpdate` and `serviceUpdate` in `host/src/api/host.rs`, `host/src/services.rs` |
-| App | `apps/desktop/src/shared/services.ts` (the one list), `main/services.ts` (the windows), `views/settings/ServicesSettings.tsx`, `views/AppRail.tsx` |
+| App | `apps/desktop/src/shared/services.ts` (the one list), `main/services.ts` (the windows), `views/settings/ServicesSettings.tsx`, `views/AppRail.tsx`; phones: `apps/ios/Kit/Sources/CodyncUI/Marketplace/ServiceBrowser.swift` and `apps/android/app/src/main/kotlin/com/codync/android/ServiceBrowser.kt` (the in-app page) |
 
 `hello` carries `services` — one entry per service with `name`, `url`, `auth`, `autoUpdate`,
 `version`, `latest`, `checkedAt`, `error` and `updateAvailable` — so the rail and Settings know them
 as soon as a window opens; this computer's own apps also get `update`. Every change answers with the
 whole state and sends a `services` event; an empty `url` clears that service.
 
-On iPhone and Android, the computer's **Extensions → Services** lists the ones with an address,
-opens one in the browser and asks for its check; the address itself is still set on the computer.
+On iPhone and Android, the computer's **Extensions → Services** lists the ones with an address and
+opens one inside Codync, with the session the app already has, or in the phone's browser for the
+service's own account; the address itself is still set on the computer. A service on the computer's
+own loopback (`127.0.0.1`, as OmniRoute's dashboard is) says **On the computer** there instead: a
+phone's `127.0.0.1` is the phone, so it opens from Codync on the computer.
 
 ## Sign-in
 
 Each service picks how its window signs in:
 
-- **Its own**: a session of its own in Codync (`persist:service-<id>`), kept for that service. What
-  you sign in there never touches the app's session, and it stays signed in between runs.
+- **Its own**: on the desktop, a session of its own in Codync (`persist:service-<id>`), kept for
+  that service. What you sign in there never touches the app's session, and it stays signed in
+  between runs. On iPhone, a persistent store of its own for that service (iOS 17's per-service
+  stores); on Android, the phone's browser, since its web view keeps one session for the app.
 - **The app's**: the session the rest of Codync uses, so a service you already signed in elsewhere
-  opens signed in here.
+  opens signed in here — Codync's automatic sign-in. On the phones it is the web view inside
+  Codync.
 
-Changing it closes that service's window so the next open starts with the other session. Nothing is
-injected and no credentials are stored: the service's own login runs in the window, as in a browser.
+Both are always available: the stored choice decides the default, the desktop picks it in Settings
+and restarts that window, and the phones' service sheet switches between **Codync's** and **Its
+own** without leaving it. Nothing is injected and no credentials are stored: the service's own login
+runs in the window, as in a browser.
 
 ## Updates
 

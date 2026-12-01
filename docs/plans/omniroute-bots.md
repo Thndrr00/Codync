@@ -177,7 +177,8 @@ Una sola tarjeta, «OmniRoute», dentro de la tarjeta **Agent** del editor y del
   no el del agente. Cuando está enrutado, el selector de modelo del agente queda explicado como
   «el modelo que se usará al apagar OmniRoute».
 - **Clave**: `Guardada en este ordenador` con `Cambiar`/`Borrar`; campo tipo password solo al
-  escribir. Enlace textual a `Dashboard → Endpoints`.
+  escribir. `Dashboard` abre la ventana de servicio de OmniRoute (no el navegador), donde está
+  Endpoints.
 - **Motor**: `Corriendo en 127.0.0.1:20128` / `Detenido` + `Iniciar`/`Parar` (solo escritorio; el
   móvil dice «Se administra en el ordenador»). Interruptor `Arrancarlo cuando haga falta`.
 - **Texto de cuota**: «Cuando tu cuenta llegue a su límite de uso, sin créditos o con límite de

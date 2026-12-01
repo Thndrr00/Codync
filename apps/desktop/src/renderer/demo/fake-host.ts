@@ -59,6 +59,7 @@ export class FakeHost {
       qbittorrent: demoService(),
       trilium: demoService(),
       pihole: demoService(),
+      omniroute: demoService(),
     },
   }
 

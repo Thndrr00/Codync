@@ -45,4 +45,5 @@ export const SERVICES: Service[] = [
   { id: 'qbittorrent', title: 'qBittorrent', icon: 'arrow.down.circle', placeholder: 'http://127.0.0.1:8080', releases: 'https://github.com/qbittorrent/qBittorrent/releases' },
   { id: 'trilium', title: 'TriliumNext', icon: 'book', placeholder: 'https://notes.example.com', releases: 'https://github.com/TriliumNext/Trilium/releases' },
   { id: 'pihole', title: 'Pi-hole', icon: 'lock.shield', placeholder: 'http://127.0.0.1/admin', releases: 'https://github.com/pi-hole/pi-hole/releases' },
+  { id: 'omniroute', title: 'OmniRoute', icon: 'arrow.triangle.2.circlepath', placeholder: 'http://127.0.0.1:20128', releases: 'https://github.com/diegosouzapw/OmniRoute/releases' },
 ]
