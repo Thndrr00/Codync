@@ -40,7 +40,7 @@ export function BackupSection({ store }: { store: BotStore }) {
     }
   }, [store])
 
-  useEffect(() => void load(), [load, online])
+  useEffect(() => void load(), [load, online, store.cloud?.owner?.userId])
 
   const save = async (change: { enabled?: boolean; cadence?: BackupCadence; hour?: number; weekday?: number }) => {
     if (!status || !online) return

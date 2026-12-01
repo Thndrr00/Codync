@@ -39,6 +39,8 @@ const KEEP: usize = 14;
 const MAX_BACKUP_BYTES: usize = 64 * 1024 * 1024;
 const NOTICE: &str = "Backups leave this computer encrypted. This computer keeps the key; the cloud can't read them.";
 const RESTORE_NOTICE: &str = "Restoring writes into this computer. Nothing changes until you review the preview.";
+/// One upload at a time, so a manual run and the schedule can't race the history.
+static RUNNING: std::sync::LazyLock<tokio::sync::Mutex<()>> = std::sync::LazyLock::new(|| tokio::sync::Mutex::new(()));
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -291,6 +293,7 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
 
 /// Builds, seals and uploads one backup; also updates the schedule's last run.
 async fn backup_now(hub: &Arc<Hub>, schedule: &Schedule) -> Result<Value> {
+    let _one = RUNNING.lock().await;
     if !cloud_ready(hub) {
         bail!("Cloud backup needs this computer in a Codync account with the cloud on");
     }
