@@ -48,15 +48,14 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             let pending = status == BotStatus::Idle
                 && hub.store.last_message(bot_id).is_some_and(|message| message.author.is_none());
             if !pending {
-                crate::remote::push::live_activity_update(
-                    hub,
-                    bot_id,
-                    &crate::hub::Runtime {
-                        status,
-                        started_at: state["startedAt"].as_i64(),
-                        ..crate::hub::Runtime::default()
-                    },
-                );
+                // Registration may arrive while a routine is running: keep the step the
+                // runtime already has instead of replacing it with a fresh default.
+                let mut runtime = hub.runtime(bot_id);
+                runtime.status = status;
+                if let Some(started_at) = state["startedAt"].as_i64() {
+                    runtime.started_at = Some(started_at);
+                }
+                crate::remote::push::live_activity_update(hub, bot_id, &runtime);
             }
             json!({})
         }

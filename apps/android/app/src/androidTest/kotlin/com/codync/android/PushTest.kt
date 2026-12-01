@@ -89,6 +89,27 @@ class PushTest {
         } finally { local.erase() }
     }
 
+    @Test fun routineProgressMovesADelegatedTaskAndClearsWhenItEnds() {
+        val local = LocalStore(context, "task-routine-test-${UUID.randomUUID()}")
+        try {
+            val feed = TaskFeed(local.directory)
+            val watch = feed.start(Bot("bot", "Reviewer", rev = 1))
+            val now = System.currentTimeMillis() / 1000
+            val data = mapOf("taskId" to watch.taskId, "status" to "working", "timestamp" to now.toString(),
+                "staleDate" to (now + 900).toString(), "event" to "update")
+            val stepped = feed.remote(data + mapOf("routine" to "1", "progress" to "0.55"), "bot")
+            assertEquals(true, stepped?.routine)
+            assertEquals(0.55, stepped?.progress ?: 0.0, 0.0001)
+            assertNull(feed.remote(data + mapOf("routine" to "1", "progress" to "1.5",
+                "timestamp" to (now + 1).toString()), "bot")?.progress)
+            val ended = feed.remote(data + mapOf("routine" to "0", "progress" to "", "event" to "end", "status" to "idle",
+                "timestamp" to (now + 2).toString()), "bot")
+            assertEquals(false, ended?.routine)
+            assertNull(ended?.progress)
+            assertTrue(ended?.finished == true)
+        } finally { local.erase() }
+    }
+
     @Test fun aTaskAlreadyRunningWhenItsSendIsAcknowledgedCanFinishLocally() {
         val local = LocalStore(context, "task-running-test-${UUID.randomUUID()}")
         try {

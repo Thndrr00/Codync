@@ -270,13 +270,19 @@ fn activity_payload(rt: &Runtime) -> Value {
     #[allow(clippy::cast_precision_loss)]
     let started_at = rt.started_at.map(|ms| ms as f64 / 1000.0 - SWIFT_REFERENCE_EPOCH);
     let terminal = matches!(rt.status, BotStatus::Idle | BotStatus::Error);
+    // A routine only marks the card while its bot is live. An ended or unrelated task
+    // never inherits a leftover step, and an out-of-range value is no step at all.
+    let progress = matches!(rt.status, BotStatus::Working | BotStatus::NeedsInput)
+        .then_some(rt.routine_progress)
+        .flatten()
+        .filter(|p| (0.0..=1.0).contains(p));
     let timestamp = crate::store::now_ms() / 1000;
     json!({
         "event": if terminal { "end" } else { "update" },
         "timestamp": timestamp,
         "staleDate": timestamp + 15 * 60,
         "contentState": {"status": rt.status, "activity": "", "startedAt": started_at,
-            "routine": rt.routine_progress.is_some(), "progress": rt.routine_progress},
+            "routine": progress.is_some(), "progress": progress},
     })
 }
 
@@ -306,6 +312,27 @@ mod tests {
         assert_eq!(payload["contentState"]["routine"], true);
         assert_eq!(payload["contentState"]["progress"], 0.55);
         assert_eq!(payload["contentState"]["activity"], "");
+    }
+
+    #[test]
+    fn an_ended_or_unrelated_task_never_reports_a_routine_step() {
+        let ended =
+            activity_payload(&Runtime { status: BotStatus::Idle, routine_progress: Some(1.0), ..Runtime::default() });
+        assert_eq!(ended["event"], "end");
+        assert_eq!(ended["contentState"]["routine"], false);
+        assert!(ended["contentState"]["progress"].is_null());
+
+        let unrelated =
+            activity_payload(&Runtime { status: BotStatus::Working, routine_progress: None, ..Runtime::default() });
+        assert_eq!(unrelated["contentState"]["routine"], false);
+        assert!(unrelated["contentState"]["progress"].is_null());
+
+        let out_of_range = activity_payload(&Runtime {
+            status: BotStatus::Working,
+            routine_progress: Some(1.4),
+            ..Runtime::default()
+        });
+        assert_eq!(out_of_range["contentState"]["routine"], false);
     }
 
     #[test]

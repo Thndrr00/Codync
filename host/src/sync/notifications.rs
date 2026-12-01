@@ -324,4 +324,28 @@ mod tests {
         assert!(title.contains("2 updates"));
         assert!(body.contains("Two tests failed"));
     }
+
+    #[test]
+    fn a_digest_summary_spans_bots_and_keeps_the_newest_three_lines() {
+        let item = |id: &str, name: &str, body: &str, at: i64| DigestItem {
+            bot_id: id.into(),
+            bot_name: name.into(),
+            kind: "done".into(),
+            title: name.into(),
+            body: body.into(),
+            from: None,
+            at,
+        };
+        let items = vec![
+            item("b1", "Builder", "first", 1),
+            item("b2", "Reviewer", "second", 2),
+            item("b1", "Builder", "third", 3),
+            item("b3", "Docs", "fourth", 4),
+        ];
+        let (title, body) = digest_summary(&items);
+        assert!(title.contains("4 updates"), "{title}");
+        assert_eq!(body.split(" · ").count(), 3);
+        assert!(body.contains("second") && body.contains("third") && body.contains("fourth"));
+        assert!(!body.contains("first"), "the oldest line makes room for the newest");
+    }
 }

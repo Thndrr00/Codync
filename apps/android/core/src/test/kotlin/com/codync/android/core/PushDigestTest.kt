@@ -18,4 +18,22 @@ class PushDigestTest {
         assertNull(alert.approval)
         assertTrue(alert.digest.first().body == "Passed")
     }
+
+    @Test fun aSummaryOnlyOffersOpeningTheBotList() {
+        val digest = PushAlert("2 updates", body = "Builder: tests passed", digest = listOf(PushDigestItem(botId = "b1", botName = "Builder")))
+        assertEquals(listOf<PushAction>(PushAction.OpenSummary), digest.actions("done"))
+        // Even an alert that also carried an approval never turns a summary into a reply to one bot.
+        val withApproval = digest.copy(approval = PushApproval("entry", listOf(PushOption("allow", "Allow"))))
+        assertEquals(listOf<PushAction>(PushAction.OpenSummary), withApproval.actions("needsInput"))
+    }
+
+    @Test fun anInputRequestOffersItsOwnOptionsAndOtherAlertsOpenTheConversation() {
+        val approval = PushAlert("Reviewer", body = "Choose", approval = PushApproval("entry",
+            listOf(PushOption("allow", "Allow"), PushOption("deny", "Deny"))))
+        assertEquals(listOf<PushAction>(PushAction.Approve(PushOption("allow", "Allow")),
+            PushAction.Approve(PushOption("deny", "Deny"))), approval.actions("needsInput"))
+        assertEquals(listOf<PushAction>(PushAction.Reply), PushAlert("Reviewer", body = "Choose").actions("needsInput"))
+        assertEquals(listOf<PushAction>(PushAction.OpenConversation), PushAlert("Reviewer", body = "Done").actions("done"))
+        assertEquals(listOf<PushAction>(PushAction.OpenConversation), PushAlert("Reviewer", body = "Old host").actions(null))
+    }
 }
