@@ -24,6 +24,19 @@ struct AttentionAndBranchTests {
         #expect(branch.stateTitle == "Working")
     }
 
+    @Test func aSavedViewDecodesItsNarrowingAndLiveCount() throws {
+        let json = #"""
+        {"id":"v1","name":"My reviewers","filter":"attention","model":"opus","section":"Work","computerId":"c1","count":2}
+        """#.data(using: .utf8)!
+        let view = try JSONDecoder().decode(RosterView.self, from: json)
+        #expect(view.id == "v1")
+        #expect(view.filter == .attention)
+        #expect(view.model == "opus")
+        #expect(view.section == "Work")
+        #expect(view.computerId == "c1")
+        #expect(view.count == 2)
+    }
+
     @Test func outlineTurnsKeepTheirErrorsAndDuration() throws {
         let json = #"""
         {"turns":[{"turn":2,"title":"Fix it","entryId":"e1","startedAt":1,"endedAt":2,"durationMs":1000,"status":"error","tools":[],"artifacts":[],"approvals":1,"pendingApprovals":0,"errors":["Tool failed"]}],"totals":{"turns":1,"durationMs":1000,"tools":0,"artifacts":0,"approvals":1,"errors":1}}

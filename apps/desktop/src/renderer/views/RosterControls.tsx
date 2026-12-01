@@ -46,7 +46,7 @@ export function RosterControls({ query, setQuery, filter, setFilter, grouping, s
       {active ? <IconButton title={`Stop all (${active})`} icon="stop.fill" onClick={stopAll} /> : null}
     </HStack>
     <Sheet open={viewsOpen} onClose={() => setViewsOpen(false)} width={460} height={560}>
-      <RosterViewsSheet views={views} busy={viewsBusy} loading={viewsLoading} error={viewsError} activeView={activeView}
+      <RosterViewsSheet key={JSON.stringify(currentView)} views={views} busy={viewsBusy} loading={viewsLoading} error={viewsError} activeView={activeView}
         models={viewModels} sections={viewSections} computers={viewComputers} currentView={currentView}
         apply={(view) => { applyView(view); setViewsOpen(false) }}
         clear={() => { clearView(); setViewsOpen(false) }} save={saveView} remove={deleteView} close={() => setViewsOpen(false)} />

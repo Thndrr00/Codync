@@ -154,6 +154,9 @@ struct BotListView: View {
                                              filter = view.filter
                                              savedView = view
                                          }
+                                     },
+                                     onFilterChange: {
+                                         withAnimation(Motion.reduced(Motion.layout, reduceMotion)) { savedView = nil }
                                      })
                 if !roster.isEmpty && !roster.contains(where: { filter.matches($0.bot, query: query) }) {
                     VStack {

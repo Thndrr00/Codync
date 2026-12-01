@@ -12,7 +12,7 @@ import { RosterViewsModel } from './roster-views'
 /** Device-local section ordering and folding, matching the iPhone roster. */
 export function useComputerRoster(app: AppModel, shown: Set<string>) {
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<RosterFilter>('all')
+  const [filter, setFilterState] = useState<RosterFilter>('all')
   const [grouping, setGrouping] = useState<RosterGrouping>('manual')
   const [model, setModel] = useState('')
   const [section, setSection] = useState('')
@@ -42,23 +42,38 @@ export function useComputerRoster(app: AppModel, shown: Set<string>) {
   const viewSections = [...new Set(allItems.map((item) => item.bot.section).filter((value): value is string => !!value))].sort()
   return {
     sections,
-    allItems, query, setQuery, filter, setFilter, grouping, setGrouping, filtered,
+    allItems, query, setQuery, filter, grouping, setGrouping, filtered,
+    /** A status filter the person picked: it replaces any saved view that was narrowing the roster. */
+    setFilter(value: RosterFilter) {
+      setFilterState(value)
+      setModel('')
+      setSection('')
+      setComputer('')
+      setActiveView(null)
+    },
     views: views.views, viewsBusy: views.busy, viewsLoading: !views.loaded, viewsError: views.error,
     activeView, viewModels, viewSections,
-    currentView: { filter, ...(model ? { model } : {}), ...(section ? { section } : {}), ...(computer ? { computerId: computer } : {}) },
+    currentView: {
+      filter,
+      ...(model ? { model } : {}),
+      ...(section ? { section } : {}),
+      ...(computer && computers.some((c) => shown.has(c.id) && c.id === computer) ? { computerId: computer } : {}),
+    },
     viewComputers: computers.filter((c) => shown.has(c.id)).map((c) => ({ id: c.id, name: c.name })),
     applyView(view: RosterView) {
-      setQuery(''); setFilter(view.filter); setModel(view.model ?? ''); setSection(view.section ?? ''); setComputer(view.computerId ?? ''); setActiveView(view.id)
+      setQuery(''); setFilterState(view.filter); setModel(view.model ?? ''); setSection(view.section ?? ''); setComputer(view.computerId ?? ''); setActiveView(view.id)
     },
     clearView() {
-      setQuery(''); setFilter('all'); setModel(''); setSection(''); setComputer(''); setActiveView(null)
+      setQuery(''); setFilterState('all'); setModel(''); setSection(''); setComputer(''); setActiveView(null)
     },
     async saveView(name: string, choices: { filter?: RosterFilter; model?: string; section?: string; computerId?: string } = {}) {
+      const chosenComputer = choices.computerId ?? computer
+      const shownComputers = computers.filter((c) => shown.has(c.id))
       const view: RosterView = {
         id: '', name, filter: choices.filter ?? filter,
         ...((choices.model ?? model) ? { model: choices.model ?? model } : {}),
         ...((choices.section ?? section) ? { section: choices.section ?? section } : {}),
-        ...((choices.computerId ?? computer) ? { computerId: choices.computerId ?? computer } : {}),
+        ...(chosenComputer && shownComputers.some((c) => c.id === chosenComputer) ? { computerId: chosenComputer } : {}),
       }
       const saved = await views.save(view)
       if (saved) {

@@ -36,3 +36,10 @@ test('the same saved view on two computers is one row with both badges', () => {
   assert.deepEqual(mergeRosterViews([first], [second]), [{ ...first, count: 5 }])
   assert.deepEqual(mergeRosterViews([first], []), [first])
 })
+
+test('views with their own ids stay separate rows, and a computer with none adds nothing', () => {
+  const mine = { id: 'v1', name: 'Mine', filter: 'pinned' as const, count: 1 }
+  const theirs = { id: 'v2', name: 'Theirs', filter: 'attention' as const, count: 2 }
+  assert.deepEqual(mergeRosterViews([mine], [theirs]), [mine, theirs])
+  assert.deepEqual(mergeRosterViews([], []), [])
+})

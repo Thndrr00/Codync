@@ -13,12 +13,15 @@ public struct RosterFilterControls: View {
     /// The saved view narrowing the roster now, and what to do when the person picks one.
     let activeView: RosterView?
     let applyView: ((RosterView) -> Void)?
+    /// The person picked a status filter themselves, so a saved view no longer narrows the roster.
+    let onFilterChange: (() -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(query: Binding<String>, filter: Binding<RosterFilter>, byProject: Binding<Bool>, showHistory: Binding<Bool>,
                 attentionStores: [BotStore] = [], openAttention: (() -> Void)? = nil,
-                activeView: RosterView? = nil, applyView: ((RosterView) -> Void)? = nil) {
+                activeView: RosterView? = nil, applyView: ((RosterView) -> Void)? = nil,
+                onFilterChange: (() -> Void)? = nil) {
         _query = query
         _filter = filter
         _byProject = byProject
@@ -27,6 +30,7 @@ public struct RosterFilterControls: View {
         self.openAttention = openAttention
         self.activeView = activeView
         self.applyView = applyView
+        self.onFilterChange = onFilterChange
     }
 
     public var body: some View {
@@ -37,6 +41,7 @@ public struct RosterFilterControls: View {
                     RosterFilter.allCases.map { value in
                         MenuItem(value.title, selected: filter == value) {
                             withAnimation(Motion.reduced(Motion.layout, reduceMotion)) { filter = value }
+                            onFilterChange?()
                         }
                     }
                 } label: { Text(filter.title).font(.caption) }

@@ -1,4 +1,5 @@
 import CodyncKit
+import Foundation
 import Observation
 import SwiftUI
 
@@ -15,6 +16,8 @@ import SwiftUI
     private(set) var busy = false
     private(set) var error: String?
     private(set) var loaded = false
+    /// The id a failed save keeps, so retrying updates the computers it already reached instead of adding rows.
+    private var pendingId: String?
 
     init(stores: [BotStore]) { sources = stores.map { Source(store: $0) } }
 
@@ -46,7 +49,12 @@ import SwiftUI
     }
 
     func save(_ view: RosterView) async -> Bool {
-        await change { try await $0.saveRosterView(view) }
+        // One id for every computer: the merged list is one row whose badge sums them.
+        var saved = view
+        if saved.id.isEmpty { saved.id = pendingId ?? UUID().uuidString }
+        let ok = await change { try await $0.saveRosterView(saved) }
+        pendingId = ok ? nil : saved.id
+        return ok
     }
 
     func remove(id: String) async -> Bool {
@@ -90,6 +98,14 @@ public struct RosterViewsButton: View {
         _model = State(initialValue: RosterViewsModel(stores: stores))
     }
 
+    /// What the save form starts from: the roster's filter and, when a saved view narrows it, that view's choices.
+    private var initial: RosterView {
+        let computer = active?.computerId.flatMap { id in
+            stores.contains { $0.computer.id == id } ? id : nil
+        }
+        return RosterView(name: "", filter: currentFilter, model: active?.model, section: active?.section, computerId: computer)
+    }
+
     public var body: some View {
         Button {
             open = true
@@ -109,7 +125,7 @@ public struct RosterViewsButton: View {
         }
         .buttonStyle(.secondary)
         .codyncSheet(isPresented: $open) {
-            RosterViewsSheet(model: model, stores: stores, initialFilter: currentFilter, apply: { view in apply(view); open = false })
+            RosterViewsSheet(model: model, stores: stores, initial: initial, apply: { view in apply(view); open = false })
                 .id(stores.map(\.computer.id).joined(separator: ","))
         }
         .task { await model.refresh() }
@@ -119,7 +135,8 @@ public struct RosterViewsButton: View {
 private struct RosterViewsSheet: View {
     let model: RosterViewsModel
     let stores: [BotStore]
-    let initialFilter: RosterFilter
+    /// The filter and narrowing the form starts from.
+    let initial: RosterView
     let apply: (RosterView) -> Void
     @State private var name = ""
     @State private var filter = RosterFilter.all
@@ -201,7 +218,12 @@ private struct RosterViewsSheet: View {
             }
         }
         .background(Palette.background)
-        .onAppear { filter = initialFilter }
+        .onAppear {
+            filter = initial.filter
+            modelId = initial.model ?? ""
+            section = initial.section ?? ""
+            computer = initial.computerId ?? ""
+        }
     }
 
     private func description(_ view: RosterView) -> String {

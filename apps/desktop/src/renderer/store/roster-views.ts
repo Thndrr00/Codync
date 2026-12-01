@@ -15,6 +15,8 @@ export class RosterViewsModel extends Observable {
   #timer: ReturnType<typeof setTimeout> | null = null
   #offs: (() => void)[] = []
   #request = 0
+  /** The id a failed save keeps, so retrying updates the computers it already reached instead of adding rows. */
+  #pendingId = ''
 
   follow(stores: BotStore[]) {
     this.dispose()
@@ -61,8 +63,10 @@ export class RosterViewsModel extends Observable {
 
   /** Saves one view on every computer shown, so the device keeps the same list everywhere. */
   async save(view: RosterView): Promise<boolean> {
-    const saved = { ...view, id: view.id || crypto.randomUUID() }
-    return this.change('saveRosterView', { view: saved })
+    const saved = { ...view, id: view.id || this.#pendingId || crypto.randomUUID() }
+    const ok = await this.change('saveRosterView', { view: saved })
+    this.#pendingId = ok ? '' : saved.id
+    return ok
   }
 
   async remove(id: string): Promise<boolean> {
