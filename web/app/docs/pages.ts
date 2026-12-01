@@ -33,12 +33,6 @@ export const docSections: { title: string; pages: DocPage[] }[] = [
         description: "Which coding agents Codync runs, how it finds them, and how to install, sign in and pick models.",
       },
       {
-        slug: "cross-device",
-        title: "Across your devices",
-        description:
-          "Drafts and reading positions, working offline, searching everything, notification rules, quiet hours and routing answers from a notification.",
-      },
-      {
         slug: "conversations",
         title: "Conversations",
         description:

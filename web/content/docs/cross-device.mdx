@@ -11,12 +11,13 @@ When the computer can't be reached, you can keep writing and answering:
 - Messages wait with a **Queued** state and go out when the computer reconnects, with the same message id, so nothing is sent twice.
 - An approval you answer offline is kept and replayed when the link returns. If the card was already answered another way, Codync tells you instead of guessing.
 - A routine you create offline is saved with a stable id; on reconnect it is created once, not once per retry.
+- A draft or reading position you leave offline is kept by the app and saved when the computer returns.
 
 If two devices changed the same draft, open the chat and choose **Keep mine** or **Use theirs**. A message that can't be sent because the chat was deleted says so and stays for you to discard.
 
 ## Search everything
 
-Open the command palette on desktop with `⌘K` (Windows and Linux: `Ctrl+K`), the search field on iPhone or Android, or type in the terminal's search. One query searches:
+Open the command palette on desktop with `⌘K` (Windows and Linux: `Ctrl+K`), the search field on iPhone or Android, or the terminal's `Ctrl+P` palette. One query searches:
 
 - bots by name and description,
 - messages in every visible chat,
@@ -35,7 +36,7 @@ Open **Settings → Notifications** on desktop, **Settings → Notifications** o
 - **One daily summary:** replace individual alerts with a single summary at the hour you choose. The summary says how many bots have news and opens Codync.
 - **Per-bot rules:** choose a bot, an event (every event, needs input, finished, failed or paused), a channel (notification, in-app only or off) and, if you want, a separate quiet window. The most specific rule wins; a rule with no bot applies to every bot.
 
-The first rule that matches decides. A bot set to **Off** still shows its message in the chat; only the alert is suppressed.
+The first rule that matches decides. A bot set to **Off** still shows its message in the chat; only the alert is suppressed. On the desktop, the same rules decide whether a system notification appears while Codync is in the background.
 
 ## Answering from a notification
 
