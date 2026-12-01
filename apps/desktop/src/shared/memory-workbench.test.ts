@@ -11,3 +11,17 @@ test('editing preserves the loaded hash and starts with the current note', () =>
   args.base = 'changed'
   assert.equal(action.args.base, 'sha256')
 })
+
+test('a belief correction carries its reason and the loaded hash without rewriting the host action', () => {
+  const action: MemoryAction = {
+    id: 'beliefCorrect', label: 'Correct', args: { file: 'home.md', shared: 'false', base: 'sha256' },
+    confirmation: '', fields: [
+      { key: 'content', label: 'Corrected note', value: 'Lives in Lisbon.', multiline: true, options: [] },
+      { key: 'reason', label: 'Why', value: 'moved in May', multiline: false, options: [] },
+    ],
+  }
+  assert.deepEqual(memoryArguments(action), {
+    file: 'home.md', shared: 'false', base: 'sha256', content: 'Lives in Lisbon.', reason: 'moved in May',
+  })
+  assert.equal('reason' in action.args, false)
+})

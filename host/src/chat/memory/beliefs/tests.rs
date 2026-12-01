@@ -26,9 +26,10 @@ fn fixture() -> Fixture {
     let store = Store::open(&dir.join("test.db")).expect("store");
     let hub = Hub::new(store, "beliefs-test".into(), Identity::load_or_create(&dir).expect("identity"), "t".into(), 0);
     let id = uuid::Uuid::new_v4().to_string();
-    let cfg: BotConfig =
-        serde_json::from_value(json!({"id": id, "name": "Bot", "backend": "fixture", "command": "x", "cwd": dir}))
-            .expect("config");
+    let cfg: BotConfig = serde_json::from_value(
+        json!({"id": id, "name": "Bot", "backend": "fixture", "command": "x", "cwd": dir.display().to_string()}),
+    )
+    .expect("config");
     hub.store.save_bot(&cfg).expect("bot");
     let _: Option<Identity> = None;
     Fixture { hub, cfg, dir }
@@ -38,7 +39,7 @@ fn fixture() -> Fixture {
 fn note(f: &Fixture, name: &str, content: &str) {
     files::write(
         &f.hub,
-        Some(&f.cfg.id),
+        Some(f.cfg.id.as_str()),
         name,
         Some(content),
         None,
@@ -79,7 +80,7 @@ fn confirming_stamps_the_header_and_keeps_the_text() {
     note(&f, "home.md", NOTE);
     dispatch(&f.hub, "beliefAction", &json!({"botId": f.cfg.id, "file": "home.md", "action": "confirm"}))
         .expect("confirmed");
-    let content = files::read(Some(&f.cfg.id), "home.md").expect("read").expect("there");
+    let content = files::read(Some(f.cfg.id.as_str()), "home.md").expect("read").expect("there");
     assert!(
         content.contains("Lives in Lisbon.") && content.contains("confidence: high") && content.contains("confirmed: "),
         "{content}"
@@ -95,10 +96,11 @@ fn forgetting_is_a_new_version_and_a_restore_brings_the_note_back() {
     note(&f, "home.md", NOTE);
     dispatch(&f.hub, "beliefAction", &json!({"botId": f.cfg.id, "file": "home.md", "action": "forget"}))
         .expect("forgotten");
-    assert!(files::read(Some(&f.cfg.id), "home.md").expect("read").is_none());
+    assert!(files::read(Some(f.cfg.id.as_str()), "home.md").expect("read").is_none());
     assert_eq!(beliefs(&f, &json!({})), [] as [Value; 0]);
 
-    let versions = f.hub.store.memory_read(|c| mf::versions(c, Some(&f.cfg.id), "home.md", 10)).expect("versions");
+    let versions =
+        f.hub.store.memory_read(|c| mf::versions(c, Some(f.cfg.id.as_str()), "home.md", 10)).expect("versions");
     let kept = versions
         .iter()
         .find(|v| v.content.as_deref() == Some(NOTE))
@@ -109,7 +111,10 @@ fn forgetting_is_a_new_version_and_a_restore_brings_the_note_back() {
         &json!({"botId": f.cfg.id, "file": "home.md", "action": "restore", "versionId": kept.id}),
     )
     .expect("restored");
-    assert_eq!(files::read(Some(&f.cfg.id), "home.md").expect("read").as_deref(), Some(NOTE));
+    assert_eq!(files::read(Some(f.cfg.id.as_str()), "home.md").expect("read").as_deref(), Some(NOTE));
+    let decisions = super::super::trail::list(&f.hub.store, f.cfg.id.as_str());
+    assert!(decisions.iter().any(|d| d["action"] == "forgot"), "{decisions:?}");
+    assert!(decisions.iter().any(|d| d["action"] == "restored"), "{decisions:?}");
     // A version of another note is refused.
     assert!(
         dispatch(
@@ -136,10 +141,10 @@ fn a_correction_by_the_bot_is_announced_with_an_undo_that_puts_the_old_note_back
     );
     // The write rules may refuse a message id that is not an entry of this chat; what matters is that nothing half-happens.
     if result.is_err() {
-        assert_eq!(files::read(Some(&f.cfg.id), "home.md").expect("read").as_deref(), Some(NOTE));
+        assert_eq!(files::read(Some(f.cfg.id.as_str()), "home.md").expect("read").as_deref(), Some(NOTE));
         return;
     }
-    let content = files::read(Some(&f.cfg.id), "home.md").expect("read").expect("there");
+    let content = files::read(Some(f.cfg.id.as_str()), "home.md").expect("read").expect("there");
     assert!(content.contains("Lives in Porto.") && content.contains("confidence: high"), "{content}");
     let notice = f
         .hub
@@ -151,7 +156,7 @@ fn a_correction_by_the_bot_is_announced_with_an_undo_that_puts_the_old_note_back
         .expect("the chat says what was learned");
     assert_eq!(notice.data["text"], "I learned: you now live in Porto");
     dispatch(&f.hub, "undoMemoryChange", &json!({"botId": f.cfg.id, "entryId": notice.id})).expect("undone");
-    assert_eq!(files::read(Some(&f.cfg.id), "home.md").expect("read").as_deref(), Some(NOTE));
+    assert_eq!(files::read(Some(f.cfg.id.as_str()), "home.md").expect("read").as_deref(), Some(NOTE));
     assert_eq!(f.hub.store.entry(&notice.id).expect("entry").data["memoryUndo"]["undone"], true);
     // Undoing twice changes nothing.
     assert!(dispatch(&f.hub, "undoMemoryChange", &json!({"botId": f.cfg.id, "entryId": notice.id})).is_ok());

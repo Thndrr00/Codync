@@ -66,6 +66,34 @@ pub fn tools() -> Value {
             "annotations": {"readOnlyHint": true},
         },
         {
+            "name": "search_knowledge",
+            "description": "Search the read-only knowledge packs the user attached to you (folders or documents) for lines holding the query's words, best first. Cite each fact you use as its citation, like [pack/path:line].",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "Words to look for, separated by spaces."},
+                    "limit": {"type": "integer", "description": "Maximum results (default 10, at most 30)."},
+                },
+                "required": ["query"],
+            },
+            "annotations": {"readOnlyHint": true},
+        },
+        {
+            "name": "read_knowledge",
+            "description": "Read lines of one file of a knowledge pack (from search_knowledge), each with its citation.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "pack": {"type": "string"},
+                    "path": {"type": "string", "description": "The file's path inside the pack."},
+                    "from": {"type": "integer", "description": "First line, 1-based (default 1)."},
+                    "lines": {"type": "integer", "description": "How many lines (default 40, at most 80)."},
+                },
+                "required": ["pack", "path"],
+            },
+            "annotations": {"readOnlyHint": true},
+        },
+        {
             "name": "remember_for_all_bots",
             "description": "Save a lasting fact about the user into the shared MEMORY.md so all of the user's bots know it.",
             "inputSchema": {
@@ -104,12 +132,29 @@ pub async fn call(hub: &Arc<Hub>, bot_id: &str, name: &str, args: &Value) -> Res
             super::file_tools::call(hub, &cfg, "edit_memory", &edit_args).await
         }
         "read_memory" | "edit_memory" => super::file_tools::call(hub, &cfg, name, args).await,
+        "search_knowledge" | "read_knowledge" => {
+            let (hub, name, args) = (hub.clone(), name.to_owned(), args.clone());
+            tokio::task::spawn_blocking(move || knowledge(&hub, &cfg, &name, &args)).await?
+        }
         "confirm_memory" | "correct_memory" | "forget_memory" => {
             let (hub, name, args) = (hub.clone(), name.to_owned(), args.clone());
             tokio::task::spawn_blocking(move || super::beliefs::tool(&hub, &cfg, &name, &args)).await?
         }
         _ => bail!("unknown memory tool: {name}"),
     }
+}
+
+/// The knowledge pack tools: read-only, so they work in any turn.
+fn knowledge(hub: &Hub, cfg: &BotConfig, name: &str, args: &Value) -> Result<Value> {
+    let count = |key: &str, default: usize| args[key].as_u64().and_then(|n| usize::try_from(n).ok()).unwrap_or(default);
+    if name == "search_knowledge" {
+        let query = args["query"].as_str().unwrap_or_default();
+        let limit = args["limit"].as_u64().and_then(|n| usize::try_from(n).ok());
+        return Ok(json!({"results": super::knowledge::search(&hub.store, cfg, query, limit)?}));
+    }
+    let pack = args["pack"].as_str().ok_or_else(|| anyhow!("pack required"))?;
+    let path = args["path"].as_str().ok_or_else(|| anyhow!("path required"))?;
+    super::knowledge::read(&hub.store, cfg, pack, path, count("from", 1), count("lines", 40))
 }
 
 async fn search_memory(hub: &Arc<Hub>, cfg: &BotConfig, query: &str) -> Result<Value> {

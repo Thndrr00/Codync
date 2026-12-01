@@ -11,6 +11,7 @@
 //! compaction. Memory changes in between are told on the next message the same way
 //! (see `memory::change_notice`).
 
+use crate::chat::instruction_blocks::Source;
 use crate::store::{BotConfig, Store};
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
@@ -32,13 +33,18 @@ pub struct Identity {
 }
 
 impl Identity {
+    /// What the bot is told; a block the person left out (`instruction_blocks`) is told as none.
     pub fn of(store: &Store, cfg: &BotConfig) -> Self {
+        let omit = crate::chat::instruction_blocks::choices(store, &cfg.id).omit;
+        let kept = |source: Source, text: Option<String>| {
+            if omit.contains(&source) { String::new() } else { text.unwrap_or_default() }
+        };
         Self {
             name: cfg.name.trim().to_owned(),
             description: cfg.description.trim().to_owned(),
-            skills_brief: crate::market::skills_brief(store, &cfg.skills).unwrap_or_default(),
-            design_brief: crate::design::bot_brief(store, cfg).unwrap_or_default(),
-            personality: cfg.personality.render(),
+            skills_brief: kept(Source::Skills, crate::market::skills_brief(store, &cfg.skills)),
+            design_brief: kept(Source::Design, crate::design::bot_brief(store, cfg)),
+            personality: kept(Source::Personality, Some(cfg.personality.render())),
         }
     }
 }
@@ -229,66 +235,21 @@ pub fn mark_prompted(store: &Store, bot_id: &str, sent: &Snapshot) -> Result<()>
     current.unprompted = false;
     save(store, bot_id, &current)
 }
-/// The bot's instructions, rendered live.
+
+/// The bot's instructions, rendered live: every block the person didn't leave out (`instruction_blocks`).
 pub fn render(store: &Store, cfg: &BotConfig) -> String {
-    let name = cfg.name.trim();
-    let mut lines = vec!["Agent profile:".to_owned()];
-    if !name.is_empty() {
-        lines.push(format!("Title: {name}"));
-        lines.push(format!("Your agent name is \"{name}\". If the user asks for your name, answer with \"{name}\"."));
-    }
-    if !cfg.description.trim().is_empty() {
-        lines.push(format!("Description: {}", cfg.description.trim()));
-    }
-    // General on purpose: how to talk and where to work. Each tool's own instructions (MCP
-    // servers, tool descriptions) explain the tool, so they aren't repeated here.
-    lines.push(String::new());
-    lines.push(
-        "You are a persistent agent the user delegates work to through Codync, from their phone or computer."
-            .to_owned(),
-    );
-    if cfg.lead {
-        lines.push(crate::chat::lead::BRIEF.to_owned());
-    }
-    // Claude Code's own system prompt, which this is appended to, says the user is in its CLI.
-    let engine = if cfg.backend == "custom" {
-        "the coding agent".to_owned()
-    } else {
-        crate::agent::fallback::name(&cfg.backend)
-    };
-    lines.push(format!(
-        "Environment: you run inside Codync. The user talks to you through Codync (its phone, desktop or terminal app), not in {engine}'s own CLI, IDE or app. The engine Codync runs you on is {engine}: where your base instructions describe its CLI, terminal, slash commands or keyboard shortcuts, they describe that engine, not where the user is, so don't point the user to them. To start over, the user starts a New session for this chat in Codync (the chat's menu in the apps, S in the terminal UI)."
-    ));
-    lines.push(String::new());
-    lines.push(format!("Messages: {}", crate::chat::outbox::INSTRUCTIONS));
-    lines.push(String::new());
-    lines.push(
-        "Other conversations: your history is shared across them. A group chat turn starts with [Group chat: ...]; a request from another bot or a routine run says so in its first line. In group chats, routines and requests from other bots, send_message isn't available: your final reply is what gets delivered (to the room, the run's result or the bot that asked), so write it for its reader; group chats and requests from other bots can't use message_bot either. Replies to your own message_bot requests arrive as a turn of their own in this chat, starting with [Codync: ...]: carry on with the user's task from there, and your final reply goes to the user. These rules apply to the current turn, not later turns in this session. Only @-mention in group chats, and don't assume a group sees your private chat."
-            .to_owned(),
-    );
-    lines.push(String::new());
-    lines.push(format!("Workspace: your default working directory is {}. {} Keep your own files and outputs there. For another project, use explicit paths or change directory for that command; don't change your bot configuration to work elsewhere. This directory is not a sandbox or a grant of access: follow the user's instructions and your permissions, and don't assume other bots' files are yours.", cfg.cwd, if crate::agent::workspace::is_managed(cfg) { "Codync allocated it for you alone." } else { "The user chose this project folder." }));
-    if let Some(skills) = crate::market::skills_brief(store, &cfg.skills) {
-        lines.push(String::new());
-        lines.push(skills);
-    }
-    if let Some(design) = crate::design::bot_brief(store, cfg) {
-        lines.push(String::new());
-        lines.push(design);
-    }
-    if !cfg.personality.is_empty() {
-        lines.push(String::new());
-        lines.push(cfg.personality.render());
-    }
-    lines.push(String::new());
-    lines.push(codync_mem::compaction::KEEP.to_owned());
-    let mut out = lines.join("\n");
-    let memory = crate::chat::memory::opening(store, cfg);
-    if !memory.is_empty() {
-        out.push_str("\n\n");
-        out.push_str(&memory);
-    }
-    out
+    crate::chat::instruction_blocks::render(store, cfg)
+}
+
+/// Every session's stored snapshot of the bot's instructions, by session.
+pub fn snapshots(store: &Store, bot_id: &str) -> Vec<Snapshot> {
+    let mut all: Vec<Snapshot> = store
+        .kv_prefix(&format!("context.{bot_id}."))
+        .into_iter()
+        .filter_map(|k| store.kv_get(&k).and_then(|v| serde_json::from_str::<Snapshot>(&v).ok()))
+        .collect();
+    all.sort_by(|a, b| a.session.cmp(&b.session));
+    all
 }
 
 /// The `<agent_profile_update>` block to append to the next message when the

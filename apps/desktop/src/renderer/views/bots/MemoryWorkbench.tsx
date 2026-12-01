@@ -30,7 +30,7 @@ export function MemoryWorkbench({ botId, rev }: { botId: string; rev: number | u
   return <div className="memory-workbench">
     <div className="memory-workbench-actions">
       {model.view && <ChoicePicker selection={section?.id ?? ''} options={model.view.sections.map((s) => ({ id: s.id, label: s.title }))}
-        onChange={(id) => { setSection(id); select(null); expand(false) }} />}
+        onChange={(id) => { setSection(id); select(null); expand(id !== 'graph') }} />}
       <Button kind="secondary" disabled={model.busy} onClick={() => void model.load()}>Refresh</Button>
     </div>
     {model.error && <p role="alert" className="memory-error">{model.error}</p>}
@@ -41,11 +41,11 @@ export function MemoryWorkbench({ botId, rev }: { botId: string; rev: number | u
       {section.items.length === 0 && <p className="memory-muted">{tr('Nothing here yet.')}</p>}
       {section.items.length > 0 && <div className="memory-workbench-columns">
         <nav aria-label={tr(section.title)} className="memory-workbench-nodes">{section.items.map((item) => <Button key={item.id} kind="secondary" aria-pressed={item.id === node?.id}
-          onClick={() => { select(item.id); expand(false) }}>{item.title}</Button>)}</nav>
+          onClick={() => { select(item.id); expand(section.id !== 'graph') }}>{item.title}</Button>)}</nav>
         {node && <article className="memory-workbench-node">
           <strong>{node.title}</strong><p className="memory-muted">{node.detail}</p>
           {node.links.length > 0 && <nav aria-label={tr('Linked notes')} className="memory-workbench-actions">{node.links.map((link) => <Button key={link.id} kind="secondary" onClick={() => { select(link.id); expand(false) }}>{link.label}</Button>)}</nav>}
-          <Disclosure label="Contents and history" expanded={expanded} onToggle={() => expand(!expanded)}><pre className="memory-workbench-text">{node.text}</pre></Disclosure>
+          <Disclosure label={section.id === 'graph' ? 'Contents and history' : 'Details'} expanded={expanded} onToggle={() => expand(!expanded)}><pre className="memory-workbench-text">{node.text}</pre></Disclosure>
           <div className="memory-workbench-actions">{node.actions.map((action, i) => <Button key={`${action.id}:${i}`} kind="secondary" disabled={model.busy || form !== null} onClick={() => open(action)}>{action.label}</Button>)}</div>
         </article>}
       </div>}

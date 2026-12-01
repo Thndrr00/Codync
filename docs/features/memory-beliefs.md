@@ -39,9 +39,15 @@ destroyed for good: versions are kept as the memory history always keeps them.
 | Desktop | Memory → **What I know**: kind and confidence filters, Still true, Forget, History with Bring back, Show forgotten; Undo on the "I learned" line |
 | Android | the same tab in the memory card; Undo on the line |
 | Terminal | **What this bot knows about you…** in the command list (`y` confirm, `x` forget, `f`/`c` filters, `g` forgotten, ↵ history, `b` bring back). The "I learned" line shows, but its Undo is a button only on desktop and Android: in the terminal, bring the earlier version back from the history |
-| iPhone | not done (no iOS work was asked for) |
+| iPhone, Android, desktop and terminal | Memory → **Memory tools** → **Belief sources**: the source message and date, confidence, what replaced or contradicted each belief, and the person's decision trail; phones show one belief at a time with its history unfolded |
 
 The list shows the least sure first, then the longest unconfirmed.
+
+## Provenance and the decision trail
+
+Each note's history already records every content change, who made it and when. `memoryWorkbench` adds what a version alone cannot say: the person's message before a bot's version (the transcript lookup), the note's confidence header, the lines a later version removed, and the person's reason for confirming, correcting or forgetting it. Those decisions live in a per-bot `kv` trail (`memory.provenance.<bot>`), newest 200 and aged with the versions (30 days), and are appended from **Belief sources**, the older **What I know** actions and the terminal beliefs sheet. Deleting a note does not delete its trail: a forgotten belief stays listed with its deletion date and last content until the 30-day version retention ends. The same content remains in `memory_file_versions`; the trail adds the why.
+
+No compatibility floor changes: this is an additive section of the existing `memoryWorkbench` method.
 
 ## Not done
 

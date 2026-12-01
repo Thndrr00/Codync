@@ -21,7 +21,7 @@ type Section = 'yours' | 'bot' | 'beliefs' | 'dreams' | 'harness' | 'tools'
 /** What an info button explains. */
 type Info = 'harness' | 'dreams'
 
-/** A bot's memory, read-only: what all your bots know about you, what this one knows, its dreams, and its harness's own notes when the user kept them on. The user changes memory by telling the bot. */
+/** A bot's memory: what all your bots know about you, what this one knows, its beliefs, dreams, harness notes and the memory tools that edit, confirm and forget it. */
 export function MemoryCard({ botId }: { botId: string }) {
   const host = useStore()
   const tr = useTr()

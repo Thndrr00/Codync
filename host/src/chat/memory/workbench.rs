@@ -1,7 +1,12 @@
 //! Host-owned memory tools. The four clients render the same sections and action forms;
 //! arguments and optimistic hashes are validated again here, never trusted from a form.
 
+mod bench;
+mod bench_fixture;
+mod context_view;
 mod graph;
+mod packs;
+mod provenance;
 #[cfg(test)]
 mod tests;
 
@@ -26,8 +31,13 @@ fn dispatch(hub: &Hub, method: &str, body: &Value) -> Result<Value> {
     if method == "memoryWorkbenchAction" {
         let action = arg(body, "action")?;
         let args = &body["args"];
+        let confirmed = body["confirmed"] == true;
         match action {
-            "save" | "forget" | "merge" | "restore" => graph::act(hub, &cfg, action, args, body["confirmed"] == true)?,
+            "save" | "forget" | "merge" | "restore" => graph::act(hub, &cfg, action, args, confirmed)?,
+            a if provenance::ACTIONS.contains(&a) => provenance::act(hub, &cfg, a, args, confirmed)?,
+            a if context_view::ACTIONS.contains(&a) => context_view::act(hub, &cfg, a, args)?,
+            a if bench::ACTIONS.contains(&a) => bench::act(hub, &cfg, a, args)?,
+            a if packs::ACTIONS.contains(&a) => packs::act(hub, &cfg, a, args, confirmed)?,
             _ => bail!("Unknown memory action; reload the memory tools."),
         }
     }
@@ -35,7 +45,24 @@ fn dispatch(hub: &Hub, method: &str, body: &Value) -> Result<Value> {
 }
 
 fn view(hub: &Hub, cfg: &BotConfig) -> Result<Value> {
-    Ok(json!({"sections": [graph::section(hub, cfg)?]}))
+    Ok(json!({"sections": [
+        graph::section(hub, cfg)?,
+        provenance::section(hub, cfg)?,
+        context_view::section(hub, cfg)?,
+        bench::section(hub, cfg),
+        packs::section(hub, cfg),
+    ]}))
+}
+
+/// The memory layer a form names: the bot's own, or the shared one when the bot uses it.
+fn layer<'a>(cfg: &'a BotConfig, args: &Value) -> Result<Option<&'a str>> {
+    if arg(args, "shared")? != "true" {
+        return Ok(Some(cfg.id.as_str()));
+    }
+    if !super::shared(cfg) {
+        bail!("Enable shared memory before editing it.");
+    }
+    Ok(None)
 }
 
 fn arg<'a>(body: &'a Value, key: &str) -> Result<&'a str> {

@@ -20,9 +20,12 @@ its own context and compacts it itself.
 - The bot's instructions are rendered once, in English and kept general: profile (name, description), how to
   message the user, where the user is (Codync's apps, not the engine's own CLI; one conversation that goes on, so no starting over),
   other conversations, workspace, skills, plus the memory section. How to use each tool
-  lives with the tool (MCP server instructions, tool descriptions), not here. They're stored as a snapshot in `kv` under `context.<bot>`, keyed by **session + compaction
-  epoch**, and don't change until one of those changes. This keeps the prompt byte-identical so the prompt
-  cache stays warm.
+  lives with the tool (MCP server instructions, tool descriptions), not here. They're stored as a snapshot in `kv`
+  under `context.<bot>.<session>`, keyed by **session + compaction epoch**, and don't change until one of those
+  changes. This keeps the prompt byte-identical so the prompt cache stays warm. The person may leave optional blocks
+  out (skills, design, personality, the notes index or knowledge packs) and pin up to eight notes in full; those
+  choices are `memory.context.<bot>` and change the snapshot only at its next render. **Memory tools → Context**
+  shows the blocks, their estimated tokens and what was withheld or cut: [memory tools](memory-workbench.md#context).
 - How the snapshot reaches the agent (`Instructions` in `agent/bot`):
   - **Claude** (`agentCapabilities._meta.claudeCode` present) receives it as a real system prompt:
     `_meta.systemPrompt.append` on `session/new` and `session/load`. It survives compaction.
@@ -64,7 +67,8 @@ Claude Code's own memory; the rules live in the `codync-mem` crate, and `chat/me
 - **One way to write, for every harness.** The bot changes memory by editing the files:
   - The built-in `memory` MCP server is the same for every harness: `read_memory` (a file, or the list),
     `edit_memory` (`append` a line, `old`/`new`, the whole `content`, or `delete`), `search_memory` (lines of the
-    files; a `MEMORY.md` line names the message it was learned from as `source`) and `search_history`.
+    files; a `MEMORY.md` line names the message it was learned from as `source`), `search_history`, and the
+    read-only `search_knowledge`/`read_knowledge` for [knowledge packs](knowledge-packs.md).
   - Agents that take ACP `additionalDirectories` (Claude, Codex) get both folders on every session request and may
     use their own file tools instead. A tool call that changes a file there (an edit, delete or move, or one with
     diffs, naming the path) is noted with the turn it came in; a change no tool call named (a shell command) is

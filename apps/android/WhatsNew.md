@@ -19,6 +19,7 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 「電腦管理」新增「Security center」：查看每台裝置的公鑰、權限、最後存取時間與警示，並可撤銷這支手機的存取權。
 - 「電腦管理」新增「Data and privacy」：查看資料儲存位置、保留時間、離開電腦的內容，以及匯出與刪除說明。
 - 「Memory tools」可瀏覽連結的記憶筆記、編輯、合併、確認忘記及還原歷史版本。
+- 「Memory tools」新增信念來源（訊息、日期、信心、反駁與你的決定）、可固定或略過區塊的 Context、固定對話的記憶檢索 Benchmark，以及附 [pack/path:line] 引用的唯讀 Knowledge packs。
 - 新的「Artifacts」小工具：在主畫面上看到所選電腦最新的三個 artifact，以及等待你審閱的數量，點一下即可開啟。
 - 現在可以直接在 artifact 上用觸控筆或手指標註，並把畫面和說明一起留言給 Bot。
 - 從其他 App 分享圖片或連結到 Codync 時，可以先選 Bot，再決定是否送出。
@@ -36,6 +37,7 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Computer management now includes a Security center: each device's public key, scopes, last access and warnings, and revoking this phone's access.
 - Computer management now includes Data and privacy: storage locations, retention, what leaves your computer, and export and deletion guidance.
 - Memory tools lets you follow linked notes, edit, merge, confirm forgetting and restore retained versions.
+- Memory tools adds belief sources (message, date, confidence, contradictions and your decisions), a Context view with pin and leave-out controls, a fixed retrieval Benchmark, and read-only Knowledge packs cited as [pack/path:line].
 - A new Artifacts widget shows the three newest artifacts of your selected computer and how many wait for your review; tap one to open it.
 - Annotate an artifact with your stylus or finger and send the drawing with a note to the bot in one comment.
 - Sharing an image or a link to Codync from another app now lets you pick the bot first and send when you are ready.

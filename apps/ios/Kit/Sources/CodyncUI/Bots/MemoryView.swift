@@ -1,8 +1,8 @@
 import CodyncKit
 import SwiftUI
 
-/// A bot's memory, read-only: what all your bots know about you, what this one knows, its dreams, and its harness's
-/// own notes when the user kept them on. The user changes memory by telling the bot.
+/// A bot's memory: what all your bots know about you, what this one knows, its beliefs, dreams and its harness's
+/// own notes when the user kept them on, plus the memory tools that edit, confirm and forget it.
 struct MemoryCard: View {
     let botId: String
     @Environment(BotStore.self) private var host

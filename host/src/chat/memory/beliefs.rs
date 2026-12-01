@@ -120,14 +120,14 @@ fn act(hub: &Hub, cfg: &BotConfig, b: &Value) -> Result<Value> {
     let layer = layer_of(cfg, b)?;
     let name = b["file"].as_str().ok_or_else(|| anyhow!("file required"))?;
     files::scan(hub, cfg);
-    let version = match b["action"].as_str() {
+    let (version, label) = match b["action"].as_str() {
         Some("confirm") => {
             let content = files::read(layer.as_deref(), name)?.ok_or_else(|| anyhow!("There's no note {name}."))?;
-            write(hub, cfg, layer.as_deref(), name, Some(&confirmed(&content)), By::Person, Cause::Edit)?
+            (write(hub, cfg, layer.as_deref(), name, Some(&confirmed(&content)), By::Person, Cause::Edit)?, "confirmed")
         }
         Some("forget") => {
             files::read(layer.as_deref(), name)?.ok_or_else(|| anyhow!("There's no note {name}."))?;
-            write(hub, cfg, layer.as_deref(), name, None, By::Person, Cause::Delete)?
+            (write(hub, cfg, layer.as_deref(), name, None, By::Person, Cause::Delete)?, "forgot")
         }
         Some("restore") => {
             let id = b["versionId"].as_i64().ok_or_else(|| anyhow!("versionId required"))?;
@@ -137,10 +137,24 @@ fn act(hub: &Hub, cfg: &BotConfig, b: &Value) -> Result<Value> {
             }
             let content =
                 old.content.ok_or_else(|| anyhow!("That version is the note being forgotten; pick an earlier one."))?;
-            write(hub, cfg, layer.as_deref(), name, Some(&content), By::Person, Cause::Restore)?
+            (write(hub, cfg, layer.as_deref(), name, Some(&content), By::Person, Cause::Restore)?, "restored")
         }
         _ => bail!("action must be confirm, forget or restore"),
     };
+    super::trail::record(
+        &hub.store,
+        &cfg.id,
+        super::trail::Decision {
+            file: name,
+            shared: layer.is_none(),
+            action: label,
+            reason: b["reason"].as_str().unwrap_or_default(),
+            version: version.id,
+            at: version.at,
+        },
+    )?;
+    // The version write already moved memory; this moves it again so no client can fetch between version and trail.
+    super::screen_changed(hub, &cfg.id);
     Ok(json!({"version": version.id}))
 }
 

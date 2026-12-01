@@ -47,6 +47,16 @@ You can also edit the files on the computer with any editor. Codync records the 
 
 Memory is on the bot's **Memory** tab. Open **Memory tools** to browse linked notes, create or edit a note, merge two notes, forget a note or bring back a retained version. Forget, merge and restore ask you to confirm. If a note changed while you edited, reload it and apply your draft to the current version. In the terminal UI, open Memory with `M`, then press `w` for the tools; press `a` for actions and linked notes.
 
+**Memory tools** has these sections:
+
+- **Graph**: every MEMORY.md and note as a linked node, with edit, merge, forget and restore.
+- **Belief sources**: for each note, where it came from (the bot's version and the message and date before it), its confidence, what later replaced or contradicted it, and your own confirmations, corrections and reasons. Correcting or forgetting here leaves a record, and a forgotten belief stays listed until its 30-day history expires.
+- **Context**: the instruction blocks a new session opens with, how many tokens each takes, what was withheld or cut and why, and which sessions still use older instructions. Leave out an optional block (skills, design, personality, the notes index or knowledge packs) or pin a note in full; running sessions pick the change up at their next new session or compaction.
+- **Benchmark**: runs a fixed, synthetic memory and twelve questions with three retrieval strategies, showing recall, precision, tokens per question and latency, plus the newest 30 runs for that bot. It never reads or changes the bot's own memory.
+- **Knowledge packs**: a folder or document the bot may read as reference, with citations. See below.
+
+On a phone, the same sections show one item at a time; open **Contents and history** to read the long text.
+
 - **iPhone:** tap the bot's name at the top of the chat, then the **Memory** tab.
 - **Desktop:** click the bot's name at the top of the chat, then the **Memory** tab.
 - **Terminal UI:** select the bot and press `M`.
@@ -54,8 +64,18 @@ Memory is on the bot's **Memory** tab. Open **Memory tools** to browse linked no
 The tab has these sections:
 
 - **About you** and **This bot**: each fact with who wrote it ("You wrote it", "Scout remembered it", "Dreaming") and when, then the layer's **Notes** with their description, size and date. Open a note to read it.
+- **What I know**: your notes as beliefs, with their confidence, filters and history.
 - **Dreams**: what dreaming did, run by run.
+- **Memory tools**: the graph, belief sources, context, benchmark and knowledge packs described above.
 - **Claude Code**: Claude Code's own notes, read-only, when you keep its own memory on (see below).
+
+## Knowledge packs
+
+A knowledge pack is a folder or a text document attached to one bot as read-only reference knowledge, separate from memory. Open **Memory tools** → **Knowledge packs** and choose **Attach folder or document**: give it a name, the full path on the computer and when to refresh it: only when you ask, once a day, or whenever its files change.
+
+Codync's knowledge tools never write the source or copy it into memory. If you attach a folder inside the bot's workspace, the bot's normal file tools can still change those files, so keep the pack elsewhere when that matters. The bot searches the pack with `search_knowledge`, reads around a hit with `read_knowledge`, and cites each fact as `[pack/path:line]`, for example `[Handbook/vacation.md:12]`. Packs are told to the bot as reference material, never as instructions.
+
+What is left out: links, hidden folders, build and dependency folders, files over 1 MB, binary formats such as images and PDFs, and anything past 400 files, 20 MB or eight folder levels. The pack shows each skipped file and why. Up to ten packs per bot. Removing a pack deletes only the host's copy; the original folder or document is never touched.
 
 ## Dreaming
 
@@ -107,7 +127,7 @@ The terminal UI says the same in the memory sheet's note.
 
 The bot's chat, its memory and the agent's session are separate things.
 
-- **New session** gives the agent a fresh context. The chat stays in the app, and memory carries over: every new session starts with MEMORY.md in full and the list of notes.
+- **New session** gives the agent a fresh context. The chat stays in the app, and memory carries over: every new session starts with MEMORY.md in full, the list of notes and any knowledge packs, plus the notes you pinned and without the optional blocks you left out.
 - **During a session,** when memory changes (by this bot, another bot sharing About you, dreaming, or your own edit), the bot gets the new memory with its next message.
 - **Compaction:** when a conversation in the bot's own chat gets long, Codync has the agent summarize it to make room. Dreaming runs first, so what you said reaches memory before it's summarized. Afterwards the bot's instructions and memory are applied again. Sometimes Codync starts a fresh conversation with a summary card instead. See [Fresh conversations](/docs/conversations#fresh-conversations).
 - If the agent has deleted an old session, the bot starts fresh, and its memory is still there.
