@@ -48,19 +48,26 @@ function ExtensionsHealthBody() {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [unavailable, setUnavailable] = useState<string[]>([])
   const [rotating, setRotating] = useState<CredentialReference | null>(null)
   const [reviewing, setReviewing] = useState<PluginReviewSummary | null>(null)
 
   const load = async () => {
     setError(null)
-    const client = await store.ready()
-    let failed = 0
-    try { setConnectors(await client.call<ConnectorHealthOverview>('connectorHealth', {}, 60_000)) } catch { failed++ }
-    try { setVault(await client.call<CredentialVault>('credentialVault', {}, 60_000)) } catch { failed++ }
-    try { setQueue(await client.call<PluginReviewQueue>('pluginReviewQueue', {}, 60_000)) } catch { failed++ }
-    try { setAdapters(await client.call<AcpAdapterOverview>('acpAdapters', {}, 60_000)) } catch { failed++ }
+    const client = await store.ready().catch((e) => {
+      setError(errorText(e))
+      setLoading(false)
+      return null
+    })
+    if (!client) return
+    const missing: string[] = []
+    try { setConnectors(await client.call<ConnectorHealthOverview>('connectorHealth', {}, 60_000)) } catch { missing.push(tr('Connectors')) }
+    try { setVault(await client.call<CredentialVault>('credentialVault', {}, 60_000)) } catch { missing.push(tr('Credentials')) }
+    try { setQueue(await client.call<PluginReviewQueue>('pluginReviewQueue', {}, 60_000)) } catch { missing.push(tr('Plugin review')) }
+    try { setAdapters(await client.call<AcpAdapterOverview>('acpAdapters', {}, 60_000)) } catch { missing.push(tr('Agent adapters')) }
     try { setAudit((await client.call<CredentialAudit>('credentialAudit', {}, 60_000)).lines) } catch { /* an older host has no credential log */ }
-    if (failed === 4) setError(tr('Update Codync on this computer to see its extension health.'))
+    setUnavailable(missing)
+    if (missing.length === 4) setError(tr('Update Codync on this computer to see its extension health.'))
     setLoading(false)
   }
 
@@ -95,6 +102,10 @@ function ExtensionsHealthBody() {
       {error ? (
         <CardSection footer={error}>
           <Text tone="secondary">{tr("Some checks didn't finish.")}</Text>
+        </CardSection>
+      ) : unavailable.length > 0 ? (
+        <CardSection footer={tr('Update Codync on this computer to see this panel.')}>
+          <Text tone="secondary">{tr('Not available:')} {unavailable.join(', ')}</Text>
         </CardSection>
       ) : null}
 

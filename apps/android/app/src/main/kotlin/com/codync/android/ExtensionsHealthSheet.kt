@@ -56,6 +56,7 @@ import kotlinx.coroutines.launch
     var adapters by remember { mutableStateOf<AcpAdapterOverview?>(null) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var unavailable by remember { mutableStateOf<List<String>>(emptyList()) }
     var busy by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
     var rotating by remember { mutableStateOf<CredentialReference?>(null) }
@@ -83,6 +84,12 @@ import kotlinx.coroutines.launch
         queue = store.loadPluginReviewQueue()
         adapters = store.loadAcpAdapters()
         audit = runCatching { store.credentialAudit().lines }.getOrDefault(emptyList())
+        unavailable = listOfNotNull(
+            if (connectors == null) "Connectors" else null,
+            if (vault == null) "Credentials" else null,
+            if (queue == null) "Plugin review" else null,
+            if (adapters == null) "Agent adapters" else null,
+        )
         if (connectors == null && vault == null && queue == null && adapters == null) {
             error = "Update Codync on this computer to see its extension health."
         }
@@ -113,6 +120,11 @@ import kotlinx.coroutines.launch
                 error?.let { message ->
                     CardSection(footer = message) {
                         row { Text(tr("Some checks didn't finish."), style = Type.body, color = Palette.danger) }
+                    }
+                }
+                if (unavailable.isNotEmpty()) {
+                    CardSection(footer = "Update Codync on this computer to see this panel.") {
+                        row { Text(tr("Not available:") + " " + unavailable.joinToString(", "), style = Type.body, color = Palette.secondary) }
                     }
                 }
                 connectorSections(store, connectors, busy, ::act)
