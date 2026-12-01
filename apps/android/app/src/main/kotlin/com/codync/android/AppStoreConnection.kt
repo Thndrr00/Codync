@@ -139,7 +139,7 @@ fun AppStore.connect() {
                                 refresh()
                                 launch {
                                     loadSyncedState()
-                                    flushOfflineApprovals()
+                                    flushOffline()
                                     resumePendingSends()
                                 }
                                 backoff = 1_000

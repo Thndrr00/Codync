@@ -47,6 +47,7 @@ class AppStore(application: Application) : AndroidViewModel(application) {
     internal var draftBook: DraftBook? = null
     internal var draftWriter: Job? = null
     internal var savedDrafts: Map<String, ComposerDraft> = emptyMap()
+    internal var offlineBook: OfflineQueue? = null
     internal var connectionJob: Job? = null
     internal var pairingJob: Job? = null
     internal var graceJob: Job? = null
@@ -162,7 +163,7 @@ class AppStore(application: Application) : AndroidViewModel(application) {
         actions.clear(); sends.clear(); downloadLocks.clear(); asked.clear(); artifactReviewsAsked = false; viewerPreferencesAsked = false; cloud = null
         pluginsRefreshAgain = false
         rewoundFor = null
-        draftWriter = null; draftBook = null; savedDrafts = emptyMap()
+        draftWriter = null; draftBook = null; savedDrafts = emptyMap(); offlineBook = null
         withContext(Dispatchers.IO) { feed.clear(); database?.close(); database = null }
         withContext(Dispatchers.IO) { ConnectorOAuthBook(local.directory).clear() }
         contextJob = SupervisorJob(viewModelScope.coroutineContext[Job])
@@ -186,6 +187,7 @@ class AppStore(application: Application) : AndroidViewModel(application) {
     internal suspend fun openMirror() {
         val computer = state.value.computer ?: return
         val book = DraftBook(local.directory, computer.id)
+        val offline = OfflineQueue(local.directory, computer.id)
         withContext(Dispatchers.IO) {
             database?.close()
             database = MirrorDatabase(getApplication(), local.directory, computer.id)
@@ -193,10 +195,14 @@ class AppStore(application: Application) : AndroidViewModel(application) {
             val snapshot = requireNotNull(database).snapshot()
             val restored = book.recover(snapshot)
             savedDrafts = restored.associateBy { it.lane }
-            mutableState.update { it.copy(drafts = restored.associateBy { draft -> draft.lane }) }
+            val queued = offline.read()
+            mutableState.update {
+                it.copy(drafts = restored.associateBy { draft -> draft.lane }, offlineOperations = queued)
+            }
             attachments.retainPending(snapshot.pending.flatMap { it.files } + restored.flatMap { it.files })
         }
         draftBook = book
+        offlineBook = offline
         refresh()
     }
 

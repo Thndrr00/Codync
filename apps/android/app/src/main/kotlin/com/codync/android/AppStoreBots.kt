@@ -1,6 +1,7 @@
 package com.codync.android
 
 import com.codync.android.core.*
+import java.util.UUID
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.serialization.json.*
@@ -90,18 +91,32 @@ internal suspend fun AppStore.hostCall(method: String, body: JsonObject, timeout
 internal suspend fun AppStore.hostFiles(): HostFiles = HostFiles(ready())
 
 fun AppStore.loadRoutines(botId: String) = action("routines:$botId") { receiveRoutines(botId) }
-private suspend fun AppStore.receiveRoutines(botId: String) {
+internal suspend fun AppStore.receiveRoutines(botId: String) {
     val active = ready()
     val response = active.call("routines", body("botId" to botId))
     val listing = WireJson.decodeFromJsonElement<RoutineListing>(response)
     mutableState.update { it.copy(routines = it.routines + (botId to listing)) }
 }
 fun AppStore.saveRoutine(botId: String, draft: RoutineDraft, saved: (Routine) -> Unit) = action("routines:$botId") {
-    val active = ready()
-    val response = active.call("saveRoutine", draft.body(botId))
-    val routine = WireJson.decodeFromJsonElement<Routine>(response.jsonObject.getValue("routine"))
-    receiveRoutines(botId)
-    saved(routine)
+    val nonce = UUID.randomUUID().toString()
+    val request = buildJsonObject {
+        draft.body(botId).forEach { (key, value) -> put(key, value) }
+        put("clientNonce", nonce)
+    }
+    try {
+        val response = ready().call("saveRoutine", request)
+        val routine = WireJson.decodeFromJsonElement<Routine>(response.jsonObject.getValue("routine"))
+        receiveRoutines(botId)
+        saved(routine)
+    } catch (error: Exception) {
+        // A rejected request stays an error; an unreachable computer keeps the routine.
+        if (error is HostError && error.status in 400..499 && error.status !in setOf(401, 408, 429)) throw error
+        queueOffline(OfflineOperation("routine:$nonce", "routine", botId, clientNonce = nonce,
+            routineName = draft.name, routine = request))
+        val now = System.currentTimeMillis()
+        saved(Routine("offline-$nonce", botId, draft.name, draft.instruction, emptyList(), true,
+            createdAt = now, updatedAt = now))
+    }
 }
 fun AppStore.routineAction(botId: String, id: String, method: String, enabled: Boolean? = null, done: () -> Unit = {}) = action("routines:$botId") {
     require(method in listOf("setRoutineEnabled", "deleteRoutine", "runRoutine"))

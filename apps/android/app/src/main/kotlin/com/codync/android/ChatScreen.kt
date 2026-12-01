@@ -67,6 +67,9 @@ import com.codync.android.design.*
 import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangle
 
+/** A routine the command palette (or a run's notice) opens over its bot's chat. */
+internal data class OpenRoutine(val botId: String, val routineId: String)
+
 /**
  * One endless conversation with a bot or a group, as iOS `ThreadView`: only deliberate messages
  * show; tool calls and thinking live in "Full conversation". A thread opens over it as a sheet.
@@ -98,6 +101,12 @@ import com.kyant.shapes.RoundedRectangle
         if (request.botId != bot.id) return@LaunchedEffect
         viewing = request
         store.clearOpenArtifact()
+    }
+    LaunchedEffect(state.openRoutine) {
+        val request = state.openRoutine ?: return@LaunchedEffect
+        if (request.botId != bot.id) return@LaunchedEffect
+        openRoutine(request.routineId)
+        store.clearOpenRoutine()
     }
     // The bot whose conversation with this one is open.
     var peer by remember(bot.id) { mutableStateOf<String?>(null) }
@@ -228,6 +237,16 @@ import com.kyant.shapes.RoundedRectangle
     val working = bot.isWorking(bot.id) && state.connection is LinkState.Ready
     val more = bot.id !in state.historyComplete
     val details by ThinkingDetails.enabled.collectAsStateWithLifecycle()
+    // A command-palette message opens its conversation with that line in view.
+    LaunchedEffect(state.focusEntry, items) {
+        val id = state.focusEntry ?: return@LaunchedEffect
+        val index = items.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            scroll.following.value = false
+            scroll.list.scrollToItem(index)
+            store.clearFocusEntry()
+        }
+    }
     // Pull to refresh reconnects, like Reconnect in the title menu, until the link is back.
     ConversationList(scroll, entries.map { it.id }, items.lastOrNull()?.id, entries.lastOrNull()?.rev, working, padding, store::refreshConnection, indicatorTop) {
         if (more) item("earlier") {

@@ -38,6 +38,12 @@ private val quietTimes = listOf<Pair<Int?, String>>(null to "Off") + (0 until 48
             return@CardSection
         }
         row {
+            ValueRow("Time zone") {
+                PlainTextField(settings.timezone, { settings = settings.copy(timezone = it) },
+                    Modifier.fillMaxWidth(), "Empty uses this computer's zone", singleLine = true)
+            }
+        }
+        row {
             ValueRow("Quiet from") { TimeMenu(settings.quietStart) { settings = settings.copy(quietStart = it) } }
         }
         row {
@@ -51,6 +57,16 @@ private val quietTimes = listOf<Pair<Int?, String>>(null to "Off") + (0 until 48
                         MenuItem("One daily summary", selected = settings.digest == "daily") { settings = settings.copy(digest = "daily") },
                     )
                 }) { Text(if (settings.digest == "daily") "Daily" else "Individual", style = Type.caption) }
+            }
+        }
+        if (settings.digest == "daily") row {
+            ValueRow("Summary at") {
+                DropdownMenu({
+                    (0 until 24).map { hour ->
+                        val label = String.format("%02d:00", hour)
+                        MenuItem(label, selected = settings.digestHour == hour) { settings = settings.copy(digestHour = hour) }
+                    }
+                }) { Text(String.format("%02d:00", settings.digestHour), style = Type.caption) }
             }
         }
         if (pending > 0) row { Text("$pending waiting for the next summary.", style = Type.caption, color = Palette.secondary) }

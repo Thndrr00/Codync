@@ -94,7 +94,9 @@ import kotlinx.serialization.json.*
 @Serializable data class OfflineOperation(
     val id: String, val kind: String, val botId: String, val clientNonce: String? = null, val replyTo: String? = null,
     val entryId: String? = null, val optionId: String? = null, val routineId: String? = null, val routineName: String? = null,
-    val baseRev: Long? = null, val draft: String? = null, val text: String? = null,
+    val baseRev: Long? = null, val draft: String? = null, val text: String? = null, val ratio: Double? = null,
+    /** A routine creation's whole request, replayed as it was written. */
+    val routine: JsonObject? = null,
 )
 
 @Serializable data class OfflineResult(val id: String, val kind: String = "", val botId: String = "", val status: String = "pending")
@@ -119,6 +121,11 @@ internal suspend fun AppStore.loadSyncedState() {
         current.copy(syncedChats = chats, drafts = drafts)
     }
     persistDrafts()
+    // Text typed while the computer was away is newer than the copy that just arrived.
+    for ((botId, chat) in chats) {
+        val local = state.value.drafts[ComposerDraft.lane(botId, null)]?.text
+        if (!local.isNullOrEmpty() && local != chat.draft) syncDraft(botId, local)
+    }
 }
 
 /** Another device saved a draft or reading position: show it without waiting for a reconnect. */
@@ -141,13 +148,19 @@ internal fun AppStore.applySyncedEvent(event: JsonObject) {
 internal fun AppStore.syncDraft(botId: String, text: String) {
     contextScope.launch {
         delay(700)
-        if (!isOnline() || state.value.drafts[ComposerDraft.lane(botId, null)]?.text != text) return@launch
+        if (state.value.drafts[ComposerDraft.lane(botId, null)]?.text != text) return@launch
         val base = state.value.syncedChats[botId]?.draftRev ?: 0
+        if (!isOnline()) { queueOfflineDraft(botId, text, base); return@launch }
         val answer = runCatching { WireJson.decodeFromJsonElement<DraftSaveAnswer>(ready().call("saveSyncedDraft",
-            buildJsonObject { put("botId", botId); put("draft", text); put("baseRev", base) })) }.getOrNull() ?: return@launch
+            buildJsonObject { put("botId", botId); put("draft", text); put("baseRev", base) })) }.getOrNull()
+        if (answer == null) { queueOfflineDraft(botId, text, base); return@launch }
         if (answer.saved) {
             mutableState.update { it.copy(syncedChats = it.syncedChats + (botId to answer.state.chat),
-                draftConflicts = it.draftConflicts - botId) }
+                draftConflicts = it.draftConflicts - botId,
+                offlineOperations = it.offlineOperations.filterNot { saved ->
+                    saved.id == "draft:$botId" && saved.draft == text
+                }) }
+            persistOffline()
         } else if (text != answer.state.chat.draft) {
             mutableState.update { it.copy(draftConflicts = it.draftConflicts + (botId to answer.state.chat)) }
         }
@@ -174,15 +187,19 @@ internal fun AppStore.resolveDraftConflict(botId: String, keepMine: Boolean) = a
 /** Saves where this phone is reading; the fraction survives different screen sizes. */
 internal fun AppStore.saveReadingPosition(botId: String, seq: Long, ratio: Double) {
     contextScope.launch {
-        if (!isOnline()) return@launch
+        if (!isOnline()) { queueOfflineReading(botId, seq, ratio); return@launch }
         runCatching {
             val answer = WireJson.decodeFromJsonElement<JsonObject>(ready().call("saveReadingPosition", buildJsonObject {
                 put("botId", botId); put("seq", seq)
                 put("anchor", buildJsonObject { put("seq", seq); put("ratio", ratio) })
             }))
             val chat = WireJson.decodeFromJsonElement<SyncedChatValue>(answer.getValue("state")).chat
-            mutableState.update { it.copy(syncedChats = it.syncedChats + (botId to chat)) }
-        }
+            mutableState.update { it.copy(syncedChats = it.syncedChats + (botId to chat),
+                offlineOperations = it.offlineOperations.filterNot { saved ->
+                    saved.id == "reading:$botId" && saved.baseRev == seq
+                }) }
+            persistOffline()
+        }.onFailure { queueOfflineReading(botId, seq, ratio) }
     }
 }
 
@@ -190,7 +207,7 @@ internal fun AppStore.takeReadingAnchor(botId: String): ScrollAnchor? =
     state.value.syncedChats[botId]?.scrollAnchor
 
 internal suspend fun AppStore.globalSearch(query: String): GlobalSearchAnswer? =
-    if (query.isBlank() || !isOnline()) null
+    if (!isOnline()) null
     else runCatching { WireJson.decodeFromJsonElement<GlobalSearchAnswer>(ready().call("globalSearch",
         buildJsonObject { put("query", query) })) }.getOrNull()
 
@@ -209,23 +226,86 @@ internal fun AppStore.resumePendingSends() {
     }
 }
 
-/** Queued approvals (messages already have their own pending store). */
-internal fun AppStore.queueOfflineApproval(entry: Entry, option: String?) {
-    val operation = OfflineOperation("approval:${entry.id}:${option.orEmpty()}", "approval", entry.botId,
-        entryId = entry.id, optionId = option)
-    mutableState.update { it.copy(offlineApprovals = it.offlineApprovals + operation) }
+// MARK: offline queue
+
+private fun AppStore.persistOffline() {
+    val book = offlineBook ?: return
+    val operations = state.value.offlineOperations
+    contextScope.launch { withContext(Dispatchers.IO) { runCatching { book.save(operations) } } }
 }
 
-internal suspend fun AppStore.flushOfflineApprovals() {
-    val queued = state.value.offlineApprovals
+/** Adds one operation, once per id. */
+internal fun AppStore.queueOffline(operation: OfflineOperation) {
+    if (state.value.offlineOperations.any { it.id == operation.id }) return
+    mutableState.update { it.copy(offlineOperations = (it.offlineOperations + operation).takeLast(100)) }
+    persistOffline()
+}
+
+/** The newest text for a chat replaces its earlier queued draft. */
+internal fun AppStore.queueOfflineDraft(botId: String, text: String, baseRev: Long) {
+    val operation = OfflineOperation("draft:$botId", "draft", botId, baseRev = baseRev, draft = text)
+    mutableState.update {
+        it.copy(offlineOperations = (it.offlineOperations.filterNot { saved -> saved.id == operation.id } + operation).takeLast(100))
+    }
+    persistOffline()
+}
+
+/** The newest place in a chat replaces its earlier queued position. */
+internal fun AppStore.queueOfflineReading(botId: String, seq: Long, ratio: Double) {
+    val operation = OfflineOperation("reading:$botId", "reading", botId, baseRev = seq, ratio = ratio)
+    mutableState.update {
+        it.copy(offlineOperations = (it.offlineOperations.filterNot { saved -> saved.id == operation.id } + operation).takeLast(100))
+    }
+    persistOffline()
+}
+
+internal fun AppStore.queueOfflineApproval(entry: Entry, option: String?) {
+    queueOffline(OfflineOperation("approval:${entry.id}:${option.orEmpty()}", "approval", entry.botId,
+        entryId = entry.id, optionId = option))
+}
+
+internal fun AppStore.discardOffline(id: String) {
+    if (state.value.offlineOperations.none { it.id == id }) return
+    mutableState.update { it.copy(offlineOperations = it.offlineOperations.filterNot { saved -> saved.id == id }) }
+    persistOffline()
+}
+
+/** Reconciles every queued operation, then replays only what the computer hasn't seen. */
+internal suspend fun AppStore.flushOffline() {
+    val queued = state.value.offlineOperations
     if (queued.isEmpty() || !isOnline()) return
     val answer = runCatching { WireJson.decodeFromJsonElement<OfflineAnswer>(ready().call("offlineReconcile",
         buildJsonObject { put("operations", WireJson.encodeToJsonElement(queued)) })) }.getOrNull() ?: return
+    var conflict: String? = null
     for (result in answer.results) {
-        if (result.status == "pending") {
-            runCatching { ready().call("respondPermission", body("entryId" to result.id.substringAfter(":").substringBefore(":"),
-                "optionId" to result.id.substringAfterLast(":").ifEmpty { null })) }
+        val operation = queued.firstOrNull { it.id == result.id } ?: continue
+        when (result.status) {
+            "applied" -> discardOffline(operation.id)
+            "conflict" -> conflict = "A queued ${operation.kind} changed on the computer. Open the chat to review it."
+            else -> if (replay(operation)) discardOffline(operation.id)
         }
     }
-    mutableState.update { it.copy(offlineApprovals = emptyList()) }
+    if (conflict != null) mutableState.update { it.copy(error = conflict) }
 }
+
+private suspend fun AppStore.replay(operation: OfflineOperation): Boolean = runCatching {
+    when (operation.kind) {
+        "approval" -> ready().call("respondPermission", body("entryId" to operation.entryId, "optionId" to operation.optionId))
+        "routine" -> {
+            val request = operation.routine ?: return@runCatching
+            ready().call("saveRoutine", request)
+            receiveRoutines(operation.botId)
+        }
+        "draft" -> {
+            val answer = WireJson.decodeFromJsonElement<DraftSaveAnswer>(ready().call("saveSyncedDraft", buildJsonObject {
+                put("botId", operation.botId); put("draft", operation.draft.orEmpty()); put("baseRev", operation.baseRev ?: 0)
+            }))
+            check(answer.saved) { "Another device edited this draft." }
+        }
+        "reading" -> ready().call("saveReadingPosition", buildJsonObject {
+            put("botId", operation.botId); put("seq", operation.baseRev ?: 0)
+            put("anchor", buildJsonObject { put("seq", operation.baseRev ?: 0); put("ratio", operation.ratio ?: 0.0) })
+        })
+        else -> return@runCatching
+    }
+}.isSuccess
