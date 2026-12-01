@@ -262,7 +262,7 @@ import kotlinx.serialization.json.putJsonArray
         AttentionInboxSheet(store, { item ->
             attentionOpen = false
             store.openBot(item.botId)
-        }, { attentionOpen = false })
+        })
     }
     if (palette) CodyncSheet(true, { palette = false }) {
         CommandPalette(state, store) { palette = false }

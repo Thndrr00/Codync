@@ -16,7 +16,12 @@ import kotlinx.coroutines.CancellationException
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var attempt by remember { mutableIntStateOf(0) }
+    var linkError by remember { mutableStateOf<String?>(null) }
     val uri = LocalUriHandler.current
+    val open: (String) -> Unit = { url ->
+        // A malformed or unsupported address must not crash the sheet.
+        linkError = if (runCatching { uri.openUri(url) }.isFailure) "Couldn't open that link." else null
+    }
     LaunchedEffect(store, attempt) {
         loading = true
         error = null
@@ -29,6 +34,7 @@ import kotlinx.coroutines.CancellationException
         ModalHeader({ Text(tr("Data and privacy"), style = Type.body.semibold, color = Palette.text) },
             trailing = { IconButton(tr("Refresh"), "arrow.clockwise") { attempt++ } })
         CardForm {
+            linkError?.let { message -> CardSection { row { Text(tr(message), style = Type.caption, color = Palette.danger) } } }
             when {
                 loading -> CardSection { row { Spinner() } }
                 error != null -> CardSection(footer = error) {
@@ -42,9 +48,9 @@ import kotlinx.coroutines.CancellationException
                         row { Text(tr("Stored") + ": " + tr(entry.location), color = Palette.text, style = Type.body) }
                         row { Text(tr("Kept") + ": " + tr(entry.retention), color = Palette.secondary, style = Type.body) }
                         row { Text(tr("Leaves the computer") + ": " + tr(entry.egress), color = Palette.secondary, style = Type.body) }
-                        row { SecondaryButton(tr("Export or remove this data"), action = { uri.openUri(entry.manageUrl) }) }
+                        row { SecondaryButton(tr("Export or remove this data"), action = { open(entry.manageUrl) }) }
                     }
-                    PolicyLink(data!!.policyUrl, uri::openUri)
+                    PolicyLink(data!!.policyUrl, open)
                 }
             }
         }

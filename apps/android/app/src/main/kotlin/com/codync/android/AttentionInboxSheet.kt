@@ -20,7 +20,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** The unified attention inbox for this computer, with filters and batch actions. */
-@Composable internal fun AttentionInboxSheet(store: AppStore, open: (AttentionItem) -> Unit, close: () -> Unit) {
+@Composable internal fun AttentionInboxSheet(store: AppStore, open: (AttentionItem) -> Unit) {
     val model = remember(store) { AttentionInboxModel(store) }
     val scope = rememberCoroutineScope()
     var picked by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -60,7 +60,11 @@ import kotlinx.coroutines.launch
             CardSection {
                 row {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (model.total == 0) "Nothing waiting" else "${model.total} waiting", style = Type.subheadline.semibold, color = if (model.total == 0) Palette.secondary else Palette.text)
+                        Text(when {
+                            model.loading -> "Loading…"
+                            model.total == 0 -> "Nothing waiting"
+                            else -> "${model.total} waiting"
+                        }, style = Type.subheadline.semibold, color = if (model.total == 0 && !model.loading) Palette.secondary else Palette.text)
                         Spacer(Modifier.weight(1f))
                         if (model.snoozed > 0) Text("${model.snoozed} snoozed", style = Type.caption, color = Palette.secondary)
                     }
@@ -119,11 +123,13 @@ import kotlinx.coroutines.launch
                     }
                 }
             }
-            if (model.page.items.isEmpty()) {
+            if (model.loading && model.page.items.isEmpty()) {
+                CardSection { row { Spinner() } }
+            } else if (model.page.items.isEmpty() && model.error == null) {
                 CardSection {
                     row { Text(if (snoozed) "No snoozed items." else "Nothing needs you right now.", style = Type.subheadline, color = Palette.secondary) }
                 }
-            } else {
+            } else if (model.page.items.isNotEmpty()) {
                 CardSection {
                     for (item in model.page.items) row {
                         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {

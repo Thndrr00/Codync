@@ -22,6 +22,8 @@ internal class AttentionInboxModel(private val store: AppStore) {
     var error by mutableStateOf<String?>(null); private set
     var failures by mutableStateOf<List<String>>(emptyList()); private set
     var filter by mutableStateOf(AttentionFilter()); private set
+    /** True until the first answer arrives, so the sheet never says "nothing" before it asked. */
+    var loading by mutableStateOf(true); private set
     private val json = Json { ignoreUnknownKeys = true }
     private var request = 0
 
@@ -40,6 +42,8 @@ internal class AttentionInboxModel(private val store: AppStore) {
             throw cancelled
         } catch (failure: Exception) {
             if (current == request) error = "Couldn't load attention: ${failure.message}"
+        } finally {
+            if (current == request) loading = false
         }
     }
 
