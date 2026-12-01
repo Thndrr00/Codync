@@ -449,7 +449,7 @@ mod tests {
     }
 
     #[test]
-    fn an_automatic_snapshot_keeps_its_reason() {
+    fn an_automatic_snapshot_before_a_command_keeps_its_reason() {
         let root = folder();
         let created = auto(&root, "bot", "Before command").unwrap();
         assert_eq!(created["reason"], "automatic");
