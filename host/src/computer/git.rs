@@ -18,12 +18,10 @@ const COMMIT_LIMIT: usize = 5000;
 pub async fn panel(hub: &Hub, root: &Path) -> Result<Value> {
     let inside = git(root, &["rev-parse", "--is-inside-work-tree"], STATUS_LIMIT).await;
     let Ok(inside) = inside else {
-        return Ok(json!({"available": false, "repository": false,
-            "message": "Git isn't available on this computer, or this folder can't be read."}));
+        return Ok(not_a_repository(false, "Git isn't available on this computer, or this folder can't be read."));
     };
     if !inside["success"].as_bool().unwrap_or(false) {
-        return Ok(json!({"available": true, "repository": false,
-            "message": "This bot's folder isn't a git repository yet."}));
+        return Ok(not_a_repository(true, "This bot's folder isn't a git repository yet."));
     }
     let branch = git(root, &["rev-parse", "--abbrev-ref", "HEAD"], 4096).await?;
     let branch = clean(&branch["stdout"]);
@@ -70,6 +68,25 @@ pub async fn panel(hub: &Hub, root: &Path) -> Result<Value> {
         "ahead": ahead,
         "behind": behind,
     }))
+}
+
+/// A panel reply with every field a client decodes, so an unavailable repository is a normal answer.
+fn not_a_repository(available: bool, message: &str) -> Value {
+    json!({
+        "available": available,
+        "repository": false,
+        "message": message,
+        "branch": Value::Null,
+        "branches": [],
+        "status": [],
+        "clean": true,
+        "lastCommit": Value::Null,
+        "remote": Value::Null,
+        "repositoryName": Value::Null,
+        "githubConfigured": false,
+        "ahead": Value::Null,
+        "behind": Value::Null,
+    })
 }
 
 /// `gitDiff {botId, path?, staged?}`: one patch, bounded; an empty answer means there is no change.
