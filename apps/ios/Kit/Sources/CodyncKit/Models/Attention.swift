@@ -1,7 +1,7 @@
 import Foundation
 
 /// What an attention item is (`attentionInbox`).
-public enum AttentionKind: String, Codable, CaseIterable, Identifiable, Sendable {
+public enum AttentionKind: String, Codable, CaseIterable, Identifiable, Hashable, Sendable {
     case approval, question, failure, routine, review
 
     public var id: String { rawValue }
@@ -28,7 +28,7 @@ public enum AttentionKind: String, Codable, CaseIterable, Identifiable, Sendable
 }
 
 /// What can be done to many items at once.
-public enum AttentionAction: String, Codable, Sendable {
+public enum AttentionAction: String, Codable, Hashable, Sendable {
     case approve, reject, snooze, wake, retry
 
     public var title: String {

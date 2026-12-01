@@ -2,7 +2,7 @@ import Foundation
 
 /// A named side conversation of one bot (`branches`), with its own agent session.
 public struct Branch: Codable, Identifiable, Hashable, Sendable {
-    public enum State: String, Codable, Sendable {
+    public enum State: String, Codable, Hashable, Sendable {
         case open, working, waiting, merged, archived
     }
 

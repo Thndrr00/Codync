@@ -78,8 +78,8 @@ struct ConversationOutlineView: View {
                    turn.pendingApprovals > 0 ? "waiting on you" : nil ]
             Text(details.compactMap { $0 }.joined(separator: " · "))
                 .font(.caption).foregroundStyle(Palette.secondary)
-            ForEach(Array(turn.errors.enumerated()), id: \.offset) { item in
-                Text(item.element).font(.caption).foregroundStyle(Palette.danger)
+            ForEach(turn.errors.indices, id: \.self) { index in
+                Text(turn.errors[index]).font(.caption).foregroundStyle(Palette.danger)
             }
         }
         .padding(.vertical, 5)

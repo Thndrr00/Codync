@@ -34,7 +34,8 @@ public struct AttentionInboxView: View {
                 filters
                 if !model.errors.isEmpty {
                     CardSection("Couldn’t load") {
-                        ForEach(model.errors, id: \.name) { source in
+                        ForEach(model.errors.indices, id: \.self) { index in
+                            let source = model.errors[index]
                             HStack {
                                 Text(source.name).font(.subheadline.weight(.medium))
                                 Spacer()

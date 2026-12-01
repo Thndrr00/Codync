@@ -13,7 +13,7 @@ public struct OutlineArtifact: Codable, Identifiable, Hashable, Sendable {
 }
 
 public struct OutlineTurn: Codable, Identifiable, Hashable, Sendable {
-    public enum Status: String, Codable, Sendable { case done, working, queued, error }
+    public enum Status: String, Codable, Hashable, Sendable { case done, working, queued, error }
 
     public var turn: Int64
     public var title: String
