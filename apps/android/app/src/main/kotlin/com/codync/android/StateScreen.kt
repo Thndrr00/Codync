@@ -301,15 +301,16 @@ internal fun openNotificationSettings(context: Context) = context.startActivity(
             Text("Sample data", style = Type.caption2, color = Palette.secondary)
         }
         ChoicePicker(kind, listOf("usage" to "Provider usage", "limits" to "Usage limits", "bots" to "Bots", "team" to "Team",
-            "artifacts" to "Artifacts"), { kind = it })
+            "artifacts" to "Artifacts", "routines" to "Routines"), { kind = it })
         val report = remember(state.usage) { runCatching { UsageReport.decode(state.usage) }.getOrNull() }
         val providers = (WidgetPreview.usage.providers + report?.providers.orEmpty()).distinctBy { it.id }
         if (kind == "usage") {
             if (providers.size <= 3) SegmentedChoice(provider, providers.map { it.id to it.name }, { provider = it })
             else ChoicePicker(provider, providers.map { it.id to it.name }, { provider = it })
         }
-        // Usage limits comes small and medium, as on iOS.
-        val sizes = listOf("small" to "Small", "medium" to "Medium", "large" to "Large").take(if (kind == "limits") 2 else 3)
+        // Usage limits and Routines come small and medium, as on iOS.
+        val sizes = listOf("small" to "Small", "medium" to "Medium", "large" to "Large")
+            .take(if (kind == "limits" || kind == "routines") 2 else 3)
         val size = sizeChoice.takeIf { shown -> sizes.any { it.first == shown } } ?: "medium"
         if (kind != "team") ChoicePicker(size, sizes, { picked -> sizeChoice = picked })
         Column(Modifier.fillMaxWidth().clip(RoundedRectangle(26.dp)).background(Palette.bubbleAgent).padding(14.dp),
@@ -326,6 +327,7 @@ internal fun openNotificationSettings(context: Context) = context.startActivity(
                     "limits" -> UsageLimitsCard(WidgetPreview.usage, wide = size != "small")
                     "team" -> BotsTeamCard(teamSlots(WidgetPreview.bots, emptyList()))
                     "artifacts" -> ArtifactsWidgetCard(WidgetPreview.artifacts, WidgetPreview.reviewCount, wide = size != "small")
+                    "routines" -> RoutinesWidgetCard(WidgetPreview.routines, wide = size != "small")
                     else -> BotsWidgetCard(WidgetPreview.bots, WidgetPreview.activities, wide = size != "small", large = size == "large")
                 }
             }
@@ -336,6 +338,7 @@ internal fun openNotificationSettings(context: Context) = context.startActivity(
                     "limits" -> "Every provider's limits in one widget. The tightest leads; small shows two more and medium up to four."
                     "team" -> "Four bots as characters with a dot for each one at work; the bots that need you come first."
                     "artifacts" -> "The three newest artifacts of your selected computer, and how many wait for your review."
+                    "routines" -> "The next routines of your selected computer, soonest first. Touch and hold the widget, then Edit widget to follow one bot."
                     else -> "See who needs you and who's still working. Large shows up to six bots."
                 }, style = Type.caption, color = Palette.secondary)
             }
@@ -362,6 +365,7 @@ internal fun openNotificationSettings(context: Context) = context.startActivity(
         SectionLabel("Add a widget")
         val kindToPin = when (kind) {
             "usage" -> WidgetKind.Provider; "limits" -> WidgetKind.Usage; "team" -> WidgetKind.Team; "artifacts" -> WidgetKind.Artifacts
+            "routines" -> WidgetKind.Routines
             else -> WidgetKind.Bots
         }
         if (AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported)

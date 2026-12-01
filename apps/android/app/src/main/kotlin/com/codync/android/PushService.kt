@@ -17,6 +17,7 @@ import com.google.firebase.installations.FirebaseInstallations
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -225,13 +226,22 @@ internal object NotificationDisplay {
         manager.createNotificationChannel(NotificationChannel(ALERTS, "Bot updates", NotificationManager.IMPORTANCE_HIGH))
         manager.createNotificationChannel(NotificationChannel(TASKS, "Delegated tasks", NotificationManager.IMPORTANCE_LOW))
     }
-    internal fun open(context: Context, scope: String, computer: String, bot: String): Intent {
-        val url = Uri.Builder().scheme(BuildConfig.URL_SCHEME).authority("bot").appendPath(bot).appendQueryParameter("scope", scope).appendQueryParameter("computer", computer).build()
-        return Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW).setData(url)
+    internal fun open(context: Context, scope: String, computer: String, bot: String): Intent =
+        openTarget(context, scope, computer, "bot", bot)
+    /** A daily summary speaks for several bots: its tap opens the bot list, never one bot's chat. */
+    internal fun openSummary(context: Context, scope: String, computer: String): Intent =
+        openTarget(context, scope, computer, WidgetPage.Team.host, null)
+    private fun openTarget(context: Context, scope: String, computer: String, authority: String, bot: String?): Intent {
+        val url = Uri.Builder().scheme(BuildConfig.URL_SCHEME).authority(authority)
+        if (bot != null) url.appendPath(bot)
+        url.appendQueryParameter("scope", scope).appendQueryParameter("computer", computer)
+        return Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW).setData(url.build())
     }
     /** An alert's tap carries its kind; its own request code keeps it apart from the same bot's task. */
-    private fun builder(context: Context, scope: String, computer: String, bot: String, channel: String, alertKind: String? = null): NotificationCompat.Builder {
-        val intent = open(context, scope, computer, bot).apply { alertKind?.let { putExtra(ALERT_KIND, it) } }
+    private fun builder(context: Context, scope: String, computer: String, bot: String, channel: String, alertKind: String? = null,
+        page: WidgetPage? = null): NotificationCompat.Builder {
+        val intent = (if (page != null) openTarget(context, scope, computer, page.host, null) else open(context, scope, computer, bot))
+            .apply { alertKind?.let { putExtra(ALERT_KIND, it) } }
         val pending = PendingIntent.getActivity(context, if (alertKind != null) 1 else 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val generic = NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.app_name)).setContentText("A bot has an update.").build()
@@ -241,55 +251,62 @@ internal object NotificationDisplay {
     /** The alert's title, what happened and its text; with the chat's face, a conversation from the bot. */
     fun alert(context: Context, scope: String, computer: String, bot: String, alert: PushAlert, kind: String?) {
         channels(context)
-        val tag = "$scope/$computer/$bot"
-        val builder = builder(context, scope, computer, bot, ALERTS, kind.orEmpty()).setContentTitle(alert.title).setContentText(alert.body)
+        val summary = alert.digest.isNotEmpty()
+        // A summary is its own notification: it never replaces the first bot's alert, and it
+        // opens where every bot it mentions can be found.
+        val tag = if (summary) "$scope/$computer/digest" else "$scope/$computer/$bot"
+        val openIntent = if (summary) openSummary(context, scope, computer) else open(context, scope, computer, bot)
+        val builder = builder(context, scope, computer, bot, ALERTS, kind.orEmpty(), if (summary) WidgetPage.Team else null)
+            .setContentTitle(alert.title).setContentText(alert.body)
             .setSubText(alert.subtitle).setStyle(NotificationCompat.BigTextStyle().bigText(alert.body))
-            .setAutoCancel(true).setCategory(NotificationCompat.CATEGORY_MESSAGE)
-        alert.conversation(bot)?.let { conversation ->
+            .setAutoCancel(true).setCategory(if (summary) NotificationCompat.CATEGORY_STATUS else NotificationCompat.CATEGORY_MESSAGE)
+        if (!summary) alert.conversation(bot)?.let { conversation ->
             // A system that refuses the conversation still shows the plain alert; the message carries what happened instead of the sub text.
-            try { AlertConversations.style(context, builder, tag, computer, open(context, scope, computer, bot), alert.body, alert.subtitle, conversation); builder.setSubText(null) }
+            try { AlertConversations.style(context, builder, tag, computer, openIntent, alert.body, alert.subtitle, conversation); builder.setSubText(null) }
             catch (error: Exception) { android.util.Log.w("Codync", "Alert shown without its conversation", error) }
         }
-        addAlertActions(context, builder, tag, scope, computer, bot, alert)
+        addAlertActions(context, builder, tag, scope, computer, bot, alert, kind, openIntent)
         try { context.getSystemService(NotificationManager::class.java).notify(tag, 1, builder.build()) } catch (_: SecurityException) { }
     }
 
     /**
      * Reply in the chat, or answer the pending approval with the agent's own options, without opening the app.
      * An approval can't be used from the lock screen; a reply never sends twice (the intent carries one nonce).
+     * A daily summary offers only opening the app.
      */
-    private fun addAlertActions(context: Context, builder: NotificationCompat.Builder, tag: String, scope: String, computer: String, bot: String, alert: PushAlert) {
-        // A digest speaks for several bots: its only action is opening the app, never replying to one.
-        if (alert.digest.isNotEmpty()) {
-            builder.addAction(NotificationCompat.Action.Builder(0, "Open Codync", open(context, scope, computer, bot)).build())
-            return
-        }
-        val approval = alert.approval
-        if (approval != null) {
-            // Only a platform that can require the unlock before running an action offers the answer inline;
-            // everywhere else the tap opens the card.
-            if (Build.VERSION.SDK_INT < 31) return
-            // Only the one-shot options: "always allow" and "never" save a rule the person must see first,
-            // so an alert that offers only those carries no button and its tap opens the card.
-            for (option in approval.inline()) {
-                val path = "approve/$tag/${option.optionId}"
-                val intent = actionIntent(context, NotificationActionReceiver.ACTION_APPROVE, path, scope, computer, bot)
-                    .putExtra(NotificationActionReceiver.EXTRA_NONCE, NotificationActionPlan.freshNonce())
-                    .putExtra(NotificationActionReceiver.EXTRA_ENTRY, approval.entryId)
-                    .putExtra(NotificationActionReceiver.EXTRA_OPTION, option.optionId)
-                builder.addAction(NotificationCompat.Action.Builder(0, option.name, actionPending(context, intent, path))
-                    .setAuthenticationRequired(true).build())
+    private fun addAlertActions(context: Context, builder: NotificationCompat.Builder, tag: String, scope: String, computer: String,
+        bot: String, alert: PushAlert, kind: String?, open: Intent) {
+        for (action in alert.actions(kind)) when (action) {
+            PushAction.OpenSummary -> builder.addAction(
+                NotificationCompat.Action.Builder(0, "Open Codync", open).build())
+            PushAction.OpenConversation -> builder.addAction(
+                NotificationCompat.Action.Builder(0, "Open conversation", open).build())
+            PushAction.Reply -> {
+                val nonce = NotificationActionPlan.freshNonce()
+                val path = "reply/$tag/$nonce"
+                val intent = actionIntent(context, NotificationActionReceiver.ACTION_REPLY, path, scope, computer, bot)
+                    .putExtra(NotificationActionReceiver.EXTRA_NONCE, nonce)
+                val reply = RemoteInput.Builder(NotificationActionReceiver.REPLY_KEY).setLabel("Reply").build()
+                builder.addAction(NotificationCompat.Action.Builder(0, "Reply", actionPending(context, intent, path))
+                    .addRemoteInput(reply).setAllowGeneratedReplies(true)
+                    .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY).build())
             }
-            return
+            is PushAction.Approve -> {
+                // Only a platform that can require the unlock before running an action offers the answer inline;
+                // everywhere else the tap opens the card.
+                val approval = alert.approval
+                if (Build.VERSION.SDK_INT >= 31 && approval != null) {
+                    val option = action.option
+                    val path = "approve/$tag/${option.optionId}"
+                    val intent = actionIntent(context, NotificationActionReceiver.ACTION_APPROVE, path, scope, computer, bot)
+                        .putExtra(NotificationActionReceiver.EXTRA_NONCE, NotificationActionPlan.freshNonce())
+                        .putExtra(NotificationActionReceiver.EXTRA_ENTRY, approval.entryId)
+                        .putExtra(NotificationActionReceiver.EXTRA_OPTION, option.optionId)
+                    builder.addAction(NotificationCompat.Action.Builder(0, option.name, actionPending(context, intent, path))
+                        .setAuthenticationRequired(true).build())
+                }
+            }
         }
-        val nonce = NotificationActionPlan.freshNonce()
-        val path = "reply/$tag/$nonce"
-        val intent = actionIntent(context, NotificationActionReceiver.ACTION_REPLY, path, scope, computer, bot)
-            .putExtra(NotificationActionReceiver.EXTRA_NONCE, nonce)
-        val reply = RemoteInput.Builder(NotificationActionReceiver.REPLY_KEY).setLabel("Reply").build()
-        builder.addAction(NotificationCompat.Action.Builder(0, "Reply", actionPending(context, intent, path))
-            .addRemoteInput(reply).setAllowGeneratedReplies(true)
-            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY).build())
     }
 
     /** An explicit broadcast: no other app can answer for this alert. */
@@ -331,7 +348,10 @@ internal object NotificationDisplay {
      */
     fun task(context: Context, scope: String, computer: String, watch: TaskWatch) {
         channels(context)
-        val text = when (watch.status) { "working" -> watch.activity.ifEmpty { "Working…" }; "needsInput" -> "Needs your approval"
+        val percent = if (watch.finished) null else watch.progress?.let { (it * 100).roundToInt().coerceIn(0, 100) }
+        val text = when (watch.status) { "working" -> watch.activity.ifEmpty {
+                if (percent != null) "Routine running · $percent%" else "Working…" }
+            "needsInput" -> "Needs your approval"
             "error" -> "Could not finish"; else -> "Done" }
         val tag = "$scope/$computer/${watch.botId}"
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -343,7 +363,8 @@ internal object NotificationDisplay {
         }
         val notification = builder(context, scope, computer, watch.botId, TASKS).setContentTitle(watch.name).setContentText(text)
             .setOngoing(!watch.finished).setOnlyAlertOnce(true).setAutoCancel(watch.finished)
-            .setCategory(NotificationCompat.CATEGORY_PROGRESS).setTimeoutAfter(if (watch.finished) 60_000 else maxOf(1, watch.deadline - System.currentTimeMillis())).build()
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS).setTimeoutAfter(if (watch.finished) 60_000 else maxOf(1, watch.deadline - System.currentTimeMillis()))
+            .apply { if (!watch.finished && percent != null) setProgress(100, percent, false) }.build()
         try { manager.notify(tag, 2, notification) } catch (_: SecurityException) { }
     }
 
@@ -355,10 +376,12 @@ internal object NotificationDisplay {
         val tint = when (watch.status) { "needsInput" -> 0xFFE0A030.toInt(); "error" -> 0xFFD0453A.toInt(); "idle" -> 0xFF3E9B45.toInt()
             else -> 0xFF5F6368.toInt() }
         val filled = when (watch.status) { "working" -> 2; "needsInput" -> 3; else -> 4 }
-        // Styled by progress: segments past the point fade on their own, in every theme.
+        val percent = if (watch.finished) null else watch.progress?.let { (it * 100).roundToInt().coerceIn(0, 100) }
+        // Styled by progress: segments past the point fade on their own, in every theme. A
+        // routine moves them with its own step; any other task fills them by phase.
         val style = Notification.ProgressStyle().setStyledByProgress(true)
             .setProgressSegments(List(4) { Notification.ProgressStyle.Segment(25).setColor(tint) })
-            .setProgress(filled * 25)
+            .setProgress(percent ?: (filled * 25))
         val face = com.codync.android.design.characterAvatarBitmap(watch.avatarShape, watch.avatarColor, 128, 0xFF141414.toInt())
         val open = builder(context, scope, computer, watch.botId, TASKS).build().contentIntent
         val notification = Notification.Builder(context, TASKS).setSmallIcon(R.drawable.ic_notification).setContentTitle(watch.name).setContentText(text)

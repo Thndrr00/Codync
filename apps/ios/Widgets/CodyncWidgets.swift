@@ -657,25 +657,9 @@ struct RoutinesWidgetView: View {
             }
             .widgetURL(entry.links[entry.routines[0].id])
         } else {
-            VStack(alignment: .leading, spacing: 7) {
-                Label(L10n.tr("Routines"), systemImage: "clock.arrow.circlepath")
-                    .font(.caption.bold())
-                    .foregroundStyle(Palette.secondary)
-                ForEach(entry.routines.prefix(family == .systemSmall ? 2 : 3)) { routine in
-                    Link(destination: entry.links[routine.id] ?? AppEnvironment.current.link("bot")) {
-                        HStack(spacing: 6) {
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(routine.name).font(.caption.weight(.semibold)).lineLimit(1)
-                                Text("\(routine.botName) · \(routine.nextRunAt.map(Self.time) ?? L10n.tr("Not scheduled"))")
-                                    .font(.caption2).foregroundStyle(Palette.secondary).lineLimit(1)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(2)
+            RoutinesWidgetCard(routines: entry.routines, links: entry.links,
+                               limit: family == .systemSmall ? 2 : 3)
+                .widgetURL(entry.routines.first.flatMap { entry.links[$0.id] } ?? AppEnvironment.current.link("bot"))
         }
     }
 

@@ -30,6 +30,7 @@ mod lead_agent;
 mod network;
 mod network_rules;
 mod new_bot;
+mod notifications;
 mod outline;
 mod overlay;
 mod pair;

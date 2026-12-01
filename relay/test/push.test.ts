@@ -14,6 +14,13 @@ const update = liveActivityAps({ event: "update", timestamp: 100, contentState: 
 assert.equal(update.timestamp, 100);
 assert.equal(update["stale-date"], 1000);
 assert.equal("dismissal-date" in update, false);
+const routine = liveActivityAps({ event: "update", timestamp: 100,
+  contentState: { ...state, routine: true, progress: 0.55 } }, 100);
+assert.deepEqual((routine["content-state"] as any).routine, true);
+assert.equal((routine["content-state"] as any).progress, 0.55);
+assert.throws(() => liveActivityAps({ event: "update", contentState: { ...state, routine: true } }));
+assert.throws(() => liveActivityAps({ event: "update", contentState: { ...state, routine: true, progress: 1.5 } }));
+assert.throws(() => liveActivityAps({ event: "update", contentState: { ...state, routine: false, progress: 0.5 } }));
 const ended = liveActivityAps({ event: "end", timestamp: 100, contentState: { ...state, status: "error" } }, 150);
 assert.equal(ended["dismissal-date"], 160);
 assert.equal((ended["content-state"] as typeof state).status, "error");

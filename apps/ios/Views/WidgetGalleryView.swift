@@ -90,7 +90,7 @@ struct WidgetGalleryView: View {
                         Spacer()
                         Text(L10n.tr("Sample data")).font(.caption2).foregroundStyle(Palette.secondary)
                     }
-                    if typeSize.isAccessibilitySize {
+                    if typeSize.isAccessibilitySize || Self.kinds.count > 3 {
                         ChoicePicker(selection: $kind, options: Self.kinds)
                     } else {
                         SegmentedChoice(selection: $kind, options: Self.kinds)
@@ -103,11 +103,12 @@ struct WidgetGalleryView: View {
                         }
                     }
                     if kind != "team" {
-                        ChoicePicker(selection: $size, options: [("small", "Small"), ("medium", "Medium"), ("large", "Large")])
+                        ChoicePicker(selection: Binding(get: { shownSize }, set: { size = $0 }), options: sizes)
                     }
                     VStack(spacing: 18) {
-                        preview(wide: size != "small")
-                            .frame(width: size == "small" || kind == "team" ? 158 : nil, height: size == "large" && kind != "team" ? 338 : 158)
+                        preview(wide: shownSize != "small")
+                            .frame(width: shownSize == "small" || kind == "team" ? 158 : nil,
+                                   height: shownSize == "large" && kind != "team" ? 338 : 158)
                         previewDescription
                     }
                     .padding(14)
@@ -165,13 +166,20 @@ struct WidgetGalleryView: View {
 
     private enum Page: Hashable { case lockScreen }
 
-    private static let kinds: [(id: String, label: String)] = [("usage", "Provider usage"), ("bots", "Bots"), ("team", "Team")]
+    private static let kinds: [(id: String, label: String)] = [("usage", "Provider usage"), ("bots", "Bots"), ("team", "Team"),
+                                                               ("routines", "Routines")]
+    private var sizes: [(id: String, label: String)] {
+        kind == "routines" ? [("small", "Small"), ("medium", "Medium")]
+            : [("small", "Small"), ("medium", "Medium"), ("large", "Large")]
+    }
+    private var shownSize: String { sizes.contains { $0.id == size } ? size : "medium" }
 
     private var previewDescription: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(L10n.tr(kind == "team" ? "Small widget" : "\(size.capitalized) widget")).font(.subheadline.weight(.medium))
+            Text(L10n.tr(kind == "team" ? "Small widget" : "\(shownSize.capitalized) widget")).font(.subheadline.weight(.medium))
             Text(L10n.tr(kind == "usage" ? "Small shows the tightest limit. Medium shows two windows. Large adds a summary and up to four limits."
                  : kind == "team" ? "Four bots as characters with a dot for each one at work. Touch and hold the widget, then Edit Widget to choose who sits in each spot; empty spots show the bots that need you first."
+                 : kind == "routines" ? "The routines coming up next, soonest first."
                  : "See who needs you and who's still working. Large shows up to six bots."))
                 .font(.caption).foregroundStyle(Palette.secondary)
         }
@@ -184,14 +192,27 @@ struct WidgetGalleryView: View {
                 ProviderWidgetCard(provider: provider, layout: size == "large" ? .large : wide ? .medium : .small)
             } else if kind == "team" {
                 BotsTeamCard(bots: Bot.widgetPreview)
+            } else if kind == "routines" {
+                RoutinesWidgetCard(routines: Self.sampleRoutines, limit: wide ? 3 : 2)
             } else {
-                BotsWidgetCard(bots: Bot.widgetPreview, wide: wide, large: size == "large")
+                BotsWidgetCard(bots: Bot.widgetPreview, wide: wide, large: shownSize == "large")
             }
         }
         .padding(14)
         .background(Palette.surface, in: RoundedRectangle(cornerRadius: 22))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(size.capitalized) widget preview")
+        .accessibilityLabel("\(shownSize.capitalized) widget preview")
+    }
+
+    /// Illustrative runs only, as the rest of the gallery's sample data.
+    private static var sampleRoutines: [RoutineSnapshot] {
+        let now = Int64(Date.now.timeIntervalSince1970 * 1000)
+        return [
+            RoutineSnapshot(routineId: "preview-morning", computerId: "sample", botId: "preview-build",
+                            botName: "Builder", name: "Morning review", nextRunAt: now + 3_600_000),
+            RoutineSnapshot(routineId: "preview-weekly", computerId: "sample", botId: "preview-docs",
+                            botName: "Docs", name: "Weekly summary", nextRunAt: now + 26 * 3_600_000),
+        ]
     }
 
     private func sectionLabel(_ title: String) -> some View {

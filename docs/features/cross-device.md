@@ -60,6 +60,11 @@ connected desktop and terminal clients as a `notificationDigest` event. Desktop
 evaluates the same document before it raises an individual system card, so a bot set to
 **In app only** or **Off** never reaches the system card.
 
+Every client edits the same document: Settings → Notifications on desktop and iPhone,
+Computers → Notification rules on Android, and the terminal's action list →
+**Notification rules**. The terminal sheet changes the bot, event, channel, quiet
+windows, enabled state and the daily summary with the arrow keys, and saves with `s`.
+
 ## Push actions, Live Activities and widgets (45)
 
 Approvals travel in the sealed push payload. An alert that carries an approval
@@ -68,24 +73,31 @@ and Reject answer the card's own `allow_once` and `reject_once` options; a quest
 takeover (`needsInput`) has no option to answer, so it offers only **Reply** and **Review
 request**. Android answers the same two one-shot options and replies inline (with device unlock
 where required); an option that would save a rule (`allow_always`, `reject_always`) opens the
-card instead. A done, failed or paused alert, and a digest, offer only **Open**.
+card instead. A done, failed or paused alert offers only **Open**, and so does a digest: it is
+its own entry, never replaces a bot's alert, and opens the bot list rather than replying to
+whichever bot happened to be first.
 
 The host names the category, not the client: `notify_with` sends `needsInputApproval` when the
 sealed payload holds an approval and `needsInput` when it holds a question or a takeover, so
 one kind of alert never shows a button that would do nothing.
 
 A routine's Live Activity moves with each tool the run starts and fills at the end.
-Ordinary status pushes preserve the routine flag and progress. The iPhone adds a
-Routines widget and a progress bar on the Live Activity; Android's Routines widget
-lists the next runs too, and its Overview widget keeps the approval cards. Desktop
-raises a system notification with approval buttons when a bot starts needing the person
-while the window is hidden.
+The relay passes the routine flag and its bounded step (no routine name or task text), and
+ordinary status pushes and activity re-registration preserve them. The iPhone shows the
+bar on the Lock Screen and Dynamic Island. Android's Live update and ongoing
+notification use the same step, and its **Routines** widget lists the next runs too;
+touch and hold it, then **Edit widget**, to follow one bot or all of them. The Android
+State tab's gallery previews the same card. Desktop raises a system notification with
+approval buttons when a bot starts needing the person while the window is hidden.
 
 ## Tests and limits
 
 Host unit tests cover quiet windows, rule specificity, digest summaries and held digest
 lines, offline receipts, queued drafts, draft conflicts, search terms and Live Activity
-payloads. Client tests cover notification rules and the offline queue (`offline-queue.test.ts`
-runs in the desktop's `npm test`). The terminal writes drafts, reading anchors and draft
-conflicts through the same host methods; notification rules are edited in the desktop,
-iPhone and Android apps, and the computer applies one shared document to every client.
+payloads. The relay checks that routine steps are passed through and that private task
+text is rejected. Android unit tests cover digest actions and the routine widget's bot
+filter; the iPhone package tests cover notification actions and the Live Activity
+progress payload. Client tests cover notification rules and the offline queue
+(`offline-queue.test.ts` runs in the desktop's `npm test`). The terminal writes drafts,
+reading anchors and draft conflicts through the same host methods, and edits notification
+rules through the same `notificationRules` document as the other clients.

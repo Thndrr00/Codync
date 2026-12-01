@@ -64,6 +64,10 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - 新增 Git 面板：查看分支、變更、差異與最近提交，建立或切換分支、提交、推送，並透過電腦上的 GitHub 連線建立 Pull Request；所有寫入都需要你批准。
 - 終端機分頁在手機上為唯讀：可查看即時輸出、搜尋、複製及批准關閉分頁；輸入仍在電腦或終端機介面進行。
 - 新增電腦健康頁：查看各服務的記憶體、CPU、磁碟、使用中的連接埠、大型檔案與安全清理清單；清理只能在電腦上批准執行，手機只讀取清單。
+- 通知規則現在也能在終端機編輯：選擇 Bot、事件、通知管道、安靜時段與每日摘要。
+- Routines 小工具與 State 頁的 Widget 圖庫會顯示接下來要執行的排程。
+- 每日摘要只會開啟 Bot 清單，不會回覆到剛好排在第一個的 Bot。
+- Routine 的進度會留在 Live Activity，狀態更新與重新註冊活動時都不會消失。
 
 ### en-US
 - Browse studio files, saved HTML revisions and comments in read-only mode.
@@ -107,6 +111,10 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - A Git panel shows the branch, changes, diff and recent commits; create or switch branches, commit, push and open a pull request through the computer's GitHub connection. Every write waits for your approval.
 - Terminals are read-only on the phone: read live output, search it, copy it and approve closing a tab. Typing stays on the computer or in the terminal UI.
 - A Health page shows memory, CPU, disk, listening ports, large files and a safe cleanup list. Cleanup is approved on the computer itself; the phone only reads the list.
+- Notification rules are editable from the terminal too: bot, event, channel, quiet hours and the daily summary.
+- The Routines widget and the State tab's widget gallery show the next runs.
+- A daily summary opens your bot list and never offers a reply to whichever bot came first.
+- A routine's progress stays on its Live Activity through status updates and activity re-registration.
 
 ## 2.30.0
 

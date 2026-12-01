@@ -93,6 +93,74 @@ async fn lead_role_opens_from_the_keyboard_and_badge_without_changing_selection(
 }
 
 #[tokio::test]
+async fn the_notification_sheet_edits_the_computers_document() {
+    use crate::store::sync::NotificationRule;
+    use crate::tui::manage::{NotifyField, NotifyRow, NotifySheet};
+    use crossterm::event::{KeyCode, KeyEvent};
+    use ratatui::{Terminal, backend::TestBackend};
+    let mut app = test_app();
+    for (id, name) in [("b", "Builder"), ("a", "Docs")] {
+        app.bots.insert(id.into(), Bot::parse(&json!({"id": id, "name": name})).expect("valid bot"));
+    }
+    let mut sheet = NotifySheet::new();
+    sheet.loading = false;
+    sheet.settings.rules.push(NotificationRule {
+        id: "r1".into(),
+        bot_id: None,
+        event: "all".into(),
+        channel: "push".into(),
+        quiet_start: None,
+        quiet_end: None,
+        enabled: true,
+    });
+    // The global rows come first, then the rule's fields.
+    sheet.add_rule(&app);
+    assert_eq!(sheet.settings.rules.len(), 2);
+    sheet.cursor = 4;
+    sheet.cycle(&app, 1);
+    assert_eq!(sheet.settings.rules[0].bot_id.as_deref(), Some("b"), "the first bot in name order");
+    sheet.cursor = 5;
+    sheet.cycle(&app, 1);
+    assert_eq!(sheet.settings.rules[0].event, "needsInput");
+    // A daily summary adds its hour row and holds alerts instead of pushing each one.
+    sheet.cursor = 3;
+    sheet.cycle(&app, 1);
+    assert_eq!(sheet.settings.digest, "daily");
+    assert!(sheet.rows().contains(&NotifyRow::DigestHour));
+    // The last field of the first rule removes that whole rule.
+    sheet.cursor = sheet.rows().iter().position(|row| *row == NotifyRow::Rule(0, NotifyField::Enabled)).unwrap();
+    assert_eq!(sheet.selected_rule(), Some(0));
+    sheet.delete_rule();
+    assert_eq!(sheet.settings.rules.len(), 1);
+
+    app.overlays.push(Overlay::Notifications(Box::new(sheet)));
+    let mut terminal = Terminal::new(TestBackend::new(110, 36)).expect("terminal");
+    terminal.draw(|frame| crate::tui::view::draw(frame, &mut app)).expect("the notification sheet draws");
+    let text: String = terminal.backend().buffer().content().iter().map(ratatui::buffer::Cell::symbol).collect();
+    assert!(text.contains("Notification rules") && text.contains("Summary at") && text.contains("Rule 1"), "{text}");
+    app.on_key(KeyEvent::from(KeyCode::Esc));
+    assert!(app.overlays.is_empty());
+}
+
+#[tokio::test]
+async fn the_notification_sheet_reads_the_saved_document_and_pending_summary() {
+    use crate::tui::manage::NotifySheet;
+    let mut app = test_app();
+    app.overlays.push(Overlay::Notifications(Box::new(NotifySheet::new())));
+    app.notifications_loaded(&json!({
+        "settings": {"timezone": "Europe/Madrid", "quietStart": 1320, "quietEnd": 480,
+            "digest": "daily", "digestHour": 8,
+            "rules": [{"id": "r1", "botId": "b", "event": "failed", "channel": "off", "enabled": true}]},
+        "pending": [{"botId": "b", "botName": "Builder", "kind": "done", "title": "Tests", "body": "", "at": 1}]
+    }));
+    let Some(Overlay::Notifications(sheet)) = app.overlays.last() else { panic!("the sheet stays open") };
+    assert_eq!((sheet.settings.timezone.as_str(), sheet.settings.digest_hour), ("Europe/Madrid", 8));
+    assert_eq!(sheet.pending, 1);
+    assert!(sheet.rows().contains(&crate::tui::manage::NotifyRow::DigestHour));
+    assert_eq!(sheet.settings.rules.first().expect("one rule").channel, "off");
+}
+
+#[tokio::test]
 async fn the_rules_sheet_opens_edits_reorders_and_draws() {
     use crossterm::event::{KeyCode, KeyEvent};
     use ratatui::{Terminal, backend::TestBackend};

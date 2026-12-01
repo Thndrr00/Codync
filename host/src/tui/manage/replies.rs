@@ -109,6 +109,7 @@ impl App {
             Reply::Review => self.review_loaded(v["items"].as_array().map_or(&[], Vec::as_slice)),
             Reply::ReviewRoom => self.review_room_loaded(&v),
             Reply::ReviewRoomAction => self.refresh_sheets(),
+            Reply::Notifications => self.notifications_loaded(&v),
             Reply::DesignReferences(bot) => {
                 let ids: std::collections::HashSet<String> = v["references"]
                     .as_array()
@@ -632,6 +633,16 @@ impl App {
                 for o in &mut self.overlays {
                     if let Overlay::RoutineCalendar(c) = o {
                         c.error = Some(e.clone());
+                    }
+                }
+            }
+            // An older host has no notification rules document: the sheet says so.
+            Reply::Notifications => {
+                for o in &mut self.overlays {
+                    if let Overlay::Notifications(s) = o {
+                        s.loading = false;
+                        s.saving = false;
+                        s.error = Some(e.clone());
                     }
                 }
             }

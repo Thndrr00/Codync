@@ -41,6 +41,32 @@ import kotlinx.serialization.Serializable
     val title: String = "", val body: String = "", val from: String? = null, val at: Long = 0,
 )
 
+/** What an alert may offer without opening the app. A summary names no bot to answer. */
+sealed interface PushAction {
+    /** Open the bot list, where every alert the summary mentions can be found. */
+    data object OpenSummary : PushAction
+    data object OpenConversation : PushAction
+    data object Reply : PushAction
+    data class Approve(val option: PushOption) : PushAction
+}
+
+/**
+ * The notification's actions, from what the alert carries and its category. A daily summary
+ * never replies to whichever bot happened to be first; only an input request offers the
+ * agent's own approval options or a reply.
+ */
+fun PushAlert.actions(kind: String?): List<PushAction> {
+    val approval = approval
+    return when {
+        digest.isNotEmpty() -> listOf(PushAction.OpenSummary)
+        // Only the one-shot options: "always allow" and "never" save a rule the person must see
+        // first, so an alert that offers only those carries no button and its tap opens the card.
+        approval != null -> approval.inline().map { PushAction.Approve(it) }
+        kind == "needsInput" -> listOf(PushAction.Reply)
+        else -> listOf(PushAction.OpenConversation)
+    }
+}
+
 /** One option of a pending approval, as the agent offered it. */
 @Serializable data class PushOption(val optionId: String, val name: String, val kind: String = "")
 

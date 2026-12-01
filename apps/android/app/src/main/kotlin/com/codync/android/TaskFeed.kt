@@ -8,9 +8,25 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 
 @Serializable
-data class TaskWatch(val taskId: String = java.util.UUID.randomUUID().toString(), val botId: String, val name: String, val status: String = "working", val finished: Boolean = false,
-    val seenRunning: Boolean = false, val timestamp: Long = 0, val lastRev: Long = 0, val deadline: Long = System.currentTimeMillis() + 900_000,
-    val startedAt: Long = System.currentTimeMillis(), val avatarShape: String = "blob", val avatarColor: String = "blue", val activity: String = "")
+data class TaskWatch(
+    val taskId: String = java.util.UUID.randomUUID().toString(),
+    val botId: String,
+    val name: String,
+    val status: String = "working",
+    val finished: Boolean = false,
+    val seenRunning: Boolean = false,
+    val timestamp: Long = 0,
+    val lastRev: Long = 0,
+    val deadline: Long = System.currentTimeMillis() + 900_000,
+    val startedAt: Long = System.currentTimeMillis(),
+    val avatarShape: String = "blob",
+    val avatarColor: String = "blue",
+    val activity: String = "",
+    /** A routine is running for this bot; its name stays on the computer. */
+    val routine: Boolean = false,
+    /** 0..1 for a measured routine; null while it has no steps. */
+    val progress: Double? = null,
+)
 
 /** Bounded delegation markers; inactive contexts never render or accept these updates. */
 class TaskFeed(directory: File) {
@@ -31,7 +47,9 @@ class TaskFeed(directory: File) {
         if (bot.rev <= watch.lastRev) return@synchronized null
         if (bot.status !in setOf("working", "needsInput", "idle", "error") || bot.status == "idle" && !watch.seenRunning) return@synchronized null
         val updated = watch.copy(name = bot.name, status = bot.status, finished = bot.status in setOf("idle", "error"), activity = bot.activity,
-            seenRunning = true, lastRev = bot.rev, deadline = System.currentTimeMillis() + 900_000)
+            seenRunning = true, lastRev = bot.rev, deadline = System.currentTimeMillis() + 900_000,
+            routine = if (bot.status in setOf("idle", "error")) false else watch.routine,
+            progress = if (bot.status in setOf("idle", "error")) null else watch.progress)
         save(all().map { if (it.botId == bot.id) updated else it })
         updated
     }
@@ -45,7 +63,10 @@ class TaskFeed(directory: File) {
             timestamp < watch.timestamp || watch.finished && timestamp <= watch.timestamp) return@synchronized null
         val event = data["event"] ?: return@synchronized null
         if (event !in setOf("update", "end") || (event == "end") != (status in setOf("idle", "error"))) return@synchronized null
-        val updated = watch.copy(status = status, finished = event == "end", seenRunning = true, timestamp = timestamp, deadline = stale * 1000)
+        val routine = data["routine"] == "1" && event == "update"
+        val progress = data["progress"]?.toDoubleOrNull()?.takeIf { routine && it in 0.0..1.0 }
+        val updated = watch.copy(status = status, finished = event == "end", seenRunning = true, timestamp = timestamp, deadline = stale * 1000,
+            routine = routine, progress = progress)
         save(all().map { if (it.botId == botId) updated else it })
         updated
     }

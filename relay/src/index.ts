@@ -160,6 +160,17 @@ export function liveActivityAps(la: NonNullable<PushBody["liveActivity"]>, now =
       state.activity !== "" || !(state.startedAt == null || (typeof state.startedAt === "number" && Number.isFinite(state.startedAt)))) {
     throw new Error("invalid contentState");
   }
+  // A routine's step is a number between 0 and 1 and only rides with a live task. No task text
+  // crosses here, so the card can move its bar without the relay learning what the routine does.
+  const routine = state.routine === true;
+  const progress = state.progress;
+  if (routine) {
+    if (typeof progress !== "number" || !Number.isFinite(progress) || progress < 0 || progress > 1) {
+      throw new Error("invalid routine progress");
+    }
+  } else if (progress != null) {
+    throw new Error("routine progress without a routine");
+  }
   if (la.event !== "update" && la.event !== "end") throw new Error("invalid activity event");
   const timestamp = la.timestamp ?? now;
   const staleDate = la.staleDate ?? timestamp + 900;
@@ -167,7 +178,8 @@ export function liveActivityAps(la: NonNullable<PushBody["liveActivity"]>, now =
       !Number.isSafeInteger(staleDate) || staleDate < timestamp) throw new Error("invalid activity dates");
   const aps: Record<string, unknown> = {
     timestamp, event: la.event,
-    "content-state": { status: state.status, activity: "", startedAt: state.startedAt ?? null },
+    "content-state": { status: state.status, activity: "", startedAt: state.startedAt ?? null,
+      routine, progress: routine ? progress : null },
   };
   if (la.event === "end") aps["dismissal-date"] = timestamp + 60;
   else aps["stale-date"] = staleDate;
@@ -264,9 +276,12 @@ export function fcmData(ticket: FcmTicket, body: PushBody): Record<string, strin
   if (!body.liveActivity || !ticket.b || !ticket.r) throw new InvalidFcmPayload();
   let aps: Record<string, unknown>;
   try { aps = liveActivityAps(body.liveActivity); } catch { throw new InvalidFcmPayload(); }
+  const content = aps["content-state"] as { routine?: boolean; progress?: number | null };
   return { kind: "task", ctx: ticket.c, computerId: ticket.h, botId: ticket.b, taskId: ticket.r,
     event: String(aps.event), timestamp: String(aps.timestamp),
-    staleDate: String(aps["stale-date"] ?? aps["dismissal-date"]), status: String(body.liveActivity.contentState?.status) };
+    staleDate: String(aps["stale-date"] ?? aps["dismissal-date"]), status: String(body.liveActivity.contentState?.status),
+    routine: content.routine === true ? "1" : "0",
+    progress: content.routine === true && typeof content.progress === "number" ? String(content.progress) : "" };
 }
 
 export async function pushBatch(req: Request, env: Env, deliver = push): Promise<Response> {

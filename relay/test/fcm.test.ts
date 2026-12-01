@@ -69,7 +69,15 @@ const taskData = fcmData(task, { liveActivity: { event: "update", contentState: 
 assert.equal(taskData.kind, "task");
 assert.equal(taskData.botId, "bot");
 assert.equal("activity" in taskData, false);
+assert.equal(taskData.routine, "0");
+assert.equal(taskData.progress, "");
+const routineData = fcmData(task, { liveActivity: { event: "update",
+  contentState: { status: "working", activity: "", routine: true, progress: 0.55 } } });
+assert.equal(routineData.routine, "1");
+assert.equal(routineData.progress, "0.55");
 assert.throws(() => fcmData(task, { liveActivity: { event: "update", contentState: { status: "working", activity: "private" } } }));
+assert.throws(() => fcmData(task, { liveActivity: { event: "update",
+  contentState: { status: "working", activity: "", routine: true, progress: 2 } } }));
 assert.deepEqual([...latestTicketIndices([
   ticket, { ...ticket, t: "casesensitivetoken" }, { ...ticket },
   task, { ...task, b: "other-bot" },
