@@ -193,5 +193,6 @@
   "All bots": "كل البوتات",
   "control": "تحكم",
   "screen": "شاشة",
-  "This file has nothing to import.": "لا يوجد شيء لاستيراده في هذا الملف."
+  "This file has nothing to import.": "لا يوجد شيء لاستيراده في هذا الملف.",
+  "Bots, their instructions and settings, routines, memory and artifact metadata in one file. Folders, accounts, connectors, keys, conversations and artifact contents stay on this computer.": "البوتات وتعليماتها وإعداداتها والروتين والذاكرة وبيانات تعريف القطع في ملف واحد. تبقى المجلدات والحسابات والموصلات والمفاتيح والمحادثات ومحتويات القطع على هذا الكمبيوتر."
 }

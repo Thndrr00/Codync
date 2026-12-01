@@ -63,7 +63,7 @@ import kotlinx.coroutines.launch
     Column(Modifier.fillMaxSize().background(Palette.background)) {
         ModalHeader({ Text(tr("Account archive"), style = Type.body.semibold, color = Palette.text) })
         CardForm {
-            CardSection("Export", "Bots, their instructions and settings, routines, memory and artifact metadata in one file. Folders, accounts, connectors, keys, conversations and artifact contents stay on this computer.") {
+            CardSection("Export", tr("Bots, their instructions and settings, routines, memory and artifact metadata in one file. Folders, accounts, connectors, keys, conversations and artifact contents stay on this computer.")) {
                 row { Text(tr("Give the file to nobody you don't trust: memory and bot instructions are readable in it."), style = Type.body, color = Palette.secondary) }
                 row { SecondaryButton(if (exporting) "Preparing…" else "Share account file", enabled = !exporting) {
                     scope.launch {
@@ -76,7 +76,7 @@ import kotlinx.coroutines.launch
                     }
                 } }
             }
-            CardSection("Import", preview?.notice) {
+            CardSection("Import", preview?.let { tr(it.notice) }) {
                 row { Text(tr("Choose a file this computer or another Codync made. Nothing is written until you import."), style = Type.body, color = Palette.secondary) }
                 row { SecondaryButton("Choose account file") { chooser.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) } }
                 if (name.isNotBlank()) row { ValueRow("File", value = name) }

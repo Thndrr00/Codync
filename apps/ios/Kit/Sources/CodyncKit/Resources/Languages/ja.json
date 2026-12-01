@@ -2161,5 +2161,6 @@
   "Cloud voice engines receive audio and context. Push carries encrypted previews and routing IDs; Live Activities carry status.": "クラウド音声エンジンは音声とコンテキストを受け取ります。プッシュは暗号化されたプレビューとルーティング ID を、Live Activity は状態を運びます。",
   "control": "操作",
   "screen": "画面",
-  "This file has nothing to import.": "このファイルには読み込むものがありません。"
+  "This file has nothing to import.": "このファイルには読み込むものがありません。",
+  "Bots, their instructions and settings, routines, memory and artifact metadata in one file. Folders, accounts, connectors, keys, conversations and artifact contents stay on this computer.": "ボット、その指示と設定、ルーティン、メモリ、アーティファクトのメタデータを 1 つのファイルにまとめます。フォルダ、アカウント、コネクタ、キー、会話、アーティファクトの内容はこのコンピューターに残ります。"
 }

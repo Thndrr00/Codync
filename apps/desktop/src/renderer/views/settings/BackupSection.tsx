@@ -311,7 +311,7 @@ export function BackupSection({ store }: { store: BotStore }) {
       <Dialog
         open={revealed !== null}
         title={tr('Backup recovery code')}
-        message={`${revealed?.notice ?? ''}\n\n${revealed?.key ?? ''}`}
+        message={`${tr(revealed?.notice ?? '')}\n\n${revealed?.key ?? ''}`}
         actions={revealed ? [{ title: 'Copy code', action: () => { if (revealed) window.codync.app.copy(revealed.key) } }] : []}
         onClose={() => setRevealed(null)}
       />

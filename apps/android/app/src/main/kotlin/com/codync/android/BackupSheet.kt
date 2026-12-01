@@ -65,7 +65,7 @@ import java.util.Date
                     }
                 }
             } else {
-                CardSection("Schedule", now.notice) {
+                CardSection("Schedule", tr(now.notice)) {
                     row { SwitchRow("Back up on a schedule", null, now.enabled, { on -> scope.launch { save(enabled = on) } }) }
                     row { ValueRow("How often") {
                         ChoicePicker(now.cadence, listOf("daily" to "Daily", "weekly" to "Weekly"), { value -> scope.launch { save(cadence = value) } })
@@ -111,7 +111,7 @@ import java.util.Date
                     }
                     error?.let { message -> row { Text(message, style = Type.body, color = Palette.danger) } }
                 }
-                CardSection("Restore", now.restoreNotice) {
+                CardSection("Restore", tr(now.restoreNotice)) {
                     if (now.backups.isEmpty()) row { Text(tr("No backups in the cloud yet."), color = Palette.secondary) }
                     else {
                         row { ValueRow("Backup") {
@@ -189,7 +189,7 @@ import java.util.Date
         }
     }
     CodyncDialog("Backup recovery code", revealed != null, { revealed = null },
-        revealed?.let { "${it.notice}\n\n${it.key}" }) {
+        revealed?.let { tr(it.notice) + "\n\n" + it.key }) {
         listOfNotNull(revealed?.let { key ->
             DialogAction("Copy code") { clipboard.setText(AnnotatedString(key.key)); revealed = null }
         })

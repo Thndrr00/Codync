@@ -38,7 +38,7 @@ import java.util.Date
                 loading -> CardSection { row { Spinner() } }
                 error != null -> CardSection(footer = error) { row { SecondaryButton("Try again", action = { attempt++ }) } }
                 report != null -> {
-                    CardSection(footer = report.revocationNotice) {
+                    CardSection(footer = tr(report.revocationNotice)) {
                         row { ValueRow("Computer signing key", value = report.signKey) }
                         row { ValueRow("Computer encryption key", value = report.boxKey) }
                     }
@@ -55,7 +55,7 @@ import java.util.Date
                         for (alert in device.alerts) row { Text(tr(alert), color = Palette.danger, style = Type.body) }
                         if (device.canRevoke) row { SecondaryButton("Revoke access", action = { target = device }) }
                     }
-                    CardSection("Security activity", footer = report.activityNotice) {
+                    CardSection("Security activity", footer = tr(report.activityNotice)) {
                         if (report.activity.isEmpty()) row { Text(tr("No recorded security activity."), color = Palette.secondary) }
                         for (event in report.activity) row { ValueRow(event.action, value = securityTime(event.at)) }
                     }
@@ -63,7 +63,7 @@ import java.util.Date
             }
         }
     }
-    CodyncDialog("Revoke access?", target != null, { target = null }, data?.revocationNotice) {
+    CodyncDialog("Revoke access?", target != null, { target = null }, data?.let { tr(it.revocationNotice) }) {
         listOfNotNull(target?.let { device -> DialogAction("Revoke access", destructive = true) {
             scope.launch {
                 try { store.revokeSecurityDevice(device.key); attempt++ }

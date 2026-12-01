@@ -2161,5 +2161,6 @@
   "Cloud voice engines receive audio and context. Push carries encrypted previews and routing IDs; Live Activities carry status.": "Os motores de voz na nuvem recebem áudio e contexto. O push leva prévias criptografadas e IDs de roteamento; as atividades ao vivo levam o status.",
   "control": "controle",
   "screen": "tela",
-  "This file has nothing to import.": "Este arquivo não tem nada para importar."
+  "This file has nothing to import.": "Este arquivo não tem nada para importar.",
+  "Bots, their instructions and settings, routines, memory and artifact metadata in one file. Folders, accounts, connectors, keys, conversations and artifact contents stay on this computer.": "Os bots, as instruções e configurações deles, as rotinas, a memória e os metadados dos artefatos em um único arquivo. Pastas, contas, conectores, chaves, conversas e conteúdos dos artefatos ficam neste computador."
 }

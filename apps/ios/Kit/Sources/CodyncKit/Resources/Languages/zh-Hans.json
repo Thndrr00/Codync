@@ -2161,5 +2161,6 @@
   "Cloud voice engines receive audio and context. Push carries encrypted previews and routing IDs; Live Activities carry status.": "云端语音引擎会收到音频与上下文。推送会发送加密的预览与路由 ID；实时活动会发送状态。",
   "control": "控制",
   "screen": "屏幕",
-  "This file has nothing to import.": "这个文件没有可导入的内容。"
+  "This file has nothing to import.": "这个文件没有可导入的内容。",
+  "Bots, their instructions and settings, routines, memory and artifact metadata in one file. Folders, accounts, connectors, keys, conversations and artifact contents stay on this computer.": "一个文件包含 Bot、其指令与设置、Routine、记忆与产物元数据。文件夹、账户、连接器、密钥、对话与产物内容都留在这台电脑。"
 }

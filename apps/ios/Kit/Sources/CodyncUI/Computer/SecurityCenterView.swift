@@ -56,7 +56,7 @@ public struct SecurityCenterView: View {
             }
         }.background(Palette.background).task { await load() }
         .codyncDialog("Revoke access?", isPresented: Binding(get: { target != nil }, set: { if !$0 { target = nil } }),
-            message: data?.revocationNotice ?? "The device disconnects immediately.") {
+            message: data.map { L10n.tr($0.revocationNotice) } ?? L10n.tr("The device disconnects immediately.")) {
             DialogAction("Revoke access", destructive: true) {
                 guard let device = target else { return }
                 Task {

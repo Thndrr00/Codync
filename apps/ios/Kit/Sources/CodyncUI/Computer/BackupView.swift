@@ -40,7 +40,7 @@ public struct BackupView: View {
         .background(Palette.background)
         .task { cwd = store.hello?.home ?? ""; await load() }
         .codyncDialog("Backup recovery code", isPresented: Binding(get: { revealed != nil }, set: { if !$0 { revealed = nil } }),
-            message: revealed.map { "\($0.notice)\n\n\($0.key)" } ?? "") {
+            message: revealed.map { "\(L10n.tr($0.notice))\n\n\($0.key)" } ?? "") {
             [DialogAction("Copy code") {
                 UIPasteboard.general.string = revealed?.key
                 revealed = nil

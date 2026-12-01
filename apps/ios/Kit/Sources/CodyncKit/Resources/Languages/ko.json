@@ -2161,5 +2161,6 @@
   "Cloud voice engines receive audio and context. Push carries encrypted previews and routing IDs; Live Activities carry status.": "클라우드 음성 엔진은 오디오와 컨텍스트를 받습니다. 푸시는 암호화된 미리보기와 라우팅 ID를, 실시간 활동은 상태를 전달합니다.",
   "control": "제어",
   "screen": "화면",
-  "This file has nothing to import.": "이 파일에는 가져올 항목이 없습니다."
+  "This file has nothing to import.": "이 파일에는 가져올 항목이 없습니다.",
+  "Bots, their instructions and settings, routines, memory and artifact metadata in one file. Folders, accounts, connectors, keys, conversations and artifact contents stay on this computer.": "봇, 지시문과 설정, 루틴, 기억, 아티팩트 메타데이터를 파일 하나에 담습니다. 폴더, 계정, 커넥터, 키, 대화, 아티팩트 내용은 이 컴퓨터에 남습니다."
 }
