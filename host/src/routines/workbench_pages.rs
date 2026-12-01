@@ -139,8 +139,12 @@ pub(super) fn pipelines(hub: &Arc<Hub>, bot: &str) -> Result<Vec<Value>> {
         .into_iter()
         .filter(|r| r.pipeline.is_some() || own.iter().any(|(id, _, links)| id == &r.routine_id && !links.is_empty()))
         .collect::<Vec<_>>();
-    let cancellable = active.iter().map(|r| choice(&r.id, &run_label(r, &names))).collect::<Vec<_>>();
-    let actions = if cancellable.is_empty() {
+    let cancellable = {
+        let mut choices = vec![choice("", "Choose a run")];
+        choices.extend(active.iter().map(|r| choice(&r.id, &run_label(r, &names))));
+        choices
+    };
+    let actions = if active.is_empty() {
         vec![]
     } else {
         vec![action("Cancel pipeline", "cancelPipeline", json!({}), vec![field("runId", "From run", "", cancellable)])]

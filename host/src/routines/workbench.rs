@@ -193,16 +193,21 @@ fn planner_cards(hub: &Arc<Hub>, bot: &str) -> Result<Vec<Value>> {
     if routines.is_empty() {
         return Ok(cards);
     }
+    // A destructive or moving action starts on a placeholder, not on whichever routine happens to be first.
+    let mut routine_choices = vec![choice("", "Choose a routine")];
+    routine_choices.extend(routines);
     let bots = agent_bots(hub)?
         .into_iter()
         .filter(|(id, _)| id != bot)
         .map(|(id, name)| json!({"value": id, "label": name}))
         .collect::<Vec<_>>();
     if !bots.is_empty() {
+        let mut bot_choices = vec![choice("", "Choose a bot")];
+        bot_choices.extend(bots);
         cards.push(card(
             "Move a routine",
             "Moves its ownership and future runs. Active runs and linked bot flows must finish or be disconnected first.",
-            vec![action("Move routine", "moveRoutine", json!({}), vec![field("routineId", "Routine", "", routines), field("targetBotId", "Destination bot", "", bots)])],
+            vec![action("Move routine", "moveRoutine", json!({}), vec![field("routineId", "Routine", "", routine_choices), field("targetBotId", "Destination bot", "", bot_choices)])],
         ));
     }
     Ok(cards)
