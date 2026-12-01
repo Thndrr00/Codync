@@ -133,7 +133,8 @@ impl Plan {
         }
         if sections.contains(&Section::Memory) {
             for (index, note) in archive.memory.iter().enumerate() {
-                let owner = note.bot.as_deref().map_or_else(|| "Shared memory".to_owned(), title);
+                let owner =
+                    note.bot.as_deref().map_or_else(|| "Shared memory".to_owned(), |reference| title(reference));
                 let verdict = plan.note(here, note, resolution);
                 plan.push(Section::Memory, index, format!("{owner} · {}", note.name), verdict);
             }
@@ -232,7 +233,7 @@ impl Plan {
         }
         match layer.and_then(|layer| here.notes.get(&(layer, note.name.clone()))) {
             None => (Status::New, Outcome::Add, "Adds this note"),
-            Some(hash) if *hash == mf::hash(&note.content) => (Status::Same, Outcome::Skip, "Already here"),
+            Some(hash) if hash == &mf::hash(&note.content) => (Status::Same, Outcome::Skip, "Already here"),
             Some(_) if resolution == Resolution::Skip => {
                 (Status::Conflict, Outcome::Skip, "Keeps the note already here")
             }

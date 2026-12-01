@@ -1,4 +1,5 @@
 import CodyncKit
+import CoreFoundation
 import Foundation
 
 extension BotStore {

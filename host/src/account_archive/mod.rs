@@ -180,7 +180,12 @@ pub(crate) fn archive(hub: &Hub) -> Result<Value> {
 fn sections(b: &Value) -> Result<Vec<Section>> {
     match b.get("sections") {
         None | Some(Value::Null) => Ok(Section::ALL.to_vec()),
-        Some(value) => serde_json::from_value(value.clone()).map_err(|_| anyhow::anyhow!("Unknown section to import")),
+        Some(value) => {
+            let named: Vec<Section> =
+                serde_json::from_value(value.clone()).map_err(|_| anyhow::anyhow!("Unknown section to import"))?;
+            // A client with every section switched off sends an empty list; it means the same as naming none.
+            Ok(if named.is_empty() { Section::ALL.to_vec() } else { named })
+        }
     }
 }
 
