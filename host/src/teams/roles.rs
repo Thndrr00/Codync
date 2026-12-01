@@ -1,0 +1,344 @@
+//! What a person may do with one bot or group: `owner`, `editor`, `operator` or `reader`, with
+//! separate powers to chat, approve, change rules, install extensions and view artifacts.
+//!
+//! Roles belong to a device key (the computer itself is `local`). A device with no role keeps the
+//! `owner` role every paired device had before roles existed, so assigning a role is the only way
+//! to take a power away. The checks run in the API before a route, never inside a view.
+
+use super::Denied;
+use crate::api::devices::Caller;
+use crate::hub::Hub;
+use crate::store::{BotConfig, Device, Store};
+use anyhow::{Result, bail, ensure};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+
+const KV: &str = "teams.roles";
+const LOCAL: &str = "local";
+
+/// A person's place in a bot's team, ordered from most to least allowed.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "lowercase")]
+pub enum Role {
+    Reader,
+    Operator,
+    Editor,
+    Owner,
+}
+
+impl Role {
+    fn parse(value: &str) -> Result<Self> {
+        match value.trim() {
+            "owner" => Ok(Self::Owner),
+            "editor" => Ok(Self::Editor),
+            "operator" => Ok(Self::Operator),
+            "reader" => Ok(Self::Reader),
+            other => bail!("a role is owner, editor, operator or reader, not {other}"),
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Owner => "owner",
+            Self::Editor => "editor",
+            Self::Operator => "operator",
+            Self::Reader => "reader",
+        }
+    }
+}
+
+/// One power a role may or may not have.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Power {
+    Chat,
+    Approve,
+    ChangeRules,
+    InstallExtensions,
+    ViewArtifacts,
+}
+
+impl Power {
+    fn key(self) -> &'static str {
+        match self {
+            Self::Chat => "chat",
+            Self::Approve => "approve",
+            Self::ChangeRules => "changeRules",
+            Self::InstallExtensions => "installExtensions",
+            Self::ViewArtifacts => "viewArtifacts",
+        }
+    }
+
+    fn wording(self) -> &'static str {
+        match self {
+            Self::Chat => "chat with it",
+            Self::Approve => "approve its requests",
+            Self::ChangeRules => "change its rules",
+            Self::InstallExtensions => "install extensions for it",
+            Self::ViewArtifacts => "see its artifacts",
+        }
+    }
+}
+
+impl Role {
+    pub fn allows(self, power: Power) -> bool {
+        match (self, power) {
+            (_, Power::ViewArtifacts) => true,
+            (Self::Reader, _) => false,
+            (Self::Operator, Power::Chat | Power::Approve) => true,
+            (Self::Operator, _) => false,
+            (Self::Editor, Power::Chat | Power::Approve | Power::ChangeRules) => true,
+            (Self::Editor, Power::InstallExtensions) => false,
+            (Self::Owner, _) => true,
+        }
+    }
+
+    fn powers(self) -> Value {
+        let powers = [Power::Chat, Power::Approve, Power::ChangeRules, Power::InstallExtensions, Power::ViewArtifacts];
+        Value::Object(powers.into_iter().map(|power| (power.key().to_owned(), self.allows(power).into())).collect())
+    }
+}
+
+pub fn matrix() -> Value {
+    let rows: Vec<Value> = [Role::Owner, Role::Editor, Role::Operator, Role::Reader]
+        .into_iter()
+        .map(|role| {
+            let mut row = json!({"role": role.label()});
+            if let Value::Object(powers) = role.powers() {
+                for (key, value) in powers {
+                    row[key.as_str()] = value;
+                }
+            }
+            row
+        })
+        .collect();
+    json!(rows)
+}
+
+fn roles(store: &Store) -> BTreeMap<String, BTreeMap<String, Role>> {
+    // A failed read is treated as no roles: the default owner keeps each device working.
+    super::read(store, KV).unwrap_or_default()
+}
+
+fn save(store: &Store, map: &BTreeMap<String, BTreeMap<String, Role>>) -> Result<()> {
+    super::write(store, KV, map)
+}
+
+pub(super) fn actor(caller: &Caller) -> &str {
+    match caller {
+        Caller::Local => LOCAL,
+        Caller::Device { key, .. } | Caller::Pairing { key } => key,
+    }
+}
+
+/// The role `actor` has with `bot`; an unassigned device keeps the owner role.
+pub fn role_of(store: &Store, bot: &str, actor: &str) -> Role {
+    if actor == LOCAL {
+        return Role::Owner;
+    }
+    roles(store).get(bot).and_then(|actors| actors.get(actor)).copied().unwrap_or(Role::Owner)
+}
+
+fn known_bot(store: &Store, id: &str) -> Result<BotConfig> {
+    store.bot(id)?.filter(|row| !row.deleted).map(|row| row.config).ok_or_else(|| anyhow::anyhow!("unknown bot"))
+}
+
+fn checked_actor(store: &Store, actor: &str) -> Result<String> {
+    let actor = actor.trim();
+    ensure!(!actor.is_empty(), "`actor` is required");
+    if actor == LOCAL {
+        return Ok(actor.to_owned());
+    }
+    ensure!(store.device(actor).is_some(), "that device isn't paired with this computer");
+    Ok(actor.to_owned())
+}
+
+fn actors(store: &Store) -> Vec<(String, String, String)> {
+    let mut rows = vec![(LOCAL.to_owned(), "This computer".to_owned(), "local".to_owned())];
+    rows.extend(store.devices().unwrap_or_default().into_iter().map(device_row));
+    rows
+}
+
+fn device_row(device: Device) -> (String, String, String) {
+    (device.key, device.name, device.platform)
+}
+
+pub fn list(hub: &Hub, caller: &Caller, b: &Value) -> Result<Value> {
+    let you = actor(caller).to_owned();
+    if let Some(bot) = b["botId"].as_str() {
+        return Ok(one(hub, bot, &you));
+    }
+    let bots: Vec<Value> = hub
+        .store
+        .bots()?
+        .into_iter()
+        .filter(|row| !row.deleted)
+        .map(|row| one(hub, &row.config.id, &you))
+        .collect::<Result<_>>()?;
+    Ok(json!({"bots": bots, "matrix": matrix()}))
+}
+
+fn one(hub: &Hub, bot: &str, you: &str) -> Result<Value> {
+    let config = known_bot(&hub.store, bot)?;
+    let stored = roles(&hub.store).get(bot).cloned().unwrap_or_default();
+    let rows: Vec<Value> = actors(&hub.store)
+        .into_iter()
+        .map(|(key, name, platform)| {
+            let role = if key == LOCAL { Role::Owner } else { stored.get(&key).copied().unwrap_or(Role::Owner) };
+            let mut row = json!({
+                "actor": key,
+                "name": name,
+                "platform": platform,
+                "role": role.label(),
+                "you": key == you,
+                "assigned": stored.contains_key(&key),
+            });
+            if let Value::Object(powers) = role.powers() {
+                row["powers"] = Value::Object(powers);
+            }
+            row
+        })
+        .collect();
+    Ok(json!({
+        "botId": config.id,
+        "name": config.name,
+        "kind": if config.is_group() { "group" } else { "bot" },
+        "roles": rows,
+        "matrix": matrix(),
+    }))
+}
+
+pub fn set(hub: &Hub, caller: &Caller, b: &Value) -> Result<Value> {
+    let bot = known_bot(&hub.store, b["botId"].as_str().ok_or_else(|| anyhow::anyhow!("`botId` is required"))?)?;
+    let who = checked_actor(&hub.store, b["actor"].as_str().unwrap_or_default())?;
+    ensure!(who != LOCAL, "this computer is always the owner");
+    let role = b["role"].as_str().unwrap_or_default();
+    let mut all = roles(&hub.store);
+    {
+        let entry = all.entry(bot.id.clone()).or_default();
+        if matches!(role, "" | "clear" | "default") {
+            entry.remove(&who);
+            if entry.is_empty() {
+                all.remove(&bot.id);
+            }
+        } else {
+            entry.insert(who.clone(), Role::parse(role)?);
+        }
+    }
+    save(&hub.store, &all)?;
+    let mut answer = one(hub, &bot.id, actor(caller))?;
+    answer["changed"] =
+        json!({"actor": who, "role": if matches!(role, "" | "clear" | "default") { "default" } else { role }});
+    Ok(answer)
+}
+
+/// The bot a role check applies to, for the methods that change what a role guards.
+fn target(hub: &Hub, method: &str, body: &Value) -> Option<String> {
+    match method {
+        "send" | "answerQuestions" | "setTokenBudget" | "stop" | "teamAction" => {
+            body["botId"].as_str().map(str::to_owned)
+        }
+        "respondPermission" => body["entryId"].as_str().and_then(|id| hub.store.entry(id)).map(|entry| entry.bot_id),
+        "updateBot" => {
+            let rules = ["approvalRules", "actionRules", "approvalRulesOn", "actionRulesOn", "instructions"]
+                .iter()
+                .any(|key| body.get(*key).is_some());
+            rules.then(|| body["id"].as_str().map(str::to_owned)).flatten()
+        }
+        "handoffTask" => body["fromBotId"].as_str().map(str::to_owned),
+        _ => {
+            if method.starts_with("artifact")
+                || matches!(method, "library" | "reviewItems" | "collections" | "searchArtifacts")
+            {
+                return body["botId"].as_str().map(str::to_owned);
+            }
+            if matches!(
+                method,
+                "installPlugin"
+                    | "installSkill"
+                    | "installConnector"
+                    | "installTeam"
+                    | "installAgent"
+                    | "approvePlugin"
+            ) {
+                return body["botId"].as_str().map(str::to_owned);
+            }
+            None
+        }
+    }
+}
+
+/// The power a method needs, when a role can take it away.
+fn needed(method: &str) -> Option<Power> {
+    match method {
+        "send" | "handoffTask" => Some(Power::Chat),
+        "answerQuestions" | "respondPermission" | "teamAction" => Some(Power::Approve),
+        "updateBot" => Some(Power::ChangeRules),
+        "installPlugin" | "installSkill" | "installConnector" | "installTeam" | "installAgent" | "approvePlugin" => {
+            Some(Power::InstallExtensions)
+        }
+        "stop" => Some(Power::Chat),
+        _ if method.starts_with("artifact")
+            || matches!(method, "library" | "reviewItems" | "collections" | "searchArtifacts") =>
+        {
+            Some(Power::ViewArtifacts)
+        }
+        _ => None,
+    }
+}
+
+pub fn permit(hub: &Hub, caller: &Caller, method: &str, body: &Value) -> Result<()> {
+    let Some(power) = needed(method) else { return Ok(()) };
+    let Some(bot) = target(hub, method, body) else { return Ok(()) };
+    let who = actor(caller);
+    let role = role_of(&hub.store, &bot, who);
+    if role.allows(power) {
+        return Ok(());
+    }
+    let name = hub.store.bot(&bot).ok().flatten().map_or_else(|| bot.clone(), |row| row.config.name);
+    Err(Denied(format!(
+        "Your role with {name} is {}, so you may not {}. The computer's owner can change it in Team → Roles.",
+        role.label(),
+        power.wording()
+    ))
+    .into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::tests::temp_store;
+
+    fn bot(store: &Store, id: &str) {
+        let cfg: BotConfig = serde_json::from_value(json!({"id": id, "name": id, "cwd": "/tmp"})).unwrap();
+        store.save_bot(&cfg).unwrap();
+    }
+
+    #[test]
+    fn roles_take_powers_away_and_unassigned_devices_stay_owners() {
+        assert!(Role::Owner.allows(Power::InstallExtensions));
+        assert!(Role::Editor.allows(Power::ChangeRules));
+        assert!(!Role::Editor.allows(Power::InstallExtensions));
+        assert!(Role::Operator.allows(Power::Approve));
+        assert!(!Role::Operator.allows(Power::ChangeRules));
+        assert!(Role::Reader.allows(Power::ViewArtifacts));
+        assert!(!Role::Reader.allows(Power::Chat));
+        let store = temp_store();
+        bot(&store, "b1");
+        assert_eq!(role_of(&store, "b1", "phone"), Role::Owner);
+    }
+
+    #[test]
+    fn a_role_belongs_to_one_actor_and_clearing_restores_the_owner() {
+        let store = temp_store();
+        bot(&store, "b1");
+        let mut all = BTreeMap::new();
+        all.insert("b1".to_owned(), BTreeMap::from([("phone".to_owned(), Role::Reader)]));
+        save(&store, &all).unwrap();
+        assert_eq!(role_of(&store, "b1", "phone"), Role::Reader);
+        assert_eq!(role_of(&store, "b1", "tablet"), Role::Owner, "another device keeps the default");
+        all.get_mut("b1").unwrap().remove("phone");
+        save(&store, &all).unwrap();
+        assert_eq!(role_of(&store, "b1", "phone"), Role::Owner);
+    }
+}

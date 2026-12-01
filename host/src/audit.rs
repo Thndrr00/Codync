@@ -30,6 +30,9 @@ pub fn action(method: &str) -> Option<&'static str> {
         "rotateScim" => "A SCIM token was made",
         "addMember" => "A member was added to the company directory",
         "removeMember" => "A member was removed from the company directory",
+        "setTeamRole" => "A bot's role changed",
+        "handoffTask" => "Work was handed to another bot",
+        "teamAction" => "The team was intervened in",
         _ => return None,
     })
 }
@@ -59,6 +62,9 @@ pub fn detail(method: &str, body: &Value) -> String {
         "disconnectEnterprise" | "rotateScim" | "removeMember" => String::new(),
         "addMember" => at("email"),
         "revokeDevice" => at("key"),
+        "setTeamRole" => format!("{} {} {}", at("botId"), at("actor"), at("role")),
+        "handoffTask" => format!("{} → {}", at("fromBotId"), at("toBotId")),
+        "teamAction" => format!("{} {}", at("action"), at("botId")),
         _ => {
             [at("peer"), at("computer"), at("key"), at("name")].into_iter().find(|v| !v.is_empty()).unwrap_or_default()
         }

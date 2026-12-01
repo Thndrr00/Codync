@@ -61,6 +61,7 @@ mod signing;
 mod slack;
 mod store;
 mod telegram;
+mod teams;
 mod theme;
 mod tui;
 mod update;

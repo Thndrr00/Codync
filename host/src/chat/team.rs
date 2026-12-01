@@ -49,11 +49,13 @@ others. Provide a self-contained request: the recipient has its own \
 conversation, working directory, tools and permissions, not your context. Coordinate file ownership before \
 asking for edits in a shared project. Native subagents are managed by your own harness; these tools are for \
 collaborating with the user's existing bots. Use ask_bot for a bounded task whose reply you need in this turn, \
-delegate_batch for several typed tasks and one digest, and run_pipeline for ordered stages. Do not ask a bot \
-that is waiting for you; stopping you cancels synchronous asks, batches and pipelines.";
+delegate_batch for several typed tasks and one digest, and run_pipeline for ordered stages. Use team_task to track \
+work on the team's board: create a card when the user asks for something to be tracked, move it as the work moves, \
+and leave evidence when you finish. Do not ask a bot that is waiting for you; stopping you cancels synchronous asks, \
+batches and pipelines.";
 
 pub fn tools() -> Value {
-    json!([
+    let mut tools = json!([
         {
             "name": "list_bots",
             "description": "List the Codync bots you can message, with their IDs, kinds, specialties and status: this computer's first, then those on the user's other computers (where Claude Code sessions and Codex threads can be offered too). Narrow it with query (words in a bot's name or description), computer, kind, or online; it returns at most limit at a time, with next for the rest.",
@@ -87,7 +89,11 @@ pub fn tools() -> Value {
         members::tool(),
         batch::tool(),
         pipeline::tool(),
-    ])
+    ]);
+    if let Some(list) = tools.as_array_mut() {
+        list.push(crate::teams::tasks::tool());
+    }
+    tools
 }
 
 /// Sent through the recipient's normal actor queue, but never merged with user messages or
@@ -297,6 +303,15 @@ impl MessageLifetime {
             finish_entry(&self.hub, id, status, detail, reply);
         }
         assignments::settle(&self.hub, &self.request_id, status, detail);
+        let label = match status {
+            RequestStatus::Completed => "completed",
+            RequestStatus::Failed => "failed",
+            RequestStatus::Cancelled => "cancelled",
+            RequestStatus::Queued | RequestStatus::Sent => "",
+        };
+        if !label.is_empty() {
+            crate::teams::handoff::settled(&self.hub, &self.request_id, label, detail);
+        }
         self.finished = true;
     }
 }
@@ -412,6 +427,10 @@ pub async fn call_async(hub: &Arc<Hub>, from: &str, name: &str, args: &Value) ->
         "ask_member" => {
             let source = visible_bot(hub, from)?;
             return members::ask(hub, &source, args["question"].as_str().unwrap_or_default()).await;
+        }
+        "team_task" => {
+            visible_bot(hub, from)?;
+            crate::teams::tasks::tool_call(hub, from, args)
         }
         "ask_bot" | "delegate_batch" | "run_pipeline" => {
             let source = visible_bot(hub, from)?;
