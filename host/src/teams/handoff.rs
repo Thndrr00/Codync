@@ -39,15 +39,6 @@ impl Status {
         }
     }
 
-    fn label(self) -> &'static str {
-        match self {
-            Self::Queued => "queued",
-            Self::Running => "running",
-            Self::Completed => "completed",
-            Self::Failed => "failed",
-            Self::Cancelled => "cancelled",
-        }
-    }
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
