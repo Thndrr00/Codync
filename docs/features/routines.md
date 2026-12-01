@@ -26,6 +26,80 @@ shows the next seven days grouped by day, with each clock occurrence and the run
 two different routines at the same minute are marked with how many overlap. The terminal's routines
 sheet opens the same read-only calendar with `v`.
 
+## Routine tools
+
+**Tools** (desktop, iPhone and Android; `p` in the terminal's routines sheet) is one host-built page
+shared by every client. It covers the load planner, pipelines, the webhook inspector, templates and
+run comparison in five sections; the host decides every action and the clients send it back.
+
+### Load planner
+
+The planner looks at the next seven days of the bot's calendar and at the runs already active. It
+estimates each routine's duration from the median of its finished runs (five minutes when there is no
+history, clamped to between one minute and one day) and reports a next run that would overlap:
+
+- another run on the same bot;
+- two or more runs at once on bots using the same agent and model;
+- a provider usage window at 90% or more whose reset is still ahead.
+
+Each proposal names the current and proposed next run and why. **Apply all reschedules** sends the
+whole batch in one `applyPlan`, checking every routine's `updatedAt` first so a stale plan can't
+overwrite an edit; later occurrences keep their saved schedule. **Move a routine** changes its bot
+and future runs in the same way, and refuses while the routine is running or while a Routine Flow
+link would be left on the old bot. The planner never moves a run that has already started.
+
+### Pipelines between routines
+
+A routine can start up to ten others when one of its runs ends. These links live on the routine
+(`pipeline`) and are separate from a [Routine Flow](routine-flows.md)'s bot-to-bot hand-offs; a
+routine may have both. Each link chooses a condition:
+**when it succeeds**, **when it fails**, **when it ends either way**, or **when its reply contains**
+a phrase. The next run receives the upstream reply (up to 16,000 characters) and the artifacts it
+touched as trigger data. A step that failed before doing anything can be retried up to five times,
+one minute apart, before its own links fire; a failed try with tries left does not skip or start the
+next step. A step that already acted isn't retried automatically.
+
+A link that doesn't fire records a cancelled run saying why (the condition wasn't met, the routine is
+paused, or it was already running). That skip cascades: nothing after it starts. **Cancel pipeline**
+on any active or queued run cancels its pending steps; a step already running finishes, its links then
+skip, and no automatic retry is queued for it. Links that would make a loop are refused when they are
+created, and a chain stops at 16 steps. Cross-bot links are allowed: the next routine runs on its own
+bot. The pipeline page lists the recent pipeline runs with their upstream routine and any skip
+reason.
+
+### Webhook inspector and replay
+
+The newest 100 webhook calls across the computer are kept with their routine, source (delivery or
+replay), time, headers, body, response and duration. `Authorization`, `Cookie` and signature headers
+are stored as `[redacted]` and are never replayed. A body is kept whole up to 16 KB; a longer or
+non-text body is shown cut and can't be replayed. **Replay with the same key** reuses the delivery
+id, so a delivery already handled returns its first run; **Replay with a new key** sends a fresh
+`Idempotency-Key` and queues a new run. Replay skips the key check because the host already
+authenticated the original call and the user asked for it; the replayed call is recorded too. Calls
+to unknown routine ids are not kept, so probing can't fill the log.
+
+### Templates
+
+Five recipes install as ordinary routines: morning brief, test watch, dependency check, weekly
+summary and cleanup report. Each takes the time (`HH:MM`), the bot to install on, an absolute folder
+and an optional model; the folder and model are filled into the template's instruction and the time
+becomes a cron in the computer's time zone (weekdays, Mondays, Fridays or Sundays where the recipe
+says so). **Preview next runs** shows the next three times it would run and the filled instruction
+before anything is saved. **Install** creates the routine through the same `saveRoutine` path as the
+editor, so the calendar, planner and pipelines see it immediately. A routine's `model` runs its turns
+on that model instead of the bot's and drops the bot's model options.
+
+### Run comparison
+
+The comparison page lists the bot's finished runs and shows two side by side: status, start, duration,
+tokens and cost, the artifacts each run created or changed (with their version) and the kept reply
+(up to 20,000 characters). **What changed** names the numbers and artifacts that moved and marks the
+reply's changed lines (`−` for the first run, `+` for the second), folding unchanged stretches. A run
+without a reported cost says so. **Restore** posts an older run's reply in the routine's chat as
+"Restored output of …" and sends it to the routine's outputs again; it does not rerun the task or
+rewrite history.
+
+
 ## Apple setup interface
 
 The editor keeps task fields first, then a When to run type menu and its settings.
@@ -224,6 +298,7 @@ All normal methods use the existing authenticated host API / authorized E2E chan
 |---|---|
 | `routines` | `botId` |
 | `routineCalendar` | `botId`, `from`, `to` in Unix ms (at most 60 days): the runs in the window, the definitions, and the clock occurrences still to come |
+| `routineWorkbench` | `botId`, optional `action` (`load`, `show`, `applyPlan`, `moveRoutine`, `connect`, `disconnect`, `cancelPipeline`, `replay`, `previewTemplate`, `installTemplate`, `compare`, `restoreOutput`), `values`; returns the host-built cards for the selected `section` (`planner`, `pipelines`, `webhooks`, `templates`, `compare`) |
 | `routineSchedule` | `triggers` + preferred `timeZone` to load, or `draft` to preview; returns hydrated form, validated triggers, summary, warning, next run |
 | `saveRoutine` | `botId`, optional `id`, `name`, `instruction`, `schedule` form or `triggers`, optional `enabled`, `timeoutSeconds` |
 | `setRoutineEnabled` | `botId`, `id`, `enabled` |
@@ -275,7 +350,11 @@ keeping only the latest failure's event, the user retry's busy/paused refusals a
 deleting the routine (`routines/retry.rs`), waiting retries vs. Stop, the tick and a
 scheduled fire (`routines/runner.rs`), timezone calculation, invalid schedules, event filters,
 persistence, pause/resume, bot ownership, bearer/HMAC checks, GitHub event mapping and
-the relay's hook registration, acks and retries. `cloud/test/hooks.test.ts` covers the
+the relay's hook registration, acks and retries. Routine tools add unit tests for the duration
+estimate (`routines/planner.rs`), link conditions, retries, skips, loop refusal and cascade
+cancellation (`routines/pipeline.rs`), webhook redaction and replay keys (`routines/webhook_log.rs`),
+template parameters and next runs (`routines/templates.rs`), and the run diff, changed numbers and
+bounded output (`routines/compare.rs`). `cloud/test/hooks.test.ts` covers the
 edge checks, queue limits, deduplication, ordering, retry and expiry; the cloud e2e
 (`npm run e2e`, step 5b) delivers through a real Worker and host, including a signed
 GitHub delivery queued while the host was down. Swift tests cover the wire model and
