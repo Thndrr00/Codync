@@ -66,8 +66,9 @@ Approvals travel in the sealed push payload. An alert that carries an approval
 (`needsInputApproval`) offers **Approve**, **Reject** and a text **Reply** on iOS, and Approve
 and Reject answer the card's own `allow_once` and `reject_once` options; a question or a
 takeover (`needsInput`) has no option to answer, so it offers only **Reply** and **Review
-request**. Android already answers approvals and replies inline (with device unlock where
-required). A digest notification offers only **Open**.
+request**. Android answers the same two one-shot options and replies inline (with device unlock
+where required); an option that would save a rule (`allow_always`, `reject_always`) opens the
+card instead. A done, failed or paused alert, and a digest, offer only **Open**.
 
 The host names the category, not the client: `notify_with` sends `needsInputApproval` when the
 sealed payload holds an approval and `needsInput` when it holds a question or a takeover, so

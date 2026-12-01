@@ -56,6 +56,15 @@ import kotlinx.serialization.Serializable
         return if (kept.isEmpty()) null else copy(options = kept)
     }
 
+    /** The option of exactly [kind], when the card offers one. */
+    fun option(kind: String): PushOption? = options.firstOrNull { it.kind == kind }
+
+    /**
+     * The options a notification answers without opening the app: only the one-shot kinds. "Always
+     * allow" and "never" save a rule the person has to see first, so those taps open the card.
+     */
+    fun inline(): List<PushOption> = listOfNotNull(option("allow_once"), option("reject_once"))
+
     companion object {
         /** The notification shows at most three: the system drops the extra ones anyway. */
         const val MAX_OPTIONS = 3

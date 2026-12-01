@@ -54,4 +54,18 @@ class PushAlertTest {
         ).approval)
         assertEquals(60, approval.options.single().name.length)
     }
+
+    @Test fun `a notification answers only the one-shot options inline`() {
+        fun approval(vararg kinds: String): PushApproval {
+            val options = kinds.mapIndexed { i, kind -> """{"optionId":"o$i","name":"Option $i","kind":"$kind"}""" }
+            val json = """{"title":"Approve","body":"x","approval":{"entryId":"entry_1","options":[${options.joinToString(",")}]}}"""
+            return requireNotNull(PushAlert.decode(json).approval)
+        }
+        assertEquals(listOf("o0", "o1"), approval("allow_once", "reject_once").inline().map { it.optionId })
+        assertEquals("always allowing saves a rule the person must see first",
+            listOf("o0"), approval("allow_once", "allow_always").inline().map { it.optionId })
+        assertTrue("an alert with no one-shot option keeps no button, so its tap opens the card",
+            approval("allow_always", "reject_always").inline().isEmpty())
+        assertEquals(listOf("o1"), approval("allow_always", "reject_once").inline().map { it.optionId })
+    }
 }

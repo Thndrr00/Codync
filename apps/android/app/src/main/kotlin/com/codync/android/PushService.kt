@@ -269,7 +269,9 @@ internal object NotificationDisplay {
             // Only a platform that can require the unlock before running an action offers the answer inline;
             // everywhere else the tap opens the card.
             if (Build.VERSION.SDK_INT < 31) return
-            for (option in approval.options.take(PushApproval.MAX_OPTIONS)) {
+            // Only the one-shot options: "always allow" and "never" save a rule the person must see first,
+            // so an alert that offers only those carries no button and its tap opens the card.
+            for (option in approval.inline()) {
                 val path = "approve/$tag/${option.optionId}"
                 val intent = actionIntent(context, NotificationActionReceiver.ACTION_APPROVE, path, scope, computer, bot)
                     .putExtra(NotificationActionReceiver.EXTRA_NONCE, NotificationActionPlan.freshNonce())
