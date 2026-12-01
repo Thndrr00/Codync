@@ -2,14 +2,14 @@
 //! (proposal 38). It talks to the running host over its loopback API, like `devices` and `access`.
 use crate::service::DEFAULT_PORT;
 use anyhow::{Context, Result, bail};
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{Subcommand, ValueEnum};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::time::Duration;
 
-#[derive(Parser)]
+#[derive(clap::Args)]
 pub struct Args {
-    #[arg(long, default_value_t = DEFAULT_PORT)]
+    #[arg(long, global = true, default_value_t = DEFAULT_PORT)]
     pub port: u16,
     #[command(subcommand)]
     action: Action,

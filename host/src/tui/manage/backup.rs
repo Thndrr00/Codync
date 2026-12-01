@@ -170,6 +170,7 @@ impl App {
                     if !code.is_empty() {
                         self.call("recoverBackupKey", json!({"key": code}), After::Sheet(Reply::BackupKeyUsed));
                         s.busy = true;
+                        s.typing = false;
                     }
                 }
                 _ => {
