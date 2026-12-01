@@ -62,6 +62,7 @@ import kotlinx.serialization.json.put
     var services by remember { mutableStateOf(false) }
     var privacy by remember { mutableStateOf(false) }
     var security by remember { mutableStateOf(false) }
+    var archive by remember { mutableStateOf(false) }
     var network by remember { mutableStateOf(false) }
     LaunchedEffect(state.contextId) { store.refreshCloud() }
     Column(Modifier.fillMaxSize().background(Palette.background)) {
@@ -73,7 +74,7 @@ import kotlinx.serialization.json.put
                 CardSection {
                     computerRows(state, store, inAccount != null, ComputerActions(extensions, store::openScreen, voice = { voice = true },
                         image = { image = true }, studio = { studio = true }, designProjects = { designProjects = true },
-                        services = { services = true }, privacy = { privacy = true }, security = { security = true }, network = { network = true }, color = { coloring = true },
+                        services = { services = true }, privacy = { privacy = true }, security = { security = true }, archive = { archive = true }, network = { network = true }, color = { coloring = true },
                         ask = inAccount?.let { c -> { ask(c) } },
                         revoke = inAccount?.takeIf { it.isGranted }?.let { c -> { confirmRevoke = c } }) { confirmForget = true })
                 }
@@ -108,6 +109,7 @@ import kotlinx.serialization.json.put
     CodyncSheet(designProjects, { designProjects = false }) { DesignProjectsSheet(store) }
     CodyncSheet(security, { security = false }) { SecurityCenterSheet(store) }
     CodyncSheet(privacy, { privacy = false }) { PrivacyDataMapSheet(store) }
+    CodyncSheet(archive, { archive = false }) { AccountArchiveSheet(store) }
     CodyncSheet(services, { services = false }) { ServicesSheet(store) }
     CodyncSheet(network, { network = false }) { state.network?.let { NetworkSheet(it, store::refreshNetwork) } }
     SwatchPanel(coloring, paired?.color, { coloring = false }, store::setColor)
@@ -123,7 +125,7 @@ import kotlinx.serialization.json.put
 
 /** What the paired computer's row and its menu open; `revoke` is set when this phone's account access can be revoked. */
 private class ComputerActions(val extensions: () -> Unit, val screen: () -> Unit, val voice: () -> Unit, val image: () -> Unit,
-    val studio: () -> Unit, val designProjects: () -> Unit, val services: () -> Unit, val privacy: () -> Unit, val security: () -> Unit, val network: () -> Unit,
+    val studio: () -> Unit, val designProjects: () -> Unit, val services: () -> Unit, val privacy: () -> Unit, val security: () -> Unit, val archive: () -> Unit, val network: () -> Unit,
     val color: () -> Unit, val ask: (() -> Unit)?, val revoke: (() -> Unit)?, val remove: () -> Unit)
 
 /**
@@ -142,6 +144,7 @@ private fun CardRows.computerRows(state: AppState, store: AppStore, inAccount: B
         row { RowLabel("Design projects", "folder", chevron = true, modifier = Modifier.plainButton(action = actions.designProjects)) }
         row { RowLabel("Security center", "lock.shield", chevron = true, modifier = Modifier.plainButton(action = actions.security)) }
         row { RowLabel("Data and privacy", "hand.raised", chevron = true, modifier = Modifier.plainButton(action = actions.privacy)) }
+        row { RowLabel("Account archive", "archivebox", chevron = true, modifier = Modifier.plainButton(action = actions.archive)) }
         row { RowLabel("Services", "server.rack", chevron = true, modifier = Modifier.plainButton(action = actions.services)) }
         if (state.screen != null) row { RowLabel("Screen", "display", chevron = true, modifier = Modifier.plainButton(action = actions.screen)) }
         if (state.network?.shown == true) row { RowLabel("Network", NETWORK_ICON, chevron = true, modifier = Modifier.plainButton(action = actions.network)) }
@@ -173,6 +176,9 @@ private fun CardRows.computerRows(state: AppState, store: AppStore, inAccount: B
             if (online) MenuItem("Image generation", icon = "photo", action = actions.image) else null,
             if (online) MenuItem("OpenDesign", icon = "paintpalette", action = actions.studio) else null,
             if (online) MenuItem("Design projects", icon = "folder", action = actions.designProjects) else null,
+            if (online) MenuItem("Security center", icon = "lock.shield", action = actions.security) else null,
+            if (online) MenuItem("Data and privacy", icon = "hand.raised", action = actions.privacy) else null,
+            if (online) MenuItem("Account archive", icon = "archivebox", action = actions.archive) else null,
             if (online) MenuItem("Services", icon = "server.rack", action = actions.services) else null,
             if (online && state.screen != null) MenuItem("Screen", icon = "display", action = actions.screen) else null,
             if (online && state.network?.shown == true) MenuItem("Network", icon = NETWORK_ICON, action = actions.network) else null,

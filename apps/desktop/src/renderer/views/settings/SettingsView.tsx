@@ -25,6 +25,7 @@ import { ThemePaletteSection } from './ThemePaletteSection'
 import { EnterpriseSection } from './EnterpriseSection'
 import { DiagnosticsButton } from './DiagnosticsButton'
 import { GettingStartedSection } from './GettingStartedSection'
+import { AccountArchiveSection } from './AccountArchiveSection'
 import { WeekSummaryView } from './WeekSummaryView'
 import { VoiceChatSettingsView } from './VoiceChatSettingsView'
 import { ComputerAccessView } from '../computer-access/ComputerAccessView'
@@ -171,6 +172,7 @@ function GeneralSettings({ onExtensions, onAccess }: { onExtensions?: () => void
   const [voiceShortcut, setVoiceShortcut] = useState<VoiceShortcut>('off')
   useEffect(() => void window.codync.speech.shortcut().then(setVoiceShortcut), [])
   const tr = useTr()
+  const app = useApp()
 
   return (
     <CardForm>
@@ -205,6 +207,7 @@ function GeneralSettings({ onExtensions, onAccess }: { onExtensions?: () => void
           )}
         </div>
       </CardSection>
+      {app.local ? <AccountArchiveSection store={app.local} /> : null}
       <CardSection title="Appearance">
         <ValueRow label="Theme">
           <ChoicePicker selection={appearance} options={[...APPEARANCES]} onChange={(value) => void window.codync.app.setAppearance(value).then(setAppearance)} />

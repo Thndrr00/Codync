@@ -192,6 +192,52 @@ pub const OPENAPI: &str = r##"{
           "revocationNotice": { "type": "string" }, "activityNotice": { "type": "string" }
         }
       },
+      "AccountArchive": {
+        "type": "object", "description": "The whole account file (format codync-account, version 1).",
+        "additionalProperties": true
+      },
+      "AccountImportPreview": {
+        "type": "object", "required": ["exportedAt", "sections", "notice"],
+        "properties": {
+          "exportedAt": { "type": "integer" }, "notice": { "type": "string" },
+          "sections": { "type": "array", "items": {
+            "type": "object",
+            "required": ["section", "new", "same", "conflicts", "unavailable", "imported", "items"],
+            "properties": {
+              "section": { "type": "string", "enum": ["bots", "routines", "memory", "artifacts", "settings"] },
+              "new": { "type": "integer" }, "same": { "type": "integer" },
+              "conflicts": { "type": "integer" }, "unavailable": { "type": "integer" },
+              "imported": { "type": "integer" },
+              "items": { "type": "array", "items": {
+                "type": "object", "required": ["title", "status", "detail"],
+                "properties": {
+                  "title": { "type": "string" },
+                  "status": { "type": "string", "enum": ["new", "same", "conflict", "unavailable"] },
+                  "detail": { "type": "string" }
+                }
+              } }
+            }
+          } }
+        }
+      },
+      "AccountImportReport": {
+        "type": "object", "required": ["sections", "failed"],
+        "properties": {
+          "sections": { "type": "array", "items": {
+            "type": "object", "required": ["section", "imported", "skipped"],
+            "properties": {
+              "section": { "type": "string", "enum": ["bots", "routines", "memory", "artifacts", "settings"] },
+              "imported": { "type": "integer" }, "skipped": { "type": "integer" }
+            }
+          } },
+          "failed": { "type": "array", "items": {
+            "type": "object", "required": ["section", "title", "error"],
+            "properties": {
+              "section": { "type": "string" }, "title": { "type": "string" }, "error": { "type": "string" }
+            }
+          } }
+        }
+      },
       "DeviceKeyRequest": {
         "type": "object", "required": ["key"],
         "properties": { "key": { "type": "string", "description": "The device's public key." } },
@@ -205,6 +251,9 @@ pub const OPENAPI: &str = r##"{
         "description": "The documented methods. Other methods answer on the same endpoint with their own shapes.",
         "enum": [
           "privacyDataMap",
+          "exportAccount",
+          "previewAccountImport",
+          "importAccount",
           "securityCenter",
           "revokeSecurityDevice",
           "designSystems",
@@ -962,6 +1011,9 @@ mod tests {
         let methods = document["components"]["schemas"]["Method"]["enum"].as_array().expect("a method enum");
         for method in [
             "privacyDataMap",
+            "exportAccount",
+            "previewAccountImport",
+            "importAccount",
             "securityCenter",
             "revokeSecurityDevice",
             "designSystems",
@@ -983,6 +1035,9 @@ mod tests {
         }
         for schema in [
             "PrivacyDataMap",
+            "AccountArchive",
+            "AccountImportPreview",
+            "AccountImportReport",
             "SecurityCenter",
             "DesignSystemsResponse",
             "DesignTemplatesResponse",

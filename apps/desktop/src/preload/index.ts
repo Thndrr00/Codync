@@ -134,6 +134,10 @@ const bridge: CodyncBridge = {
   agentImport: {
     pick: () => ipcRenderer.invoke('agentImport:pick'),
   },
+  archive: {
+    save: (name, text) => ipcRenderer.invoke('archive:save', name, text),
+    open: () => ipcRenderer.invoke('archive:open'),
+  },
   files: {
     begin: (file) => ipcRenderer.invoke('files:begin', file),
     write: (id, offset, data) => ipcRenderer.invoke('files:write', id, offset, data),

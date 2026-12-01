@@ -279,6 +279,44 @@ impl App {
             Reply::SecurityRevoked => {
                 self.sheet("securityCenter", json!({}), Reply::SecurityCenter);
             }
+            Reply::AccountArchive => {
+                for o in &mut self.overlays {
+                    if let Overlay::AccountArchive(s) = o {
+                        s.error = None;
+                        s.scroll = 0;
+                        s.confirm = false;
+                        s.busy = false;
+                        s.preview = Some(v.clone());
+                    }
+                }
+            }
+            Reply::AccountExported(path) => {
+                let written = serde_json::to_string_pretty(&v)
+                    .map_err(anyhow::Error::from)
+                    .and_then(|text| std::fs::write(&path, text).map_err(anyhow::Error::from));
+                for o in &mut self.overlays {
+                    if let Overlay::AccountArchive(s) = o {
+                        s.busy = false;
+                        s.error = written.as_ref().err().map(|error| format!("{error}"));
+                        s.report = None;
+                    }
+                }
+                match written {
+                    Ok(()) => self.flash(&format!("Exported to {path}")),
+                    Err(error) => self.flash(&format!("Couldn't write {path}: {error}")),
+                }
+            }
+            Reply::AccountImported => {
+                for o in &mut self.overlays {
+                    if let Overlay::AccountArchive(s) = o {
+                        s.busy = false;
+                        s.error = None;
+                        s.confirm = false;
+                        s.preview = None;
+                        s.report = Some(v.clone());
+                    }
+                }
+            }
             Reply::PluginScaffolded => {
                 if let Some(i) = self.overlays.iter().rposition(|o| matches!(o, Overlay::Fields(_))) {
                     self.overlays.truncate(i);
@@ -477,6 +515,15 @@ impl App {
             Reply::SecurityCenter | Reply::SecurityRevoked => {
                 for o in &mut self.overlays {
                     if let Overlay::SecurityCenter(s) = o {
+                        s.error = Some(e.clone());
+                    }
+                }
+            }
+            Reply::AccountArchive | Reply::AccountExported(_) | Reply::AccountImported => {
+                for o in &mut self.overlays {
+                    if let Overlay::AccountArchive(s) = o {
+                        s.busy = false;
+                        s.confirm = false;
                         s.error = Some(e.clone());
                     }
                 }

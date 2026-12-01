@@ -5,6 +5,7 @@
 // Key handlers read best with k (key), m / l / f / a (the sheet), n (rows).
 #![allow(clippy::many_single_char_names)]
 
+mod account_archive;
 mod accounts;
 mod agent;
 mod analytics;
@@ -33,17 +34,18 @@ mod network_setup;
 mod pages;
 mod plugin;
 mod privacy;
-mod security_center;
 mod prompts;
 mod replies;
 mod review;
 mod routine_calendar;
 mod routines;
+mod security_center;
 mod services;
 mod skill;
 mod studio;
 mod when;
 
+pub use account_archive::AccountArchive;
 pub use analytics::AnalyticsSheet;
 pub use artifact_comments::{CommentField, Comments};
 pub use artifact_links::{LinkState, PublicLink, PublicLinks};
@@ -65,10 +67,10 @@ pub use network_setup::{CONNECTORS, Setup, SetupField};
 pub use pages::Page;
 pub use plugin::PluginSheet;
 pub use privacy::Privacy;
-pub use security_center::SecurityCenter;
 pub use prompts::Prompts;
 pub use review::Review;
 pub use routine_calendar::RoutineCalendar;
+pub use security_center::SecurityCenter;
 pub use services::Services;
 pub use skill::SkillSheet;
 pub use studio::Studio;
@@ -198,6 +200,12 @@ pub enum Reply {
     Services,
     Privacy,
     SecurityCenter,
+    /// A preview of importing an account file (`previewAccountImport`).
+    AccountArchive,
+    /// The account file was written to this path (`exportAccount`).
+    AccountExported(String),
+    /// An account file was imported (`importAccount`).
+    AccountImported,
     SecurityRevoked,
 
     /// `pluginScaffold` wrote a minimal plugin: its folder and files.

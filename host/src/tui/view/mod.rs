@@ -6,6 +6,7 @@
 // Drawing code reads best with x / y / w / t (theme) / r (rect).
 #![allow(clippy::many_single_char_names, clippy::similar_names)]
 
+mod account_archive;
 mod activity;
 mod analytics;
 mod beliefs;
@@ -29,13 +30,13 @@ mod pair;
 mod permission;
 mod plugin;
 mod privacy;
-mod security_center;
 mod prompts;
 mod proposals;
 mod roster;
 mod roster_tools;
 mod routine_calendar;
 mod rules;
+mod security_center;
 mod services;
 mod skill;
 mod studio;
