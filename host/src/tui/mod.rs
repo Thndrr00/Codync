@@ -189,6 +189,11 @@ pub async fn run(url: String, token: Option<String>) -> Result<()> {
         {
             app.flash(&format!("Couldn't save drafts: {error}. Text stays in this session."));
         }
+        app.sync_drafts();
+        if app.reading_changed.is_some_and(|at| at.elapsed() > std::time::Duration::from_secs(1)) {
+            app.reading_changed = None;
+            app.save_reading();
+        }
         if app.quit {
             break;
         }

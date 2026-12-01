@@ -195,6 +195,13 @@ impl App {
             Err(e) => {
                 match after {
                     After::Hello => self.error = Some(e),
+                    After::SyncState | After::ReadingSaved => {}
+                    After::DraftSaved(bot) => {
+                        // Offline: don't retry every frame; the next hello flushes it.
+                        if let Some(editor) = self.drafts.get(&bot) {
+                            self.synced_drafts.insert(bot, editor.text.clone());
+                        }
+                    }
                     After::Tracked | After::Week | After::RuleTest | After::Profiles | After::Health => {}
                     After::Channels | After::ChannelsSlack => self.flash(&format!("Channels: {e}")),
                     After::Beliefs | After::BeliefsChanged => self.flash(&format!("Memory: {e}")),
@@ -274,7 +281,22 @@ impl App {
                 self.backends = v["backends"].as_array().cloned().unwrap_or_default();
                 self.analytics_hello(&v);
                 self.screen = v["screen"].clone();
+                // A reconnect pushes every draft again, including one whose save was lost.
+                self.synced_drafts.clear();
+                self.call("syncState", json!({}), After::SyncState);
             }
+            After::SyncState => self.apply_sync_state(&v),
+            After::DraftSaved(bot) => {
+                if let Some(chat) = v["state"]["chat"].as_object() {
+                    if let Some(rev) = chat["draftRev"].as_i64() {
+                        self.synced_revisions.insert(bot.clone(), rev);
+                    }
+                    if let Some(draft) = chat["draft"].as_str() {
+                        self.synced_drafts.insert(bot, draft.to_owned());
+                    }
+                }
+            }
+            After::ReadingSaved => {}
             After::Analytics => self.analytics_set(&v),
             After::Backends => {
                 self.backends = v["backends"].as_array().cloned().unwrap_or_default();

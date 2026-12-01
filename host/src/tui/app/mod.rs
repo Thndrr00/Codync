@@ -92,6 +92,14 @@ pub struct App {
     pub chat_page: bool,
     /// The composer's draft in each chat (bot id).
     pub drafts: HashMap<String, Editor>,
+    /// What the host last saved for each chat's draft, so only real edits go out.
+    pub synced_drafts: HashMap<String, String>,
+    /// The host's draft revision per chat, for optimistic writes.
+    pub synced_revisions: HashMap<String, i64>,
+    /// A reading position another device left, placed when its chat opens.
+    pub reading_anchors: HashMap<String, (i64, f64)>,
+    /// When the reader last moved the chat; saved after a short pause.
+    pub reading_changed: Option<Instant>,
     /// The `/` list's highlighted row and the draft it was picked for.
     pub slash_pick: (String, usize),
     /// Files dropped on the composer (pasted paths), per draft like the text.
@@ -194,6 +202,10 @@ impl App {
             typing: false,
             chat_page: false,
             drafts: HashMap::new(),
+            synced_drafts: HashMap::new(),
+            synced_revisions: HashMap::new(),
+            reading_anchors: HashMap::new(),
+            reading_changed: None,
             slash_pick: (String::new(), 0),
             files: HashMap::new(),
             pasted: HashMap::new(),
@@ -348,6 +360,59 @@ impl App {
             || self.bots.values().any(|b| b.status == Status::Working)
     }
 
+    /// Sends the drafts that changed since the host last saw them; runs once per loop.
+    pub fn sync_drafts(&mut self) {
+        let changed: Vec<(String, String)> = self
+            .drafts
+            .iter()
+            .filter(|(bot, editor)| self.synced_drafts.get(*bot) != Some(&editor.text))
+            .map(|(bot, editor)| (bot.clone(), editor.text.clone()))
+            .collect();
+        for (bot, text) in changed {
+            let base = self.synced_revisions.get(&bot).copied().unwrap_or(0);
+            self.call("saveSyncedDraft", json!({"botId": bot, "draft": text, "baseRev": base}), After::DraftSaved(bot));
+        }
+    }
+
+    /// Takes another device's draft and reading position, keeping text typed here.
+    pub fn apply_sync_state(&mut self, v: &Value) {
+        for item in v["chats"].as_array().into_iter().flatten() {
+            let chat = &item["chat"];
+            let Some(bot) = chat["botId"].as_str() else { continue };
+            let draft = chat["draft"].as_str().unwrap_or_default();
+            if let Some(rev) = chat["draftRev"].as_i64() {
+                self.synced_revisions.insert(bot.to_owned(), rev);
+            }
+            self.synced_drafts.insert(bot.to_owned(), draft.to_owned());
+            if self.drafts.get(bot).is_none_or(|editor| editor.text.is_empty()) && !draft.is_empty() {
+                self.drafts.insert(bot.to_owned(), Editor::with(draft));
+            }
+            if let (Some(seq), Some(ratio)) =
+                (chat["scrollAnchor"]["seq"].as_i64(), chat["scrollAnchor"]["ratio"].as_f64())
+            {
+                self.reading_anchors.insert(bot.to_owned(), (seq, ratio));
+            }
+        }
+    }
+
+    /// Tells the host the top message this terminal is reading.
+    pub fn save_reading(&mut self) {
+        let Some(bot) = self.selected.clone() else { return };
+        let Some(list) = self.entries.get(&bot) else { return };
+        let list: Vec<&Entry> = list.values().filter(|e| e.kind != Kind::Notice).collect();
+        if list.is_empty() {
+            return;
+        }
+        let top = list.len().saturating_sub(1 + self.chat_scroll).min(list.len() - 1);
+        let seq = list[top].seq;
+        let ratio = if list.len() <= 1 { 1.0 } else { top as f64 / (list.len() - 1) as f64 };
+        self.call(
+            "saveReadingPosition",
+            json!({"botId": bot, "seq": seq, "anchor": {"seq": seq, "ratio": ratio}}),
+            After::ReadingSaved,
+        );
+    }
+
     fn select(&mut self, id: &str) {
         if self.selected.as_deref() != Some(id) {
             self.selected = Some(id.to_owned());
@@ -356,6 +421,15 @@ impl App {
             self.chat_scroll = 0;
             self.trace_scroll = 0;
             self.trace_turn = None;
+            if let Some((_, ratio)) = self.reading_anchors.remove(id)
+                && let Some(list) = self.entries.get(id)
+                && list.len() > 1
+            {
+                #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                {
+                    self.chat_scroll = ((list.len() - 1) as f64 * (1.0 - ratio.clamp(0.0, 1.0))) as usize;
+                }
+            }
         }
     }
 
