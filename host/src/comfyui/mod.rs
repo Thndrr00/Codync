@@ -14,7 +14,7 @@ use crate::agent::backends;
 use crate::agent::process::Process;
 use crate::hub::Hub;
 use crate::store::Store;
-use anyhow::{Context, Result, anyhow, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -234,11 +234,13 @@ impl ComfyUI {
             (path, settings.port)
         };
         check_install(&path)?;
-        let python = tokio::task::spawn_blocking(move || python_for(&path)).await??;
+        let python_path = path.clone();
+        let python = tokio::task::spawn_blocking(move || python_for(&python_path)).await??;
         let mut command = Command::new(python);
+        let port_arg = port.to_string();
         command
             .arg("main.py")
-            .args(["--listen", "127.0.0.1", "--port", &port.to_string(), "--disable-auto-launch"])
+            .args(["--listen", "127.0.0.1", "--port", port_arg.as_str(), "--disable-auto-launch"])
             .current_dir(&path)
             .env("PYTHONUNBUFFERED", "1")
             .stdout(std::process::Stdio::piped())
