@@ -217,6 +217,12 @@ fn backup_key(hub: &Hub) -> Result<[u8; 32]> {
     Ok(key)
 }
 
+/// Names a backup key: the first 16 hex characters of its SHA-256, the same shape everywhere it is
+/// reported (`backupStatus.keyFingerprint`, `revealBackupKey.fingerprint`, `recoverBackupKey.keyFingerprint`).
+fn fingerprint(key: &[u8; 32]) -> String {
+    hex(&wire::sha256(&[&key[..]])).chars().take(16).collect()
+}
+
 fn key_fingerprint(hub: &Hub) -> Option<String> {
     let text = match vault::read(&hub.store, KEY) {
         Ok(Some(text)) => text,
@@ -233,7 +239,7 @@ fn key_fingerprint(hub: &Hub) -> Option<String> {
             return None;
         }
     };
-    Some(hex(&wire::sha256(&[&key[..]])).get(..16)?.to_owned())
+    Some(fingerprint(&key))
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -324,7 +330,7 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
             let key = backup_key(hub)?;
             Ok(json!({
                 "key": wire::b64(&key),
-                "fingerprint": hex(&wire::sha256(&[&key[..]])),
+                "fingerprint": fingerprint(&key),
                 "notice": "Keep this code somewhere safe and private. It is the only way to open these backups if this computer's vault is lost.",
             }))
         }
@@ -339,7 +345,7 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
                 crypto::open(&key, &sealed).context("That recovery code doesn't open your latest backup")?;
             }
             vault::write(&hub.store, KEY, &wire::b64(&key))?;
-            Ok(json!({"keyFingerprint": hex(&wire::sha256(&[&key[..]])).get(..16).unwrap_or_default()}))
+            Ok(json!({"keyFingerprint": fingerprint(&key)}))
         }
         other => bail!("unknown backup method {other}"),
     }
@@ -422,6 +428,18 @@ fn import_body(archive: &Value, b: &Value) -> Value {
 mod tests {
     use super::*;
     use chrono::Timelike;
+
+    #[test]
+    fn every_reported_fingerprint_is_the_same_sixteen_characters() {
+        let key = [7u8; 32];
+        let print = fingerprint(&key);
+        assert_eq!(print.len(), 16, "the status, reveal and recover fields all carry 16 hex characters");
+        assert!(print.chars().all(|c| c.is_ascii_hexdigit()), "{print}");
+        let full = hex(&wire::sha256(&[&key[..]]));
+        assert_eq!(full.len(), 64);
+        assert!(full.starts_with(&print), "the fingerprint is the start of the digest");
+        assert_eq!(print, fingerprint(&key), "the same key always reports the same fingerprint");
+    }
 
     #[test]
     fn a_weekly_schedule_runs_on_its_weekday_at_its_hour() {
