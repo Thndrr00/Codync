@@ -31,6 +31,9 @@ pub fn reported(usage: &Value) -> Option<Value> {
         fields.insert(key.into(), count.into());
     }
     let total = usage["totalTokens"].as_u64().filter(|total| *total > 0).unwrap_or(sum);
+    if total > 0 {
+        any = true;
+    }
     if let Some(cost) = COSTS.iter().find_map(|key| number(&usage[*key])) {
         fields.insert("costUsd".into(), json!(cost));
         any = true;
@@ -89,6 +92,8 @@ mod tests {
         assert_eq!(reported["totalTokens"], 40);
         assert_eq!(reported["costUsd"], 0.031);
         assert_eq!(line(&reported).as_deref(), Some("40 tokens · $0.03"));
+        let total_only = reported(&json!({"totalTokens": 12})).expect("a total is a report");
+        assert_eq!(line(&total_only).as_deref(), Some("12 tokens"));
     }
 
     #[test]
