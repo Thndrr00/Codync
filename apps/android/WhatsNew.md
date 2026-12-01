@@ -15,6 +15,7 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 每個 Bot 可有自己的通知規則、安靜時段與每日摘要。
 - 離線時寫的訊息、批准的請求、建立的 Routine、草稿和閱讀位置會在重新連線後送出。
 - 新的「Artifacts」小工具：在主畫面上看到所選電腦最新的三個 artifact，以及等待你審閱的數量，點一下即可開啟。
+- 新的「Routines」小工具：列出電腦接下來要執行的例行工作，點一下即可開啟對應的對話。
 - 現在可以直接在 artifact 上用觸控筆或手指標註，並把畫面和說明一起留言給 Bot。
 - 從其他 App 分享圖片或連結到 Codync 時，可以先選 Bot，再決定是否送出。
 - 「電腦管理」新增「OpenDesign」與「Design projects」：唯讀查看工作室狀態、版本、目錄、專案、算圖佇列、備份與更新，以及這台電腦共用的設計專案與讀取它們的 Bot。
@@ -27,6 +28,7 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Each bot can have its own notification rules, quiet hours and a daily summary.
 - Messages, approvals, routines, drafts and reading positions written offline go out when the connection returns.
 - A new Artifacts widget shows the three newest artifacts of your selected computer and how many wait for your review; tap one to open it.
+- A new Routines widget lists the next runs of your computer; tap one to open its chat.
 - Annotate an artifact with your stylus or finger and send the drawing with a note to the bot in one comment.
 - Sharing an image or a link to Codync from another app now lets you pick the bot first and send when you are ready.
 - Computer management has read-only OpenDesign and Design projects rows: the studio's state, version, catalog, projects, renders, backups and update, plus the folders shared on the computer and the bots that read them.

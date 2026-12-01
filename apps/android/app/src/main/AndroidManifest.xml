@@ -59,6 +59,10 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_artifacts" />
         </receiver>
+        <receiver android:name=".RoutinesWidgetReceiver" android:exported="true" android:label="Routines">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_routines" />
+        </receiver>
         <receiver android:name=".OverviewWidgetReceiver" android:exported="true" android:label="Codync">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_overview" />

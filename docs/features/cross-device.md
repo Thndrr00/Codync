@@ -67,10 +67,10 @@ Approvals travel in the sealed push payload. iOS adds **Approve**, **Reject** an
 
 A routine's Live Activity moves with each tool the run starts and fills at the end.
 Ordinary status pushes preserve the routine flag and progress. The iPhone adds a
-Routines widget (the next runs from the shared snapshot) and a progress bar on the
-Live Activity; Android keeps its approval cards in the Overview widget. Desktop raises a
-system notification with approval buttons when a bot starts needing the person while
-the window is hidden.
+Routines widget and a progress bar on the Live Activity; Android's Routines widget
+lists the next runs too, and its Overview widget keeps the approval cards. Desktop
+raises a system notification with approval buttons when a bot starts needing the person
+while the window is hidden.
 
 ## Tests and limits
 

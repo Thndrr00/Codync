@@ -79,6 +79,7 @@ class UsageWidget : CodyncWidget(WidgetKind.Usage)
 class BotsWidget : CodyncWidget(WidgetKind.Bots)
 class TeamWidget : CodyncWidget(WidgetKind.Team)
 class ArtifactsWidget : CodyncWidget(WidgetKind.Artifacts)
+class RoutinesWidget : CodyncWidget(WidgetKind.Routines)
 
 abstract class CodyncWidget(private val kind: WidgetKind) : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM, LARGE))
@@ -125,6 +126,7 @@ abstract class CodyncWidget(private val kind: WidgetKind) : GlanceAppWidget() {
             }
             kind == WidgetKind.Team -> TeamCard(context, feed, team, sample)
             kind == WidgetKind.Artifacts -> ArtifactsCard(context, feed, layout, sample)
+            kind == WidgetKind.Routines -> RoutinesCard(context, feed, layout, sample)
             else -> BotsCard(context, feed, layout, sample)
         }
     }
@@ -402,6 +404,36 @@ private fun rank(bot: WidgetBot) = when (bot.status) { "needsInput" -> 0; "worki
     }
 }
 
+/** The next routines, soonest first (iOS `RoutinesWidgetView`). */
+@Composable private fun RoutinesCard(context: Context, feed: WidgetFeed, layout: ProviderLayout, sample: Boolean) {
+    Column(GlanceModifier.fillMaxSize()) {
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Routines", GlanceModifier.defaultWeight(), style = style(13f, ink, FontWeight.Medium))
+            Image(ImageProvider(requireNotNull(com.codync.android.design.symbolRes("clock.arrow.circlepath"))), null,
+                GlanceModifier.size(15.dp), colorFilter = ColorFilter.tint(secondary))
+        }
+        Spacer(GlanceModifier.height(8.dp))
+        if (feed.routines.isEmpty()) {
+            Text(if (feed.computerId == null && !sample) "Open Codync to pair with your computer." else "No routines scheduled.",
+                style = style(12f, secondary), maxLines = 3)
+            return@Column
+        }
+        for (routine in feed.routines.take(if (layout == ProviderLayout.Large) 4 else if (layout == ProviderLayout.Medium) 3 else 2)) {
+            val open = if (sample) GlanceModifier else GlanceModifier.clickable(actionStartActivity(widgetIntent(context, feed, routine.botId)))
+            Column(open.fillMaxWidth().padding(bottom = 7.dp)) {
+                Text(routine.name, style = style(12f, ink, FontWeight.Medium), maxLines = 1)
+                Text("${routine.botName} · ${routineTime(routine.nextRunAt)}", style = style(10f, secondary), maxLines = 1)
+            }
+        }
+        Spacer(GlanceModifier.defaultWeight())
+    }
+}
+
+private fun routineTime(milliseconds: Long?): String {
+    if (milliseconds == null) return phrase("Not scheduled")
+    return java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(milliseconds))
+}
+
 /** The app, or the exact page a zone leads to: a bot's chat (`bot`), usage, or the bot list for the team and approvals (`page`). */
 internal fun widgetIntent(context: Context, feed: WidgetFeed, bot: String? = null, usage: Boolean = false,
     page: com.codync.android.core.WidgetPage? = null, artifact: WidgetArtifact? = null): Intent {
@@ -417,13 +449,17 @@ internal fun widgetIntent(context: Context, feed: WidgetFeed, bot: String? = nul
 /** The launcher's picker preview: the State tab's sample data. */
 internal fun sampleFeed(): WidgetFeed = WidgetFeed(computerId = "sample", computerName = "Sample computer", bots = WidgetPreview.bots,
     botsAt = System.currentTimeMillis(), usage = WidgetPreview.usage, usageAt = System.currentTimeMillis(),
-    artifacts = WidgetPreview.artifacts, artifactsAt = System.currentTimeMillis(), reviewCount = WidgetPreview.reviewCount)
+    artifacts = WidgetPreview.artifacts, artifactsAt = System.currentTimeMillis(), reviewCount = WidgetPreview.reviewCount,
+    routines = listOf(WidgetRoutine("sample-routine", WidgetPreview.bots.firstOrNull()?.id ?: "sample",
+        WidgetPreview.bots.firstOrNull()?.name ?: "Builder", "Morning review", System.currentTimeMillis() + 3_600_000)),
+    routinesAt = System.currentTimeMillis())
 
 class ProviderWidgetReceiver : CodyncWidgetReceiver() { override val glanceAppWidget = ProviderWidget() }
 class UsageWidgetReceiver : CodyncWidgetReceiver() { override val glanceAppWidget = UsageWidget() }
 class BotsWidgetReceiver : CodyncWidgetReceiver() { override val glanceAppWidget = BotsWidget() }
 class TeamWidgetReceiver : CodyncWidgetReceiver() { override val glanceAppWidget = TeamWidget() }
 class ArtifactsWidgetReceiver : CodyncWidgetReceiver() { override val glanceAppWidget = ArtifactsWidget() }
+class RoutinesWidgetReceiver : CodyncWidgetReceiver() { override val glanceAppWidget = RoutinesWidget() }
 class LockSummaryWidgetReceiver : CodyncWidgetReceiver() { override val glanceAppWidget = LockSummaryWidget() }
 
 abstract class CodyncWidgetReceiver : GlanceAppWidgetReceiver() {
@@ -437,14 +473,15 @@ abstract class CodyncWidgetReceiver : GlanceAppWidgetReceiver() {
 
 internal object CodyncWidgets {
     val receivers = listOf(ProviderWidgetReceiver::class.java, UsageWidgetReceiver::class.java, BotsWidgetReceiver::class.java,
-        TeamWidgetReceiver::class.java, ArtifactsWidgetReceiver::class.java, LockSummaryWidgetReceiver::class.java,
-        OverviewWidgetReceiver::class.java)
+        TeamWidgetReceiver::class.java, ArtifactsWidgetReceiver::class.java, RoutinesWidgetReceiver::class.java,
+        LockSummaryWidgetReceiver::class.java, OverviewWidgetReceiver::class.java)
     fun installed(context: Context): Int = receivers.sumOf { AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, it)).size }
     suspend fun update(context: Context) {
         LeadBotTile.refresh(context)
         if (installed(context) == 0) return
         ProviderWidget().updateAll(context); UsageWidget().updateAll(context); BotsWidget().updateAll(context); TeamWidget().updateAll(context)
-        ArtifactsWidget().updateAll(context); LockSummaryWidget().updateAll(context); OverviewWidget().updateAll(context)
+        ArtifactsWidget().updateAll(context); RoutinesWidget().updateAll(context); LockSummaryWidget().updateAll(context)
+        OverviewWidget().updateAll(context)
     }
     /** The launcher's widget picker shows each widget drawn from sample data (Android 15+); the system rate-limits it. */
     suspend fun publishPreviews(context: Context) {
@@ -461,6 +498,7 @@ internal object CodyncWidgets {
         val receiver = when (kind) { WidgetKind.Provider -> ProviderWidgetReceiver::class.java; WidgetKind.Usage -> UsageWidgetReceiver::class.java
             WidgetKind.Bots -> BotsWidgetReceiver::class.java; WidgetKind.Team -> TeamWidgetReceiver::class.java
             WidgetKind.Artifacts -> ArtifactsWidgetReceiver::class.java
+            WidgetKind.Routines -> RoutinesWidgetReceiver::class.java
             WidgetKind.LockSummary -> LockSummaryWidgetReceiver::class.java; WidgetKind.Overview -> OverviewWidgetReceiver::class.java }
         return manager.requestPinAppWidget(ComponentName(context, receiver), null, null)
     }
