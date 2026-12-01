@@ -42,7 +42,7 @@ pub const OPENAPI: &str = r##"{
     "/api/{method}": {
       "post": {
         "summary": "Run one host method",
-        "description": "The method names the operation and the body carries its arguments. The method table below maps each documented method to its request and answer schema.\n\n| Method | Request | Answer |\n| --- | --- | --- |\n| `privacyDataMap` | `EmptyRequest` | `PrivacyDataMap` |\n| `exportAccount` | `EmptyRequest` | `AccountArchive` |\n| `previewAccountImport` | `{archive, sections?, resolution?, cwd?}` | `AccountImportPreview` |\n| `importAccount` | `{archive, sections?, resolution?, cwd?}` | `AccountImportReport` |\n| `backupStatus`, `backupList` | `EmptyRequest` | `BackupStatus` |\n| `setBackupSchedule` | `{enabled, cadence, hour, weekday}` | `BackupStatus` |\n| `runBackup` | `EmptyRequest` | `{record, status}` |\n| `previewBackup`, `restoreBackup` | `{id, sections?, resolution?, cwd?}` | `AccountImportPreview` or `AccountImportReport` |\n| `deleteBackup` | `{id}` | `BackupStatus` |\n| `revealBackupKey` | `EmptyRequest` | `{key, fingerprint, notice}` |\n| `recoverBackupKey` | `{key}` | `{keyFingerprint}` |\n| `securityCenter` | `EmptyRequest` | `SecurityCenter` |\n| `revokeSecurityDevice` | `DeviceKeyRequest` | `OkResponse` |\n| `designSystems` | `EmptyRequest` | `DesignSystemsResponse` |\n| `designTemplates` | `EmptyRequest` | `DesignTemplatesResponse` |\n| `designPrompts` | `EmptyRequest` | `DesignPromptsResponse` |\n| `designProjects` | `EmptyRequest` | `DesignProjectsResponse` |\n| `designProjectFiles` | `StudioProjectRequest` | `DesignProjectFilesResponse` |\n| `readDesignFile` | `ReadDesignFileRequest` | `ReadDesignFileResponse` |\n| `designSource`, `designStudio` | `EmptyRequest` | `DesignSourceStatus` |\n| `designProjectsShared` | `EmptyRequest` | `DesignProjectsSharedResponse` |\n| `shareDesignProject` | `ShareDesignProjectRequest` | `ShareDesignProjectResponse` |\n| `library` | `LibraryRequest` | `LibraryResponse` |\n| `readArtifact` | `ReadArtifactRequest` | `ReadArtifactResponse` |\n| `exportArtifact` | `ArtifactRequest` | `ExportArtifactResponse` |\n| `exportArtifactFile` | `ExportArtifactFileRequest` | `ExportArtifactFileResponse` |\n| `artifactVersions` | `ArtifactRequest` | `ArtifactVersionsResponse` |\n| `reviewItems` | `ReviewItemsRequest` | `ReviewItemsResponse` |\n| `chatCall` | `ChatCallRequest` | `PublishArtifactResponse` or `ListArtifactsResponse` |\n| `plugins` | `EmptyRequest` | `PluginsResponse` |\n| `installPlugin` | `InstallPluginRequest` | `InstallPluginResponse` |\n| `approvePlugin` | `ApprovePluginRequest` | `ApprovePluginResponse` |\n| `revokePlugin` | `RevokePluginRequest` | `RevokePluginResponse` |\n| `pluginScaffold` | `PluginScaffoldRequest` | `PluginCheckResponse` |\n| `pluginValidate` | `PluginValidateRequest` | `PluginCheckResponse` |\n| `brandKits` | `EmptyRequest` | `BrandKitsResponse` |\n| `brandKit` | `BrandKitRequest` | `BrandKitDetailResponse` |\n| `brandKitBaseTokens` | `BrandKitBaseRequest` | `BrandKitBaseResponse` |\n| `brandKitDocument` | `BrandKitRequest` | `BrandKitDocumentResponse` |\n| `saveBrandKit` | `SaveBrandKitRequest` | `SaveBrandKitResponse` |\n| `applyBrandKit` | `ApplyBrandKitRequest` | `ApplyBrandKitResponse` |\n| `deleteBrandKit` | `BrandKitRequest` | `Answer` |",
+        "description": "The method names the operation and the body carries its arguments. The method table below documents the subset of methods whose request and answer shapes are worth naming; the rest answer on the same endpoint with their own shapes.\n\n| Method | Request | Answer |\n| --- | --- | --- |\n| `privacyDataMap` | `EmptyRequest` | `PrivacyDataMap` |\n| `exportAccount` | `EmptyRequest` | `AccountArchive` |\n| `previewAccountImport` | `{archive, sections?, resolution?, cwd?}` | `AccountImportPreview` |\n| `importAccount` | `{archive, sections?, resolution?, cwd?}` | `AccountImportReport` |\n| `backupStatus`, `backupList` | `EmptyRequest` | `BackupStatus` |\n| `setBackupSchedule` | `{enabled, cadence, hour, weekday}` | `BackupStatus` |\n| `runBackup` | `EmptyRequest` | `{record, status}` |\n| `previewBackup`, `restoreBackup` | `{id, sections?, resolution?, cwd?}` | `AccountImportPreview` or `AccountImportReport` |\n| `deleteBackup` | `{id}` | `BackupStatus` |\n| `revealBackupKey` | `EmptyRequest` | `{key, fingerprint, notice}` |\n| `recoverBackupKey` | `{key}` | `{keyFingerprint}` |\n| `securityCenter` | `EmptyRequest` | `SecurityCenter` |\n| `revokeSecurityDevice` | `DeviceKeyRequest` | `OkResponse` |\n| `designSystems` | `EmptyRequest` | `DesignSystemsResponse` |\n| `designTemplates` | `EmptyRequest` | `DesignTemplatesResponse` |\n| `designPrompts` | `EmptyRequest` | `DesignPromptsResponse` |\n| `designProjects` | `EmptyRequest` | `DesignProjectsResponse` |\n| `designProjectFiles` | `StudioProjectRequest` | `DesignProjectFilesResponse` |\n| `readDesignFile` | `ReadDesignFileRequest` | `ReadDesignFileResponse` |\n| `designSource`, `designStudio` | `EmptyRequest` | `DesignSourceStatus` |\n| `designProjectsShared` | `EmptyRequest` | `DesignProjectsSharedResponse` |\n| `shareDesignProject` | `ShareDesignProjectRequest` | `ShareDesignProjectResponse` |\n| `library` | `LibraryRequest` | `LibraryResponse` |\n| `readArtifact` | `ReadArtifactRequest` | `ReadArtifactResponse` |\n| `exportArtifact` | `ArtifactRequest` | `ExportArtifactResponse` |\n| `exportArtifactFile` | `ExportArtifactFileRequest` | `ExportArtifactFileResponse` |\n| `artifactVersions` | `ArtifactRequest` | `ArtifactVersionsResponse` |\n| `reviewItems` | `ReviewItemsRequest` | `ReviewItemsResponse` |\n| `chatCall` | `ChatCallRequest` | `PublishArtifactResponse` or `ListArtifactsResponse` |\n| `plugins` | `EmptyRequest` | `PluginsResponse` |\n| `installPlugin` | `InstallPluginRequest` | `InstallPluginResponse` |\n| `approvePlugin` | `ApprovePluginRequest` | `ApprovePluginResponse` |\n| `revokePlugin` | `RevokePluginRequest` | `RevokePluginResponse` |\n| `pluginScaffold` | `PluginScaffoldRequest` | `PluginCheckResponse` |\n| `pluginValidate` | `PluginValidateRequest` | `PluginCheckResponse` |\n| `brandKits` | `EmptyRequest` | `BrandKitsResponse` |\n| `brandKit` | `BrandKitRequest` | `BrandKitDetailResponse` |\n| `brandKitBaseTokens` | `BrandKitBaseRequest` | `BrandKitBaseResponse` |\n| `brandKitDocument` | `BrandKitRequest` | `BrandKitDocumentResponse` |\n| `saveBrandKit` | `SaveBrandKitRequest` | `SaveBrandKitResponse` |\n| `applyBrandKit` | `ApplyBrandKitRequest` | `ApplyBrandKitResponse` |\n| `deleteBrandKit` | `BrandKitRequest` | `Answer` |",
         "parameters": [
           {
             "name": "method",
@@ -266,7 +266,7 @@ pub const OPENAPI: &str = r##"{
       },
       "Method": {
         "type": "string",
-        "description": "The documented methods. Other methods answer on the same endpoint with their own shapes.",
+        "description": "The methods this document names. It is a subset: other methods answer on the same endpoint with their own shapes.",
         "enum": [
           "privacyDataMap",
           "exportAccount",
@@ -1274,52 +1274,54 @@ mod tests {
     use super::OPENAPI;
 
     #[test]
-    fn the_document_parses_and_lists_the_documented_methods() {
+    fn the_method_enum_and_the_table_name_the_same_methods() {
         let document: serde_json::Value = serde_json::from_str(OPENAPI).expect("the OpenAPI document is valid JSON");
         assert_eq!(document["openapi"], "3.1.0");
         assert!(document["paths"]["/api/{method}"]["post"]["responses"]["200"].is_object());
         assert!(document["paths"]["/api/openapi.json"]["get"].is_object());
-        let methods = document["components"]["schemas"]["Method"]["enum"].as_array().expect("a method enum");
+        let schemas = document["components"]["schemas"].as_object().expect("the schemas");
+        let methods: Vec<&str> = schemas["Method"]["enum"]
+            .as_array()
+            .expect("a method enum")
+            .iter()
+            .map(|value| value.as_str().expect("a method name"))
+            .collect();
+        let mut seen = std::collections::BTreeSet::new();
+        for method in &methods {
+            assert!(!method.is_empty(), "every method has a name");
+            assert!(seen.insert(*method), "{method} is listed once");
+        }
+        // The table documents a subset of the enum; every name it mentions is a method or a schema,
+        // so a renamed or removed method cannot stay behind in the table. A backticked argument
+        // shape (`{}` or `{id}`) is not a name and is skipped.
         let table = document["paths"]["/api/{method}"]["post"]["description"].as_str().expect("the method table");
+        for name in table.split('`').skip(1).step_by(2) {
+            let named = name.chars().all(|c| c.is_ascii_alphanumeric());
+            if !named {
+                continue;
+            }
+            assert!(
+                methods.contains(&name) || schemas.contains_key(name),
+                "the method table names `{name}`, which is neither a method nor a schema"
+            );
+        }
         for method in [
             "privacyDataMap",
             "exportAccount",
-            "previewAccountImport",
-            "importAccount",
             "backupStatus",
-            "setBackupSchedule",
             "runBackup",
-            "backupList",
-            "previewBackup",
-            "restoreBackup",
-            "deleteBackup",
             "revealBackupKey",
             "recoverBackupKey",
             "securityCenter",
-            "revokeSecurityDevice",
-            "designSystems",
             "brandKits",
-            "brandKit",
-            "brandKitBaseTokens",
-            "brandKitDocument",
             "saveBrandKit",
-            "applyBrandKit",
-            "deleteBrandKit",
             "designProjects",
-            "designTemplates",
-            "designPrompts",
             "library",
             "readArtifact",
-            "exportArtifact",
-            "exportArtifactFile",
-            "plugins",
             "installPlugin",
-            "approvePlugin",
-            "revokePlugin",
-            "pluginScaffold",
             "pluginValidate",
         ] {
-            assert!(methods.iter().any(|value| value.as_str() == Some(method)), "{method} is documented");
+            assert!(methods.contains(&method), "{method} is a documented method");
             assert!(table.contains(&format!("`{method}`")), "{method} is in the method table");
         }
         for schema in [
