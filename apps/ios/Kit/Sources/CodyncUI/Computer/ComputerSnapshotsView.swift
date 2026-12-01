@@ -1,0 +1,90 @@
+import CodyncKit
+import SwiftUI
+
+/// Snapshot the workspace, compare it, and restore only the files a person picks.
+struct ComputerSnapshotsView: View {
+    let model: ComputerToolsStore
+    @State private var label = ""
+    @State private var chosen: Set<String> = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                TextField("Snapshot label", text: $label).fieldBox()
+                Button("Take snapshot") {
+                    let value = label
+                    label = ""
+                    Task { await model.createSnapshot(label: value.trimmingCharacters(in: .whitespaces).isEmpty ? "Manual snapshot" : value) }
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(model.busy)
+            }
+            Text("A snapshot skips .git, dependencies and build output, and lives outside the workspace. Restoring first takes a “Before restore” snapshot.")
+                .font(.caption).foregroundStyle(Palette.secondary)
+            ForEach(model.snapshots) { snapshot in
+                HStack(spacing: 8) {
+                    Button {
+                        chosen = []
+                        Task { await model.compareSnapshot(snapshot.id) }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(snapshot.label.isEmpty ? "Untitled snapshot" : snapshot.label)
+                                .font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                            Text("\(computerWhen(snapshot.createdAt)) · \(snapshot.files) file(s) · \(computerByteCount(snapshot.bytes))")
+                                .font(.caption2).foregroundStyle(Palette.tertiary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    IconButton("Delete snapshot", systemImage: "trash") { Task { await model.deleteSnapshot(snapshot.id) } }
+                }
+                .padding(.vertical, 4)
+                Hairline()
+            }
+            if model.snapshots.isEmpty, !model.loading {
+                Text("No snapshots yet.").font(.caption).foregroundStyle(Palette.tertiary)
+            }
+            if let diff = model.diff {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("Changes since this snapshot").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                        Spacer(minLength: 0)
+                        let rows = diff.added.map { ("added", $0) } + diff.modified.map { ("modified", $0) } + diff.deleted.map { ("deleted", $0) }
+                        if !rows.isEmpty {
+                            Button("Select all") { chosen = Set(rows.map { $0.1.path }) }
+                                .buttonStyle(SecondaryButtonStyle())
+                            Button("Restore selected") { Task { await model.restoreSnapshot(paths: Array(chosen)) } }
+                                .buttonStyle(PrimaryButtonStyle())
+                                .disabled(chosen.isEmpty || model.busy)
+                        }
+                    }
+                    ForEach(diff.added) { row in diffRow("added", row) }
+                    ForEach(diff.modified) { row in diffRow("modified", row) }
+                    ForEach(diff.deleted) { row in diffRow("deleted", row) }
+                    if diff.added.isEmpty, diff.modified.isEmpty, diff.deleted.isEmpty {
+                        Text("The workspace matches this snapshot.").font(.caption).foregroundStyle(Palette.tertiary)
+                    }
+                }
+                .padding(12)
+                .background(Palette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            if model.loading { WaitingRow("Reading snapshots…") }
+        }
+        .task { await model.loadSnapshots() }
+    }
+
+    private func diffRow(_ kind: String, _ row: WorkspaceDiffRow) -> some View {
+        Button {
+            if chosen.contains(row.path) { chosen.remove(row.path) } else { chosen.insert(row.path) }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: chosen.contains(row.path) ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(chosen.contains(row.path) ? Palette.accentFill : Palette.tertiary)
+                Text(row.path).font(.caption).foregroundStyle(Palette.text).lineLimit(1)
+                Spacer(minLength: 0)
+                Text("\(kind) · \(computerByteCount(row.size))").font(.caption2).foregroundStyle(Palette.tertiary)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
