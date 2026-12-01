@@ -141,22 +141,30 @@ pub fn digest_summary(items: &[DigestItem]) -> (String, String) {
     (title, latest.collect::<Vec<_>>().join(" · "))
 }
 
-fn digest_due(hub: &Hub, items_len: usize) -> bool {
+/// Whether this held alert's own rule keeps it back at `minute`.
+fn held_by_rule(settings: &NotificationSettings, item: &DigestItem, minute: u32) -> bool {
+    let rule = matching_rule(settings, &item.bot_id, &item.kind);
+    window_for(rule, settings).is_some_and(|(start, end)| in_window(start, end, minute))
+}
+
+fn digest_due(hub: &Hub, items: &[DigestItem]) -> bool {
     let settings = match hub.store.notification_settings() {
         Ok(settings) => settings,
         Err(_) => return false,
     };
     let (minute, day) = local_now(&settings);
-    if items_len >= crate::store::sync::MAX_DIGEST_ITEMS {
+    // A rule's own window holds its alerts as long as the global one does.
+    if items.iter().any(|item| held_by_rule(&settings, item, minute)) {
+        return false;
+    }
+    if items.len() >= crate::store::sync::MAX_DIGEST_ITEMS {
         return true;
     }
     if settings.digest == "daily" {
         let sent = hub.store.kv_get("sync.digest.lastDay").and_then(|day| day.parse::<i32>().ok());
         return sent != Some(day) && minute >= settings.digest_hour * 60;
     }
-    // Quiet hours hold alerts; they leave together once the window ends.
-    let quiet = settings.quiet_start.zip(settings.quiet_end).is_some_and(|(start, end)| in_window(start, end, minute));
-    !quiet
+    true
 }
 
 /// Sends the held alerts when their window allows, once a minute.
@@ -174,7 +182,7 @@ pub fn flush_if_due(hub: &Hub) -> bool {
         Ok(items) if !items.is_empty() => items,
         _ => return false,
     };
-    if !digest_due(hub, items.len()) {
+    if !digest_due(hub, &items) {
         return false;
     }
     let taken = match hub.store.take_digest() {
@@ -252,6 +260,34 @@ mod tests {
             ..NotificationSettings::default()
         };
         assert!(matching_rule(&disabled, "b1", "failed").is_none());
+    }
+
+    #[test]
+    fn a_rules_own_window_holds_its_digest_line() {
+        let settings = NotificationSettings {
+            rules: vec![NotificationRule {
+                id: "quiet-bot".into(),
+                bot_id: Some("b1".into()),
+                event: "all".into(),
+                channel: "push".into(),
+                quiet_start: Some(22 * 60),
+                quiet_end: Some(8 * 60),
+                enabled: true,
+            }],
+            ..NotificationSettings::default()
+        };
+        let item = |bot: &str| DigestItem {
+            bot_id: bot.into(),
+            bot_name: bot.into(),
+            kind: "done".into(),
+            title: String::new(),
+            body: String::new(),
+            from: None,
+            at: 1,
+        };
+        assert!(held_by_rule(&settings, &item("b1"), 23 * 60));
+        assert!(!held_by_rule(&settings, &item("b1"), 12 * 60));
+        assert!(!held_by_rule(&settings, &item("b2"), 23 * 60));
     }
 
     #[test]

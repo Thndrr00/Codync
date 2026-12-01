@@ -54,13 +54,24 @@ fn approval_status(hub: &Hub, entry_id: &str, option_id: Option<&str>) -> (Strin
     }
 }
 
-fn routine_status(hub: &Hub, bot: &str, routine_id: Option<&str>, name: Option<&str>) -> (String, Value) {
+fn routine_status(
+    hub: &Hub,
+    bot: &str,
+    nonce: Option<&str>,
+    routine_id: Option<&str>,
+    name: Option<&str>,
+) -> (String, Value) {
     let listed = hub.routines.list(bot, |_| false);
     let routines = listed["routines"].as_array().cloned().unwrap_or_default();
-    if let Some(id) = routine_id
-        && let Some(routine) = routines.iter().find(|routine| routine["id"].as_str() == Some(id))
-    {
-        return ("applied".into(), json!({"routine": routine}));
+    // The host remembered the id it gave this nonce, so a replay after a dropped answer is
+    // the same routine even before the client learns its id.
+    let mapped = nonce
+        .filter(|nonce| !nonce.is_empty())
+        .and_then(|nonce| hub.store.kv_get(&format!("offline.routine.v1:{bot}:{nonce}")));
+    for id in mapped.as_deref().into_iter().chain(routine_id) {
+        if let Some(routine) = routines.iter().find(|routine| routine["id"].as_str() == Some(id)) {
+            return ("applied".into(), json!({"routine": routine}));
+        }
     }
     if let Some(name) = name
         && let Some(routine) = routines.iter().find(|routine| routine["name"].as_str() == Some(name))
@@ -89,15 +100,23 @@ pub fn reconcile(hub: &Hub, device: &str, body: &Value) -> Result<Value> {
             "approval" => {
                 approval_status(hub, operation["entryId"].as_str().unwrap_or_default(), operation["optionId"].as_str())
             }
-            "routine" => routine_status(hub, bot, operation["routineId"].as_str(), operation["routineName"].as_str()),
+            "routine" => routine_status(
+                hub,
+                bot,
+                operation["clientNonce"].as_str(),
+                operation["routineId"].as_str(),
+                operation["routineName"].as_str(),
+            ),
             "draft" => {
                 let current = hub.store.synced_chat(bot)?;
                 match current {
                     Some(chat) if chat.draft == operation["draft"].as_str().unwrap_or_default() => {
                         ("applied".into(), json!({"draftRev": chat.draft_rev}))
                     }
+                    // The host still has the revision the queued write was based on: it
+                    // hasn't seen that text yet, so the client replays it.
                     Some(chat) if operation["baseRev"].as_i64().unwrap_or(0) == chat.draft_rev => {
-                        ("applied".into(), json!({"draftRev": chat.draft_rev}))
+                        ("pending".into(), json!({}))
                     }
                     Some(chat) => (
                         "conflict".into(),
@@ -106,7 +125,9 @@ pub fn reconcile(hub: &Hub, device: &str, body: &Value) -> Result<Value> {
                     None => ("pending".into(), json!({})),
                 }
             }
-            "reading" => ("applied".into(), json!({})),
+            // A reading position is last-writer-wins but only the client's normal method
+            // writes it, so the reconcile always sends it on to that replay.
+            "reading" => ("pending".into(), json!({})),
             other => ("conflict".into(), json!({"reason": format!("Unknown offline operation: {other}")})),
         };
         let detail = result["reason"].as_str().unwrap_or_default().to_owned();
@@ -189,11 +210,25 @@ mod tests {
     }
 
     #[test]
-    fn a_reading_position_is_always_safe_to_replay() {
+    fn a_reading_position_is_replayed_through_its_normal_method() {
         let (hub, dir) = hub();
         let result =
             reconcile(&hub, "phone", &json!({"operations": [{"id": "r", "kind": "reading", "botId": "b1"}]})).unwrap();
-        assert_eq!(result["results"][0]["status"], "applied");
+        assert_eq!(result["results"][0]["status"], "pending");
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn a_queued_draft_is_pending_until_the_host_has_its_text() {
+        let (hub, dir) = hub();
+        hub.store.save_synced_draft("desktop", "b1", "before", None).unwrap();
+        let base = hub.store.synced_chat("b1").unwrap().unwrap().draft_rev;
+        let queued = json!({"operations": [{"id": "d", "kind": "draft", "botId": "b1", "draft": "typed offline", "baseRev": base}]});
+        let result = reconcile(&hub, "phone", &queued).unwrap();
+        assert_eq!(result["results"][0]["status"], "pending", "the host hasn't seen this text");
+        let same =
+            json!({"operations": [{"id": "d", "kind": "draft", "botId": "b1", "draft": "before", "baseRev": base}]});
+        assert_eq!(reconcile(&hub, "phone", &same).unwrap()["results"][0]["status"], "applied");
         std::fs::remove_dir_all(dir).ok();
     }
 
