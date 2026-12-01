@@ -502,6 +502,16 @@ mod tests {
     }
 
     #[test]
+    fn the_gateway_on_this_computer_has_its_dashboard_without_typing_it() {
+        let store = Store::open(std::path::Path::new(":memory:")).expect("a store in memory");
+        let services = Services::new(&store);
+        assert_eq!(services.state_local()["services"]["omniroute"]["url"], "http://127.0.0.1:20128/");
+        // A saved address still wins: the default is only where its dashboard usually is.
+        services.set_url(&store, "omniroute", "https://gateway.example.com").expect("a real address");
+        assert_eq!(services.state_local()["services"]["omniroute"]["url"], "https://gateway.example.com");
+    }
+
+    #[test]
     fn each_service_keeps_its_own_address_and_options() {
         let store = Store::open(std::path::Path::new(":memory:")).expect("a store in memory");
         let services = Services::new(&store);
