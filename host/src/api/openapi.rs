@@ -1036,6 +1036,8 @@ mod tests {
         assert!(document["paths"]["/api/{method}"]["post"]["responses"]["200"].is_object());
         assert!(document["paths"]["/api/openapi.json"]["get"].is_object());
         let methods = document["components"]["schemas"]["Method"]["enum"].as_array().expect("a method enum");
+        let table =
+            document["paths"]["/api/{method}"]["post"]["description"].as_str().expect("the method table").to_owned();
         for method in [
             "privacyDataMap",
             "exportAccount",
@@ -1068,6 +1070,7 @@ mod tests {
             "pluginValidate",
         ] {
             assert!(methods.iter().any(|value| value.as_str() == Some(method)), "{method} is documented");
+            assert!(table.contains(&format!("`{method}`")), "{method} is in the method table");
         }
         for schema in [
             "PrivacyDataMap",
