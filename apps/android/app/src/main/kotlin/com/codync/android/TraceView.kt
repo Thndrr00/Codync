@@ -74,12 +74,10 @@ import kotlinx.serialization.json.jsonPrimitive
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(entries.firstOrNull { it.kind == "user" }?.text ?: "Turn $turn", Modifier.padding(start = 4.dp),
                         style = Type.subheadline.semibold, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val usage = entries.lastOrNull { it.usage != null }?.usage?.let { used ->
-                        buildList {
-                            if (used.tokens > 0) add(tr("{n} tokens").replace("{n}", "%,d".format(java.util.Locale.US, used.tokens)))
-                            used.costUsd?.takeIf { it > 0 }?.let { add("$" + "%.2f".format(java.util.Locale.US, it)) }
-                        }.joinToString(" · ").ifEmpty { null }
-                    }
+                    val used = entries.lastOrNull { it.usage != null }?.usage
+                    val tokens = if (used != null && used.tokens > 0) tr("{n} tokens").replace("{n}", "%,d".format(java.util.Locale.US, used.tokens)) else null
+                    val cost = used?.costUsd?.takeIf { it > 0 }?.let { "$" + "%.2f".format(java.util.Locale.US, it) }
+                    val usage = listOfNotNull(tokens, cost).joinToString(" · ").ifEmpty { null }
                     usage?.let {
                         Text(it, Modifier.padding(start = 4.dp), style = Type.caption2, color = Palette.tertiary, maxLines = 1)
                     }

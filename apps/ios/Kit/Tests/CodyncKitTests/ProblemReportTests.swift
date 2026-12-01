@@ -20,9 +20,9 @@ struct ProblemReportTests {
     @Test func aCrashCarriesTheLastChatAndTurnIdentifiers() {
         CrashContext.remember(botId: "bot", entryId: "entry", turn: 7)
         let properties = CrashContext.properties()
-        #expect(properties["bot_id"] == .string("bot"))
-        #expect(properties["entry_id"] == .string("entry"))
-        #expect(properties["turn"] == .string("7"))
+        #expect(properties["bot_id"] == Analytics.Value.string("bot"))
+        #expect(properties["entry_id"] == Analytics.Value.string("entry"))
+        #expect(properties["turn"] == Analytics.Value.string("7"))
     }
 
     @Test func aCrashWithoutAVisibleTurnCarriesNoIdentifiers() {
