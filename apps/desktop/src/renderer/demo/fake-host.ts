@@ -12,7 +12,7 @@ export const DEMO_UNAVAILABLE = 'Not available in the web demo. Install Codync t
 
 /** A service the demo hasn't set up yet. */
 function demoService(): ServiceState {
-  return { url: null, auth: 'own', autoUpdate: true, version: null, latest: null, checkedAt: null, error: null, updateAvailable: false }
+  return { url: null, auth: 'own', autoUpdate: true, update: null, version: null, latest: null, checkedAt: null, error: null, updateAvailable: false }
 }
 
 export class FakeHost {
@@ -374,6 +374,19 @@ export class FakeHost {
         const current = this.services.services[id] ?? demoService()
         this.services = { services: { ...this.services.services, [id]: { ...current, checkedAt: Date.now() } } }
         return this.services
+      }
+      case 'setServiceUpdate': {
+        const id = String(b.service ?? '')
+        const current = this.services.services[id] ?? demoService()
+        const command = typeof b.command === 'string' && b.command.trim().length > 0 ? b.command.trim() : null
+        this.services = { services: { ...this.services.services, [id]: { ...current, update: command } } }
+        return this.services
+      }
+      case 'serviceUpdate': {
+        const id = String(b.service ?? '')
+        const current = this.services.services[id] ?? demoService()
+        this.services = { services: { ...this.services.services, [id]: { ...current, checkedAt: Date.now() } } }
+        return { code: 0, stdout: 'demo: updated', stderr: '', timedOut: false, ms: 1, services: this.services.services }
       }
       case 'n8nStart': {
         if (this.n8n.state !== 'stopped') return this.n8n

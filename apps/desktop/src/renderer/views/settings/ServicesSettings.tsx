@@ -131,7 +131,7 @@ function ServicesSettingsBody() {
     setError(null)
     try {
       const client = await store.ready()
-      const answer = await client.call<UpdateAnswer>('serviceUpdate', { service: id }, 620_000)
+      const answer = await client.call<UpdateAnswer>('serviceUpdate', { service: id }, 640_000)
       const text = [answer.stdout, answer.stderr].filter((part) => part.trim() !== '').join('\n').trim()
       setOutput({
         title: name,
@@ -153,7 +153,7 @@ function ServicesSettingsBody() {
       const client = await store.ready()
       for (const { id, title } of updatable) {
         try {
-          const answer = await client.call<UpdateAnswer>('serviceUpdate', { service: id }, 620_000)
+          const answer = await client.call<UpdateAnswer>('serviceUpdate', { service: id }, 640_000)
           const result = answer.timedOut
             ? tr('stopped after 10 minutes')
             : answer.code === 0

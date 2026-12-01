@@ -201,9 +201,11 @@ export function normalizeServices(raw: ServicesState | undefined): ServicesState
   const services: Record<string, ServiceState> = {}
   for (const [id, value] of Object.entries(raw.services as Record<string, Partial<ServiceState>>)) {
     services[id] = {
+      name: typeof value?.name === 'string' ? value.name : undefined,
       url: typeof value?.url === 'string' && value.url.length > 0 ? value.url : null,
       auth: value?.auth === 'app' ? 'app' : 'own',
       autoUpdate: value?.autoUpdate !== false,
+      update: typeof value?.update === 'string' && value.update.length > 0 ? value.update : null,
       version: typeof value?.version === 'string' ? value.version : null,
       latest: typeof value?.latest === 'string' ? value.latest : null,
       checkedAt: typeof value?.checkedAt === 'number' ? value.checkedAt : null,
