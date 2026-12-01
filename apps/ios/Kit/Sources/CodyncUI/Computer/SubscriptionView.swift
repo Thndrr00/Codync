@@ -171,6 +171,7 @@ public struct SubscriptionView: View {
     private func load() async {
         loading = true
         error = nil
+        actionError = nil
         do { data = try await store.subscriptionStatus() }
         catch is CancellationError {}
         catch { self.error = error.localizedDescription }

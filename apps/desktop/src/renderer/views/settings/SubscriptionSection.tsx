@@ -23,6 +23,7 @@ export function SubscriptionSection({ store }: { store: BotStore }) {
   const online = store.connection.kind === 'online'
 
   const load = useCallback(async () => {
+    setActionError(null)
     const client = liveClient(store)
     if (!client) {
       setData({ error: `${store.hostName} isn't connected.` })

@@ -32,6 +32,8 @@ import java.util.Locale
     LaunchedEffect(store, attempt) {
         loading = true
         error = null
+        actionError = null
+        busy = false
         try { data = store.subscriptionStatus() }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { error = failure.message ?: "Couldn't read Codync Cloud." }
