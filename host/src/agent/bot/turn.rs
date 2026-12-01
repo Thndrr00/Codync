@@ -161,6 +161,7 @@ impl Actor {
         self.plan_entry = None;
         self.last_text = None;
         self.sent.clear();
+        self.last_sent_entry = None;
         self.reacted = Reacted::No;
         self.files.summary = None;
         self.files.cancel();
@@ -329,6 +330,11 @@ impl Actor {
         }
         if final_text.is_none() {
             final_text = self.files.summary.take();
+        }
+        // A reply sent through `send_message` has its own entry; the usage goes there when no streamed
+        // final reply took it.
+        if usage_entry.is_none() {
+            usage_entry = self.last_sent_entry.take();
         }
         // The agent's own numbers (tokens and, when it sends one, the cost) stay on the reply it made
         // them for. A report that names no numbers leaves the entry as it was.

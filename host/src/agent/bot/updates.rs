@@ -407,8 +407,10 @@ impl Actor {
             return Ok(());
         }
         self.close_seg();
-        self.add(EntryKind::Agent, turn, json!({"text": text, "final": true}))
+        let entry = self
+            .add(EntryKind::Agent, turn, json!({"text": text, "final": true}))
             .ok_or_else(|| anyhow::anyhow!("couldn't save the message"))?;
+        self.last_sent_entry = Some(entry.id.clone());
         self.sent.push(text);
         self.set_activity("Working…");
         Ok(())

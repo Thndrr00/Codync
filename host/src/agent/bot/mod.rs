@@ -148,6 +148,7 @@ fn spawn_inner(hub: Arc<Hub>, base: BotConfig, resume: bool) -> BotHandle {
         plan_entry: None,
         last_text: None,
         sent: Vec::new(),
+        last_sent_entry: None,
         reacted: Reacted::No,
         files: files::FileShares::default(),
         perms: HashMap::new(),
@@ -330,6 +331,8 @@ struct Actor {
     last_text: Option<String>,
     /// Messages the bot sent the user this turn (`send_message`); none: its last text is the reply.
     sent: Vec<String>,
+    /// The last reply `send_message` posted this turn, for the usage the agent reports at its end.
+    last_sent_entry: Option<String>,
     /// The bot's `react` this turn; with no message sent, it is the reply.
     reacted: Reacted,
     files: files::FileShares,
