@@ -1,0 +1,58 @@
+/* Brand kit workspace: the page's rows, the editor's token sheet and the document preview. */
+.brand-kit-row { align-items: center; }
+.brand-kit-row .market-field { flex: 1; min-width: 140px; }
+.brand-kit-row-note { flex: 0 0 auto; max-width: 38%; text-align: right; }
+.brand-kit-token { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.brand-kit-token .market-field { flex: 1; min-width: 100px; font-variant-numeric: tabular-nums; }
+.brand-kit-token-name { flex: 0 0 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand-kit-chip {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18);
+}
+.brand-kit-rules { width: 100%; resize: vertical; }
+.brand-kit-editor .card-form-content { gap: 20px; }
+.brand-kit-site { padding-top: 4px; }
+.brand-kit-preview {
+  max-height: 320px;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  border-radius: var(--radius-s);
+  background: var(--bubble-agent);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-caption);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+.brand-kit-swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.brand-kit-swatch { display: flex; flex-direction: column; gap: 4px; min-width: 82px; }
+.brand-kit-swatch-fill {
+  height: 44px;
+  border-radius: var(--radius-s);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
+}
+.brand-kit-list { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.brand-kit-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand-kit-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.brand-kit-pick:hover { background: var(--bubble-agent); }
+.brand-kit-pick.selected { background: var(--bubble-agent); box-shadow: inset 0 0 0 1px var(--border); }
+.brand-kit-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
