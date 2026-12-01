@@ -21,6 +21,10 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         // The security decisions made on this computer.
         "auditLog" => crate::audit::list(hub),
         "privacyDataMap" => crate::privacy::data_map(),
+        // The whole account as one portable file, its preview and its import (proposal 38).
+        m if crate::account_archive::METHODS.contains(&m) => crate::account_archive::call(hub, m, &b).await?,
+        // Encrypted cloud backups: schedule, run, list and restore (proposal 37).
+        m if crate::backup::METHODS.contains(&m) => crate::backup::call(hub, m, &b).await?,
         "securityCenter" => super::security_center::overview(hub, caller)?,
         "revokeSecurityDevice" => super::security_center::revoke(hub, caller, &b)?,
         "enterpriseStatus" => crate::enterprise::status(&hub.store)?,

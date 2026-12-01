@@ -64,6 +64,8 @@ import kotlinx.serialization.json.put
     var privacy by remember { mutableStateOf(false) }
     var security by remember { mutableStateOf(false) }
     var health by remember { mutableStateOf(false) }
+    var archive by remember { mutableStateOf(false) }
+    var backup by remember { mutableStateOf(false) }
     var network by remember { mutableStateOf(false) }
     LaunchedEffect(state.contextId) { store.refreshCloud() }
     Column(Modifier.fillMaxSize().background(Palette.background)) {
@@ -76,7 +78,7 @@ import kotlinx.serialization.json.put
                     computerRows(state, store, inAccount != null, ComputerActions(extensions, store::openScreen, voice = { voice = true },
                         image = { image = true }, studio = { studio = true }, designProjects = { designProjects = true },
                         brandKits = { brandKits = true }, services = { services = true }, privacy = { privacy = true }, security = { security = true },
-                        health = { health = true }, network = { network = true }, color = { coloring = true },
+                        health = { health = true }, archive = { archive = true }, backup = { backup = true }, network = { network = true }, color = { coloring = true },
                         ask = inAccount?.let { c -> { ask(c) } },
                         revoke = inAccount?.takeIf { it.isGranted }?.let { c -> { confirmRevoke = c } }) { confirmForget = true })
                 }
@@ -112,6 +114,8 @@ import kotlinx.serialization.json.put
     CodyncSheet(security, { security = false }) { SecurityCenterSheet(store) }
     CodyncSheet(privacy, { privacy = false }) { PrivacyDataMapSheet(store) }
     CodyncSheet(brandKits, { brandKits = false }) { BrandKitsSheet(store) }
+    CodyncSheet(archive, { archive = false }) { AccountArchiveSheet(store) }
+    CodyncSheet(backup, { backup = false }) { BackupSheet(store) }
     CodyncSheet(services, { services = false }) { ServicesSheet(store) }
     CodyncSheet(health, { health = false }) { ExtensionsHealthSheet(store) }
     CodyncSheet(network, { network = false }) { state.network?.let { NetworkSheet(it, store::refreshNetwork) } }
@@ -129,8 +133,8 @@ import kotlinx.serialization.json.put
 /** What the paired computer's row and its menu open; `revoke` is set when this phone's account access can be revoked. */
 private class ComputerActions(val extensions: () -> Unit, val screen: () -> Unit, val voice: () -> Unit, val image: () -> Unit,
     val studio: () -> Unit, val designProjects: () -> Unit, val brandKits: () -> Unit, val services: () -> Unit, val privacy: () -> Unit,
-    val security: () -> Unit, val health: () -> Unit, val network: () -> Unit, val color: () -> Unit, val ask: (() -> Unit)?,
-    val revoke: (() -> Unit)?, val remove: () -> Unit)
+    val security: () -> Unit, val health: () -> Unit, val archive: () -> Unit, val backup: () -> Unit, val network: () -> Unit,
+    val color: () -> Unit, val ask: (() -> Unit)?, val revoke: (() -> Unit)?, val remove: () -> Unit)
 
 /**
  * The paired computer as the rows of its card: its connection and whether it's in the account, then
@@ -149,6 +153,8 @@ private fun CardRows.computerRows(state: AppState, store: AppStore, inAccount: B
         row { RowLabel("Security center", "lock.shield", chevron = true, modifier = Modifier.plainButton(action = actions.security)) }
         row { RowLabel("Data and privacy", "hand.raised", chevron = true, modifier = Modifier.plainButton(action = actions.privacy)) }
         row { RowLabel("Brand kits", "paintpalette", chevron = true, modifier = Modifier.plainButton(action = actions.brandKits)) }
+        row { RowLabel("Account archive", "archivebox", chevron = true, modifier = Modifier.plainButton(action = actions.archive)) }
+        row { RowLabel("Cloud backup", "externaldrive.badge.icloud", chevron = true, modifier = Modifier.plainButton(action = actions.backup)) }
         row { RowLabel("Services", "server.rack", chevron = true, modifier = Modifier.plainButton(action = actions.services)) }
         row { RowLabel("Extensions health", "stethoscope", chevron = true, modifier = Modifier.plainButton(action = actions.health)) }
         if (state.screen != null) row { RowLabel("Screen", "display", chevron = true, modifier = Modifier.plainButton(action = actions.screen)) }
@@ -182,6 +188,10 @@ private fun CardRows.computerRows(state: AppState, store: AppStore, inAccount: B
             if (online) MenuItem("OpenDesign", icon = "paintpalette", action = actions.studio) else null,
             if (online) MenuItem("Design projects", icon = "folder", action = actions.designProjects) else null,
             if (online) MenuItem("Brand kits", icon = "paintpalette", action = actions.brandKits) else null,
+            if (online) MenuItem("Security center", icon = "lock.shield", action = actions.security) else null,
+            if (online) MenuItem("Data and privacy", icon = "hand.raised", action = actions.privacy) else null,
+            if (online) MenuItem("Account archive", icon = "archivebox", action = actions.archive) else null,
+            if (online) MenuItem("Cloud backup", icon = "externaldrive.badge.icloud", action = actions.backup) else null,
             if (online) MenuItem("Services", icon = "server.rack", action = actions.services) else null,
             if (online) MenuItem("Extensions health", icon = "stethoscope", action = actions.health) else null,
             if (online && state.screen != null) MenuItem("Screen", icon = "display", action = actions.screen) else null,

@@ -282,6 +282,13 @@ export interface CodyncBridge {
     /** Asks for another agent's folder and reads the few files that matter; null when cancelled. */
     pick(): Promise<AgentFolder | null>
   }
+  /** Account archive files: one portable JSON file the person picks. */
+  archive: {
+    /** Saves `text` where the person points the Save dialog; null when cancelled. */
+    save(name: string, text: string): Promise<string | null>
+    /** Reads the JSON the person picked; null when cancelled. */
+    open(): Promise<{ name: string; text: string } | null>
+  }
   files: {
     begin(file: SharedFile): Promise<string | null>
     write(id: string, offset: number, data: Uint8Array): Promise<void>

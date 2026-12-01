@@ -6,7 +6,7 @@ any left). tools/asc-submit.py reads the released version's section;
 a version without one gets a generic "Bug fixes and improvements" line. Delete old sections.
 -->
 
-## 2.54.0
+## 2.55.0
 
 ### zh-Hant
 - 可唯讀瀏覽工作室檔案、HTML 歷史版本與留言。
@@ -20,6 +20,10 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - 「Knowledge packs」可把資料夾或文件設為唯讀知識，Bot 會以 [pack/path:line] 標示引用，並依手動、每日或檔案變更時重新索引。
 - 通話結束後會留下摘要與待辦事項；你可以在通話裡寫下自己的筆記，搜尋也找得到。
 - 設定新增「回報問題」：先看過要送出的內容再確認，可自行附上截圖；訊息與檔案不會被送出。
+- 「電腦管理」新增「Security center」：查看可存取這台電腦的裝置、金鑰、權限與最後存取時間，撤銷存取，並查看安全活動與警示。
+- 「電腦管理」新增「Data and privacy」：查看資料儲存位置、保留時間、離開電腦的內容，以及匯出與刪除說明。
+- 「電腦管理」新增「Account archive」：把 Bot、設定、Routine、記憶與 artifact 中繼資料匯出成一個檔案，或先預覽再匯入，並選擇衝突時保留哪一份。
+- 「電腦管理」新增「Cloud backup」：排程加密備份到 Codync 雲端、用預覽還原，並顯示可在遺失這台電腦的金鑰時使用的復原碼；雲端只看得到密文。
 - 新的「Artifacts」小工具：在主畫面上看到所選電腦最新的三個 artifact，以及等待你審閱的數量，點一下即可開啟。
 - 匯出或算圖時，「即時動態」會在鎖定畫面與動態島顯示進度，完成後自動結束。
 - 現在可以直接在 artifact 上用 Apple Pencil 或手指標註，並把畫面和說明一起留言給 Bot。
@@ -46,6 +50,10 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - Knowledge packs attach a folder or documents as read-only knowledge; the bot cites facts as [pack/path:line] and reindexes manually, daily or when files change.
 - A finished call keeps a summary and its action items, and you can add your own notes; search finds all of them.
 - Settings has Report a problem: review exactly what is sent, optionally attach a screenshot; messages and files are never included.
+- Computer management now includes a Security center: the devices that can reach this computer with their keys, scopes and last access, revocation, and security activity with alerts.
+- Computer management now includes Data and privacy: storage locations, retention, what leaves your computer, and export and deletion guidance.
+- Computer management now includes Account archive: export bots, settings, routines, memory and artifact metadata as one file, or preview an import and choose what to keep when an item already exists.
+- Computer management now includes Cloud backup: schedule encrypted backups to the Codync cloud, restore with a preview, and see a recovery code for when this computer's key is lost. The cloud only receives ciphertext.
 - A new Artifacts widget shows the three newest artifacts of your selected computer and how many wait for your review; tap one to open it.
 - A Live Activity follows exports and renders on the Lock Screen and Dynamic Island, then ends when the work is done.
 - Annotate an artifact with Apple Pencil or your finger and send the drawing with a note to the bot in one comment.

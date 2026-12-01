@@ -6,8 +6,10 @@
 // Drawing code reads best with x / y / w / t (theme) / r (rect).
 #![allow(clippy::many_single_char_names, clippy::similar_names)]
 
+mod account_archive;
 mod activity;
 mod analytics;
+mod backup;
 mod beliefs;
 mod bot_chat;
 mod brand_kits;

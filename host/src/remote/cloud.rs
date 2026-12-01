@@ -693,6 +693,57 @@ pub fn set_approval(hub: &Hub, approval: Approval) -> Result<CloudStatus> {
     Ok(hub.cloud.status())
 }
 
+// MARK: encrypted backups (proposal 37)
+
+/// `PUT /v1/host/backups/:id`: one encrypted account archive, with its digest for the cloud to check.
+pub async fn backup_put(hub: &Hub, id: &str, sha256: &str, bytes: Vec<u8>) -> Result<Value> {
+    let base = codync_url(hub)?;
+    let path = format!("/v1/host/backups/{id}?sha256={sha256}");
+    let req = signed_bytes(hub, &base, Method::PUT, &path, &bytes)?
+        .header("content-type", "application/octet-stream")
+        .timeout(Duration::from_secs(120))
+        .body(bytes);
+    answer(req).await
+}
+
+/// `GET /v1/host/backups`: this computer's backup metadata, newest first.
+pub async fn backup_list(hub: &Hub) -> Result<Value> {
+    let base = codync_url(hub)?;
+    call(hub, &base, Method::GET, "/v1/host/backups", None).await
+}
+
+/// `GET /v1/host/backups/:id`: the ciphertext, byte for byte.
+pub async fn backup_get(hub: &Hub, id: &str) -> Result<Vec<u8>> {
+    let base = codync_url(hub)?;
+    let res = signed(hub, &base, Method::GET, &format!("/v1/host/backups/{id}"), None)?
+        .timeout(Duration::from_secs(120))
+        .send()
+        .await
+        .context("the Codync cloud is unreachable")?;
+    let status = res.status();
+    if !status.is_success() {
+        let v: Value = res.json().await.unwrap_or(Value::Null);
+        let e = &v["error"];
+        return Err(CloudError {
+            status: status.as_u16(),
+            code: e["code"].as_str().unwrap_or("internal").to_owned(),
+            message: e["message"].as_str().unwrap_or_default().to_owned(),
+        }
+        .into());
+    }
+    Ok(res.bytes().await?.to_vec())
+}
+
+/// `DELETE /v1/host/backups/:id`; one already gone is the same answer.
+pub async fn backup_delete(hub: &Hub, id: &str) -> Result<()> {
+    let base = codync_url(hub)?;
+    match call(hub, &base, Method::DELETE, &format!("/v1/host/backups/{id}"), None).await {
+        Ok(_) => Ok(()),
+        Err(e) if cloud_status_of(&e) == Some(404) => Ok(()),
+        Err(e) => Err(e),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]

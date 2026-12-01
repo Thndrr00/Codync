@@ -42,6 +42,26 @@ class MirrorDatabase(context: Context, directory: File, computerId: String) :
         db.execSQL("CREATE TABLE history(lane TEXT PRIMARY KEY)")
     }
 
+    /** Adopting a signed-out context moves its outgoing attachments; queued sends and entries name them by path. */
+    fun relocate(fromPath: String, toPath: String) {
+        val db = writableDatabase
+        for (table in listOf("pending", "entries")) {
+            val updates = mutableListOf<Pair<Long, String>>()
+            db.query(table, arrayOf("rowid", "payload"), null, null, null, null, null).use { rows ->
+                val id = rows.getColumnIndexOrThrow("rowid")
+                val payload = rows.getColumnIndexOrThrow("payload")
+                while (rows.moveToNext()) {
+                    val text = rows.getString(payload)
+                    if (text.contains(fromPath)) updates += rows.getLong(id) to text.replace(fromPath, toPath)
+                }
+            }
+            for ((row, text) in updates) {
+                val values = ContentValues().apply { put("payload", text) }
+                db.update(table, values, "rowid = ?", arrayOf(row.toString()))
+            }
+        }
+    }
+
     @Synchronized fun snapshot(): MirrorSnapshot {
         val db = readableDatabase
         return MirrorSnapshot(

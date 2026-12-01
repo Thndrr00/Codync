@@ -7,7 +7,7 @@ released version's section; a version without one gets the PRs' "What's New: And
 else a generic "Bug fixes and improvements" line. Delete old sections.
 -->
 
-## 2.54.0
+## 2.55.0
 
 ### zh-Hant
 - 新的設計審閱室：比較 artifact 版本、查看留言是否已處理，並核准或附上說明要求 Bot 修改。
@@ -34,6 +34,8 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 「Services」現在也顯示 ComfyUI，以及它正在產生與等待中的佇列數量。
 - 「電腦管理」新增「Extensions health」：查看每個連接器的工具、登入狀態與最後錯誤，並可測試、停用或重新安裝；金鑰清單只顯示參照，可測試與輪換，也可查看外掛的權限、檔案與更新差異後核准或撤銷。
 - 「Extensions health」也顯示每個代理轉接器的版本、健康狀態、已套用的 workaround 數量與最近的失敗。
+- 「電腦管理」新增「Account archive」：把 Bot、設定、Routine、記憶與 artifact 中繼資料匯出成一個檔案，或先預覽再匯入，並選擇衝突時保留哪一份。
+- 「電腦管理」新增「Cloud backup」：排程加密備份到 Codync 雲端、用預覽還原，並顯示可在遺失這台電腦的金鑰時使用的復原碼；雲端只看得到密文。
 
 ### en-US
 - A new design review room compares artifact revisions, shows which comments are answered, and lets you approve or ask the bot for changes with a note.
@@ -60,6 +62,8 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Services now includes ComfyUI, with how many jobs run and wait in its queue.
 - Computer management has Extensions health: each connector's tools, sign-in and last error, with Test, Disable and Reinstall; credential references with Test and Rotate; and each plugin's permissions, files and update diff before you approve or revoke it.
 - Extensions health also summarizes every agent adapter's version, health, applied workarounds and recent failures.
+- Computer management now includes Account archive: export bots, settings, routines, memory and artifact metadata as one file, or preview an import and choose what to keep when an item already exists.
+- Computer management now includes Cloud backup: schedule encrypted backups to the Codync cloud, restore with a preview, and see a recovery code for when this computer's key is lost. The cloud only receives ciphertext.
 
 ## 2.39.0
 

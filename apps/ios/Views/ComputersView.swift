@@ -163,6 +163,10 @@ private struct ComputerRows: View {
     @State private var brandKits = false
     @State private var services = false
     @State private var health = false
+    @State private var privacy = false
+    @State private var security = false
+    @State private var archive = false
+    @State private var backup = false
 
     var body: some View {
         summary
@@ -178,6 +182,14 @@ private struct ComputerRows: View {
             Button { designProjects = true } label: { RowLabel("Design projects", systemImage: "folder", chevron: true) }
                 .buttonStyle(.plain)
             Button { brandKits = true } label: { RowLabel("Brand kits", systemImage: "paintpalette", chevron: true) }
+                .buttonStyle(.plain)
+            Button { Motion.animate { security = true } } label: { RowLabel("Security center", systemImage: "lock.shield", chevron: true) }
+                .buttonStyle(.plain)
+            Button { Motion.animate { privacy = true } } label: { RowLabel("Data and privacy", systemImage: "hand.raised", chevron: true) }
+                .buttonStyle(.plain)
+            Button { Motion.animate { archive = true } } label: { RowLabel("Account archive", systemImage: "archivebox", chevron: true) }
+                .buttonStyle(.plain)
+            Button { Motion.animate { backup = true } } label: { RowLabel("Cloud backup", systemImage: "externaldrive.badge.icloud", chevron: true) }
                 .buttonStyle(.plain)
             Button { services = true } label: { RowLabel("Services", systemImage: "server.rack", chevron: true) }
                 .buttonStyle(.plain)
@@ -257,6 +269,10 @@ private struct ComputerRows: View {
         .codyncSheet(isPresented: $studio) { StudioOverviewView().environment(store) }
         .codyncSheet(isPresented: $designProjects) { DesignProjectsView().environment(store) }
         .codyncSheet(isPresented: $brandKits) { BrandKitsView().environment(store) }
+        .codyncSheet(isPresented: $security) { SecurityCenterView().environment(store) }
+        .codyncSheet(isPresented: $privacy) { PrivacyDataMapView().environment(store) }
+        .codyncSheet(isPresented: $archive) { AccountArchiveView().environment(store) }
+        .codyncSheet(isPresented: $backup) { BackupView().environment(store) }
         .codyncSheet(isPresented: $services) { ServicesView().environment(store) }
         .codyncSheet(isPresented: $health) { ExtensionsHealthView().environment(store) }
         .codyncSheet(isPresented: $networkSheet) { NetworkSheet().environment(store) }

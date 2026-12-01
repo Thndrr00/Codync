@@ -15,6 +15,7 @@ impl App {
                 return;
             }
         };
+        let backup_ran = matches!(&r, Reply::BackupRan);
         match r {
             Reply::MemoryWorkbench(bot, changed) => self.memory_workbench_reply(&bot, changed, Ok(v)),
             Reply::Computer(reply) => self.computer_reply(&reply, Ok(v)),
@@ -326,6 +327,93 @@ impl App {
                 }
                 self.sheet("extensionsHealth", json!({}), Reply::Health);
             }
+            Reply::AccountArchive => {
+                for o in &mut self.overlays {
+                    if let Overlay::AccountArchive(s) = o {
+                        s.error = None;
+                        s.scroll = 0;
+                        s.confirm = false;
+                        s.busy = false;
+                        s.preview = Some(v.clone());
+                    }
+                }
+            }
+            Reply::AccountExported(path) => {
+                let written = serde_json::to_string_pretty(&v)
+                    .map_err(anyhow::Error::from)
+                    .and_then(|text| std::fs::write(&path, text).map_err(anyhow::Error::from));
+                for o in &mut self.overlays {
+                    if let Overlay::AccountArchive(s) = o {
+                        s.busy = false;
+                        s.error = written.as_ref().err().map(|error| format!("{error}"));
+                        s.report = None;
+                    }
+                }
+                match written {
+                    Ok(()) => self.flash(&format!("Exported to {path}")),
+                    Err(error) => self.flash(&format!("Couldn't write {path}: {error}")),
+                }
+            }
+            Reply::AccountImported => {
+                for o in &mut self.overlays {
+                    if let Overlay::AccountArchive(s) = o {
+                        s.busy = false;
+                        s.error = None;
+                        s.confirm = false;
+                        s.preview = None;
+                        s.report = Some(v.clone());
+                    }
+                }
+            }
+            Reply::Backup | Reply::BackupRan => {
+                let status = if v.get("status").is_some() { v["status"].clone() } else { v.clone() };
+                for o in &mut self.overlays {
+                    if let Overlay::Backup(s) = o {
+                        s.status = Some(status.clone());
+                        s.busy = false;
+                        s.error = None;
+                        if backup_ran {
+                            s.preview = None;
+                            s.report = None;
+                        }
+                        s.selected = s.selected.min(status["backups"].as_array().map_or(0, Vec::len).saturating_sub(1));
+                    }
+                }
+            }
+            Reply::BackupKeyUsed => {
+                self.flash("Recovery code saved");
+                self.call("backupStatus", json!({}), After::Sheet(Reply::Backup));
+            }
+            Reply::BackupPreview => {
+                for o in &mut self.overlays {
+                    if let Overlay::Backup(s) = o {
+                        s.busy = false;
+                        s.error = None;
+                        s.confirm = false;
+                        s.preview = Some(v.clone());
+                    }
+                }
+            }
+            Reply::BackupRestored => {
+                for o in &mut self.overlays {
+                    if let Overlay::Backup(s) = o {
+                        s.busy = false;
+                        s.error = None;
+                        s.confirm = false;
+                        s.preview = None;
+                        s.report = Some(v.clone());
+                    }
+                }
+            }
+            Reply::BackupKeyRevealed => {
+                for o in &mut self.overlays {
+                    if let Overlay::Backup(s) = o {
+                        s.busy = false;
+                        s.error = None;
+                        s.revealed = Some(v.clone());
+                    }
+                }
+            }
             Reply::PluginScaffolded => {
                 if let Some(i) = self.overlays.iter().rposition(|o| matches!(o, Overlay::Fields(_))) {
                     self.overlays.truncate(i);
@@ -554,6 +642,30 @@ impl App {
                     if let Overlay::Health(h) = o {
                         h.error = Some(e.clone());
                         h.busy = false;
+                    }
+                }
+            }
+            Reply::AccountArchive | Reply::AccountExported(_) | Reply::AccountImported => {
+                for o in &mut self.overlays {
+                    if let Overlay::AccountArchive(s) = o {
+                        s.busy = false;
+                        s.confirm = false;
+                        s.error = Some(e.clone());
+                    }
+                }
+            }
+            Reply::Backup
+            | Reply::BackupRan
+            | Reply::BackupPreview
+            | Reply::BackupRestored
+            | Reply::BackupKeyRevealed
+            | Reply::BackupKeyUsed => {
+                for o in &mut self.overlays {
+                    if let Overlay::Backup(s) = o {
+                        s.busy = false;
+                        s.confirm = false;
+                        s.typing = false;
+                        s.error = Some(e.clone());
                     }
                 }
             }

@@ -5,12 +5,14 @@
 // Key handlers read best with k (key), m / l / f / a (the sheet), n (rows).
 #![allow(clippy::many_single_char_names)]
 
+mod account_archive;
 mod accounts;
 mod agent;
 mod analytics;
 mod artifact_comments;
 mod artifact_links;
 mod artifact_versions;
+mod backup;
 mod bot_chat;
 mod brand_kits;
 mod catalog;
@@ -49,10 +51,12 @@ mod skill;
 mod studio;
 mod when;
 
+pub use account_archive::AccountArchive;
 pub use analytics::AnalyticsSheet;
 pub use artifact_comments::{CommentField, Comments};
 pub use artifact_links::{LinkState, PublicLink, PublicLinks};
 pub use artifact_versions::Versions;
+pub use backup::Backup;
 pub use brand_kits::BrandKits;
 pub use collections::{Collection, CollectionPicker, parse_collections};
 pub use design_projects::DesignProjects;
@@ -218,6 +222,24 @@ pub enum Reply {
     Services,
     Privacy,
     SecurityCenter,
+    /// A preview of importing an account file (`previewAccountImport`).
+    AccountArchive,
+    /// The account file was written to this path (`exportAccount`).
+    AccountExported(String),
+    /// An account file was imported (`importAccount`).
+    AccountImported,
+    /// The backup schedule and its cloud list (`backupStatus`, `backupList`, `setBackupSchedule`).
+    Backup,
+    /// A backup was uploaded (`runBackup`).
+    BackupRan,
+    /// What restoring a backup would do (`previewBackup`).
+    BackupPreview,
+    /// A backup was restored (`restoreBackup`).
+    BackupRestored,
+    /// The recovery code (`revealBackupKey`).
+    BackupKeyRevealed,
+    /// A recovery code was checked and saved (`recoverBackupKey`).
+    BackupKeyUsed,
     SecurityRevoked,
     /// The brand kits this computer keeps (`brandKits`), read-only.
     BrandKits,

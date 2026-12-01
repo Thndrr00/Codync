@@ -80,9 +80,10 @@ import kotlin.math.sin
                     }
                 }
                 Column(Modifier.padding(top = 32.dp).rise(beat >= 4), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    WideButton("Get started", action = start)
-                    // Signed in, the computers on the account show up without scanning a code.
+                    // With sign-in configured, signing in is the only way forward: the computers on the
+                    // account show up without scanning a code.
                     if (state.account.configured) SignInButtons(state, store)
+                    else WideButton("Get started", action = start)
                     state.account.error?.let { Text(it, style = Type.footnote, color = Palette.danger) }
                 }
             }

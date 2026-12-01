@@ -101,6 +101,7 @@ const bridge: CodyncBridge = {
   artifacts: { show: async () => {}, openInBrowser: unavailable, exportArtifact: unavailable, measure: unavailable, audit: unavailable,
     pick: unavailable, cancelPick: unavailable, onOpenLink: none },
   agentImport: { pick: unavailable },
+  archive: { save: unavailable, open: unavailable },
   files: { begin: unavailable, write: async () => {}, finish: async () => {}, cancel: async () => {} },
   screen: { open: async () => {}, target: async () => ({ computerId: '', name: '', url: '' }) },
   app: {

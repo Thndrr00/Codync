@@ -2,6 +2,8 @@
 
 #![allow(dead_code, reason = "some host code is reached from clients and each other")]
 
+mod account_archive;
+mod account_cli;
 mod agent;
 mod analytics;
 mod analytics_cli;
@@ -9,6 +11,7 @@ mod api;
 #[allow(dead_code, unused_imports, reason = "OpenMausBot scaffolding, not wired into the host yet")]
 mod audit;
 mod background;
+mod backup;
 mod browser;
 mod budget;
 mod bundle;
@@ -159,6 +162,8 @@ enum Sub {
         #[command(subcommand)]
         action: Option<AccessAction>,
     },
+    /// Export, preview or import the whole account as one portable file.
+    Account(account_cli::Args),
     /// Show or change the Codync cloud (reach this computer from anywhere).
     Cloud(cloud_cli::CloudArgs),
     /// Your other computers: create a network, invite them, see who is around.
@@ -479,6 +484,7 @@ async fn main() -> Result<()> {
             }
         },
         Sub::Doctor { port, json } => doctor(port, json).await,
+        Sub::Account(args) => account_cli::run(args).await,
         Sub::Access { port, action } => access(port, action.unwrap_or(AccessAction::List)).await,
         Sub::Cloud(args) => cloud_cli::run(args).await,
         Sub::Network(args) => network_cli::run(args).await,
@@ -744,7 +750,7 @@ async fn local_call(port: u16, method: &str, body: serde_json::Value) -> Result<
     local_call_for(port, method, body, Duration::from_secs(20)).await
 }
 
-async fn local_call_for(
+pub(crate) async fn local_call_for(
     port: u16,
     method: &str,
     body: serde_json::Value,

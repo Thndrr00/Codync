@@ -60,6 +60,70 @@ class LocalStore(context: Context, val contextId: String = "local") {
         return generator.generateKey()
     }
 
+    /// The 64 private seed bytes, for moving this phone's identity into an account context at sign-in.
+    internal fun seeds(): ByteArray {
+        val sealed = AtomicFile(File(directory, "identity")).readFully()
+        require(sealed.size == 12 + 64 + 16) { "Device identity is damaged. Start over to pair again." }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, wrappingKey(), GCMParameterSpec(128, sealed.copyOf(12)))
+        cipher.updateAAD(scopeId.toByteArray())
+        return cipher.doFinal(sealed.copyOfRange(12, sealed.size))
+    }
+
+    /// Writes seeds under this context's Keystore alias (the signed-out pairings migration).
+    internal fun saveSeeds(seeds: ByteArray) {
+        require(seeds.size == 64) { "Device identity is damaged. Start over to pair again." }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, wrappingKey())
+        cipher.updateAAD(scopeId.toByteArray())
+        write(AtomicFile(File(directory, "identity")), cipher.iv + cipher.doFinal(seeds))
+    }
+
+    /// What `adopt` did: how many computers came over, and whether this context's keys came with them.
+    data class Adoption(val computers: Int, val movedKeys: Boolean)
+
+    /**
+     * Sign-in is required: the signed-out context's computers move into this account context, then it is
+     * erased. A new context takes the keys and every file (drafts, order, mirrors); one that already has
+     * its own key only merges the computer list, so those computers need a new scan.
+     */
+    fun adopt(from: LocalStore): Adoption? {
+        require(contextId != "local" && from.contextId == "local") { "Only into an account context" }
+        val moving = runCatching { from.computers() }.getOrElse { emptyList() }
+        if (moving.isEmpty() && !from.hasIdentity()) return null
+        val fresh = !hasIdentity() && computers().isEmpty()
+        if (fresh) {
+            try {
+                from.directory.listFiles().orEmpty().filter { it.name != "identity" }.forEach { file ->
+                    val target = File(directory, file.name)
+                    if (file.isDirectory) file.copyRecursively(target, overwrite = true)
+                    else file.copyTo(target, overwrite = true)
+                }
+                // Drafts name their attachments by absolute path; they now live in this context's outgoing folder.
+                val oldOutgoing = File(from.directory, "outgoing").absolutePath
+                val newOutgoing = File(directory, "outgoing").absolutePath
+                directory.listFiles().orEmpty().filter { it.name.startsWith("drafts-") && it.name.endsWith(".json") }.forEach { drafts ->
+                    val text = drafts.readText()
+                    if (text.contains(oldOutgoing)) write(AtomicFile(drafts), text.replace(oldOutgoing, newOutgoing).toByteArray())
+                }
+                val seeds = from.seeds()
+                try { saveSeeds(seeds) } finally { seeds.fill(0) }
+                from.erase()
+                return Adoption(moving.size, true)
+            } catch (_: Exception) {
+                // Fall through to the merge: a context that couldn't take every file keeps the computers.
+            }
+        }
+        return merge(from, moving)
+    }
+
+    private fun merge(from: LocalStore, moving: List<Computer>): Adoption {
+        val known = computers().map { it.id }.toSet()
+        saveComputers(computers() + moving.filter { it.id !in known })
+        from.erase()
+        return Adoption(moving.size, false)
+    }
+
     fun computers(): List<Computer> {
         val file = AtomicFile(File(directory, "computers.json"))
         if (!file.baseFile.exists()) return emptyList()
