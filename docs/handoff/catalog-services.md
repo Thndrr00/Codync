@@ -8,8 +8,8 @@ pero el host, Android e iOS no se han compilado.
 
 | Rama | Base | Commits | Contenido |
 |---|---|---|---|
-| `feat/services-panel` | 2.48 (`feat/openbot-marketplace`) | 29 | Catálogo, Tools, 14 servicios con comprobación y actualización, Android/iOS Programs y Services, Linux (autostart, bandeja, detección) |
-| `feat/open-toolbox` | 2.54 (`upstream/dev`) | 11 | Catálogo de 752 entradas, detección Nix/Linuxbrew/Guix, 9 motores arrancables, búsqueda por área |
+| `feat/services-panel` | 2.48 (`feat/openbot-marketplace`) | 31 | Catálogo, Tools, 30 servicios con comprobación y actualización, Android/iOS Programs y Services, Linux (autostart, bandeja, detección) |
+| `feat/open-toolbox` | 2.54 (`upstream/dev`) | 13 | Catálogo de 752 entradas, detección Nix/Linuxbrew/Guix, 9 motores arrancables, búsqueda por área |
 
 Las dos tienen el mismo `catalog.toml` (hash idéntico) y árbol limpio. No se hizo push.
 
@@ -52,7 +52,7 @@ Las dos tienen el mismo `catalog.toml` (hash idéntico) y árbol limpio. No se h
 
 ## Qué mirar
 
-- **Services**: la cabecera cuenta direcciones (`n/14`); Check all comprueba a la vez; el comando se
+- **Services**: la cabecera cuenta direcciones (`n/30`); Check all comprueba a la vez; el comando se
   guarda por instancia; Update solo aparece con release nueva y comando; la salida se abre en un
   diálogo; la versión se vuelve a preguntar.
 - **Tools**: búsqueda por área/nombre/nota/licencia/veredicto; cada área muestra `instaladas/total`;
