@@ -329,7 +329,8 @@ fn document(store: &Store, b: &Value) -> Result<Value> {
     }))
 }
 
-/// `applyBrandKit {id, botIds}`: gives every named bot the kit's design system, all or none.
+/// `applyBrandKit {id, botIds}`: gives every named bot the kit's design system, after checking
+/// every id.
 fn apply(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     let id = arg(b, "id")?;
     let kit = get(&hub.store, id).with_context(|| format!("unknown brand kit {id}"))?;
