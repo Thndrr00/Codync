@@ -63,7 +63,8 @@ pub fn everything(hub: &Hub) -> Result<Value> {
     Ok(json!({
         "connectors": overview(hub)?,
         "credentials": crate::credential_vault::list(&hub.store)?,
-        "plugins": crate::plugin_review::queue()?,
+        "credentialAudit": crate::credential_vault::audit(hub),
+        "plugins": crate::plugin_review::detailed_queue()?,
         "adapters": crate::agent::adapters::panel(hub)?,
     }))
 }

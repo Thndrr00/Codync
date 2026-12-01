@@ -26,6 +26,20 @@ pub fn queue() -> Result<Value> {
     Ok(json!({"items": items, "count": items.len()}))
 }
 
+/// The terminal's one-answer queue: each row also carries its files and diff, so the review never
+/// needs a second round trip.
+pub fn detailed_queue() -> Result<Value> {
+    let mut queue = queue()?;
+    let mut items = Vec::new();
+    for item in queue["items"].as_array().cloned().unwrap_or_default() {
+        let id = item["id"].as_str().unwrap_or_default();
+        let version = item["version"].as_str().unwrap_or_default();
+        items.push(review(id, version).unwrap_or(item));
+    }
+    queue["items"] = json!(items);
+    Ok(queue)
+}
+
 /// `pluginReview {id, version}`: the whole payload and how it differs from the last approved version.
 pub fn review(id: &str, version: &str) -> Result<Value> {
     let held = plugins::staged(id, version)?;
