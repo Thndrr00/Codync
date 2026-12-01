@@ -161,6 +161,15 @@ fn contradictions_list_only_lines_a_later_version_dropped() {
 }
 
 #[test]
+fn instructions_keep_the_memory_separator_when_memory_is_empty() {
+    use crate::chat::instruction_blocks as blocks;
+    let f = fixture();
+    let text = blocks::render(&f.hub.store, &f.cfg);
+    let opening = crate::chat::memory::opening(&f.hub.store, &f.cfg);
+    assert!(text.ends_with(&format!("\n\n{opening}")), "the prompt stays byte-identical for an empty MEMORY.md");
+}
+
+#[test]
 fn context_leaves_out_optional_blocks_and_pins_notes_in_full() {
     use crate::chat::instruction_blocks as blocks;
     let f = fixture();

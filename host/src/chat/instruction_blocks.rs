@@ -137,10 +137,16 @@ impl Block {
 
 /// The instructions as sent: every block not left out, in order.
 pub fn render(store: &Store, cfg: &BotConfig) -> String {
-    blocks(store, cfg)
-        .into_iter()
-        .filter(|b| !b.omitted && !b.text.is_empty())
-        .map(|b| b.text)
+    text(&blocks(store, cfg))
+}
+
+/// The text of `blocks`, keeping the memory section's historical separators even when `MEMORY.md` is empty.
+/// With nothing left out or pinned this is byte-identical to the instructions before blocks existed.
+pub fn text(blocks: &[Block]) -> String {
+    blocks
+        .iter()
+        .filter(|b| !b.omitted && (!b.text.is_empty() || matches!(b.source, Source::Memory | Source::NotesIndex)))
+        .map(|b| b.text.as_str())
         .collect::<Vec<_>>()
         .join("\n\n")
 }

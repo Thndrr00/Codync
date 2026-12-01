@@ -29,12 +29,7 @@ fn percent(part: usize, whole: usize) -> usize {
 pub(super) fn section(hub: &Hub, cfg: &BotConfig) -> Result<Value> {
     let all = blocks::blocks(&hub.store, cfg);
     let sent: usize = all.iter().filter(|b| !b.omitted).map(blocks::Block::tokens).sum();
-    let live = all
-        .iter()
-        .filter(|b| !b.omitted && !b.text.is_empty())
-        .map(|b| b.text.as_str())
-        .collect::<Vec<_>>()
-        .join("\n\n");
+    let live = blocks::text(&all);
     let mut summary = format!(
         "About {sent} tokens of instructions open each new session, before the conversation and the engine's own prompt.\n\n"
     );
