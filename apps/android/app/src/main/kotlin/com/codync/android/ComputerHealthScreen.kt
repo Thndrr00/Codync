@@ -13,6 +13,10 @@ import com.codync.android.design.*
 @Composable internal fun ComputerHealthScreen(model: WorkspaceToolsModel) {
     var chosen by remember { mutableStateOf<Set<String>>(emptySet()) }
     LaunchedEffect(model) { model.loadHealth() }
+    LaunchedEffect(model.health) {
+        val ids = model.health?.cleanup?.candidates?.map { it.id }?.toSet() ?: emptySet()
+        if (chosen.isNotEmpty()) chosen = chosen.intersect(ids)
+    }
     CardSection("Computer health", footer = "Readings come from this computer. Cleanup only lists known-safe files and deletes the exact list you approve; workspace files larger than 25 MB appear too and are never removed without that approval.") {
         val health = model.health
         if (health == null) {

@@ -102,6 +102,9 @@ struct ComputerHealthView: View {
             if model.loading { WaitingRow("Reading this computer…") }
         }
         .task { await model.loadHealth() }
+        .onChange(of: model.health?.cleanup.candidates.map(\.id) ?? []) { _, ids in
+            chosen = chosen.intersection(Set(ids))
+        }
     }
 
     private func metric(_ title: String, _ value: String) -> some View {
