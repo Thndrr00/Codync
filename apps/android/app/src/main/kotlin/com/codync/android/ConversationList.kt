@@ -50,6 +50,8 @@ import kotlinx.coroutines.launch
     private val counter = NewMessageCounter()
     /** How many messages arrived since the reader left the bottom; shown on Jump to latest (idea 31). */
     val newMessages = mutableStateOf(0)
+    /** Another device's position (0…1), placed once when this conversation opens. */
+    internal var pendingRestore by mutableStateOf<Float?>(null)
     internal fun feed(ids: List<String>, atBottom: Boolean) { newMessages.value = counter.update(ids, atBottom) }
 }
 
@@ -87,10 +89,17 @@ import kotlinx.coroutines.launch
         }
     }
     LaunchedEffect(Unit) {
-        snapshotFlow { list.layoutInfo.totalItemsCount }.first { it > 0 }
+        val count = snapshotFlow { list.layoutInfo.totalItemsCount }.first { it > 0 }
         // The count can arrive mid-layout (the list is measured inside another layout): scroll on the next frame.
         withFrameNanos {}
-        list.scrollToEnd(animated = false)
+        val fraction = scroll.pendingRestore
+        if (fraction != null && fraction < 0.995f) {
+            scroll.pendingRestore = null
+            following.value = false
+            list.scrollToItem((fraction * (count - 1)).toInt().coerceIn(0, count - 1))
+        } else {
+            list.scrollToEnd(animated = false)
+        }
     }
     // The working steps can grow without a new chat entry. Follow their measured size,
     // not its offset (scrolling itself changes offsets), and always yield to the reader.

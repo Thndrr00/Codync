@@ -79,6 +79,7 @@ import kotlinx.serialization.json.putJsonArray
     val reduced = reduceMotion()
     var confirmDelete by remember { mutableStateOf<Bot?>(null) }
     var searchQuery by rememberSaveable(state.contextId) { mutableStateOf("") }
+    var palette by rememberSaveable(state.contextId) { mutableStateOf(false) }
     var activeFilter by rememberSaveable(state.contextId) { mutableStateOf(RosterFilter.All) }
     var searchReqSeq by remember { mutableLongStateOf(0L) }
     val allRoster = roster(state.bots)
@@ -175,7 +176,8 @@ import kotlinx.serialization.json.putJsonArray
                         onGroupByProjectChange = preferences::updateGroupByProject,
                         showGroupByProject = preferences.presentation == RosterPresentation.List,
                         bots = allRoster,
-                        Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
+                        onSearchEverything = { palette = true },
+                        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
                     )
                 }
                 RosterQuickActions(
@@ -239,6 +241,9 @@ import kotlinx.serialization.json.putJsonArray
                 }
             }
         }
+    }
+    if (palette) CodyncSheet(true, { palette = false }) {
+        CommandPalette(state, store) { palette = false }
     }
     val deleting = confirmDelete
     CodyncDialog(

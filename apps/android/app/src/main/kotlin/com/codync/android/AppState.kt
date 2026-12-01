@@ -29,6 +29,12 @@ data class AppState(
     val entries: List<Entry> = emptyList(),
     val pending: List<PendingSend> = emptyList(),
     val drafts: Map<String, ComposerDraft> = emptyMap(),
+    /** The host's draft and reading position for each chat, shared with every device. */
+    val syncedChats: Map<String, SyncedChat> = emptyMap(),
+    /** A draft another device changed while this one had newer text. */
+    val draftConflicts: Map<String, SyncedChat> = emptyMap(),
+    /** Approvals answered while the computer was unreachable. */
+    val offlineApprovals: List<OfflineOperation> = emptyList(),
     val uploadProgress: Map<String, Int> = emptyMap(),
     /** Files bots shared that this phone is downloading, has downloaded or couldn't, by file ID. */
     val fileDownloads: Map<String, FileDownloadState> = emptyMap(),

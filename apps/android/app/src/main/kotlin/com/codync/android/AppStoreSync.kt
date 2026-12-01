@@ -1,0 +1,231 @@
+package com.codync.android
+
+import com.codync.android.core.*
+import kotlinx.coroutines.*
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.*
+
+// Cross-device state (drafts and reading positions), global search and notification rules.
+// The computer owns all of it; this file only reads and writes through the same host methods
+// the other clients use.
+
+@Serializable data class ScrollAnchor(val seq: Long? = null, val ratio: Double? = null)
+
+@Serializable data class SyncedChat(
+    val botId: String,
+    val draft: String = "",
+    val draftRev: Long = 0,
+    val draftAt: Long = 0,
+    val draftDevice: String = "",
+    val lastReadSeq: Long = 0,
+    val scrollAnchor: ScrollAnchor? = null,
+    val readAt: Long = 0,
+)
+
+@Serializable data class SyncedChatValue(val chat: SyncedChat, val latestSeq: Long = 0, val unread: Long = 0)
+@Serializable data class SyncStateAnswer(val chats: List<SyncedChatValue> = emptyList(), val rev: Long = 0)
+@Serializable data class DraftSaveAnswer(val saved: Boolean = false, val state: SyncedChatValue)
+
+@Serializable data class NotificationRule(
+    val id: String,
+    val botId: String? = null,
+    val event: String = "all",
+    val channel: String = "push",
+    val quietStart: Int? = null,
+    val quietEnd: Int? = null,
+    val enabled: Boolean = true,
+)
+
+@Serializable data class NotificationSettings(
+    val timezone: String = "",
+    val quietStart: Int? = null,
+    val quietEnd: Int? = null,
+    val digest: String = "off",
+    val digestHour: Int = 9,
+    val rules: List<NotificationRule> = emptyList(),
+)
+
+@Serializable data class DigestItem(
+    val botId: String = "", val botName: String = "", val kind: String = "", val title: String = "",
+    val body: String = "", val from: String? = null, val at: Long = 0,
+)
+
+@Serializable data class NotificationViewAnswer(
+    val settings: NotificationSettings = NotificationSettings(),
+    val pending: List<DigestItem> = emptyList(),
+)
+
+@Serializable data class SearchAction(
+    val kind: String,
+    val botId: String? = null,
+    val entryId: String? = null,
+    val artifactId: String? = null,
+    val routineId: String? = null,
+    val settingsId: String? = null,
+    val path: String? = null,
+)
+
+@Serializable data class SearchBotResult(val id: String, val kind: String = "agent", val name: String, val description: String = "",
+    val avatarColor: String = "blue", val avatarShape: String = "blob", val action: SearchAction)
+
+@Serializable data class SearchMessageResult(val id: String, val botId: String, val botName: String = "", val seq: Long = 0,
+    val text: String = "", val createdAt: Long = 0, val action: SearchAction)
+
+@Serializable data class SearchArtifactResult(val id: String, val botId: String, val botName: String = "", val title: String,
+    val updatedAt: Long = 0, val approval: String = "approved", val action: SearchAction)
+
+@Serializable data class SearchFileResult(val name: String, val path: String, val botId: String? = null, val action: SearchAction)
+
+@Serializable data class SearchRoutineResult(val id: String, val botId: String, val botName: String = "", val name: String,
+    val enabled: Boolean = true, val nextRuns: List<Long>? = null, val action: SearchAction)
+
+@Serializable data class SearchSettingResult(val id: String, val label: String, val detail: String = "", val action: SearchAction)
+
+@Serializable data class GlobalSearchAnswer(
+    val query: String = "",
+    val bots: List<SearchBotResult> = emptyList(),
+    val messages: List<SearchMessageResult> = emptyList(),
+    val artifacts: List<SearchArtifactResult> = emptyList(),
+    val files: List<SearchFileResult> = emptyList(),
+    val routines: List<SearchRoutineResult> = emptyList(),
+    val settings: List<SearchSettingResult> = emptyList(),
+)
+
+@Serializable data class OfflineOperation(
+    val id: String, val kind: String, val botId: String, val clientNonce: String? = null, val replyTo: String? = null,
+    val entryId: String? = null, val optionId: String? = null, val routineId: String? = null, val routineName: String? = null,
+    val baseRev: Long? = null, val draft: String? = null, val text: String? = null,
+)
+
+@Serializable data class OfflineResult(val id: String, val kind: String = "", val botId: String = "", val status: String = "pending")
+@Serializable data class OfflineAnswer(val results: List<OfflineResult> = emptyList())
+
+/** Loads every device's draft and reading position; text typed here stays until the host answers. */
+private fun AppStore.isOnline() = state.value.connection is LinkState.Ready
+
+internal suspend fun AppStore.loadSyncedState() {
+    if (!isOnline()) return
+    val answer = runCatching { WireJson.decodeFromJsonElement<SyncStateAnswer>(
+        ready().call("syncState", buildJsonObject {})) }.getOrNull() ?: return
+    val chats = answer.chats.associate { it.chat.botId to it.chat }
+    mutableState.update { current ->
+        val drafts = current.drafts.toMutableMap()
+        for ((botId, chat) in chats) {
+            val lane = ComposerDraft.lane(botId, null)
+            if (drafts[lane]?.text.isNullOrEmpty() && chat.draft.isNotEmpty()) {
+                drafts[lane] = ComposerDraft(botId, text = chat.draft)
+            }
+        }
+        current.copy(syncedChats = chats, drafts = drafts)
+    }
+    persistDrafts()
+}
+
+/** Another device saved a draft or reading position: show it without waiting for a reconnect. */
+internal fun AppStore.applySyncedEvent(event: JsonObject) {
+    val chat = runCatching { WireJson.decodeFromJsonElement<SyncedChat>(event.getValue("chat")) }.getOrNull() ?: return
+    mutableState.update { current ->
+        val draft = current.drafts[ComposerDraft.lane(chat.botId, null)]
+        val drafts = if (draft?.text.isNullOrEmpty() && chat.draft.isNotEmpty()) {
+            current.drafts + (ComposerDraft.lane(chat.botId, null) to ComposerDraft(chat.botId, text = chat.draft))
+        } else current.drafts
+        val conflicts = if (draft?.text?.isNotEmpty() == true && draft.text != chat.draft) {
+            current.draftConflicts + (chat.botId to chat)
+        } else current.draftConflicts - chat.botId
+        current.copy(syncedChats = current.syncedChats + (chat.botId to chat), drafts = drafts, draftConflicts = conflicts)
+    }
+    persistDrafts()
+}
+
+/** Saves this chat's draft after a pause in typing. */
+internal fun AppStore.syncDraft(botId: String, text: String) {
+    contextScope.launch {
+        delay(700)
+        if (!isOnline() || state.value.drafts[ComposerDraft.lane(botId, null)]?.text != text) return@launch
+        val base = state.value.syncedChats[botId]?.draftRev ?: 0
+        val answer = runCatching { WireJson.decodeFromJsonElement<DraftSaveAnswer>(ready().call("saveSyncedDraft",
+            buildJsonObject { put("botId", botId); put("draft", text); put("baseRev", base) })) }.getOrNull() ?: return@launch
+        if (answer.saved) {
+            mutableState.update { it.copy(syncedChats = it.syncedChats + (botId to answer.state.chat),
+                draftConflicts = it.draftConflicts - botId) }
+        } else if (text != answer.state.chat.draft) {
+            mutableState.update { it.copy(draftConflicts = it.draftConflicts + (botId to answer.state.chat)) }
+        }
+    }
+}
+
+internal fun AppStore.resolveDraftConflict(botId: String, keepMine: Boolean) = action("draft-conflict:" + botId) {
+    val conflict = state.value.draftConflicts[botId] ?: return@action
+    if (!keepMine) {
+        mutableState.update { current ->
+            current.copy(drafts = current.drafts + (ComposerDraft.lane(botId, null) to ComposerDraft(botId, text = conflict.draft)))
+        }
+        persistDrafts()
+    }
+    ready().call("resolveOfflineConflict", buildJsonObject {
+        put("id", "draft:" + botId); put("kind", "draft"); put("botId", botId)
+        put("resolution", if (keepMine) "keepMine" else "keepTheirs")
+        put("draft", state.value.drafts[ComposerDraft.lane(botId, null)]?.text.orEmpty())
+    })
+    mutableState.update { it.copy(draftConflicts = it.draftConflicts - botId) }
+    loadSyncedState()
+}
+
+/** Saves where this phone is reading; the fraction survives different screen sizes. */
+internal fun AppStore.saveReadingPosition(botId: String, seq: Long, ratio: Double) {
+    contextScope.launch {
+        if (!isOnline()) return@launch
+        runCatching {
+            val answer = WireJson.decodeFromJsonElement<JsonObject>(ready().call("saveReadingPosition", buildJsonObject {
+                put("botId", botId); put("seq", seq)
+                put("anchor", buildJsonObject { put("seq", seq); put("ratio", ratio) })
+            }))
+            val chat = WireJson.decodeFromJsonElement<SyncedChatValue>(answer.getValue("state")).chat
+            mutableState.update { it.copy(syncedChats = it.syncedChats + (botId to chat)) }
+        }
+    }
+}
+
+internal fun AppStore.takeReadingAnchor(botId: String): ScrollAnchor? =
+    state.value.syncedChats[botId]?.scrollAnchor
+
+internal suspend fun AppStore.globalSearch(query: String): GlobalSearchAnswer? =
+    if (query.isBlank() || !isOnline()) null
+    else runCatching { WireJson.decodeFromJsonElement<GlobalSearchAnswer>(ready().call("globalSearch",
+        buildJsonObject { put("query", query) })) }.getOrNull()
+
+internal suspend fun AppStore.notificationRules(): NotificationViewAnswer? =
+    runCatching { WireJson.decodeFromJsonElement<NotificationViewAnswer>(ready().call("notificationRules", buildJsonObject {})) }.getOrNull()
+
+internal suspend fun AppStore.saveNotificationRules(settings: NotificationSettings): NotificationViewAnswer? =
+    runCatching { WireJson.decodeFromJsonElement<NotificationViewAnswer>(ready().call("setNotificationRules", buildJsonObject {
+        put("settings", WireJson.encodeToJsonElement(settings))
+    })) }.getOrNull()
+
+/** Messages that couldn't leave while the computer was away try again, with the same nonce. */
+internal fun AppStore.resumePendingSends() {
+    for (send in state.value.pending.filter { it.status == SendStatus.Failed }) {
+        contextScope.launch { deliver(send.copy(status = SendStatus.Sending, error = null)) }
+    }
+}
+
+/** Queued approvals (messages already have their own pending store). */
+internal fun AppStore.queueOfflineApproval(entry: Entry, option: String?) {
+    val operation = OfflineOperation("approval:${entry.id}:${option.orEmpty()}", "approval", entry.botId,
+        entryId = entry.id, optionId = option)
+    mutableState.update { it.copy(offlineApprovals = it.offlineApprovals + operation) }
+}
+
+internal suspend fun AppStore.flushOfflineApprovals() {
+    val queued = state.value.offlineApprovals
+    if (queued.isEmpty() || !isOnline()) return
+    val answer = runCatching { WireJson.decodeFromJsonElement<OfflineAnswer>(ready().call("offlineReconcile",
+        buildJsonObject { put("operations", WireJson.encodeToJsonElement(queued)) })) }.getOrNull() ?: return
+    for (result in answer.results) {
+        if (result.status == "pending") {
+            runCatching { ready().call("respondPermission", body("entryId" to result.id.substringAfter(":").substringBefore(":"),
+                "optionId" to result.id.substringAfterLast(":").ifEmpty { null })) }
+        }
+    }
+    mutableState.update { it.copy(offlineApprovals = emptyList()) }
+}
