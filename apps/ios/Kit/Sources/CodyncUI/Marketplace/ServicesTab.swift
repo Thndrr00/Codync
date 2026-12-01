@@ -6,6 +6,7 @@ import SwiftUI
 /// (or in the browser) and to ask for a check. Editing an address stays on the computer.
 struct ServicesTab: View {
     @Environment(BotStore.self) private var model
+    @Environment(\.openURL) private var openURL
     @State private var catalog: ServiceCatalog?
     @State private var loading = false
     @State private var checking: String?
@@ -51,6 +52,9 @@ struct ServicesTab: View {
                                         Button(L10n.tr("Open")) { opening = service }
                                             .buttonStyle(SecondaryButtonStyle())
                                             .controlSize(.small)
+                                        IconButton("Open in browser", systemImage: "safari") {
+                                            if let url = service.url.flatMap(URL.init(string:)) { openURL(url) }
+                                        }
                                     }
                                 }
                             }

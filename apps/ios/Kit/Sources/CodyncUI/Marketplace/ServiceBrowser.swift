@@ -11,34 +11,41 @@ struct ServiceBrowser: View {
     let service: ServiceCatalog.Service
 
     @Environment(\.openURL) private var openURL
+    @Environment(\.dismissModal) private var dismiss
     @State private var session: Session
     @State private var controller = ServiceWebController()
+    /// The service's own store, resolved once: its identifier is kept in this phone.
+    private let ownStore: WKWebsiteDataStore
 
     /// How the page signs in: the session the app already has, or the service's own account.
+    /// Codync's is where a phone starts, so opening a service never sends the person out of it.
     enum Session: String, Hashable, Identifiable {
         case app
         case own
         var id: String { rawValue }
     }
 
+    @MainActor
     init(service: ServiceCatalog.Service) {
         self.service = service
-        _session = State(initialValue: service.auth == "app" ? .app : .own)
+        _session = State(initialValue: .app)
+        ownStore = Self.persistentStore(for: service.id)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ModalHeader(service.name) {
-                if controller.canGoBack {
-                    IconButton("Back", systemImage: "chevron.left") { controller.back() }
+            // As `PageHeader` on Android: the close on a sheet's first page, back once it has gone somewhere.
+            if controller.canGoBack {
+                ScreenHeader {
+                    BackButton(action: controller.back)
+                } title: {
+                    title
+                } trailing: {
+                    actions
+                    IconButton("Close", systemImage: "xmark") { dismiss() }
                 }
-                ChoicePicker(selection: $session, options: [
-                    (.app, L10n.tr("Codync's")),
-                    (.own, L10n.tr("Its own")),
-                ])
-                IconButton("Open in browser", systemImage: "safari") {
-                    if let url = service.url.flatMap(URL.init(string:)) { openURL(url) }
-                }
+            } else {
+                ModalHeader(service.name) { actions }
             }
             Text(session == .app
                  ? L10n.tr("The session Codync already has: a service signed in here stays signed in.")
@@ -74,10 +81,31 @@ struct ServiceBrowser: View {
         }
     }
 
-    /// The app's own store, or a persistent store of this service's own (iOS 17's per-service stores).
+    private var title: some View {
+        Text(L10n.tr(service.name))
+            .font(.body.weight(.semibold))
+            .foregroundStyle(Palette.text)
+            .lineLimit(1)
+    }
+
+    @ViewBuilder private var actions: some View {
+        ChoicePicker(selection: $session, options: [
+            (.app, L10n.tr("Codync's")),
+            (.own, L10n.tr("Its own")),
+        ])
+        IconButton("Open in browser", systemImage: "safari") {
+            if let url = service.url.flatMap(URL.init(string:)) { openURL(url) }
+        }
+    }
+
     private var store: WKWebsiteDataStore {
-        guard session == .own else { return .default() }
-        let key = "service.store.\(service.id)"
+        session == .own ? ownStore : .default()
+    }
+
+    /// A persistent store of this service's own (iOS 17's per-service stores), kept across runs.
+    @MainActor
+    private static func persistentStore(for id: String) -> WKWebsiteDataStore {
+        let key = "service.store.\(id)"
         let defaults = UserDefaults.standard
         let identifier = defaults.string(forKey: key).flatMap(UUID.init(uuidString:)) ?? {
             let created = UUID()
@@ -109,7 +137,7 @@ private struct ServiceWebView: UIViewRepresentable {
     let store: WKWebsiteDataStore
     let controller: ServiceWebController
 
-    func makeCoordinator() -> Coordinator { Coordinator(url: url, controller: controller) }
+    func makeCoordinator() -> Coordinator { Coordinator(controller: controller) }
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
@@ -118,6 +146,9 @@ private struct ServiceWebView: UIViewRepresentable {
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator
         view.allowsBackForwardNavigationGestures = true
+        // The controller outlives a session switch, so its page state starts clean here.
+        controller.canGoBack = false
+        controller.failure = nil
         controller.start = url
         controller.webView = view
         view.load(URLRequest(url: url))
@@ -127,28 +158,32 @@ private struct ServiceWebView: UIViewRepresentable {
     func updateUIView(_ view: WKWebView, context: Context) {}
 
     @MainActor final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
-        let url: URL
         let controller: ServiceWebController
 
-        init(url: URL, controller: ServiceWebController) {
-            self.url = url
+        init(controller: ServiceWebController) {
             self.controller = controller
         }
 
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                      decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void) {
             guard let target = action.request.url else { return decisionHandler(.cancel) }
+            let scheme = target.scheme?.lowercased()
             // Web, mail and phone links stay usable; another app's scheme goes nowhere.
-            guard let scheme = target.scheme?.lowercased(), ["http", "https", "about"].contains(scheme) else {
-                if ["mailto", "tel"].contains(target.scheme?.lowercased() ?? "") { UIApplication.shared.open(target) }
+            guard let scheme, ["http", "https", "about"].contains(scheme) else {
+                if ["mailto", "tel"].contains(scheme ?? "") { UIApplication.shared.open(target) }
                 return decisionHandler(.cancel)
             }
-            // The service keeps its own pages; `target="_blank"` links open here rather than nowhere.
-            if action.targetFrame == nil {
-                webView.load(URLRequest(url: target))
-                return decisionHandler(.cancel)
-            }
+            // A new window's page opens here too, in `createWebViewWith`.
             decisionHandler(.allow)
+        }
+
+        /// `target="_blank"` and `window.open`: the service's page opens in this same web view.
+        func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                     for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+            if let target = action.request.url, ["http", "https", "about"].contains(target.scheme?.lowercased() ?? "") {
+                webView.load(URLRequest(url: target))
+            }
+            return nil
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
