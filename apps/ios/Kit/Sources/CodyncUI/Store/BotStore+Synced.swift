@@ -190,7 +190,14 @@ extension BotStore {
                         markLocal(nonce: nonce, botId: operation.botId, status: "delivering")
                     }
                 case "conflict":
-                    lastError = conflictText(operation, result)
+                    if operation.kind == "draft",
+                       let remote = try? await live.syncState(botId: operation.botId).chats.first?.chat {
+                        syncedChats[operation.botId] = remote
+                        draftConflicts[operation.botId] = (operation.draft ?? "", remote)
+                        offlineOperations.removeAll { $0.id == operation.id }
+                    } else {
+                        lastError = conflictText(operation, result)
+                    }
                 default:
                     await replay(operation, with: live)
                     offlineOperations.removeAll { $0.id == operation.id }

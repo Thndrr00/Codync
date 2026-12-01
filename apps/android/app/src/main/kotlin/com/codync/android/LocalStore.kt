@@ -75,7 +75,9 @@ class LocalStore(context: Context, val contextId: String = "local") {
 
     /** A removed computer's mirror (with its journal files) and composer drafts. */
     fun forgetComputerFiles(id: String) {
-        directory.listFiles()?.filter { it.name.startsWith("mirror-$id.") || it.name == "drafts-$id.json" }?.forEach { it.delete() }
+        directory.listFiles()?.filter {
+            it.name.startsWith("mirror-$id.") || it.name == "drafts-$id.json" || it.name == "offline-$id.json"
+        }?.forEach { it.delete() }
     }
 
     fun setupComplete(): Boolean = File(directory, "setup-complete").exists()

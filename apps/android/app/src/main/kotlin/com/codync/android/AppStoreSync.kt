@@ -281,11 +281,29 @@ internal suspend fun AppStore.flushOffline() {
         val operation = queued.firstOrNull { it.id == result.id } ?: continue
         when (result.status) {
             "applied" -> discardOffline(operation.id)
-            "conflict" -> conflict = "A queued ${operation.kind} changed on the computer. Open the chat to review it."
+            "conflict" -> if (operation.kind == "draft" && refreshSyncedChat(operation.botId) != null) {
+                discardOffline(operation.id)
+            } else {
+                conflict = "A queued ${operation.kind} changed on the computer. Open the chat to review it."
+            }
             else -> if (replay(operation)) discardOffline(operation.id)
         }
     }
     if (conflict != null) mutableState.update { it.copy(error = conflict) }
+}
+
+/** Another device's current draft, kept as a conflict against the text typed here. */
+private suspend fun AppStore.refreshSyncedChat(botId: String): SyncedChat? {
+    val answer = runCatching { WireJson.decodeFromJsonElement<SyncStateAnswer>(ready().call("syncState",
+        buildJsonObject { put("botId", botId) })) }.getOrNull() ?: return null
+    val chat = answer.chats.firstOrNull()?.chat ?: return null
+    mutableState.update { current ->
+        val local = current.drafts[ComposerDraft.lane(botId, null)]?.text.orEmpty()
+        current.copy(syncedChats = current.syncedChats + (botId to chat),
+            draftConflicts = if (local.isNotEmpty() && local != chat.draft) current.draftConflicts + (botId to chat)
+            else current.draftConflicts - botId)
+    }
+    return chat
 }
 
 private suspend fun AppStore.replay(operation: OfflineOperation): Boolean = runCatching {

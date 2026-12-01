@@ -433,6 +433,9 @@ export class BotStore extends BotSync {
         baseRev: operation.baseRev ?? 0,
       })
       if (answer.saved) this.syncedChats.set(operation.botId, answer.state.chat)
+      else if (operation.draft !== answer.state.chat.draft) {
+        this.draftConflicts.set(operation.botId, { local: operation.draft ?? '', remote: answer.state.chat })
+      }
       return
     }
     if (operation.kind === 'reading') {
