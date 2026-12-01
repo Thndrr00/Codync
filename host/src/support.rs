@@ -83,6 +83,7 @@ pub async fn submit(hub: &Arc<Hub>, body: &Value) -> Result<Value> {
         "at": crate::store::now_ms(),
         "state": "sending",
         "attempts": 0,
+        "lastAttemptAt": crate::store::now_ms(),
         "kind": kind,
         "description": description,
         "appVersion": report["versions"]["app"],
@@ -104,6 +105,7 @@ pub async fn retry(hub: &Arc<Hub>, body: &Value) -> Result<Value> {
     let Some(mut record) = find(hub, id)? else { bail!("That report is gone.") };
     ensure!(matches!(record["state"].as_str(), Some("failed" | "sending")), "That report is not waiting to be sent.");
     record["state"] = "sending".into();
+    record["lastAttemptAt"] = crate::store::now_ms().into();
     // The user asked now: the retry does not wait for the schedule.
     record["nextAttemptAt"] = Value::Null;
     save(hub, record.clone())?;
@@ -242,8 +244,9 @@ fn due(record: &Value, now: i64) -> bool {
         return false;
     }
     match record["state"].as_str() {
-        // A host that stopped mid-delivery leaves `sending`: try again on the next start.
-        Some("sending") => true,
+        // A host that stopped mid-delivery leaves `sending`: try again once no attempt could still be
+        // running (the request timeout is 15 s), so a background pass never races a live submit.
+        Some("sending") => record["lastAttemptAt"].as_i64().is_none_or(|at| now.saturating_sub(at) > 300_000),
         Some("failed") => record["nextAttemptAt"].as_i64().is_some_and(|at| at <= now),
         _ => false,
     }
@@ -381,6 +384,14 @@ mod tests {
         record["nextAttemptAt"] = json!(now - 1);
         assert!(!due(&record, now), "a report that used its attempts is not retried");
         assert!(due(&json!({"state": "sending", "attempts": 0}), now), "a host stopped mid-delivery");
+        assert!(
+            !due(&json!({"state": "sending", "attempts": 1, "lastAttemptAt": now - 10_000}), now),
+            "an attempt is still in flight"
+        );
+        assert!(
+            due(&json!({"state": "sending", "attempts": 1, "lastAttemptAt": now - 600_000}), now),
+            "an attempt was abandoned"
+        );
         assert!(!due(&json!({"state": "sent", "attempts": 1}), now));
     }
 }
