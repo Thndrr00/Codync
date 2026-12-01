@@ -37,11 +37,12 @@ applies it through the same import path; imported routines start off and new bot
 
 ## Key recovery
 
-`revealBackupKey` (computer only) answers `{ key, fingerprint, notice }`: the recovery code is the
-32-byte key in base64url. Store it somewhere private; it is the only way to read backups if this
-computer's vault is lost. `recoverBackupKey { key }` (computer only) checks the code against the
-latest backup before saving it in the vault. `keyFingerprint` is the first 16 hex characters of the
-key's SHA-256, so a person can compare the code they kept with what the computer shows.
+`revealBackupKey` answers `{ key, fingerprint, notice }`: the recovery code is the 32-byte key in
+base64url. Store it somewhere private; it is the only way to read backups if this computer's vault
+is lost. `recoverBackupKey { key }` checks the code against the latest backup before saving it in the
+vault. A paired device needs the control scope, like every other host method here; the code travels
+only through the end-to-end encrypted channel. `keyFingerprint` is the first 16 hex characters of
+the key's SHA-256, so a person can compare the code they kept with what the computer shows.
 
 ## Clients
 
