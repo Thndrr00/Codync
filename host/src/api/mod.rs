@@ -18,6 +18,7 @@ mod marketplace;
 mod network;
 mod openapi;
 mod openapi_events;
+mod openapi_methods;
 mod origin;
 mod plugins;
 mod rebinding;
