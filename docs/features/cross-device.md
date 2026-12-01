@@ -55,9 +55,10 @@ an optional rule-specific window. The most specific enabled rule wins before the
 is sealed. Quiet hours and a daily digest hold alerts in `sync.digest.v1`; the host sends
 one summary when the window opens (or once a day at the chosen hour). A rule's own
 window holds its lines as well as the global quiet hours. `notificationDigest` previews
-what waits and `flushNotificationDigest` sends it now. Desktop evaluates the same
-document before it raises a system notification, so a bot set to **In app only** or
-**Off** never reaches the system card.
+what waits and `flushNotificationDigest` sends it now. The summary also reaches
+connected desktop and terminal clients as a `notificationDigest` event. Desktop
+evaluates the same document before it raises an individual system card, so a bot set to
+**In app only** or **Off** never reaches the system card.
 
 ## Push actions, Live Activities and widgets (45)
 
