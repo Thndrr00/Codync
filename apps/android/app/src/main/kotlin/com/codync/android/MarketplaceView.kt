@@ -429,7 +429,7 @@ import kotlinx.coroutines.launch
         }
     }
     CodyncSheet(addingNode, { addingNode = false }) { SetupTerminal(null, "node", null, state, store) { addingNode = false } }
-    CodyncSheet(viewingService, { viewingService = null }) { ServiceBrowser(it) { url -> uri.openUri(url) } }
+    CodyncSheet(viewingService, { viewingService = null }, drag = false) { ServiceBrowser(it) { url -> uri.openUri(url) } }
 }
 
 /** The computer it all lives on, credentials beside the title, and the way to what's installed. */

@@ -110,6 +110,7 @@ internal object SheetMetrics {
     onDismiss: () -> Unit,
     detents: Set<SheetDetent> = setOf(SheetDetent.Expanded),
     initialDetent: SheetDetent = if (SheetDetent.Medium in detents) SheetDetent.Medium else SheetDetent.Expanded,
+    drag: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val shown = remember { Animatable(0f) }
@@ -131,6 +132,7 @@ internal object SheetMetrics {
             isPresented = isPresented,
             detents = detents.ifEmpty { setOf(SheetDetent.Expanded) },
             initialDetent = initialDetent,
+            drag = drag,
             dismiss = { dismiss() },
             content = content,
         )
@@ -143,11 +145,12 @@ internal object SheetMetrics {
     onDismiss: () -> Unit,
     detents: Set<SheetDetent> = setOf(SheetDetent.Expanded),
     initialDetent: SheetDetent = if (SheetDetent.Medium in detents) SheetDetent.Medium else SheetDetent.Expanded,
+    drag: Boolean = true,
     content: @Composable (T) -> Unit,
 ) {
     var last by remember { mutableStateOf(item) }
     if (item != null) last = item
-    CodyncSheet(item != null, onDismiss, detents, initialDetent) { last?.let { content(it) } }
+    CodyncSheet(item != null, onDismiss, detents, initialDetent, drag) { last?.let { content(it) } }
 }
 
 @Composable private fun SheetFrame(
@@ -155,6 +158,7 @@ internal object SheetMetrics {
     isPresented: Boolean,
     detents: Set<SheetDetent>,
     initialDetent: SheetDetent,
+    drag: Boolean,
     dismiss: () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -265,9 +269,10 @@ internal object SheetMetrics {
                             scope.launch { sheetOffset.snapTo((sheetOffset.value + delta).coerceAtLeast(0f)) }
                         },
                         Orientation.Vertical,
+                        enabled = drag,
                         onDragStopped = { velocity -> release(velocity) },
                     )
-                    .nestedScroll(pull)
+                    .then(if (drag) Modifier.nestedScroll(pull) else Modifier)
             ) {
                 val visibleSheetHeightDp = with(density) { (height - slideOffset.coerceAtLeast(0f)).coerceAtLeast(0f).toDp() }
                 CompositionLocalProvider(LocalDismissModal provides dismiss) {

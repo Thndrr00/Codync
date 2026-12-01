@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.codync.android.design.ChoicePicker
 import com.codync.android.design.IconButton
-import com.codync.android.design.ModalHeader
+import com.codync.android.design.PageHeader
 import com.codync.android.design.Palette
 import com.codync.android.design.SecondaryButton
 import com.codync.android.design.Type
@@ -47,8 +47,7 @@ internal fun ServiceBrowser(service: ServiceEntry, openInBrowser: (String) -> Un
     var failure by remember(service.id) { mutableStateOf<String?>(null) }
     BackHandler(enabled = canGoBack) { web?.goBack() }
     Column(Modifier.fillMaxSize()) {
-        ModalHeader(service.name) {
-            if (canGoBack) IconButton("Back", "chevron.left") { web?.goBack() }
+        PageHeader(service.name, pop = if (canGoBack) ({ web?.goBack() }) else null) {
             ChoicePicker(session, listOf("app" to tr("Codync's"), "own" to tr("Its own")), { session = it }, label = tr("Session"))
             IconButton("Open in browser", "safari") { service.url?.let(openInBrowser) }
         }
@@ -92,13 +91,17 @@ internal fun ServiceBrowser(service: ServiceEntry, openInBrowser: (String) -> Un
                                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                                     val target = request.url
                                     val scheme = target.scheme?.lowercase()
-                                    if (scheme == "http" || scheme == "https") return false
-                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, target)) }
+                                    if (scheme == "http" || scheme == "https" || scheme == "about") return false
+                                    // Mail and phone links only: another app's scheme goes nowhere.
+                                    if (scheme == "mailto" || scheme == "tel") {
+                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, target)) }
+                                    }
                                     return true
                                 }
 
                                 override fun onPageFinished(view: WebView, url: String) {
                                     canGoBack = view.canGoBack
+                                    failure = null
                                 }
 
                                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
