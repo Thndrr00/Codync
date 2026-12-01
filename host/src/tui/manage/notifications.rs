@@ -136,7 +136,9 @@ impl NotifySheet {
             }
             NotifyRow::Rule(index, field) => self.cycle_rule(app, index, field, delta),
         }
-        self.dirty = true;
+        if row != NotifyRow::Timezone {
+            self.dirty = true;
+        }
     }
 
     fn cycle_rule(&mut self, app: &App, index: usize, field: NotifyField, delta: isize) {
