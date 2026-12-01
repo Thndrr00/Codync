@@ -627,7 +627,12 @@ sheet stays empty. The extra `export`, `versions`,
 `importStudioSystem` are additive too; `designFileVersions` and `designFileVersion` are new host
 methods an older host answers as unknown. `importStudioSystem` keeps the project path working, and
 a client that leaves `projectId` out reads the studio's own library. `importDesignFolder` is additive
-too: an older host answers an unknown method and the bot settings leave **Import folder…** out. A group's
+too: an older host answers an unknown method and the bot settings leave **Import folder…** out.
+The seven brand kit methods (`brandKits`, `brandKit`, `brandKitBaseTokens`, `brandKitDocument`,
+`saveBrandKit`, `applyBrandKit`, `deleteBrandKit`) are additive in the same way: an older host answers an unknown
+method, the desktop leaves the page's editor out, and the phone and terminal pages say so. A kit's
+design system is an ordinary imported system, so a client that only knows `designSystems` sees and
+picks it without knowing brand kits exist. A group's
 `designSystem` is the same additive field on its bot row: an older client ignores it and an older host
 leaves a group's members on their workspace pin. MCP write tools are classified by this host, not by the
 daemon, so an older studio needs no change.
