@@ -37,7 +37,7 @@ public extension HostClient {
 
     func testCredential(_ id: String) async throws -> CredentialTestAnswer {
         struct Body: Encodable { var id: String }
-        return try await call("credentialTest", Body(id: id), timeout: 60)
+        return try await call("credentialTest", Body(id: id), timeout: 120)
     }
 
     func credentialAudit() async throws -> CredentialAudit {

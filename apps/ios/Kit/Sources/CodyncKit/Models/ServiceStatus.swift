@@ -1,7 +1,7 @@
 import Foundation
 
-/// One service this computer runs (`servicesOverview`): n8n or OpenDesign. The answer carries no
-/// `path`, log or loopback address; actions stay on the desktop.
+/// One service this computer runs (`servicesOverview`): n8n, OpenDesign or ComfyUI. The answer
+/// carries no `path`, log or loopback address; actions stay on the desktop.
 public struct ServiceStatus: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var name: String

@@ -67,8 +67,11 @@ pub fn list(store: &crate::store::Store) -> Result<Value> {
         }
         let (service, name) = service_of(&slot);
         let meta = meta(store, &slot);
+        let id = Target::Vault(slot.clone()).id();
+        let rotatable = slot != CONNECTORS;
+        let requires_value = !host_generated(&slot);
         items.push(json!({
-            "id": Target::Vault(slot.clone()).id(),
+            "id": id,
             "label": label_of(&slot),
             "service": service,
             "serviceName": name,
@@ -76,8 +79,8 @@ pub fn list(store: &crate::store::Store) -> Result<Value> {
             "slot": slot,
             "updatedAt": meta["updatedAt"],
             "fingerprint": meta["fingerprint"],
-            "rotatable": slot != CONNECTORS,
-            "requiresValue": !host_generated(&slot),
+            "rotatable": rotatable,
+            "requiresValue": requires_value,
             "testable": true,
         }));
     }
@@ -91,12 +94,12 @@ pub fn list(store: &crate::store::Store) -> Result<Value> {
         for field in fields {
             items.push(json!({
                 "id": Target::Connector { id: connector.id.clone(), field: field.clone() }.id(),
-                "label": field,
+                "label": field.clone(),
                 "service": "connectors",
                 "serviceName": connector.name,
                 "kind": "connector",
                 "slot": CONNECTORS,
-                "connectorId": connector.id,
+                "connectorId": connector.id.clone(),
                 "field": field,
                 "updatedAt": meta["updatedAt"],
                 "fingerprint": Value::Null,
@@ -109,7 +112,8 @@ pub fn list(store: &crate::store::Store) -> Result<Value> {
     items.sort_by(|a, b| {
         (a["serviceName"].as_str(), a["label"].as_str()).cmp(&(b["serviceName"].as_str(), b["label"].as_str()))
     });
-    Ok(json!({"items": items, "count": items.len()}))
+    let count = items.len();
+    Ok(json!({"items": items, "count": count}))
 }
 
 /// `credentialRotate {id, value?}`: a new provider value, or a fresh secret for a slot Codync owns.
@@ -263,7 +267,7 @@ fn meta(store: &crate::store::Store, slot: &str) -> Value {
 
 /// Codync keeps these itself, so it can make a new one without asking the person for a value.
 fn host_generated(slot: &str) -> bool {
-    matches!(slot, OPEN_DESIGN_TOKEN | WEBHOOK_SECRET | "enterprise.scim.token")
+    matches!(slot, OPEN_DESIGN_TOKEN | WEBHOOK_SECRET | "enterprise.scim")
 }
 
 fn random_secret() -> String {
@@ -340,9 +344,7 @@ mod tests {
     use crate::store::Store;
 
     fn store() -> Store {
-        let dir = std::env::temp_dir().join(format!("codync-vault-{}", uuid::Uuid::new_v4()));
-        std::fs::create_dir_all(&dir).expect("dir");
-        let store = Store::open(&dir.join("codync.db")).expect("store");
+        let store = Store::open(std::path::Path::new(":memory:")).expect("store");
         market::vault::write(&store, "linear.key", "lin_api_secret").expect("write");
         store
     }

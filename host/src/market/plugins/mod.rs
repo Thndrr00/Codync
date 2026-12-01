@@ -15,7 +15,8 @@
 //! 16 MB and must be `.zip` or `.tar.gz` over https, under the egress policy. Hidden files and
 //! folders are never copied, so a plugin can't bring a `.env` or a `.git` folder. There is no
 //! cloud registry: the index is a local file the owner can read and edit (revoking a plugin is one
-//! of its fields). No client UI exists yet: the methods are host-only for now.
+//! of its fields). Clients show the registry and the review queue in Extensions and Extensions
+//! health; every install still waits for the owner's approval.
 
 mod install;
 pub mod manifest;

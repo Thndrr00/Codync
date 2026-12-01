@@ -39,18 +39,21 @@ pub fn overview(hub: &Hub) -> Result<Value> {
             .map(|tools| serde_json::to_value(tools).unwrap_or_else(|_| json!([])))
             .unwrap_or_else(|_| json!([]));
         let last_test = hub.store.kv_get(&tested_key(id)).and_then(|raw| serde_json::from_str::<Value>(&raw).ok());
+        let name = connector["name"].as_str().unwrap_or(id).to_owned();
+        let tool_count = tools.as_array().map_or(0, Vec::len);
+        let enabled = !users.is_empty();
         items.push(json!({
             "id": id,
-            "name": connector["name"],
-            "description": connector["description"],
-            "kind": connector["kind"],
-            "auth": connector["auth"],
-            "keys": connector["keys"],
+            "name": name,
+            "description": connector["description"].as_str().unwrap_or_default(),
+            "kind": connector["kind"].as_str().unwrap_or_default(),
+            "auth": connector["auth"].as_str().unwrap_or("none"),
+            "keys": connector["keys"].as_array().cloned().unwrap_or_default(),
             "url": connector["url"],
-            "enabled": !users.is_empty(),
+            "enabled": enabled,
             "bots": users,
             "tools": tools,
-            "toolCount": tools.as_array().map_or(0, Vec::len),
+            "toolCount": tool_count,
             "lastFailure": connector.get("lastFailure").cloned().unwrap_or(Value::Null),
             "lastTest": last_test,
         }));
@@ -63,7 +66,8 @@ pub fn everything(hub: &Hub) -> Result<Value> {
     Ok(json!({
         "connectors": overview(hub)?,
         "credentials": crate::credential_vault::list(&hub.store)?,
-        "plugins": crate::plugin_review::queue()?,
+        "credentialAudit": crate::credential_vault::audit(hub),
+        "plugins": crate::plugin_review::detailed_queue()?,
         "adapters": crate::agent::adapters::panel(hub)?,
     }))
 }
@@ -141,7 +145,7 @@ mod tests {
 
     fn hub() -> (Arc<Hub>, tempfile_dir::Dir) {
         let dir = tempfile_dir::Dir::new();
-        let store = Store::open(&dir.path().join("codync.db")).expect("store");
+        let store = Store::open(std::path::Path::new(":memory:")).expect("store");
         let hub = Hub::new(
             store,
             "test".into(),

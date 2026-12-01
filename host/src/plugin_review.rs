@@ -23,7 +23,22 @@ pub fn queue() -> Result<Value> {
     items.sort_by(|a, b| {
         (a["title"].as_str(), a["version"].as_str()).cmp(&(b["title"].as_str(), b["version"].as_str()))
     });
-    Ok(json!({"items": items, "count": items.len()}))
+    let count = items.len();
+    Ok(json!({"items": items, "count": count}))
+}
+
+/// The terminal's one-answer queue: each row also carries its files and diff, so the review never
+/// needs a second round trip.
+pub fn detailed_queue() -> Result<Value> {
+    let mut queue = queue()?;
+    let mut items = Vec::new();
+    for item in queue["items"].as_array().cloned().unwrap_or_default() {
+        let id = item["id"].as_str().unwrap_or_default();
+        let version = item["version"].as_str().unwrap_or_default();
+        items.push(review(id, version).unwrap_or(item));
+    }
+    queue["items"] = json!(items);
+    Ok(queue)
 }
 
 /// `pluginReview {id, version}`: the whole payload and how it differs from the last approved version.
@@ -142,7 +157,7 @@ fn file_map(root: &Path) -> Result<BTreeMap<String, FileInfo>> {
                 .replace('\\', "/");
             let bytes = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
             let sha256 = STANDARD.encode(Sha256::digest(&bytes));
-            files.insert(relative, FileInfo { size: meta.len(), sha256: sha256[..16].to_owned() });
+            files.insert(relative, FileInfo { size: meta.len(), sha256: sha256.chars().take(16).collect() });
         }
     }
     Ok(files)

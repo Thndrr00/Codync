@@ -93,6 +93,17 @@ impl Health {
             );
             rows.push(Row { label: text(item, "label").to_owned(), detail, target: Some(Target::Credential(id)) });
         }
+        let activity = data["credentialAudit"]["lines"].as_array().map_or(0, Vec::len);
+        if activity > 0 {
+            rows.push(Row { label: "Credential activity".into(), detail: format!("{activity} lines"), target: None });
+            for line in data["credentialAudit"]["lines"].as_array().into_iter().flatten().take(5) {
+                rows.push(Row {
+                    label: format!("  {}", text(line, "action")),
+                    detail: text(line, "detail").to_owned(),
+                    target: None,
+                });
+            }
+        }
         rows.push(Row {
             label: "Plugin review".into(),
             detail: "nothing installs until approved".into(),
@@ -114,6 +125,33 @@ impl Health {
                     .join(" ")
             );
             rows.push(Row { label: text(item, "title").to_owned(), detail, target: Some(target) });
+            if let Some(diff) = item.get("diff").filter(|diff| diff.is_object()) {
+                let files = &diff["files"];
+                rows.push(Row {
+                    label: format!("  changes since {}", text(item, "diffFrom")),
+                    detail: format!(
+                        "+ {} · ~ {} · − {}",
+                        files["added"].as_array().map_or(0, Vec::len),
+                        files["changed"].as_array().map_or(0, Vec::len),
+                        files["removed"].as_array().map_or(0, Vec::len)
+                    ),
+                    target: None,
+                });
+                for capability in diff["manifest"]["capabilitiesAdded"].as_array().into_iter().flatten() {
+                    rows.push(Row {
+                        label: format!("  new permission: {}", capability.as_str().unwrap_or_default()),
+                        detail: "approving this version grants it".into(),
+                        target: None,
+                    });
+                }
+            }
+            for file in item["files"].as_array().into_iter().flatten().take(5) {
+                rows.push(Row {
+                    label: format!("  {}", text(file, "path")),
+                    detail: format!("{} bytes", file["size"].as_u64().unwrap_or(0)),
+                    target: None,
+                });
+            }
         }
         rows.push(Row { label: "Agent adapters".into(), detail: "workarounds and failures".into(), target: None });
         for adapter in data["adapters"]["adapters"].as_array().into_iter().flatten() {
@@ -129,11 +167,13 @@ impl Health {
                 target: None,
             });
             for workaround in adapter["workarounds"].as_array().into_iter().flatten() {
-                rows.push(Row {
-                    label: format!("  {}", text(workaround, "defect")),
-                    detail: format!("{} · {}", text(workaround, "patch"), text(workaround, "dropWhen")),
-                    target: None,
-                });
+                let upstream = text(workaround, "upstream");
+                let detail = if upstream.is_empty() {
+                    format!("{} · {}", text(workaround, "patch"), text(workaround, "dropWhen"))
+                } else {
+                    format!("{} · {} · {upstream}", text(workaround, "patch"), text(workaround, "dropWhen"))
+                };
+                rows.push(Row { label: format!("  {}", text(workaround, "defect")), detail, target: None });
             }
             for failure in adapter["failures"].as_array().into_iter().flatten() {
                 rows.push(Row {

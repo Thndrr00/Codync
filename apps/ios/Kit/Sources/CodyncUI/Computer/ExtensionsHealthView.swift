@@ -13,6 +13,7 @@ public struct ExtensionsHealthView: View {
     @State private var adapters: [AcpAdapter] = []
     @State private var loading = true
     @State private var error: String?
+    @State private var unavailable: [String] = []
     @State private var busy: String?
     @State private var rotating: CredentialReference?
     @State private var reviewing: PluginReviewSummary?
@@ -39,6 +40,12 @@ public struct ExtensionsHealthView: View {
                     }
                 } else {
                     if let error { CardSection(footer: error) { Text(L10n.tr("Some checks didn't finish.")).foregroundStyle(Palette.danger) } }
+                    if !unavailable.isEmpty {
+                        CardSection(footer: L10n.tr("Update Codync on this computer to see this panel.")) {
+                            Text("\(L10n.tr("Not available:")) \(unavailable.joined(separator: ", "))")
+                                .foregroundStyle(Palette.secondary)
+                        }
+                    }
                     connectorSections
                     credentialSection
                     pluginSection
@@ -208,6 +215,12 @@ public struct ExtensionsHealthView: View {
         credentials = vault?.items ?? []
         plugins = queue?.items ?? []
         adapters = panel?.adapters ?? []
+        unavailable = [
+            health == nil ? L10n.tr("Connectors") : nil,
+            vault == nil ? L10n.tr("Credentials") : nil,
+            queue == nil ? L10n.tr("Plugin review") : nil,
+            panel == nil ? L10n.tr("Agent adapters") : nil,
+        ].compactMap { $0 }
         if let auditAnswer = try? await store.credentialAudit() { audit = auditAnswer.lines }
         if health == nil && vault == nil && queue == nil && panel == nil {
             error = L10n.tr("Update Codync on this computer to see its extension health.")

@@ -39,7 +39,7 @@ internal suspend fun AppStore.rotateCredential(id: String, value: String? = null
     }))
 
 internal suspend fun AppStore.testCredential(id: String): CredentialTestAnswer =
-    WireJson.decodeFromJsonElement(hostQuery("credentialTest", buildJsonObject { put("id", id) }))
+    WireJson.decodeFromJsonElement(hostQuery("credentialTest", buildJsonObject { put("id", id) }, 120_000))
 
 internal suspend fun AppStore.credentialAudit(): CredentialAudit =
     WireJson.decodeFromJsonElement(hostQuery("credentialAudit", buildJsonObject {}))

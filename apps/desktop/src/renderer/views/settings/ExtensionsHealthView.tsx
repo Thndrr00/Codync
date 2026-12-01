@@ -48,27 +48,26 @@ function ExtensionsHealthBody() {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [unavailable, setUnavailable] = useState<string[]>([])
   const [rotating, setRotating] = useState<CredentialReference | null>(null)
   const [reviewing, setReviewing] = useState<PluginReviewSummary | null>(null)
 
   const load = async () => {
     setError(null)
-    const client = await store.ready()
-    const [health, credentials, queueAnswer, panel, log] = await Promise.allSettled([
-      client.call<ConnectorHealthOverview>('connectorHealth', {}, 60_000),
-      client.call<CredentialVault>('credentialVault', {}, 60_000),
-      client.call<PluginReviewQueue>('pluginReviewQueue', {}, 60_000),
-      client.call<AcpAdapterOverview>('acpAdapters', {}, 60_000),
-      client.call<CredentialAudit>('credentialAudit', {}, 60_000),
-    ])
-    if (health.status === 'fulfilled') setConnectors(health.value)
-    if (credentials.status === 'fulfilled') setVault(credentials.value)
-    if (queueAnswer.status === 'fulfilled') setQueue(queueAnswer.value)
-    if (panel.status === 'fulfilled') setAdapters(panel.value)
-    if (log.status === 'fulfilled') setAudit(log.value.lines)
-    if ([health, credentials, queueAnswer, panel].every((answer) => answer.status === 'rejected')) {
-      setError(tr('Update Codync on this computer to see its extension health.'))
-    }
+    const client = await store.ready().catch((e) => {
+      setError(errorText(e))
+      setLoading(false)
+      return null
+    })
+    if (!client) return
+    const missing: string[] = []
+    try { setConnectors(await client.call<ConnectorHealthOverview>('connectorHealth', {}, 60_000)) } catch { missing.push(tr('Connectors')) }
+    try { setVault(await client.call<CredentialVault>('credentialVault', {}, 60_000)) } catch { missing.push(tr('Credentials')) }
+    try { setQueue(await client.call<PluginReviewQueue>('pluginReviewQueue', {}, 60_000)) } catch { missing.push(tr('Plugin review')) }
+    try { setAdapters(await client.call<AcpAdapterOverview>('acpAdapters', {}, 60_000)) } catch { missing.push(tr('Agent adapters')) }
+    try { setAudit((await client.call<CredentialAudit>('credentialAudit', {}, 60_000)).lines) } catch { /* an older host has no credential log */ }
+    setUnavailable(missing)
+    if (missing.length === 4) setError(tr('Update Codync on this computer to see its extension health.'))
     setLoading(false)
   }
 
@@ -103,6 +102,10 @@ function ExtensionsHealthBody() {
       {error ? (
         <CardSection footer={error}>
           <Text tone="secondary">{tr("Some checks didn't finish.")}</Text>
+        </CardSection>
+      ) : unavailable.length > 0 ? (
+        <CardSection footer={tr('Update Codync on this computer to see this panel.')}>
+          <Text tone="secondary">{tr('Not available:')} {unavailable.join(', ')}</Text>
         </CardSection>
       ) : null}
 
@@ -163,7 +166,7 @@ function ExtensionsHealthBody() {
                 </Text>
               </div>
               <HStack gap={6}>
-                <Button kind="secondary" disabled={busy !== null || !item.testable} onClick={() => act(`cred-${item.id}`, () => store.ready().then((client) => client.call('credentialTest', { id: item.id }, 60_000)))}>
+                <Button kind="secondary" disabled={busy !== null || !item.testable} onClick={() => act(`cred-${item.id}`, () => store.ready().then((client) => client.call('credentialTest', { id: item.id }, 120_000)))}>
                   {tr('Test')}
                 </Button>
                 <Button

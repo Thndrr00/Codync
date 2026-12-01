@@ -250,6 +250,7 @@ pub fn panel(hub: &Hub) -> Result<Value> {
         if id.is_empty() {
             continue;
         }
+        let name = adapter["name"].as_str().unwrap_or(&id).to_owned();
         let rows: Vec<&Workaround> = WORKAROUNDS.iter().filter(|row| row.adapter == group(&id)).collect();
         let upstream: Vec<Value> = rows
             .iter()
@@ -257,9 +258,9 @@ pub fn panel(hub: &Hub) -> Result<Value> {
             .map(|row| json!({"label": row.upstream, "url": row.upstream.starts_with("http").then_some(row.upstream)}))
             .collect();
         items.push(json!({
-            "id": id,
-            "name": adapter["name"],
-            "description": adapter["description"],
+            "id": id.clone(),
+            "name": name,
+            "description": adapter["description"].as_str().unwrap_or_default(),
             "version": version(&id),
             "installed": adapter["installed"],
             "available": adapter["available"],

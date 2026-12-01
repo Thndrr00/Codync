@@ -14,7 +14,7 @@ use crate::agent::backends;
 use crate::agent::process::Process;
 use crate::hub::Hub;
 use crate::store::Store;
-use anyhow::{Context, Result, anyhow, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -25,6 +25,8 @@ use tokio::process::Command;
 use tokio::sync::broadcast;
 
 mod backup;
+mod models;
+mod update;
 
 const DEFAULT_PORT: u16 = 8188;
 const READY_TIMEOUT: Duration = Duration::from_secs(180);
@@ -34,7 +36,6 @@ const KV_PORT: &str = "comfyui.port";
 const KV_ENABLED: &str = "comfyui.enabled";
 /// The commit a managed update replaced; `comfyRollback` returns to it.
 const KV_PREVIOUS: &str = "comfyui.previous";
-const MAX_MODELS: usize = 2000;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum State {
@@ -234,11 +235,13 @@ impl ComfyUI {
             (path, settings.port)
         };
         check_install(&path)?;
-        let python = tokio::task::spawn_blocking(move || python_for(&path)).await??;
+        let python_path = path.clone();
+        let python = tokio::task::spawn_blocking(move || python_for(&python_path)).await??;
         let mut command = Command::new(python);
+        let port_arg = port.to_string();
         command
             .arg("main.py")
-            .args(["--listen", "127.0.0.1", "--port", &port.to_string(), "--disable-auto-launch"])
+            .args(["--listen", "127.0.0.1", "--port", port_arg.as_str(), "--disable-auto-launch"])
             .current_dir(&path)
             .env("PYTHONUNBUFFERED", "1")
             .stdout(std::process::Stdio::piped())
@@ -304,150 +307,9 @@ impl ComfyUI {
         }))
     }
 
-    /// `comfyModels`: the model folders and files under the checkout's `models` folder.
-    pub async fn models(&self) -> Result<Value> {
-        let path = self.settings.locked().path.clone().context("Choose the ComfyUI install folder first.")?;
-        tokio::task::spawn_blocking(move || list_models(&path)).await?
-    }
-
     /// `comfyBackups`: the zips this computer keeps.
     pub fn backups(&self) -> Value {
         backup::list()
-    }
-
-    /// `backupComfy`: a backup of the person's data; a running service pauses while it reads.
-    pub async fn backup_now(self: &Arc<Self>) -> Result<Value> {
-        let _maintenance = self.maintenance.lock().await;
-        let path = self.settings.locked().path.clone().context("Choose the ComfyUI install folder first.")?;
-        let was_running = matches!(*self.state.locked(), State::Running);
-        if was_running {
-            self.generation.fetch_add(1, Ordering::SeqCst);
-            self.stop_process().await;
-            self.set_state(State::Stopped);
-        }
-        let written = backup::now(&path, "manual");
-        if was_running {
-            self.start();
-        }
-        let written = written?;
-        let mut answer = backup::list();
-        answer["created"] = json!(written.map(|path| path.to_string_lossy().into_owned()));
-        Ok(answer)
-    }
-
-    /// `comfyUpdate`: the checkout's commit and whether its upstream moved.
-    pub async fn update_info(&self) -> Value {
-        let Some(path) = self.settings.locked().path.clone() else {
-            return json!({"manageable": false, "message": "Choose the ComfyUI install folder first."});
-        };
-        let mut value = tokio::task::spawn_blocking(move || update_info(&path)).await.unwrap_or_else(
-            |error| json!({"manageable": false, "message": format!("Couldn't read the ComfyUI checkout: {error}")}),
-        );
-        if let Some(previous) = self.previous.locked().clone() {
-            value["previous"] = json!(previous);
-        }
-        value
-    }
-
-    /// `comfyUpdateCheck`: fetches the upstream and reports the new commit; changes nothing.
-    pub async fn update_check(self: &Arc<Self>) -> Result<Value> {
-        let _maintenance = self.maintenance.lock().await;
-        let path = self.git_path()?;
-        let fetched = tokio::time::timeout(Duration::from_secs(90), git(&path, &["fetch", "--quiet", "origin"])).await;
-        match fetched {
-            Ok(Ok(())) => {}
-            Ok(Err(error)) => bail!("Couldn't check ComfyUI's upstream: {error:#}"),
-            Err(_) => bail!("ComfyUI's upstream took too long to answer; try again."),
-        }
-        Ok(update_info(&path))
-    }
-
-    /// `comfyUpdateApply`: backs up the person's data, fast-forwards the checkout and restarts it.
-    pub async fn update_apply(self: &Arc<Self>, hub: &Arc<Hub>) -> Result<Value> {
-        let _maintenance = self.maintenance.lock().await;
-        let path = self.git_path()?;
-        let was_running = matches!(*self.state.locked(), State::Running) || self.enabled();
-        let before = git_text(&path, &["rev-parse", "HEAD"]).await?;
-        if was_running {
-            self.generation.fetch_add(1, Ordering::SeqCst);
-            self.stop_process().await;
-            self.set_state(State::Stopped);
-        }
-        if let Err(error) = backup::now(&path, "before-update") {
-            if was_running {
-                self.start();
-            }
-            return Err(error.context("backing up ComfyUI before its update"));
-        }
-        let pulled = tokio::time::timeout(Duration::from_mins(10), git(&path, &["pull", "--ff-only"]));
-        match pulled {
-            Ok(Ok(())) => {}
-            Ok(Err(error)) => {
-                if was_running {
-                    self.start();
-                }
-                bail!("ComfyUI's update didn't apply: {error:#}. Its folder and your workflows are unchanged.");
-            }
-            Err(_) => {
-                if was_running {
-                    self.start();
-                }
-                bail!("ComfyUI's update took too long and was left unfinished. Its folder is unchanged.");
-            }
-        }
-        hub.store.kv_set(KV_PREVIOUS, before.trim())?;
-        *self.previous.locked() = Some(before.trim().to_owned());
-        if was_running {
-            self.start();
-        }
-        let mut answer = update_info(&path);
-        answer["previous"] = json!(before.trim());
-        answer["updated"] = json!(true);
-        answer["backup"] = backup::newest().unwrap_or(Value::Null);
-        Ok(answer)
-    }
-
-    /// `comfyRollback`: returns the checkout to the commit the last update replaced.
-    pub async fn rollback(self: &Arc<Self>, hub: &Arc<Hub>) -> Result<Value> {
-        let _maintenance = self.maintenance.lock().await;
-        let path = self.git_path()?;
-        let previous = hub
-            .store
-            .kv_get(KV_PREVIOUS)
-            .filter(|commit| !commit.trim().is_empty())
-            .context("There's no previous ComfyUI commit to return to.")?;
-        let was_running = self.enabled();
-        if was_running {
-            self.generation.fetch_add(1, Ordering::SeqCst);
-            self.stop_process().await;
-            self.set_state(State::Stopped);
-        }
-        if let Err(error) = backup::now(&path, "before-rollback") {
-            if was_running {
-                self.start();
-            }
-            return Err(error.context("backing up ComfyUI before its rollback"));
-        }
-        if let Err(error) = git(&path, &["reset", "--hard", previous.trim()]).await {
-            if was_running {
-                self.start();
-            }
-            return Err(error.context("returning ComfyUI to its previous commit"));
-        }
-        hub.store.kv_delete(KV_PREVIOUS)?;
-        *self.previous.locked() = None;
-        if was_running {
-            self.start();
-        }
-        let mut answer = update_info(&path);
-        answer["rolledBack"] = json!(true);
-        Ok(answer)
-    }
-
-    fn git_path(&self) -> Result<PathBuf> {
-        let path = self.settings.locked().path.clone().context("Choose the ComfyUI install folder first.")?;
-        ensure!(path.join(".git").exists(), "This ComfyUI folder isn't a git checkout, so Codync can't update it.");
-        Ok(path)
     }
 
     fn watch_exit(self: Arc<Self>, generation: u64) {
@@ -580,97 +442,6 @@ fn queue_item(item: &Value, state: &str) -> Value {
     json!({"id": id, "number": number, "state": state})
 }
 
-fn list_models(install: &Path) -> Result<Value> {
-    let root = install.join("models");
-    ensure!(root.is_dir(), "This ComfyUI folder has no models folder yet.");
-    let mut folders = Vec::new();
-    let mut total = 0usize;
-    let mut entries: Vec<PathBuf> =
-        std::fs::read_dir(&root)?.filter_map(std::result::Result::ok).map(|entry| entry.path()).collect();
-    entries.sort();
-    for folder in entries {
-        if !folder.is_dir() {
-            continue;
-        }
-        let mut models = Vec::new();
-        for file in std::fs::read_dir(&folder)?.flatten() {
-            let path = file.path();
-            if !path.is_file() || !is_model(&path) {
-                continue;
-            }
-            total += 1;
-            if total > MAX_MODELS {
-                break;
-            }
-            models.push(json!({
-                "name": path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default(),
-                "size": std::fs::metadata(&path).map(|meta| meta.len()).unwrap_or_default(),
-            }));
-        }
-        models.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
-        let name = folder.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
-        folders.push(json!({"name": name, "models": models}));
-    }
-    Ok(json!({"count": total, "folders": folders}))
-}
-
-fn is_model(path: &Path) -> bool {
-    const EXTENSIONS: [&str; 8] = ["safetensors", "ckpt", "pt", "pth", "bin", "gguf", "sft", "onnx"];
-    path.extension()
-        .and_then(std::ffi::OsStr::to_str)
-        .is_some_and(|extension| EXTENSIONS.iter().any(|known| extension.eq_ignore_ascii_case(known)))
-}
-
-/// The checkout's current and upstream commit, read without fetching.
-fn update_info(path: &Path) -> Value {
-    if !path.join(".git").exists() {
-        return json!({"manageable": false, "message": "This ComfyUI folder isn't a git checkout, so Codync can't update it."});
-    }
-    let head = sync_git(path, &["rev-parse", "--short", "HEAD"]);
-    let upstream = sync_git(path, &["rev-parse", "--short", "@{u}"]);
-    let branch = sync_git(path, &["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]);
-    let (Ok(head), Ok(upstream)) = (head, upstream) else {
-        return json!({
-            "manageable": false,
-            "message": "This ComfyUI checkout has no upstream branch to update from.",
-        });
-    };
-    json!({
-        "manageable": true,
-        "installed": head.trim(),
-        "latest": upstream.trim(),
-        "upstream": branch.map(|value| value.trim().to_owned()).unwrap_or_default(),
-        "updateAvailable": head.trim() != upstream.trim(),
-        "backup": backup::newest(),
-    })
-}
-
-fn sync_git(path: &Path, args: &[&str]) -> Result<String> {
-    let output = std::process::Command::new("git").args(args).current_dir(path).output()?;
-    ensure!(output.status.success(), "git {} failed", args.join(" "));
-    Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
-}
-
-async fn git_text(path: &Path, args: &[&str]) -> Result<String> {
-    let output = git_output(path, args).await?;
-    Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
-}
-
-async fn git(path: &Path, args: &[&str]) -> Result<()> {
-    git_output(path, args).await.map(|_| ())
-}
-
-async fn git_output(path: &Path, args: &[&str]) -> Result<std::process::Output> {
-    let output = Command::new("git").args(args).current_dir(path).output().await.context("running git")?;
-    ensure!(
-        output.status.success(),
-        "git {} failed: {}",
-        args.join(" "),
-        String::from_utf8_lossy(&output.stderr).trim()
-    );
-    Ok(output)
-}
-
 async fn health(url: &str) -> bool {
     matches!(crate::http().get(url).timeout(Duration::from_secs(2)).send().await.ok(), Some(r) if r.status().is_success())
 }
@@ -686,66 +457,5 @@ fn tail_hint(tail: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::store::Store;
-
-    fn temp_store() -> Store {
-        let dir = std::env::temp_dir().join(format!("comfyui-test-{}", uuid::Uuid::new_v4()));
-        std::fs::create_dir_all(&dir).unwrap();
-        Store::open(&dir.join("codync.db")).unwrap()
-    }
-
-    #[test]
-    fn settings_default_to_off_and_the_usual_port() {
-        let store = temp_store();
-        let (events, _) = broadcast::channel(8);
-        let comfy = ComfyUI::new(&store, events);
-        let state = comfy.state();
-        assert_eq!(state["enabled"], false);
-        assert_eq!(state["port"], DEFAULT_PORT);
-        assert_eq!(state["state"], "stopped");
-    }
-
-    #[tokio::test]
-    async fn a_port_and_path_survive_a_restart() {
-        let store = temp_store();
-        let (events, _) = broadcast::channel(8);
-        let comfy = Arc::new(ComfyUI::new(&store, events.clone()));
-        let dir = std::env::temp_dir().join(format!("comfyui-install-{}", uuid::Uuid::new_v4()));
-        std::fs::create_dir_all(dir.join("comfy")).unwrap();
-        std::fs::write(dir.join("main.py"), "").unwrap();
-        comfy.set_path(&store, &dir.to_string_lossy()).await.unwrap();
-        comfy.set_port(&store, 8199).await.unwrap();
-        let reopened = ComfyUI::new(&store, events);
-        assert_eq!(reopened.state()["port"], 8199);
-        assert_eq!(reopened.state()["path"], dir.to_string_lossy().as_ref());
-    }
-
-    #[test]
-    fn an_install_must_have_main_and_the_comfy_package() {
-        let dir = std::env::temp_dir().join(format!("comfyui-check-{}", uuid::Uuid::new_v4()));
-        std::fs::create_dir_all(&dir).unwrap();
-        assert!(check_install(&dir).is_err());
-        std::fs::write(dir.join("main.py"), "").unwrap();
-        assert!(check_install(&dir).is_err());
-        std::fs::create_dir_all(dir.join("comfy")).unwrap();
-        assert!(check_install(&dir).is_ok());
-    }
-
-    #[test]
-    fn the_version_file_is_read_without_running_anything() {
-        let dir = std::env::temp_dir().join(format!("comfyui-version-{}", uuid::Uuid::new_v4()));
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("comfyui_version.py"), "__version__ = \"0.3.64\"\n").unwrap();
-        assert_eq!(installed_version(&dir).as_deref(), Some("0.3.64"));
-    }
-
-    #[test]
-    fn a_queue_reply_is_normalized_for_clients() {
-        let running = json!([[1, "prompt-a", {}, {}, []]]);
-        let pending = json!([[2, "prompt-b", {}, {}, []]]);
-        assert_eq!(queue_item(&running[0], "running")["id"], "prompt-a");
-        assert_eq!(queue_item(&pending[0], "pending")["state"], "pending");
-    }
-}
+#[path = "tests.rs"]
+mod tests;

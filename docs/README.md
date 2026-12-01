@@ -58,6 +58,7 @@ Source review, a passing build, local integration tests and production acceptanc
 - [Extensions and agent setup](features/marketplace.md)
 - [Agent accounts](features/agent-accounts.md) (isolated profiles and signing out the default account)
 - [Connector setup and credentials](features/connector-credentials.md)
+- [Extension health](features/extension-health.md)
 - [Usage analytics and error tracking](features/analytics.md)
 - [Problem reports and crash triage](features/problem-reports.md)
 - [Accessibility and localization](features/accessibility.md)

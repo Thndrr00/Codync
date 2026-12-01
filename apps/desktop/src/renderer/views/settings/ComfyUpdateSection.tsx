@@ -29,10 +29,8 @@ export function ComfyUpdateSection({
   const load = () =>
     store.ready().then(async (client) => {
       try {
-        const [info, list] = await Promise.all([
-          client.call<ComfyUpdate>('comfyUpdate', {}, 30_000),
-          client.call<{ backups: ComfyBackup[] }>('comfyBackups', {}, 20_000),
-        ])
+        const info = await client.call<ComfyUpdate>('comfyUpdate', {}, 30_000)
+        const list = await client.call<{ backups: ComfyBackup[] }>('comfyBackups', {}, 20_000)
         setUpdate(info)
         setBackups(list.backups)
       } catch (e) {
