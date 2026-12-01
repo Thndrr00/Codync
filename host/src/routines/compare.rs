@@ -299,8 +299,9 @@ impl Routines {
         .context("couldn't post the restored output")?;
         if !routine.outputs.is_empty() {
             let hub = Arc::clone(hub);
+            let event = Value::Null;
             tokio::spawn(async move {
-                super::outputs::deliver(&hub, &routine.id, &routine.outputs, &Value::Null, &output).await;
+                super::outputs::deliver(&hub, &routine.id, &routine.outputs, &event, &output).await;
             });
         }
         Ok(())
