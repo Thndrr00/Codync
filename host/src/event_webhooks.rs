@@ -147,6 +147,10 @@ async fn send(hub: &Arc<Hub>, payload: &Value) -> Result<()> {
     let saved = serde_json::to_string(&config)?;
     let attempted =
         post(&client, &config.url, &secret, payload, || store.kv_get(CONFIG).as_deref() == Some(saved.as_str())).await;
+    if attempted.cancelled {
+        // The address or the selection changed: this delivery no longer belongs to anyone.
+        return Ok(());
+    }
     // Keep no response body or URL in the receipt; either can contain private data.
     store.kv_set(
         STATUS,
@@ -165,6 +169,8 @@ struct Attempted {
     delivered: bool,
     status: Option<u16>,
     attempts: u32,
+    /// The endpoint or its selection changed while a retry was waiting.
+    cancelled: bool,
 }
 
 /// Delivers one event with the retry policy, and answers what the last attempt saw. `may_continue` is
@@ -182,7 +188,7 @@ async fn post(
     let mut attempts = 0;
     for attempt in 1..=ATTEMPTS {
         if !may_continue() {
-            return Attempted { delivered: false, status, attempts };
+            return Attempted { delivered: false, status, attempts, cancelled: true };
         }
         attempts = attempt;
         let response = client
@@ -194,7 +200,7 @@ async fn post(
             .await;
         status = response.as_ref().ok().map(|r| r.status().as_u16());
         if response.as_ref().is_ok_and(|r| r.status().is_success()) {
-            return Attempted { delivered: true, status, attempts };
+            return Attempted { delivered: true, status, attempts, cancelled: false };
         }
         if !retryable(status) {
             break;
@@ -205,7 +211,7 @@ async fn post(
             tokio::time::sleep(Duration::from_secs(seconds)).await;
         }
     }
-    Attempted { delivered: false, status, attempts }
+    Attempted { delivered: false, status, attempts, cancelled: false }
 }
 
 /// A refusal the receiver means (a bad request, a missing endpoint) is not retried; 408, 429 and
