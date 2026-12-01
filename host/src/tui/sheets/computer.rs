@@ -282,6 +282,13 @@ fn draw_git(buf: &mut Buffer, body: Rect, sheet: &ComputerSheet, palette: &Theme
     if let Some(diff) = &sheet.git_diff {
         let _ = writeln!(text, "\n{}", s(diff, "diff"));
     }
+    if let Some(branches) = git["branches"].as_array().filter(|rows| !rows.is_empty()) {
+        let _ = writeln!(text, "\nBranches:");
+        for branch in branches.iter().take(8) {
+            let _ =
+                writeln!(text, "  {}{}", s(branch, "name"), if branch["current"] == true { " (current)" } else { "" });
+        }
+    }
     if let Some(last) = git.get("lastCommit").filter(|value| value.is_object()) {
         let _ = writeln!(text, "\nLast: {} {}", s(last, "short"), s(last, "subject"));
     }
