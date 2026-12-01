@@ -109,7 +109,7 @@ import kotlinx.coroutines.withContext
                             Text(text, style = Type.callout.monospaced, color = Palette.text, modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()))
                         }
                     }
-                    if (model.preview?.binary == true) Text("This file is binary; download it to open it.", style = Type.caption, color = Palette.secondary)
+                    if (model.preview?.binary == true && model.previewImage == null) Text("This file is binary; download it to open it.", style = Type.caption, color = Palette.secondary)
                     if (model.preview?.truncated == true) Text("Preview cut at 128 KiB.", style = Type.caption2, color = Palette.tertiary)
                     if (historyFor == info.name) {
                         if (model.history.isEmpty()) Text("No changes recorded for this file yet.", style = Type.caption2, color = Palette.tertiary)

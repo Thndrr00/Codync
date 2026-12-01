@@ -72,7 +72,7 @@ export function WorkspaceFilesPanel({ botId, store }: { botId: string; store: Bo
       {model.info!.image && model.image ? <img className="workspace-image" src={model.image} alt={model.info!.name} /> : null}
       {model.info!.image && !model.image ? <Text size="caption" tone="secondary">{tr('Loading preview…')}</Text> : null}
       {model.preview && model.preview.text !== null ? <pre className="workspace-text">{model.preview.text}</pre> : null}
-      {model.preview?.binary ? <Text size="caption" tone="secondary">{tr('This file is binary; download it to open it.')}</Text> : null}
+      {model.preview?.binary && !model.info!.image ? <Text size="caption" tone="secondary">{tr('This file is binary; download it to open it.')}</Text> : null}
       {model.preview?.truncated ? <Text size="caption" tone="tertiary">{tr('Preview cut at 128 KiB.')}</Text> : null}
       {model.history !== null ? <VStack gap={5} className="workspace-history">
         <Text weight="semibold">{tr('Change history')}</Text>
