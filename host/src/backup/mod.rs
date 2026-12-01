@@ -304,6 +304,9 @@ async fn backup_now(hub: &Arc<Hub>, schedule: &Schedule) -> Result<Value> {
         bail!("This account is larger than 64 MB; a cloud backup can't hold it");
     }
     let sealed = crypto::seal(&key, &plaintext)?;
+    if sealed.len() > MAX_BACKUP_BYTES {
+        bail!("This account is too large for a cloud backup");
+    }
     let digest = hex(&wire::sha256(&[&sealed[..]]));
     let id = format!("bkp-{}", uuid::Uuid::new_v4());
     let created = cloud::backup_put(hub, &id, &digest, sealed.clone()).await?;
