@@ -46,8 +46,9 @@ import java.util.Date
                         row { Text(tr("No devices have access."), color = Palette.secondary) }
                     }
                     for (device in report.devices) CardSection(deviceTitle(device)) {
+                        val scopes = device.scopes.ifEmpty { listOf("no scopes") }.map { tr(it) }.joinToString(", ")
                         row { ValueRow("State", value = tr(if (device.connected) "Connected" else "Disconnected")) }
-                        row { ValueRow("Scopes", value = device.scopes.ifEmpty { listOf("no scopes") }.joinToString(", ") { tr(it) }) }
+                        row { ValueRow("Scopes", value = scopes) }
                         row { ValueRow("Source", value = tr(if (device.source == "account") "Approved through the account" else "Paired with a QR code")) }
                         row { ValueRow("Public device key", value = device.key) }
                         row { ValueRow("Last access", value = device.lastSeenAt?.let(::securityTime) ?: tr("Not recorded")) }
