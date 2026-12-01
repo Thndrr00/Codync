@@ -86,6 +86,10 @@ public struct AccountArchiveView: View {
                     }
                     if let error {
                         Text(error).foregroundStyle(Palette.danger)
+                        if !file.isEmpty {
+                            Button(L10n.tr("Try again")) { Task { await refreshPreview(file: file, folder: cwd) } }
+                                .buttonStyle(.secondary)
+                        }
                         Button(L10n.tr("Choose another file")) { choosing = true }.buttonStyle(.secondary)
                     }
                 }

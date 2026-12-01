@@ -126,7 +126,12 @@ import kotlinx.coroutines.launch
                         }
                     } }
                 }
-                error?.let { message -> row { Text(message, style = Type.body, color = Palette.danger) } }
+                error?.let { message ->
+                    row { Text(message, style = Type.body, color = Palette.danger) }
+                    if (text != null) row {
+                        SecondaryButton(tr("Try again"), action = { scope.launch { refresh() } })
+                    }
+                }
             }
         }
     }
