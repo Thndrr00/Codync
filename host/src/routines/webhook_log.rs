@@ -156,10 +156,12 @@ fn replay_headers(call: &Call, same_key: bool) -> hooks::Headers {
 
 impl Routines {
     /// Sends call `call_id` (to one of `bot`'s routines) again. The host already checked who sent
-    /// it, and the user asks for the replay, so it skips the key check.
+    /// it, and the user asks for the replay, so it skips the key check. The routine must still be
+    /// this bot's: a call from before it moved can't run another bot's routine.
     pub fn replay(&self, hub: &Hub, bot: &str, call_id: &str, same_key: bool) -> Result<Value> {
         let call = recent(hub, bot, MAX_CALLS).into_iter().find(|c| c.id == call_id).context("call not found")?;
         ensure!(!call.truncated, "this call's body wasn't kept whole, so it can't be replayed");
+        ensure!(self.owns(bot, &call.routine_id), "this call's routine isn't on this bot anymore");
         let headers = replay_headers(&call, same_key);
         let started = std::time::Instant::now();
         let result = self.deliver(hub, &call.routine_id, &headers, call.body.as_bytes());
@@ -172,6 +174,37 @@ impl Routines {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
+    use crate::remote::identity::Identity;
+    use crate::store::{BotConfig, Store};
+    use std::path::PathBuf;
+    use std::sync::Arc;
+
+    /// A hub with two agent bots and one webhook routine (`routine`) on `bot`.
+    fn hub(name: &str) -> (Arc<Hub>, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("codync-webhook-log-{name}-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        for (id, bot) in [("bot", "Mika"), ("other", "Nori")] {
+            let cfg: BotConfig =
+                serde_json::from_value(json!({"id": id, "name": bot, "cwd": dir.display().to_string()})).unwrap();
+            store.save_bot(&cfg).unwrap();
+        }
+        let hub =
+            Hub::new(store, format!("webhook-log-{name}"), Identity::load_or_create(&dir).unwrap(), "t".into(), 0);
+        let mut routine = super::super::tests::routine();
+        routine.triggers = vec![super::super::Trigger::Webhook];
+        hub.routines
+            .change(&hub.store, |s| {
+                s.routines.push(routine);
+                Ok(())
+            })
+            .unwrap();
+        (hub, dir)
+    }
+
+    fn headers(pairs: &[(&str, &str)]) -> hooks::Headers {
+        pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect()
+    }
 
     fn call(headers: &[(&str, &str)]) -> Call {
         Call {
@@ -219,5 +252,92 @@ mod tests {
         assert_eq!(kept_body(b"{\"a\":1}"), ("{\"a\":1}".to_owned(), false));
         assert!(kept_body(&vec![b'x'; MAX_BODY + 1]).1);
         assert!(kept_body(&[0xff, 0xfe]).1);
+    }
+
+    #[test]
+    fn a_delivery_is_kept_redacted_newest_first_for_its_bot() {
+        let (hub, dir) = hub("record");
+        let sent = headers(&[
+            ("authorization", "Bearer secret"),
+            ("content-type", "application/json"),
+            ("idempotency-key", "d-1"),
+        ]);
+        hub.routines.receive(&hub, "routine", &sent, b"{\"source\":\"test\"}").unwrap();
+        // Probing with an unknown routine id fills nothing.
+        hub.routines.receive(&hub, "missing", &sent, b"{}").unwrap_err();
+        let calls = recent(&hub, "bot", 10);
+        assert_eq!(calls.len(), 1, "a call to an unknown routine is not kept");
+        assert_eq!(calls[0].headers["authorization"], "[redacted]");
+        assert_eq!(calls[0].headers["content-type"], "application/json");
+        assert_eq!(calls[0].delivery_id.as_deref(), Some("d-1"));
+        assert_eq!(calls[0].source, Source::Delivery);
+        assert_eq!(calls[0].outcome, "ok");
+        assert!(recent(&hub, "other", 10).is_empty(), "each bot sees only its own calls");
+
+        // A refused call to a known routine is kept with its reason, newest first.
+        let wrong = headers(&[("authorization", "Bearer nope")]);
+        assert_eq!(hub.routines.receive(&hub, "routine", &wrong, b"{}").unwrap_err(), hooks::Refused::Unauthorized);
+        let calls = recent(&hub, "bot", 10);
+        assert_eq!(calls.len(), 2);
+        assert_eq!(calls[0].outcome, "unauthorized");
+        assert!(calls[0].response["error"].as_str().unwrap().contains("invalid webhook key"));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_replay_returns_the_first_run_with_its_key_or_starts_one_with_a_new_key() {
+        let (hub, dir) = hub("replay");
+        let sent = headers(&[("authorization", "Bearer secret"), ("idempotency-key", "d-1")]);
+        hub.routines.receive(&hub, "routine", &sent, b"{\"text\":\"one\"}").unwrap();
+        let call = recent(&hub, "bot", 10)[0].clone();
+        let first = hub.routines.state.locked().runs[0].id.clone();
+        let same = hub.routines.replay(&hub, "bot", &call.id, true).unwrap();
+        assert_eq!(same["run"]["id"], first.as_str(), "the same key returns its first run");
+        // A routine runs one turn at a time: finish it before the new-key replay.
+        hub.routines
+            .change(&hub.store, |s| {
+                s.runs[0].status = super::super::Status::Succeeded;
+                s.runs[0].finished_at = Some(now_ms());
+                Ok(())
+            })
+            .unwrap();
+        let fresh = hub.routines.replay(&hub, "bot", &call.id, false).unwrap();
+        assert_ne!(fresh["run"]["id"], first.as_str());
+        assert!(fresh["run"]["deliveryId"].as_str().unwrap().starts_with("replay-"));
+        let calls = recent(&hub, "bot", 10);
+        assert_eq!(calls.len(), 3);
+        assert_eq!(calls[0].source, Source::Replay, "the replayed call is recorded too");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_replay_needs_the_routine_to_still_belong_to_the_bot() {
+        let (hub, dir) = hub("moved");
+        let sent = headers(&[("authorization", "Bearer secret"), ("idempotency-key", "d-1")]);
+        hub.routines.receive(&hub, "routine", &sent, b"{}").unwrap();
+        let call = recent(&hub, "bot", 10)[0].clone();
+        hub.routines
+            .change(&hub.store, |s| {
+                s.routines.iter_mut().find(|r| r.id == "routine").unwrap().bot_id = "other".into();
+                Ok(())
+            })
+            .unwrap();
+        let refused = hub.routines.replay(&hub, "bot", &call.id, false).unwrap_err().to_string();
+        assert!(refused.contains("isn't on this bot anymore"), "{refused}");
+        assert_eq!(hub.routines.state.locked().runs.len(), 1, "no run starts on the bot that lost it");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_call_whose_body_was_cut_cannot_be_replayed() {
+        let (hub, dir) = hub("cut");
+        let sent = headers(&[("authorization", "Bearer secret"), ("idempotency-key", "d-1")]);
+        let body = vec![b'x'; MAX_BODY + 1];
+        hub.routines.receive(&hub, "routine", &sent, &body).unwrap_err();
+        let call = recent(&hub, "bot", 10)[0].clone();
+        assert!(call.truncated);
+        let refused = hub.routines.replay(&hub, "bot", &call.id, false).unwrap_err().to_string();
+        assert!(refused.contains("kept whole"), "{refused}");
+        let _ = std::fs::remove_dir_all(dir);
     }
 }
