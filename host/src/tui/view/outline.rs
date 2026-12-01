@@ -35,14 +35,21 @@ pub(super) fn outline(buf: &mut Buffer, area: Rect, app: &App, s: &Outline) {
             Some("queued") => "…",
             _ => "✓",
         };
-        let meta = [
+        let approvals = turn["approvals"].as_u64().unwrap_or_default();
+        let pending = turn["pendingApprovals"].as_u64().unwrap_or_default();
+        let mut meta = vec![
             format!("#{number}"),
             duration(turn["durationMs"].as_i64().unwrap_or_default()),
             format!("{} tools", turn["tools"].as_array().map_or(0, Vec::len)),
             format!("{} artifacts", turn["artifacts"].as_array().map_or(0, Vec::len)),
-        ]
-        .join(" · ");
-        rows.push((format!("{mark}{status} {}", turn["title"].as_str().unwrap_or("Turn")), meta));
+        ];
+        if approvals > 0 {
+            meta.push(format!("{approvals} approvals"));
+        }
+        if pending > 0 {
+            meta.push("waiting on you".into());
+        }
+        rows.push((format!("{mark}{status} {}", turn["title"].as_str().unwrap_or("Turn")), meta.join(" · ")));
         if !s.folded.contains(&number) {
             for tool in turn["tools"].as_array().into_iter().flatten() {
                 let failed = tool["status"] == "failed";
