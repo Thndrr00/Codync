@@ -70,13 +70,13 @@ export class WorkspaceTerminalStore extends Observable {
         await this.call('createWorkspaceSnapshot', { label: 'Before terminal' }, 120_000)
         this.notice = 'Snapshot saved before the terminal'
       }
-      const tab = await this.call<TerminalTab>('openTerminalTab', { cols, rows })
-      this.selected = tab.id
+      const opened = await this.call<{ id: string }>('openTerminalTab', { cols, rows })
+      this.selected = opened.id
       this.output = ''
       this.offset = 0
       this.matches = []
       await this.load()
-      await this.attach(tab.id)
+      await this.attach(opened.id)
     } catch (error) {
       this.error = message(error)
     } finally {
