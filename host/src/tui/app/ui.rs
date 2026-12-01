@@ -57,6 +57,7 @@ pub enum Action {
     Library,
     Studio,
     DesignProjects,
+    BrandKits,
     Services,
     RefreshAgents,
     Pair,
@@ -78,7 +79,7 @@ pub enum Action {
     Appearance(super::super::appearance::Appearance),
 }
 
-pub const ACTIONS: [(&str, &str, Action); 31] = [
+pub const ACTIONS: [(&str, &str, Action); 32] = [
     ("New bot…", "n", Action::NewBot),
     ("New group chat…", "m", Action::NewGroup),
     ("Extensions: agents, connectors, skills…", "A", Action::Market),
@@ -89,6 +90,7 @@ pub const ACTIONS: [(&str, &str, Action); 31] = [
     ("Library of this bot: artifacts and files…", "L", Action::Library),
     ("OpenDesign studio of this computer…", "", Action::Studio),
     ("Design projects shared on this computer…", "", Action::DesignProjects),
+    ("Brand kits of this computer…", "", Action::BrandKits),
     ("Services of this computer…", "", Action::Services),
     ("Refresh agents", "", Action::RefreshAgents),
     ("Pair a phone…", "P", Action::Pair),
@@ -544,6 +546,7 @@ pub enum Overlay {
     Studio(super::super::manage::Studio),
     /// The design projects shared on this computer, read-only.
     DesignProjects(super::super::manage::DesignProjects),
+    BrandKits(super::super::manage::BrandKits),
     /// The services this computer runs, read-only.
     Services(super::super::manage::Services),
     /// The collections an artifact belongs to, over its Library.

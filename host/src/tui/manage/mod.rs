@@ -12,6 +12,7 @@ mod artifact_comments;
 mod artifact_links;
 mod artifact_versions;
 mod bot_chat;
+mod brand_kits;
 mod catalog;
 mod collections;
 pub(in crate::tui) mod computer;
@@ -47,6 +48,7 @@ pub use analytics::AnalyticsSheet;
 pub use artifact_comments::{CommentField, Comments};
 pub use artifact_links::{LinkState, PublicLink, PublicLinks};
 pub use artifact_versions::Versions;
+pub use brand_kits::BrandKits;
 pub use collections::{Collection, CollectionPicker, parse_collections};
 pub use design_projects::DesignProjects;
 pub use diff::{Diff, DiffKind, counts as diff_counts, line_diff};
@@ -198,6 +200,8 @@ pub enum Reply {
     RoutineCalendar,
     /// The services this computer runs (`servicesOverview`), read-only.
     Services,
+    /// The brand kits this computer keeps (`brandKits`), read-only.
+    BrandKits,
 
     /// `pluginScaffold` wrote a minimal plugin: its folder and files.
     PluginScaffolded,
