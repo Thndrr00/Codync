@@ -18,9 +18,19 @@ event you can't decode.
 
 `searchMessages` takes `{query, botIds, scope?: "all" | "main" | "threads", beforeSeq?, limit?}`
 (limit 1–50, default 30) and answers `{results: [{id, botId, threadId, seq, text, createdAt}],
-next}`. It matches the user's messages, final replies, call titles, call transcripts and
-owner-confirmed call decisions; `text` is an excerpt around the first match. Pass `next` as
-`beforeSeq` for the next page.
+next}`. It matches the user's messages, final replies, call titles, call transcripts, call summaries,
+action items, the user's call notes and owner-confirmed call decisions; `text` is an excerpt around
+the first match. Pass `next` as `beforeSeq` for the next page.
+
+Calls and reports share the same endpoint:
+
+- `callEntries {botId, callId}` → `{entries}`, the newest 500 messages the call carried.
+- `setCallNotes {botId, entryId, notes}` → `{entry}`; an empty `notes` removes them. The entry must be a call's
+  line, and notes are at most 4,000 characters.
+- `problemReportPreview {description, includeErrors?, includeLog?, screenshot?, botId?, entryId?, platform?,
+  appVersion?}` → the exact report the person is about to send.
+- `submitProblemReport` takes the same body plus `consent: true` and answers `{report}`; without consent it is
+  refused. `problemReports` lists the newest 20 kept on the computer.
 
 ## Event webhook
 
@@ -61,9 +71,12 @@ const event = verifyEventWebhook(rawBody, request.headers['x-codync-signature'],
 ```
 
 `HostClient` refuses non-loopback origins and URLs with credentials, never retries a call, and
-keeps the `since` cursor across reconnects. `verifyEventWebhook` checks the signature over the
-exact bytes, the body size and a five-minute clock window. Its tests run with
-`node --test sdk/javascript/*.test.mjs`.
+keeps the `since` cursor across reconnects. Its typed methods cover search, call transcripts and
+notes, problem reports and the event webhook; `subscribe(..., {types})` filters the event names
+without losing the revision cursor. `verifyEventWebhook` checks the signature over the exact
+bytes, the body size and a five-minute clock window. Its tests run with
+`node --test sdk/javascript/*.test.mjs`. The package README has examples for plugins and external
+automations.
 
 ## Compatibility
 
