@@ -57,7 +57,7 @@ pub(in crate::tui) fn report(buf: &mut Buffer, area: Rect, sheet: &ReportSheet) 
         &sheet.screenshot,
         &tr("Path to a PNG, JPEG or WebP (optional)"),
         sheet.field == ReportField::Screenshot,
-        true,
+        false,
     );
     y += 2;
     if let Some(preview) = &sheet.preview {

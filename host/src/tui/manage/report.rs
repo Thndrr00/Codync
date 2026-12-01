@@ -72,8 +72,7 @@ impl App {
                 })
                 .map(|entry| entry.id.clone())
         });
-        let mut sheet = ReportSheet { bot, entry, ..ReportSheet::default() };
-        sheet.description = Editor::default();
+        let sheet = ReportSheet { bot, entry, ..ReportSheet::default() };
         self.overlays.push(Overlay::Report(sheet));
         self.sheet("problemReports", json!({}), Reply::ReportList);
     }
