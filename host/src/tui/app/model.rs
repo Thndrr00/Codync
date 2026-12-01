@@ -50,6 +50,10 @@ pub enum After {
     BranchSent(String),
     Roster(u64, super::roster_tools::RosterRead),
     RosterStopped(String),
+    /// The saved roster views (`rosterViews`), and a save or delete that answers with the new list.
+    RosterViews,
+    RosterViewSaved,
+    RosterViewDeleted,
     Nothing,
     /// A permission card's answer arrived (or couldn't).
     Answered(String),

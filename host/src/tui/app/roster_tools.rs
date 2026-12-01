@@ -5,7 +5,7 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 
-#[derive(Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Filter {
     #[default]
@@ -58,15 +58,17 @@ pub fn project(bot: &Bot) -> &str {
     }
 }
 
-#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
+/// A saved roster view as the host stores it (`rosterViews`), with its live count.
+#[derive(Clone, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct SavedView {
+    pub id: String,
     pub name: String,
-    #[serde(default)]
     pub filter: Filter,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub section: Option<String>,
+    pub computer_id: Option<String>,
+    pub count: usize,
 }
 
 #[derive(Default)]
@@ -87,9 +89,13 @@ pub struct RosterTools {
     pub sequence: u64,
     pub stopping: std::collections::HashMap<String, (Option<i64>, std::time::Instant)>,
     pub preferences_context: Option<String>,
-    /// Saved roster views for this device, and the one narrowing the roster now.
+    /// Saved roster views from the host, and the id of the one narrowing the roster now.
     pub views: Vec<SavedView>,
-    pub active_view: Option<usize>,
+    pub active_view: Option<String>,
+    pub views_busy: bool,
+    pub views_error: Option<String>,
+    /// The name of the view a save is adding, to pick it out of the host's answer.
+    pub pending_view_name: Option<String>,
 }
 
 impl RosterTools {
@@ -121,37 +127,57 @@ impl App {
             .collect()
     }
 
+    /// The saved view narrowing the roster now, if any.
+    fn active_view(&self) -> Option<&SavedView> {
+        self.roster_tools.active_view.as_ref().and_then(|id| self.roster_tools.views.iter().find(|view| &view.id == id))
+    }
+
     /// Applies the next saved view (or none after the last one).
     pub(super) fn cycle_view(&mut self) {
         if self.roster_tools.views.is_empty() {
-            self.flash("No saved views yet: alt-s saves this one");
+            self.flash(if self.roster_tools.views_busy {
+                "Loading saved views…"
+            } else {
+                "No saved views yet: alt-s saves this one"
+            });
             return;
         }
-        let next = match self.roster_tools.active_view {
+        let current = self
+            .roster_tools
+            .active_view
+            .as_ref()
+            .and_then(|id| self.roster_tools.views.iter().position(|view| &view.id == id));
+        let next = match current {
             None => Some(0),
             Some(index) if index + 1 < self.roster_tools.views.len() => Some(index + 1),
             Some(_) => None,
         };
-        self.roster_tools.active_view = next;
-        if let Some(view) = next.and_then(|i| self.roster_tools.views.get(i)) {
-            self.roster_tools.filter = view.filter;
-            self.flash(&format!("View · {}", view.name));
-        } else {
-            self.flash("All bots");
+        match next {
+            Some(index) => {
+                let view = self.roster_tools.views[index].clone();
+                self.roster_tools.active_view = Some(view.id.clone());
+                self.roster_tools.filter = view.filter;
+                self.flash(&format!("View · {}", view.name));
+            }
+            None => {
+                self.roster_tools.active_view = None;
+                self.roster_tools.filter = Filter::All;
+                self.flash("All bots");
+            }
         }
+        self.roster_tools.cursor = 0;
         self.save_roster_preferences();
     }
 
-    /// Saves the current filter, model and section as a device view.
+    /// Saves the current filter and the active view's model and section as a host view.
     pub(super) fn save_view(&mut self) {
-        let model = self.bot().and_then(|bot| bot.model.clone());
-        let section = self.bot().and_then(|bot| bot.section.clone());
+        if self.roster_tools.views_busy {
+            return;
+        }
         let filter = self.roster_tools.filter;
-        let name = [filter.title().to_owned(), model.clone().unwrap_or_default(), section.clone().unwrap_or_default()]
-            .into_iter()
-            .filter(|part| !part.is_empty())
-            .collect::<Vec<_>>()
-            .join(" · ");
+        let (model, section) =
+            self.active_view().map(|view| (view.model.clone(), view.section.clone())).unwrap_or_default();
+        let name = short_view_name(filter, model.as_deref(), section.as_deref());
         if self
             .roster_tools
             .views
@@ -161,23 +187,83 @@ impl App {
             self.flash("That view is already saved");
             return;
         }
-        self.roster_tools.views.push(SavedView { name: name.clone(), filter, model, section });
-        self.roster_tools.active_view = Some(self.roster_tools.views.len() - 1);
-        self.save_roster_preferences();
-        self.flash(&format!("Saved view · {name}"));
+        self.roster_tools.views_busy = true;
+        self.roster_tools.pending_view_name = Some(name.clone());
+        self.call(
+            "saveRosterView",
+            json!({"view": {"id": "", "name": name, "filter": filter, "model": model, "section": section}}),
+            After::RosterViewSaved,
+        );
     }
 
     /// Removes the view that is narrowing the roster now.
     pub(super) fn delete_view(&mut self) {
-        let Some(index) = self.roster_tools.active_view else {
+        let Some(id) = self.roster_tools.active_view.clone() else {
             self.flash("Pick a saved view with V first");
             return;
         };
-        if index < self.roster_tools.views.len() {
-            let removed = self.roster_tools.views.remove(index);
-            self.roster_tools.active_view = None;
-            self.save_roster_preferences();
-            self.flash(&format!("Removed view · {}", removed.name));
+        if self.roster_tools.views_busy {
+            return;
+        }
+        self.roster_tools.views_busy = true;
+        self.roster_tools.active_view = None;
+        self.call("deleteRosterView", json!({"id": id}), After::RosterViewDeleted);
+    }
+
+    /// Asks the host for this device's saved views.
+    pub(super) fn reload_roster_views(&mut self) {
+        if self.demo {
+            return;
+        }
+        self.roster_tools.views_busy = true;
+        self.call("rosterViews", json!({}), After::RosterViews);
+    }
+
+    /// The host's answer to a load, a save or a delete: the new list, and the view it leaves active.
+    pub(super) fn roster_views_reply(&mut self, saved: bool, deleted: bool, result: Result<Value, String>) {
+        self.roster_tools.views_busy = false;
+        match result {
+            Ok(value) => {
+                match serde_json::from_value::<Vec<SavedView>>(value["views"].clone()) {
+                    Ok(views) => {
+                        self.roster_tools.views = views;
+                        self.roster_tools.views_error = None;
+                    }
+                    Err(error) => {
+                        self.roster_tools.views_error = Some(format!("Couldn't read saved views: {error}"));
+                        self.flash("Couldn't read the saved views");
+                        return;
+                    }
+                }
+                if deleted {
+                    self.roster_tools.active_view = None;
+                    self.flash("View removed");
+                } else if saved {
+                    let name = self.roster_tools.pending_view_name.take();
+                    let added = name
+                        .as_deref()
+                        .and_then(|name| self.roster_tools.views.iter().find(|view| view.name == name))
+                        .or_else(|| self.roster_tools.views.first())
+                        .map(|view| view.id.clone());
+                    self.roster_tools.active_view = added;
+                    if let Some(name) = self.active_view().map(|view| view.name.clone()) {
+                        self.flash(&format!("Saved view · {name}"));
+                    }
+                }
+                match self.active_view().map(|view| view.filter) {
+                    Some(filter) => {
+                        self.roster_tools.filter = filter;
+                        self.roster_tools.cursor = 0;
+                    }
+                    None => self.roster_tools.active_view = None,
+                }
+                self.save_roster_preferences();
+            }
+            Err(error) => {
+                self.roster_tools.pending_view_name = None;
+                self.roster_tools.views_error = Some(error.clone());
+                self.flash(&format!("Views: {error}"));
+            }
         }
     }
 
@@ -197,11 +283,15 @@ impl App {
     }
 
     pub fn roster_matches(&self, bot: &Bot) -> bool {
-        let view = self.roster_tools.active_view.and_then(|i| self.roster_tools.views.get(i));
+        let view = self.active_view();
         self.roster_tools.filter.matches(bot)
             && view.is_none_or(|view| {
                 view.model.as_deref().is_none_or(|model| bot.model.as_deref() == Some(model))
                     && view.section.as_deref().is_none_or(|section| bot.section.as_deref() == Some(section))
+                    && view
+                        .computer_id
+                        .as_deref()
+                        .is_none_or(|id| self.roster_tools.preferences_context.as_deref() == Some(id))
             })
             && (self.roster_tools.history
                 || self.roster_tools.query.text.split_whitespace().all(|term| {
@@ -218,6 +308,8 @@ impl App {
             KeyCode::Char('l') if control => {
                 self.roster_tools.query.clear();
                 self.roster_tools.filter = Filter::All;
+                self.roster_tools.active_view = None;
+                self.save_roster_preferences();
                 self.roster_tools.reset_results();
             }
             KeyCode::Esc => {
@@ -227,6 +319,8 @@ impl App {
             }
             KeyCode::Tab => {
                 self.roster_tools.filter = self.roster_tools.filter.next();
+                self.roster_tools.active_view = None;
+                self.save_roster_preferences();
                 self.roster_tools.reset_results();
             }
             KeyCode::Char('g') if control => {
@@ -304,12 +398,8 @@ impl App {
         if self.roster_tools.query.text.trim().is_empty() {
             return;
         }
-        let ids: Vec<&str> = self
-            .bots
-            .values()
-            .filter(|b| !b.hidden && self.roster_tools.filter.matches(b))
-            .map(|b| b.id.as_str())
-            .collect();
+        let ids: Vec<&str> =
+            self.bots.values().filter(|b| !b.hidden && self.roster_matches(b)).map(|b| b.id.as_str()).collect();
         if ids.is_empty() {
             self.roster_tools.hits.clear();
             self.roster_tools.loading = false;
@@ -369,6 +459,13 @@ impl App {
     }
 }
 
+/// A readable name for a new view, kept within the host's 40 characters.
+fn short_view_name(filter: Filter, model: Option<&str>, section: Option<&str>) -> String {
+    let parts: [Option<&str>; 3] = [Some(filter.title()), model, section];
+    let name = parts.into_iter().flatten().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" · ");
+    if name.chars().count() > 40 { name.chars().take(39).collect::<String>() + "…" } else { name }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -390,6 +487,51 @@ mod tests {
         app.roster_tools.collapsed.insert("/a/project".into());
         assert_eq!(app.navigable_roster().iter().map(|b| b.id.as_str()).collect::<Vec<_>>(), ["b"]);
         assert_eq!(app.roster().len(), 2);
+    }
+
+    fn view(id: &str, name: &str, filter: Filter, model: Option<&str>) -> SavedView {
+        SavedView {
+            id: id.into(),
+            name: name.into(),
+            filter,
+            model: model.map(str::to_owned),
+            section: None,
+            computer_id: None,
+            count: 2,
+        }
+    }
+
+    #[test]
+    fn saved_views_cycle_by_id_and_narrow_the_roster_until_cleared() {
+        let mut app = super::super::test_app();
+        app.roster_tools.views =
+            vec![view("v1", "Mine", Filter::Attention, Some("opus")), view("v2", "Working", Filter::Working, None)];
+        app.cycle_view();
+        assert_eq!(app.roster_tools.active_view.as_deref(), Some("v1"));
+        assert_eq!(app.roster_tools.filter, Filter::Attention);
+        app.cycle_view();
+        assert_eq!(app.roster_tools.active_view.as_deref(), Some("v2"));
+        app.cycle_view();
+        assert_eq!(app.roster_tools.active_view, None);
+        assert_eq!(app.roster_tools.filter, Filter::All);
+        app.cycle_view();
+        assert_eq!(app.roster_tools.active_view.as_deref(), Some("v1"));
+        let _ = app.roster_tools_key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
+        assert_eq!(app.roster_tools.active_view, None, "a manual filter leaves the saved view");
+    }
+
+    #[test]
+    fn a_view_for_another_computer_matches_no_bot_here() {
+        let mut app = super::super::test_app();
+        let bot = Bot::parse(&json!({"id":"a","name":"A","position":1})).unwrap();
+        app.bots.insert(bot.id.clone(), bot);
+        app.roster_tools.preferences_context = Some("this".into());
+        app.roster_tools.views =
+            vec![SavedView { computer_id: Some("other".into()), ..view("v1", "Mine", Filter::All, None) }];
+        app.roster_tools.active_view = Some("v1".into());
+        assert!(app.roster().is_empty(), "a view for another computer shows nothing here");
+        app.roster_tools.views[0].computer_id = Some("this".into());
+        assert_eq!(app.roster().len(), 1);
     }
 
     #[test]
@@ -419,10 +561,10 @@ mod tests {
         }
         app.selected = Some("a".into());
         app.roster_tools.cursor = 1;
-        app.roster_tools_key(KeyEvent::new(KeyCode::Char('b'), KeyModifiers::CONTROL));
+        let _ = app.roster_tools_key(KeyEvent::new(KeyCode::Char('b'), KeyModifiers::CONTROL));
         assert!(app.roster_tools.collapsed.contains("/b/project"));
         assert!(!app.roster_tools.collapsed.contains("/a/project"));
-        app.roster_tools_key(KeyEvent::new(KeyCode::Char('b'), KeyModifiers::CONTROL));
+        let _ = app.roster_tools_key(KeyEvent::new(KeyCode::Char('b'), KeyModifiers::CONTROL));
         assert!(app.roster_tools.collapsed.is_empty());
     }
 
@@ -439,7 +581,7 @@ mod tests {
             app.roster_tools.loading = true;
             app.roster_tools.next = Some(10);
             app.roster_tools.cursor = 3;
-            app.roster_tools_key(key);
+            let _ = app.roster_tools_key(key);
             assert!(app.roster_tools.error.is_none());
             assert!(!app.roster_tools.loading);
             assert!(app.roster_tools.next.is_none());

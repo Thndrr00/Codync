@@ -193,6 +193,21 @@ impl App {
             self.roster_reply(sequence, kind, r);
             return;
         }
+        match &after {
+            After::RosterViews => {
+                self.roster_views_reply(false, false, r);
+                return;
+            }
+            After::RosterViewSaved => {
+                self.roster_views_reply(true, false, r);
+                return;
+            }
+            After::RosterViewDeleted => {
+                self.roster_views_reply(false, true, r);
+                return;
+            }
+            _ => {}
+        }
         if let After::Connection(id, step) = after {
             self.connection_reply(&id, step, r);
             return;
@@ -287,7 +302,10 @@ impl App {
             | After::Sent(_)
             | After::Connection(_, _)
             | After::Roster(_, _)
-            | After::RosterStopped(_) => {}
+            | After::RosterStopped(_)
+            | After::RosterViews
+            | After::RosterViewSaved
+            | After::RosterViewDeleted => {}
             After::Implemented => {
                 // In the chat through the stream too; shown now, as the composer's send does.
                 if let Some((bot, e)) = Entry::parse(&v["entry"]) {
@@ -304,6 +322,7 @@ impl App {
                 if let Some(computer) = v["computerId"].as_str() {
                     self.load_roster_preferences(computer);
                 }
+                self.reload_roster_views();
                 self.mismatch = crate::compat::check(env!("CARGO_PKG_VERSION"), crate::compat::MIN_HOST, &v);
                 v["name"].as_str().unwrap_or("computer").clone_into(&mut self.host);
                 v["home"].as_str().unwrap_or_default().clone_into(&mut self.home);

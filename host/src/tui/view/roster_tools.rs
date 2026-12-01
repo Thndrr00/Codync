@@ -17,12 +17,19 @@ pub(super) fn roster_tools(buf: &mut Buffer, area: Rect, app: &App) {
         Some(("Roster · tab filter · ^h history · ^g projects · ^p preview", t.text)),
     );
     field_line(buf, inner, inner.y, &state.query, "name, project, agent · history: type, then Enter", true);
+    let view = state.active_view.as_ref().and_then(|id| state.views.iter().find(|view| &view.id == id));
+    let view = view.map_or_else(|| "No saved view".to_owned(), |view| format!("{} ({})", view.name, view.count));
     put(
         buf,
         inner.x,
         inner.y + 1,
         inner.width,
-        &format!("{} · {}", state.filter.title(), if state.by_project { "By project" } else { "Manual order" }),
+        &format!(
+            "{} · {} · {view} · {} saved",
+            state.filter.title(),
+            if state.by_project { "By project" } else { "Manual order" },
+            state.views.len()
+        ),
         t.dim,
     );
     let mut y = inner.y + 3;
@@ -33,6 +40,10 @@ pub(super) fn roster_tools(buf: &mut Buffer, area: Rect, app: &App) {
     if let Some(error) = &state.error {
         put(buf, inner.x, y, inner.width, &format!("Request failed: {error}"), t.red);
         return;
+    }
+    if let Some(error) = &state.views_error {
+        put(buf, inner.x, y, inner.width, &format!("Saved views: {error}"), t.red);
+        y += 1;
     }
     if let Some(entries) = &state.context {
         if entries.is_empty() {

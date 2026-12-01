@@ -9,10 +9,9 @@ use std::{collections::HashSet, path::PathBuf};
 struct Presentation {
     by_project: bool,
     collapsed: HashSet<String>,
+    /// The host view narrowing the roster when the terminal last closed; the views themselves live in the host.
     #[serde(default)]
-    views: Vec<super::roster_tools::SavedView>,
-    #[serde(default)]
-    active_view: Option<usize>,
+    active_view_id: Option<String>,
 }
 
 fn path(computer: &str) -> Result<PathBuf> {
@@ -49,11 +48,7 @@ impl App {
             Ok(value) => {
                 self.roster_tools.by_project = value.by_project;
                 self.roster_tools.collapsed = value.collapsed;
-                self.roster_tools.views = value.views;
-                self.roster_tools.active_view = value.active_view.filter(|i| *i < self.roster_tools.views.len());
-                if let Some(view) = self.roster_tools.active_view.and_then(|i| self.roster_tools.views.get(i)) {
-                    self.roster_tools.filter = view.filter;
-                }
+                self.roster_tools.active_view = value.active_view_id;
             }
             Err(error) => self.flash(&format!("Couldn't load roster preferences: {error:#}")),
         }
@@ -70,8 +65,7 @@ impl App {
             let value = Presentation {
                 by_project: self.roster_tools.by_project,
                 collapsed: self.roster_tools.collapsed.clone(),
-                views: self.roster_tools.views.clone(),
-                active_view: self.roster_tools.active_view,
+                active_view_id: self.roster_tools.active_view.clone(),
             };
             let temporary = target.with_extension(format!("{}.tmp", std::process::id()));
             std::fs::write(&temporary, serde_json::to_vec(&value)?)?;
