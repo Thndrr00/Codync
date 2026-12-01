@@ -9,6 +9,7 @@
 use crate::LockExt;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use base64::Engine as _;
+use image::GenericImageView as _;
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 use std::collections::HashMap;
@@ -111,7 +112,7 @@ pub fn info(root: &Path, relative: &str) -> Result<Value> {
         "sha256": sha256,
         "modified": modified(&meta),
         "mime": mime(&name),
-        "image": matches!(mime(&name), Some("image/png" | "image/jpeg" | "image/gif" | "image/webp" | "image/svg+xml")),
+        "image": matches!(mime(&name), Some("image/png" | "image/jpeg" | "image/webp")),
         "text": is_text(&name),
     }))
 }
@@ -127,14 +128,44 @@ pub fn preview(root: &Path, relative: &str) -> Result<Value> {
     let truncated = bytes.len() as u64 > PREVIEW;
     bytes.truncate(PREVIEW as usize);
     let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let binary = || Ok(json!({"text": null, "binary": true, "truncated": truncated, "size": meta.len()}));
-    if mime(&name).is_some() || bytes.contains(&0) {
+    let mime = mime(&name);
+    let image = matches!(mime, Some("image/png" | "image/jpeg" | "image/webp"));
+    let binary = || {
+        Ok(json!({"text": null, "binary": true, "image": image, "mime": mime,
+            "truncated": truncated, "size": meta.len()}))
+    };
+    if mime.is_some() || bytes.contains(&0) {
         return binary();
     }
     match String::from_utf8(bytes) {
-        Ok(text) => Ok(json!({"text": text, "binary": false, "truncated": truncated, "size": meta.len()})),
+        Ok(text) => Ok(json!({"text": text, "binary": false, "image": false, "mime": null,
+            "truncated": truncated, "size": meta.len()})),
         Err(_) => binary(),
     }
+}
+
+/// A small PNG of an image workspace file for the terminal UI's half-block preview. The host
+/// resizes it, so a 20 MiB photo never travels as a 20 MiB base64 answer.
+pub fn image_preview(root: &Path, relative: &str) -> Result<Value> {
+    const MAX_IMAGE: u64 = 20 * 1024 * 1024;
+    let file = resolve_file(root, relative)?;
+    let meta = std::fs::metadata(&file)?;
+    ensure!(meta.is_file() && meta.len() <= MAX_IMAGE, "Image previews are limited to 20 MiB");
+    let mime = mime(&file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())
+        .filter(|mime| matches!(*mime, "image/png" | "image/jpeg" | "image/webp"))
+        .context("That file is not a previewable image")?;
+    let bytes = std::fs::read(&file)?;
+    let decoded = image::load_from_memory(&bytes).context("That image could not be decoded")?;
+    let thumbnail = decoded.thumbnail(480, 480);
+    let mut png = std::io::Cursor::new(Vec::new());
+    thumbnail.write_to(&mut png, image::ImageFormat::Png)?;
+    Ok(json!({
+        "data": base64::engine::general_purpose::STANDARD.encode(png.into_inner()),
+        "mime": mime,
+        "name": file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+        "width": thumbnail.width(),
+        "height": thumbnail.height(),
+    }))
 }
 
 /// The chunk at `offset`, at most [`CHUNK`] bytes, base64 encoded.
@@ -450,6 +481,7 @@ fn is_text(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use base64::Engine as _;
 
     fn folder() -> PathBuf {
         let dir = std::env::temp_dir().join(format!("codync-workspace-files-{}", uuid::Uuid::new_v4()));
@@ -496,6 +528,92 @@ mod tests {
         let plan = plan_delete("bot", &root, &json!({"path": "notes/today.md"})).unwrap().1;
         std::fs::write(root.join("notes/today.md"), "changed").unwrap();
         assert!(apply_delete("bot", &root, &plan, "owner").is_err());
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    fn chunk(data: &[u8]) -> String {
+        base64::engine::general_purpose::STANDARD.encode(data)
+    }
+
+    #[test]
+    fn upload_chunks_must_be_in_order_and_finalize_once() {
+        let root = folder();
+        let uploads = Uploads::default();
+        let id = "upload-1234";
+        upload(
+            &uploads,
+            "bot",
+            &root,
+            &json!({"path":"new.txt","uploadId":id,"offset":0,"data":chunk(b"abc"),"done":false}),
+            "owner:local",
+        )
+        .unwrap();
+        assert!(
+            upload(
+                &uploads,
+                "bot",
+                &root,
+                &json!({"path":"new.txt","uploadId":id,"offset":4,"data":chunk(b"x"),"done":false}),
+                "owner:local"
+            )
+            .is_err()
+        );
+        upload(
+            &uploads,
+            "bot",
+            &root,
+            &json!({"path":"new.txt","uploadId":id,"offset":3,"data":chunk(b"def"),"done":true}),
+            "owner:local",
+        )
+        .unwrap();
+        assert_eq!(std::fs::read_to_string(root.join("new.txt")).unwrap(), "abcdef");
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn upload_refuses_an_oversized_chunk_and_does_not_replace_a_file() {
+        let root = folder();
+        let uploads = Uploads::default();
+        assert!(upload(
+            &uploads,
+            "bot",
+            &root,
+            &json!({"path":"huge.bin","uploadId":"upload-5678","offset":0,"data":chunk(&vec![0u8; 400_000]),"done":false}),
+            "owner:local"
+        )
+        .is_err());
+        assert!(
+            upload(
+                &uploads,
+                "bot",
+                &root,
+                &json!({"path":"notes/today.md","uploadId":"upload-9012","offset":0,"data":"","done":true}),
+                "owner:local"
+            )
+            .is_err()
+        );
+        assert_eq!(std::fs::read_to_string(root.join("notes/today.md")).unwrap(), "hola");
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn download_refuses_an_offset_past_the_end() {
+        let root = folder();
+        assert!(download(&root, "notes/today.md", 5).is_err());
+        let page = download(&root, "notes/today.md", 0).unwrap();
+        assert_eq!(page["size"], 4);
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn history_lists_only_the_named_file() {
+        let root = folder();
+        let bot = format!("history-{}", uuid::Uuid::new_v4());
+        record(&bot, "notes/today.md", "uploaded", 4, None, "owner:local").unwrap();
+        record(&bot, "notes/other.md", "deleted", 1, None, "owner:local").unwrap();
+        let events = history(&root, &bot, "notes/today.md").unwrap();
+        assert_eq!(events["events"].as_array().unwrap().len(), 1);
+        assert_eq!(events["events"][0]["path"], "notes/today.md");
         std::fs::remove_dir_all(root).ok();
     }
 }

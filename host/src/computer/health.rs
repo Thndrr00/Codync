@@ -500,4 +500,22 @@ mod tests {
         assert_eq!(candidate_id("temp", path), candidate_id("temp", path));
         assert_ne!(candidate_id("temp", path), candidate_id("largeFile", path));
     }
+
+    #[test]
+    fn a_cleanup_removes_only_the_large_file_that_was_reviewed() {
+        let root = std::env::temp_dir().join(format!("codync-cleanup-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let large = root.join("large.bin");
+        let file = std::fs::File::create(&large).unwrap();
+        file.set_len(26 * 1024 * 1024).unwrap();
+        drop(file);
+        let rows = large_files(&root);
+        assert_eq!(rows.len(), 1);
+        let candidates = cleanup_candidates(&root, "bot", &rows);
+        let id = candidates.iter().find(|row| row["kind"] == "largeFile").unwrap()["id"].as_str().unwrap().to_owned();
+        let plan = plan_cleanup(&root, "bot", &json!({"candidateIds":[id]})).unwrap().1;
+        apply_cleanup(&root, "bot", &plan).unwrap();
+        assert!(!large.exists());
+        std::fs::remove_dir_all(root).ok();
+    }
 }

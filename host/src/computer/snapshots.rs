@@ -365,9 +365,20 @@ fn target(root: &Path, path: &str) -> Result<PathBuf> {
         "invalid snapshot path"
     );
     let full = root.join(value);
-    let parent = full.parent().context("invalid snapshot path")?;
-    let parent = std::fs::canonicalize(parent).unwrap_or_else(|_| parent.to_path_buf());
-    ensure!(parent.starts_with(root), "snapshot path leaves the workspace");
+    let mut ancestor = full.parent().context("invalid snapshot path")?;
+    loop {
+        match std::fs::canonicalize(ancestor) {
+            Ok(real) => {
+                ensure!(real.starts_with(root), "snapshot path leaves the workspace");
+                break;
+            }
+            Err(_) => {
+                // A missing parent is created on restore; the nearest existing ancestor must still be
+                // inside the workspace. Otherwise a symlinked folder could carry the write outside.
+                ancestor = ancestor.parent().context("invalid snapshot path")?;
+            }
+        }
+    }
     Ok(full)
 }
 
@@ -435,5 +446,27 @@ mod tests {
         apply_restore(&root, "bot", &plan, "owner").unwrap();
         assert_eq!(std::fs::read_to_string(root.join("src/main.rs")).unwrap(), "fn main() {}");
         std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn an_automatic_snapshot_keeps_its_reason() {
+        let root = folder();
+        let created = auto(&root, "bot", "Before command").unwrap();
+        assert_eq!(created["reason"], "automatic");
+        assert_eq!(created["label"], "Before command");
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn target_refuses_a_missing_folder_behind_a_symlink() {
+        let root = folder();
+        let outside = std::env::temp_dir().join(format!("codync-outside-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&outside).unwrap();
+        std::os::unix::fs::symlink(&outside, root.join("linked")).unwrap();
+        let base = std::fs::canonicalize(&root).unwrap();
+        assert!(target(&base, "linked/new/file.txt").is_err());
+        std::fs::remove_dir_all(root).ok();
+        std::fs::remove_dir_all(outside).ok();
     }
 }

@@ -90,6 +90,11 @@ impl Approvals {
     }
 }
 
+/// Cleanup is the one reviewed action a paired device may read but not prepare or execute.
+pub fn cleanup_allowed(actor: &str) -> bool {
+    actor.starts_with("owner:")
+}
+
 /// The kinds `resolveComputerAction` knows. A kind not listed here has no executor and is refused.
 pub fn known(kind: &str) -> bool {
     matches!(
@@ -133,5 +138,11 @@ mod tests {
     fn only_known_actions_are_prepared() {
         assert!(ensure_known("file.delete").is_ok());
         assert!(ensure_known("file.chmod").is_err());
+    }
+
+    #[test]
+    fn cleanup_is_reserved_for_the_computer_owner() {
+        assert!(cleanup_allowed("owner:local"));
+        assert!(!cleanup_allowed("device:phone-key"));
     }
 }

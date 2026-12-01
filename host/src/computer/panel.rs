@@ -12,6 +12,7 @@ pub const METHODS: &[&str] = &[
     "runComputerCommand",
     "workspaceFileInfo",
     "previewWorkspaceFile",
+    "workspaceImagePreview",
     "downloadWorkspaceFile",
     "uploadWorkspaceFile",
     "workspaceFileHistory",
@@ -25,10 +26,8 @@ pub const METHODS: &[&str] = &[
     "openTerminalTab",
     "readTerminalTab",
     "writeTerminalTab",
-    "resizeTerminalTab",
     "searchTerminalTab",
     "reconnectTerminalTab",
-    "closeTerminalTab",
     "prepareComputerAction",
     "resolveComputerAction",
     "computerHealthPanel",
@@ -99,6 +98,17 @@ pub async fn call(hub: &Arc<Hub>, method: &str, body: &Value, actor_kind: &str, 
                 let page = files::preview(root, &path)?;
                 lease.check()?;
                 Ok(page)
+            })
+            .await
+        }
+        "workspaceImagePreview" => {
+            let lease = hub.computer.begin(hub, bot, Capability::Files)?;
+            let path = body["path"].as_str().context("path is required")?.to_owned();
+            blocking(&root, lease, move |root, lease| {
+                lease.check()?;
+                let image = files::image_preview(root, &path)?;
+                lease.check()?;
+                Ok(image)
             })
             .await
         }
@@ -264,24 +274,6 @@ pub async fn call(hub: &Arc<Hub>, method: &str, body: &Value, actor_kind: &str, 
             lease.check()?;
             Ok(json!({"written": true}))
         }
-        "resizeTerminalTab" => {
-            let lease = hub.computer.begin(hub, bot, Capability::Shell)?;
-            lease.check()?;
-            let id = body["tabId"].as_str().context("tabId is required")?;
-            let cols = u16::try_from(body["cols"].as_u64().unwrap_or(100)).unwrap_or(100);
-            let rows = u16::try_from(body["rows"].as_u64().unwrap_or(30)).unwrap_or(30);
-            hub.shells.resize(bot, id, cols, rows)?;
-            lease.check()?;
-            Ok(json!({"resized": true}))
-        }
-        "closeTerminalTab" => {
-            let lease = hub.computer.begin(hub, bot, Capability::Shell)?;
-            lease.check()?;
-            let id = body["tabId"].as_str().context("tabId is required")?;
-            let value = hub.shells.close(bot, id)?;
-            lease.check()?;
-            Ok(value)
-        }
         "computerHealthPanel" => {
             let lease = hub.computer.begin(hub, bot, Capability::Files)?;
             lease.check()?;
@@ -349,7 +341,7 @@ async fn prepare(hub: &Arc<Hub>, bot: &str, root: &Path, body: &Value, actor: &s
             (format!("Close {title}"), json!({"kind": "terminal.close", "tabId": id}))
         }
         "cleanup" => {
-            if !actor.starts_with("owner:") {
+            if !super::approvals::cleanup_allowed(actor) {
                 bail!("Cleanup runs only from the computer itself.");
             }
             ensure_capability(hub, bot, Capability::Files)?;
@@ -368,7 +360,7 @@ async fn resolve(hub: &Arc<Hub>, bot: &str, root: &Path, body: &Value, actor: &s
         return hub.approvals.cancel(bot, id);
     }
     let pending = hub.approvals.take(bot, id)?;
-    if pending.kind == "cleanup" && !actor.starts_with("owner:") {
+    if pending.kind == "cleanup" && !super::approvals::cleanup_allowed(actor) {
         bail!("Cleanup runs only from the computer itself.");
     }
     let plan = &pending.details;

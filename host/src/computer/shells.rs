@@ -22,7 +22,6 @@ const LINGER: Duration = Duration::from_mins(30);
 
 enum Input {
     Data(Vec<u8>),
-    Resize(u16, u16),
     Kill,
 }
 
@@ -170,12 +169,6 @@ impl Shells {
         Ok(())
     }
 
-    pub fn resize(&self, bot: &str, id: &str, cols: u16, rows: u16) -> Result<()> {
-        let tab = self.tab(bot, id)?;
-        let _ = tab.input.send(Input::Resize(cols, rows));
-        Ok(())
-    }
-
     /// Case-insensitive search over the tab's text, one result per matching line.
     pub fn search(&self, bot: &str, id: &str, query: &str) -> Result<Value> {
         ensure!(!query.trim().is_empty() && query.len() <= 200, "Search for 1 to 200 characters");
@@ -289,9 +282,6 @@ async fn run(
                         tracing::info!(%error, "workspace terminal write failed");
                     }
                 }
-                Some(Input::Resize(cols, rows)) => {
-                    let _ = master.resize(size(cols, rows));
-                }
                 Some(Input::Kill) | None => {
                     let _ = killer.kill();
                 }
@@ -344,9 +334,42 @@ fn strip_ansi(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use base64::Engine as _;
 
     #[test]
     fn search_strips_color_and_carriage_returns() {
         assert_eq!(strip_ansi("\u{1b}[32mhello\u{1b}[0m\r\nworld"), "hello\nworld");
+    }
+
+    fn sheet() -> (Shells, String) {
+        let shells = Shells::default();
+        let (input, _rx) = mpsc::unbounded_channel();
+        let id = "tab-1".to_owned();
+        let tab = Arc::new(Tab {
+            bot: "bot".into(),
+            title: "Terminal 1".into(),
+            cwd: "/tmp".into(),
+            created_at: 1,
+            last_at: AtomicI64::new(1),
+            input,
+            output: Mutex::new(Output { scrollback: b"hello".to_vec(), dropped: 0, exit: None }),
+            started: Instant::now(),
+        });
+        shells.tabs.locked().insert(id.clone(), tab);
+        (shells, id)
+    }
+
+    #[test]
+    fn reads_from_an_offset_and_returns_the_whole_buffer_on_reconnect() {
+        let (shells, id) = sheet();
+        let chunk = shells.read("bot", &id, 2).unwrap();
+        let bytes = base64::engine::general_purpose::STANDARD.decode(chunk["data"].as_str().unwrap()).unwrap();
+        assert_eq!(bytes, b"llo");
+        assert_eq!(chunk["offset"], 5);
+        let full = shells.reconnect("bot", &id).unwrap();
+        assert_eq!(full["title"], "Terminal 1");
+        assert_eq!(shells.list("bot")["tabs"].as_array().unwrap().len(), 1);
+        shells.close("bot", &id).unwrap();
+        assert!(shells.read("bot", &id, 0).is_err());
     }
 }

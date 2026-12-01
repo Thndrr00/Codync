@@ -384,4 +384,30 @@ mod tests {
         assert!(valid_branch("a..b").is_err());
         assert!(valid_branch("space name").is_err());
     }
+
+    fn repository() -> std::path::PathBuf {
+        let root = std::env::temp_dir().join(format!("codync-git-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        for args in
+            [vec!["init"], vec!["config", "user.email", "test@example.com"], vec!["config", "user.name", "Test"]]
+        {
+            assert!(std::process::Command::new("git").args(args).current_dir(&root).status().unwrap().success());
+        }
+        root
+    }
+
+    #[tokio::test]
+    async fn commits_and_branches_inside_the_workspace() {
+        let root = repository();
+        std::fs::write(root.join("note.txt"), "one").unwrap();
+        let plan = plan_commit(&json!({"message":"first","all":true})).unwrap().1;
+        apply_commit(&root, &plan).await.unwrap();
+        let commits = log(&root, &json!({"limit":5})).await.unwrap();
+        assert_eq!(commits["commits"][0]["subject"], "first");
+
+        let plan = plan_branch(&root, &json!({"name":"feature/test"})).await.unwrap().1;
+        apply_branch(&root, &plan).await.unwrap();
+        assert_eq!(current_branch(&root).await.unwrap(), "feature/test");
+        std::fs::remove_dir_all(root).ok();
+    }
 }
