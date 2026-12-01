@@ -37,7 +37,7 @@ mod rules;
 mod services;
 mod skill;
 mod studio;
-mod style;
+pub(crate) mod style;
 mod time;
 mod trace;
 mod transcript;
