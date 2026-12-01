@@ -159,6 +159,7 @@ impl App {
             .as_ref()
             .and_then(|reports| reports.iter().find(|report| report["state"] == "failed"))
             .and_then(|report| report["id"].as_str())
+            .map(str::to_owned)
         else {
             sheet.error = Some("No failed report is waiting.".into());
             return;
