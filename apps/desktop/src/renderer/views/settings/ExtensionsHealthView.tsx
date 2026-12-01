@@ -155,7 +155,7 @@ function ExtensionsHealthBody() {
                 </Text>
               </div>
               <HStack gap={6}>
-                <Button kind="secondary" disabled={busy !== null || !item.testable} onClick={() => act(`cred-${item.id}`, () => store.ready().then((client) => client.call('credentialTest', { id: item.id }, 60_000)))}>
+                <Button kind="secondary" disabled={busy !== null || !item.testable} onClick={() => act(`cred-${item.id}`, () => store.ready().then((client) => client.call('credentialTest', { id: item.id }, 120_000)))}>
                   {tr('Test')}
                 </Button>
                 <Button

@@ -36,6 +36,7 @@ function ComfySettingsBody() {
   const [live, setLive] = useState<ComfyState | null>(store.comfyui)
   const [models, setModels] = useState<ComfyModels | null>(null)
   const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
   const [port, setPort] = useState(String(store.comfyui?.port ?? 8188))
@@ -56,7 +57,12 @@ function ComfySettingsBody() {
         .then((next) => {
           if (!cancelled) setLive(next)
         })
-        .catch(() => {})
+        .catch((e) => {
+          if (!cancelled) setError(errorText(e))
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false)
+        })
     read()
     const timer = window.setInterval(read, 5_000)
     return () => {
@@ -96,6 +102,19 @@ function ComfySettingsBody() {
   const dot = running ? 'running' : starting ? 'starting' : live?.state === 'error' ? 'error' : 'off'
   const queue = live?.queue
   const modelCount = models?.count ?? 0
+
+  if (loading && live === null) {
+    return (
+      <CardForm>
+        <CardSection>
+          <HStack gap={8}>
+            <Spinner size={14} />
+            <Text tone="secondary">{tr('Reading ComfyUI…')}</Text>
+          </HStack>
+        </CardSection>
+      </CardForm>
+    )
+  }
 
   return (
     <CardForm>
