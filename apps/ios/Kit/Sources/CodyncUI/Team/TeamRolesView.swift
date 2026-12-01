@@ -73,7 +73,7 @@ struct TeamRolesView: View {
                                         try await client.setTeamRole(botId: bot.botId, actor: actor.actor, role: role.rawValue)
                                     }
                                 }
-                            }), options: TeamRole.allCases.map { ($0, L10n.tr($0.title)) })
+                            }), options: TeamRole.allCases.map { (id: $0, label: L10n.tr($0.title)) })
                             .disabled(busy)
                         }
                     }

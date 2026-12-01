@@ -19,7 +19,7 @@ public struct TeamView: View {
                     IconButton("Refresh", systemImage: "arrow.clockwise") { Task { await reload() } }
                 }
             }
-            TabChoice(selection: $tab, options: TeamTab.allCases.map { ($0, L10n.tr($0.title)) })
+            TabChoice(selection: $tab, options: TeamTab.allCases.map { (id: $0, label: L10n.tr($0.title)) })
                 .padding(.horizontal, 20)
                 .padding(.bottom, 10)
             if let error {
@@ -295,5 +295,6 @@ private struct TeamGraph: View {
         return out
     }
 }
+
 
 

@@ -15,6 +15,14 @@ struct TeamHandoffView: View {
     @State private var remoteTarget = ""
     @State private var task = ""
 
+    private var targetOptions: [(id: String, label: String)] {
+        [("", L10n.tr("Choose by health and load"))] + data.nodes.map { (id: $0.botId, label: $0.name) }
+    }
+
+    private var taskOptions: [(id: String, label: String)] {
+        [("", L10n.tr("New card"))] + data.tasks.filter { $0.stateValue != .done }.map { (id: $0.id, label: $0.title) }
+    }
+
     var body: some View {
         CardSection("Handoffs", footer: "The result comes back to the origin's conversation; the card follows it.") {
             if adding { form }
@@ -55,12 +63,10 @@ struct TeamHandoffView: View {
             TextField(L10n.tr("Everything the receiving bot needs: goal, files, constraints, what done means."),
                       text: $context, axis: .vertical).fieldBox()
             HStack {
-                ChoicePicker(selection: $target, options:
-                    [("", L10n.tr("Choose by health and load"))] + data.nodes.map { ($0.botId, $0.name) })
+                ChoicePicker(selection: $target, options: targetOptions)
                 TextField(L10n.tr("name@computer"), text: $remoteTarget).fieldBox()
             }
-            ChoicePicker(selection: $task, options:
-                [("", L10n.tr("New card"))] + data.tasks.filter { $0.stateValue != .done }.map { ($0.id, $0.title) })
+            ChoicePicker(selection: $task, options: taskOptions)
             HStack {
                 Spacer()
                 Button(L10n.tr("Hand off")) { Task { await send() } }
@@ -97,3 +103,4 @@ struct TeamHandoffView: View {
         }
     }
 }
+

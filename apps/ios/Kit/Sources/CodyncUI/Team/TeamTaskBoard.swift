@@ -14,6 +14,14 @@ struct TeamTaskBoard: View {
     @State private var state: TeamTaskState = .todo
     @State private var link = ""
 
+    private var ownerOptions: [(id: String, label: String)] {
+        [("", L10n.tr("Unassigned"))] + data.nodes.map { (id: $0.botId, label: $0.name) }
+    }
+
+    private var linkOptions: [(id: String, label: String)] {
+        [("", L10n.tr("No chat"))] + data.nodes.map { (id: $0.botId, label: $0.name) }
+    }
+
     var body: some View {
         CardSection("Task board", footer: "Every card keeps its conversation, routine and evidence.") {
             if adding { newTask }
@@ -43,10 +51,9 @@ struct TeamTaskBoard: View {
         VStack(alignment: .leading, spacing: 8) {
             TextField(L10n.tr("What needs doing?"), text: $title).fieldBox()
             HStack {
-                ChoicePicker(selection: $owner, options:
-                    [("", L10n.tr("Unassigned"))] + data.nodes.map { ($0.botId, $0.name) })
-                ChoicePicker(selection: $state, options: TeamTaskState.allCases.map { ($0, L10n.tr($0.title)) })
-                ChoicePicker(selection: $link, options: [("", L10n.tr("No chat"))] + data.nodes.map { ($0.botId, $0.name) })
+                ChoicePicker(selection: $owner, options: ownerOptions)
+                ChoicePicker(selection: $state, options: TeamTaskState.allCases.map { (id: $0, label: L10n.tr($0.title)) })
+                ChoicePicker(selection: $link, options: linkOptions)
                 Spacer()
                 Button(L10n.tr("Add")) {
                     Task { await add() }
@@ -91,10 +98,9 @@ private struct TeamTaskCard: View {
                 Text(blocker).font(.caption).foregroundStyle(Palette.danger)
             }
             HStack(spacing: 8) {
-                ChoicePicker(selection: Binding(get: { task.botId ?? "" }, set: { setOwner($0) }), options:
-                    [("", L10n.tr("Unassigned"))] + data.nodes.map { ($0.botId, $0.name) })
+                ChoicePicker(selection: Binding(get: { task.botId ?? "" }, set: { setOwner($0) }), options: ownerOptions)
                 ChoicePicker(selection: Binding(get: { task.stateValue }, set: { setState($0) }),
-                             options: TeamTaskState.allCases.map { ($0, L10n.tr($0.title)) })
+                             options: TeamTaskState.allCases.map { (id: $0, label: L10n.tr($0.title)) })
             }
             if blocking {
                 HStack {
@@ -139,6 +145,10 @@ private struct TeamTaskCard: View {
         .background(Palette.background, in: RoundedRectangle(cornerRadius: 10))
     }
 
+    private var ownerOptions: [(id: String, label: String)] {
+        [("", L10n.tr("Unassigned"))] + data.nodes.map { (id: $0.botId, label: $0.name) }
+    }
+
     private func botName(_ id: String) -> String {
         data.nodes.first { $0.botId == id }?.name ?? data.groups.first { $0.botId == id }?.name ?? id
     }
@@ -161,5 +171,7 @@ private struct TeamTaskCard: View {
         }
     }
 }
+
+
 
 
