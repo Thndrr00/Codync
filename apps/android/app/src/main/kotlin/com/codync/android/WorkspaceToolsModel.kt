@@ -382,8 +382,6 @@ internal class WorkspaceToolsModel(private val botId: String, private val store:
         }
     }
 
-    fun clean(ids: List<String>) = prepare("cleanup", buildJsonObject { put("candidateIds", buildJsonArray { ids.forEach { add(it) } }) })
-
     private fun prepare(action: String, values: JsonObject) {
         if (!active() || busy) return
         busy = true; error = null
@@ -410,7 +408,6 @@ internal class WorkspaceToolsModel(private val botId: String, private val store:
                     target.kind.startsWith("git.") -> loadGit()
                     target.kind.startsWith("snapshot.") -> loadSnapshots()
                     target.kind == "terminal.close" -> { selectedTab = null; terminalOutput = ""; loadTabs() }
-                    target.kind == "cleanup" -> loadHealth()
                     else -> load(path)
                 }
             } catch (cancelled: CancellationException) { throw cancelled }

@@ -412,12 +412,6 @@ public final class ComputerToolsStore {
         loading = false
     }
 
-    public func clean(_ candidates: [String]) async {
-        var body = WorkspaceRequest(botId: botId)
-        body.candidateIds = candidates
-        await prepare("cleanup", body)
-    }
-
     private func prepare(_ action: String, _ body: WorkspaceRequest) async {
         guard busy == false else { return }
         busy = true
@@ -461,8 +455,6 @@ public final class ComputerToolsStore {
             selectedTab = nil
             terminalOutput = ""
             await loadTabs()
-        } else if kind == "cleanup" {
-            await loadHealth()
         } else {
             await load()
         }
