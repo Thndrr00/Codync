@@ -54,21 +54,13 @@ function ExtensionsHealthBody() {
   const load = async () => {
     setError(null)
     const client = await store.ready()
-    const [health, credentials, queueAnswer, panel, log] = await Promise.allSettled([
-      client.call<ConnectorHealthOverview>('connectorHealth', {}, 60_000),
-      client.call<CredentialVault>('credentialVault', {}, 60_000),
-      client.call<PluginReviewQueue>('pluginReviewQueue', {}, 60_000),
-      client.call<AcpAdapterOverview>('acpAdapters', {}, 60_000),
-      client.call<CredentialAudit>('credentialAudit', {}, 60_000),
-    ])
-    if (health.status === 'fulfilled') setConnectors(health.value)
-    if (credentials.status === 'fulfilled') setVault(credentials.value)
-    if (queueAnswer.status === 'fulfilled') setQueue(queueAnswer.value)
-    if (panel.status === 'fulfilled') setAdapters(panel.value)
-    if (log.status === 'fulfilled') setAudit(log.value.lines)
-    if ([health, credentials, queueAnswer, panel].every((answer) => answer.status === 'rejected')) {
-      setError(tr('Update Codync on this computer to see its extension health.'))
-    }
+    let failed = 0
+    try { setConnectors(await client.call<ConnectorHealthOverview>('connectorHealth', {}, 60_000)) } catch { failed++ }
+    try { setVault(await client.call<CredentialVault>('credentialVault', {}, 60_000)) } catch { failed++ }
+    try { setQueue(await client.call<PluginReviewQueue>('pluginReviewQueue', {}, 60_000)) } catch { failed++ }
+    try { setAdapters(await client.call<AcpAdapterOverview>('acpAdapters', {}, 60_000)) } catch { failed++ }
+    try { setAudit((await client.call<CredentialAudit>('credentialAudit', {}, 60_000)).lines) } catch { /* an older host has no credential log */ }
+    if (failed === 4) setError(tr('Update Codync on this computer to see its extension health.'))
     setLoading(false)
   }
 

@@ -263,7 +263,7 @@ fn meta(store: &crate::store::Store, slot: &str) -> Value {
 
 /// Codync keeps these itself, so it can make a new one without asking the person for a value.
 fn host_generated(slot: &str) -> bool {
-    matches!(slot, OPEN_DESIGN_TOKEN | WEBHOOK_SECRET | "enterprise.scim.token")
+    matches!(slot, OPEN_DESIGN_TOKEN | WEBHOOK_SECRET | "enterprise.scim")
 }
 
 fn random_secret() -> String {

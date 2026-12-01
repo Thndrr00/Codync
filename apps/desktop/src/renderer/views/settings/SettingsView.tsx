@@ -60,7 +60,7 @@ const pages: { id: SettingsPage; title: string; label?: string; group: string; i
   { id: 'diagnostics', title: 'System diagnostics', label: 'Diagnostics', group: thisComputer, icon: 'stethoscope' },
   { id: 'n8n', title: 'n8n', group: thisComputer, icon: 'point.3.connected.trianglepath.dotted' },
   { id: 'opendesign', title: 'OpenDesign', group: thisComputer, icon: 'pencil' },
-  { id: 'comfyui', title: 'ComfyUI', group: thisComputer, icon: 'square.stack.3d.up' },
+  { id: 'comfyui', title: 'ComfyUI', group: thisComputer, icon: 'square.grid.3x3' },
   { id: 'health', title: 'Extensions health', label: 'Health', group: thisComputer, icon: 'stethoscope' },
   { id: 'images', title: 'Image generation', group: thisComputer, icon: 'photo' },
 ]
