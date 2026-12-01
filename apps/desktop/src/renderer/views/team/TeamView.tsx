@@ -407,11 +407,12 @@ function Handoffs({ data, store, busy, run }: { data: TeamOverview; store: BotSt
   const [title, setTitle] = useState('')
   const [context, setContext] = useState('')
   const [target, setTarget] = useState('')
+  const [remote, setRemote] = useState('')
   const [taskId, setTaskId] = useState('')
   const targetOptions = [{ id: '', label: tr('Choose by health and load') }, ...data.nodes.map((node) => ({ id: node.botId, label: node.name }))]
   const taskOptions = [{ id: '', label: tr('New card') }, ...data.tasks.filter((task) => task.state !== 'done').map((task) => ({ id: task.id, label: task.title }))]
   const send = () => run('handoff', async () => {
-    await sendHandoff(store, { title, context, toBotId: target || undefined, taskId: taskId || undefined })
+    await sendHandoff(store, { title, context, toBotId: (target || remote.trim()) || undefined, taskId: taskId || undefined })
     setTitle('')
     setContext('')
     setAdding(false)
@@ -429,6 +430,7 @@ function Handoffs({ data, store, busy, run }: { data: TeamOverview; store: BotSt
           <textarea className="field-box team-context" value={context} aria-label={tr('Context package')} placeholder={tr('Everything the receiving bot needs: goal, files, constraints, what done means.')} onChange={(e) => setContext(e.target.value)} />
           <HStack gap={8} wrap>
             <ChoicePicker selection={target} options={targetOptions} onChange={setTarget} />
+            <input className="field-box" value={remote} aria-label={tr('Bot on another computer')} placeholder={tr('name@computer')} onChange={(e) => setRemote(e.target.value)} />
             <ChoicePicker selection={taskId} options={taskOptions} onChange={setTaskId} />
             <Spacer />
             <Button disabled={!title.trim() || !context.trim() || busy !== null} onClick={() => void send()}>{tr('Hand off')}</Button>

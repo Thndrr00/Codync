@@ -325,6 +325,7 @@ private fun botName(data: TeamOverview, id: String): String =
     var title by remember { mutableStateOf("") }
     var context by remember { mutableStateOf("") }
     var target by remember { mutableStateOf("") }
+    var remoteTarget by remember { mutableStateOf("") }
     var task by remember { mutableStateOf("") }
     CardSection("Handoffs", footer = "The result comes back to the origin's conversation.",
         accessory = { SecondaryButton(if (adding) "Cancel" else "Hand off") { adding = !adding } }) {
@@ -338,15 +339,18 @@ private fun botName(data: TeamOverview, id: String): String =
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ChoicePicker(target, ["" to tr("Choose by health and load")] + data.nodes.map { it.botId to it.name },
                             { target = it })
-                        ChoicePicker(task, ["" to tr("New card")] +
-                            data.tasks.filter { it.stateValue != TeamTaskState.Done }.map { it.id to it.title }, { task = it })
+                        PlainTextField(remoteTarget, { remoteTarget = it }, Modifier.weight(1f).pill(Palette.background),
+                            "name@computer", singleLine = true)
                     }
+                    ChoicePicker(task, ["" to tr("New card")] +
+                        data.tasks.filter { it.stateValue != TeamTaskState.Done }.map { it.id to it.title }, { task = it })
                     Row {
                         Spacer(Modifier.weight(1f))
                         PrimaryButton("Hand off",
                             enabled = title.isNotBlank() && context.isNotBlank() && !busy) {
                             act {
-                                storeHandoff(store, title.trim(), context.trim(), target.ifEmpty { null }, task.ifEmpty { null })
+                                storeHandoff(store, title.trim(), context.trim(),
+                                    target.ifEmpty { remoteTarget.trim().ifEmpty { null } }, task.ifEmpty { null })
                                 title = ""
                                 context = ""
                                 adding = false

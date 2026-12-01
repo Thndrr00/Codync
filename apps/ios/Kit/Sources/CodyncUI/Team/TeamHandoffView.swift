@@ -12,6 +12,7 @@ struct TeamHandoffView: View {
     @State private var title = ""
     @State private var context = ""
     @State private var target = ""
+    @State private var remoteTarget = ""
     @State private var task = ""
 
     var body: some View {
@@ -56,9 +57,10 @@ struct TeamHandoffView: View {
             HStack {
                 ChoicePicker(selection: $target, options:
                     [("", L10n.tr("Choose by health and load"))] + data.nodes.map { ($0.botId, $0.name) })
-                ChoicePicker(selection: $task, options:
-                    [("", L10n.tr("New card"))] + data.tasks.filter { $0.stateValue != .done }.map { ($0.id, $0.title) })
+                TextField(L10n.tr("name@computer"), text: $remoteTarget).fieldBox()
             }
+            ChoicePicker(selection: $task, options:
+                [("", L10n.tr("New card"))] + data.tasks.filter { $0.stateValue != .done }.map { ($0.id, $0.title) })
             HStack {
                 Spacer()
                 Button(L10n.tr("Hand off")) { Task { await send() } }
@@ -74,7 +76,7 @@ struct TeamHandoffView: View {
     @MainActor private func send() async {
         await perform { client in
             _ = try await client.handoffTask(title: title, context: context,
-                                             toBotId: target.isEmpty ? nil : target,
+                                             toBotId: target.isEmpty ? (remoteTarget.trimmingCharacters(in: .whitespaces).isEmpty ? nil : remoteTarget.trimmingCharacters(in: .whitespaces)) : target,
                                              taskId: task.isEmpty ? nil : task)
         }
         title = ""

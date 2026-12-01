@@ -208,7 +208,7 @@ pub async fn send(hub: &Arc<Hub>, caller: &Caller, b: &Value) -> Result<Value> {
         None => lead(hub).ok_or_else(|| anyhow::anyhow!("this computer has no lead bot to hand work from"))?,
     };
     let (target_id, target_name) = match b["toBotId"].as_str().map(str::trim).filter(|id| !id.is_empty()) {
-        Some(id) if id == source.id => bail!("a bot cannot hand work to itself"),
+        Some(id) if id == source.id.as_str() => bail!("a bot cannot hand work to itself"),
         Some(id) if id.contains('@') => (id.to_owned(), id.to_owned()),
         Some(id) => {
             let target = bot(hub, id)?;
