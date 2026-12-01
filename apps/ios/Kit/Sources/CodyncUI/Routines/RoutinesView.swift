@@ -32,9 +32,12 @@ struct RoutinesView: View {
             if let error { Text(L10n.tr(error)).font(.caption).foregroundStyle(.red).textSelection(.enabled) }
             SegmentedChoice(selection: $mode, options: [
                 (id: RoutineMode.list, label: L10n.tr("List")),
+                (id: RoutineMode.tools, label: L10n.tr("Tools")),
                 (id: RoutineMode.calendar, label: L10n.tr("Calendar")),
             ])
-            if mode == .calendar {
+            if mode == .tools {
+                RoutineToolsView(botId: botId)
+            } else if mode == .calendar {
                 RoutineCalendarView(botId: botId)
             } else {
                 listing
@@ -169,6 +172,7 @@ struct RoutinesView: View {
 
 private enum RoutineMode: Hashable {
     case list
+    case tools
     case calendar
 }
 
