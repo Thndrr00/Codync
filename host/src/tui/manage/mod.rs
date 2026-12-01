@@ -30,6 +30,7 @@ mod memory;
 mod network;
 mod network_rules;
 mod network_setup;
+mod notifications;
 mod pages;
 mod plugin;
 mod prompts;
@@ -60,6 +61,7 @@ pub use memory::{MemoryMode, MemorySheet, Scroll, Section};
 pub use network::{NetReply, NetworkSheet, Recovery, Step};
 pub use network_rules::{RuleField, RuleForm};
 pub use network_setup::{CONNECTORS, Setup, SetupField};
+pub use notifications::{NotifyField, NotifyRow, NotifySheet, channel_label, event_label, time_label};
 pub use pages::Page;
 pub use plugin::PluginSheet;
 pub use prompts::Prompts;
@@ -109,6 +111,8 @@ pub enum Reply {
     },
     /// The review inbox (`reviewItems`).
     Review,
+    /// `notificationRules` and `setNotificationRules`: the saved document and what waits.
+    Notifications,
     /// The upload ids marked as a bot's design reference (`designReferences`).
     DesignReferences(String),
     /// An artifact's versions (`artifactVersions`), for its open list.

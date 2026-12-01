@@ -62,6 +62,7 @@ pub enum Action {
     Pair,
     Network,
     Rules,
+    Notifications,
     Channels,
     Beliefs,
     Proposals,
@@ -78,7 +79,7 @@ pub enum Action {
     Appearance(super::super::appearance::Appearance),
 }
 
-pub const ACTIONS: [(&str, &str, Action); 31] = [
+pub const ACTIONS: [(&str, &str, Action); 32] = [
     ("New bot…", "n", Action::NewBot),
     ("New group chat…", "m", Action::NewGroup),
     ("Extensions: agents, connectors, skills…", "A", Action::Market),
@@ -94,6 +95,7 @@ pub const ACTIONS: [(&str, &str, Action); 31] = [
     ("Pair a phone…", "P", Action::Pair),
     ("Network: your other computers…", "N", Action::Network),
     ("Approval rules of this bot…", "", Action::Rules),
+    ("Notification rules: quiet hours and the daily summary…", "", Action::Notifications),
     ("Channels: Telegram and Slack…", "", Action::Channels),
     ("What this bot knows about you…", "", Action::Beliefs),
     ("Skills this bot proposes…", "", Action::Proposals),
@@ -585,6 +587,8 @@ pub enum Overlay {
     Network(Box<NetworkSheet>),
     /// A bot's approval rules.
     Rules(Box<super::rules::RulesSheet>),
+    /// The computer's notification rules, quiet hours and daily summary.
+    Notifications(Box<super::super::manage::NotifySheet>),
     /// "Always allow" on a card: the rule to keep, to edit.
     Always(Box<super::always::AlwaysSheet>),
 }
