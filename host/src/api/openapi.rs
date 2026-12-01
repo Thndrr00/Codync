@@ -1274,7 +1274,7 @@ mod tests {
     use super::OPENAPI;
 
     #[test]
-    fn the_method_enum_and_the_table_name_the_same_methods() {
+    fn the_method_table_names_only_known_methods_and_schemas() {
         let document: serde_json::Value = serde_json::from_str(OPENAPI).expect("the OpenAPI document is valid JSON");
         assert_eq!(document["openapi"], "3.1.0");
         assert!(document["paths"]["/api/{method}"]["post"]["responses"]["200"].is_object());
