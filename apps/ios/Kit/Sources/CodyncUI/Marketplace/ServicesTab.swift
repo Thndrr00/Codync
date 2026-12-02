@@ -44,7 +44,7 @@ struct ServicesTab: View {
                                         .lineLimit(1)
                                         .truncationMode(.middle)
                                     Spacer(minLength: 0)
-                                    if let address = service.url, localOnly(address) {
+                                    if let address = service.url, ServiceAddress.isLoopback(address) {
                                         Text(L10n.tr("On the computer"))
                                             .font(.caption)
                                             .foregroundStyle(Palette.tertiary)
@@ -97,12 +97,6 @@ struct ServicesTab: View {
                 if loading { Spinner() }
             }
         }
-    }
-
-    /// A service that answers on this computer's loopback can only be opened there, not from a phone.
-    private func localOnly(_ address: String) -> Bool {
-        guard let host = URL(string: address)?.host?.lowercased() else { return false }
-        return host == "127.0.0.1" || host == "localhost" || host == "::1" || host == "[::1]"
     }
 
     private func updateText(_ service: ServiceCatalog.Service) -> String {

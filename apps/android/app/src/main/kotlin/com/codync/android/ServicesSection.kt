@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.codync.android.core.isLoopbackService
 import com.codync.android.design.CardSection
 import com.codync.android.design.IconButton
 import com.codync.android.design.Palette
@@ -100,7 +101,7 @@ internal fun LazyListScope.serviceItems(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        if (localOnly(service.url)) {
+                        if (isLoopbackService(service.url)) {
                             Text(tr("On the computer"), style = Type.caption, color = Palette.tertiary)
                         } else {
                             SecondaryButton(tr("Open")) { open(service) }
@@ -122,14 +123,7 @@ internal fun LazyListScope.serviceItems(
     }
 }
 
-/** A service that answers on the computer's loopback can only be opened there, not from a phone. */
-private fun localOnly(url: String?): Boolean {
-    val host = url?.let { runCatching { java.net.URI(it) }.getOrNull() }?.host?.lowercase() ?: return false
-    return host == "127.0.0.1" || host == "localhost" || host == "::1" || host == "[::1]"
-}
-
-/** What the last check found: both versions, whether one is newer, when it ran, or why it failed. */
-@Composable
+/** What the last check found: both versions, whether one is newer, when it ran, or why it failed. */@Composable
 private fun updateLine(service: ServiceEntry): String {
     service.error?.let { return it }
     val when_ = service.checkedAt?.let {

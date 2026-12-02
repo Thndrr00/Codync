@@ -261,6 +261,10 @@ arrancar/parar el motor y cerrar el host con el motor arrancado por el host.
   el presupuesto de la clave. Fase posterior: clave por bot (`omniroute.key:<bot>`) y el panel de
   claves de OmniRoute.
 - **Motor no instalado**: se falla con un mensaje accionable; no se descarga nada solo.
+- **Dashboard con contraseña**: la detección exige que el puerto se identifique como OmniRoute. Si
+  protege el dashboard con contraseña y no manda ninguna firma, se trata como un programa ajeno y no
+  recibe la clave; el mensaje lo dice y remite a Ajustes → Servicios → Abrir. Aceptar un puerto sin
+  firma debilitaría la garantía de que la clave solo va a OmniRoute.
 - **ToS**: los proveedores gratuitos pueden cambiar o prohibir el uso de terceros; la UI no promete
   disponibilidad.
 
