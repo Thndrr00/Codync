@@ -77,7 +77,7 @@ On the computer, a bot can also send its work through [OmniRoute](https://github
 
 Only Claude Code, Codex and OpenCode can be routed, and changing to another agent turns the route off. The gateway's key is typed on the computer and kept in its vault; a phone only shows whether it's saved and whether the key was accepted. The host starts the gateway when a routed turn needs it unless you turn that off. Before pointing the bot at the gateway, Codync checks that what answers on the port really is OmniRoute: another program holding `127.0.0.1:20128`, or a dashboard that answers behind a password, is never given the key.
 
-OmniRoute isn't installed by Codync: the card shows the package's command (`npm install -g omniroute`) to copy and its own instructions, and a password-protected or first-run dashboard opens in a Codync window from **Dashboard**. The key is created there, on **Endpoints**, and pasted into the card.
+OmniRoute isn't installed by Codync: the card shows the package's command (`npm install -g omniroute`) to copy and its own instructions. The key is created in the dashboard, on **Endpoints**, and pasted into the card; the dashboard opens in a Codync window from **Dashboard** while Codync confirms the gateway, and always from **Settings → Services → Open**, which is also where a password-protected or first-run dashboard is reached.
 
 > **Note:** OmniRoute routes to third-party providers with their own terms and quotas. Codync doesn't create accounts or bypass their limits.
 

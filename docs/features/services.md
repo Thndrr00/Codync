@@ -12,7 +12,8 @@ links), **Outline**, **Memos** and **Docmost** (wikis and notes), **Vaultwarden*
 needs its own database and stack, so the host doesn't run them. It keeps the address of each, how
 its window signs in, and the last update check; a window shows the service. OmniRoute is the
 exception with a known address: its dashboard is `http://127.0.0.1:20128/`, so its card in a bot's
-Agent settings opens it straight away and Settings only asks for an address to move it.
+Agent settings offers **Dashboard** once Codync confirms it is the gateway. Clearing that address
+keeps it cleared, and **Use the default** in Settings puts it back.
 
 ## Where it is
 
@@ -20,7 +21,7 @@ Agent settings opens it straight away and Settings only asks for an address to m
 |---|---|
 | Rail | One icon per service, after n8n: the icon `apps/desktop/src/shared/services.ts` names for it (a few repeat by kind: link, doc, network, chart.bar). A dot marks one with a newer release out. With no address yet it opens Settings instead |
 | Settings | **Services**: per service, its address, **Save**, **Open**, how it signs in, **Check for updates** and whether it checks by itself; the heading counts the ones with an address (`3/31`) and **Check all** asks every configured instance at once |
-| Host | `service.<id>.url`, `.auth`, `.auto`, `.update`, `.version`, `.latest` and `.checked` in `kv`; `servicesStatus`, `setServiceUrl`, `setServiceOption`, `serviceCheck`, `setServiceUpdate` and `serviceUpdate` in `host/src/api/host.rs`, `host/src/services.rs` |
+| Host | `service.<id>.url`, `.cleared`, `.auth`, `.auto`, `.update`, `.version`, `.latest` and `.checked` in `kv` (`.cleared` marks a known default the person removed, so it isn't restored); `servicesStatus`, `setServiceUrl`, `setServiceOption`, `serviceCheck`, `setServiceUpdate` and `serviceUpdate` in `host/src/api/host.rs`, `host/src/services.rs` |
 | App | `apps/desktop/src/shared/services.ts` (the one list), `main/services.ts` (the windows), `views/settings/ServicesSettings.tsx`, `views/AppRail.tsx`; phones: `apps/ios/Kit/Sources/CodyncUI/Marketplace/ServiceBrowser.swift` and `apps/android/app/src/main/kotlin/com/codync/android/ServiceBrowser.kt` (the in-app page) |
 
 `hello` carries `services` — one entry per service with `name`, `url`, `auth`, `autoUpdate`,
@@ -49,9 +50,9 @@ Each service picks how its window signs in:
 Both are always available: the desktop picks it in Settings and restarts that window, and the phones'
 service sheet switches between **Codync's** and **Its own** (a store kept inside Codync on iPhone,
 the phone's browser on Android, whose web view keeps one session for the app). The phone remembers
-the last choice for each service, on the device, and starts there next time (**Codync's** until you
-pick otherwise). Nothing is injected and no credentials are stored: the service's own login runs in
-the window, as in a browser.
+the last choice for each service, on the device, separately from the computer's setting, and starts
+there next time (**Codync's** until you pick otherwise). Nothing is injected and no credentials are
+stored: the service's own login runs in the window, as in a browser.
 
 ## Updates
 
@@ -95,7 +96,9 @@ for a paired device.
 
 A service that doesn't tell its version without signing in has nothing to compare, so **Update** is
 manual: it appears whenever a command is saved, and **Update all** includes it when the latest release
-is known. The ten-minute limit stops the shell that ran the line; a daemon it starts can keep running.
+is known. The ten-minute limit ends the line and the processes it starts itself (its process group
+on Unix, the whole tree on Windows). A service something else manages, such as a container stack or
+a systemd unit, keeps running.
 
 ## Adding a service
 

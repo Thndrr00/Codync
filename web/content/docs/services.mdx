@@ -8,7 +8,7 @@ The services with a window are **Penpot** (design), **Gitea** and **Forgejo** (c
 2. Type its address, such as `https://git.example.com`, and choose **Save**.
 3. Choose **Open**, or the service's icon in the sidebar, to open its window.
 
-The window loads the instance as it is. A link that leaves the service's own site opens in your browser instead. **OmniRoute** needs no address: its dashboard is `http://127.0.0.1:20128/`, and the **Dashboard** button on a bot's OmniRoute card opens it in that window too.
+The window loads the instance as it is. A link that leaves the service's own site opens in your browser instead. **OmniRoute** needs no address: its dashboard is `http://127.0.0.1:20128/`, and the **Dashboard** button on a bot's OmniRoute card opens it in that window once Codync confirms it is the gateway. Clearing its address keeps it cleared; **Use the default** in Settings brings the dashboard address back.
 
 ## Sign-in
 
@@ -17,7 +17,7 @@ Each service picks how its window signs in:
 - **Its own** keeps a session for that service alone. What you sign in there never touches the session the rest of Codync uses, and it stays signed in between runs.
 - **The app's** uses the session the rest of Codync already has, so a service you already signed in opens signed in — Codync's automatic sign-in.
 
-Both are available on every client: the desktop picks the choice in Settings (and restarts that window), and the phone and tablet open the service in a sheet inside Codync with **Codync's** or **Its own** at the top — it starts on the last choice for that service, and Its own is a session kept inside Codync on iPhone, or the phone's browser on Android (its web view keeps one session for the app). The phone remembers that choice for each service, on the device.
+Both are available on every client: the desktop picks the choice in Settings (and restarts that window), and the phone and tablet open the service in a sheet inside Codync with **Codync's** or **Its own** at the top — it starts on the last choice for that service, and Its own is a session kept inside Codync on iPhone, or the phone's browser on Android (its web view keeps one session for the app). The phone remembers that choice for each service, on the device, separately from the computer's setting.
 
 Nothing is injected and no password is stored: the service's own sign-in page runs in the window, as in a browser. Changing the choice closes that service's window so the next open starts with the other session.
 
@@ -25,7 +25,7 @@ Nothing is injected and no password is stored: the service's own sign-in page ru
 
 **Check for updates** asks your instance its version, where it tells one without signing in, and the project its latest release. The row then says `1.22.0 · up to date` or `1.22.0 → 1.23.0 · update available`, with the time of the check, and **Releases** opens the project's release page. The sidebar icon gets a dot when there is a newer release. **Check all** asks every instance with an address at once.
 
-Codync doesn't install a server it doesn't run, but it can run the update line you write for it: **Update command** on each service (for example `cd /srv/gitea && docker compose pull && docker compose up -d`). When a newer release is out, **Update** asks once and runs that line on the computer, as you, in a shell with your files and network; its output opens in a dialog and the version is checked again. **Update all** does the same for every service that has a command and a newer release (or a known release and no version to compare), one after another. If a service doesn't tell its version without signing in, **Update** is manual and appears whenever you saved a command. Without a command, **Releases** opens the project's page and the update stays with the instance's own admin page, package or container; the ten-minute limit stops the shell, not necessarily a daemon it started. With **Check for updates by itself** on, opening Services checks the ones whose last check is more than a day old.
+Codync doesn't install a server it doesn't run, but it can run the update line you write for it: **Update command** on each service (for example `cd /srv/gitea && docker compose pull && docker compose up -d`). When a newer release is out, **Update** asks once and runs that line on the computer, as you, in a shell with your files and network; its output opens in a dialog and the version is checked again. **Update all** does the same for every service that has a command and a newer release (or a known release and no version to compare), one after another. If a service doesn't tell its version without signing in, **Update** is manual and appears whenever you saved a command. Without a command, **Releases** opens the project's page and the update stays with the instance's own admin page, package or container. The ten-minute limit ends the line and the processes it starts itself (its process group on Unix, the whole tree on Windows); a container stack or a systemd unit that something else manages keeps running. With **Check for updates by itself** on, opening Services checks the ones whose last check is more than a day old.
 
 ## What stays where
 

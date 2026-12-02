@@ -13,13 +13,15 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Bot 的 Agent 卡片新增 OmniRoute：可以選擇不啟用、立即使用，或在帳戶額度用完後才使用這台電腦上的本機閘道。
 - 閘道的金鑰只留在電腦上；手機顯示金鑰是否已儲存、OmniRoute 是否在執行，以及它是否接受了金鑰。
 - 只有 Claude Code、Codex 和 OpenCode 可以經過 OmniRoute；換成其他代理程式會自動關閉這條路徑。
-- 你的服務現在直接在 Codync 內開啟：可在上方選用 Codync 的登入或服務自己的帳戶，也可以改用瀏覽器開啟。位於電腦 127.0.0.1 的服務會標示出來，並在電腦上開啟。
+- 你的服務會在 Codync 內以 Codync 的登入開啟，或以瀏覽器使用服務自己的帳戶；每個服務會記住你的選擇。
+- 位於電腦 127.0.0.1 的服務會標示出來，並在電腦上開啟。
 
 ### en-US
-- A bot's Agent card now offers OmniRoute, the gateway on your computer: off, from the first turn, or only after your account reaches its limit.
-- The gateway's key stays on the computer; your phone shows whether it is saved, whether OmniRoute is running and whether it accepted the key.
-- Only Claude Code, Codex and OpenCode can go through it; changing to another agent turns the route off.
-- Your own services now open inside Codync: choose Codync's session or the service's own account at the top, or open it in the browser. A service that lives on the computer's own 127.0.0.1 says so and opens there.
+- A bot's Agent card offers OmniRoute: off, from the first turn, or only after your account hits its limit.
+- Its key stays on the computer; your phone only shows whether it is saved and accepted.
+- Only Claude Code, Codex and OpenCode can route through it; another agent turns it off.
+- Your services open in Codync with its session, or in your browser with their own account, and each remembers your choice.
+- A service on the computer's 127.0.0.1 says so and opens there.
 
 ## 2.48.0
 

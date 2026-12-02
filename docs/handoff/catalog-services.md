@@ -63,8 +63,13 @@ Las dos tienen el mismo `catalog.toml` (hash idéntico) y árbol limpio. No se h
   guardada aparte, en Android el navegador del teléfono), y el icono de safari la abre en el
   navegador; Check/Check all. Un servicio en `127.0.0.1` dice «en el computador». Sin editar
   dirección ni actualizar.
-- **OmniRoute**: la tarjeta del bot abre su Dashboard en una ventana de Codync; en el teléfono la
-  entrada dice «en el computador».
+- **OmniRoute**: la tarjeta del bot abre su Dashboard en una ventana de Codync mientras el host
+  confirme que el puerto es OmniRoute; si no está instalado muestra `npm install -g omniroute` con
+  Copiar y Documentación; si se borró su dirección, el aviso manda a Ajustes → Servicios, donde
+  **Usar la predeterminada** la repone. En el teléfono la entrada dice «en el computador».
+- **Límite de 10 minutos de una actualización**: termina la línea y los procesos que arranca ella
+  (su grupo en Unix, el árbol con `taskkill /T` en Windows); un stack de contenedores o una unidad de
+  systemd que gestiona otro proceso sigue vivo.
 - **Linux**: `~/.config/autostart/codync.desktop` (o `codync-dev.desktop`); en AppImage el `Exec` usa
   `APPIMAGE`; el icono de bandeja usa el icono de la app.
 

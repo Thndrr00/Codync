@@ -11,6 +11,7 @@ import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,12 +24,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.codync.android.design.BackButton
 import com.codync.android.design.ChoicePicker
 import com.codync.android.design.IconButton
+import com.codync.android.design.LocalDismissModal
 import com.codync.android.design.PageHeader
 import com.codync.android.design.Palette
+import com.codync.android.design.ScreenHeader
 import com.codync.android.design.SecondaryButton
 import com.codync.android.design.Type
 import com.codync.android.design.tr
@@ -47,20 +52,30 @@ internal fun ServiceBrowser(service: ServiceEntry, openInBrowser: (String) -> Un
     var canGoBack by remember(service.id) { mutableStateOf(false) }
     var failure by remember(service.id) { mutableStateOf<String?>(null) }
     BackHandler(enabled = canGoBack) { web?.goBack() }
+    val dismiss = LocalDismissModal.current
+    val actions: @Composable RowScope.() -> Unit = {
+        ChoicePicker(session, listOf("app" to tr("Codync's"), "own" to tr("Its own")), {
+            session = it
+            context.keepServiceSession(service.id, it)
+        }, label = tr("Session"))
+        IconButton("Open in browser", "safari") { service.url?.let(openInBrowser) }
+    }
     Column(Modifier.fillMaxSize()) {
-        PageHeader(
-            service.name,
-            pop = if (canGoBack) {
-                { web?.goBack() }
-            } else {
-                null
-            },
-        ) {
-            ChoicePicker(session, listOf("app" to tr("Codync's"), "own" to tr("Its own")), {
-                session = it
-                context.keepServiceSession(service.id, it)
-            }, label = tr("Session"))
-            IconButton("Open in browser", "safari") { service.url?.let(openInBrowser) }
+        // As `PageHeader`: the close on the sheet's first page, back (and the close) once it has gone somewhere.
+        if (canGoBack) {
+            ScreenHeader(
+                leading = { BackButton { web?.goBack() } },
+                title = {
+                    Text(service.name, style = Type.body.semibold, color = Palette.text,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
+                trailing = {
+                    actions()
+                    IconButton("Close", "xmark", action = dismiss)
+                },
+            )
+        } else {
+            PageHeader(service.name, trailing = actions)
         }
         Text(
             if (session == "app") tr("The session Codync already has: a service signed in here stays signed in.")
