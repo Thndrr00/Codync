@@ -75,7 +75,9 @@ On the computer, a bot can also send its work through [OmniRoute](https://github
 - **Now:** every turn goes through the gateway from the start, and so do the bot's routines and summaries. OmniRoute chooses the provider and applies its own fallback.
 - **On quota:** your account answers first. When it reaches its usage limit or runs out of credits, the bot continues on OmniRoute in the same chat, and comes back when the limit resets. A rate limit, a signed-out agent or one that won't start doesn't move it there, and neither does another agent's rest.
 
-Only Claude Code, Codex and OpenCode can be routed, and changing to another agent turns the route off. The gateway's key is typed on the computer and kept in its vault; a phone only shows whether it's saved and whether the key was accepted. The host starts the gateway when a routed turn needs it unless you turn that off. Before pointing the bot at the gateway, Codync checks that what answers on the port really is OmniRoute: another program holding `127.0.0.1:20128` is reported as such and never receives the key.
+Only Claude Code, Codex and OpenCode can be routed, and changing to another agent turns the route off. The gateway's key is typed on the computer and kept in its vault; a phone only shows whether it's saved and whether the key was accepted. The host starts the gateway when a routed turn needs it unless you turn that off. Before pointing the bot at the gateway, Codync checks that what answers on the port really is OmniRoute: another program holding `127.0.0.1:20128`, or a dashboard that answers behind a password, is never given the key.
+
+OmniRoute isn't installed by Codync: the card shows the package's command (`npm install -g omniroute`) to copy and its own instructions, and a password-protected or first-run dashboard opens in a Codync window from **Dashboard**. The key is created there, on **Endpoints**, and pasted into the card.
 
 > **Note:** OmniRoute routes to third-party providers with their own terms and quotas. Codync doesn't create accounts or bypass their limits.
 

@@ -10,6 +10,8 @@ import { Field, SwitchRow } from './parts'
 
 /** How long the card keeps asking while the engine opens its port. */
 const POLL_MS = 1_500
+/** The package OmniRoute publishes; Codync never installs it by itself. */
+const INSTALL = 'npm install -g omniroute'
 
 /**
  * The local OmniRoute gateway as one explicit choice: never, from the first turn, or only after the
@@ -30,6 +32,7 @@ export function OmniRouteCard({
   const [key, setKey] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
   const poll = useRef<ReturnType<typeof setTimeout> | null>(null)
   const mounted = useRef(true)
   const supported = omnirouteSupports(draft.backend)
@@ -218,6 +221,42 @@ export function OmniRouteCard({
               </Button>
             ) : null}
           </HStack>
+
+          {status && !status.installed ? (
+            <Field
+              label={tr('Install OmniRoute')}
+              detail={tr('It is a Node package, installed on this computer like any other tool: Codync does not run installers by itself. Then check again.')}
+            >
+              <HStack gap={6} align="center">
+                <input
+                  className="field-box"
+                  readOnly
+                  value={INSTALL}
+                  aria-label={tr('Install command')}
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+                <Button
+                  kind="secondary"
+                  onClick={() =>
+                    void navigator.clipboard.writeText(INSTALL).then(() => {
+                      setCopied(true)
+                      setTimeout(() => setCopied(false), 2_000)
+                    })
+                  }
+                >
+                  {copied ? tr('Copied') : tr('Copy')}
+                </Button>
+                <Button
+                  kind="secondary"
+                  onClick={() =>
+                    window.codync.app.openExternal('https://github.com/diegosouzapw/OmniRoute#-quick-start')
+                  }
+                >
+                  {tr('Docs')}
+                </Button>
+              </HStack>
+            </Field>
+          ) : null}
 
           <Text size="caption" tone="tertiary">
             {tr('OmniRoute routes to third-party providers with their own terms. Codync does not create accounts or bypass their limits.')}

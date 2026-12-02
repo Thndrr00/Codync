@@ -115,7 +115,8 @@ async fn confirm_omniroute() -> bool {
 
 fn not_omniroute() -> anyhow::Error {
     anyhow::anyhow!(
-        "Port {PORT} is used by another program, not OmniRoute. Stop that program, or let OmniRoute use it."
+        "Port {PORT} doesn't answer as OmniRoute. Another program may have it, or OmniRoute's dashboard may be \
+         behind a password: open its dashboard from Settings, Services, and check again."
     )
 }
 
