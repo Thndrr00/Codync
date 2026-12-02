@@ -188,7 +188,7 @@ fn listed(hub: &Hub, tools: impl Iterator<Item = &'static Tool>, limit: usize) -
         .take(limit)
         .map(|tool| {
             let area = catalog::area_of(tool);
-            json!({
+            let mut entry = json!({
                 "id": tool.id,
                 "name": tool.name,
                 "area": area.map(|area| area.title.as_str()),
@@ -198,7 +198,15 @@ fn listed(hub: &Hub, tools: impl Iterator<Item = &'static Tool>, limit: usize) -
                 "installed": hub.toolbox.known(&tool.id),
                 "version": hub.toolbox.found(&tool.id).and_then(|found| found.version),
                 "rank": catalog::rank(&tool.id),
-            })
+            });
+            // An engine that is up has a dashboard on its port: the clients offer to open it.
+            if tool.startable() {
+                let engine = hub.toolbox.engines.state(tool);
+                entry["running"] = engine["running"].clone();
+                entry["starting"] = engine["starting"].clone();
+                entry["url"] = engine["url"].clone();
+            }
+            entry
         })
         .collect()
 }

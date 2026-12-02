@@ -14,6 +14,8 @@ const windows = new Map<string, BrowserWindow>()
 const origins = new Map<string, string>()
 /** The session each window was opened with: `''` is the app's own, otherwise a partition of its own. */
 const partitions = new Map<string, string>()
+/** Catalog engine dashboards, by address, so a second click focuses the window already open. */
+const dashboards = new Map<string, BrowserWindow>()
 
 let chatAllowed: (() => BrowserWindow | null) | null = null
 
@@ -121,5 +123,72 @@ export function registerServices(host: HostController, chatWindow: () => Browser
     }
     if (typeof id !== 'string' || !SERVICES.some((s) => s.id === id)) throw new Error('Unknown service.')
     return open(id)
+  })
+
+  /**
+   * A catalog engine's own dashboard (Qdrant's, Meilisearch's…) opens like a service, in a window of
+   * Codync. Only this computer's loopback: the address comes from the host's engine state.
+   */
+  function openDashboard(value: unknown, title: unknown): boolean {
+    if (typeof value !== 'string' || typeof title !== 'string') throw new Error('A dashboard needs an address.')
+    let url: URL
+    try {
+      url = new URL(value)
+    } catch {
+      throw new Error('A dashboard needs an address.')
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('Only a web dashboard opens here.')
+    if (!['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) {
+      throw new Error('A dashboard opens only on this computer.')
+    }
+    const key = url.toString()
+    const existing = dashboards.get(key)
+    if (existing && !existing.isDestroyed()) {
+      existing.show()
+      existing.focus()
+      return true
+    }
+    const window = new BrowserWindow({
+      width: 1100,
+      height: 760,
+      minWidth: 640,
+      minHeight: 420,
+      title,
+      show: false,
+      backgroundColor: nativeTheme.shouldUseDarkColors ? '#0A0A0A' : '#FFFFFF',
+      webPreferences: {
+        preload: join(__dirname, '../preload/index.js'), sandbox: true, contextIsolation: true,
+        nodeIntegration: false, webSecurity: true,
+      },
+    })
+    window.on('ready-to-show', () => window.show())
+    window.on('closed', () => dashboards.delete(key))
+    window.webContents.setIgnoreMenuShortcuts(true)
+    // A link out of the dashboard (its docs, its help) goes to the system browser.
+    window.webContents.setWindowOpenHandler(({ url: target }) => {
+      if (/^https?:/i.test(target)) void shell.openExternal(target)
+      return { action: 'deny' }
+    })
+    // The dashboard keeps its own pages; anything that leaves its host goes to the browser instead.
+    window.webContents.on('will-navigate', (event, target) => {
+      try {
+        if (new URL(target).hostname !== url.hostname) event.preventDefault()
+      } catch {
+        event.preventDefault()
+      }
+    })
+    window.webContents.on('page-title-updated', (event) => event.preventDefault())
+    void window.loadURL(key)
+    dashboards.set(key, window)
+    return true
+  }
+
+  ipcMain.handle('toolbox:open', (event, url: unknown, title: unknown) => {
+    const chat = chatAllowed?.()
+    if (!chat || chat.isDestroyed() || event.sender !== chat.webContents ||
+        event.senderFrame !== chat.webContents.mainFrame) {
+      throw new Error('This window cannot open a dashboard.')
+    }
+    return openDashboard(url, title)
   })
 }

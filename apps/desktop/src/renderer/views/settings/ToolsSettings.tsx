@@ -19,6 +19,10 @@ interface CatalogTool {
   installed: boolean | null
   path: string | null
   version: string | null
+  /** Engines only: whether it is up, and the dashboard's address on this computer. */
+  running?: boolean
+  starting?: boolean
+  url?: string | null
 }
 
 interface CatalogArea {
@@ -152,13 +156,23 @@ function ToolsSettingsBody() {
                 label={tool.name}
                 detail={[tool.mode, tool.license, tool.stance].filter(Boolean).join(' · ')}
               >
-                <Text
-                  size="caption"
-                  tone={tool.installed === true ? 'secondary' : 'tertiary'}
-                  title={tool.path ?? undefined}
-                >
-                  {tool.installed === true ? (tool.version ? tool.version : tr('Installed')) : tr('Not installed')}
-                </Text>
+                <HStack gap={8} align="center">
+                  <Text
+                    size="caption"
+                    tone={tool.installed === true ? 'secondary' : 'tertiary'}
+                    title={tool.path ?? undefined}
+                  >
+                    {tool.installed === true ? (tool.version ? tool.version : tr('Installed')) : tr('Not installed')}
+                  </Text>
+                  {tool.url ? (
+                    <Button
+                      kind="secondary"
+                      onClick={() => void window.codync.app.openDashboard(tool.url!, tool.name)}
+                    >
+                      {tr('Open')}
+                    </Button>
+                  ) : null}
+                </HStack>
               </ValueRow>
             ))}
           </CardSection>

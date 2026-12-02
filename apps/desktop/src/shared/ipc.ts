@@ -270,6 +270,8 @@ export interface CodyncBridge {
     /** Error tracking: an uncaught error in this window (shared/error-report.ts). */
     reportError(report: ErrorReport): void
     openExternal(url: string): void
+    /** Opens a catalog engine's dashboard, which must answer on this computer, in a window of Codync. */
+    openDashboard(url: string, title: string): Promise<boolean>
     copy(text: string): void
     /** Files picked in the system dialog: name and bytes. */
     pickFiles(): Promise<{ name: string; data: Uint8Array }[]>
