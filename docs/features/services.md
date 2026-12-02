@@ -47,9 +47,11 @@ Each service picks how its window signs in:
   Codync.
 
 Both are always available: the desktop picks it in Settings and restarts that window, and the phones'
-service sheet starts on **Codync's** and switches to **Its own** (a store kept inside Codync on
-iPhone, the phone's browser on Android, whose web view keeps one session for the app). Nothing is
-injected and no credentials are stored: the service's own login runs in the window, as in a browser.
+service sheet switches between **Codync's** and **Its own** (a store kept inside Codync on iPhone,
+the phone's browser on Android, whose web view keeps one session for the app). The phone remembers
+the last choice for each service, on the device, and starts there next time (**Codync's** until you
+pick otherwise). Nothing is injected and no credentials are stored: the service's own login runs in
+the window, as in a browser.
 
 ## Updates
 

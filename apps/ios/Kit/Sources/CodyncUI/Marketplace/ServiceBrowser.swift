@@ -18,7 +18,7 @@ struct ServiceBrowser: View {
     private let ownStore: WKWebsiteDataStore
 
     /// How the page signs in: the session the app already has, or the service's own account.
-    /// Codync's is where a phone starts, so opening a service never sends the person out of it.
+    /// The choice is kept for the service, so a phone starts where the last open left it.
     enum Session: String, Hashable, Identifiable {
         case app
         case own
@@ -28,7 +28,7 @@ struct ServiceBrowser: View {
     @MainActor
     init(service: ServiceCatalog.Service) {
         self.service = service
-        _session = State(initialValue: .app)
+        _session = State(initialValue: Self.storedSession(for: service.id))
         ownStore = Self.persistentStore(for: service.id)
     }
 
@@ -79,6 +79,9 @@ struct ServiceBrowser: View {
                 Spacer(minLength: 0)
             }
         }
+        .onChange(of: session) { _, chosen in
+            UserDefaults.standard.set(chosen.rawValue, forKey: Self.sessionKey(service.id))
+        }
     }
 
     private var title: some View {
@@ -101,6 +104,14 @@ struct ServiceBrowser: View {
     private var store: WKWebsiteDataStore {
         session == .own ? ownStore : .default()
     }
+
+    /// The session this phone last chose for this service, so the next open starts with it.
+    private static func storedSession(for id: String) -> Session {
+        UserDefaults.standard.string(forKey: sessionKey(id))
+            .flatMap { Session(rawValue: $0) } ?? .app
+    }
+
+    private static func sessionKey(_ id: String) -> String { "service.session.\(id)" }
 
     /// A persistent store of this service's own (iOS 17's per-service stores), kept across runs.
     @MainActor

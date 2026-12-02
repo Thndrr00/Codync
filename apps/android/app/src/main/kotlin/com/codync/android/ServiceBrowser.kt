@@ -1,6 +1,7 @@
 package com.codync.android
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.webkit.CookieManager
 import android.webkit.WebResourceError
@@ -41,7 +42,7 @@ import com.codync.android.design.tr
 @Composable
 internal fun ServiceBrowser(service: ServiceEntry, openInBrowser: (String) -> Unit) {
     val context = LocalContext.current
-    var session by remember(service.id) { mutableStateOf("app") }
+    var session by remember(service.id) { mutableStateOf(context.serviceSession(service.id)) }
     var web by remember(service.id) { mutableStateOf<WebView?>(null) }
     var canGoBack by remember(service.id) { mutableStateOf(false) }
     var failure by remember(service.id) { mutableStateOf<String?>(null) }
@@ -55,7 +56,10 @@ internal fun ServiceBrowser(service: ServiceEntry, openInBrowser: (String) -> Un
                 null
             },
         ) {
-            ChoicePicker(session, listOf("app" to tr("Codync's"), "own" to tr("Its own")), { session = it }, label = tr("Session"))
+            ChoicePicker(session, listOf("app" to tr("Codync's"), "own" to tr("Its own")), {
+                session = it
+                context.keepServiceSession(service.id, it)
+            }, label = tr("Session"))
             IconButton("Open in browser", "safari") { service.url?.let(openInBrowser) }
         }
         Text(
@@ -124,3 +128,17 @@ internal fun ServiceBrowser(service: ServiceEntry, openInBrowser: (String) -> Un
         }
     }
 }
+
+/** The session this phone last chose for the service, or Codync's when nothing valid is kept. */
+private fun Context.serviceSession(serviceId: String): String =
+    if (servicePreferences().getString("service.session.$serviceId", null) == "own") "own" else "app"
+
+/** Keeps that choice for the service, so the next open starts with it. */
+private fun Context.keepServiceSession(serviceId: String, session: String) {
+    servicePreferences().edit().putString("service.session.$serviceId", session).apply()
+}
+
+private fun Context.servicePreferences() =
+    getSharedPreferences(SERVICES_PREFERENCES, Context.MODE_PRIVATE)
+
+private const val SERVICES_PREFERENCES = "codync-services"
