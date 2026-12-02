@@ -325,7 +325,7 @@ export interface CodyncBridge {
   }
   /** The service windows: each of the user's own self-hosted services. */
   services: {
-    /** Opens (or focuses) that service's window; false when it has no address yet (Settings asks for one). */
-    open(id: string): Promise<boolean>
+    /** Opens (or focuses) that service's window: `noAddress` means Settings asks for one first. */
+    open(id: string): Promise<'opened' | 'noAddress' | 'offline'>
   }
 }

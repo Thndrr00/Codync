@@ -200,8 +200,9 @@ export function OmniRouteCard({
                 onClick={() =>
                   void window.codync.services
                     .open('omniroute')
-                    .then((opened) => {
-                      if (!opened) setError(tr('Set OmniRoute’s address in Settings → Services.'))
+                    .then((result) => {
+                      if (result === 'noAddress') setError(tr('Set OmniRoute’s address in Settings → Services.'))
+                      if (result === 'offline') setError(tr('This computer isn’t answering.'))
                     })
                     .catch((reason: unknown) =>
                       setError(reason instanceof Error ? reason.message : String(reason)),

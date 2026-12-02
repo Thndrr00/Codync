@@ -82,9 +82,9 @@ function ServicesSettingsBody() {
       }
     })
 
-  const save = (id: string) => {
+  const save = (id: string, address?: string) => {
     void (async () => {
-      const next = await act(id, 'setServiceUrl', { url: value(id) })
+      const next = await act(id, 'setServiceUrl', { url: address ?? value(id) })
       const live = next?.services[id]
       if (!next || !live) return
       // The host's copy is the one kept (a trailing slash, a canonical host): show that, and check it.
@@ -224,6 +224,15 @@ function ServicesSettingsBody() {
                 <Button disabled={!live?.url} onClick={() => void window.codync.services.open(id)}>
                   {tr('Open')}
                 </Button>
+                {!live?.url && live?.defaultUrl ? (
+                  <Button
+                    kind="secondary"
+                    disabled={busy === id || !online}
+                    onClick={() => save(id, live.defaultUrl ?? '')}
+                  >
+                    {tr('Use the default')}
+                  </Button>
+                ) : null}
               </HStack>
             </ValueRow>
             <ValueRow label={tr('Sign-in')} detail={tr('A session of its own, or the one this app already has.')}>

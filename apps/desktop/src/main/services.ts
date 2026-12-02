@@ -87,14 +87,15 @@ export function registerServices(host: HostController, chatWindow: () => Browser
     return window
   }
 
-  /** Opens a service's window on its address; false when it has none yet (Settings asks for one). */
-  async function open(id: string): Promise<boolean> {
+  /** Opens a service's window on its address; `noAddress` when it has none yet (Settings asks for one). */
+  async function open(id: string): Promise<'opened' | 'noAddress' | 'offline'> {
     const service = SERVICES.find((s) => s.id === id)
     if (!service) throw new Error('Unknown service.')
     const s = await status()
-    const entry = s?.services?.[id] ?? null
+    if (!s) return 'offline'
+    const entry = s.services?.[id] ?? null
     const url = entry?.url ?? null
-    if (!url) return false
+    if (!url) return 'noAddress'
     const partition = entry?.auth === 'app' ? '' : `persist:service-${id}`
     origins.set(id, new URL(url).origin)
     const existing = windows.get(id)
@@ -102,14 +103,14 @@ export function registerServices(host: HostController, chatWindow: () => Browser
       existing.show()
       existing.focus()
       if (existing.webContents.getURL() !== url) await existing.loadURL(url)
-      return true
+      return 'opened'
     }
     // The other session was chosen meanwhile: the window starts again with this one.
     if (existing && !existing.isDestroyed()) existing.destroy()
     const window = createWindow(id, service.title, partition)
-    if (window.isDestroyed()) return false
+    if (window.isDestroyed()) return 'offline'
     await window.loadURL(url)
-    return true
+    return 'opened'
   }
 
   ipcMain.handle('services:open', (event, id: unknown) => {

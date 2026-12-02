@@ -673,6 +673,8 @@ export interface ServiceState {
   /** The name from the host's table; missing from hosts that predate it. */
   name?: string
   url: string | null
+  /** The address this computer knows the service by when the person hasn't typed one (the gateway). */
+  defaultUrl?: string | null
   /** `own`: a session of its own in Codync; `app`: the one the app already has. */
   auth: 'own' | 'app'
   autoUpdate: boolean
