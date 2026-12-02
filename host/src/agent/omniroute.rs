@@ -430,7 +430,7 @@ mod tests {
     #[test]
     fn a_foreign_listener_is_named_as_such() {
         let error = not_omniroute();
-        assert!(format!("{error:#}").contains("another program"), "{error}");
+        assert!(format!("{error:#}").contains("doesn't answer as OmniRoute"), "{error}");
     }
 
     #[tokio::test]

@@ -122,10 +122,11 @@ impl Entry {
         self.update = None;
     }
 
-    fn wire(&self, name: &str, with_update: bool) -> Value {
+    fn wire(&self, id: &str, name: &str, with_update: bool) -> Value {
         let mut entry = json!({
             "name": name,
             "url": self.url,
+            "defaultUrl": default_url(id),
             "auth": self.auth.name(),
             "autoUpdate": self.auto_update,
             "version": self.version,
@@ -152,11 +153,10 @@ impl Services {
         let mut entries = BTreeMap::new();
         for (id, _, _) in SERVICES {
             let entry = Entry {
-                // OmniRoute is local and known: its dashboard opens without typing an address, until
-                // the person clears it, which is kept so it doesn't come back on the next start.
+                // A gateway known on this computer opens without typing an address, until the person
+                // clears it, which is kept so it doesn't come back on the next start.
                 url: store.kv_get(&key(id, "url")).or_else(|| {
-                    (*id == "omniroute" && store.kv_get(&key(id, "cleared")).is_none())
-                        .then(|| "http://127.0.0.1:20128/".to_owned())
+                    (store.kv_get(&key(id, "cleared")).is_none()).then(|| default_url(id)).flatten().map(str::to_owned)
                 }),
                 auth: store.kv_get(&key(id, "auth")).as_deref().and_then(Auth::parse).unwrap_or_default(),
                 auto_update: store.kv_get(&key(id, "auto")).as_deref() != Some("off"),
@@ -185,7 +185,7 @@ impl Services {
     fn state_with(&self, with_update: bool) -> Value {
         let entries = self.entries.locked();
         let services: serde_json::Map<String, Value> =
-            entries.iter().map(|(id, entry)| ((*id).to_owned(), entry.wire(name_of(*id), with_update))).collect();
+            entries.iter().map(|(id, entry)| ((*id).to_owned(), entry.wire(id, name_of(*id), with_update))).collect();
         json!({ "services": services })
     }
 
@@ -205,7 +205,9 @@ impl Services {
         if url.is_empty() {
             store.kv_delete(&key(id, "url"))?;
             // A known default doesn't come back after the person clears it.
-            store.kv_set(&key(id, "cleared"), "1")?;
+            if default_url(id).is_some() {
+                store.kv_set(&key(id, "cleared"), "1")?;
+            }
             forget(store, id)?;
             {
                 let mut entries = self.entries.locked();
@@ -313,7 +315,7 @@ impl Services {
         let (code, stdout, stderr, timed_out) = match output {
             Err(_) => {
                 if let Some(pid) = pid {
-                    end_tree(pid);
+                    end_tree(pid).await;
                 }
                 (None, String::new(), String::new(), true)
             }
@@ -388,10 +390,16 @@ fn name_of(id: &'static str) -> &'static str {
     SERVICES.iter().find(|(service, _, _)| *service == id).map(|(_, name, _)| *name).unwrap_or(id)
 }
 
+/// The address a service has on this computer when the person hasn't typed one: only the gateway,
+/// whose dashboard is always on the same loopback port.
+fn default_url(id: &str) -> Option<&'static str> {
+    (id == "omniroute").then_some("http://127.0.0.1:20128/")
+}
+
 /// Ends the whole process tree an update command started: the group its shell leads on Unix, the
 /// tree `taskkill` walks on Windows. A tree that already went is not an error.
 #[cfg(unix)]
-fn end_tree(pid: u32) {
+async fn end_tree(pid: u32) {
     let Ok(group) = libc::pid_t::try_from(pid) else { return };
     // SAFETY: the shell is the leader of a group of its own, so a negative PID signals that group
     // and nothing this host owns. No pointer or shared memory is involved.
@@ -404,17 +412,18 @@ fn end_tree(pid: u32) {
 }
 
 #[cfg(windows)]
-fn end_tree(pid: u32) {
-    use std::os::windows::process::CommandExt as _;
+async fn end_tree(pid: u32) {
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let (program, args) = kill_line(pid);
-    // Waited for, so its own console never flashes and the tree is gone before the version is asked.
-    let ended = std::process::Command::new(program)
+    // Awaited, so its own console never flashes and the tree is gone before the version is asked.
+    let ended = tokio::process::Command::new(program)
         .args(&args)
+        .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .creation_flags(CREATE_NO_WINDOW)
-        .status();
+        .status()
+        .await;
     if let Err(error) = ended {
         tracing::warn!(%error, "couldn't run taskkill to end a service update's process tree");
     }
@@ -594,14 +603,21 @@ mod tests {
         let store = Store::open(std::path::Path::new(":memory:")).expect("a store in memory");
         let services = Services::new(&store);
         assert_eq!(services.state_local()["services"]["omniroute"]["url"], "http://127.0.0.1:20128/");
+        // The default is offered even after clearing it, so the person can put it back in one click.
+        assert_eq!(services.state_local()["services"]["omniroute"]["defaultUrl"], "http://127.0.0.1:20128/");
+        assert_eq!(services.state_local()["services"]["penpot"]["defaultUrl"], Value::Null);
         // A saved address still wins: the default is only where its dashboard usually is.
         services.set_url(&store, "omniroute", "https://gateway.example.com").expect("a real address");
         assert_eq!(services.state_local()["services"]["omniroute"]["url"], "https://gateway.example.com/");
         // Clearing it keeps it cleared, rather than showing the default again on the next start.
         services.set_url(&store, "omniroute", "").expect("clearing it");
         assert_eq!(services.state_local()["services"]["omniroute"]["url"], Value::Null);
+        assert_eq!(services.state_local()["services"]["omniroute"]["defaultUrl"], "http://127.0.0.1:20128/");
         let restarted = Services::new(&store);
         assert_eq!(restarted.state_local()["services"]["omniroute"]["url"], Value::Null);
+        // Only a service with a default leaves a cleared mark.
+        services.set_url(&store, "penpot", "").expect("clearing an empty address");
+        assert_eq!(store.kv_get(&key("penpot", "cleared")), None);
     }
 
     #[test]
