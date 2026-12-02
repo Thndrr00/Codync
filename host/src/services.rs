@@ -290,15 +290,33 @@ impl Services {
             .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped())
             .kill_on_drop(true);
+        // A line that starts a daemon leaves it in the shell's group: its own group tells the
+        // timeout which processes to end, instead of only killing the shell that ran it.
+        #[cfg(unix)]
+        {
+            process.process_group(0);
+        }
         #[cfg(windows)]
         {
             const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-            process.creation_flags(CREATE_NO_WINDOW);
+            const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+            process.creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP);
         }
         let started = std::time::Instant::now();
-        let output = tokio::time::timeout(std::time::Duration::from_secs(600), process.output()).await;
+        let child = process.spawn().with_context(|| format!("running `{command}`"))?;
+        // Read first: waiting gives the child up, and a timeout still needs the group it leads.
+        let pid = child.id();
+        let wait = child.wait_with_output();
+        // Pinned, so the wait still holds the child while the timeout ends the tree it leads.
+        tokio::pin!(wait);
+        let output = tokio::time::timeout(std::time::Duration::from_secs(600), &mut wait).await;
         let (code, stdout, stderr, timed_out) = match output {
-            Err(_) => (None, String::new(), String::new(), true),
+            Err(_) => {
+                if let Some(pid) = pid {
+                    end_tree(pid);
+                }
+                (None, String::new(), String::new(), true)
+            }
             Ok(Err(error)) => return Err(error).with_context(|| format!("running `{command}`")),
             Ok(Ok(output)) => (output.status.code(), cut(&output.stdout), cut(&output.stderr), false),
         };
@@ -368,6 +386,49 @@ fn key(service: &str, field: &str) -> String {
 /// The name shown for a service, from the one table.
 fn name_of(id: &'static str) -> &'static str {
     SERVICES.iter().find(|(service, _, _)| *service == id).map(|(_, name, _)| *name).unwrap_or(id)
+}
+
+/// Ends the whole process tree an update command started: the group its shell leads on Unix, the
+/// tree `taskkill` walks on Windows. A tree that already went is not an error.
+#[cfg(unix)]
+fn end_tree(pid: u32) {
+    let Ok(group) = libc::pid_t::try_from(pid) else { return };
+    // SAFETY: the shell is the leader of a group of its own, so a negative PID signals that group
+    // and nothing this host owns. No pointer or shared memory is involved.
+    if unsafe { libc::kill(-group, libc::SIGKILL) } == -1 {
+        let error = std::io::Error::last_os_error();
+        if error.raw_os_error() != Some(libc::ESRCH) {
+            tracing::warn!(%error, "couldn't end a service update's process group");
+        }
+    }
+}
+
+#[cfg(windows)]
+fn end_tree(pid: u32) {
+    use std::os::windows::process::CommandExt as _;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let (program, args) = kill_line(pid);
+    // Waited for, so its own console never flashes and the tree is gone before the version is asked.
+    let ended = std::process::Command::new(program)
+        .args(&args)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW)
+        .status();
+    if let Err(error) = ended {
+        tracing::warn!(%error, "couldn't run taskkill to end a service update's process tree");
+    }
+}
+
+/// The command that ends a whole process tree. Unix signals the group in place, so this is what
+/// Windows runs and what each platform's test checks the arguments of.
+#[cfg(any(windows, test))]
+fn kill_line(pid: u32) -> (&'static str, Vec<String>) {
+    if cfg!(windows) {
+        ("taskkill", vec!["/PID".to_owned(), pid.to_string(), "/T".to_owned(), "/F".to_owned()])
+    } else {
+        ("kill", vec!["-KILL".to_owned(), format!("-{pid}")])
+    }
 }
 
 /// A command's output, at most 64 KiB and cut on a character boundary.
@@ -626,5 +687,21 @@ mod tests {
         assert!(!newer("1.22.0", "1.22.0"));
         assert!(!newer("1.21.9", "1.22.0"));
         assert!(!newer("", "1.0"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_timeout_ends_the_group_the_shell_leads() {
+        // The negative PID is the shell's own group, so the daemon it started goes with it.
+        assert_eq!(kill_line(4321), ("kill", vec!["-KILL".to_owned(), "-4321".to_owned()]));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_timeout_ends_the_tree_the_shell_leads() {
+        assert_eq!(
+            kill_line(4321),
+            ("taskkill", vec!["/PID".to_owned(), "4321".to_owned(), "/T".to_owned(), "/F".to_owned()])
+        );
     }
 }
