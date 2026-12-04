@@ -10,6 +10,7 @@ pub(super) use park::resume_step;
 use super::{Actor, Done, NoticeStyle};
 use crate::LockExt;
 use crate::agent::account::rotation;
+use crate::agent::backends;
 use crate::agent::fallback::{self, Reason, blocked, carry, rest};
 use crate::store::{BotConfig, Entry, EntryKind, Lane, now_ms};
 use serde_json::{Value, json};
@@ -56,6 +57,10 @@ pub(super) struct Relay {
     /// This turn already recovered from a provider that stopped being configured: do it once, and give
     /// the new session the current-setup handoff instead of an ordinary takeover (OpenBot 0.78.0).
     unconfigured: bool,
+    /// This turn already replaced an OpenCode session the gateway refused: done once, so a chat the new
+    /// session is refused for as well reports its failure instead of opening sessions forever
+    /// (OpenBot triage-20046).
+    session_restarted: bool,
     /// This attempt's move in the chat, which shows what the agent was told once its session is up.
     line: Option<String>,
     /// What this attempt's agent hears first after the user's handoff (`carry_in`); this turn's only.
@@ -100,6 +105,8 @@ impl Actor {
             self.relay.failed.clear();
             self.relay.signed_out.clear();
             self.relay.stopped = None;
+            // A fresh request may replace a refused OpenCode session once more (triage-20046).
+            self.relay.session_restarted = false;
         }
         self.relay.exhausted = false;
         self.relay.line = None;
@@ -282,6 +289,31 @@ impl Actor {
             !self.base.fallbacks.is_empty(),
             fallback::steps(&self.base).saturating_sub(1),
         );
+        // What this attempt already did. A turn that did nothing may be retried elsewhere for any
+        // fallback cause; one that did work needs a cause the other agent can carry on from.
+        let worked = !self.tools.is_empty() || !self.sent.is_empty() || self.watchdog.tool_calls() > 0;
+        // OpenBot triage-20046: OpenCode Go refuses a chat whose earlier tool result or file content is
+        // not a plain string, and refuses every later message in that session. A fresh session carrying
+        // the chat is opened once; a turn that had already done work says so, so the person knows what
+        // still breaks it.
+        if backends::rejected_session(&self.cfg.backend, &format!("{error:#}")) && !self.relay.session_restarted {
+            self.relay.session_restarted = true;
+            if worked {
+                self.notice(backends::REJECTED_SESSION_MESSAGE, NoticeStyle::Info);
+            }
+            let from = fallback::name(&self.cfg.backend);
+            self.forget_session();
+            self.relay.recap = Some((from, None));
+            self.close_attempt(true);
+            self.relay.retrying = true;
+            return match self.start_turn(attempt.lane.clone(), &attempt.entries, &attempt.text, false, done_tx).await {
+                Ok(()) => true,
+                Err(e) => {
+                    self.start_failed(&e);
+                    true
+                }
+            };
+        }
         let mut reason = match fallback::reason::of(error) {
             Some(reason) => reason,
             None if invalid_move => Reason::Overloaded,
@@ -320,7 +352,6 @@ impl Actor {
         // triage-14512: a turn that already started work only moves to the backup for causes the backup can carry
         // on from. Network and timeout were missing from that set, so a dropped connection after work used to stop
         // with an error and the person had to send the message again.
-        let worked = !self.tools.is_empty() || !self.sent.is_empty() || self.watchdog.tool_calls() > 0;
         if worked && !fallback::reason::continues_after_work(reason) && !capacity_move {
             return false;
         }
