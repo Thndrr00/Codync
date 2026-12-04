@@ -164,10 +164,14 @@ impl Actor {
     /// was told).
     fn tell_switch(&self, from: &BotConfig, target: usize) -> Option<String> {
         let to = self.cfg.backend.clone();
+        let to_model = self.cfg.model.as_deref();
         let from_account = rest::account(from);
-        let from = from.backend.as_str();
+        let from_backend = from.backend.clone();
+        let provider_changed = from_backend != to;
+        let from_name = switch_label(provider_changed, &from_backend, from.model.as_deref());
+        let to_name = switch_label(provider_changed, &to, to_model);
         // Toward the bot's own agent, or away from one it no longer uses.
-        let back = fallback::step_of(&self.base, from).is_none_or(|s| target < s);
+        let back = fallback::step_of(&self.base, &from_backend).is_none_or(|s| target < s);
         let (reason, until) = self
             .relay
             .stopped
@@ -175,20 +179,20 @@ impl Actor {
             .unzip();
         let until = until.flatten();
         let text = if back {
-            format!("Back on {}.", fallback::name(&to))
+            format!("Back on {to_name}.")
         } else {
             let why = reason.map_or("can't answer right now", Reason::phrase);
             let when = until
                 .filter(|_| reason == Some(Reason::UsageLimit))
                 .map(|t| format!(" (resets {})", carry::in_words(t - now_ms())))
                 .unwrap_or_default();
-            format!("{} {why}{when}. {} carried on.", fallback::name(from), fallback::name(&to))
+            format!("{from_name} {why}{when}. {to_name} carried on.")
         };
         let data = json!({
             "text": text,
             "style": "info",
             "agentSwitch": {
-                "from": from, "to": to, "back": back, "reason": reason, "resetsAt": until, "carried": null,
+                "from": from_backend, "to": to, "back": back, "reason": reason, "resetsAt": until, "carried": null,
             },
         });
         self.line(data)
@@ -525,6 +529,19 @@ impl Actor {
     }
 }
 
+/// How a switch note names an agent: the agent alone, or with its model when the move changes the
+/// provider, so moving a same-named model between two agents reads as a real change (OpenBot
+/// triage-17879). The model is the bot's own setting for that agent, never a translated name: the
+/// note is saved text, and a model id means the same thing in every client. Pure and tested.
+pub(super) fn switch_label(provider_changed: bool, backend: &str, model: Option<&str>) -> String {
+    let agent = fallback::name(backend);
+    let model = model.map(str::trim).filter(|model| !model.is_empty());
+    match model {
+        Some(model) if provider_changed => format!("{agent} · {model}"),
+        _ => agent,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -541,5 +558,17 @@ mod tests {
         assert_eq!((cfg.backend.as_str(), cfg.model.as_deref()), ("codex", Some("gpt-5.5")));
         assert_eq!(cfg.description, "new instructions");
         assert_eq!(running(&base, &base).backend, "claude");
+    }
+
+    #[test]
+    fn a_switch_to_another_provider_names_the_model_beside_it() {
+        // triage-17879: the same model name on two providers must not read as no change.
+        let changed = switch_label(true, "claude", Some("claude-opus-5.5"));
+        assert!(changed.contains(" · "), "{changed}");
+        assert!(changed.ends_with("claude-opus-5.5"), "{changed}");
+        assert_eq!(switch_label(false, "claude", Some("claude-opus-5.5")), fallback::name("claude"));
+        assert_eq!(switch_label(true, "claude", None), "Claude Code");
+        assert_eq!(switch_label(true, "claude", Some("   ")), "Claude Code", "a blank model names none");
+        assert_eq!(switch_label(true, "custom", Some("my-model")), "Custom command · my-model");
     }
 }

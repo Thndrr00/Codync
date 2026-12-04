@@ -88,6 +88,16 @@ impl Actor {
                     } else if self.loop_guard.tripped().is_some() && !self.stop_requested {
                         self.cancel_turn().await;
                     }
+                } else if method == "warning" {
+                    // Codex warns mid-turn that it fell back to live web search because the thread was
+                    // started with no `web_search_mode` (OpenBot triage-20007). Search works and the
+                    // person can't act on it, so it stays in the log and never reaches the chat — which
+                    // is also how Codync treats every other provider warning.
+                    tracing::info!(
+                        bot = %self.cfg.id,
+                        warning = %params["message"].as_str().unwrap_or_default(),
+                        "provider warning"
+                    );
                 }
             }
             Some(Incoming::Request { id, method, params }) => {
