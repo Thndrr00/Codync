@@ -56,7 +56,8 @@ data class Entry(
     /** A step the working indicator unfolds: thinking, narration, a tool call or a plan; never the bot's bookkeeping,
      *  nor a call the host didn't flag (one older than 2.25.0 flags none). */
     val isWorkingStep: Boolean get() = !isInternal && when (kind) {
-        "thought" -> text.isNotBlank()
+        // A thought with no visible text left once its marks are gone (a lone comment) is no step.
+        "thought" -> thinkingText(text).isNotEmpty()
         "agent" -> data["final"]?.jsonPrimitive?.booleanOrNull != true && !isPass(text)
         "tool" -> data["bookkeeping"]?.jsonPrimitive?.booleanOrNull == false
         "plan" -> true

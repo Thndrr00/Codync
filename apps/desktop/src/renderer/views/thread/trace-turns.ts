@@ -1,4 +1,5 @@
 import type { Entry } from '../../../shared/models.ts'
+import { thinkingText } from '../../lib/thinking-text.ts'
 
 /** A bot's entries grouped by turn, oldest turn first, each turn's entries in their order. */
 export function traceTurns(entries: Entry[]): [number, Entry[]][] {
@@ -23,7 +24,8 @@ export function workingSteps(entries: Entry[]): Entry[] {
 function isWorkingStep(e: Entry): boolean {
   switch (e.kind) {
     case 'thought':
-      return !!e.data.text?.trim()
+      // A thought with no visible text left once its marks are gone (a lone comment) is no step.
+      return !!thinkingText(e.data.text ?? '')
     case 'agent':
       return !e.data.final && !isPass(e.data.text)
     case 'tool':

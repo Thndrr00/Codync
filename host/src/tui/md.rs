@@ -115,6 +115,86 @@ fn push_cells(line: &mut Vec<Span<'static>>, cells: &[(char, Style)]) {
     }
 }
 
+/// A thinking step without its Markdown writing marks (OpenBot 0.83.0, #16951): GPT reasoning
+/// summaries start each part with a bold title, and the step used to show the `**`. Drops the marks
+/// the roster preview drops, line by line so the reasoning keeps its shape, plus HTML comments, which
+/// say nothing to a reader. A thought with nothing left (a lone comment) is not a step; the trace
+/// title keeps the raw text.
+pub fn thinking(s: &str) -> String {
+    let mut out: Vec<String> = vec![];
+    let mut open = false;
+    for raw in s.lines() {
+        let (body, still_open) = without_comment(raw, open);
+        open = still_open;
+        // A line that held only a comment says nothing, so it does not leave a blank behind.
+        if !raw.trim().is_empty() && body.trim().is_empty() {
+            continue;
+        }
+        out.push(strip_block_mark(&body).replace("**", "").replace('`', "").trim_end().to_owned());
+    }
+    out.join("\n").trim().to_owned()
+}
+
+/// The line without its comments: `<!-- … -->`, closed on it or by a later one.
+fn without_comment(line: &str, was_open: bool) -> (String, bool) {
+    let mut text = String::new();
+    let mut rest = line;
+    let mut open = was_open;
+    loop {
+        if open {
+            match rest.find("-->") {
+                Some(end) => {
+                    rest = &rest[end + 3..];
+                    open = false;
+                }
+                None => return (text, true),
+            }
+            continue;
+        }
+        match rest.find("<!--") {
+            Some(start) => {
+                text.push_str(&rest[..start]);
+                rest = &rest[start + 4..];
+                open = true;
+            }
+            None => {
+                text.push_str(rest);
+                return (text, open);
+            }
+        }
+    }
+}
+
+/// A line without its heading, quote, bullet or number marker (`- item`), when it has one.
+fn strip_block_mark(line: &str) -> &str {
+    let bytes = line.as_bytes();
+    let mut i = 0;
+    match bytes.first() {
+        Some(b'>') => i = 1,
+        Some(b'#') => {
+            while i < bytes.len() && bytes[i] == b'#' && i < 6 {
+                i += 1;
+            }
+        }
+        Some(b'-' | b'*' | b'+') => i = 1,
+        Some(c) if c.is_ascii_digit() => {
+            while i < bytes.len() && bytes[i].is_ascii_digit() {
+                i += 1;
+            }
+            if i < bytes.len() && matches!(bytes[i], b'.' | b')') {
+                i += 1;
+            } else {
+                return line;
+            }
+        }
+        _ => return line,
+    }
+    match bytes.get(i) {
+        Some(b' ') => &line[i + 1..],
+        _ => line,
+    }
+}
+
 /// Inline Markdown: `code`, **bold**, *italic* / _italic_, [text](url).
 pub fn inline(text: &str, base: Style) -> Vec<Span<'static>> {
     let t = theme();
@@ -289,5 +369,21 @@ mod tests {
         assert_eq!(truncate("abcdef", 4), "abc…");
         assert_eq!(truncate("你好世界", 5), "你好…");
         assert_eq!(truncate("ok", 5), "ok");
+    }
+
+    #[test]
+    fn a_thinking_step_loses_its_markdown_marks_but_keeps_its_lines() {
+        assert_eq!(
+            thinking("**Checking files**\n- `src/app.ts`\n- the build"),
+            "Checking files\nsrc/app.ts\nthe build"
+        );
+        assert_eq!(thinking("1. Read the log\n2. Retry"), "Read the log\nRetry");
+        assert_eq!(thinking("> quoted\n### Heading"), "quoted\nHeading");
+        assert_eq!(thinking("2 * 3 = 6, snake_case stays"), "2 * 3 = 6, snake_case stays");
+        // A thought with nothing left (a lone comment) is not a step; the trace title keeps the raw text.
+        assert_eq!(thinking("<!-- internal note -->"), "");
+        assert_eq!(thinking("  \n\t"), "");
+        assert_eq!(thinking("Reads the file\n\n<!-- more? -->\nThen edits"), "Reads the file\n\nThen edits");
+        assert_eq!(thinking("Reads\n<!-- one\ntwo -->\nThen edits"), "Reads\nThen edits");
     }
 }

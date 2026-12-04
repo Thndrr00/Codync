@@ -8,7 +8,8 @@ public extension Entry {
     var isWorkingStep: Bool {
         guard !isInternal else { return false }
         return switch kind {
-        case "thought": !(data.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        // A thought with no visible text left once its marks are gone (a lone comment) is no step.
+        case "thought": !ThinkingText.text(data.text ?? "").isEmpty
         case "agent": data.final != true && !Self.isPass(data.text ?? "")
         case "tool": data.bookkeeping == false
         case "plan": true

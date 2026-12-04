@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.codync.android.core.Bot
 import com.codync.android.core.Entry
 import com.codync.android.core.TraceFilter
+import com.codync.android.core.thinkingText
 import com.codync.android.design.*
 import com.kyant.shapes.Capsule
 import kotlinx.serialization.json.JsonArray
@@ -126,7 +127,7 @@ internal fun workingSteps(entries: List<Entry>): List<Entry> {
         "thought" -> Disclosure(expanded, { expanded = !expanded }, label = {
             ThinkingOrb(size = 16.dp, color = Palette.secondary, animated = false)
             Text("Thinking", Modifier.padding(start = 8.dp), style = Type.subheadline, color = Palette.secondary)
-        }) { SelectionContainer { Text(entry.text, style = Type.footnote, color = Palette.secondary) } }
+        }) { SelectionContainer { Text(thinkingText(entry.text), style = Type.footnote, color = Palette.secondary) } }
         "tool" -> ToolRow(d)
         "plan" -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

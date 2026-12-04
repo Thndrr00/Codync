@@ -7,6 +7,7 @@ import { HStack, IconSlot, VStack } from '../../components/Stack'
 import { Text, type Tone } from '../../components/Text'
 import { ThinkingOrb, type OrbState } from '../../components/ThinkingOrb'
 import type { Weight } from '../../lib/fonts'
+import { thinkingText } from '../../lib/thinking-text.ts'
 import { useStore } from '../../store/context'
 import { useScreenViewed } from '../../store/analytics'
 import { MarkdownText } from './Markdown'
@@ -114,7 +115,7 @@ export function TraceRow({ entry, unfolded }: { entry: Entry; unfolded: boolean 
             </HStack>
           }
         >
-          <Text as="div" size="footnote" tone="secondary" className="selectable trace-thought">{d.text ?? ''}</Text>
+          <Text as="div" size="footnote" tone="secondary" className="selectable trace-thought">{thinkingText(d.text ?? '')}</Text>
         </Disclosure>
       )
     case 'tool':

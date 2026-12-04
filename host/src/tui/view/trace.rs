@@ -149,15 +149,17 @@ fn push_text(out: &mut Vec<Line<'static>>, e: &Entry, width: usize, full: bool) 
         ("✱", "says")
     };
     let s = if e.kind == Kind::Thought { t.dim } else { t.text };
+    // A thinking step shows its text without Markdown writing marks (OpenBot 0.83.0, #16951).
+    let body = if e.kind == Kind::Thought { md::thinking(e.text()) } else { e.text().trim().to_owned() };
     if full {
         let first = [Span::styled(format!(" {g} "), t.dim), label(lab)];
         let rest = [Span::raw(" ".repeat(12))];
-        out.extend(md::wrap(&[Span::styled(e.text().trim().to_owned(), s)], width, &first, &rest));
+        out.extend(md::wrap(&[Span::styled(body, s)], width, &first, &rest));
     } else {
         out.push(Line::from(vec![
             Span::styled(format!(" {g} "), t.dim),
             label(lab),
-            Span::styled(truncate(e.text().trim(), text_rest(width)), s),
+            Span::styled(truncate(&body, text_rest(width)), s),
         ]));
     }
 }

@@ -69,7 +69,7 @@ struct TraceRow: View {
             }
         case "thought":
             Disclosure(isExpanded: $expanded) {
-                Text(d.text ?? "").font(.footnote).foregroundStyle(Palette.secondary).textSelection(.enabled)
+                Text(ThinkingText.text(d.text ?? "")).font(.footnote).foregroundStyle(Palette.secondary).textSelection(.enabled)
             } label: {
                 Label { Text(L10n.tr("Thinking")) } icon: {
                     ThinkingOrb(size: 16, color: Palette.secondary, animated: false)

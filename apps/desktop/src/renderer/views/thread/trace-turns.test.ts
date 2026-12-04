@@ -13,6 +13,7 @@ test('the working steps are the running turn’s work, without what the chat or 
     entry('u2', 2, 'user'),
     entry('thinking', 2, 'thought'),
     entry('blank', 2, 'thought', undefined, { text: '  ' }),
+    entry('comment', 2, 'thought', undefined, { text: '<!-- internal note -->' }),
     entry('says', 2, 'agent'),
     entry('terminal', 2, 'tool', 'in_progress', { bookkeeping: false }),
     entry('memory', 2, 'tool', 'completed', { bookkeeping: true }),

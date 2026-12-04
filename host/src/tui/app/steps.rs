@@ -50,6 +50,7 @@ mod tests {
             entry("u2", 2, Kind::User, json!({"text": "go"})),
             entry("thinking", 2, Kind::Thought, json!({"text": "Checking the build"})),
             entry("blank", 2, Kind::Thought, json!({"text": "  "})),
+            entry("comment", 2, Kind::Thought, json!({"text": "<!-- internal note -->"})),
             entry("says", 2, Kind::Agent, json!({"text": "Running the tests"})),
             entry("terminal", 2, Kind::Tool, json!({"title": "npm test", "bookkeeping": false})),
             entry("memory", 2, Kind::Tool, json!({"title": "mcp__memory__edit_memory", "bookkeeping": true})),

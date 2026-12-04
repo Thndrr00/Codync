@@ -226,7 +226,8 @@ impl Entry {
             return false;
         }
         match self.kind {
-            Kind::Thought => !self.text().trim().is_empty(),
+            // A thought with no visible text left once its marks are gone (a lone comment) is no step.
+            Kind::Thought => !crate::tui::md::thinking(self.text()).is_empty(),
             Kind::Agent => !self.is_final() && !crate::chat::group::is_pass(self.text()),
             Kind::Tool => self.data["bookkeeping"] == false,
             Kind::Plan => true,
