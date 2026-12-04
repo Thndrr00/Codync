@@ -132,7 +132,13 @@ async fn start_candidates(
         }
         acp.kill().await;
     }
-    Err(last.unwrap_or_else(|| anyhow!("couldn't start the agent")))
+    let last = last.unwrap_or_else(|| anyhow!("couldn't start the agent"));
+    // triage-19021: on Windows, Smart App Control blocks the managed program and Node reports
+    // `spawn UNKNOWN`; name the block instead of a bare start failure.
+    if backends::windows_spawn_block(&last) {
+        return Err(anyhow!(backends::WINDOWS_BLOCKED));
+    }
+    Err(last)
 }
 
 /// The stderr line that says why the agent quit: an error line, else the last one that isn't a pretty-printed Node

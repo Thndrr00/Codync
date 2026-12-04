@@ -93,6 +93,19 @@ const GONE: i64 = 410;
 const GONE_WORDS: [&str; 5] =
     ["retired", "no longer available", "no longer supported", "is not found", "does not exist"];
 
+/// Gemini's Antigravity CLI refuses a model change with `-32602` and the exact text `Unknown model ID:
+/// <id>` when its list for the session does not have the model (OpenBot triage-20373). Pure, so only
+/// that code and text count; any other `-32602` keeps its normal handling.
+pub fn gemini_model_refused(code: i64, message: &str) -> bool {
+    if code != -32602 {
+        return false;
+    }
+    match message.trim().strip_prefix("Unknown model ID: ") {
+        Some(id) => !id.is_empty() && !id.contains(char::is_whitespace),
+        None => false,
+    }
+}
+
 /// Whether the answer says the model is gone. A bare `410` (as a whole number) is HTTP 410 Gone; the words only
 /// count when the message is about a model, so an unrelated "410" in an internal error isn't a fallback cause.
 fn gone_text(message: &str) -> bool {
@@ -320,6 +333,11 @@ pub fn of_rpc(r: &RpcError) -> Option<Reason> {
     if r.code == GONE || gone_text(&r.message) {
         return Some(Reason::ModelMissing);
     }
+    // Gemini's Antigravity CLI refuses a model its session lists with -32602 "Unknown model ID: <id>"
+    // (triage-20373): a refused model is a missing model, so the next backup takes it.
+    if gemini_model_refused(r.code, &r.message) {
+        return Some(Reason::ModelMissing);
+    }
     // A provider whose API address was removed is not a refusal to answer: the turn continues on the
     // setup saved now (OpenBot 0.78.0). Check the adapter's category and the text it sends.
     let kind = r.kind.as_deref().unwrap_or_default();
@@ -414,6 +432,21 @@ mod tests {
         assert_eq!(of(&gone.context("prompting")), Some(Reason::NotStarting));
         let no_model = Failure::error(FailureKind::NoModel, "Couldn't select model gpt-5.5: not supported");
         assert_eq!(of(&no_model), Some(Reason::ModelMissing));
+    }
+
+    #[test]
+    fn a_gemini_refused_model_moves_on_to_the_next_backup() {
+        // triage-20373: Antigravity refuses a model with -32602 "Unknown model ID: <id>".
+        assert_eq!(of(&rpc(-32602, "Unknown model ID: gemini-3-pro", None)), Some(Reason::ModelMissing));
+        assert!(gemini_model_refused(-32602, "Unknown model ID: gemini-3-pro"));
+        assert!(gemini_model_refused(-32602, "  Unknown model ID: gemini-3-pro  "), "trimmed");
+        // Only that code and that exact text: an invalid-params error stays, and a bare message with
+        // no id does too.
+        assert!(!gemini_model_refused(-32603, "Unknown model ID: gemini-3-pro"), "wrong code");
+        assert!(!gemini_model_refused(-32602, "Unknown model ID: "), "no id");
+        assert!(!gemini_model_refused(-32602, "Unknown model ID: two words"), "two tokens");
+        assert!(!gemini_model_refused(-32602, "Invalid params"), "not a model refusal");
+        assert_eq!(of(&rpc(-32602, "Unknown model ID: gemini-3-pro", None)), Some(Reason::ModelMissing));
     }
 
     #[test]

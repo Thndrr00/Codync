@@ -189,6 +189,8 @@ fn spawn_inner(hub: Arc<Hub>, base: BotConfig, resume: bool) -> BotHandle {
         self_check_request: None,
         self_check: None,
         checking: false,
+        cut_off_continued: false,
+        pending_result_entries: Vec::new(),
         stop_requested: false,
         cancel_deadline: None,
         exit_tail: None,
@@ -431,6 +433,11 @@ struct Actor {
     self_check: Option<self_check::SelfCheck>,
     /// This turn is an automatic continuation (a bounded check) rather than the person's message.
     checking: bool,
+    /// This request already had its one continuation for a cut-off answer (OpenBot triage-20103).
+    cut_off_continued: bool,
+    /// The person's messages a cut-off continuation still answers: its result lands on them, so a
+    /// continued answer is not lost with the attempt that was cut off (OpenBot triage-20103).
+    pending_result_entries: Vec<String>,
     stop_requested: bool,
     /// A cancelled turn still running past this stops its agent process.
     cancel_deadline: Option<Instant>,

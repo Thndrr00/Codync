@@ -92,6 +92,29 @@ pub(crate) fn damaged_session(error: &str) -> bool {
         || lower.contains("session not found")
         || lower.contains("session does not exist")
         || lower.contains("no such session")
+        // OpenBot triage-19592: Codex 0.172 cannot resume a paginated thread whose ancestor rollout
+        // file is gone ("invalid paginated history lineage for <id>: missing source rollout"). The
+        // whole chat failed on every message while the broken session stayed. Only this exact text
+        // counts (other lineage errors can be a temporary read failure).
+        || codex_missing_source_rollout(&lower)
+        // OpenBot triage-19447: an older Mistral Vibe cannot open a session a newer Vibe saved; it
+        // answers session/load with -31002 "Invalid Unified session store: …". The prefix only, so
+        // other -31002 answers (such as a key error) keep the session.
+        || lower.starts_with("invalid unified session store:")
+}
+
+/// Codex 0.172's exact missing-rollout text, after lowercasing: `invalid paginated history lineage
+/// for <id>: missing source rollout`. Pure and tested so other lineage errors keep their session.
+fn codex_missing_source_rollout(lower: &str) -> bool {
+    let rest = match lower.strip_prefix("invalid paginated history lineage for ") {
+        Some(rest) => rest,
+        None => return false,
+    };
+    // `<id>: missing source rollout` where `<id>` is one non-space token.
+    match rest.split_once(' ') {
+        Some((id, tail)) => !id.is_empty() && tail == ": missing source rollout",
+        None => false,
+    }
 }
 
 /// A way an agent fails that the host itself recognizes, kept as a type so usage

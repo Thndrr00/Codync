@@ -25,6 +25,7 @@ mod search_path;
 mod sign_in;
 mod workbuddy;
 pub use capability::UNSUPPORTED_CPU;
+pub(crate) use capability::{WINDOWS_BLOCKED, windows_spawn_block};
 pub(crate) use capability::{capability_failure, provider_capability, sse41, start_failure};
 pub use catalog::HARNESSES;
 pub(crate) use credentials::for_id as credential_state;
@@ -33,8 +34,9 @@ pub(crate) use mistral::{TOOL_HUNG_MESSAGE, mistral_tool_hung};
 pub use pi::restart_with_history as pi_restart_with_history;
 pub use search_path::{hydrate_path, on_path, which};
 pub use sign_in::{
-    SignInCheck, WORKSPACE_NOT_ACCEPTED, agent_checks_off, apply_prompt_refusal, clear_prompt_refused, cli_signed_in,
-    from_files_first, merged, note_prompt_refused, refresh_sign_in, set_signed_in, sign_in_page_available, signed_in,
+    CLAUDE_EXTERNAL_API_KEY, SignInCheck, WORKSPACE_NOT_ACCEPTED, agent_checks_off, apply_prompt_refusal,
+    claude_external_key_message, claude_external_key_refused, clear_prompt_refused, cli_signed_in, from_files_first,
+    merged, note_prompt_refused, refresh_sign_in, set_signed_in, sign_in_page_available, signed_in,
     workspace_not_accepted,
 };
 pub(crate) use sign_in::{sign_in_recheck, take_first_sign_in_recheck};

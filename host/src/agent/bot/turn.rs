@@ -157,6 +157,8 @@ impl Actor {
         if from_user {
             self.self_checks = 0;
             self.self_check_request = None;
+            // A continuation left over from a request that ended without writing its result.
+            self.pending_result_entries.clear();
         }
         self.turn_text = from_user.then(|| text.to_owned());
         self.turn_entries = if from_user { entry_ids.to_vec() } else { Vec::new() };
@@ -193,6 +195,8 @@ impl Actor {
         // recovery turn itself must not reset that latch. A held steer belongs to the previous turn.
         if self.source() == TurnSource::User {
             self.recovery_announced = false;
+            // OpenBot triage-20103: one continuation for a cut-off answer, then the plain text.
+            self.cut_off_continued = false;
         }
         self.deferred_steer = None;
         self.background_children = false;
@@ -374,6 +378,20 @@ impl Actor {
                 e.data["status"].as_str().unwrap_or_default(),
             )
         })
+    }
+
+    /// A Claude turn that failed on an `ANTHROPIC_API_KEY` Codync did not set: the CLI text says
+    /// nothing about where the key is, so name both places to remove it (OpenBot triage-17475). A key
+    /// Codync sets (a saved key or a key account, in this bot's agent environment) keeps the "refused
+    /// the saved API key" path, whose fix is Settings.
+    fn claude_external_key_message(&self, error: &anyhow::Error) -> Option<String> {
+        let saved = crate::agent::auth::saved_env(&self.hub.store, &self.cfg.backend, Some(&self.cfg.id))
+            .unwrap_or_default()
+            .iter()
+            .any(|name| name == "ANTHROPIC_API_KEY");
+        let own_key = saved || std::env::var_os("ANTHROPIC_API_KEY").is_some_and(|v| !v.is_empty());
+        crate::agent::backends::claude_external_key_message(&self.cfg.backend, &format!("{error:#}"), own_key)
+            .map(str::to_owned)
     }
 
     /// The no-answer rule for a completed turn in the bot's own chat that wrote no text (OpenBot nightly
@@ -615,9 +633,29 @@ impl Actor {
         let silent_check_in = super::proactive::silent_update(self.proactive_turn, final_text.as_deref());
         let stalled = self.loop_guard.tripped().map(str::to_owned);
         let mut awaiting_sign_in = false;
+        // OpenBot triage-20103: a Codex answer the server cut off is continued once before the person
+        // sees a failure; the continuation is a normal turn on the same session, told to finish.
+        let cut_off_continues = match &done {
+            Err(e) if !self.stop_requested => super::turn_rules::continues_after_cut_off(
+                super::turn_rules::cut_off_answer(&format!("{e:#}")),
+                self.source() == TurnSource::User,
+                self.external_chat,
+                self.cut_off_continued,
+            ),
+            _ => false,
+        };
         match (&done, stop_reason.as_str()) {
             // v0.79.0: a provider retry is a warning that clears when the agent recovers, not a
             // persistent red error. A genuine stop-with-no-answer stays an error.
+            _ if cut_off_continues => {
+                self.cut_off_continued = true;
+                // The continuation answers the same request, so its result lands on the person's
+                // message; the cut-off attempt itself leaves no result behind.
+                self.pending_result_entries = self.turn_entries.clone();
+                self.notice(super::turn_rules::CUT_OFF_CONTINUES, NoticeStyle::Info);
+                self.queue
+                    .push_front(Queued::Prompt { text: super::turn_rules::CUT_OFF_PROMPT.to_owned(), call: None });
+            }
             _ if stalled.is_some() => {
                 let text = stalled.as_deref().unwrap_or_default();
                 if super::turn_rules::retry_is_warning(text) {
@@ -640,20 +678,31 @@ impl Actor {
                     let detail = tail.map(|t| format!("\n\n{}", acp::truncate(&t, 1200))).unwrap_or_default();
                     let text = if std::mem::take(&mut self.no_answer_empty) {
                         super::turn_rules::NO_ANSWER_EMPTY.to_owned()
+                    } else if super::turn_rules::cut_off_answer(&format!("{e:#}")) {
+                        // triage-20103: the continuation was cut off too, or this turn may not
+                        // continue. The provider's words name no next step, so say what to do.
+                        super::turn_rules::CUT_OFF_MESSAGE.to_owned()
                     } else {
                         // OpenBot 0.78.0: a Codex settings read that failed with "invalid data" says
                         // what the person can do instead of naming a serde detail. Hermes's
-                        // unresolved model says which model it does not offer (triage-18647).
-                        let error = crate::agent::hermes::model_resolution_message(
-                            &self.cfg.backend,
-                            self.cfg.model.as_deref(),
-                            e,
-                        )
-                        .or_else(|| {
-                            crate::agent::backends::workspace_not_accepted(&format!("{e}"))
-                                .then(|| crate::agent::backends::WORKSPACE_NOT_ACCEPTED.to_owned())
-                        })
-                        .unwrap_or_else(|| crate::agent::fallback::reason::settings_failure_message(&format!("{e}")));
+                        // unresolved model says which model it does not offer (triage-18647). A
+                        // Claude key Codync did not set says where to remove it (triage-17475).
+                        let error = self
+                            .claude_external_key_message(e)
+                            .or_else(|| {
+                                crate::agent::hermes::model_resolution_message(
+                                    &self.cfg.backend,
+                                    self.cfg.model.as_deref(),
+                                    e,
+                                )
+                            })
+                            .or_else(|| {
+                                crate::agent::backends::workspace_not_accepted(&format!("{e}"))
+                                    .then(|| crate::agent::backends::WORKSPACE_NOT_ACCEPTED.to_owned())
+                            })
+                            .unwrap_or_else(|| {
+                                crate::agent::fallback::reason::settings_failure_message(&format!("{e}"))
+                            });
                         format!("The agent failed: {error}{detail}")
                     };
                     self.failure_notice(e, &text);
@@ -673,7 +722,7 @@ impl Actor {
             }
             _ => {}
         }
-        let failure = done.as_ref().err().filter(|_| !self.stop_requested);
+        let failure = done.as_ref().err().filter(|_| !self.stop_requested && !cut_off_continues);
         let failed = failure.is_some() || written_execute;
         let completion = if awaiting_sign_in {
             "waitingForSignIn"
@@ -684,7 +733,10 @@ impl Actor {
         } else {
             verdict.state(false)
         };
-        self.record_user_result(completion, final_text.as_deref(), &stop_reason);
+        // The cut-off attempt's own ending is not the request's result: the continuation owns it.
+        if !cut_off_continues {
+            self.record_user_result(completion, final_text.as_deref(), &stop_reason);
+        }
         if !grouped && !delegated && self.active_request.is_none() {
             if failed {
                 analytics::setup::failed(&self.hub, false);
@@ -793,7 +845,7 @@ impl Actor {
                 failed,
                 subagent_failed,
                 &stop_reason,
-                more || held_back || silent_check_in || continues_empty || quiet_update,
+                more || held_back || silent_check_in || continues_empty || quiet_update || cut_off_continues,
                 self.proactive_turn,
             )
         {

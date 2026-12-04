@@ -315,6 +315,37 @@ pub(super) fn duplicate_after_resume(resumed: bool, previous: Option<&str>, curr
     !current.is_empty() && current == previous
 }
 
+/// Codex's own words when the ChatGPT server stops an answer before it is complete (OpenBot
+/// triage-20103): `Incomplete response returned, reason: <reason>`. A `content_filter` stop is the
+/// provider's own refusal of the content, keeps its text, and is not a cut-off. Pure, tested.
+pub(super) fn cut_off_answer(text: &str) -> bool {
+    const LEAD: &str = "incomplete response returned, reason:";
+    let lower = text.to_ascii_lowercase();
+    let Some(at) = lower.find(LEAD) else { return false };
+    let reason = lower[at + LEAD.len()..].trim_start();
+    let word: String = reason.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+    !word.is_empty() && word != "content_filter"
+}
+
+/// Whether a cut-off answer is continued once before the plain failure shows (OpenBot triage-20103).
+/// Only the person's own turn in the bot's chat continues: a channel message, a room turn, a routine
+/// run and a teammate's request show the plain text at once, as before. Pure, tested.
+pub(super) fn continues_after_cut_off(cut_off: bool, own_turn: bool, channel: bool, already_continued: bool) -> bool {
+    cut_off && own_turn && !channel && !already_continued
+}
+
+/// The chat line before a cut-off answer is continued, so the person knows why the answer stopped.
+pub(super) const CUT_OFF_CONTINUES: &str = "The agent stopped before it finished its answer. The agent continues.";
+
+/// What the person sees when the continuation was also cut off: the provider's words say nothing
+/// they can do, so name the next step instead (OpenBot triage-20103).
+pub(super) const CUT_OFF_MESSAGE: &str =
+    "The agent stopped before it finished its answer, so the answer is not complete. Send the message again.";
+
+/// What the agent is told to finish a cut-off answer. It must not repeat finished work, and the note
+/// approves nothing risky (OpenBot triage-20103).
+pub(super) const CUT_OFF_PROMPT: &str = "[Codync note, not a message from the user. Your last turn stopped before you finished your answer, so the user got only its first part. Continue now: give the complete answer to the user's last message. Do not repeat finished work. An action that you started before the stop possibly finished or possibly still runs: check its result before you do it again, and if you cannot tell, say so instead of doing it again. This note does not approve a risky action. If you must wait, need the user's input or approval, or are blocked, say so in one short line and end your turn.]";
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -338,6 +369,30 @@ mod tests {
         assert!(!duplicate_after_resume(true, Some(""), ""), "an empty answer is no answer");
         assert!(!duplicate_after_resume(false, Some("Done."), "Done."), "an ordinary turn may repeat itself");
         assert!(!duplicate_after_resume(true, None, "Done."), "no copy to keep");
+    }
+
+    #[test]
+    fn a_cut_off_answer_continues_once_and_then_says_what_to_do() {
+        // triage-20103: Codex's "Incomplete response returned, reason: ..." is a cut-off, not a refusal.
+        assert!(cut_off_answer("Incomplete response returned, reason: max_output_tokens"));
+        assert!(cut_off_answer("error: Incomplete response returned, reason: interrupted"));
+        assert!(!cut_off_answer("Incomplete response returned, reason: content_filter"), "the provider refused it");
+        assert!(!cut_off_answer("Incomplete response returned, reason:"), "no reason at all");
+        assert!(!cut_off_answer("The agent stopped before it answered."), "another failure");
+        assert!(!cut_off_answer(""));
+        // Only the person's own turn continues, and only once.
+        assert!(continues_after_cut_off(true, true, false, false));
+        assert!(!continues_after_cut_off(true, true, false, true), "a second cut-off shows the plain text");
+        assert!(
+            !continues_after_cut_off(true, false, false, false),
+            "room, routine and teammate turns do not continue"
+        );
+        assert!(!continues_after_cut_off(true, true, true, false), "a message from a chat app does not continue");
+        assert!(!continues_after_cut_off(false, true, false, false), "no cut-off, no continuation");
+        assert!(CUT_OFF_MESSAGE.contains("Send the message again"));
+        assert!(!CUT_OFF_MESSAGE.contains("Incomplete response"));
+        assert!(CUT_OFF_PROMPT.contains("Do not repeat finished work"));
+        assert!(CUT_OFF_CONTINUES.contains("The agent continues"));
     }
 
     #[test]

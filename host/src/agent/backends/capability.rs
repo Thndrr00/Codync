@@ -13,6 +13,23 @@ pub const UNSUPPORTED_CPU: &str = "The processor of this computer cannot run thi
 pub const DOWNLOAD_FAILURE: &str =
     "The provider could not be downloaded. Check your internet connection and try again.";
 
+/// OpenBot triage-19021: on Windows, Settings such as Smart App Control blocks an unsigned managed
+/// program and Node reports `spawn UNKNOWN`. Say so and point at another provider; a bare
+/// "restart" never helps. The same text the main process uses after a download or update.
+pub const WINDOWS_BLOCKED: &str = "Windows security settings, such as Smart App Control, stopped this provider from starting. Use a different provider.";
+
+/// Whether a start error's text is Node's `spawn UNKNOWN`, the signal that Windows blocked the
+/// program (triage-19021). Pure, so the wording is tested without Windows.
+pub(crate) fn windows_spawn_block_text(text: &str) -> bool {
+    text.to_ascii_lowercase().contains("spawn unknown")
+}
+
+/// Whether `error` is that block on this computer. Only Windows counts: the same text elsewhere is
+/// not a security block.
+pub(crate) fn windows_spawn_block(error: &anyhow::Error) -> bool {
+    cfg!(windows) && windows_spawn_block_text(&format!("{error:#}"))
+}
+
 /// The narrow signal that a CLI died before it could run, as opposed to failing to download.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum StartFailure {
@@ -113,6 +130,19 @@ mod tests {
         assert_eq!(start_failure("error: context length exceeded (128000 > 64000)"), StartFailure::ContextOverflow);
         assert_eq!(capability_failure("pi", false, StartFailure::ContextOverflow), None);
         assert_eq!(start_failure("agent said no\n"), StartFailure::Other);
+    }
+
+    #[test]
+    fn windows_spawn_unknown_is_a_security_block_not_a_plain_failure() {
+        // triage-19021: Node reports `spawn UNKNOWN` when Smart App Control blocks the managed pi.exe.
+        assert!(windows_spawn_block_text("Error: spawn UNKNOWN"));
+        assert!(windows_spawn_block_text("spawn unknown at ChildProcess.spawn"));
+        assert!(!windows_spawn_block_text("spawn ENOENT"), "a missing program is not a security block");
+        assert!(!windows_spawn_block_text("agent said no"));
+        // The runtime check only fires on Windows.
+        let blocked = anyhow::anyhow!("Error: spawn UNKNOWN");
+        assert_eq!(windows_spawn_block(&blocked), cfg!(windows));
+        assert!(WINDOWS_BLOCKED.contains("Smart App Control"));
     }
 
     #[test]

@@ -124,10 +124,24 @@ fn a_damaged_saved_session_is_named_in_the_open_error() {
         "session not found: abc",
         "Session does not exist",
         "no such session",
+        // OpenBot triage-19592: Codex 0.172's missing ancestor rollout.
+        "invalid paginated history lineage for 0190a1b2-c3d4: missing source rollout",
+        // OpenBot triage-19447: an older Mistral Vibe cannot open a newer Vibe's session.
+        "Invalid Unified session store: /home/me/.vibe/sessions/abc",
     ] {
         assert!(damaged_session(error), "{error}");
     }
-    for error in ["", "network timeout", "agent stopped", "authentication required", "session is busy"] {
+    for error in [
+        "",
+        "network timeout",
+        "agent stopped",
+        "authentication required",
+        "session is busy",
+        // A different lineage error is a temporary read failure, not a dead session.
+        "invalid paginated history lineage for 0190: could not read thread",
+        // A -31002 that is not the session-store prefix keeps the session (e.g. a key error).
+        "Invalid Unified session store key",
+    ] {
         assert!(!damaged_session(error), "{error}");
     }
 }

@@ -79,6 +79,30 @@ pub fn workspace_not_accepted(message: &str) -> bool {
         || (lower.contains("workspace") && lower.contains("not accept"))
 }
 
+/// Claude Code bills an `ANTHROPIC_API_KEY` from the environment or an apiKeyHelper in its settings
+/// in place of the Claude plan; when that key is not valid it fails with the raw CLI text "Invalid
+/// API key · Fix external API key", which does not say where the key is (OpenBot triage-17475).
+/// The message names both places to remove it. Codync's own saved key is told to be replaced in
+/// Settings elsewhere (`Reason::RefusedKey`), so this is only for a key Codync did not set.
+pub const CLAUDE_EXTERNAL_API_KEY: &str = "Claude Code uses an Anthropic API key that is not valid, in place of your Claude plan. Remove the key from the Claude Code settings or the environment variables, then restart Codync.";
+
+/// Whether `message` is Claude's "invalid api key · fix external api key" refusal. Pure, tested so
+/// only that exact wording counts (a key Codync sets keeps its own "refused the saved API key" path).
+pub fn claude_external_key_refused(message: &str) -> bool {
+    let lower = message.to_ascii_lowercase();
+    match lower.split_once('·') {
+        Some((before, after)) => before.contains("invalid api key") && after.contains("fix external api key"),
+        None => false,
+    }
+}
+
+/// What the chat says for a Claude turn that failed on a key Codync did not set: which key it is and
+/// where to remove it (triage-17475). `own_key` says Codync itself sets `ANTHROPIC_API_KEY` (a saved
+/// key, a key account or a custom endpoint), whose refusal keeps its own text. Pure, tested.
+pub fn claude_external_key_message(backend: &str, message: &str, own_key: bool) -> Option<&'static str> {
+    (backend == "claude" && !own_key && claude_external_key_refused(message)).then_some(CLAUDE_EXTERNAL_API_KEY)
+}
+
 /// The sign-in page a CLI printed, when it is a plain https link on the provider's own domain.
 /// OpenBot nightly `triage-15344`: on a Mac Claude's CLI can fail to open its page and then
 /// only print the link, so the host opens it from the app, the way Codex's page is opened.
@@ -285,6 +309,19 @@ mod tests {
         assert!(WORKSPACE_NOT_ACCEPTED.contains("Sign in again"));
         assert!(WORKSPACE_NOT_ACCEPTED.contains("personal account"));
         assert!(!WORKSPACE_NOT_ACCEPTED.contains("routing discovery"));
+    }
+
+    #[test]
+    fn a_refused_external_claude_key_says_where_to_remove_it() {
+        // triage-17475: the raw CLI text says nothing about where the key is.
+        assert!(claude_external_key_refused("Invalid API key · Fix external API key"));
+        assert!(claude_external_key_refused("api error: Invalid API key · Please Fix external API key"));
+        assert!(!claude_external_key_refused("Invalid API key · Please run /login"), "a plain sign-out");
+        assert!(!claude_external_key_refused("Fix external API key"), "no refusal before the dot");
+        assert!(!claude_external_key_refused("credit balance too low"));
+        assert!(CLAUDE_EXTERNAL_API_KEY.contains("Claude Code settings"));
+        assert!(CLAUDE_EXTERNAL_API_KEY.contains("environment variables"));
+        assert!(CLAUDE_EXTERNAL_API_KEY.contains("restart"));
     }
 
     #[test]

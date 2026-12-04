@@ -150,11 +150,20 @@ impl Actor {
     pub(super) fn interrupt_saved_results(&self, _lane: &Lane) -> Result<()> {
         recover_bot_results(&self.hub, &self.cfg.id)
     }
-    pub(super) fn record_user_result(&self, state: &str, text: Option<&str>, stop_reason: &str) {
-        for id in &self.turn_entries {
+    pub(super) fn record_user_result(&mut self, state: &str, text: Option<&str>, stop_reason: &str) {
+        // A continuation for a cut-off answer (OpenBot triage-20103) answers the person's message the
+        // cut-off attempt took, so its result lands on that message rather than nowhere. That message
+        // can sit in a thread the continuation's own turn is not in, so only the bot is checked.
+        // The carried entries are spent here.
+        let carried = std::mem::take(&mut self.pending_result_entries);
+        let from_carried = !carried.is_empty();
+        let ids: Vec<String> = if from_carried { carried } else { self.turn_entries.clone() };
+        for id in &ids {
             let Some(mut entry) = self.hub.store.entry(id).filter(|entry| {
-                entry.bot_id == self.lane.chat
-                    && entry.thread_id == self.lane.thread
+                let own_lane = entry.bot_id == self.lane.chat && entry.thread_id == self.lane.thread;
+                // A carried message can sit in another thread of this bot.
+                let carried_lane = from_carried && entry.bot_id == self.cfg.id;
+                (own_lane || carried_lane)
                     && entry.data.get("turnResult").is_none_or(|result| result["state"] == "waitingForSignIn")
             }) else {
                 continue;
