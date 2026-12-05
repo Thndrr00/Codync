@@ -4286,6 +4286,23 @@ fn device_login_view() -> Value {
     })
 }
 
+/// Mochi head geometry from coucou.
+fn mochi_geometry_view() -> Value {
+    use crate::bdots_mochi_geometry as g;
+
+    let head = g::make_head(58.0, 0.0, 0.0, 0.0, 0.0);
+    let frames = g::eye_frames(&head);
+    json!({
+        "headline": format!("{} · {} · {:.2}", g::EXP, g::EYE_W, g::ring_r(0.5)),
+        "tone": if frames.iter().all(|frame| frame["visible"].as_bool() == Some(true)) { "good" } else { "secondary" },
+        "icon": "face.smiling",
+        "eyes": frames.len(),
+        "radius": head["R"],
+        "points": g::body_outline(10.0, 8.0, 96).len(),
+        "summary": g::summary(&head, 96),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4501,6 +4518,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "cloudpages": cloud_pages_view(),
         "appsdir": apps_directory_view(),
         "devicelogin": device_login_view(),
+        "mochigeometry": mochi_geometry_view(),
         "description": description,
         "model": model,
         "provider": provider,

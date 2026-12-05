@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let mochigeometry = &data["mochigeometry"];
+    if mochigeometry.is_object() {
+        line(buf, &mut y, tr("Mochi geometry").into_owned(), t.bold.patch(t.panel));
+        let headline = mochigeometry["headline"].as_str().unwrap_or("");
+        let eyes = mochigeometry["eyes"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {eyes} eyes"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let devicelogin = &data["devicelogin"];
     if devicelogin.is_object() {
         line(buf, &mut y, tr("Device login").into_owned(), t.bold.patch(t.panel));

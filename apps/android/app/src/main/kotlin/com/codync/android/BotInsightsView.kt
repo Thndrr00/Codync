@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val mochigeometry = insights.mochigeometry
+            CardSection("Mochi geometry") {
+                row { Text(mochigeometry.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Eyes", mochigeometry.eyes.toString()) }
+                row { ValueRow("Radius", mochigeometry.radius.toString()) }
+                row { ValueRow("Points", mochigeometry.points.toString()) }
+            }
             val devicelogin = insights.devicelogin
             CardSection("Device login") {
                 row { Text(devicelogin.headline, style = Type.subheadline.semibold, color = Palette.text) }

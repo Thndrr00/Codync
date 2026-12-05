@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Geometría de Mochi (25 adiciones + UI en 4 clientes)
+
+`bdots_mochi_geometry.rs` añade 15 helpers puros y 10 constantes portados de `mochi/outfits.ts` de
+**coucou**: cabeza superelíptica, proyección 3D, silueta frontal, ojos y contorno del cuerpo. El
+endpoint `botInsights` añade el campo `mochigeometry`; la sección «Mochi geometry» se muestra en los
+cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Login por dispositivo de AppuBot (25 adiciones + UI en 4 clientes)
 
 `bdots_device_login.rs` añade 20 helpers puros y 5 constantes adaptados de

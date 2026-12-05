@@ -165,9 +165,18 @@ data class BotInsights(
     val cloudpages: InsightCloudPages = InsightCloudPages(),
     val appsdir: InsightAppsDir = InsightAppsDir(),
     val devicelogin: InsightDeviceLogin = InsightDeviceLogin(),
+    val mochigeometry: InsightMochiGeometry = InsightMochiGeometry(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed Mochi head geometry summary. */
+@Serializable
+data class InsightMochiGeometry(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val eyes: Int = 0, val radius: Double = 0.0, val points: Int = 0,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed device login summary. */

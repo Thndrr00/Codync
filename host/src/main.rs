@@ -107,6 +107,7 @@ mod bdots_memoryctx;
 mod bdots_mini_bots;
 mod bdots_missions;
 mod bdots_mochi_desktop;
+mod bdots_mochi_geometry;
 mod bdots_model_prefs;
 mod bdots_more;
 mod bdots_no_ai;

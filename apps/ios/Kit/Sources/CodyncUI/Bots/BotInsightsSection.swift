@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let mochigeometry = insights.mochigeometry
+                    Text(mochigeometry.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Eyes")): \(mochigeometry.eyes)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Points")): \(mochigeometry.points)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let devicelogin = insights.devicelogin
                     Text(devicelogin.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(devicelogin.state)").font(.footnote).foregroundStyle(Palette.secondary)
