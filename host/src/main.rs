@@ -22,6 +22,7 @@ mod bdots_analytics_queue;
 mod bdots_anim;
 mod bdots_apierror;
 mod bdots_app_accounts;
+mod bdots_app_update;
 mod bdots_appearance;
 mod bdots_approval_rules;
 mod bdots_approvals;

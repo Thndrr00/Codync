@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let appupdate = &data["appupdate"];
+    if appupdate.is_object() {
+        line(buf, &mut y, tr("App update").into_owned(), t.bold.patch(t.panel));
+        let headline = appupdate["headline"].as_str().unwrap_or("");
+        let state = appupdate["state"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {state}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let cloudexport = &data["cloudexport"];
     if cloudexport.is_object() {
         line(buf, &mut y, tr("Cloud export").into_owned(), t.bold.patch(t.panel));

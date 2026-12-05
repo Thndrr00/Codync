@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let appupdate = insights.appupdate
+                    Text(appupdate.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("State")): \(appupdate.state)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Percent")): \(appupdate.percent)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let cloudexport = insights.cloudexport
                     Text(cloudexport.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Entries")): \(cloudexport.entries)").font(.footnote).foregroundStyle(Palette.secondary)

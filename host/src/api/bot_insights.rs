@@ -4319,6 +4319,24 @@ fn cloud_export_view() -> Value {
     })
 }
 
+/// App updater from AppuBot.
+fn app_update_view() -> Value {
+    use crate::bdots_app_update as u;
+
+    let idle = json!({"state":"idle"});
+    let downloading = u::next_state(&idle, &json!({"type":"available","version":"2.45.1"}), 10);
+    let progress = u::next_state(&downloading, &json!({"type":"progress","percent":42.7}), 10);
+    json!({
+        "headline": format!("{} · {} · {}", u::status_label("ready"), u::CHECK_EVERY_MS / 3_600_000, u::RESTART_CHECK_MS / 1000),
+        "tone": if u::is_ready("ready") { "good" } else { "secondary" },
+        "icon": "arrow.triangle.2.circlepath",
+        "state": u::status_label(progress["state"].as_str().unwrap_or("")),
+        "percent": progress["percent"].as_u64().unwrap_or(0),
+        "version": progress["version"].as_str().unwrap_or(""),
+        "summary": u::summary(&progress),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4536,6 +4554,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "devicelogin": device_login_view(),
         "mochigeometry": mochi_geometry_view(),
         "cloudexport": cloud_export_view(),
+        "appupdate": app_update_view(),
         "description": description,
         "model": model,
         "provider": provider,

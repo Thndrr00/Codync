@@ -164,6 +164,7 @@ public struct BotInsights: Decodable, Sendable {
     public let devicelogin: InsightDeviceLogin
     public let mochigeometry: InsightMochiGeometry
     public let cloudexport: InsightCloudExport
+    public let appupdate: InsightAppUpdate
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -193,6 +194,17 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed app update summary.
+public struct InsightAppUpdate: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let state: String
+    public let percent: Int
+    public let version: String
     public let summary: [InsightSummaryRow]
 }
 

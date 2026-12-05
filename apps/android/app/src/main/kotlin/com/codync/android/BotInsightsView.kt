@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val appupdate = insights.appupdate
+            CardSection("App update") {
+                row { Text(appupdate.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("State", appupdate.state) }
+                row { ValueRow("Percent", appupdate.percent.toString()) }
+                row { ValueRow("Version", appupdate.version) }
+            }
             val cloudexport = insights.cloudexport
             CardSection("Cloud export") {
                 row { Text(cloudexport.headline, style = Type.subheadline.semibold, color = Palette.text) }
