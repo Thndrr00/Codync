@@ -86,7 +86,7 @@ internal fun AppState.hostVersionLine(now: Long): HostVersionLine? {
     val hello = hello ?: return null
     val version = hello.text("version") ?: return null
     return hostVersionLine(version, hello.text("latestVersion"), mismatch, canUpdateHost, hostUpdate, hostName, hello.text("os"), now,
-        cloudHosting != null)
+        cloudComputers.any { it.computerId == computer?.id })
 }
 
 /** Asks a computer that's behind to install the latest release (the update card's Update now). */

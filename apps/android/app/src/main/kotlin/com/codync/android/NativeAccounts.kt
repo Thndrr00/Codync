@@ -25,7 +25,6 @@ data class SavedAccount(val userId: String, val sessionId: String, val email: St
 }
 data class AccountState(val ready: Boolean = false, val configured: Boolean = NativeAccounts.configured,
     val userId: String? = null, val accounts: List<SavedAccount> = emptyList(),
-    val multiple: Boolean = false, val error: String? = null)
     val multiple: Boolean = false, val error: String? = null) {
     /** Clerk is still restoring the saved sign-in: the launch layer and the root wait, rather than show the welcome. */
     val restoring: Boolean get() = configured && !ready && error == null
@@ -77,6 +76,19 @@ object NativeAccounts {
     suspend fun hostedSignIn() {
         val result = Clerk.auth.startHostedAuth()
         if (result is ClerkResult.Failure) throw signInError(result)
+    }
+
+    /** Signs in with the provider picked on the welcome screen. */
+    suspend fun signIn(provider: SignInProvider) = when (provider) {
+        SignInProvider.Apple -> signIn(apple = true)
+        SignInProvider.Google -> signIn(apple = false)
+        SignInProvider.Hosted, SignInProvider.GitHub -> hostedSignIn()
+    }
+
+    /** Deletes the signed-in user (Start over → Delete account). */
+    suspend fun deleteUser() {
+        val user = requireNotNull(Clerk.activeUser) { "Sign in again to delete your account." }
+        requireSuccess(user.delete())
     }
 
     private fun signInError(failure: ClerkResult.Failure<com.clerk.api.network.model.error.ClerkErrorResponse>): SignInError {

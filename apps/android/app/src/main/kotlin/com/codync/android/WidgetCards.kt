@@ -58,6 +58,9 @@ internal val UsageProvider.registry: String get() {
     return if (backend in listOf("claude", "codex", "antigravity")) "$backend-acp" else backend
 }
 
+/** The registry id a widget's logo goes by. */
+internal val UsageProvider.logoRegistry: String get() = registry
+
 @Composable internal fun UsageProvider.tint(): Color = if (id == "claude") Color(0xFFD97757) else Palette.accent
 
 /** Gauges add Codex's blue so two providers' bars tell apart (CodyncKit `widgetTint`). */
