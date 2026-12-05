@@ -4395,6 +4395,23 @@ fn agent_input_view() -> Value {
     })
 }
 
+/// Cloud agent setup from AppuBot.
+fn agent_setup_view() -> Value {
+    use crate::bdots_agent_setup as s;
+
+    let state = s::retrying(1, 1_000, 16_000, Some("boom"));
+    let label = s::status_label(state["state"].as_str().unwrap_or(""));
+    json!({
+        "headline": format!("{} · {} · {}", s::SETUP_NAME, s::ATTEMPTS, s::LATER_MS / 60_000),
+        "tone": if s::is_failed(state["state"].as_str().unwrap_or("")) { "secondary" } else { "good" },
+        "icon": "wrench.and.screwdriver",
+        "state": label,
+        "attempt": state["attempt"].as_u64().unwrap_or(0),
+        "progress": s::progress(state["attempt"].as_u64().unwrap_or(0)),
+        "summary": s::summary(&state),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4616,6 +4633,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "updateresume": update_resume_view(),
         "characters": characters_view(),
         "agentinput": agent_input_view(),
+        "agentsetup": agent_setup_view(),
         "description": description,
         "model": model,
         "provider": provider,

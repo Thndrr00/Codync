@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let agentsetup = insights.agentsetup
+                    Text(agentsetup.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("State")): \(agentsetup.state)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Progress")): \(agentsetup.progress)%").font(.footnote).foregroundStyle(Palette.tertiary)
                     let agentinput = insights.agentinput
                     Text(agentinput.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Kind")): \(agentinput.kind)").font(.footnote).foregroundStyle(Palette.secondary)

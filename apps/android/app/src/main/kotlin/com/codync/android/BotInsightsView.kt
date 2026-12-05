@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val agentsetup = insights.agentsetup
+            CardSection("Agent setup") {
+                row { Text(agentsetup.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("State", agentsetup.state) }
+                row { ValueRow("Attempt", agentsetup.attempt.toString()) }
+                row { ValueRow("Progress", agentsetup.progress.toString()) }
+            }
             val agentinput = insights.agentinput
             CardSection("Agent input") {
                 row { Text(agentinput.headline, style = Type.subheadline.semibold, color = Palette.text) }

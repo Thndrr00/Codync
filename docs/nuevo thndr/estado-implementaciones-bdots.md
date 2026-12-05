@@ -124,6 +124,15 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Instalación de agente de AppuBot (26 adiciones + UI en 4 clientes)
+
+`bdots_agent_setup.rs` añade 20 helpers puros y 6 constantes adaptados de
+`apps/desktop/src/main/core/services/agentSetup.ts` de **AppuBot** (Apache 2.0): instalación de
+Claude Code al primer arranque de un equipo cloud, intentos con sus esperas, estados
+`installing`/`retrying`/`failed`, errores cortos del instalador y cuándo una sesión espera.
+El endpoint `botInsights` añade el campo `agentsetup`; la sección «Agent setup» se muestra en los
+cuatro clientes. Reutiliza `bdots_agent_input` y `bdots_desk`.
+
 ## Formularios de agente de AppuBot (30 adiciones + UI en 4 clientes)
 
 `bdots_agent_input.rs` añade 20 helpers puros y 10 constantes adaptados de
