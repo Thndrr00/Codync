@@ -170,9 +170,18 @@ data class BotInsights(
     val appupdate: InsightAppUpdate = InsightAppUpdate(),
     val updateresume: InsightUpdateResume = InsightUpdateResume(),
     val characters: InsightCharacters = InsightCharacters(),
+    val agentinput: InsightAgentInput = InsightAgentInput(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed agent input card summary. */
+@Serializable
+data class InsightAgentInput(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val kind: String = "", val fields: Int = 0, val options: Int = 0,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed character library summary. */

@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Formularios de agente de AppuBot (30 adiciones + UI en 4 clientes)
+
+`bdots_agent_input.rs` añade 20 helpers puros y 10 constantes adaptados de
+`apps/desktop/src/main/core/services/agentInput.ts` de **AppuBot** (Apache 2.0): tarjeta de
+pregunta o formulario para una elicitación, emparejamiento de la respuesta con los ids del agente,
+valores por defecto y respuestas en palabras. El endpoint `botInsights` añade el campo `agentinput`;
+la sección «Agent input» se muestra en los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Personajes de AppuBot (27 adiciones + UI en 4 clientes)
 
 `bdots_characters.rs` añade 17 helpers puros y 10 constantes adaptados de

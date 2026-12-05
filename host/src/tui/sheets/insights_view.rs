@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let agentinput = &data["agentinput"];
+    if agentinput.is_object() {
+        line(buf, &mut y, tr("Agent input").into_owned(), t.bold.patch(t.panel));
+        let headline = agentinput["headline"].as_str().unwrap_or("");
+        let kind = agentinput["kind"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {kind}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let characters = &data["characters"];
     if characters.is_object() {
         line(buf, &mut y, tr("Characters").into_owned(), t.bold.patch(t.panel));

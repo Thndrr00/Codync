@@ -4372,6 +4372,29 @@ fn characters_view() -> Value {
     })
 }
 
+/// Agent elicitation card from AppuBot.
+fn agent_input_view() -> Value {
+    use crate::bdots_agent_input as a;
+
+    let ask = json!({
+        "message": "Questions",
+        "fields": [
+            {"id":"q0","kind":"choice","title":"Pick a colour","options":[{"title":"Red","value":"r"},{"title":"Blue","value":"b"}]},
+            {"id":"q0_custom","kind":"text","description":"Type another"}
+        ]
+    });
+    let card = a::input_card(&ask);
+    json!({
+        "headline": format!("{} · {} · {}", card["kind"].as_str().unwrap_or("none"), a::FORM_MAX, a::CLIP_OPTION),
+        "tone": if card["kind"].as_str() == Some("question") { "good" } else { "secondary" },
+        "icon": "list.bullet.rectangle",
+        "kind": card["kind"].as_str().unwrap_or("none"),
+        "fields": ask["fields"].as_array().map_or(0, Vec::len),
+        "options": card["options"].as_array().map_or(0, Vec::len),
+        "summary": a::summary(&card),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4592,6 +4615,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "appupdate": app_update_view(),
         "updateresume": update_resume_view(),
         "characters": characters_view(),
+        "agentinput": agent_input_view(),
         "description": description,
         "model": model,
         "provider": provider,

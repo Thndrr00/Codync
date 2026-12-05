@@ -16,6 +16,7 @@ mod bdots_accounts;
 mod bdots_activity;
 mod bdots_advice;
 mod bdots_agent;
+mod bdots_agent_input;
 mod bdots_agenteschat;
 mod bdots_agents;
 mod bdots_analytics_queue;
