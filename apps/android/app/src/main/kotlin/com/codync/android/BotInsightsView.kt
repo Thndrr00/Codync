@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val updateresume = insights.updateresume
+            CardSection("Update resume") {
+                row { Text(updateresume.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Verdict", updateresume.verdict) }
+                row { ValueRow("Queued", updateresume.queued.toString()) }
+                row { ValueRow("Threads", updateresume.threads.toString()) }
+            }
             val appupdate = insights.appupdate
             CardSection("App update") {
                 row { Text(appupdate.headline, style = Type.subheadline.semibold, color = Palette.text) }

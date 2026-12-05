@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let updateresume = insights.updateresume
+                    Text(updateresume.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Verdict")): \(updateresume.verdict)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Queued")): \(updateresume.queued)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let appupdate = insights.appupdate
                     Text(appupdate.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(appupdate.state)").font(.footnote).foregroundStyle(Palette.secondary)

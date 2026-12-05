@@ -4337,6 +4337,22 @@ fn app_update_view() -> Value {
     })
 }
 
+/// Update restart and resume from AppuBot.
+fn update_resume_view() -> Value {
+    use crate::bdots_update_resume as u;
+
+    let file = json!({"at": 1_000, "from": "1.0.0", "to": "1.1.0", "hidden": true, "threads": [{"threadId":"t1","queued":["a"]}]});
+    json!({
+        "headline": format!("{} · {} · {}", u::RESUME_PROMPT.len(), u::USER_QUIET_MS / 60_000, u::ACTIVITY_METHODS.len()),
+        "tone": if u::relaunch_hidden(Some(&file), "1.1.0", 2_000) { "good" } else { "secondary" },
+        "icon": "arrow.clockwise.circle",
+        "verdict": u::resume_verdict(Some(&file), "1.1.0", 2_000),
+        "queued": u::queued_count(&file),
+        "threads": file["threads"].as_array().map_or(0, Vec::len),
+        "summary": u::summary(Some(&file), "1.1.0", 2_000),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4555,6 +4571,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "mochigeometry": mochi_geometry_view(),
         "cloudexport": cloud_export_view(),
         "appupdate": app_update_view(),
+        "updateresume": update_resume_view(),
         "description": description,
         "model": model,
         "provider": provider,

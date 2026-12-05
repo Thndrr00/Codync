@@ -165,6 +165,7 @@ public struct BotInsights: Decodable, Sendable {
     public let mochigeometry: InsightMochiGeometry
     public let cloudexport: InsightCloudExport
     public let appupdate: InsightAppUpdate
+    public let updateresume: InsightUpdateResume
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -194,6 +195,17 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed update-restart resume summary.
+public struct InsightUpdateResume: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let verdict: String
+    public let queued: Int
+    public let threads: Int
     public let summary: [InsightSummaryRow]
 }
 

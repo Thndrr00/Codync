@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Reinicio y reanudación de AppuBot (24 adiciones + UI en 4 clientes)
+
+`bdots_update_resume.rs` añade 18 helpers puros y 6 constantes adaptados de
+`apps/desktop/src/main/core/services/updateRestart.ts` de **AppuBot** (Apache 2.0): cuándo reiniciar,
+veredicto del archivo de reanudación, intento de instalación y hilos pendientes. El endpoint
+`botInsights` añade el campo `updateresume`; la sección «Update resume» se muestra en los cuatro
+clientes. Reutiliza `bdots_app_update` y `bdots_desk`.
+
 ## Actualizaciones de AppuBot (20 adiciones + UI en 4 clientes)
 
 `bdots_app_update.rs` añade 14 helpers puros y 6 constantes adaptados de
