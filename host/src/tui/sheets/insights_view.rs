@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let cloudexport = &data["cloudexport"];
+    if cloudexport.is_object() {
+        line(buf, &mut y, tr("Cloud export").into_owned(), t.bold.patch(t.panel));
+        let headline = cloudexport["headline"].as_str().unwrap_or("");
+        let entries = cloudexport["entries"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {entries} entries"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let mochigeometry = &data["mochigeometry"];
     if mochigeometry.is_object() {
         line(buf, &mut y, tr("Mochi geometry").into_owned(), t.bold.patch(t.panel));

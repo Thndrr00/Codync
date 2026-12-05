@@ -1,6 +1,16 @@
 // The read-only bdots-inspired insights a host serves for one bot. The host computes every value;
 // clients only render it.
 
+export interface InsightCloudExport {
+  headline: string
+  tone: string
+  icon: string
+  entries: number
+  method: number
+  crc: number
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightMochiGeometry {
   headline: string
   tone: string
@@ -2427,6 +2437,7 @@ export interface BotInsights {
   appsdir: InsightAppsDir
   devicelogin: InsightDeviceLogin
   mochigeometry: InsightMochiGeometry
+  cloudexport: InsightCloudExport
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val cloudexport = insights.cloudexport
+            CardSection("Cloud export") {
+                row { Text(cloudexport.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Entries", cloudexport.entries.toString()) }
+                row { ValueRow("Method", cloudexport.method.toString()) }
+                row { ValueRow("CRC", cloudexport.crc.toString()) }
+            }
             val mochigeometry = insights.mochigeometry
             CardSection("Mochi geometry") {
                 row { Text(mochigeometry.headline, style = Type.subheadline.semibold, color = Palette.text) }

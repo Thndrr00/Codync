@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let cloudexport = insights.cloudexport
+                    Text(cloudexport.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Entries")): \(cloudexport.entries)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Method")): \(cloudexport.method)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let mochigeometry = insights.mochigeometry
                     Text(mochigeometry.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Eyes")): \(mochigeometry.eyes)").font(.footnote).foregroundStyle(Palette.secondary)

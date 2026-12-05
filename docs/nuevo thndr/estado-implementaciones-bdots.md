@@ -124,6 +124,13 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Exportación cloud de AppuBot (25 adiciones + UI en 4 clientes)
+
+`bdots_cloud_export.rs` añade 19 helpers puros y 6 constantes adaptados de
+`apps/desktop/src/main/core/services/cloudExport.ts` de **AppuBot** (Apache 2.0): exclusiones del
+export, redacción de secretos, CRC-32 de zip y fechas DOS. El endpoint `botInsights` añade el campo
+`cloudexport`; la sección «Cloud export» se muestra en los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Geometría de Mochi (25 adiciones + UI en 4 clientes)
 
 `bdots_mochi_geometry.rs` añade 15 helpers puros y 10 constantes portados de `mochi/outfits.ts` de

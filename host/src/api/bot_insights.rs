@@ -4303,6 +4303,22 @@ fn mochi_geometry_view() -> Value {
     })
 }
 
+/// Cloud export from AppuBot.
+fn cloud_export_view() -> Value {
+    use crate::bdots_cloud_export as e;
+
+    let name = e::export_name("2026-12-05");
+    json!({
+        "headline": format!("{} · {} · {}", name, e::EXPORT_PREFIX, e::STORE_UNDER),
+        "tone": if e::is_export_name(&name) { "good" } else { "secondary" },
+        "icon": "archivebox.fill",
+        "entries": e::EXCLUDED_DATA_FILES.len(),
+        "method": e::zip_method(1024),
+        "crc": e::crc32(b"123456789", 0),
+        "summary": e::summary(3, 1, 1_000_000),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4519,6 +4535,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "appsdir": apps_directory_view(),
         "devicelogin": device_login_view(),
         "mochigeometry": mochi_geometry_view(),
+        "cloudexport": cloud_export_view(),
         "description": description,
         "model": model,
         "provider": provider,
