@@ -4353,6 +4353,25 @@ fn update_resume_view() -> Value {
     })
 }
 
+/// Custom characters from AppuBot.
+fn characters_view() -> Value {
+    use crate::bdots_characters as c;
+
+    let providers =
+        [json!({"id":"codex","installed":true,"enabled":true,"authStatus":"ok","auth":{"state":"logged_in"}})];
+    let agent = c::pick_agent(&providers, &[Some("claude-code")]);
+    json!({
+        "headline": format!("{} · {} · {}", c::CHARACTERS_MAX, c::PHOTO_MAX, c::GENERATE_TIMEOUT_MS / 1000),
+        "tone": if c::can_start(&[], 1_000, 0) { "good" } else { "secondary" },
+        "icon": "person.crop.circle",
+        "count": 1,
+        "room": c::CHARACTERS_MAX.saturating_sub(1),
+        "agent": agent.unwrap_or_else(|| "none".to_owned()),
+        "file": c::characters_file("data"),
+        "summary": c::summary(1, &[0, 30_000], 60_000),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4572,6 +4591,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "cloudexport": cloud_export_view(),
         "appupdate": app_update_view(),
         "updateresume": update_resume_view(),
+        "characters": characters_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -166,6 +166,7 @@ public struct BotInsights: Decodable, Sendable {
     public let cloudexport: InsightCloudExport
     public let appupdate: InsightAppUpdate
     public let updateresume: InsightUpdateResume
+    public let characters: InsightCharacters
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -195,6 +196,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed character library summary.
+public struct InsightCharacters: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let count: Int
+    public let room: Int
+    public let agent: String
+    public let file: String
     public let summary: [InsightSummaryRow]
 }
 

@@ -38,6 +38,7 @@ mod bdots_brain_picker;
 mod bdots_calendar;
 mod bdots_calendar_detail;
 mod bdots_channel_access;
+mod bdots_characters;
 mod bdots_closed;
 mod bdots_cloud_cache;
 mod bdots_cloud_export;

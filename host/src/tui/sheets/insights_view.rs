@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let characters = &data["characters"];
+    if characters.is_object() {
+        line(buf, &mut y, tr("Characters").into_owned(), t.bold.patch(t.panel));
+        let headline = characters["headline"].as_str().unwrap_or("");
+        let count = characters["count"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {count} characters"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let updateresume = &data["updateresume"];
     if updateresume.is_object() {
         line(buf, &mut y, tr("Update resume").into_owned(), t.bold.patch(t.panel));

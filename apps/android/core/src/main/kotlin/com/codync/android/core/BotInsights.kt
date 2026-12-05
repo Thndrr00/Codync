@@ -169,9 +169,18 @@ data class BotInsights(
     val cloudexport: InsightCloudExport = InsightCloudExport(),
     val appupdate: InsightAppUpdate = InsightAppUpdate(),
     val updateresume: InsightUpdateResume = InsightUpdateResume(),
+    val characters: InsightCharacters = InsightCharacters(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed character library summary. */
+@Serializable
+data class InsightCharacters(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val count: Int = 0, val room: Int = 0, val agent: String = "", val file: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed update-restart resume summary. */

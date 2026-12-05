@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Personajes de AppuBot (27 adiciones + UI en 4 clientes)
+
+`bdots_characters.rs` añade 17 helpers puros y 10 constantes adaptados de
+`apps/desktop/src/main/core/services/characters.ts` de **AppuBot** (Apache 2.0): validación de fotos
+JPEG, elección de agente, límites de generación y nombres de personajes. El endpoint `botInsights`
+añade el campo `characters`; la sección «Characters» se muestra en los cuatro clientes. Reutiliza
+`bdots_desk`.
+
 ## Reinicio y reanudación de AppuBot (24 adiciones + UI en 4 clientes)
 
 `bdots_update_resume.rs` añade 18 helpers puros y 6 constantes adaptados de
