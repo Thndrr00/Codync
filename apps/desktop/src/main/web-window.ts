@@ -1,7 +1,6 @@
-import { BrowserWindow } from 'electron'
+import { BrowserWindow, nativeTheme, shell } from 'electron'
 import { join } from 'node:path'
 import { localPage, sameOrigin } from './web-address'
-import { nativeTheme, shell } from 'electron'
 
 /**
  * The windows that show a page from outside Codync: a service of the person's own, or an engine's
