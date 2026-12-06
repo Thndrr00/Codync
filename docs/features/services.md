@@ -19,21 +19,24 @@ keeps it cleared, and **Use the default** in Settings puts it back.
 
 | | |
 |---|---|
-| Rail | One icon per service, after n8n: the icon `apps/desktop/src/shared/services.ts` names for it (a few repeat by kind: link, doc, network, chart.bar). A dot marks one with a newer release out. With no address yet it opens Settings instead |
-| Settings | **Services**: per service, its address, **Save**, **Open**, how it signs in, **Check for updates** and whether it checks by itself; the heading counts the ones with an address (`3/31`) and **Check all** asks every configured instance at once |
+| Rail | One icon per service, after n8n: the icon `apps/desktop/src/shared/services.ts` names for it (a few repeat by kind: link, doc, network, chart.bar). Its tooltip names the address in use or says where to set one, a dot marks a newer release, and a dot of another colour marks a failed check |
+| Settings | **Services**: a search over name, id, address and error; the rows most in need first (a newer release, then a failed check, then an address); per service, its address, **Save**, **Open**, **Copy**, **Clear**, **Use the default**, how it signs in, **Check for updates** and whether it checks by itself; the heading counts the ones with an address (`3/31`) and **Check all** asks every configured instance at once |
 | Host | `service.<id>.url`, `.cleared`, `.auth`, `.auto`, `.update`, `.version`, `.latest` and `.checked` in `kv` (`.cleared` marks a known default the person removed, so it isn't restored); `servicesStatus`, `setServiceUrl`, `setServiceOption`, `serviceCheck`, `setServiceUpdate` and `serviceUpdate` in `host/src/api/host.rs`, `host/src/services.rs` |
 | App | `apps/desktop/src/shared/services.ts` (the one list), `main/services.ts` (the windows), `views/settings/ServicesSettings.tsx`, `views/AppRail.tsx`; phones: `apps/ios/Kit/Sources/CodyncUI/Marketplace/ServiceBrowser.swift` and `apps/android/app/src/main/kotlin/com/codync/android/ServiceBrowser.kt` (the in-app page) |
 
-`hello` carries `services` — one entry per service with `name`, `url`, `auth`, `autoUpdate`,
-`version`, `latest`, `checkedAt`, `error` and `updateAvailable` — so the rail and Settings know them
-as soon as a window opens; this computer's own apps also get `update`. Every change answers with the
+`hello` carries `services` — one entry per service with `name`, `url`, `defaultUrl` (the address this
+computer knows when the person hasn't typed one), `auth`, `autoUpdate`, `version`, `latest`,
+`checkedAt`, `error` and `updateAvailable` — so the rail and Settings know them as soon as a window
+opens; this computer's own apps also get `update`. Every change answers with the
 whole state and sends a `services` event; an empty `url` clears that service.
 
 On iPhone and Android, the computer's **Extensions → Services** lists the ones with an address and
 opens one inside Codync, with the session the app already has, or in the phone's browser for the
-service's own account; the address itself is still set on the computer. A service on the computer's
-own loopback (`127.0.0.1`, as OmniRoute's dashboard is) says **On the computer** there instead: a
-phone's `127.0.0.1` is the phone, so it opens from Codync on the computer.
+service's own account; the address itself is still set on the computer. The list is searchable, a
+check shows how long ago it ran, and a service the computer knows by default reads **Default** until
+it is used. A service on the computer's own loopback (`127.0.0.1`, as OmniRoute's dashboard is) says
+**On the computer** there instead: a phone's `127.0.0.1` is the phone, so it opens from Codync on the
+computer.
 
 ## Sign-in
 

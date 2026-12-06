@@ -52,17 +52,20 @@ Las dos tienen el mismo `catalog.toml` (hash idéntico) y árbol limpio. No se h
 
 ## Qué mirar
 
-- **Services**: la cabecera cuenta direcciones (`n/31`); Check all comprueba a la vez; el comando se
-  guarda por instancia; Update solo aparece con release nueva y comando; la salida se abre en un
-  diálogo; la versión se vuelve a preguntar.
+- **Services**: la cabecera cuenta direcciones (`n/31`); hay búsqueda por nombre, id, dirección o error y
+  las filas urgentes van primero; Check all comprueba a la vez; el comando se guarda por instancia;
+  Update solo aparece con release nueva y comando; la salida se abre en un diálogo; la versión se vuelve
+  a preguntar. Copiar y Borrar la dirección están a un clic, y **Usar la predeterminada** repone la del
+  gateway. Una dirección que solo es la predeterminada no se comprueba sola.
 - **Tools**: búsqueda por área/nombre/nota/licencia/veredicto; cada área muestra `instaladas/total`;
-  la primera visita escanea sola; el tooltip de la versión da la ruta.
+  la primera visita escanea sola; el tooltip de la versión da la ruta; una tarjeta **Running engines**
+  arriba lista los motores en marcha con **Open**.
 - **Programs (teléfono)**: mismo catálogo y filtros, solo lectura.
-- **Services (teléfono)**: lista con nombre, dirección, versión y hora del chequeo; Open abre la
+- **Services (teléfono)**: lista con nombre, dirección (host:puerto), versión y hora del chequeo; Open abre la
   página dentro de Codync con la sesión de la app o la propia de la cuenta (en iPhone una sesión
   guardada aparte, en Android el navegador del teléfono), y el icono de safari la abre en el
-  navegador; Check/Check all. Un servicio en `127.0.0.1` dice «en el computador». Sin editar
-  dirección ni actualizar.
+  navegador; recargar y «en el computador» están en la misma hoja; Check/Check all. La lista se puede
+  buscar y recuerda la sesión elegida por servicio. Sin editar dirección ni actualizar.
 - **OmniRoute**: la tarjeta del bot abre su Dashboard en una ventana de Codync mientras el host
   confirme que el puerto es OmniRoute; si no está instalado muestra `npm install -g omniroute` con
   Copiar y Documentación; si se borró su dirección, el aviso manda a Ajustes → Servicios, donde

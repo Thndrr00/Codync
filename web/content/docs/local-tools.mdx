@@ -28,10 +28,10 @@ codync-host tools
 
 It prints what your computer has, area by area, with the program's version. `codync-host tools list --all` shows the whole catalog with a ✓ for what's installed, and `codync-host tools run <id> -- <arguments>` runs one yourself.
 
-In the app, **Settings → Tools** shows the same list with a search, the mode and verdict of each entry, and what is installed. It is read-only, except that an engine that is running shows **Open**, which opens its dashboard (Qdrant's, Meilisearch's, Node-RED's…) in a window of Codync instead of the browser; running and starting stay with the bot and the terminal. On iPhone and Android, each computer's **Extensions** page has a **Programs** tab with the same catalog, search and counts.
+In the app, **Settings → Tools** shows the same list with a search, the mode and verdict of each entry, and what is installed. It is read-only, except that an engine that is running appears first under **Running engines** and shows **Open**, which opens its dashboard (Qdrant's, Meilisearch's, Node-RED's…) in a window of Codync instead of the browser; running and starting stay with the bot and the terminal. On iPhone and Android, each computer's **Extensions** page has a **Programs** tab with the same catalog, search and counts.
 
 ## Limits
 
 - A run gets 2 minutes by default; a bot can ask for up to 15, and then the program is stopped.
 - What a program prints is capped, so a chatty one can't flood the chat.
-- Codync can start some engines for you when it knows their port: Ollama, OmniRoute, Qdrant, Meilisearch, Node-RED, VictoriaMetrics, Syncthing, MinIO, ntfy and Mailpit. Ask the bot to start one, or run `codync-host tools start <id>`. It keeps their data in Codync's folder and stops them with the app. Others, like SearXNG or Caddy, need their own configuration: you run those yourself.
+- Codync can start some engines for you when it knows their port: Ollama, OmniRoute, Qdrant, Meilisearch, Node-RED, VictoriaMetrics, Syncthing, MinIO, ntfy and Mailpit. Ask the bot to start one, or run `codync-host tools start <id>`. It keeps their data in Codync's folder and stops them with the app. `codync-host tools list --running` prints the ones that are up with the address each answers on. Others, like SearXNG or Caddy, need their own configuration: you run those yourself.

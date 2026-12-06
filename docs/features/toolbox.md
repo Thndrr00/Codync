@@ -48,9 +48,11 @@ process to every session.
 A bot hears about them in one line of its instructions (`BRIEF`), next to dev servers: check the list
 before saying a format, a medium or a document can't be handled.
 
-In **Settings → Tools**, an engine that is up shows **Open**: its dashboard opens in a window of
-Codync, not the browser. `toolboxList` carries `running`, `starting` and `url` for startable engines so
-the clients can offer it; only this computer's loopback is accepted.
+In **Settings → Tools**, an engine that is up shows its own card at the top (**Running engines**, with
+**Open**) and **Open** on its catalog row: its dashboard opens in a window of Codync, not the browser.
+`toolboxList` carries `running`, `starting` and `url` for startable engines so the clients can offer it;
+only this computer's loopback is accepted. `codync-host tools list --running` prints the same set with
+each address.
 
 The answer is capped at 64 KiB per stream for the model, and says when it cut; on the catalog side the
 cap is 256 KiB per stream.
