@@ -8,8 +8,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.codync.android.core.displayHost
 import com.codync.android.core.isLoopbackService
 import com.codync.android.design.CardSection
 import com.codync.android.design.IconButton
@@ -37,7 +40,7 @@ internal fun LazyListScope.serviceItems(
     reload: () -> Unit,
     check: (String?) -> Unit,
 ) {
-    val configured = services.orEmpty().filter { it.url != null }
+    val configured = services.orEmpty().filter { it.url != null || it.defaultUrl != null }
     item(key = "services:summary") {
         CardSection(
             title = tr("Services"),
@@ -86,6 +89,7 @@ internal fun LazyListScope.serviceItems(
     }
     for (service in configured) {
         item(key = "service:${service.id}") {
+            val address = service.url ?: service.defaultUrl
             CardSection(title = service.name, footer = null) {
                 row {
                     Row(
@@ -94,19 +98,35 @@ internal fun LazyListScope.serviceItems(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            service.url.orEmpty(),
+                            displayHost(address) ?: address.orEmpty(),
                             style = Type.body,
-                            color = Palette.secondary,
+                            color = if (service.url == null) Palette.tertiary else Palette.secondary,
                             modifier = Modifier.weight(1f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        if (isLoopbackService(service.url)) {
-                            Text(tr("On the computer"), style = Type.caption, color = Palette.tertiary)
-                        } else {
-                            SecondaryButton(tr("Open")) { open(service) }
-                            IconButton(tr("Open in browser"), "safari") { service.url?.let(openInBrowser) }
+                        when {
+                            isLoopbackService(address) -> Text(
+                                tr("On the computer"),
+                                style = Type.caption,
+                                color = Palette.tertiary,
+                                modifier = Modifier.semantics { contentDescription = tr("This service answers on the computer itself; a phone cannot open it.") },
+                            )
+                            service.url == null && address != null -> Text(tr("Default"), style = Type.caption, color = Palette.tertiary)
+                            address != null -> {
+                                SecondaryButton(tr("Open")) { open(service) }
+                                IconButton(tr("Open in browser"), "safari") { openInBrowser(address) }
+                            }
                         }
+                    }
+                }
+                row {
+                    ValueRow(tr("Session"), detail = if (service.auth == "app") tr("The app's") else tr("Its own")) {
+                        Text(
+                            if (service.auth == "app") tr("Opens with Codync's session.") else tr("Opens with its own account."),
+                            style = Type.caption,
+                            color = Palette.secondary,
+                        )
                     }
                 }
                 row {
@@ -123,7 +143,8 @@ internal fun LazyListScope.serviceItems(
     }
 }
 
-/** What the last check found: both versions, whether one is newer, when it ran, or why it failed. */@Composable
+/** What the last check found: both versions, whether one is newer, when it ran, or why it failed. */
+@Composable
 private fun updateLine(service: ServiceEntry): String {
     service.error?.let { return it }
     val when_ = service.checkedAt?.let {

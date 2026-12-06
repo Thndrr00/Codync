@@ -27,6 +27,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.codync.android.core.displayHost
+import com.codync.android.core.isLoopbackService
 import com.codync.android.design.BackButton
 import com.codync.android.design.ChoicePicker
 import com.codync.android.design.IconButton
@@ -35,6 +37,7 @@ import com.codync.android.design.PageHeader
 import com.codync.android.design.Palette
 import com.codync.android.design.ScreenHeader
 import com.codync.android.design.SecondaryButton
+import com.codync.android.design.Spinner
 import com.codync.android.design.Type
 import com.codync.android.design.tr
 
@@ -51,14 +54,23 @@ internal fun ServiceBrowser(service: ServiceEntry, openInBrowser: (String) -> Un
     var web by remember(service.id) { mutableStateOf<WebView?>(null) }
     var canGoBack by remember(service.id) { mutableStateOf(false) }
     var failure by remember(service.id) { mutableStateOf<String?>(null) }
-    BackHandler(enabled = canGoBack) { web?.goBack() }
+    var loading by remember(service.id) { mutableStateOf(false) }
     val dismiss = LocalDismissModal.current
+    // Back closes the sheet when the page has not gone anywhere, as the system back would.
+    BackHandler {
+        if (canGoBack) web?.goBack() else dismiss()
+    }
+    val address = service.url ?: service.defaultUrl
     val actions: @Composable RowScope.() -> Unit = {
         ChoicePicker(session, listOf("app" to tr("Codync's"), "own" to tr("Its own")), {
             session = it
             context.keepServiceSession(service.id, it)
         }, label = tr("Session"))
-        IconButton("Open in browser", "safari") { service.url?.let(openInBrowser) }
+        // The failure banner and the own-session page carry their own way to reload.
+        if (failure == null && session == "app" && address != null) {
+            IconButton("Reload", "arrow.clockwise") { web?.reload() }
+        }
+        IconButton("Open in browser", "safari") { address?.let(openInBrowser) }
     }
     Column(Modifier.fillMaxSize()) {
         // As `PageHeader`: the close on the sheet's first page, back (and the close) once it has gone somewhere.
@@ -88,7 +100,14 @@ internal fun ServiceBrowser(service: ServiceEntry, openInBrowser: (String) -> Un
             Text(message, style = Type.footnote, color = Palette.danger,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
         }
-        val address = service.url
+        if (session == "own" && isLoopbackService(address)) {
+            Text(
+                tr("This opens on the computer; a phone cannot reach 127.0.0.1."),
+                style = Type.caption,
+                color = Palette.tertiary,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+            )
+        }
         when {
             address == null -> Text(
                 tr("This service has no address yet. Add it in Settings, Services, on the computer."),
@@ -101,8 +120,10 @@ internal fun ServiceBrowser(service: ServiceEntry, openInBrowser: (String) -> Un
                 SecondaryButton(tr("Open in browser")) { openInBrowser(address) }
             }
             else -> {
-                if (failure != null) {
-                    SecondaryButton(tr("Try again")) { failure = null; web?.reload() }
+                if (loading) {
+                    Spinner(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+                }                if (failure != null) {
+                    SecondaryButton(tr("Try again")) { failure = null; loading = true; web?.reload() }
                 }
                 key(address) {
                     AndroidView(modifier = Modifier.fillMaxWidth().weight(1f), factory = { ctx ->
@@ -114,6 +135,11 @@ internal fun ServiceBrowser(service: ServiceEntry, openInBrowser: (String) -> Un
                             settings.setSupportMultipleWindows(false)
                             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                             webViewClient = object : WebViewClient() {
+                                override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                                    loading = true
+                                    failure = null
+                                }
+
                                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                                     val target = request.url
                                     val scheme = target.scheme?.lowercase()
@@ -128,13 +154,18 @@ internal fun ServiceBrowser(service: ServiceEntry, openInBrowser: (String) -> Un
                                 override fun onPageFinished(view: WebView, url: String) {
                                     canGoBack = view.canGoBack
                                     failure = null
+                                    loading = false
                                 }
 
                                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                                    if (request.isForMainFrame) failure = error.description?.toString()
+                                    if (request.isForMainFrame) {
+                                        failure = error.description?.toString()
+                                        loading = false
+                                    }
                                 }
                             }
                             web = this
+                            loading = true
                             loadUrl(address)
                         }
                     }, onReset = null, onRelease = { view -> if (web === view) web = null; view.destroy() })

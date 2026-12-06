@@ -11,6 +11,8 @@ internal data class ServiceEntry(
     val id: String,
     val name: String,
     val url: String?,
+    /** The address this computer knows for the service when it has none of its own. */
+    val defaultUrl: String?,
     val auth: String,
     val autoUpdate: Boolean,
     val version: String?,
@@ -28,6 +30,7 @@ internal fun parseServices(answer: JsonElement): List<ServiceEntry> =
             id = id,
             name = service.text("name") ?: id,
             url = service.text("url"),
+            defaultUrl = service.text("defaultUrl"),
             auth = service.text("auth") ?: "own",
             autoUpdate = service["autoUpdate"]?.jsonPrimitive?.booleanOrNull != false,
             version = service.text("version"),
