@@ -89,11 +89,15 @@ export function OmniRouteCard({
 
   const engine = (() => {
     if (!status) return tr('Checking this computer…')
-    if (!status.installed) return tr('OmniRoute is not installed on this computer.')
+    if (!status.installed && !status.answering) return tr('OmniRoute is not installed on this computer.')
     if (status.running) {
       return status.external
         ? tr('Running on {url} (started outside Codync).').replace('{url}', status.url)
         : tr('Running on {url}.').replace('{url}', status.url)
+    }
+    if (status.answering) {
+      // Something holds the port but hasn't proved it is OmniRoute: the key never goes to it.
+      return tr('Something answers on {url} but is not confirmed as OmniRoute.').replace('{url}', status.url)
     }
     if (status.starting) return tr('Starting on 127.0.0.1:{port}…').replace('{port}', String(status.port))
     return tr('Stopped. It starts on 127.0.0.1:{port} when a routed turn needs it.').replace(
@@ -197,9 +201,11 @@ export function OmniRouteCard({
               {engine}
             </Text>
             <IconButton title={tr('Check again')} icon="arrow.clockwise" disabled={busy} onClick={() => void refresh()} />
-            {status?.running ? (
+            {status?.answering ? (
               <Button
                 kind="secondary"
+                disabled={busy}
+                title={tr('Open the dashboard in a window of Codync')}
                 onClick={() =>
                   void window.codync.services
                     .open('omniroute')
@@ -219,7 +225,7 @@ export function OmniRouteCard({
               <Button kind="secondary" disabled={busy} onClick={() => void run(() => store.stopOmniRoute())}>
                 {tr('Stop')}
               </Button>
-            ) : status?.installed && !status.running && !status.starting ? (
+            ) : status?.installed && !status.running && !status.starting && !status.answering ? (
               <Button kind="secondary" disabled={busy} onClick={() => void run(() => store.startOmniRoute())}>
                 {tr('Start')}
               </Button>

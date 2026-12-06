@@ -164,6 +164,9 @@ pub async fn status(hub: &Arc<Hub>) -> Result<Value> {
     };
     Ok(json!({
         "installed": installed,
+        // Something answers on the port, even if it hasn't identified itself as OmniRoute (a
+        // dashboard behind a password): the card may open it, but the key is never sent to it.
+        "answering": answers,
         "running": running,
         "starting": starting,
         "external": external,

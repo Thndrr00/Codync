@@ -233,6 +233,8 @@ export const omnirouteSupports = (backend: string) => OMNIROUTE_AGENTS.includes(
 /** What the host knows about its local OmniRoute, never its key. */
 export interface OmniRouteStatus {
   installed: boolean
+  /** Something answers on the port, even before it identifies itself (a dashboard behind a password). */
+  answering: boolean
   running: boolean
   /** A start was asked and the port hasn't opened yet. */
   starting: boolean
