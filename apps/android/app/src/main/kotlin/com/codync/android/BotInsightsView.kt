@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val docmake = insights.docmake
+            CardSection("Documents") {
+                row { Text(docmake.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Made", docmake.made.toString()) }
+                row { ValueRow("Images", docmake.images.toString()) }
+                row { ValueRow("Name", docmake.name) }
+            }
             val todaydigest = insights.todaydigest
             CardSection("Morning digest") {
                 row { Text(todaydigest.headline, style = Type.subheadline.semibold, color = Palette.text) }

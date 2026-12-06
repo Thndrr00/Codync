@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let docmake = &data["docmake"];
+    if docmake.is_object() {
+        line(buf, &mut y, tr("Documents").into_owned(), t.bold.patch(t.panel));
+        let headline = docmake["headline"].as_str().unwrap_or("");
+        let made = docmake["made"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {made} made"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let todaydigest = &data["todaydigest"];
     if todaydigest.is_object() {
         line(buf, &mut y, tr("Morning digest").into_owned(), t.bold.patch(t.panel));

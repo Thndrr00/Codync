@@ -4747,6 +4747,23 @@ fn today_digest_view() -> Value {
     })
 }
 
+/// Bot documents from AppuBot.
+fn documents_view() -> Value {
+    use crate::bdots_documents as d;
+
+    let name = d::document_name(None, "Q4 Report", "pdf");
+    let rows = vec![d::format_row("pdf", 1), d::format_row("xlsx", 1)];
+    json!({
+        "headline": format!("{} · {} · {}", name, d::FORMATS.len(), d::IMAGE_MAX / (1024 * 1024)),
+        "tone": if d::format_ok("pdf") && d::format_ok("xlsx") { "good" } else { "secondary" },
+        "icon": "doc.richtext",
+        "made": rows.len(),
+        "images": 0,
+        "name": name,
+        "summary": d::summary(rows.len(), 0, 0),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4988,6 +5005,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "chatgoals": chat_goals_view(),
         "handoffs": handoffs_view(),
         "todaydigest": today_digest_view(),
+        "docmake": documents_view(),
         "description": description,
         "model": model,
         "provider": provider,

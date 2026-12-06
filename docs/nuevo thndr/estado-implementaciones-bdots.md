@@ -124,6 +124,15 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Documentos del bot de AppuBot (25 adiciones + UI en 4 clientes)
+
+`bdots_documents.rs` añade 19 helpers puros y 6 constantes adaptados de
+`apps/desktop/src/main/core/services/documents.ts` de **AppuBot** (Apache 2.0): formatos que puede
+crear (PDF, Word, Excel, PowerPoint) y qué entra en cada uno, tamaño de PNG/JPEG/GIF/WebP leído de sus
+primeros bytes, límites de imagen (25 MB) y filas, nombres de archivo y de hoja, y rutas de imagen
+locales. El endpoint `botInsights` añade el campo `docmake`; la sección «Documents» se muestra en los
+cuatro clientes. Reutiliza `bdots_files`, `bdots_desk` y `bdots_agent_input`.
+
 ## Resumen matinal de AppuBot (21 adiciones + UI en 4 clientes)
 
 `bdots_today_digest.rs` añade 17 helpers puros y 4 constantes adaptados de

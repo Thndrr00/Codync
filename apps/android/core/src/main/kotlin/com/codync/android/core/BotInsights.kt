@@ -191,8 +191,17 @@ data class BotInsights(
     val chatgoals: InsightChatGoals = InsightChatGoals(),
     val handoffs: InsightHandoffs = InsightHandoffs(),
     val todaydigest: InsightTodayDigest = InsightTodayDigest(),
+    val docmake: InsightDocMake = InsightDocMake(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed bot document summary. */
+@Serializable
+data class InsightDocMake(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val made: Int = 0, val images: Int = 0, val name: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed morning digest summary. */
