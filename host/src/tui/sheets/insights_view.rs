@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let botbundle = &data["botbundle"];
+    if botbundle.is_object() {
+        line(buf, &mut y, tr("Bot bundle").into_owned(), t.bold.patch(t.panel));
+        let headline = botbundle["headline"].as_str().unwrap_or("");
+        let files = botbundle["files"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {files} files"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let backupfile = &data["backupfile"];
     if backupfile.is_object() {
         line(buf, &mut y, tr("Backup file").into_owned(), t.bold.patch(t.panel));

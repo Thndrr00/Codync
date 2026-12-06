@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let botbundle = insights.botbundle
+                    Text(botbundle.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Threads")): \(botbundle.threads)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Files")): \(botbundle.files)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let backupfile = insights.backupfile
                     Text(backupfile.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Frames")): \(backupfile.frames)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val botbundle = insights.botbundle
+            CardSection("Bot bundle") {
+                row { Text(botbundle.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Threads", botbundle.threads.toString()) }
+                row { ValueRow("Files", botbundle.files.toString()) }
+                row { ValueRow("Parts", botbundle.words) }
+            }
             val backupfile = insights.backupfile
             CardSection("Backup file") {
                 row { Text(backupfile.headline, style = Type.subheadline.semibold, color = Palette.text) }

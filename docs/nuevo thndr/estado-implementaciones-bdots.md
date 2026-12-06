@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Transferencia de bots de AppuBot (30 adiciones + UI en 4 clientes)
+
+`bdots_bot_bundle.rs` añade 21 helpers puros y 9 constantes adaptados de
+`apps/desktop/src/main/core/services/botBundle.ts` de **AppuBot** (Apache 2.0): qué partes viajan en
+un bundle, límites de tamaño, nombres de skills compartidas, rutas seguras, remapeo de ids y
+cabeceras del zip que se lee. El endpoint `botInsights` añade el campo `botbundle`; la sección
+«Bot bundle» se muestra en los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Archivo de respaldo de AppuBot (27 adiciones + UI en 4 clientes)
 
 `bdots_backup_file.rs` añade 17 helpers puros y 10 constantes adaptados de

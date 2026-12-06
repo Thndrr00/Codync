@@ -37,6 +37,7 @@ mod bdots_backup_file;
 mod bdots_backups;
 mod bdots_blocks;
 mod bdots_blueprint;
+mod bdots_bot_bundle;
 mod bdots_bot_screens;
 mod bdots_bot_store;
 mod bdots_brain_picker;

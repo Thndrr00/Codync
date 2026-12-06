@@ -4467,6 +4467,23 @@ fn backup_file_view() -> Value {
     })
 }
 
+/// Bot transfer bundle from AppuBot.
+fn bot_bundle_view() -> Value {
+    use crate::bdots_bot_bundle as b;
+
+    let name = b::bundle_name("mochi");
+    let ids = b::file_ids_in(r#"["/files/file_a","/files/file_b"]"#);
+    json!({
+        "headline": format!("{} · {} · {}", b::BUNDLE_SUFFIX, b::ENTRY_MAX / (1024 * 1024), b::SHARED_SKILL_MAX / (1024 * 1024)),
+        "tone": if b::is_bundle(&name) { "good" } else { "secondary" },
+        "icon": "shippingbox",
+        "threads": 2,
+        "files": ids.len(),
+        "words": b::list_words(&["memory".to_owned(), "chats".to_owned()]),
+        "summary": b::summary(1, 2, ids.len()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4692,6 +4709,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "botscreens": bot_screens_view(),
         "backups": backups_view(),
         "backupfile": backup_file_view(),
+        "botbundle": bot_bundle_view(),
         "description": description,
         "model": model,
         "provider": provider,
