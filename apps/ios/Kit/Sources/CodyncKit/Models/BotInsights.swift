@@ -175,6 +175,7 @@ public struct BotInsights: Decodable, Sendable {
     public let botbundle: InsightBotBundle
     public let telegramshared: InsightTelegram
     public let agentcursor: InsightAgentCursor
+    public let acpregistry: InsightAcpRegistry
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -204,6 +205,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed ACP registry summary.
+public struct InsightAcpRegistry: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let kind: String
+    public let agents: Int
+    public let builtins: Int
+    public let packagename: String
     public let summary: [InsightSummaryRow]
 }
 

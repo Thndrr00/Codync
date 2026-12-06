@@ -124,6 +124,15 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Catálogo ACP de AppuBot (29 adiciones + UI en 4 clientes)
+
+`bdots_acp_registry.rs` añade 20 helpers puros y 9 constantes adaptados de
+`apps/desktop/src/main/core/services/acpRegistry.ts` de **AppuBot** (Apache 2.0): nombre de plataforma
+del registro, elección de instalación (binario/npx/uvx), nombres y especificaciones de paquetes, bins
+de npm/uv, pistas de instalación, validación de iconos SVG y ventana de caché. El endpoint
+`botInsights` añade el campo `acpregistry`; la sección «ACP registry» se muestra en los cuatro
+clientes. Reutiliza `bdots_desk`.
+
 ## Cursor del agente de AppuBot (26 adiciones + UI en 4 clientes)
 
 `bdots_agent_cursor.rs` añade 16 helpers puros y 10 constantes adaptados de

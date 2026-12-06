@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let acpregistry = insights.acpregistry
+                    Text(acpregistry.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Install")): \(acpregistry.kind)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Agents")): \(acpregistry.agents)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let agentcursor = insights.agentcursor
                     Text(agentcursor.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Support")): \(agentcursor.support)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -178,9 +178,18 @@ data class BotInsights(
     val botbundle: InsightBotBundle = InsightBotBundle(),
     val telegramshared: InsightTelegram = InsightTelegram(),
     val agentcursor: InsightAgentCursor = InsightAgentCursor(),
+    val acpregistry: InsightAcpRegistry = InsightAcpRegistry(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed ACP registry summary. */
+@Serializable
+data class InsightAcpRegistry(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val kind: String = "", val agents: Int = 0, val builtins: Int = 0, val packagename: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed agent cursor summary. */

@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let acpregistry = &data["acpregistry"];
+    if acpregistry.is_object() {
+        line(buf, &mut y, tr("ACP registry").into_owned(), t.bold.patch(t.panel));
+        let headline = acpregistry["headline"].as_str().unwrap_or("");
+        let kind = acpregistry["kind"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {kind}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let agentcursor = &data["agentcursor"];
     if agentcursor.is_object() {
         line(buf, &mut y, tr("Agent cursor").into_owned(), t.bold.patch(t.panel));

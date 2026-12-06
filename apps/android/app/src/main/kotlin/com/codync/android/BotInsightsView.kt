@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val acpregistry = insights.acpregistry
+            CardSection("ACP registry") {
+                row { Text(acpregistry.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Install", acpregistry.kind) }
+                row { ValueRow("Agents", acpregistry.agents.toString()) }
+                row { ValueRow("Package", acpregistry.packagename) }
+            }
             val agentcursor = insights.agentcursor
             CardSection("Agent cursor") {
                 row { Text(agentcursor.headline, style = Type.subheadline.semibold, color = Palette.text) }

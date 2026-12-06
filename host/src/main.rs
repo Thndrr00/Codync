@@ -13,6 +13,7 @@ mod audit;
 mod background;
 mod bdots_access;
 mod bdots_accounts;
+mod bdots_acp_registry;
 mod bdots_activity;
 mod bdots_advice;
 mod bdots_agent;

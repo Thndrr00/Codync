@@ -1,6 +1,17 @@
 // The read-only bdots-inspired insights a host serves for one bot. The host computes every value;
 // clients only render it.
 
+export interface InsightAcpRegistry {
+  headline: string
+  tone: string
+  icon: string
+  kind: string
+  agents: number
+  builtins: number
+  packagename: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightAgentCursor {
   headline: string
   tone: string
@@ -2560,6 +2571,7 @@ export interface BotInsights {
   botbundle: InsightBotBundle
   telegramshared: InsightTelegram
   agentcursor: InsightAgentCursor
+  acpregistry: InsightAcpRegistry
   routines: InsightRoutine[]
   usage: {
     used: number

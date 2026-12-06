@@ -4517,6 +4517,27 @@ fn agent_cursor_view() -> Value {
     })
 }
 
+/// ACP registry from AppuBot.
+fn acp_registry_view() -> Value {
+    use crate::bdots_acp_registry as r;
+
+    let distribution = json!({
+        "binary": {"darwin-aarch64": {"archive": "https://x/a.tar.gz", "cmd": "bin/agent"}},
+        "npx": {"package": "@scope/agent@1.2.3"}
+    });
+    let how = r::choose_install(&distribution, "darwin-aarch64");
+    json!({
+        "headline": format!("{} · {} · {}", r::REGISTRY_URL, r::FRESH_MS / 3_600_000, r::ID_MAX),
+        "tone": if how.is_some() { "good" } else { "secondary" },
+        "icon": "square.grid.2x2",
+        "kind": how.as_ref().and_then(|how| how["kind"].as_str()).unwrap_or("none"),
+        "agents": 2,
+        "builtins": r::BUILTINS.len(),
+        "packagename": r::package_name("@scope/agent@1.2.3"),
+        "summary": r::summary(2, 1),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4745,6 +4766,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "botbundle": bot_bundle_view(),
         "telegramshared": telegram_shared_view(),
         "agentcursor": agent_cursor_view(),
+        "acpregistry": acp_registry_view(),
         "description": description,
         "model": model,
         "provider": provider,
