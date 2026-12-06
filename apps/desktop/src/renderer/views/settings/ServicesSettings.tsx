@@ -8,6 +8,7 @@ import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
 import { StoreContext, useApp, useStore } from '../../store/context'
 import { errorText, thisMac } from './parts'
+import { serviceRows } from './service-order'
 
 /** The host's answer to one update: its output, and whether the time limit stopped it. */
 interface UpdateAnswer {
@@ -75,24 +76,7 @@ function ServicesSettingsBody() {
    * The list as the search narrows it: a service with a newer release, an address or a check in
    * progress comes first, so the ones that need a hand are not buried under the idle ones.
    */
-  const listed = useMemo(() => {
-    const needle = query.trim().toLowerCase()
-    const matching = SERVICES.filter(({ id, title, placeholder }) => {
-      if (needle === '') return true
-      const live = services[id]
-      return [title, id, live?.url, live?.defaultUrl, live?.error, placeholder]
-        .filter(Boolean)
-        .some((text) => String(text).toLowerCase().includes(needle))
-    })
-    const weight = (id: string) => {
-      const live = services[id]
-      if (live?.updateAvailable) return 0
-      if (live?.error) return 1
-      if (live?.url) return 2
-      return 3
-    }
-    return [...matching].sort((a, b) => weight(a.id) - weight(b.id))
-  }, [query, services])
+  const listed = useMemo(() => serviceRows(services, query), [services, query])
   const act = (id: string, method: string, body: object, wait = 20_000) =>
     store.ready().then(async (client) => {
       setBusy(id)

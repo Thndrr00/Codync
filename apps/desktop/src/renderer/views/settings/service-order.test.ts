@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { ServiceState } from '../../../shared/models'
+import { serviceRows, serviceWeight } from './service-order.ts'
+
+const state = (patch: Partial<ServiceState>): ServiceState => ({
+  url: null,
+  auth: 'own',
+  autoUpdate: true,
+  version: null,
+  latest: null,
+  checkedAt: null,
+  error: null,
+  updateAvailable: false,
+  ...patch,
+})
+
+test('a newer release comes before a failed check, an address and an untouched service', () => {
+  assert.equal(serviceWeight(state({ updateAvailable: true })), 0)
+  assert.equal(serviceWeight(state({ error: 'nothing answers' })), 1)
+  assert.equal(serviceWeight(state({ url: 'https://git.example.com' })), 2)
+  assert.equal(serviceWeight(undefined), 3)
+  // A newer release outranks its own failed check.
+  assert.equal(serviceWeight(state({ updateAvailable: true, error: 'x' })), 0)
+})
+
+test('the rows are the whole catalog when nothing is typed, most urgent first', () => {
+  const rows = serviceRows({ gitea: state({ url: 'https://git.example.com', updateAvailable: true }) }, '')
+  assert.ok(rows.length > 30)
+  assert.equal(rows[0].id, 'gitea')
+  // Everything else keeps the catalog's order behind it.
+  assert.equal(rows.at(-1)?.id, 'omniroute')
+})
+
+test('a search matches a name, an id, an address or an error', () => {
+  const services = {
+    omniroute: state({ defaultUrl: 'http://127.0.0.1:20128/' }),
+    gitea: state({ url: 'https://git.example.com', error: 'nothing answers' }),
+  }
+  assert.deepEqual(serviceRows(services, 'omni').map((row) => row.id), ['omniroute'])
+  assert.deepEqual(serviceRows(services, 'GIT').map((row) => row.id), ['gitea'])
+  assert.deepEqual(serviceRows(services, '20128').map((row) => row.id), ['omniroute'])
+  assert.deepEqual(serviceRows(services, 'answers').map((row) => row.id), ['gitea'])
+  assert.deepEqual(serviceRows(services, 'nothing like this'), [])
+  // An untouched service still answers to its placeholder, the hint in its field.
+  assert.ok(serviceRows({}, 'penpot.example.com').some((row) => row.id === 'penpot'))
+})
