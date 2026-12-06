@@ -28,13 +28,15 @@ fn dir(root: &Path, upload: &str) -> Result<PathBuf> {
     Ok(root.join(upload.to_ascii_lowercase()))
 }
 
-/// The file's own name only: no folders, no hidden or empty names.
+/// The file's own name only: no folders, no hidden or empty names. The name is composed first
+/// (OpenBot `triage-18962`): a Mac saves `café.png` decomposed, Linux compares names byte by byte,
+/// and the agent writes the composed form back, so the file it named did not exist.
 fn clean_name(name: &str) -> Result<String> {
     let name = name.rsplit(['/', '\\']).next().unwrap_or_default().trim();
     if name.is_empty() || name.starts_with('.') || name.len() > 200 {
         bail!("invalid file name");
     }
-    Ok(name.to_owned())
+    Ok(icu_normalizer::ComposingNormalizerBorrowed::new_nfc().normalize(name).into_owned())
 }
 
 /// Appends one chunk at `offset`. A repeated chunk (a retry) is accepted as is.
@@ -71,10 +73,17 @@ pub fn resolve(root: &Path, upload: &str) -> Result<(PathBuf, Value)> {
     Ok((file.path(), json!({"id": upload, "name": name, "size": size})))
 }
 
-/// Where a sent attachment (`{id, name}` chat metadata) lives, without touching the disk.
+/// Where a sent attachment (`{id, name}` chat metadata) lives: the composed name it is saved under,
+/// or the name an upload saved before names were composed still has on disk (OpenBot `triage-18962`).
 pub fn path_of(root: &Path, meta: &Value) -> Option<PathBuf> {
-    let name = clean_name(meta["name"].as_str()?).ok()?;
-    Some(dir(root, meta["id"].as_str()?).ok()?.join(name))
+    let raw = meta["name"].as_str()?;
+    let folder = dir(root, meta["id"].as_str()?).ok()?;
+    let composed = folder.join(clean_name(raw).ok()?);
+    let stored = folder.join(raw.rsplit(['/', '\\']).next().unwrap_or_default());
+    if composed.is_file() || !stored.is_file() {
+        return Some(composed);
+    }
+    Some(stored)
 }
 
 /// Up to `len` bytes of a finished upload from `offset`, and its full size.
@@ -128,10 +137,46 @@ mod tests {
     fn vowel_tone_and_accent_marks_keep_their_original_names() {
         // OpenBot 0.70.0: combining marks are safe in file names. Only separators, hidden names and
         // an overlong name are refused; a mark is never replaced with "-".
-        for name in ["ชุดคำถาม.docx", "प्रश्नपत्रिका.pdf", "كِتاب.docx", "cafe\u{0301}.txt"]
+        for name in ["ชุดคำถาม.docx", "प्रश्नपत्रिका.pdf", "كِتاب.docx"]
         {
             assert_eq!(clean_name(name).expect("a name with vowel, tone or accent marks"), name);
         }
+        // A decomposed accent keeps its letter: composition only joins the mark to it.
+        assert_eq!(clean_name("cafe\u{0301}.txt").expect("an accent"), "caf\u{e9}.txt");
+    }
+
+    #[test]
+    fn a_decomposed_name_is_saved_composed() {
+        // OpenBot triage-18962: a Mac saves "café" decomposed, the agent writes it composed.
+        let decomposed = "Captura de Tela 2026-11-29 a\u{0300}s 02.49.12.png";
+        assert_eq!(
+            clean_name(decomposed).expect("an accented name"),
+            "Captura de Tela 2026-11-29 \u{e0}s 02.49.12.png"
+        );
+        let root = std::env::temp_dir().join(format!("codync-uploads-{}", uuid::Uuid::new_v4()));
+        let id = uuid::Uuid::new_v4().to_string();
+        let done = append(&root, &id, decomposed, 0, b"png", true).expect("upload").expect("done");
+        let (path, _) = resolve(&root, &id).expect("resolve");
+        let composed = path.with_file_name("Captura de Tela 2026-11-29 \u{e0}s 02.49.12.png");
+        assert_eq!(path, composed, "the file is written composed");
+        assert_eq!(path_of(&root, &done), Some(path.clone()), "the chat names the file it saved");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn an_upload_saved_before_names_were_composed_keeps_its_file() {
+        // Old uploads keep the bytes on disk; the chat must still find them.
+        let root = std::env::temp_dir().join(format!("codync-uploads-{}", uuid::Uuid::new_v4()));
+        let id = uuid::Uuid::new_v4().to_string();
+        let decomposed = "cafe\u{0301}.txt";
+        let dir = dir(&root, &id).expect("a valid id");
+        std::fs::create_dir_all(&dir).expect("folder");
+        std::fs::write(dir.join(decomposed), b"old").expect("the old name on disk");
+        let meta = json!({"id": id, "name": decomposed});
+        let found = path_of(&root, &meta).expect("a path");
+        assert!(found.is_file(), "the file saved under the old name is found");
+        assert_eq!(std::fs::read_to_string(&found).expect("read"), "old");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
