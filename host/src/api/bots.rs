@@ -78,11 +78,116 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         "listOpenItems" | "dismissOpenItem" | "listBookmarks" | "saveBookmark" | "deleteBookmark" => {
             crate::chat::open_items::api_call(hub, method, &b)?
         }
+        "messageSplit" => json!({"parts": crate::chat::message_split::split(
+            str_arg(&b, "text")?,
+            usize::try_from(b["max"].as_u64().unwrap_or(crate::chat::message_split::MAX_MESSAGE_LENGTH as u64))
+                .unwrap_or(crate::chat::message_split::MAX_MESSAGE_LENGTH),
+        )}),
+        "messagePartPosting" => crate::chat::message_split::posting(
+            usize::try_from(b["parts"].as_u64().unwrap_or(1)).unwrap_or(1),
+            usize::try_from(b["index"].as_u64().unwrap_or(0)).unwrap_or(0),
+        ),
+        "factLead" => json!({"lead": crate::chat::fact_numbers::lead(
+            str_arg(&b, "text")?,
+            str_arg(&b, "facts")?,
+        )}),
+        "talkWork" => json!({"state": crate::chat::talk_line::state_of_work(
+            b["state"].as_str().unwrap_or(""),
+            b["mine"] == true,
+            b["forMe"] == true,
+        )}),
+        "talkFolds" => json!({"hidden": crate::chat::talk_line::folds(
+            &b["rows"].as_array().cloned().unwrap_or_default()
+        )}),
+        "claimQuotes" => json!({"accepted": crate::chat::claim_check::accept(
+            &b["sides"].as_array().cloned().unwrap_or_default(),
+            &b["agents"].as_array().cloned().unwrap_or_default(),
+        )}),
+        "withheldMcp" => json!({"step": crate::chat::withheld_mcp::step(
+            &b["withheld"].as_array().cloned().unwrap_or_default(),
+            &b["noted"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect::<Vec<_>>())
+                .unwrap_or_default(),
+        )}),
+        "agentProxy" => crate::chat::agent_proxy::decision(
+            b["address"].as_str(),
+            b["tested"] == true,
+            b["text"].as_str().unwrap_or(""),
+        ),
+        "mcpTool" => crate::chat::mcp_access::decision(
+            b["enabled"] == true,
+            b["hidden"] == true,
+            b["approved"] == true,
+            b["vaultKey"].as_str(),
+        ),
+        "mcpTools" => json!({"tools": crate::chat::mcp_access::visible_tools(
+            &b["tools"].as_array().cloned().unwrap_or_default(),
+            &b["hidden"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect::<Vec<_>>())
+                .unwrap_or_default(),
+        )}),
+        "egressAllowed" => json!({"allowed": crate::chat::egress_allow::allowed(
+            str_arg(&b, "address")?,
+            &b["listed"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect::<Vec<_>>())
+                .unwrap_or_default(),
+        )}),
+        "turnThread" => crate::chat::turn_thread::decision(
+            usize::try_from(b["parts"].as_u64().unwrap_or(1)).unwrap_or(1),
+            b["threadsOn"] == true,
+            b["finished"] == true,
+        ),
+        "routineReport" => crate::chat::routine_report::delivery(
+            b["todayPost"].as_str(),
+            str_arg(&b, "text")?,
+            b["day"].as_i64().unwrap_or(0),
+        ),
+        "routinePollDue" => json!({"due": crate::chat::routine_report::poll_due(
+            b["lastAt"].as_i64().unwrap_or(0),
+            crate::store::now_ms(),
+        )}),
+        "attachmentCap" => json!({
+            "cap": crate::chat::attachment::cap(
+                usize::try_from(b["files"].as_u64().unwrap_or(0)).unwrap_or(usize::MAX)
+            ),
+            "posts": crate::chat::attachment::posts(b["kind"].as_str().unwrap_or("")),
+        }),
+        "attachmentTiles" => {
+            crate::chat::attachment::tiles(usize::try_from(b["count"].as_u64().unwrap_or(0)).unwrap_or(usize::MAX))
+        }
+        "bootRead" => crate::chat::boot_read::plan(b["returning"] == true, b["live"] == true),
+        "frameClock" => crate::chat::frame_clock::state(
+            b["paused"] == true,
+            u32::try_from(b["holds"].as_u64().unwrap_or(0)).unwrap_or(u32::MAX),
+            u32::try_from(b["idleHolds"].as_u64().unwrap_or(0)).unwrap_or(u32::MAX),
+            u32::try_from(b["workListeners"].as_u64().unwrap_or(0)).unwrap_or(u32::MAX),
+            u32::try_from(b["idleListeners"].as_u64().unwrap_or(0)).unwrap_or(u32::MAX),
+        ),
+        "chatScroll" => crate::chat::chat_scroll::from_body(&b),
+        "appendedKeys" => json!({"keys": crate::chat::chat_scroll::appended_keys(
+            &b["previous"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect::<Vec<_>>())
+                .unwrap_or_default(),
+            &b["next"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect::<Vec<_>>())
+                .unwrap_or_default(),
+        )}),
+        "arrivesNow" => json!({"now": crate::chat::chat_scroll::arrives_now(
+            b["createdAt"].as_i64(),
+            b["openedAt"].as_i64().unwrap_or(crate::store::now_ms()),
+        )}),
+        "savepointEvent" => crate::chat::savepoint_event::event(&b),
         "waitingOnYou" => crate::chat::waiting_on_you::list(
             &b["rows"].as_array().cloned().unwrap_or_default(),
             crate::store::now_ms(),
             usize::try_from(b["limit"].as_u64().unwrap_or(100)).unwrap_or(100),
         ),
+        "agentQuality" => crate::chat::agent_quality::from_weeks(&b["weeks"].as_array().cloned().unwrap_or_default()),
         "approvalOrder" => json!({"order": crate::chat::approval_order::line(
             &b["requests"].as_array().cloned().unwrap_or_default()
         )}),

@@ -86,6 +86,21 @@ A third pass added **0172** "waiting on you" as a view of the inbox (not a secon
 approvals running in the order asked, and **0228** one "anyone looking" state for quiet work. They
 live in `chat/{waiting_on_you,approval_order,sight}.rs`.
 
+A fourth pass, after the reference repo advanced 854 commits, brought these behaviors as pure host
+modules with unit tests, API methods and typed bridges in all four clients:
+
+| Source | What Codync does now | Module |
+|---|---|---|
+| `7fc315a4bf`, ADR 0032/0210b/0262/0261/0268/0053/0019 | An agent's week against its own four-week usual (one standout flag), local MCP per agent with per-tool approval and a sealed opt-in egress list, a sealed proxy that fails closed, multi-step turns in one self-closing thread, one boot read, routine reports appended to today's post, and bounded attachments | `chat/{agent_quality,mcp_access,egress_allow,agent_proxy,turn_thread,boot_read,routine_report,attachment}.rs` |
+| `c498dca6fb`, `17d0ac85bb` | A non-critical event on a savepoint that cannot fail the change, and a conversation that opens at its end instead of following a late cached reply | `chat/{savepoint_event,chat_scroll,frame_clock}.rs` |
+| `e0a95ac325`, `4c32ee7fc3`, `3b4c6f2e55`, `ba2378e59b`, `d3fe077c65` | Long replies split without breaking code fences, model prose with invented numbers rejected, one talk state per work row with repeated rows folded, model quotes checked against the stored instructions, and a withheld local MCP server explained once per run | `chat/{message_split,fact_numbers,talk_line,claim_check,withheld_mcp}.rs` |
+
+Not taken from this pass: catalog/Storybook tooling, CI and picture-sealing, product analytics,
+onboarding, billing, roles/tenancy, right hand, live files/office, server push and canvas screens.
+The KPI number extractor (`caa9b3c9e7`) and the global job-lane slots (`24cc431a06`) were also left
+out: Codync keeps its own two-lane per-bot queue with two-minute aging, and numbers it shows come
+from its own stores rather than scraped report text.
+
 ## In B and C, fully brought in
 
 - **ADR 0089 (stretches)** is wired into `routines::runner::begin`: a routine's chain of unattended runs stops at the caps (10 unattended / 50 interactive) and the run is cancelled, so the agent never runs forever on its own.
