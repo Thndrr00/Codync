@@ -28,6 +28,8 @@ data class OmniRouteSettings(
 @Serializable
 data class OmniRouteStatus(
     val installed: Boolean = false,
+    /** Something answers on the port, even before it identifies itself (a dashboard behind a password). */
+    val answering: Boolean = false,
     val running: Boolean = false,
     /** Already running before the host started it (a person's own instance). */
     val external: Boolean = false,

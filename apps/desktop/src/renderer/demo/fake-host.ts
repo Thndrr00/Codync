@@ -354,6 +354,12 @@ export class FakeHost {
         return {}
       case 'n8nStatus':
         return this.n8n
+      case 'omnirouteStatus':
+        // The gateway is installed but stopped in the demo, so the card shows its Start action.
+        return {
+          installed: true, answering: false, running: false, starting: false, external: false,
+          port: 20128, url: 'http://127.0.0.1:20128', keySaved: false, keyWorks: null, error: null,
+        }
       case 'servicesStatus':
         return this.services
       case 'setServiceUrl': {

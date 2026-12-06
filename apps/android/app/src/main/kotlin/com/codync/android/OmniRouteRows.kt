@@ -106,12 +106,14 @@ internal fun OmniRouteRows(state: AppState, store: AppStore, draft: BotDraft, ch
     }
 }
 
-/** The engine's line: installed, running (and whether Codync started it), starting or stopped. */
+/** The engine's line: installed, running (and whether Codync started it), answering, starting or stopped. */
 @Composable
 private fun engineLine(status: OmniRouteStatus): String = when {
-    !status.installed -> tr("OmniRoute is not installed on this computer.")
+    !status.installed && !status.answering -> tr("OmniRoute is not installed on this computer.")
     status.running && status.external -> tr("Running on {url} (started outside Codync).").replace("{url}", status.url)
     status.running -> tr("Running on {url}.").replace("{url}", status.url)
+    // Something holds the port but hasn't proved it is OmniRoute: the key never goes to it.
+    status.answering -> tr("Something answers on {url} but is not confirmed as OmniRoute.").replace("{url}", status.url)
     status.starting -> tr("Starting on 127.0.0.1:{port}…").replace("{port}", status.port.toString())
     else -> tr("Stopped. The host starts it when a routed turn needs it.")
 }

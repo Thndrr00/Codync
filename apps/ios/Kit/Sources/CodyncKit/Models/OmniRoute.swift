@@ -29,6 +29,9 @@ public struct OmniRouteSettings: Codable, Hashable, Sendable {
 /// What the host knows about its local OmniRoute, never its key.
 public struct OmniRouteStatus: Codable, Hashable, Sendable {
     public var installed: Bool
+    /// Something answers on the port, even before it identifies itself (a dashboard behind a password).
+    /// Optional: a host that predates the field doesn't send it.
+    public var answering: Bool?
     public var running: Bool
     /// A start was asked and the port hasn't opened yet.
     public var starting: Bool

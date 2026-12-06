@@ -100,9 +100,10 @@ struct OmniRouteRows: View {
 
     private var stateLine: String {
         guard let status else { return "" }
-        if !status.installed { return L10n.tr("Not installed") }
+        if !status.installed && status.answering != true { return L10n.tr("Not installed") }
         if status.running { return L10n.tr("Running") }
         if status.starting { return L10n.tr("Starting") }
+        if status.answering == true { return L10n.tr("Answering") }
         return L10n.tr("Stopped")
     }
 
@@ -114,12 +115,17 @@ struct OmniRouteRows: View {
     }
 
     private func engineLine(_ status: OmniRouteStatus) -> String {
-        if !status.installed { return L10n.tr("OmniRoute is not installed on this computer.") }
+        if !status.installed && status.answering != true { return L10n.tr("OmniRoute is not installed on this computer.") }
         if status.running {
             let template = status.external
                 ? L10n.tr("Running on {url} (started outside Codync).")
                 : L10n.tr("Running on {url}.")
             return template.replacingOccurrences(of: "{url}", with: status.url)
+        }
+        // Something holds the port but hasn't proved it is OmniRoute: the key never goes to it.
+        if status.answering == true {
+            return L10n.tr("Something answers on {url} but is not confirmed as OmniRoute.")
+                .replacingOccurrences(of: "{url}", with: status.url)
         }
         if status.starting {
             return L10n.tr("Starting on 127.0.0.1:{port}…")
