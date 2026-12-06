@@ -168,6 +168,7 @@ mod bdots_settings_search;
 mod bdots_share_card;
 mod bdots_shortcuts;
 mod bdots_shortcuts_coucou;
+mod bdots_side_threads;
 mod bdots_skills;
 mod bdots_sound;
 mod bdots_spend;

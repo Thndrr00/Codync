@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let sidethreads = insights.sidethreads
+                    Text(sidethreads.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Threads")): \(sidethreads.threads)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Live")): \(sidethreads.live)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let docsheets = insights.docsheets
                     Text(docsheets.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Sheets")): \(docsheets.sheets)").font(.footnote).foregroundStyle(Palette.secondary)

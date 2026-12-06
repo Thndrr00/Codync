@@ -124,6 +124,17 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Hilos laterales de AppuBot (39 adiciones + UI en 4 clientes)
+
+`bdots_side_threads.rs` añade 29 helpers puros y 10 constantes adaptados de
+`apps/desktop/src/main/core/services/taskMachine.ts` y `packages/chat-core/src/sideThreads.ts` de
+**AppuBot** (Apache 2.0): la tabla completa de estados (new → working/queued → waiting/blocked →
+done/failed/stopped, con `reopen`), orden de fuerza para una fila que resume varios, árbol de hilos bajo
+un chat, estado que se eleva, despertar del padre con sus informes (urgentes, reintentos, esperar a
+todos), topes de profundidad/ritmo/presupuesto y los prompts que leen los agentes. El endpoint
+`botInsights` añade el campo `sidethreads`; la sección «Side threads» se muestra en los cuatro clientes.
+Reutiliza `bdots_desk` y `bdots_agent_input`.
+
 ## Hojas y vistas previas de AppuBot (36 adiciones + UI en 4 clientes)
 
 `bdots_doc_sheets.rs` añade 22 helpers puros y 14 constantes adaptados de

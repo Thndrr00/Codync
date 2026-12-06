@@ -4797,6 +4797,27 @@ fn doc_sheets_view() -> Value {
     })
 }
 
+/// Side threads from AppuBot.
+fn side_threads_view() -> Value {
+    use crate::bdots_side_threads as s;
+
+    let threads = [
+        json!({"id": "chat", "title": "Main chat"}),
+        json!({"id": "a", "title": "Research", "task": {"parentId": "chat", "state": "working"}}),
+        json!({"id": "b", "title": "Draft", "task": {"parentId": "a", "state": "waiting"}}),
+    ];
+    let row = s::thread_row(&threads[1], &threads);
+    json!({
+        "headline": format!("{} · {} · {}", row["state"].as_str().unwrap_or(""), s::STATE_ORDER.len(), s::STEP_GAP_MS),
+        "tone": if s::is_live(row["state"].as_str().unwrap_or("")) { "good" } else { "secondary" },
+        "icon": "arrow.triangle.branch",
+        "threads": 2,
+        "live": s::live_under(&threads, "chat"),
+        "rollUp": row["rollUp"],
+        "summary": s::summary(2, s::live_under(&threads, "chat"), 2),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5041,6 +5062,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "docmake": documents_view(),
         "worknotes": work_notes_view(),
         "docsheets": doc_sheets_view(),
+        "sidethreads": side_threads_view(),
         "description": description,
         "model": model,
         "provider": provider,

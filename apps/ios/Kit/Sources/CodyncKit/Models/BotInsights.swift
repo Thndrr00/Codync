@@ -191,6 +191,7 @@ public struct BotInsights: Decodable, Sendable {
     public let docmake: InsightDocMake
     public let worknotes: InsightWorkNotes
     public let docsheets: InsightDocSheets
+    public let sidethreads: InsightSideThreads
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -220,6 +221,17 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed side thread summary.
+public struct InsightSideThreads: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let threads: Int
+    public let live: Int
+    public let rollUp: String
     public let summary: [InsightSummaryRow]
 }
 

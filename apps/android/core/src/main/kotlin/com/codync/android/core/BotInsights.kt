@@ -194,8 +194,17 @@ data class BotInsights(
     val docmake: InsightDocMake = InsightDocMake(),
     val worknotes: InsightWorkNotes = InsightWorkNotes(),
     val docsheets: InsightDocSheets = InsightDocSheets(),
+    val sidethreads: InsightSideThreads = InsightSideThreads(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed side thread summary. */
+@Serializable
+data class InsightSideThreads(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val threads: Int = 0, val live: Int = 0, val rollUp: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed document sheet summary. */
