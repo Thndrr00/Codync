@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let phonepush = insights.phonepush
+                    Text(phonepush.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Devices")): \(phonepush.devices)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Queue")): \(phonepush.queue)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let osnotices = insights.osnotices
                     Text(osnotices.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Access")): \(osnotices.access)").font(.footnote).foregroundStyle(Palette.secondary)

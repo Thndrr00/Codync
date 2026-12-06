@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let phonepush = &data["phonepush"];
+    if phonepush.is_object() {
+        line(buf, &mut y, tr("Phone push").into_owned(), t.bold.patch(t.panel));
+        let headline = phonepush["headline"].as_str().unwrap_or("");
+        let devices = phonepush["devices"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {devices} devices"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let osnotices = &data["osnotices"];
     if osnotices.is_object() {
         line(buf, &mut y, tr("Notifications").into_owned(), t.bold.patch(t.panel));

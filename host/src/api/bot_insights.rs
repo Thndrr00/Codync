@@ -4624,6 +4624,23 @@ fn os_notices_view() -> Value {
     })
 }
 
+/// Phone push from AppuBot.
+fn phone_push_view() -> Value {
+    use crate::bdots_phone_push as p;
+
+    let notice = json!({"nid": "ntf_1", "kind": "finished", "botName": "Mochi", "title": "Report", "text": "Ready"});
+    let message = p::push_message("tok", "ios", "dev1", &notice, true, Some("th1"));
+    json!({
+        "headline": format!("{} · {} · {}", p::RETRY_MS.len(), p::QUEUE_MAX, p::TITLE_MAX),
+        "tone": if p::should_push(true, true, false, &["finished".to_owned()], "finished") { "good" } else { "secondary" },
+        "icon": "iphone.radiowaves.left.and.right",
+        "devices": 1,
+        "queue": 0,
+        "collapse": message["collapse"].as_str().unwrap_or(""),
+        "summary": p::summary(1, 0, false),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4858,6 +4875,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "planlimits": plan_limits_view(),
         "loginscopes": login_scopes_view(),
         "osnotices": os_notices_view(),
+        "phonepush": phone_push_view(),
         "description": description,
         "model": model,
         "provider": provider,

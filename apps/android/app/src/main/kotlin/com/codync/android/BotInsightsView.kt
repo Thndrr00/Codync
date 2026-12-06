@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val phonepush = insights.phonepush
+            CardSection("Phone push") {
+                row { Text(phonepush.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Devices", phonepush.devices.toString()) }
+                row { ValueRow("Queue", phonepush.queue.toString()) }
+                row { ValueRow("Collapse", phonepush.collapse) }
+            }
             val osnotices = insights.osnotices
             CardSection("Notifications") {
                 row { Text(osnotices.headline, style = Type.subheadline.semibold, color = Palette.text) }

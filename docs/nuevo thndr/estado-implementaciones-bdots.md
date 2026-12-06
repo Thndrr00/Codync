@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Push a teléfonos de AppuBot (32 adiciones + UI en 4 clientes)
+
+`bdots_phone_push.rs` añade 21 helpers puros y 11 constantes adaptados de
+`apps/desktop/src/main/core/services/push.ts` de **AppuBot** (Apache 2.0): qué teléfonos reciben un
+aviso y qué dice cada uno (con o sin vista previa), escalera de reintentos, cola con tope y reemplazo
+por chat, id de colapso y respuestas del relé. El endpoint `botInsights` añade el campo `phonepush`;
+la sección «Phone push» se muestra en los cuatro clientes. Reutiliza `bdots_desk` y `bdots_agent_input`.
+
 ## Avisos del sistema de AppuBot (27 adiciones + UI en 4 clientes)
 
 `bdots_os_notices.rs` añade 19 helpers puros y 7 constantes adaptados de
