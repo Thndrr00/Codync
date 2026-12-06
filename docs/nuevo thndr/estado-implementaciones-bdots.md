@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Modelos de respaldo de AppuBot (25 adiciones + UI en 4 clientes)
+
+`bdots_backups.rs` añade 18 helpers puros y 7 constantes adaptados de
+`apps/desktop/src/main/core/services/backups.ts` de **AppuBot** (Apache 2.0): qué modelo responde
+cuando el del chat no puede, clasificación de errores, bloqueos por plan, inicio de sesión o caída,
+y elección del primer candidato disponible. El endpoint `botInsights` añade el campo `backups`; la
+sección «Backups» se muestra en los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Pantallas por bot de AppuBot (28 adiciones + UI en 4 clientes)
 
 `bdots_bot_screens.rs` añade 21 helpers puros y 7 constantes adaptados de

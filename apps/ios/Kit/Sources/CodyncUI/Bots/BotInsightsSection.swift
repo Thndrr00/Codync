@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let backups = insights.backups
+                    Text(backups.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Candidates")): \(backups.candidates)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Picked")): \(backups.picked)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let botscreens = insights.botscreens
                     Text(botscreens.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Screens")): \(botscreens.screens)").font(.footnote).foregroundStyle(Palette.secondary)

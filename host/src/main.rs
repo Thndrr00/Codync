@@ -33,6 +33,7 @@ mod bdots_aurora_field;
 mod bdots_auth_return;
 mod bdots_autofill;
 mod bdots_avatar;
+mod bdots_backups;
 mod bdots_blocks;
 mod bdots_blueprint;
 mod bdots_bot_screens;

@@ -173,9 +173,18 @@ data class BotInsights(
     val agentinput: InsightAgentInput = InsightAgentInput(),
     val agentsetup: InsightAgentSetup = InsightAgentSetup(),
     val botscreens: InsightBotScreens = InsightBotScreens(),
+    val backups: InsightBackups = InsightBackups(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed backup model summary. */
+@Serializable
+data class InsightBackups(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val candidates: Int = 0, val picked: String = "", val blocked: Boolean = false,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed bot screen summary. */

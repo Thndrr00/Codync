@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let backups = &data["backups"];
+    if backups.is_object() {
+        line(buf, &mut y, tr("Backups").into_owned(), t.bold.patch(t.panel));
+        let headline = backups["headline"].as_str().unwrap_or("");
+        let picked = backups["picked"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {picked}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let botscreens = &data["botscreens"];
     if botscreens.is_object() {
         line(buf, &mut y, tr("Bot screens").into_owned(), t.bold.patch(t.panel));

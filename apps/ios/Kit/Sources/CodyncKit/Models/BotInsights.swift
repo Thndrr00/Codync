@@ -170,6 +170,7 @@ public struct BotInsights: Decodable, Sendable {
     public let agentinput: InsightAgentInput
     public let agentsetup: InsightAgentSetup
     public let botscreens: InsightBotScreens
+    public let backups: InsightBackups
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -199,6 +200,17 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed backup model summary.
+public struct InsightBackups: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let candidates: Int
+    public let picked: String
+    public let blocked: Bool
     public let summary: [InsightSummaryRow]
 }
 

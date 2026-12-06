@@ -4430,6 +4430,27 @@ fn bot_screens_view() -> Value {
     })
 }
 
+/// Backup models from AppuBot.
+fn backups_view() -> Value {
+    use crate::bdots_backups as b;
+
+    let own = json!({"providerId": "codex", "modelId": "gpt"});
+    let backups =
+        vec![json!({"providerId": "codex", "modelId": "gpt"}), json!({"providerId": "claude-code", "modelId": "opus"})];
+    let all = b::candidates(&backups, &own);
+    let picked = b::pick(&all, &[], &[]);
+    let blocked = b::blocked(Some(&json!({"enabled": true, "auth": {"state": "logged_in"}})), false, None, None, 1_000);
+    json!({
+        "headline": format!("{} · {} · {}", b::reason_label(b::KIND_LIMIT), all.len(), b::strike_ms(b::KIND_DOWN) / 60_000),
+        "tone": if picked.is_some() { "good" } else { "secondary" },
+        "icon": "arrow.triangle.branch",
+        "candidates": all.len(),
+        "picked": picked.as_ref().and_then(|model| model["providerId"].as_str()).unwrap_or("").to_owned(),
+        "blocked": blocked.is_some(),
+        "summary": b::summary(backups.len(), 1, 5_000),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4653,6 +4674,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "agentinput": agent_input_view(),
         "agentsetup": agent_setup_view(),
         "botscreens": bot_screens_view(),
+        "backups": backups_view(),
         "description": description,
         "model": model,
         "provider": provider,
