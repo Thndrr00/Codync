@@ -170,4 +170,28 @@ impl Client {
     pub async fn mission_limits(&self, body: &Value) -> Result<Value, String> {
         self.agentes_call("missionLimits", body).await
     }
+    pub async fn image_size(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("imageSize", body).await
+    }
+    pub async fn routine_pause(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("routinePause", body).await
+    }
+    pub async fn routine_catch_up(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("routineCatchUp", body).await
+    }
+    pub async fn routine_exhausted(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("routineExhausted", body).await
+    }
+    pub async fn memory_decay(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("memoryDecay", body).await
+    }
+    pub async fn message_preview(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("messagePreview", body).await
+    }
+    pub async fn file_gate(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("fileGate", body).await
+    }
+    pub async fn approval_cover(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("approvalCover", body).await
+    }
 }

@@ -78,6 +78,31 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         "listOpenItems" | "dismissOpenItem" | "listBookmarks" | "saveBookmark" | "deleteBookmark" => {
             crate::chat::open_items::api_call(hub, method, &b)?
         }
+        "imageSize" => crate::chat::image_size::from_body(&b),
+        "routinePause" => crate::chat::routine_state::paused(str_arg(&b, "reason")?),
+        "routineCatchUp" => json!({"verdict": crate::chat::routine_state::catch_up(
+            b["waitingSince"].as_i64().unwrap_or(0),
+            crate::store::now_ms(),
+        )}),
+        "routineExhausted" => json!({"exhausted": crate::chat::routine_state::exhausted(
+            usize::try_from(b["failures"].as_u64().unwrap_or(0)).unwrap_or(usize::MAX)
+        )}),
+        "memoryDecay" => crate::chat::memory_decay::decision(
+            b["base"].as_f64().unwrap_or(1.0),
+            b["unusedDays"].as_i64().unwrap_or(0),
+            b["ageDays"].as_i64().unwrap_or(0),
+            b["pinned"] == true,
+            b["useCount"].as_u64().unwrap_or(0),
+            b["recurrence"].as_u64().unwrap_or(0),
+        ),
+        "messagePreview" => crate::chat::message_preview::preview(
+            b["body"].as_str().unwrap_or(""),
+            b["noticeKind"].as_str(),
+            b["voiceText"].as_str(),
+            b["answer"].as_str(),
+        ),
+        "fileGate" => crate::chat::file_reader::gate(str_arg(&b, "name")?, b["bytes"].as_u64().unwrap_or(0)),
+        "approvalCover" => crate::chat::approval_cover::from_body(&b),
         "untrustedBlock" => crate::chat::untrusted_text::neutralize(
             b["source"].as_str().unwrap_or("external"),
             str_arg(&b, "text")?,

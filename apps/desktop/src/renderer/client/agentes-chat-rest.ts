@@ -62,5 +62,13 @@ export function agentesChatRest(host: HostClient) {
     mayCall(body: Body = {}) { return host.call<unknown>('mayCall', body) },
     codeVerdict(body: Body = {}) { return host.call<unknown>('codeVerdict', body) },
     missionLimits(body: Body = {}) { return host.call<unknown>('missionLimits', body) },
+    imageSize(body: Body = {}) { return host.call<unknown>('imageSize', body) },
+    routinePause(body: Body = {}) { return host.call<unknown>('routinePause', body) },
+    routineCatchUp(body: Body = {}) { return host.call<unknown>('routineCatchUp', body) },
+    routineExhausted(body: Body = {}) { return host.call<unknown>('routineExhausted', body) },
+    memoryDecay(body: Body = {}) { return host.call<unknown>('memoryDecay', body) },
+    messagePreview(body: Body = {}) { return host.call<unknown>('messagePreview', body) },
+    fileGate(body: Body = {}) { return host.call<unknown>('fileGate', body) },
+    approvalCover(body: Body = {}) { return host.call<unknown>('approvalCover', body) },
   }
 }

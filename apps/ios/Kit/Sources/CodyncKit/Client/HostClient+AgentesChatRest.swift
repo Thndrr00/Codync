@@ -84,4 +84,12 @@ public extension HostClient {
     func mayCall(_ body: some Encodable) async throws -> AgentesValue { try await call("mayCall", body) }
     func codeVerdict(_ body: some Encodable) async throws -> AgentesValue { try await call("codeVerdict", body) }
     func missionLimits(_ body: some Encodable) async throws -> AgentesValue { try await call("missionLimits", body) }
+    func imageSize(_ body: some Encodable) async throws -> AgentesValue { try await call("imageSize", body) }
+    func routinePause(_ body: some Encodable) async throws -> AgentesValue { try await call("routinePause", body) }
+    func routineCatchUp(_ body: some Encodable) async throws -> AgentesValue { try await call("routineCatchUp", body) }
+    func routineExhausted(_ body: some Encodable) async throws -> AgentesValue { try await call("routineExhausted", body) }
+    func memoryDecay(_ body: some Encodable) async throws -> AgentesValue { try await call("memoryDecay", body) }
+    func messagePreview(_ body: some Encodable) async throws -> AgentesValue { try await call("messagePreview", body) }
+    func fileGate(_ body: some Encodable) async throws -> AgentesValue { try await call("fileGate", body) }
+    func approvalCover(_ body: some Encodable) async throws -> AgentesValue { try await call("approvalCover", body) }
 }

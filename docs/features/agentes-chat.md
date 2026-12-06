@@ -104,6 +104,13 @@ decoder that threw on JSON `null`, an `agentQuality` answer that could be bare `
 `chat/{untrusted_text,public_url,stuck_run,autonomy,confirmation_code,mission_limits}.rs`, with
 tests, API methods and bridges. No build was run at the author's request.
 
+A sixth pass added six more pure host rules with tests, API methods and the same named bridges in
+all four clients: `chat/{image_size,routine_state,memory_decay,message_preview,file_reader,
+approval_cover}.rs`. They read attachment dimensions from bytes, keep routine pause and catch-up
+rules, decay unneeded memory, keep agent-facing notices out of channel previews, bound what a model
+may read from a file, and match "approve always" rules by action. No build was run at the author's
+request.
+
 Not taken from this pass: catalog/Storybook tooling, CI and picture-sealing, product analytics,
 onboarding, billing, roles/tenancy, right hand, live files/office, server push and canvas screens.
 The KPI number extractor (`caa9b3c9e7`) and the global job-lane slots (`24cc431a06`) were also left
