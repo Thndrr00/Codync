@@ -19,6 +19,11 @@ export function serviceWeight(live: ServiceState | undefined): number {
   return 3
 }
 
+/** Whether the address in use is only the one this computer knows, not one the person typed. */
+export function isDefaultAddress(live: ServiceState | undefined): boolean {
+  return Boolean(live?.url && live.defaultUrl && live.url === live.defaultUrl)
+}
+
 /**
  * The rows the page shows, most urgent first, narrowed by `query`. A search matches the name, the
  * id, either address, the check's error and the placeholder shown in the field.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ServiceState } from '../../../shared/models'
-import { serviceRows, serviceWeight } from './service-order.ts'
+import { serviceRows, serviceWeight, isDefaultAddress } from './service-order.ts'
 
 const state = (patch: Partial<ServiceState>): ServiceState => ({
   url: null,
@@ -30,6 +30,16 @@ test('the rows are the whole catalog when nothing is typed, most urgent first', 
   assert.equal(rows[0].id, 'gitea')
   // Everything else keeps the catalog's order behind it.
   assert.equal(rows.at(-1)?.id, 'omniroute')
+})
+
+test("an address that is only this computer's default is told apart from one typed in", () => {
+  const fallback = state({ url: 'http://127.0.0.1:20128/', defaultUrl: 'http://127.0.0.1:20128/' })
+  assert.equal(isDefaultAddress(fallback), true)
+  const typed = state({ url: 'https://gateway.example.com/', defaultUrl: 'http://127.0.0.1:20128/' })
+  assert.equal(isDefaultAddress(typed), false)
+  // A service with no default at all never counts as one.
+  assert.equal(isDefaultAddress(state({ url: 'https://git.example.com' })), false)
+  assert.equal(isDefaultAddress(undefined), false)
 })
 
 test('a search matches a name, an id, an address or an error', () => {

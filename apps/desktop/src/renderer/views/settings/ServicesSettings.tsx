@@ -8,7 +8,7 @@ import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
 import { StoreContext, useApp, useStore } from '../../store/context'
 import { errorText, thisMac } from './parts'
-import { serviceRows } from './service-order'
+import { isDefaultAddress, serviceRows } from './service-order'
 
 /** The host's answer to one update: its output, and whether the time limit stopped it. */
 interface UpdateAnswer {
@@ -64,6 +64,9 @@ function ServicesSettingsBody() {
     for (const { id } of SERVICES) {
       const service = services[id]
       if (!service?.url || !service.autoUpdate) continue
+      // The gateway's own default is not an instance the person set up: checking it every day would
+      // only report that it is not running.
+      if (isDefaultAddress(service)) continue
       if (service.checkedAt && Date.now() - service.checkedAt < day) continue
       void store.ready().then((client) => client.call('serviceCheck', { service: id }, 30_000)).catch(() => {})
     }
@@ -210,7 +213,15 @@ function ServicesSettingsBody() {
       {listed.map(({ id, title, placeholder, releases }) => {
         const live = services[id]
         return (
-          <CardSection key={id} title={title} footer={live?.url ?? undefined}>
+          <CardSection
+            key={id}
+            title={title}
+            footer={
+              live?.url && isDefaultAddress(live)
+                ? tr('This computer knows this address; it is not one you typed.')
+                : (live?.url ?? undefined)
+            }
+          >
             <ValueRow label={tr('Address')}>
               <HStack gap={6}>
                 <input
