@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val telegramshared = insights.telegramshared
+            CardSection("Telegram") {
+                row { Text(telegramshared.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Channels", telegramshared.channels.toString()) }
+                row { ValueRow("Allowed", telegramshared.allowed.toString()) }
+                row { ValueRow("Updates", telegramshared.updates.toString()) }
+            }
             val botbundle = insights.botbundle
             CardSection("Bot bundle") {
                 row { Text(botbundle.headline, style = Type.subheadline.semibold, color = Palette.text) }

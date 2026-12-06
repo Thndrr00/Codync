@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let telegramshared = &data["telegramshared"];
+    if telegramshared.is_object() {
+        line(buf, &mut y, tr("Telegram").into_owned(), t.bold.patch(t.panel));
+        let headline = telegramshared["headline"].as_str().unwrap_or("");
+        let channels = telegramshared["channels"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {channels} channels"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let botbundle = &data["botbundle"];
     if botbundle.is_object() {
         line(buf, &mut y, tr("Bot bundle").into_owned(), t.bold.patch(t.panel));

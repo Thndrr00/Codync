@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let telegramshared = insights.telegramshared
+                    Text(telegramshared.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Channels")): \(telegramshared.channels)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Updates")): \(telegramshared.updates)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let botbundle = insights.botbundle
                     Text(botbundle.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Threads")): \(botbundle.threads)").font(.footnote).foregroundStyle(Palette.secondary)

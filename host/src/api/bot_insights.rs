@@ -4484,6 +4484,22 @@ fn bot_bundle_view() -> Value {
     })
 }
 
+/// Telegram shared helpers from AppuBot.
+fn telegram_shared_view() -> Value {
+    use crate::bdots_telegram as t;
+
+    let token = "123456:abcdefghijklmnopqrstuvwxyz012345";
+    json!({
+        "headline": format!("{} · {} · {}", t::FIRST_TELEGRAM, t::ABOUT_MAX, t::START_RETRY_DELAYS_MS[0] / 1_000),
+        "tone": if t::token_ok(token) && t::should_listen(true, true, false) { "good" } else { "secondary" },
+        "icon": "paperplane",
+        "channels": 1,
+        "allowed": t::allow_user(&[], "42").len(),
+        "updates": t::WEBHOOK_UPDATES.len(),
+        "summary": t::summary(1, 1, 1),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4710,6 +4726,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "backups": backups_view(),
         "backupfile": backup_file_view(),
         "botbundle": bot_bundle_view(),
+        "telegramshared": telegram_shared_view(),
         "description": description,
         "model": model,
         "provider": provider,

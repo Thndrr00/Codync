@@ -1,6 +1,16 @@
 // The read-only bdots-inspired insights a host serves for one bot. The host computes every value;
 // clients only render it.
 
+export interface InsightTelegram {
+  headline: string
+  tone: string
+  icon: string
+  channels: number
+  allowed: number
+  updates: number
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightBotBundle {
   headline: string
   tone: string
@@ -2538,6 +2548,7 @@ export interface BotInsights {
   backups: InsightBackups
   backupfile: InsightBackupFile
   botbundle: InsightBotBundle
+  telegramshared: InsightTelegram
   routines: InsightRoutine[]
   usage: {
     used: number

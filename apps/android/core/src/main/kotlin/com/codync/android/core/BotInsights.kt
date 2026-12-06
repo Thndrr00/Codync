@@ -176,9 +176,18 @@ data class BotInsights(
     val backups: InsightBackups = InsightBackups(),
     val backupfile: InsightBackupFile = InsightBackupFile(),
     val botbundle: InsightBotBundle = InsightBotBundle(),
+    val telegramshared: InsightTelegram = InsightTelegram(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed Telegram channel summary. */
+@Serializable
+data class InsightTelegram(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val channels: Int = 0, val allowed: Int = 0, val updates: Int = 0,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed bot transfer bundle summary. */

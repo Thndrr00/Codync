@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Telegram de AppuBot (29 adiciones + UI en 4 clientes)
+
+`bdots_telegram.rs` añade 19 helpers puros y 10 constantes adaptados de
+`apps/desktop/src/main/core/services/telegramShared.ts` de **AppuBot** (Apache 2.0): tokens en
+mensajes de error, esperas de reintento, clave del avatar, límites de texto de Telegram, validación
+de token y código de emparejamiento. El endpoint `botInsights` añade el campo `telegramshared`; la
+sección «Telegram» se muestra en los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Transferencia de bots de AppuBot (30 adiciones + UI en 4 clientes)
 
 `bdots_bot_bundle.rs` añade 21 helpers puros y 9 constantes adaptados de
