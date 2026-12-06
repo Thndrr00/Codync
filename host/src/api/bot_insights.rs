@@ -4451,6 +4451,22 @@ fn backups_view() -> Value {
     })
 }
 
+/// Sealed backup file from AppuBot.
+fn backup_file_view() -> Value {
+    use crate::bdots_backup_file as b;
+
+    let path = b::safe_relative("bots/a.txt").unwrap_or_default();
+    json!({
+        "headline": format!("APPUBAK1 · {} · {}", b::CHUNK / 1024, b::KDF_N),
+        "tone": if b::kdf_supported(b::KDF_N, b::KDF_R, b::KDF_P) { "good" } else { "secondary" },
+        "icon": "lock.doc",
+        "frames": b::frame_count(2 * b::CHUNK + 1, b::CHUNK),
+        "paths": b::PATH_MAX,
+        "safe": path,
+        "summary": b::summary(3, 2),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4675,6 +4691,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "agentsetup": agent_setup_view(),
         "botscreens": bot_screens_view(),
         "backups": backups_view(),
+        "backupfile": backup_file_view(),
         "description": description,
         "model": model,
         "provider": provider,

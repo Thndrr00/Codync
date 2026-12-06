@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let backupfile = &data["backupfile"];
+    if backupfile.is_object() {
+        line(buf, &mut y, tr("Backup file").into_owned(), t.bold.patch(t.panel));
+        let headline = backupfile["headline"].as_str().unwrap_or("");
+        let frames = backupfile["frames"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {frames} frames"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let backups = &data["backups"];
     if backups.is_object() {
         line(buf, &mut y, tr("Backups").into_owned(), t.bold.patch(t.panel));

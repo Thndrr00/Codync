@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Archivo de respaldo de AppuBot (27 adiciones + UI en 4 clientes)
+
+`bdots_backup_file.rs` añade 17 helpers puros y 10 constantes adaptados de
+`apps/desktop/src/main/core/services/backupFile.ts` de **AppuBot** (Apache 2.0): magia y cabecera del
+archivo sellado, costes de la clave scrypt, geometría de fotogramas y nonces, registros de la lista y
+rutas seguras al restaurar. El endpoint `botInsights` añade el campo `backupfile`; la sección
+«Backup file» se muestra en los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Modelos de respaldo de AppuBot (25 adiciones + UI en 4 clientes)
 
 `bdots_backups.rs` añade 18 helpers puros y 7 constantes adaptados de

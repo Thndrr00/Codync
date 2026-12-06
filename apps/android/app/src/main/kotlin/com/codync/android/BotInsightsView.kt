@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val backupfile = insights.backupfile
+            CardSection("Backup file") {
+                row { Text(backupfile.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Frames", backupfile.frames.toString()) }
+                row { ValueRow("Paths", backupfile.paths.toString()) }
+                row { ValueRow("Safe", backupfile.safe) }
+            }
             val backups = insights.backups
             CardSection("Backups") {
                 row { Text(backups.headline, style = Type.subheadline.semibold, color = Palette.text) }
