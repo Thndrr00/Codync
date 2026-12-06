@@ -1,6 +1,16 @@
 // The read-only bdots-inspired insights a host serves for one bot. The host computes every value;
 // clients only render it.
 
+export interface InsightDocSheets {
+  headline: string
+  tone: string
+  icon: string
+  sheets: number
+  rows: number
+  name: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightWorkNotes {
   headline: string
   tone: string
@@ -2730,6 +2740,7 @@ export interface BotInsights {
   todaydigest: InsightTodayDigest
   docmake: InsightDocMake
   worknotes: InsightWorkNotes
+  docsheets: InsightDocSheets
   routines: InsightRoutine[]
   usage: {
     used: number

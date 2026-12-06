@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let docsheets = insights.docsheets
+                    Text(docsheets.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Sheets")): \(docsheets.sheets)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Rows")): \(docsheets.rows)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let worknotes = insights.worknotes
                     Text(worknotes.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Sent")): \(worknotes.sent)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -193,8 +193,17 @@ data class BotInsights(
     val todaydigest: InsightTodayDigest = InsightTodayDigest(),
     val docmake: InsightDocMake = InsightDocMake(),
     val worknotes: InsightWorkNotes = InsightWorkNotes(),
+    val docsheets: InsightDocSheets = InsightDocSheets(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed document sheet summary. */
+@Serializable
+data class InsightDocSheets(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val sheets: Int = 0, val rows: Int = 0, val name: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed work note summary. */

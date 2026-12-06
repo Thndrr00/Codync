@@ -75,6 +75,7 @@ mod bdots_diff;
 mod bdots_diff_card;
 mod bdots_digest;
 mod bdots_directory;
+mod bdots_doc_sheets;
 mod bdots_documents;
 mod bdots_draft_stash;
 mod bdots_engine;

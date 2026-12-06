@@ -124,6 +124,15 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Hojas y vistas previas de AppuBot (36 adiciones + UI en 4 clientes)
+
+`bdots_doc_sheets.rs` añade 22 helpers puros y 14 constantes adaptados de
+`apps/desktop/src/main/core/documents/html.ts` de **AppuBot** (Apache 2.0): papel A4 (794/1123 px y
+márgenes), escape HTML, marcas de un texto (código, negrita, cursiva, tachado, enlaces seguros), tag de
+cada bloque, letras de columna (A…ZZ…AAA), nombres de hoja de Excel, celdas numéricas y límites de la
+vista previa (300 filas × 40 columnas). El endpoint `botInsights` añade el campo `docsheets`; la sección
+«Document sheets» se muestra en los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Notas de trabajo de AppuBot (24 adiciones + UI en 4 clientes)
 
 `bdots_work_notes.rs` añade 18 helpers puros y 6 constantes adaptados de

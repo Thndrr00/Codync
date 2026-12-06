@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let docsheets = &data["docsheets"];
+    if docsheets.is_object() {
+        line(buf, &mut y, tr("Document sheets").into_owned(), t.bold.patch(t.panel));
+        let headline = docsheets["headline"].as_str().unwrap_or("");
+        let sheets = docsheets["sheets"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {sheets} sheets"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let worknotes = &data["worknotes"];
     if worknotes.is_object() {
         line(buf, &mut y, tr("Work notes").into_owned(), t.bold.patch(t.panel));

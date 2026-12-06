@@ -4781,6 +4781,22 @@ fn work_notes_view() -> Value {
     })
 }
 
+/// Document sheets and previews from AppuBot.
+fn doc_sheets_view() -> Value {
+    use crate::bdots_doc_sheets as d;
+
+    let row = d::sheet_row("Costs", 5, 400);
+    json!({
+        "headline": format!("{} · {} · {}", d::page_width(true), d::PREVIEW_ROWS, d::column_letters(26)),
+        "tone": if d::is_safe_link("https://x") { "good" } else { "secondary" },
+        "icon": "tablecells",
+        "sheets": 1,
+        "rows": row["rows"].as_u64().unwrap_or(0),
+        "name": row["name"],
+        "summary": d::summary(1, 400, true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5024,6 +5040,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "todaydigest": today_digest_view(),
         "docmake": documents_view(),
         "worknotes": work_notes_view(),
+        "docsheets": doc_sheets_view(),
         "description": description,
         "model": model,
         "provider": provider,
