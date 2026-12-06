@@ -528,13 +528,23 @@ async fn check(url: &str, service: &str) -> Result<(Option<String>, Option<Strin
 
 /// Whether a service's address is this computer itself, where "not answering" means "not running".
 fn loopback(url: &str) -> bool {
-    url::Url::parse(url)
-        .is_ok_and(|url| url.host_str().is_some_and(|host| matches!(host, "127.0.0.1" | "localhost" | "::1" | "[::1]")))
+    url::Url::parse(url).is_ok_and(|url| {
+        url.host_str().is_some_and(|host| {
+            // A trailing dot is the same name (`localhost.`), and an IPv4-mapped IPv6 loopback is
+            // still this computer (`::ffff:127.0.0.1`).
+            let host = host.trim_end_matches('.');
+            matches!(host, "127.0.0.1" | "localhost" | "::1" | "[::1]" | "::ffff:127.0.0.1" | "[::ffff:127.0.0.1]")
+        })
+    })
 }
 
-/// A release tag as a version: `v1.2.3` and `release-1.2.3` both become `1.2.3`.
+/// A release tag as a version: `v1.2.3`, `release-1.2.3`, `release-v1.2.3`, `version-1.2.3` and
+/// `@1.2.3` all become `1.2.3`. A scoped tag (`@scope/1.2.3`) keeps its scope out of the version.
 fn tag_version(tag: &str) -> String {
-    tag.trim_start_matches('v').trim_start_matches("release-").to_owned()
+    let tag = tag.trim();
+    let tag = tag.rsplit('/').next().unwrap_or(tag).trim_start_matches('@');
+    let tag = tag.strip_prefix("release-").or_else(|| tag.strip_prefix("version-")).unwrap_or(tag);
+    tag.trim_start_matches('v').to_owned()
 }
 
 async fn get_json(url: &str) -> Result<Value> {
@@ -559,7 +569,8 @@ fn text(value: &Value) -> Option<String> {
     }
 }
 
-/// Whether `latest` is a later version than `version`, comparing the numbers in order.
+/// Whether `latest` is a later version than `version`, comparing the numbers in order. A part that
+/// is missing on one side counts as zero, so `1.22` and `1.22.0` are the same release.
 fn newer(latest: &str, version: &str) -> bool {
     let numbers = |text: &str| -> Vec<u64> {
         text.split(|c: char| !c.is_ascii_digit())
@@ -567,10 +578,13 @@ fn newer(latest: &str, version: &str) -> bool {
             .filter_map(|part| part.parse().ok())
             .collect()
     };
-    let (a, b) = (numbers(latest), numbers(version));
+    let (mut a, mut b) = (numbers(latest), numbers(version));
     if a.is_empty() || b.is_empty() {
         return false;
     }
+    let width = a.len().max(b.len());
+    a.resize(width, 0);
+    b.resize(width, 0);
     a > b
 }
 
@@ -593,7 +607,9 @@ mod tests {
     fn a_service_on_this_computer_is_told_apart_from_one_on_the_network() {
         assert!(loopback("http://127.0.0.1:20128/"));
         assert!(loopback("http://localhost:8384"));
+        assert!(loopback("http://localhost.:8384"));
         assert!(loopback("http://[::1]:8080/"));
+        assert!(loopback("http://[::ffff:127.0.0.1]:8080/"));
         assert!(!loopback("http://192.168.1.10:8080/"));
         assert!(!loopback("https://git.example.com"));
     }
@@ -693,6 +709,11 @@ mod tests {
     fn release_tags_lose_their_prefix() {
         assert_eq!(tag_version("v1.23.0"), "1.23.0");
         assert_eq!(tag_version("release-5.3.1"), "5.3.1");
+        assert_eq!(tag_version("release-v5.3.1"), "5.3.1");
+        assert_eq!(tag_version("version-2.1.0"), "2.1.0");
+        assert_eq!(tag_version("@4.2.0"), "4.2.0");
+        assert_eq!(tag_version("@scope/4.2.0"), "4.2.0");
+        assert_eq!(tag_version("  v9.9.9  "), "9.9.9");
         assert_eq!(tag_version("29.0.0+dev-160"), "29.0.0+dev-160");
     }
 
@@ -701,8 +722,26 @@ mod tests {
         assert!(newer("1.23.0", "1.22.1"));
         assert!(newer("2.0", "1.99.99"));
         assert!(!newer("1.22.0", "1.22.0"));
+        // A missing trailing part is a zero, not a different build.
+        assert!(!newer("1.22", "1.22.0"));
+        assert!(!newer("1.22.0", "1.22"));
+        assert!(newer("1.22.1", "1.22"));
         assert!(!newer("1.21.9", "1.22.0"));
         assert!(!newer("", "1.0"));
+    }
+
+    #[test]
+    fn an_answer_longer_than_the_cap_is_cut_on_a_character_boundary() {
+        assert_eq!(cut(b"hello"), "hello");
+        // A three-byte character straddling the 64 KiB limit must not leave half of it behind.
+        let mut bytes = vec![b'a'; 64 * 1024 - 1];
+        bytes.extend_from_slice("€".as_bytes());
+        let text = cut(&bytes);
+        assert!(text.ends_with("[output cut]"));
+        let kept = text.trim_end_matches("\n[output cut]");
+        assert_eq!(kept.len(), 64 * 1024 - 1);
+        // Everything kept is the text that was there, and it is valid on its own.
+        assert!(kept.bytes().all(|byte| byte == b'a'));
     }
 
     #[cfg(unix)]
