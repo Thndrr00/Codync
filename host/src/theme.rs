@@ -67,7 +67,8 @@ fn read_file(name: &str) -> Result<Map<String, Value>> {
     if size > MAX_FILE {
         bail!("That theme file is too large.");
     }
-    let raw: Value = serde_json::from_str(&std::fs::read_to_string(&file)?).context("Theme is not valid JSON.")?;
+    let text = std::fs::read_to_string(&file)?;
+    let raw: Value = serde_json::from_str(without_bom(&text)).context("Theme is not valid JSON.")?;
     let mut out = Map::new();
     for key in KEYS {
         if let Some(color) = raw[key].as_str().filter(|c| is_color(c)) {
@@ -78,6 +79,13 @@ fn read_file(name: &str) -> Result<Map<String, Value>> {
         bail!("That theme has no colors.");
     }
     Ok(out)
+}
+
+/// A theme file saved as "UTF-8 with BOM" (Windows PowerShell's default) is still valid JSON once the
+/// mark is gone (OpenBot `triage-20136`). UTF-16 is not decoded: its bytes are not UTF-8 at all, so
+/// the file stays skipped.
+fn without_bom(text: &str) -> &str {
+    text.strip_prefix('\u{feff}').unwrap_or(text)
 }
 
 /// The theme files this computer offers, newest name last.
@@ -145,6 +153,19 @@ mod tests {
         for bad in ["", "../x", "a/b", ".hidden", "a:b"] {
             assert!(check_name(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_file_saved_with_a_utf8_bom_is_read() {
+        // triage-20136: PowerShell writes "UTF-8 with BOM"; the mark broke `serde_json`.
+        let raw = "{\"background\":\"#112233\"}";
+        let with_bom = format!("\u{feff}{raw}");
+        let parsed: Value = serde_json::from_str(without_bom(&with_bom)).expect("a BOM file parses");
+        assert_eq!(parsed["background"], "#112233");
+        assert_eq!(without_bom(raw), raw, "a file without the mark is unchanged");
+        assert_eq!(without_bom(""), "");
+        // Only one mark at the very start: a second one is still invalid JSON, as it should be.
+        assert!(serde_json::from_str::<Value>(without_bom(&format!("\u{feff}{with_bom}"))).is_err());
     }
 
     #[test]
