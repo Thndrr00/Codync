@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Pantallas por bot de AppuBot (28 adiciones + UI en 4 clientes)
+
+`bdots_bot_screens.rs` añade 21 helpers puros y 7 constantes adaptados de
+`apps/desktop/src/main/core/services/botScreens.ts` de **AppuBot** (Apache 2.0): pantalla propia por
+bot en un equipo cloud, cuándo duerme por inactividad, qué pantalla usa un turno y la fila de estado.
+El endpoint `botInsights` añade el campo `botscreens`; la sección «Bot screens» se muestra en los
+cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Instalación de agente de AppuBot (26 adiciones + UI en 4 clientes)
 
 `bdots_agent_setup.rs` añade 20 helpers puros y 6 constantes adaptados de

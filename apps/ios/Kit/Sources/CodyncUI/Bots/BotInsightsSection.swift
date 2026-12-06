@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let botscreens = insights.botscreens
+                    Text(botscreens.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Screens")): \(botscreens.screens)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Awake")): \(botscreens.awake)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let agentsetup = insights.agentsetup
                     Text(agentsetup.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(agentsetup.state)").font(.footnote).foregroundStyle(Palette.secondary)

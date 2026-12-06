@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val botscreens = insights.botscreens
+            CardSection("Bot screens") {
+                row { Text(botscreens.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Screens", botscreens.screens.toString()) }
+                row { ValueRow("Awake", botscreens.awake.toString()) }
+                row { ValueRow("Watchers", botscreens.watchers.toString()) }
+            }
             val agentsetup = insights.agentsetup
             CardSection("Agent setup") {
                 row { Text(agentsetup.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -4412,6 +4412,24 @@ fn agent_setup_view() -> Value {
     })
 }
 
+/// Bot screens from AppuBot.
+fn bot_screens_view() -> Value {
+    use crate::bdots_bot_screens as s;
+
+    let status = json!({"busy": false, "activeThreadId": "t1", "control": {"key": "k"}, "waits": ["w"]});
+    let row = s::screen_row("bot1", s::STATE_ON, &status);
+    let quiet = s::screen_row("bot2", s::STATE_ON, &json!({"busy": false}));
+    json!({
+        "headline": format!("{} · {} · {}", s::SLEEP_MS / 60_000, s::SWEEP_MS / 1_000, s::turn_mode(false)),
+        "tone": if s::enabled(true) { "good" } else { "secondary" },
+        "icon": "display",
+        "screens": 2,
+        "awake": 2,
+        "watchers": s::watcher_count(&[1, 2]),
+        "summary": s::summary(&[row, quiet]),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4634,6 +4652,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "characters": characters_view(),
         "agentinput": agent_input_view(),
         "agentsetup": agent_setup_view(),
+        "botscreens": bot_screens_view(),
         "description": description,
         "model": model,
         "provider": provider,

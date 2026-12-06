@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let botscreens = &data["botscreens"];
+    if botscreens.is_object() {
+        line(buf, &mut y, tr("Bot screens").into_owned(), t.bold.patch(t.panel));
+        let headline = botscreens["headline"].as_str().unwrap_or("");
+        let screens = botscreens["screens"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {screens} screens"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let agentsetup = &data["agentsetup"];
     if agentsetup.is_object() {
         line(buf, &mut y, tr("Agent setup").into_owned(), t.bold.patch(t.panel));

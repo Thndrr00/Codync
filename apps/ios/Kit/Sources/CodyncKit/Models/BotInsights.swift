@@ -169,6 +169,7 @@ public struct BotInsights: Decodable, Sendable {
     public let characters: InsightCharacters
     public let agentinput: InsightAgentInput
     public let agentsetup: InsightAgentSetup
+    public let botscreens: InsightBotScreens
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -198,6 +199,17 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed bot screen summary.
+public struct InsightBotScreens: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let screens: Int
+    public let awake: Int
+    public let watchers: Int
     public let summary: [InsightSummaryRow]
 }
 
