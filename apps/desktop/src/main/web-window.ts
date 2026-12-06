@@ -1,0 +1,85 @@
+import { BrowserWindow } from 'electron'
+import { join } from 'node:path'
+import { localPage, sameOrigin } from './web-address'
+import { nativeTheme, shell } from 'electron'
+
+/**
+ * The windows that show a page from outside Codync: a service of the person's own, or an engine's
+ * dashboard on this computer. They share one shape and one rule: a page keeps its own origin, and
+ * anything that leaves it goes to the system browser.
+ */
+
+interface PageWindowOptions {
+  title: string
+  /** A session of its own, when the page must not share the app's sign-in. */
+  partition?: string
+  width?: number
+  height?: number
+  minWidth?: number
+  minHeight?: number
+}
+
+/** A window of Codync that shows a page: hidden until it is ready, never its own menu, links out. */
+export function pageWindow(options: PageWindowOptions): BrowserWindow {
+  const window = new BrowserWindow({
+    width: options.width ?? 1280,
+    height: options.height ?? 820,
+    minWidth: options.minWidth ?? 720,
+    minHeight: options.minHeight ?? 480,
+    title: options.title,
+    show: false,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0A0A0A' : '#FFFFFF',
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'), sandbox: true, contextIsolation: true,
+      nodeIntegration: false, webSecurity: true,
+      // A session of its own keeps that service's sign-in apart from the app's, and remembers it.
+      ...(options.partition ? { partition: options.partition } : {}),
+    },
+  })
+  window.on('ready-to-show', () => window.show())
+  window.webContents.setIgnoreMenuShortcuts(true)
+  // A link inside the page (its docs, its help) goes to the system browser.
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  // There is no menu here, and a page the person is signed in to sometimes needs a reload.
+  window.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return
+    const modifier = process.platform === 'darwin' ? input.meta : input.control
+    if (modifier && input.key.toLowerCase() === 'r') {
+      event.preventDefault()
+      window.webContents.reload()
+    }
+  })
+  // The taskbar keeps the page's name while it sets its own document title.
+  window.webContents.on('page-title-updated', (event) => event.preventDefault())
+  return window
+}
+
+/**
+ * Keeps a page inside its origin once the first load is done. The first load is ours: it may follow
+ * the page's own redirects (a canonical host, a sign-in).
+ */
+export function lockNavigation(window: BrowserWindow, origin: string) {
+  let loaded = false
+  window.webContents.on('did-finish-load', () => {
+    loaded = true
+  })
+  const guard = (event: Electron.Event, destination: string) => {
+    if (loaded && !sameOrigin(origin, destination)) event.preventDefault()
+  }
+  window.webContents.on('will-navigate', guard)
+  window.webContents.on('will-redirect', guard)
+}
+
+/**
+ * A dashboard's pages: only this computer's loopback, so what leaves it goes to the system browser.
+ */
+export function lockDashboard(window: BrowserWindow) {
+  window.webContents.on('will-navigate', (event, target) => {
+    if (localPage(target)) return
+    event.preventDefault()
+    if (/^https?:/i.test(target)) void shell.openExternal(target)
+  })
+}
