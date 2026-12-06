@@ -116,13 +116,14 @@ internal fun ServiceBrowser(service: ServiceEntry, openInBrowser: (String) -> Un
                 modifier = Modifier.padding(20.dp),
             )
             session == "own" -> Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(address, style = Type.body, color = Palette.secondary)
+                Text(displayHost(address) ?: address, style = Type.body, color = Palette.secondary)
                 SecondaryButton(tr("Open in browser")) { openInBrowser(address) }
             }
             else -> {
                 if (loading) {
                     Spinner(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
-                }                if (failure != null) {
+                }
+                if (failure != null) {
                     SecondaryButton(tr("Try again")) { failure = null; loading = true; web?.reload() }
                 }
                 key(address) {
