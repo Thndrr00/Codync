@@ -276,7 +276,11 @@ pub fn render(store: &Store, cfg: &BotConfig) -> String {
     lines.push(crate::dev_servers::BRIEF.to_owned());
     // OpenBot nightly triage-13537: OpenCode's Code Mode keeps tools inside `execute`, so a local
     // model needs the execute form and a text fallback to end a no-news scheduled run quietly.
-    if let Some(guidance) = crate::chat::routine_quiet::guidance(&cfg.backend) {
+    // OpenBot `triage-18813`: a Hermes bot, including a custom bot that runs the `hermes` command,
+    // would otherwise end that run with an empty answer and read it as a model error.
+    if let Some(guidance) =
+        crate::chat::routine_quiet::guidance(&cfg.backend, cfg.command.as_deref())
+    {
         lines.push(String::new());
         lines.push(guidance);
     }
