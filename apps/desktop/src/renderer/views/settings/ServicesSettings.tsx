@@ -191,6 +191,7 @@ function ServicesSettingsBody() {
         accessory={
           <Text size="caption" tone="tertiary">
             {configured}/{SERVICES.length}
+            {listed.length !== SERVICES.length ? ` · ${tr('{n} shown').replace('{n}', String(listed.length))}` : ''}
           </Text>
         }
         footer="Your own instances, self-hosted or hosted. Each opens in a window of Codync; the addresses stay on this computer. Codync checks the version and the latest release, and with an update command it applies the new version from here."
