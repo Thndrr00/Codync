@@ -4607,6 +4607,23 @@ fn login_scopes_view() -> Value {
     })
 }
 
+/// OS notices from AppuBot.
+fn os_notices_view() -> Value {
+    use crate::bdots_os_notices as n;
+
+    let payload =
+        n::notice_payload("ntf_1", "Ada finished", "All done", Some("th1"), None, "success", Some("finished"), 10);
+    json!({
+        "headline": format!("{} · {} · {}", n::BUNDLE_ID, n::AT_COMPUTER_MS / 1_000, n::CLOUD_NOTICES_KEPT),
+        "tone": if payload["level"].as_str() == Some("success") { "good" } else { "secondary" },
+        "icon": "bell.badge",
+        "access": n::access_label("granted"),
+        "channel": n::notice_channel(false, true, true, false),
+        "seq": n::next_seq(3),
+        "summary": n::summary("granted", 4, 4),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4840,6 +4857,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "filestore": files_view(),
         "planlimits": plan_limits_view(),
         "loginscopes": login_scopes_view(),
+        "osnotices": os_notices_view(),
         "description": description,
         "model": model,
         "provider": provider,

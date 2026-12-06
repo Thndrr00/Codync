@@ -180,6 +180,7 @@ public struct BotInsights: Decodable, Sendable {
     public let filestore: InsightFileStore
     public let planlimits: InsightPlanLimits
     public let loginscopes: InsightLoginScopes
+    public let osnotices: InsightOsNotices
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -209,6 +210,17 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed OS notification summary.
+public struct InsightOsNotices: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let access: String
+    public let channel: String
+    public let seq: Int
     public let summary: [InsightSummaryRow]
 }
 

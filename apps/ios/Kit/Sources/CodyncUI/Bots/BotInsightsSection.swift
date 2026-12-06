@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let osnotices = insights.osnotices
+                    Text(osnotices.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Access")): \(osnotices.access)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Channel")): \(osnotices.channel)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let loginscopes = insights.loginscopes
                     Text(loginscopes.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Mode")): \(loginscopes.mode)").font(.footnote).foregroundStyle(Palette.secondary)

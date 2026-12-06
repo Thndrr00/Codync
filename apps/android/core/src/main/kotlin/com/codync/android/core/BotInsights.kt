@@ -183,8 +183,17 @@ data class BotInsights(
     val filestore: InsightFileStore = InsightFileStore(),
     val planlimits: InsightPlanLimits = InsightPlanLimits(),
     val loginscopes: InsightLoginScopes = InsightLoginScopes(),
+    val osnotices: InsightOsNotices = InsightOsNotices(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed OS notification summary. */
+@Serializable
+data class InsightOsNotices(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val access: String = "", val channel: String = "", val seq: Int = 0,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed login scope summary. */

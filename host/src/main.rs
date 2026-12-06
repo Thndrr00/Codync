@@ -129,6 +129,7 @@ mod bdots_notify;
 mod bdots_ogg;
 mod bdots_openbot;
 mod bdots_opendots;
+mod bdots_os_notices;
 mod bdots_palette;
 mod bdots_pcm_audio;
 mod bdots_phone_chat_coucou;

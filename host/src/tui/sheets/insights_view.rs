@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let osnotices = &data["osnotices"];
+    if osnotices.is_object() {
+        line(buf, &mut y, tr("Notifications").into_owned(), t.bold.patch(t.panel));
+        let headline = osnotices["headline"].as_str().unwrap_or("");
+        let access = osnotices["access"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {access}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let loginscopes = &data["loginscopes"];
     if loginscopes.is_object() {
         line(buf, &mut y, tr("Logins").into_owned(), t.bold.patch(t.panel));

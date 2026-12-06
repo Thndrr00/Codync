@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Avisos del sistema de AppuBot (27 adiciones + UI en 4 clientes)
+
+`bdots_os_notices.rs` añade 19 helpers puros y 7 constantes adaptados de
+`apps/desktop/src/main/core/services/notifications.ts` de **AppuBot** (Apache 2.0): toast en la app
+frente a notificación del sistema, si hay alguien en el equipo, contador de avisos cloud, destino del
+clic y enlaces a los ajustes de cada sistema. El endpoint `botInsights` añade el campo `osnotices`; la
+sección «Notifications» se muestra en los cuatro clientes. Reutiliza `bdots_desk` y `bdots_agent_input`.
+
 ## Ámbitos de inicio de sesión de AppuBot (26 adiciones + UI en 4 clientes)
 
 `bdots_logins.rs` añade 18 helpers puros y 6 constantes adaptados de

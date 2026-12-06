@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val osnotices = insights.osnotices
+            CardSection("Notifications") {
+                row { Text(osnotices.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Access", osnotices.access) }
+                row { ValueRow("Channel", osnotices.channel) }
+                row { ValueRow("Counter", osnotices.seq.toString()) }
+            }
             val loginscopes = insights.loginscopes
             CardSection("Logins") {
                 row { Text(loginscopes.headline, style = Type.subheadline.semibold, color = Palette.text) }
