@@ -4589,6 +4589,24 @@ fn plan_limits_view() -> Value {
     })
 }
 
+/// Login scopes from AppuBot.
+fn login_scopes_view() -> Value {
+    use crate::bdots_logins as l;
+
+    let scope = l::scope_of_bot(Some(l::MODE_OWN), Some("m1"));
+    let line = l::bot_logins_line(Some(l::MODE_OWN), Some("ada@acme.com"), Some("m1"));
+    json!({
+        "headline": format!("{} · {} · {}", l::MODE_OWN, l::MEMBER_PREFIX, l::MEMBERS_DIR),
+        "tone": if l::own(Some(l::MODE_OWN)) { "good" } else { "secondary" },
+        "icon": "person.badge.key",
+        "members": 1,
+        "mode": l::MODE_OWN,
+        "line": line.unwrap_or_default(),
+        "scope": scope,
+        "summary": l::summary(1, Some(l::MODE_OWN), "member:m1"),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4821,6 +4839,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "skilllibrary": skills_view(),
         "filestore": files_view(),
         "planlimits": plan_limits_view(),
+        "loginscopes": login_scopes_view(),
         "description": description,
         "model": model,
         "provider": provider,

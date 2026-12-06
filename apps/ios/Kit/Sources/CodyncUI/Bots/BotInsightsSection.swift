@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let loginscopes = insights.loginscopes
+                    Text(loginscopes.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Mode")): \(loginscopes.mode)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Scope")): \(loginscopes.scope)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let planlimits = insights.planlimits
                     Text(planlimits.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Windows")): \(planlimits.windows)").font(.footnote).foregroundStyle(Palette.secondary)

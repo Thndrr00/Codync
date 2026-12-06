@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Ámbitos de inicio de sesión de AppuBot (26 adiciones + UI en 4 clientes)
+
+`bdots_logins.rs` añade 18 helpers puros y 6 constantes adaptados de
+`apps/desktop/src/main/core/services/logins.ts` de **AppuBot** (Apache 2.0): ámbitos `member:<id>` y
+`member:unassigned`, carpetas por miembro (0700), entorno de inicio de sesión, línea «usa los logins
+de…» y filas de miembros. El endpoint `botInsights` añade el campo `loginscopes`; la sección
+«Logins» se muestra en los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Límites de plan de AppuBot (30 adiciones + UI en 4 clientes)
 
 `bdots_plan_limits.rs` añade 20 helpers puros y 12 constantes adaptados de

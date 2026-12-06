@@ -179,6 +179,7 @@ public struct BotInsights: Decodable, Sendable {
     public let skilllibrary: InsightSkillLibrary
     public let filestore: InsightFileStore
     public let planlimits: InsightPlanLimits
+    public let loginscopes: InsightLoginScopes
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -208,6 +209,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed login scope summary.
+public struct InsightLoginScopes: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let members: Int
+    public let mode: String
+    public let line: String
+    public let scope: String
     public let summary: [InsightSummaryRow]
 }
 

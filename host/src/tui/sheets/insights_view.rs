@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let loginscopes = &data["loginscopes"];
+    if loginscopes.is_object() {
+        line(buf, &mut y, tr("Logins").into_owned(), t.bold.patch(t.panel));
+        let headline = loginscopes["headline"].as_str().unwrap_or("");
+        let scope = loginscopes["scope"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {scope}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let planlimits = &data["planlimits"];
     if planlimits.is_object() {
         line(buf, &mut y, tr("Plan limits").into_owned(), t.bold.patch(t.panel));

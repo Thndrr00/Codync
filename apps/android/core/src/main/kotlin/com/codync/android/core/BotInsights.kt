@@ -182,8 +182,17 @@ data class BotInsights(
     val skilllibrary: InsightSkillLibrary = InsightSkillLibrary(),
     val filestore: InsightFileStore = InsightFileStore(),
     val planlimits: InsightPlanLimits = InsightPlanLimits(),
+    val loginscopes: InsightLoginScopes = InsightLoginScopes(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed login scope summary. */
+@Serializable
+data class InsightLoginScopes(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val members: Int = 0, val mode: String = "", val line: String = "", val scope: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed plan limits summary. */

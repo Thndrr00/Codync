@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val loginscopes = insights.loginscopes
+            CardSection("Logins") {
+                row { Text(loginscopes.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Mode", loginscopes.mode) }
+                row { ValueRow("Members", loginscopes.members.toString()) }
+                row { ValueRow("Scope", loginscopes.scope) }
+            }
             val planlimits = insights.planlimits
             CardSection("Plan limits") {
                 row { Text(planlimits.headline, style = Type.subheadline.semibold, color = Palette.text) }

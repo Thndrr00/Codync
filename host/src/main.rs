@@ -107,6 +107,7 @@ mod bdots_links;
 mod bdots_live_frames;
 mod bdots_liveness;
 mod bdots_localfmt;
+mod bdots_logins;
 mod bdots_mail;
 mod bdots_mail_plan;
 mod bdots_mailtext;
