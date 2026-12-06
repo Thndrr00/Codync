@@ -189,6 +189,7 @@ public struct BotInsights: Decodable, Sendable {
     public let handoffs: InsightHandoffs
     public let todaydigest: InsightTodayDigest
     public let docmake: InsightDocMake
+    public let worknotes: InsightWorkNotes
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -218,6 +219,17 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed work note summary.
+public struct InsightWorkNotes: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let sent: Int
+    public let left: Int
+    public let note: String
     public let summary: [InsightSummaryRow]
 }
 

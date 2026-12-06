@@ -4764,6 +4764,23 @@ fn documents_view() -> Value {
     })
 }
 
+/// Work notes from AppuBot.
+fn work_notes_view() -> Value {
+    use crate::bdots_work_notes as n;
+
+    let state = n::new_state();
+    let taken = n::take_note(&state, "Reading the invoice now");
+    json!({
+        "headline": format!("{} · {} · {}", n::NOTE_MAX_CHARS, n::TURN_MAX, taken["state"]["sent"]),
+        "tone": if taken["ok"].as_bool() == Some(true) { "good" } else { "secondary" },
+        "icon": "text.bubble",
+        "sent": taken["state"]["sent"].as_u64().unwrap_or(0),
+        "left": n::remaining(&taken["state"]),
+        "note": n::note_key("Reading the invoice now"),
+        "summary": n::summary(taken["state"]["sent"].as_u64().unwrap_or(0), false),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5006,6 +5023,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "handoffs": handoffs_view(),
         "todaydigest": today_digest_view(),
         "docmake": documents_view(),
+        "worknotes": work_notes_view(),
         "description": description,
         "model": model,
         "provider": provider,

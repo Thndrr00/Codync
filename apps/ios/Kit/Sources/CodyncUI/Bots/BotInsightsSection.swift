@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let worknotes = insights.worknotes
+                    Text(worknotes.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Sent")): \(worknotes.sent)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Left")): \(worknotes.left)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let docmake = insights.docmake
                     Text(docmake.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Made")): \(docmake.made)").font(.footnote).foregroundStyle(Palette.secondary)

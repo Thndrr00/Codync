@@ -124,6 +124,15 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Notas de trabajo de AppuBot (24 adiciones + UI en 4 clientes)
+
+`bdots_work_notes.rs` añade 18 helpers puros y 6 constantes adaptados de
+`apps/desktop/src/main/core/services/notes.ts` de **AppuBot** (Apache 2.0): tope de 500 caracteres,
+clave que compara notas por letras y dígitos, rechazo de repetidas, límite de 30 por turno, nota que se
+debe al usuario, y el motivo que lee el bot en cada rechazo (incluida la corrida programada de una
+rutina). El endpoint `botInsights` añade el campo `worknotes`; la sección «Work notes» se muestra en los
+cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Documentos del bot de AppuBot (25 adiciones + UI en 4 clientes)
 
 `bdots_documents.rs` añade 19 helpers puros y 6 constantes adaptados de
