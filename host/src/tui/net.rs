@@ -1,6 +1,7 @@
 //! Host API over HTTP: JSON commands and the SSE event stream (same wire as the apps).
 
 pub mod agentes_chat;
+pub mod agentes_chat_rest;
 pub mod artifacts;
 pub mod files;
 

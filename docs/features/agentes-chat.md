@@ -95,6 +95,15 @@ modules with unit tests, API methods and typed bridges in all four clients:
 | `c498dca6fb`, `17d0ac85bb` | A non-critical event on a savepoint that cannot fail the change, and a conversation that opens at its end instead of following a late cached reply | `chat/{savepoint_event,chat_scroll,frame_clock}.rs` |
 | `e0a95ac325`, `4c32ee7fc3`, `3b4c6f2e55`, `ba2378e59b`, `d3fe077c65` | Long replies split without breaking code fences, model prose with invented numbers rejected, one talk state per work row with repeated rows folded, model quotes checked against the stored instructions, and a withheld local MCP server explained once per run | `chat/{message_split,fact_numbers,talk_line,claim_check,withheld_mcp}.rs` |
 
+A fifth pass closed the client gap and fixed four real errors: all **71 host methods** now have a
+named bridge in each of the four clients (24 typed conveniences in `agentes-chat.ts`,
+`HostClient+AgentesChat.swift`, `AgentesChat.kt` and `tui/net/agentes_chat.rs`, plus 47 in the
+`*-rest` companions). The fixes were a missing Swift `SavepointEventAnswer`, a Kotlin presence
+decoder that threw on JSON `null`, an `agentQuality` answer that could be bare `null`, and a
+`clippy::cast_precision_loss` warning in the week statistics. Six more pure host rules were added:
+`chat/{untrusted_text,public_url,stuck_run,autonomy,confirmation_code,mission_limits}.rs`, with
+tests, API methods and bridges. No build was run at the author's request.
+
 Not taken from this pass: catalog/Storybook tooling, CI and picture-sealing, product analytics,
 onboarding, billing, roles/tenancy, right hand, live files/office, server push and canvas screens.
 The KPI number extractor (`caa9b3c9e7`) and the global job-lane slots (`24cc431a06`) were also left

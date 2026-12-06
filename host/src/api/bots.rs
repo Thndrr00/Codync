@@ -78,6 +78,41 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         "listOpenItems" | "dismissOpenItem" | "listBookmarks" | "saveBookmark" | "deleteBookmark" => {
             crate::chat::open_items::api_call(hub, method, &b)?
         }
+        "untrustedBlock" => crate::chat::untrusted_text::neutralize(
+            b["source"].as_str().unwrap_or("external"),
+            str_arg(&b, "text")?,
+            usize::try_from(b["max"].as_u64().unwrap_or(8_000)).unwrap_or(8_000),
+        ),
+        "publicUrl" => json!({"allowed": crate::chat::public_url::public_url(
+            str_arg(&b, "url")?,
+            b["localMcp"] == true,
+        )}),
+        "stuckRun" => crate::chat::stuck_run::decision(
+            usize::try_from(b["calls"].as_u64().unwrap_or(0)).unwrap_or(usize::MAX),
+            usize::try_from(b["errors"].as_u64().unwrap_or(0)).unwrap_or(usize::MAX),
+            usize::try_from(b["failing"].as_u64().unwrap_or(0)).unwrap_or(usize::MAX),
+            usize::try_from(b["stale"].as_u64().unwrap_or(0)).unwrap_or(usize::MAX),
+            b["probability"].as_f64(),
+        ),
+        "autonomy" => crate::chat::autonomy::normalize(&b["settings"]),
+        "mayCall" => json!({"allowed": crate::chat::autonomy::may_call(
+            b["mode"].as_str().unwrap_or("all"),
+            &b["listed"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect::<Vec<_>>())
+                .unwrap_or_default(),
+            str_arg(&b, "agentId")?,
+            b["sameProject"] == true,
+            b["otherProjects"] == true,
+        )}),
+        "codeVerdict" => json!({"verdict": crate::chat::confirmation_code::verdict(
+            b["hashed"].as_str(),
+            str_arg(&b, "suppliedHash")?,
+            b["tries"].as_u64().unwrap_or(0),
+            b["now"].as_i64().unwrap_or(crate::store::now_ms()),
+            b["sentAt"].as_i64().unwrap_or(0),
+        )}),
+        "missionLimits" => crate::chat::mission_limits::table(),
         "messageSplit" => json!({"parts": crate::chat::message_split::split(
             str_arg(&b, "text")?,
             usize::try_from(b["max"].as_u64().unwrap_or(crate::chat::message_split::MAX_MESSAGE_LENGTH as u64))

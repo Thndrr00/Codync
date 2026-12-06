@@ -169,6 +169,12 @@ public struct WithheldStep: Decodable, Sendable {
     public let step: MissingMcp?
 }
 
+public struct SavepointEventAnswer: Decodable, Sendable {
+    public let committed: Bool?
+    public let dropped: Bool?
+    public let skipped: Bool?
+}
+
 public extension HostClient {
     func presence(botId: String) async throws -> PresenceStatus? {
         struct Res: Decodable { var status: PresenceStatus? }

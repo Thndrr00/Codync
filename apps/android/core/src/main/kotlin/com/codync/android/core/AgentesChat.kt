@@ -3,6 +3,7 @@ package com.codync.android.core
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
@@ -94,6 +95,7 @@ data class SavepointEventAnswer(
     val committed: Boolean? = null,
     val dropped: Boolean? = null,
     val skipped: Boolean? = null,
+    val jobs: JsonElement? = null,
 )
 
 @Serializable
@@ -133,14 +135,21 @@ private val chatJson = Json { ignoreUnknownKeys = true }
 
 private fun strings(values: List<String>) = buildJsonArray { values.forEach { add(it) } }
 
-suspend fun EncryptedChannel.presence(botId: String): PresenceStatus? =
-    chatJson.decodeFromJsonElement(call("botPresence", buildJsonObject { put("botId", botId) })
-        .jsonObject["status"] ?: return null)
+private suspend fun EncryptedChannel.presenceStatus(botId: String, status: String? = null, until: Long? = null): PresenceStatus? {
+    val body = buildJsonObject {
+        put("botId", botId)
+        status?.let { put("status", it) }
+        until?.let { put("until", it) }
+    }
+    val value = call("botPresence", body).jsonObject["status"] ?: return null
+    if (value is JsonNull) return null
+    return chatJson.decodeFromJsonElement(value)
+}
+
+suspend fun EncryptedChannel.presence(botId: String): PresenceStatus? = presenceStatus(botId)
 
 suspend fun EncryptedChannel.setPresence(botId: String, status: String, until: Long? = null): PresenceStatus? =
-    chatJson.decodeFromJsonElement(call("botPresence", buildJsonObject {
-        put("botId", botId); put("status", status); until?.let { put("until", it) }
-    }).jsonObject["status"] ?: return null)
+    presenceStatus(botId, status, until)
 
 suspend fun EncryptedChannel.setup(botId: String): SetupChecklist =
     chatJson.decodeFromJsonElement(call("botSetup", buildJsonObject { put("botId", botId) }))

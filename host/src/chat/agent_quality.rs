@@ -6,6 +6,8 @@
 //! without a flag means the agent worked as usual. The host measures, stores one row per agent/week,
 //! and a client only renders what the host answered.
 
+#![allow(clippy::cast_precision_loss)] // week counts and nano-costs exceed f64's exact-integer range
+
 use serde_json::{Value, json};
 
 pub const USUAL_WEEKS: usize = 4;
@@ -136,7 +138,7 @@ fn numbers(v: &Value) -> Numbers {
 /// Host entry point: `weeks` is newest first, this week then up to four prior weeks.
 pub fn from_weeks(weeks: &[Value]) -> Value {
     let mut rows = weeks.iter().map(numbers);
-    let Some(now) = rows.next() else { return Value::Null };
+    let Some(now) = rows.next() else { return json!({"flag": Value::Null}) };
     let prior: Vec<Numbers> = rows.take(USUAL_WEEKS).collect();
     match flag(&now, &prior) {
         Some(f) => json!({"flag": f, "week": week_of(crate::store::now_ms())}),
