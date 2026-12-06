@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ServiceState } from '../../../shared/models'
-import { serviceRows, serviceWeight, isDefaultAddress } from './service-order.ts'
+import { SERVICES } from '../../../shared/services.ts'
+import { isDefaultAddress, serviceRows, serviceWeight } from './service-order.ts'
 
 const state = (patch: Partial<ServiceState>): ServiceState => ({
   url: null,
@@ -25,11 +26,25 @@ test('a newer release comes before a failed check, an address and an untouched s
 })
 
 test('the rows are the whole catalog when nothing is typed, most urgent first', () => {
-  const rows = serviceRows({ gitea: state({ url: 'https://git.example.com', updateAvailable: true }) }, '')
-  assert.ok(rows.length > 30)
+  const rows = serviceRows(SERVICES, { gitea: state({ url: 'https://git.example.com', updateAvailable: true }) }, '')
+  assert.equal(rows.length, SERVICES.length)
   assert.equal(rows[0].id, 'gitea')
   // Everything else keeps the catalog's order behind it.
   assert.equal(rows.at(-1)?.id, 'omniroute')
+})
+
+test('a search matches a name, an id, an address or an error', () => {
+  const services = {
+    omniroute: state({ defaultUrl: 'http://127.0.0.1:20128/' }),
+    gitea: state({ url: 'https://git.example.com', error: 'nothing answers' }),
+  }
+  assert.deepEqual(serviceRows(SERVICES, services, 'omni').map((row) => row.id), ['omniroute'])
+  assert.deepEqual(serviceRows(SERVICES, services, 'GIT').map((row) => row.id), ['gitea'])
+  assert.deepEqual(serviceRows(SERVICES, services, '20128').map((row) => row.id), ['omniroute'])
+  assert.deepEqual(serviceRows(SERVICES, services, 'answers').map((row) => row.id), ['gitea'])
+  assert.deepEqual(serviceRows(SERVICES, services, 'nothing like this'), [])
+  // An untouched service still answers to its placeholder, the hint in its field.
+  assert.ok(serviceRows(SERVICES, {}, 'penpot.example.com').some((row) => row.id === 'penpot'))
 })
 
 test("an address that is only this computer's default is told apart from one typed in", () => {
@@ -40,18 +55,4 @@ test("an address that is only this computer's default is told apart from one typ
   // A service with no default at all never counts as one.
   assert.equal(isDefaultAddress(state({ url: 'https://git.example.com' })), false)
   assert.equal(isDefaultAddress(undefined), false)
-})
-
-test('a search matches a name, an id, an address or an error', () => {
-  const services = {
-    omniroute: state({ defaultUrl: 'http://127.0.0.1:20128/' }),
-    gitea: state({ url: 'https://git.example.com', error: 'nothing answers' }),
-  }
-  assert.deepEqual(serviceRows(services, 'omni').map((row) => row.id), ['omniroute'])
-  assert.deepEqual(serviceRows(services, 'GIT').map((row) => row.id), ['gitea'])
-  assert.deepEqual(serviceRows(services, '20128').map((row) => row.id), ['omniroute'])
-  assert.deepEqual(serviceRows(services, 'answers').map((row) => row.id), ['gitea'])
-  assert.deepEqual(serviceRows(services, 'nothing like this'), [])
-  // An untouched service still answers to its placeholder, the hint in its field.
-  assert.ok(serviceRows({}, 'penpot.example.com').some((row) => row.id === 'penpot'))
 })

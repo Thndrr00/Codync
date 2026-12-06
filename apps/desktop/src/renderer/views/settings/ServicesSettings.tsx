@@ -79,7 +79,7 @@ function ServicesSettingsBody() {
    * The list as the search narrows it: a service with a newer release, an address or a check in
    * progress comes first, so the ones that need a hand are not buried under the idle ones.
    */
-  const listed = useMemo(() => serviceRows(services, query), [services, query])
+  const listed = useMemo(() => serviceRows(SERVICES, services, query), [services, query])
   const act = (id: string, method: string, body: object, wait = 20_000) =>
     store.ready().then(async (client) => {
       setBusy(id)

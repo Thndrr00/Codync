@@ -1,12 +1,8 @@
-import { SERVICES } from '../../../shared/services.ts'
 import type { ServiceState } from '../../../shared/models'
+import type { Service } from '../../../shared/services'
 
 /** A service's row in Settings, and how far down the page it goes. */
-export interface ServiceRow {
-  id: string
-  title: string
-  placeholder: string
-  releases: string
+export interface ServiceRow extends Service {
   /** 0: a newer release; 1: a failed check; 2: an address; 3: nothing yet. */
   weight: number
 }
@@ -29,17 +25,19 @@ export function isDefaultAddress(live: ServiceState | undefined): boolean {
  * id, either address, the check's error and the placeholder shown in the field.
  */
 export function serviceRows(
+  catalog: readonly Service[],
   services: Record<string, ServiceState | undefined>,
   query: string,
 ): ServiceRow[] {
   const needle = query.trim().toLowerCase()
-  return SERVICES.filter((service) => {
-    if (needle === '') return true
-    const live = services[service.id]
-    return [service.title, service.id, live?.url, live?.defaultUrl, live?.error, service.placeholder]
-      .filter((text): text is string => Boolean(text))
-      .some((text) => text.toLowerCase().includes(needle))
-  })
+  return catalog
+    .filter((service) => {
+      if (needle === '') return true
+      const live = services[service.id]
+      return [service.title, service.id, live?.url, live?.defaultUrl, live?.error, service.placeholder]
+        .filter((text): text is string => Boolean(text))
+        .some((text) => text.toLowerCase().includes(needle))
+    })
     .map((service) => ({ ...service, weight: serviceWeight(services[service.id]) }))
     // sort is stable, so the catalog's own order survives within one weight.
     .sort((a, b) => a.weight - b.weight)
