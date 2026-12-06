@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let usagedb = insights.usagedb
+                    Text(usagedb.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Rows")): \(usagedb.rows)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Databases")): \(usagedb.databases)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let usagelogs = insights.usagelogs
                     Text(usagelogs.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Models")): \(usagelogs.models)").font(.footnote).foregroundStyle(Palette.secondary)

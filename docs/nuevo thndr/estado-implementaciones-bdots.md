@@ -124,6 +124,15 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Bases SQLite de uso de AppuBot (29 adiciones + UI en 4 clientes)
+
+`bdots_usage_db.rs` añade 20 helpers puros y 9 constantes adaptados de
+`apps/desktop/src/main/core/services/usageSqlite.ts` de **AppuBot** (Apache 2.0, lectura de OpenCode
+adaptada de T3 Code, MIT): bases OpenCode válidas y su orden, tablas/columnas presentes, listas de
+`SELECT` y `WHERE`, paseo paginado por `rowid`, carpetas de sesión y ficheros de almacén antiguos. El
+endpoint `botInsights` añade el campo `usagedb`; la sección «Usage databases» se muestra en los cuatro
+clientes. Reutiliza `bdots_desk`.
+
 ## Logs de uso de AppuBot (31 adiciones + UI en 4 clientes)
 
 `bdots_usage_logs.rs` añade 24 helpers puros y 7 constantes adaptados de

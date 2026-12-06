@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let usagedb = &data["usagedb"];
+    if usagedb.is_object() {
+        line(buf, &mut y, tr("Usage databases").into_owned(), t.bold.patch(t.panel));
+        let headline = usagedb["headline"].as_str().unwrap_or("");
+        let rows = usagedb["rows"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {rows} rows"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let usagelogs = &data["usagelogs"];
     if usagelogs.is_object() {
         line(buf, &mut y, tr("Usage logs").into_owned(), t.bold.patch(t.panel));

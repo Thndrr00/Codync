@@ -4659,6 +4659,23 @@ fn usage_logs_view() -> Value {
     })
 }
 
+/// Usage databases from AppuBot.
+fn usage_db_view() -> Value {
+    use crate::bdots_usage_db as d;
+
+    let databases = d::order_databases(&["opencode-beta.db".to_owned(), "opencode.db".to_owned()]);
+    json!({
+        "headline": format!("{} · {} · {}", d::OPENCODE_DB, d::PAGE, d::BUSY_MS),
+        "tone": if databases.first().is_some_and(|name| name == d::OPENCODE_DB) { "good" } else { "secondary" },
+        "icon": "cylinder.split.1x2",
+        "rows": 3,
+        "databases": databases.len(),
+        "skipped": 0,
+        "database": databases.first().cloned().unwrap_or_default(),
+        "summary": d::summary(3, databases.len(), 0),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4895,6 +4912,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "osnotices": os_notices_view(),
         "phonepush": phone_push_view(),
         "usagelogs": usage_logs_view(),
+        "usagedb": usage_db_view(),
         "description": description,
         "model": model,
         "provider": provider,
