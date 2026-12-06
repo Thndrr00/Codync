@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let planlimits = insights.planlimits
+                    Text(planlimits.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Windows")): \(planlimits.windows)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("State")): \(planlimits.state)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let files = insights.filestore
                     Text(files.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Files")): \(files.files)").font(.footnote).foregroundStyle(Palette.secondary)

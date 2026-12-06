@@ -135,6 +135,7 @@ mod bdots_picker;
 mod bdots_pill_colors;
 mod bdots_pills;
 mod bdots_plan;
+mod bdots_plan_limits;
 mod bdots_plan_pills;
 mod bdots_plans;
 mod bdots_plugins;

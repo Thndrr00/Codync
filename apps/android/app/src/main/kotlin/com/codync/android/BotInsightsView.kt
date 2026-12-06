@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val planlimits = insights.planlimits
+            CardSection("Plan limits") {
+                row { Text(planlimits.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Windows", planlimits.windows.toString()) }
+                row { ValueRow("Agents", planlimits.agents.toString()) }
+                row { ValueRow("State", planlimits.state) }
+            }
             val files = insights.filestore
             CardSection("Files") {
                 row { Text(files.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let planlimits = &data["planlimits"];
+    if planlimits.is_object() {
+        line(buf, &mut y, tr("Plan limits").into_owned(), t.bold.patch(t.panel));
+        let headline = planlimits["headline"].as_str().unwrap_or("");
+        let windows = planlimits["windows"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {windows} windows"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let filestore = &data["filestore"];
     if filestore.is_object() {
         line(buf, &mut y, tr("Files").into_owned(), t.bold.patch(t.panel));

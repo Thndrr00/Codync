@@ -178,6 +178,7 @@ public struct BotInsights: Decodable, Sendable {
     public let acpregistry: InsightAcpRegistry
     public let skilllibrary: InsightSkillLibrary
     public let filestore: InsightFileStore
+    public let planlimits: InsightPlanLimits
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -207,6 +208,17 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed plan limits summary.
+public struct InsightPlanLimits: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let windows: Int
+    public let agents: Int
+    public let state: String
     public let summary: [InsightSummaryRow]
 }
 

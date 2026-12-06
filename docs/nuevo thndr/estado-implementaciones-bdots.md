@@ -124,6 +124,15 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Límites de plan de AppuBot (30 adiciones + UI en 4 clientes)
+
+`bdots_plan_limits.rs` añade 20 helpers puros y 12 constantes adaptados de
+`apps/desktop/src/main/core/services/limits.ts` de **AppuBot** (Apache 2.0): cuándo se releen los
+límites (fresco, forzado, tras un turno, tras un reinicio de ventana, con retroceso), porcentaje y
+tono restantes, agentes con límites, comparación de versiones de Antigravity y cola del rollout de
+Codex. El endpoint `botInsights` añade el campo `planlimits`; la sección «Plan limits» se muestra en
+los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Archivos y skills de AppuBot (55 adiciones + UI en 4 clientes)
 
 `bdots_files.rs` añade 18 helpers puros y 8 constantes adaptados de

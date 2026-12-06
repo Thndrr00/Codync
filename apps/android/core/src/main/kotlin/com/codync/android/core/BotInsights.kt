@@ -181,8 +181,17 @@ data class BotInsights(
     val acpregistry: InsightAcpRegistry = InsightAcpRegistry(),
     val skilllibrary: InsightSkillLibrary = InsightSkillLibrary(),
     val filestore: InsightFileStore = InsightFileStore(),
+    val planlimits: InsightPlanLimits = InsightPlanLimits(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed plan limits summary. */
+@Serializable
+data class InsightPlanLimits(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val windows: Int = 0, val agents: Int = 0, val state: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed skill library summary. */

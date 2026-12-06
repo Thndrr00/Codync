@@ -4572,6 +4572,23 @@ fn files_view() -> Value {
     })
 }
 
+/// Plan limits from AppuBot.
+fn plan_limits_view() -> Value {
+    use crate::bdots_plan_limits as l;
+
+    let rows = vec![l::window_row("session", 42, Some(9_000)), l::window_row("week", 0, None)];
+    let antigravity = l::antigravity_ok(Some("1.4.1"));
+    json!({
+        "headline": format!("{} · {} · {}", l::AGENTS.len(), l::STALE_MS / 60_000, l::POLL_MS / 60_000),
+        "tone": if antigravity.as_ref().is_some_and(|check| check.is_ok()) { "good" } else { "secondary" },
+        "icon": "gauge.with.dots.needle.50percent",
+        "windows": rows.len(),
+        "agents": l::AGENTS.len(),
+        "state": l::read_reason(1_000_000, None, None, None, "none", false, false).unwrap_or("idle"),
+        "summary": l::summary(rows.len(), l::AGENTS.len(), false),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4803,6 +4820,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "acpregistry": acp_registry_view(),
         "skilllibrary": skills_view(),
         "filestore": files_view(),
+        "planlimits": plan_limits_view(),
         "description": description,
         "model": model,
         "provider": provider,
