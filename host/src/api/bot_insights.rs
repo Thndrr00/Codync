@@ -4538,6 +4538,40 @@ fn acp_registry_view() -> Value {
     })
 }
 
+/// Skills from AppuBot.
+fn skills_view() -> Value {
+    use crate::bdots_skills as s;
+
+    let slug = s::skill_slug("PDF Tools").unwrap_or_default();
+    let raw = "---\nname: pdf-tools\ndescription: \"Fill PDF forms\"\n---\n\nBody here\n";
+    let parsed = s::parse_skill_md(raw);
+    json!({
+        "headline": format!("{} · {} · {}", s::SKILLS_DIR, slug, s::SLUG_MAX),
+        "tone": if parsed.name.is_some() { "good" } else { "secondary" },
+        "icon": "book.closed",
+        "skills": 1,
+        "taught": 0,
+        "slug": slug,
+        "summary": s::summary(1, 0, &s::skill_slug("PDF Tools").unwrap_or_default()),
+    })
+}
+
+/// File attachments from AppuBot.
+fn files_view() -> Value {
+    use crate::bdots_files as f;
+
+    let name = f::safe_name("What?.mp3");
+    json!({
+        "headline": format!("{} · {} · {}", name, f::NAME_MAX, f::DELIVER_MAX / (1024 * 1024 * 1024)),
+        "tone": if f::name_is_safe(&name) { "good" } else { "secondary" },
+        "icon": "paperclip",
+        "files": 1,
+        "pages": 0,
+        "name": name,
+        "summary": f::summary(1, 0, &f::safe_name("What?.mp3")),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4767,6 +4801,8 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "telegramshared": telegram_shared_view(),
         "agentcursor": agent_cursor_view(),
         "acpregistry": acp_registry_view(),
+        "skilllibrary": skills_view(),
+        "filestore": files_view(),
         "description": description,
         "model": model,
         "provider": provider,

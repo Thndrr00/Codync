@@ -124,6 +124,16 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Archivos y skills de AppuBot (55 adiciones + UI en 4 clientes)
+
+`bdots_files.rs` añade 18 helpers puros y 8 constantes adaptados de
+`apps/desktop/src/main/core/services/files.ts` de **AppuBot** (Apache 2.0): nombres que todo sistema
+guarda, nombres únicos, rutas entregables y su límite de 2 GB, nombres de páginas HTML y tipos MIME.
+`bdots_skills.rs` añade 14 helpers puros y 6 constantes de `skills.ts`: slug de skill, frontmatter de
+`SKILL.md`, render del cuerpo, marca de enseñada y filas ordenadas. El endpoint `botInsights` añade
+los campos `filestore` y `skilllibrary` (nombres libres: `files` y `skills` ya existían); las secciones
+«Files» y «Skills» se muestran en los cuatro clientes. Reutiliza `bdots_desk` y `bdots_agent_input`.
+
 ## Catálogo ACP de AppuBot (29 adiciones + UI en 4 clientes)
 
 `bdots_acp_registry.rs` añade 20 helpers puros y 9 constantes adaptados de

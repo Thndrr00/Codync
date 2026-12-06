@@ -41,6 +41,20 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val files = insights.filestore
+            CardSection("Files") {
+                row { Text(files.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Files", files.files.toString()) }
+                row { ValueRow("Pages", files.pages.toString()) }
+                row { ValueRow("Name", files.name) }
+            }
+            val skills = insights.skilllibrary
+            CardSection("Skills") {
+                row { Text(skills.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Skills", skills.skills.toString()) }
+                row { ValueRow("Taught", skills.taught.toString()) }
+                row { ValueRow("Slug", skills.slug) }
+            }
             val acpregistry = insights.acpregistry
             CardSection("ACP registry") {
                 row { Text(acpregistry.headline, style = Type.subheadline.semibold, color = Palette.text) }

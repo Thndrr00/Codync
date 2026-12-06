@@ -176,6 +176,8 @@ public struct BotInsights: Decodable, Sendable {
     public let telegramshared: InsightTelegram
     public let agentcursor: InsightAgentCursor
     public let acpregistry: InsightAcpRegistry
+    public let skilllibrary: InsightSkillLibrary
+    public let filestore: InsightFileStore
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -205,6 +207,28 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed skill library summary.
+public struct InsightSkillLibrary: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let skills: Int
+    public let taught: Int
+    public let slug: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed file store summary.
+public struct InsightFileStore: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let files: Int
+    public let pages: Int
+    public let name: String
     public let summary: [InsightSummaryRow]
 }
 

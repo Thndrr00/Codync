@@ -179,9 +179,26 @@ data class BotInsights(
     val telegramshared: InsightTelegram = InsightTelegram(),
     val agentcursor: InsightAgentCursor = InsightAgentCursor(),
     val acpregistry: InsightAcpRegistry = InsightAcpRegistry(),
+    val skilllibrary: InsightSkillLibrary = InsightSkillLibrary(),
+    val filestore: InsightFileStore = InsightFileStore(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
-    val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed skill library summary. */
+@Serializable
+data class InsightSkillLibrary(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val skills: Int = 0, val taught: Int = 0, val slug: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed file store summary. */
+@Serializable
+data class InsightFileStore(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val files: Int = 0, val pages: Int = 0, val name: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed ACP registry summary. */

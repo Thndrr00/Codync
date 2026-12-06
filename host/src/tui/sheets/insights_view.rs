@@ -82,6 +82,24 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let filestore = &data["filestore"];
+    if filestore.is_object() {
+        line(buf, &mut y, tr("Files").into_owned(), t.bold.patch(t.panel));
+        let headline = filestore["headline"].as_str().unwrap_or("");
+        let count = filestore["files"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {count} files"), t.text.patch(t.panel));
+        y += 1;
+    }
+
+    let skilllibrary = &data["skilllibrary"];
+    if skilllibrary.is_object() {
+        line(buf, &mut y, tr("Skills").into_owned(), t.bold.patch(t.panel));
+        let headline = skilllibrary["headline"].as_str().unwrap_or("");
+        let slug = skilllibrary["slug"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {slug}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let acpregistry = &data["acpregistry"];
     if acpregistry.is_object() {
         line(buf, &mut y, tr("ACP registry").into_owned(), t.bold.patch(t.panel));

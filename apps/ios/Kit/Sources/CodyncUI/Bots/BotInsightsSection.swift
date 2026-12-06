@@ -30,6 +30,14 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let files = insights.filestore
+                    Text(files.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Files")): \(files.files)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Pages")): \(files.pages)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let skills = insights.skilllibrary
+                    Text(skills.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Skills")): \(skills.skills)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Taught")): \(skills.taught)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let acpregistry = insights.acpregistry
                     Text(acpregistry.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Install")): \(acpregistry.kind)").font(.footnote).foregroundStyle(Palette.secondary)
