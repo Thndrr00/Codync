@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let chatgoals = &data["chatgoals"];
+    if chatgoals.is_object() {
+        line(buf, &mut y, tr("Chat goals").into_owned(), t.bold.patch(t.panel));
+        let headline = chatgoals["headline"].as_str().unwrap_or("");
+        let percent = chatgoals["percent"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {percent}%"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let usagesources = &data["usagesources"];
     if usagesources.is_object() {
         line(buf, &mut y, tr("Usage sources").into_owned(), t.bold.patch(t.panel));

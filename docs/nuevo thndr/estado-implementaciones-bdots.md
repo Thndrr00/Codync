@@ -124,6 +124,15 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Objetivos de chat de AppuBot (31 adiciones + UI en 4 clientes)
+
+`bdots_chat_goals.rs` añade 20 helpers puros y 11 constantes adaptados de
+`apps/desktop/src/main/core/services/goals.ts` de **AppuBot** (Apache 2.0): estados del objetivo,
+efecto de pausar/reanudar/detener/borrar, motivos de pausa (turnos, tiempo, parada, error), turnos y
+hora extra al reanudar, porcentaje usado y fila del objetivo. El endpoint `botInsights` añade el campo
+`chatgoals`; la sección «Chat goals» se muestra en los cuatro clientes. Reutiliza `bdots_desk` y
+`bdots_agent_input`.
+
 ## Fuentes de uso de AppuBot (30 adiciones + UI en 4 clientes)
 
 `bdots_usage_sources.rs` añade 21 helpers puros y 9 constantes adaptados de

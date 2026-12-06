@@ -4694,6 +4694,24 @@ fn usage_sources_view() -> Value {
     })
 }
 
+/// Chat goals from AppuBot.
+fn chat_goals_view() -> Value {
+    use crate::bdots_chat_goals as g;
+
+    let goal = g::new_goal("Ship the release notes", 10, 1_000, Some(2));
+    let row = g::goal_row(&goal);
+    json!({
+        "headline": format!("{} · {} · {}", row["label"].as_str().unwrap_or(""), row["percent"], g::GOAL_GAP_MS),
+        "tone": if g::is_running(row["status"].as_str().unwrap_or("")) { "good" } else { "secondary" },
+        "icon": "target",
+        "goals": 1,
+        "active": 1,
+        "percent": row["percent"],
+        "status": row["status"],
+        "summary": g::summary(1, 1, 5_000),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4932,6 +4950,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "usagelogs": usage_logs_view(),
         "usagedb": usage_db_view(),
         "usagesources": usage_sources_view(),
+        "chatgoals": chat_goals_view(),
         "description": description,
         "model": model,
         "provider": provider,

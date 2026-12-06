@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val chatgoals = insights.chatgoals
+            CardSection("Chat goals") {
+                row { Text(chatgoals.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Goals", chatgoals.goals.toString()) }
+                row { ValueRow("Active", chatgoals.active.toString()) }
+                row { ValueRow("Used", chatgoals.percent.toString() + "%") }
+            }
             val usagesources = insights.usagesources
             CardSection("Usage sources") {
                 row { Text(usagesources.headline, style = Type.subheadline.semibold, color = Palette.text) }

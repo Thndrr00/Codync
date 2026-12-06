@@ -1,6 +1,17 @@
 // The read-only bdots-inspired insights a host serves for one bot. The host computes every value;
 // clients only render it.
 
+export interface InsightChatGoals {
+  headline: string
+  tone: string
+  icon: string
+  goals: number
+  active: number
+  percent: number
+  status: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightUsageSources {
   headline: string
   tone: string
@@ -2674,6 +2685,7 @@ export interface BotInsights {
   usagelogs: InsightUsageLogs
   usagedb: InsightUsageDb
   usagesources: InsightUsageSources
+  chatgoals: InsightChatGoals
   routines: InsightRoutine[]
   usage: {
     used: number

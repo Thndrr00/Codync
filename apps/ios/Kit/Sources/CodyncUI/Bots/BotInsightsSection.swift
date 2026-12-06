@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let chatgoals = insights.chatgoals
+                    Text(chatgoals.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Goals")): \(chatgoals.goals)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Used")): \(chatgoals.percent)%").font(.footnote).foregroundStyle(Palette.tertiary)
                     let usagesources = insights.usagesources
                     Text(usagesources.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Sources")): \(usagesources.sources)").font(.footnote).foregroundStyle(Palette.secondary)

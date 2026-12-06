@@ -185,6 +185,7 @@ public struct BotInsights: Decodable, Sendable {
     public let usagelogs: InsightUsageLogs
     public let usagedb: InsightUsageDb
     public let usagesources: InsightUsageSources
+    public let chatgoals: InsightChatGoals
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -214,6 +215,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed chat goal summary.
+public struct InsightChatGoals: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let goals: Int
+    public let active: Int
+    public let percent: Int
+    public let status: String
     public let summary: [InsightSummaryRow]
 }
 

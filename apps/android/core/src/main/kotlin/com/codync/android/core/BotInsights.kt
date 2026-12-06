@@ -188,8 +188,17 @@ data class BotInsights(
     val usagelogs: InsightUsageLogs = InsightUsageLogs(),
     val usagedb: InsightUsageDb = InsightUsageDb(),
     val usagesources: InsightUsageSources = InsightUsageSources(),
+    val chatgoals: InsightChatGoals = InsightChatGoals(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed chat goal summary. */
+@Serializable
+data class InsightChatGoals(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val goals: Int = 0, val active: Int = 0, val percent: Int = 0, val status: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed usage sources summary. */
