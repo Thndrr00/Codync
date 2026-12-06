@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ServiceState, ServicesState } from '@shared/models'
 import { SERVICES } from '@shared/services'
-import { Button, CardForm, CardSection, Spinner, Switch, ValueRow } from '../../components/Controls'
+import { Button, CardForm, CardSection, SearchField, Spinner, Switch, ValueRow } from '../../components/Controls'
 import { Dialog } from '../../components/Overlay'
 import { HStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
@@ -49,6 +49,8 @@ function ServicesSettingsBody() {
   const [confirmAll, setConfirmAll] = useState(false)
   const [output, setOutput] = useState<{ title: string; text: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
+  /** Which services the page shows: by name, address, sign-in or update state. */
+  const [query, setQuery] = useState('')
   const online = store.connection.kind === 'online'
 
   // Automatic checks: a service with an address whose last check is a day old is asked once, when this
@@ -68,6 +70,29 @@ function ServicesSettingsBody() {
 
   const value = (id: string) => drafts[id] ?? services[id]?.url ?? ''
   const configured = SERVICES.filter(({ id }) => services[id]?.url).length
+
+  /**
+   * The list as the search narrows it: a service with a newer release, an address or a check in
+   * progress comes first, so the ones that need a hand are not buried under the idle ones.
+   */
+  const listed = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    const matching = SERVICES.filter(({ id, title, placeholder }) => {
+      if (needle === '') return true
+      const live = services[id]
+      return [title, id, live?.url, live?.defaultUrl, live?.error, placeholder]
+        .filter(Boolean)
+        .some((text) => String(text).toLowerCase().includes(needle))
+    })
+    const weight = (id: string) => {
+      const live = services[id]
+      if (live?.updateAvailable) return 0
+      if (live?.error) return 1
+      if (live?.url) return 2
+      return 3
+    }
+    return [...matching].sort((a, b) => weight(a.id) - weight(b.id))
+  }, [query, services])
   const act = (id: string, method: string, body: object, wait = 20_000) =>
     store.ready().then(async (client) => {
       setBusy(id)
@@ -196,8 +221,9 @@ function ServicesSettingsBody() {
           {checkingAll ? <Spinner size={14} /> : null}
           {updating ? <Spinner size={14} /> : null}
         </HStack>
+        <SearchField value={query} onChange={setQuery} prompt={tr('Search services')} />
       </CardSection>
-      {SERVICES.map(({ id, title, placeholder, releases }) => {
+      {listed.map(({ id, title, placeholder, releases }) => {
         const live = services[id]
         return (
           <CardSection key={id} title={title} footer={live?.url ?? undefined}>
@@ -209,7 +235,8 @@ function ServicesSettingsBody() {
                   inputMode="url"
                   spellCheck={false}
                   autoComplete="off"
-                  placeholder={placeholder}
+                  placeholder={!live?.url && live?.defaultUrl ? live.defaultUrl : placeholder}
+                  title={live?.defaultUrl ? tr('The default address for this service') : undefined}
                   aria-label={`${title} address`}
                   value={value(id)}
                   disabled={busy === id || !online}
@@ -221,9 +248,28 @@ function ServicesSettingsBody() {
                 <Button kind="secondary" disabled={busy === id || !online || value(id) === (live?.url ?? '')} onClick={() => save(id)}>
                   {tr('Save')}
                 </Button>
-                <Button disabled={!live?.url} onClick={() => void window.codync.services.open(id)}>
+                <Button
+                  disabled={!live?.url || !online}
+                  title={live?.url ?? undefined}
+                  onClick={() =>
+                    void window.codync.services.open(id).then((result) => {
+                      if (result === 'noAddress') setError(tr('That service has no address yet.'))
+                      if (result === 'offline') setError(tr('This computer is not answering.'))
+                    })
+                  }
+                >
                   {tr('Open')}
                 </Button>
+                {live?.url ? (
+                  <Button
+                    kind="secondary"
+                    disabled={busy === id || !online}
+                    title={tr('Copy the address')}
+                    onClick={() => void navigator.clipboard?.writeText(live.url ?? '').catch(() => {})}
+                  >
+                    {tr('Copy')}
+                  </Button>
+                ) : null}
                 {!live?.url && live?.defaultUrl ? (
                   <Button
                     kind="secondary"
@@ -231,6 +277,11 @@ function ServicesSettingsBody() {
                     onClick={() => save(id, live.defaultUrl ?? '')}
                   >
                     {tr('Use the default')}
+                  </Button>
+                ) : null}
+                {live?.url ? (
+                  <Button kind="secondary" disabled={busy === id || !online} onClick={() => save(id, '')}>
+                    {tr('Clear')}
                   </Button>
                 ) : null}
               </HStack>
