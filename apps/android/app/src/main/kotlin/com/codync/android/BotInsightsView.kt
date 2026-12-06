@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val usagesources = insights.usagesources
+            CardSection("Usage sources") {
+                row { Text(usagesources.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Sources", usagesources.sources.toString()) }
+                row { ValueRow("Logs", usagesources.logs.toString()) }
+                row { ValueRow("Databases", usagesources.databases.toString()) }
+            }
             val usagedb = insights.usagedb
             CardSection("Usage databases") {
                 row { Text(usagedb.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -184,6 +184,7 @@ public struct BotInsights: Decodable, Sendable {
     public let phonepush: InsightPhonePush
     public let usagelogs: InsightUsageLogs
     public let usagedb: InsightUsageDb
+    public let usagesources: InsightUsageSources
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -213,6 +214,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed usage sources summary.
+public struct InsightUsageSources: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let sources: Int
+    public let logs: Int
+    public let databases: Int
+    public let dir: String
     public let summary: [InsightSummaryRow]
 }
 

@@ -186,6 +186,7 @@ mod bdots_upload_canvas;
 mod bdots_upload_sequence;
 mod bdots_usage_db;
 mod bdots_usage_logs;
+mod bdots_usage_sources;
 mod bdots_vault;
 mod bdots_verify;
 mod bdots_view_rules;

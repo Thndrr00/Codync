@@ -124,6 +124,15 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Fuentes de uso de AppuBot (30 adiciones + UI en 4 clientes)
+
+`bdots_usage_sources.rs` añade 21 helpers puros y 9 constantes adaptados de
+`apps/desktop/src/main/core/services/usage.ts` de **AppuBot** (Apache 2.0): carpeta de cada agente
+(Claude Code, Codex, Grok, Pi, OpenCode, Copilot, Gemini CLI), qué ficheros son logs, qué líneas se
+parsean, lectura incremental (offset, reescritura detectada, cola a medias), firma de una base con su
+WAL y el reparto en trozos. El endpoint `botInsights` añade el campo `usagesources`; la sección
+«Usage sources» se muestra en los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Bases SQLite de uso de AppuBot (29 adiciones + UI en 4 clientes)
 
 `bdots_usage_db.rs` añade 20 helpers puros y 9 constantes adaptados de

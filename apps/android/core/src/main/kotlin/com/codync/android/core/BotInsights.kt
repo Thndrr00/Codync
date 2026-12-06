@@ -187,8 +187,17 @@ data class BotInsights(
     val phonepush: InsightPhonePush = InsightPhonePush(),
     val usagelogs: InsightUsageLogs = InsightUsageLogs(),
     val usagedb: InsightUsageDb = InsightUsageDb(),
+    val usagesources: InsightUsageSources = InsightUsageSources(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed usage sources summary. */
+@Serializable
+data class InsightUsageSources(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val sources: Int = 0, val logs: Int = 0, val databases: Int = 0, val dir: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed usage database summary. */

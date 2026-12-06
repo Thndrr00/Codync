@@ -4676,6 +4676,24 @@ fn usage_db_view() -> Value {
     })
 }
 
+/// Usage sources from AppuBot.
+fn usage_sources_view() -> Value {
+    use crate::bdots_usage_sources as s;
+
+    let dir = s::source_dir("claude-code", "/home/a", None, None, None, None).unwrap_or_default();
+    let row = s::source_row("claude-code", "Claude Code", "claude", &dir);
+    json!({
+        "headline": format!("{} · {} · {}", s::LOG_KINDS.len(), s::DB_KINDS.len(), s::CHUNK / 1024),
+        "tone": if s::is_log("claude") && s::is_db("opencode") { "good" } else { "secondary" },
+        "icon": "folder.badge.gearshape",
+        "sources": 1,
+        "logs": s::LOG_KINDS.len(),
+        "databases": s::DB_KINDS.len(),
+        "dir": row["dir"],
+        "summary": s::summary(1, s::LOG_KINDS.len(), s::DB_KINDS.len()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4913,6 +4931,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "phonepush": phone_push_view(),
         "usagelogs": usage_logs_view(),
         "usagedb": usage_db_view(),
+        "usagesources": usage_sources_view(),
         "description": description,
         "model": model,
         "provider": provider,
