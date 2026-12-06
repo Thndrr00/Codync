@@ -195,8 +195,17 @@ data class BotInsights(
     val worknotes: InsightWorkNotes = InsightWorkNotes(),
     val docsheets: InsightDocSheets = InsightDocSheets(),
     val sidethreads: InsightSideThreads = InsightSideThreads(),
+    val slidelayout: InsightSlideLayout = InsightSlideLayout(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed slide layout summary. */
+@Serializable
+data class InsightSlideLayout(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val slides: Int = 0, val visuals: Int = 0, val kind: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed side thread summary. */

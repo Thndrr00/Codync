@@ -124,6 +124,15 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Disposición de diapositivas de AppuBot (30 adiciones + UI en 4 clientes)
+
+`bdots_slide_layout.rs` añade 20 helpers puros y 10 constantes adaptados de
+`apps/desktop/src/main/core/documents/slides.ts` de **AppuBot** (Apache 2.0): diapositiva 16:9 en
+pulgadas, diapositiva de título frente a contenido, columna de texto junto a un gráfico/tabla/imagen,
+tamaño del cuerpo según el texto, pilas de visuales con su hueco y encaje de una imagen centrada con sus
+proporciones. El endpoint `botInsights` añade el campo `slidelayout`; la sección «Slide layout» se
+muestra en los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Hilos laterales de AppuBot (39 adiciones + UI en 4 clientes)
 
 `bdots_side_threads.rs` añade 29 helpers puros y 10 constantes adaptados de

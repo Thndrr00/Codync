@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let slidelayout = &data["slidelayout"];
+    if slidelayout.is_object() {
+        line(buf, &mut y, tr("Slide layout").into_owned(), t.bold.patch(t.panel));
+        let headline = slidelayout["headline"].as_str().unwrap_or("");
+        let kind = slidelayout["kind"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {kind}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let sidethreads = &data["sidethreads"];
     if sidethreads.is_object() {
         line(buf, &mut y, tr("Side threads").into_owned(), t.bold.patch(t.panel));

@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val slidelayout = insights.slidelayout
+            CardSection("Slide layout") {
+                row { Text(slidelayout.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Slides", slidelayout.slides.toString()) }
+                row { ValueRow("Visuals", slidelayout.visuals.toString()) }
+                row { ValueRow("Kind", slidelayout.kind) }
+            }
             val sidethreads = insights.sidethreads
             CardSection("Side threads") {
                 row { Text(sidethreads.headline, style = Type.subheadline.semibold, color = Palette.text) }

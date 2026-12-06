@@ -4818,6 +4818,23 @@ fn side_threads_view() -> Value {
     })
 }
 
+/// Slide layout from AppuBot.
+fn slide_layout_view() -> Value {
+    use crate::bdots_slide_layout as s;
+
+    let slide = s::layout(Some("Quarterly"), &[json!({"kind": "paragraph", "runs": [{"text": "Short body"}]})], None);
+    let row = s::slide_row(0, &slide);
+    json!({
+        "headline": format!("{} · {:.2} · {}", row["kind"].as_str().unwrap_or(""), s::aspect(), s::SLIDE_W),
+        "tone": if slide["kind"].as_str() == Some("title") { "good" } else { "secondary" },
+        "icon": "rectangle.on.rectangle",
+        "slides": 1,
+        "visuals": row["visuals"].as_u64().unwrap_or(0),
+        "kind": row["kind"],
+        "summary": s::summary(1, 1, 0),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5063,6 +5080,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "worknotes": work_notes_view(),
         "docsheets": doc_sheets_view(),
         "sidethreads": side_threads_view(),
+        "slidelayout": slide_layout_view(),
         "description": description,
         "model": model,
         "provider": provider,
