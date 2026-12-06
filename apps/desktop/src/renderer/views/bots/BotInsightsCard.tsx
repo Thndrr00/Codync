@@ -31,7 +31,7 @@ export function BotInsightsCard({ botId }: { botId: string }) {
   if (error) return <CardSection title={tr('Insights')}><Text size="footnote" tone="secondary">{tr('Could not load insights.')}</Text></CardSection>
   if (!insights) return <CardSection title={tr('Insights')}><Text size="footnote" tone="secondary">{tr('Loading…')}</Text></CardSection>
 
-  const { usage, skills, activity, health, profile, week, routineSummary, library, trust, resilience, identity, connectors, tuning, memory, workspace, session, advice, digest, timezone, approvals, failures, conversation, agent, fresh, prompts, directory, blocks, access, dictation, liveness, context, opendots, openbot, agenteschat, textfmt, localfmt, markdown, notify, mailtext, connstate, eval: evalResult, search, appearance, quota, i18n, stream, blueprint, review, history, apierror, memoryctx, searchextra, evalextra, connextra, shortcuts, palette, picker, contextselect, mdtables, contextpin, verify, autofill, rrule, iteration, approvalrules, brainpicker, engine, accounts, plans, providers, avatar, secretcleanup, toolreplay, vault, devices, noai, missions, cmdpolicy, router, modelprefs, botstore, promptactions, csiterm, plugins, service, draftstash, layout, channelaccess, work, contextblocks, toollabels, mail, media, replypolicy, notices, github, aurora, whatsapp, coucoumail, pills, coucoushortcuts, islandlayout, recap, whatsnew, mochidesktop, spotify, anim, closed, plan, diff, launch, state, phonechat, updatestate, settingssearch, fsm, hooks, islandagents, wardrobe, greeting, pillcolors, calendar, keycombos, uploadseq, subscriptions, sounds, frames, sharecard, recapphone, ticker, minibots, planpills, uploadcanvas, fonts, hubthemes, desktopframes, viewrules, flow, integrationcards, forgecard, whatsnewview, calendardetail, liveframes, appaccounts, mcpbridge, pcmaudio, authreturn, diffcard, cloudcache, ogg, mailplan, credit, analytics, cloudfiles, cloudpages, appsdir, devicelogin, mochigeometry, cloudexport, appupdate, updateresume, characters, agentinput, agentsetup, botscreens, backups, backupfile, botbundle, telegramshared, agentcursor, acpregistry, skilllibrary, filestore, planlimits, loginscopes, osnotices, phonepush, usagelogs, usagedb, usagesources, chatgoals } = insights
+  const { usage, skills, activity, health, profile, week, routineSummary, library, trust, resilience, identity, connectors, tuning, memory, workspace, session, advice, digest, timezone, approvals, failures, conversation, agent, fresh, prompts, directory, blocks, access, dictation, liveness, context, opendots, openbot, agenteschat, textfmt, localfmt, markdown, notify, mailtext, connstate, eval: evalResult, search, appearance, quota, i18n, stream, blueprint, review, history, apierror, memoryctx, searchextra, evalextra, connextra, shortcuts, palette, picker, contextselect, mdtables, contextpin, verify, autofill, rrule, iteration, approvalrules, brainpicker, engine, accounts, plans, providers, avatar, secretcleanup, toolreplay, vault, devices, noai, missions, cmdpolicy, router, modelprefs, botstore, promptactions, csiterm, plugins, service, draftstash, layout, channelaccess, work, contextblocks, toollabels, mail, media, replypolicy, notices, github, aurora, whatsapp, coucoumail, pills, coucoushortcuts, islandlayout, recap, whatsnew, mochidesktop, spotify, anim, closed, plan, diff, launch, state, phonechat, updatestate, settingssearch, fsm, hooks, islandagents, wardrobe, greeting, pillcolors, calendar, keycombos, uploadseq, subscriptions, sounds, frames, sharecard, recapphone, ticker, minibots, planpills, uploadcanvas, fonts, hubthemes, desktopframes, viewrules, flow, integrationcards, forgecard, whatsnewview, calendardetail, liveframes, appaccounts, mcpbridge, pcmaudio, authreturn, diffcard, cloudcache, ogg, mailplan, credit, analytics, cloudfiles, cloudpages, appsdir, devicelogin, mochigeometry, cloudexport, appupdate, updateresume, characters, agentinput, agentsetup, botscreens, backups, backupfile, botbundle, telegramshared, agentcursor, acpregistry, skilllibrary, filestore, planlimits, loginscopes, osnotices, phonepush, usagelogs, usagedb, usagesources, chatgoals, handoffs, todaydigest } = insights
   const toneOf = (tone: string): 'text' | 'secondary' | 'tertiary' | 'danger' | 'attention' | 'accent' | 'added' | 'removed' => {
     if (tone === 'danger' || tone === 'error') return 'danger'
     if (tone === 'accent') return 'accent'
@@ -42,6 +42,20 @@ export function BotInsightsCard({ botId }: { botId: string }) {
   }
   return (
     <VStack gap={12}>
+      <CardSection title={tr('Morning digest')}>
+        <Text size="subheadline" weight="semibold" tone={toneOf(todaydigest.tone)}>{todaydigest.headline}</Text>
+        <ValueRow label={tr('Needs you')}>{String(todaydigest.needs)}</ValueRow>
+        <ValueRow label={tr('Finished')}>{String(todaydigest.done)}</ValueRow>
+        <ValueRow label={tr('Day')}>{todaydigest.day}</ValueRow>
+      </CardSection>
+
+      <CardSection title={tr('Hand-offs')}>
+        <Text size="subheadline" weight="semibold" tone={toneOf(handoffs.tone)}>{handoffs.headline}</Text>
+        <ValueRow label={tr('Hops')}>{String(handoffs.hops)}</ValueRow>
+        <ValueRow label={tr('Bots')}>{String(handoffs.bots)}</ValueRow>
+        <ValueRow label={tr('Paused')}>{handoffs.paused ? tr('Yes') : tr('No')}</ValueRow>
+      </CardSection>
+
       <CardSection title={tr('Chat goals')}>
         <Text size="subheadline" weight="semibold" tone={toneOf(chatgoals.tone)}>{chatgoals.headline}</Text>
         <ValueRow label={tr('Goals')}>{String(chatgoals.goals)}</ValueRow>

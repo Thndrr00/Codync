@@ -4712,6 +4712,41 @@ fn chat_goals_view() -> Value {
     })
 }
 
+/// Bot hand-offs from AppuBot.
+fn handoffs_view() -> Value {
+    use crate::bdots_handoffs as h;
+
+    let bots = vec![("b1".to_owned(), "Ledger".to_owned()), ("b0".to_owned(), "Mochi".to_owned())];
+    let step = h::next_step("@Ledger check this invoice", "user", "b0", &bots, 0, false);
+    let row = h::handoff_row("Mochi", "Ledger", 1, false);
+    json!({
+        "headline": format!("{} · {} · {}", row["label"].as_str().unwrap_or(""), h::HOPS_MAX, h::HANDOFF_RECENT),
+        "tone": if step["paused"].as_bool() == Some(false) { "good" } else { "secondary" },
+        "icon": "arrow.left.arrow.right",
+        "hops": 1,
+        "bots": bots.len(),
+        "paused": step["paused"],
+        "summary": h::summary(1, bots.len(), false),
+    })
+}
+
+/// Morning digest from AppuBot.
+fn today_digest_view() -> Value {
+    use crate::bdots_today_digest as d;
+
+    let day = d::day_key(2026, 12, 6);
+    let payload = d::digest_payload(&day, 1, 2, 50);
+    json!({
+        "headline": format!("{} · {} · {}", payload["title"].as_str().unwrap_or(""), d::DIGEST_HOUR, day),
+        "tone": if d::should_send(true, d::DIGEST_HOUR, None, &day, 1, 2) { "good" } else { "secondary" },
+        "icon": "sun.horizon",
+        "needs": 1,
+        "done": 2,
+        "day": day,
+        "summary": d::summary(1, 2, &d::day_key(2026, 12, 6)),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4951,6 +4986,8 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "usagedb": usage_db_view(),
         "usagesources": usage_sources_view(),
         "chatgoals": chat_goals_view(),
+        "handoffs": handoffs_view(),
+        "todaydigest": today_digest_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -30,6 +30,14 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let todaydigest = insights.todaydigest
+                    Text(todaydigest.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Needs you")): \(todaydigest.needs)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Finished")): \(todaydigest.done)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let handoffs = insights.handoffs
+                    Text(handoffs.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Hops")): \(handoffs.hops)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Bots")): \(handoffs.bots)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let chatgoals = insights.chatgoals
                     Text(chatgoals.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Goals")): \(chatgoals.goals)").font(.footnote).foregroundStyle(Palette.secondary)

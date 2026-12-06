@@ -186,6 +186,8 @@ public struct BotInsights: Decodable, Sendable {
     public let usagedb: InsightUsageDb
     public let usagesources: InsightUsageSources
     public let chatgoals: InsightChatGoals
+    public let handoffs: InsightHandoffs
+    public let todaydigest: InsightTodayDigest
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -215,6 +217,28 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed morning digest summary.
+public struct InsightTodayDigest: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let needs: Int
+    public let done: Int
+    public let day: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed bot hand-off summary.
+public struct InsightHandoffs: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let hops: Int
+    public let bots: Int
+    public let paused: Bool
     public let summary: [InsightSummaryRow]
 }
 

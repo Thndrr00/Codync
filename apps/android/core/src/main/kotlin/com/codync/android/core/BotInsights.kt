@@ -189,8 +189,26 @@ data class BotInsights(
     val usagedb: InsightUsageDb = InsightUsageDb(),
     val usagesources: InsightUsageSources = InsightUsageSources(),
     val chatgoals: InsightChatGoals = InsightChatGoals(),
+    val handoffs: InsightHandoffs = InsightHandoffs(),
+    val todaydigest: InsightTodayDigest = InsightTodayDigest(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed morning digest summary. */
+@Serializable
+data class InsightTodayDigest(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val needs: Int = 0, val done: Int = 0, val day: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed bot hand-off summary. */
+@Serializable
+data class InsightHandoffs(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val hops: Int = 0, val bots: Int = 0, val paused: Boolean = false,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed chat goal summary. */

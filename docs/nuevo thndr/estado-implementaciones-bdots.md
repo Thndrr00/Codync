@@ -124,6 +124,24 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Resumen matinal de AppuBot (21 adiciones + UI en 4 clientes)
+
+`bdots_today_digest.rs` añade 17 helpers puros y 4 constantes adaptados de
+`apps/desktop/src/main/core/services/todayDigest.ts` de **AppuBot** (Apache 2.0): cuándo sale (a partir
+de las 9, una vez al día, solo si hay algo que contar), clave del día, recuento de chats que te
+necesitan y bots que terminaron, y el texto del aviso. El endpoint `botInsights` añade el campo
+`todaydigest`; la sección «Morning digest» se muestra en los cuatro clientes. Reutiliza `bdots_desk` y
+`bdots_agent_input`.
+
+## Traspasos entre bots de AppuBot (20 adiciones + UI en 4 clientes)
+
+`bdots_handoffs.rs` añade 14 helpers puros y 6 constantes adaptados de
+`packages/chat-core/src/handoff.ts` y `services/handoffs.ts` de **AppuBot** (Apache 2.0): qué `@Nombres`
+son direcciones (sin código, citas, enlaces ni `@everyone`), quién toma el mensaje siguiente, tope de 6
+saltos, palabras citadas, mensajes de bots desde el último del usuario, lo que el bot del chat se perdió y
+la nota de pausa. El endpoint `botInsights` añade el campo `handoffs`; la sección «Hand-offs» se muestra
+en los cuatro clientes. Reutiliza `bdots_desk` y `bdots_agent_input`.
+
 ## Objetivos de chat de AppuBot (31 adiciones + UI en 4 clientes)
 
 `bdots_chat_goals.rs` añade 20 helpers puros y 11 constantes adaptados de

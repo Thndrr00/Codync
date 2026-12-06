@@ -82,6 +82,24 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let todaydigest = &data["todaydigest"];
+    if todaydigest.is_object() {
+        line(buf, &mut y, tr("Morning digest").into_owned(), t.bold.patch(t.panel));
+        let headline = todaydigest["headline"].as_str().unwrap_or("");
+        let needs = todaydigest["needs"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {needs} need you"), t.text.patch(t.panel));
+        y += 1;
+    }
+
+    let handoffs = &data["handoffs"];
+    if handoffs.is_object() {
+        line(buf, &mut y, tr("Hand-offs").into_owned(), t.bold.patch(t.panel));
+        let headline = handoffs["headline"].as_str().unwrap_or("");
+        let hops = handoffs["hops"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {hops} hops"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let chatgoals = &data["chatgoals"];
     if chatgoals.is_object() {
         line(buf, &mut y, tr("Chat goals").into_owned(), t.bold.patch(t.panel));

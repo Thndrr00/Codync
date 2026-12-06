@@ -41,6 +41,20 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val todaydigest = insights.todaydigest
+            CardSection("Morning digest") {
+                row { Text(todaydigest.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Needs you", todaydigest.needs.toString()) }
+                row { ValueRow("Finished", todaydigest.done.toString()) }
+                row { ValueRow("Day", todaydigest.day) }
+            }
+            val handoffs = insights.handoffs
+            CardSection("Hand-offs") {
+                row { Text(handoffs.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Hops", handoffs.hops.toString()) }
+                row { ValueRow("Bots", handoffs.bots.toString()) }
+                row { ValueRow("Paused", if (handoffs.paused) "Yes" else "No") }
+            }
             val chatgoals = insights.chatgoals
             CardSection("Chat goals") {
                 row { Text(chatgoals.headline, style = Type.subheadline.semibold, color = Palette.text) }
