@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let agentcursor = insights.agentcursor
+                    Text(agentcursor.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Support")): \(agentcursor.support)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Glide")): \(agentcursor.glide)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let telegramshared = insights.telegramshared
                     Text(telegramshared.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Channels")): \(telegramshared.channels)").font(.footnote).foregroundStyle(Palette.secondary)

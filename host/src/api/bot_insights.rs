@@ -4500,6 +4500,23 @@ fn telegram_shared_view() -> Value {
     })
 }
 
+/// Agent cursor from AppuBot.
+fn agent_cursor_view() -> Value {
+    use crate::bdots_agent_cursor as c;
+
+    let support = c::cursor_support("darwin", None, None, false, false, None);
+    let reaction = c::reaction("scroll", Some("{\"direction\":\"up\"}"));
+    json!({
+        "headline": format!("{} · {} · {}", c::AGENT_CURSOR_TITLE, c::THINK_MS / 1_000, c::QUICK_GLIDE_MS),
+        "tone": if support.is_ok() { "good" } else { "secondary" },
+        "icon": "cursorarrow.motionlines",
+        "support": if support.is_ok() { "yes" } else { "no" },
+        "glide": c::glide_time(false, true, 300.0, 400.0),
+        "reaction": reaction.unwrap_or_default(),
+        "summary": c::summary(1, false, true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4727,6 +4744,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "backupfile": backup_file_view(),
         "botbundle": bot_bundle_view(),
         "telegramshared": telegram_shared_view(),
+        "agentcursor": agent_cursor_view(),
         "description": description,
         "model": model,
         "provider": provider,

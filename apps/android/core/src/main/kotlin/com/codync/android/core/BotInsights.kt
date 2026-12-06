@@ -177,9 +177,18 @@ data class BotInsights(
     val backupfile: InsightBackupFile = InsightBackupFile(),
     val botbundle: InsightBotBundle = InsightBotBundle(),
     val telegramshared: InsightTelegram = InsightTelegram(),
+    val agentcursor: InsightAgentCursor = InsightAgentCursor(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
+)
+
+/** A host-computed agent cursor summary. */
+@Serializable
+data class InsightAgentCursor(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val support: String = "", val glide: Int = 0, val reaction: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed Telegram channel summary. */

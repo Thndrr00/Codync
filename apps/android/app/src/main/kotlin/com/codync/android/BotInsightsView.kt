@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val agentcursor = insights.agentcursor
+            CardSection("Agent cursor") {
+                row { Text(agentcursor.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Support", agentcursor.support) }
+                row { ValueRow("Glide", agentcursor.glide.toString()) }
+                row { ValueRow("Reaction", agentcursor.reaction) }
+            }
             val telegramshared = insights.telegramshared
             CardSection("Telegram") {
                 row { Text(telegramshared.headline, style = Type.subheadline.semibold, color = Palette.text) }

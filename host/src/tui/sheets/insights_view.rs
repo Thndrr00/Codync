@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let agentcursor = &data["agentcursor"];
+    if agentcursor.is_object() {
+        line(buf, &mut y, tr("Agent cursor").into_owned(), t.bold.patch(t.panel));
+        let headline = agentcursor["headline"].as_str().unwrap_or("");
+        let support = agentcursor["support"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {support}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let telegramshared = &data["telegramshared"];
     if telegramshared.is_object() {
         line(buf, &mut y, tr("Telegram").into_owned(), t.bold.patch(t.panel));

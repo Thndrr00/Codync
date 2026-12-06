@@ -124,6 +124,14 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Cursor del agente de AppuBot (26 adiciones + UI en 4 clientes)
+
+`bdots_agent_cursor.rs` añade 16 helpers puros y 10 constantes adaptados de
+`apps/desktop/src/main/core/services/agentCursor.ts` de **AppuBot** (Apache 2.0): dónde puede dibujarse
+el cursor, tiempo de deslizamiento por distancia, reacción de cada acción y estado de ánimo. El
+endpoint `botInsights` añade el campo `agentcursor`; la sección «Agent cursor» se muestra en los
+cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Telegram de AppuBot (29 adiciones + UI en 4 clientes)
 
 `bdots_telegram.rs` añade 19 helpers puros y 10 constantes adaptados de
