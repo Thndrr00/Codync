@@ -23,6 +23,9 @@ enum Action {
         /// The whole catalog, not only what is installed.
         #[arg(long)]
         all: bool,
+        /// Only the engines that are running now, with the address each answers on.
+        #[arg(long, conflicts_with = "all")]
+        running: bool,
         /// One area, by id (media, search, security…).
         #[arg(long)]
         area: Option<String>,
@@ -66,11 +69,15 @@ enum Action {
 
 pub async fn run(args: ToolsArgs) -> Result<()> {
     let port = args.port;
-    match args.action.unwrap_or(Action::List { all: false, area: None, query: None, json: false }) {
-        Action::List { all, area, query, json } => {
+    match args.action.unwrap_or(Action::List { all: false, running: false, area: None, query: None, json: false }) {
+        Action::List { all, running, area, query, json } => {
             let snapshot = refresh(port).await?;
             if json {
                 println!("{}", serde_json::to_string_pretty(&snapshot)?);
+                return Ok(());
+            }
+            if running {
+                print_running(&snapshot);
                 return Ok(());
             }
             print(&snapshot, all, area.as_deref(), query.as_deref());
@@ -137,6 +144,28 @@ async fn refresh(port: u16) -> Result<Value> {
     local_call_for(port, "toolboxScan", json!({"versions": true}), Duration::from_mins(2)).await
 }
 
+/// The engines that are up now, with the address each answers on, so a dashboard is one copy away.
+fn print_running(snapshot: &Value) {
+    let mut shown = 0;
+    for block in snapshot["areas"].as_array().into_iter().flatten() {
+        for tool in block["tools"].as_array().into_iter().flatten() {
+            if tool["running"] != true {
+                continue;
+            }
+            shown += 1;
+            println!(
+                "{}  {}{}",
+                tool["id"].as_str().unwrap_or_default(),
+                tool["url"].as_str().unwrap_or("(no address)"),
+                if tool["starting"] == true { "  (starting)" } else { "" }
+            );
+        }
+    }
+    if shown == 0 {
+        println!("No engine is running on this computer.");
+    }
+}
+
 /// One area per block, in the document's order, its own verdict beside each tool.
 fn print(snapshot: &Value, all: bool, area: Option<&str>, query: Option<&str>) {
     let query = query.map(str::to_lowercase);
@@ -172,12 +201,18 @@ fn print(snapshot: &Value, all: bool, area: Option<&str>, query: Option<&str>) {
             shown += 1;
             let version = tool["version"].as_str().filter(|version| !version.is_empty());
             let mark = if tool["installed"] == true { "✓" } else { "·" };
+            let state = match (tool["running"].as_bool(), tool["url"].as_str()) {
+                (Some(true), Some(url)) => format!("  running at {url}"),
+                (Some(true), None) => "  running".to_owned(),
+                (Some(false), _) if tool["starting"] == true => "  starting".to_owned(),
+                _ => version.map(|version| format!("  {version}")).unwrap_or_default(),
+            };
             println!(
                 "  {mark} {:<22} {:<12} {}{}",
                 tool["id"].as_str().unwrap_or_default(),
                 tool["mode"].as_str().unwrap_or_default(),
                 tool["stance"].as_str().unwrap_or_default(),
-                version.map(|version| format!("  {version}")).unwrap_or_default()
+                state
             );
         }
     }
