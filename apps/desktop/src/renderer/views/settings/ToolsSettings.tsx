@@ -91,6 +91,10 @@ function ToolsSettingsBody() {
   }, [])
 
   const needle = query.trim().toLowerCase()
+  /** The engines that are up, wherever they sit in the catalog. */
+  const running = (catalog?.areas ?? [])
+    .flatMap((area) => area.tools)
+    .filter((tool) => tool.running === true)
   const areas = (catalog?.areas ?? [])
     .map((area) => ({
       ...area,
@@ -134,6 +138,25 @@ function ToolsSettingsBody() {
         </div>
         {error ? <Text size="footnote" tone="danger" className="fade-in">{error}</Text> : null}
       </CardSection>
+      {/* The engines that are up: their dashboards are one click away, without searching the catalog. */}
+      {running.length > 0 ? (
+        <CardSection title={tr('Running engines')} footer={tr('Each answers on this computer; Open shows its dashboard in a window of Codync.')}>
+          {running.map((tool) => (
+            <ValueRow key={tool.id} label={tool.name} detail={tool.url ?? undefined}>
+              <HStack gap={8} align="center">
+                {tool.url ? (
+                  <Button kind="secondary" onClick={() => void window.codync.app.openDashboard(tool.url!, tool.name)}>
+                    {tr('Open')}
+                  </Button>
+                ) : null}
+                <Text size="caption" tone="tertiary" title={tool.url ?? undefined}>
+                  {tool.starting ? tr('Starting') : tr('Running')}
+                </Text>
+              </HStack>
+            </ValueRow>
+          ))}
+        </CardSection>
+      ) : null}
       <CardSection>
         <SearchField value={query} onChange={setQuery} prompt="Search the catalog" />
       </CardSection>
