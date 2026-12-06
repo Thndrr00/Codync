@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let usagelogs = insights.usagelogs
+                    Text(usagelogs.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Models")): \(usagelogs.models)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Cost")): $\(String(format: "%.2f", usagelogs.cost))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let phonepush = insights.phonepush
                     Text(phonepush.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Devices")): \(phonepush.devices)").font(.footnote).foregroundStyle(Palette.secondary)

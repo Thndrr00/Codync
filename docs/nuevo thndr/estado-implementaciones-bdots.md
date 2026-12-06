@@ -124,6 +124,15 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Logs de uso de AppuBot (31 adiciones + UI en 4 clientes)
+
+`bdots_usage_logs.rs` añade 24 helpers puros y 7 constantes adaptados de
+`apps/desktop/src/main/core/services/usageLogs.ts` de **AppuBot** (Apache 2.0, a su vez adaptado de
+T3 Code, MIT): rangos y buckets, conteo de tokens por log, ids de modelo normalizados (proveedor,
+variante, Bedrock, fecha), tabla de precios, coste y ahorro por caché, nombres legibles, si una carpeta
+está en la de bots y el reparto de coste de Grok. El endpoint `botInsights` añade el campo `usagelogs`;
+la sección «Usage logs» se muestra en los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Push a teléfonos de AppuBot (32 adiciones + UI en 4 clientes)
 
 `bdots_phone_push.rs` añade 21 helpers puros y 11 constantes adaptados de

@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let usagelogs = &data["usagelogs"];
+    if usagelogs.is_object() {
+        line(buf, &mut y, tr("Usage logs").into_owned(), t.bold.patch(t.panel));
+        let headline = usagelogs["headline"].as_str().unwrap_or("");
+        let models = usagelogs["models"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {models} models"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let phonepush = &data["phonepush"];
     if phonepush.is_object() {
         line(buf, &mut y, tr("Phone push").into_owned(), t.bold.patch(t.panel));

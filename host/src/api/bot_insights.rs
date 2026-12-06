@@ -4641,6 +4641,24 @@ fn phone_push_view() -> Value {
     })
 }
 
+/// Usage logs from AppuBot.
+fn usage_logs_view() -> Value {
+    use crate::bdots_usage_logs as u;
+
+    let rows = vec![u::model_row("claude-opus-4-5", 1_500, 0.1234), u::model_row("gpt-5.1", 2_000, 0.05)];
+    let tokens: u64 = rows.iter().map(|row| row["tokens"].as_u64().unwrap_or(0)).sum();
+    let cost: f64 = rows.iter().map(|row| row["costUsd"].as_f64().unwrap_or(0.0)).sum();
+    json!({
+        "headline": format!("{} · {} · {}", u::PRICES_AS_OF, rows.len(), u::bucket_count("7d")),
+        "tone": if u::price_of("claude-opus-4-5").is_some() { "good" } else { "secondary" },
+        "icon": "chart.bar.doc.horizontal",
+        "models": rows.len(),
+        "tokens": tokens,
+        "cost": (cost * 100.0).round() / 100.0,
+        "summary": u::summary(rows.len(), tokens, cost),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -4876,6 +4894,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "loginscopes": login_scopes_view(),
         "osnotices": os_notices_view(),
         "phonepush": phone_push_view(),
+        "usagelogs": usage_logs_view(),
         "description": description,
         "model": model,
         "provider": provider,

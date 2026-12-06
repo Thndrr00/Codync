@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val usagelogs = insights.usagelogs
+            CardSection("Usage logs") {
+                row { Text(usagelogs.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Models", usagelogs.models.toString()) }
+                row { ValueRow("Tokens", usagelogs.tokens.toString()) }
+                row { ValueRow("Cost", "$" + String.format("%.2f", usagelogs.cost)) }
+            }
             val phonepush = insights.phonepush
             CardSection("Phone push") {
                 row { Text(phonepush.headline, style = Type.subheadline.semibold, color = Palette.text) }
