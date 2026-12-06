@@ -249,7 +249,11 @@ function ServicesSettingsBody() {
                     kind="secondary"
                     disabled={busy === id || !online}
                     title={tr('Copy the address')}
-                    onClick={() => void navigator.clipboard?.writeText(live.url ?? '').catch(() => {})}
+                    onClick={() =>
+                      void Promise.resolve(navigator.clipboard?.writeText(live.url ?? '')).catch((reason: unknown) =>
+                        setError(reason instanceof Error ? reason.message : String(reason)),
+                      )
+                    }
                   >
                     {tr('Copy')}
                   </Button>

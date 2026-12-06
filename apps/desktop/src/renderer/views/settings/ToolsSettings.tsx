@@ -190,7 +190,12 @@ function ToolsSettingsBody() {
                   {tool.url ? (
                     <Button
                       kind="secondary"
-                      onClick={() => void window.codync.app.openDashboard(tool.url!, tool.name)}
+                      title={tool.url}
+                      onClick={() =>
+                        void window.codync.app.openDashboard(tool.url!, tool.name).catch((reason: unknown) =>
+                          setError(reason instanceof Error ? reason.message : String(reason)),
+                        )
+                      }
                     >
                       {tr('Open')}
                     </Button>

@@ -81,15 +81,23 @@ export function AppRail({ active, onBots, onCanvas, onUsage, onN8n, onService, o
           onClick={onN8n}
           status={n8nStatus(n8n)}
         />
-        {SERVICES.map((service) => (
-          <RailButton
-            key={service.id}
-            label={tr(`${service.title}: your own instance`)}
-            icon={service.icon}
-            onClick={() => onService(service.id)}
-            status={services?.[service.id]?.updateAvailable ? 'update' : undefined}
-          />
-        ))}
+        {SERVICES.map((service) => {
+          const live = services?.[service.id]
+          const address = live?.url ?? live?.defaultUrl
+          return (
+            <RailButton
+              key={service.id}
+              label={
+                address
+                  ? tr(`${service.title}: ${address}`)
+                  : tr(`${service.title}: set its address in Settings, Services`)
+              }
+              icon={service.icon}
+              onClick={() => onService(service.id)}
+              status={live?.updateAvailable ? 'update' : live?.error ? 'error' : address ? undefined : 'off'}
+            />
+          )
+        })}
         <RailButton label={tr('Browser')} icon="globe" onClick={onBrowser} />
         <RailButton label={tr('Extensions')} icon="square.grid.2x2" current={active === 'marketplace'} onClick={onExtensions} />
       </div>

@@ -34,6 +34,7 @@ export function OmniRouteCard({
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const poll = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const mounted = useRef(true)
   const supported = omnirouteSupports(draft.backend)
 
@@ -60,6 +61,8 @@ export function OmniRouteCard({
       mounted.current = false
       if (poll.current) clearTimeout(poll.current)
       poll.current = null
+      if (copyTimer.current) clearTimeout(copyTimer.current)
+      copyTimer.current = null
     }
   }, [refresh])
 
@@ -238,12 +241,19 @@ export function OmniRouteCard({
                 />
                 <Button
                   kind="secondary"
-                  onClick={() =>
-                    void navigator.clipboard.writeText(INSTALL).then(() => {
-                      setCopied(true)
-                      setTimeout(() => setCopied(false), 2_000)
-                    })
-                  }
+                  onClick={() => {
+                    navigator.clipboard
+                      ?.writeText(INSTALL)
+                      .then(() => {
+                        if (!mounted.current) return
+                        setCopied(true)
+                        if (copyTimer.current) clearTimeout(copyTimer.current)
+                        copyTimer.current = setTimeout(() => setCopied(false), 2_000)
+                      })
+                      .catch((reason: unknown) =>
+                        setError(reason instanceof Error ? reason.message : String(reason)),
+                      )
+                  }}
                 >
                   {copied ? tr('Copied') : tr('Copy')}
                 </Button>
