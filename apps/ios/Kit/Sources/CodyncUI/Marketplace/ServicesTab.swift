@@ -1,4 +1,5 @@
 import CodyncKit
+import Foundation
 import SwiftUI
 
 /// The Services tab of Extensions (Android `ServicesSection`): the user's own instances on the
@@ -12,9 +13,23 @@ struct ServicesTab: View {
     @State private var checking: String?
     @State private var error: String?
     @State private var opening: ServiceCatalog.Service?
+    @State private var query = ""
 
     private var configured: [ServiceCatalog.Service] {
         catalog?.services.filter { $0.url != nil } ?? []
+    }
+
+    /// Rows worth showing: one with an address, or one this computer knows by default.
+    private var listed: [ServiceCatalog.Service] {
+        catalog?.services.filter { $0.url != nil || $0.defaultUrl != nil } ?? []
+    }
+
+    private var shown: [ServiceCatalog.Service] {
+        guard !query.isEmpty else { return listed }
+        return listed.filter {
+            $0.name.localizedCaseInsensitiveContains(query)
+                || ($0.url ?? $0.defaultUrl ?? "").localizedCaseInsensitiveContains(query)
+        }
     }
 
     var body: some View {
@@ -29,37 +44,53 @@ struct ServicesTab: View {
                     .foregroundStyle(Palette.tertiary)
             }
             if let catalog {
-                if configured.isEmpty {
+                if listed.isEmpty {
                     Text(L10n.tr("No service has an address yet. Add them in Settings → Services on the computer."))
                         .font(.body)
                         .foregroundStyle(Palette.secondary)
                 } else {
-                    ForEach(configured) { service in
+                    SearchField("Search services", text: $query)
+                    if shown.isEmpty {
+                        Text(L10n.tr("Nothing matches “{query}”.").replacingOccurrences(of: "{query}", with: query))
+                            .font(.body)
+                            .foregroundStyle(Palette.secondary)
+                    }
+                    ForEach(shown) { service in
                         CardSection(service.name) {
                             ValueRow("Address") {
                                 HStack(spacing: 8) {
-                                    Text(service.url ?? "")
+                                    // A default address is a placeholder until the service uses it.
+                                    Text(ServiceAddress.displayHost(service.url ?? service.defaultUrl)
+                                         ?? service.url ?? service.defaultUrl ?? "")
                                         .font(.callout)
-                                        .foregroundStyle(Palette.secondary)
+                                        .foregroundStyle(service.url == nil ? Palette.tertiary : Palette.secondary)
                                         .lineLimit(1)
                                         .truncationMode(.middle)
                                     Spacer(minLength: 0)
-                                    if let address = service.url, ServiceAddress.isLoopback(address) {
+                                    // A service the phone cannot reach from here, or one still on its default.
+                                    if let address = service.url ?? service.defaultUrl,
+                                       ServiceAddress.isLoopback(address) {
                                         Text(L10n.tr("On the computer"))
                                             .font(.caption)
                                             .foregroundStyle(Palette.tertiary)
-                                    } else {
+                                    } else if let address = service.url ?? service.defaultUrl,
+                                              let target = URL(string: address) {
+                                        if service.url == nil {
+                                            Text(L10n.tr("Default"))
+                                                .font(.caption)
+                                                .foregroundStyle(Palette.tertiary)
+                                        }
                                         Button(L10n.tr("Open")) { opening = service }
                                             .buttonStyle(SecondaryButtonStyle())
                                             .controlSize(.small)
-                                        IconButton("Open in browser", systemImage: "safari") {
-                                            if let url = service.url.flatMap(URL.init(string:)) { openURL(url) }
-                                        }
+                                        IconButton("Open in browser", systemImage: "safari") { openURL(target) }
                                     }
                                 }
                             }
                             ValueRow("Updates", detail: updateText(service)) {
-                                if loading && (checking == service.id || checking == "*") {
+                                if service.url == nil {
+                                    EmptyView()
+                                } else if loading && (checking == service.id || checking == "*") {
                                     Spinner()
                                 } else {
                                     Button(L10n.tr("Check")) { Task { await load(check: service.id) } }
@@ -101,10 +132,15 @@ struct ServicesTab: View {
 
     private func updateText(_ service: ServiceCatalog.Service) -> String {
         if let error = service.error { return error }
-        let date = service.checkedAt.map {
-            Date(timeIntervalSince1970: Double($0) / 1000).formatted(date: .abbreviated, time: .shortened)
+        let stamp = service.checkedAt.map { millis in
+            let date = Date(timeIntervalSince1970: Double(millis) / 1000)
+            let formatter = RelativeDateTimeFormatter()
+            formatter.dateTimeStyle = .named
+            formatter.unitsStyle = .abbreviated
+            let absolute = date.formatted(date: .abbreviated, time: .shortened)
+            return "\(absolute) · \(formatter.localizedString(for: date, relativeTo: .now))"
         }
-        let checked = date.map { " · \(L10n.tr("checked")) \($0)" } ?? ""
+        let checked = stamp.map { " · \(L10n.tr("checked")) \($0)" } ?? ""
         if let version = service.version, let latest = service.latest {
             return service.updateAvailable
                 ? "\(version) → \(latest) · \(L10n.tr("update available"))\(checked)"
@@ -112,7 +148,7 @@ struct ServicesTab: View {
         }
         if let latest = service.latest { return "\(L10n.tr("latest release")) \(latest)\(checked)" }
         if let version = service.version { return "\(version)\(checked)" }
-        if let date { return "\(L10n.tr("checked; this instance does not say its version")) · \(date)" }
+        if let stamp { return "\(L10n.tr("checked; this instance does not say its version")) · \(stamp)" }
         return L10n.tr("not checked yet")
     }
 

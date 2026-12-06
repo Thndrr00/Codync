@@ -26,3 +26,18 @@ import Testing
     #expect(catalog.services[2].auth == "own")
     #expect(catalog.services[2].autoUpdate)
 }
+
+@Test func serviceCatalogDecodesTheDefaultAddressOnlyWhenTheComputerKnowsOne() throws {
+    let data = Data(#"""
+    {"services":{
+      "omniroute":{"url":null,"defaultUrl":"http://127.0.0.1:20128/"},
+      "penpot":{"url":null,"defaultUrl":null},
+      "umami":{"url":null}
+    }}
+    """#.utf8)
+    let catalog = try JSONDecoder().decode(ServiceCatalog.self, from: data)
+    let byID = Dictionary(uniqueKeysWithValues: catalog.services.map { ($0.id, $0) })
+    #expect(byID["omniroute"]?.defaultUrl == "http://127.0.0.1:20128/")
+    #expect(byID["penpot"]?.defaultUrl == nil)
+    #expect(byID["umami"]?.defaultUrl == nil)
+}

@@ -53,19 +53,29 @@ struct ServiceBrowser: View {
                 .font(.caption)
                 .foregroundStyle(Palette.secondary)
                 .padding(.horizontal, 20)
+            Group {
+                if session == .own, ServiceAddress.isLoopback(service.url) {
+                    Text(L10n.tr("This opens on the computer; a phone cannot reach 127.0.0.1."))
+                        .font(.caption)
+                        .foregroundStyle(Palette.tertiary)
+                        .padding(.horizontal, 20)
+                        .transition(.opacity)
+                }
+            }
+            .animation(Motion.fade, value: session)
             if let failure = controller.failure {
                 HStack(spacing: 8) {
                     Text(failure)
                         .font(.footnote)
                         .foregroundStyle(Palette.danger)
                     Spacer(minLength: 0)
-                    Button(L10n.tr("Try again")) { controller.reload() }
+                    Button(L10n.tr("Try again")) { withAnimation(Motion.fade) { controller.reload() } }
                         .buttonStyle(SecondaryButtonStyle())
                         .controlSize(.small)
                 }
                 .padding(.horizontal, 20)
             }
-            if let url = service.url.flatMap(URL.init(string:)) {
+            if let url = address {
                 ServiceWebView(url: url, store: store, controller: controller)
                     .id(session)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -84,6 +94,11 @@ struct ServiceBrowser: View {
         }
     }
 
+    /// The page to show: its own address, or the one this computer knows for it.
+    private var address: URL? {
+        (service.url ?? service.defaultUrl).flatMap(URL.init(string:))
+    }
+
     private var title: some View {
         Text(L10n.tr(service.name))
             .font(.body.weight(.semibold))
@@ -96,8 +111,14 @@ struct ServiceBrowser: View {
             (.app, L10n.tr("Codync's")),
             (.own, L10n.tr("Its own")),
         ])
+        // A failure banner carries its own Try again.
+        if controller.failure == nil {
+            IconButton("Reload", systemImage: "arrow.clockwise") {
+                withAnimation(Motion.fade) { controller.reload() }
+            }
+        }
         IconButton("Open in browser", systemImage: "safari") {
-            if let url = service.url.flatMap(URL.init(string:)) { openURL(url) }
+            if let url = address { openURL(url) }
         }
     }
 

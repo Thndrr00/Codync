@@ -7,6 +7,8 @@ public struct ServiceCatalog: Decodable, Sendable, Equatable {
         public let id: String
         public let name: String
         public let url: String?
+        /// The address this computer knows for the service when it has none of its own.
+        public let defaultUrl: String?
         public let auth: String
         public let autoUpdate: Bool
         public let version: String?
@@ -23,6 +25,7 @@ public struct ServiceCatalog: Decodable, Sendable, Equatable {
     private struct Entry: Decodable {
         let name: String?
         let url: String?
+        let defaultUrl: String?
         let auth: String?
         let autoUpdate: Bool?
         let version: String?
@@ -39,6 +42,7 @@ public struct ServiceCatalog: Decodable, Sendable, Equatable {
                 id: id,
                 name: entry.name ?? id,
                 url: entry.url,
+                defaultUrl: entry.defaultUrl,
                 auth: entry.auth ?? "own",
                 autoUpdate: entry.autoUpdate ?? true,
                 version: entry.version,
