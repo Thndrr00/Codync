@@ -73,6 +73,8 @@ codync-host services check gitea       # ask one
 codync-host services set gitea https://git.example.com
 codync-host services clear gitea       # forget it and what was known of it
 codync-host services update gitea      # run the update line saved for it
+codync-host services update all        # every one with a newer release and a line
+codync-host services auto gitea off    # stop it checking by itself
 codync-host services list --json       # the host's answer, as it is
 ```
 

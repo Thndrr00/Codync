@@ -49,8 +49,15 @@ enum Action {
     },
     /// Run the update line saved for a service on this computer, then check it again.
     Update {
+        /// The service's id, or `all` for every one with a newer release and a command.
+        service: String,
+    },
+    /// Choose whether a service checks itself when the app opens.
+    Auto {
         /// The service's id.
         service: String,
+        /// `on` or `off`.
+        state: String,
     },
 }
 
@@ -132,27 +139,62 @@ pub async fn run(args: ServicesArgs) -> Result<()> {
             Ok(())
         }
         Action::Update { service } => {
-            // The line may take minutes (a container pull); the host stops it after ten.
-            let answer =
-                local_call_for(port, "serviceUpdate", json!({ "service": service }), Duration::from_mins(11)).await?;
-            let code = answer["code"].as_i64();
-            if let Some(stdout) = answer["stdout"].as_str().filter(|text| !text.trim().is_empty()) {
-                println!("{stdout}");
+            let ids = if service == "all" {
+                let state = local_call_for(port, "servicesStatus", json!({}), Duration::from_secs(30)).await?;
+                updatable(&state)
+            } else {
+                vec![service]
+            };
+            if ids.is_empty() {
+                println!("No service has a newer release and an update line yet. Nothing to do.");
+                return Ok(());
             }
-            if let Some(stderr) = answer["stderr"].as_str().filter(|text| !text.trim().is_empty()) {
-                eprintln!("{stderr}");
-            }
-            if answer["timedOut"] == true {
-                eprintln!("(stopped after 10 minutes)");
-            }
-            print(&answer["services"]);
-            match code {
-                Some(0) | None => Ok(()),
-                Some(other) => {
-                    // The line ran and failed: the shell's own code, so a script can tell.
-                    std::process::exit(i32::try_from(other).unwrap_or(1));
+            let mut failed = None;
+            for id in ids {
+                println!("{id}:");
+                // The line may take minutes (a container pull); the host stops it after ten.
+                let answer =
+                    local_call_for(port, "serviceUpdate", json!({ "service": id }), Duration::from_mins(11)).await?;
+                if let Some(stdout) = answer["stdout"].as_str().filter(|text| !text.trim().is_empty()) {
+                    println!("{stdout}");
+                }
+                if let Some(stderr) = answer["stderr"].as_str().filter(|text| !text.trim().is_empty()) {
+                    eprintln!("{stderr}");
+                }
+                if answer["timedOut"] == true {
+                    eprintln!("(stopped after 10 minutes)");
+                }
+                match answer["code"].as_i64() {
+                    Some(0) | None => println!("  updated."),
+                    Some(code) => {
+                        println!("  exit {code}.");
+                        failed.get_or_insert(code);
+                    }
                 }
             }
+            let state = local_call_for(port, "servicesStatus", json!({}), Duration::from_secs(30)).await?;
+            print(&state);
+            match failed {
+                // The line ran and failed: the shell's own code, so a script can tell.
+                Some(code) => std::process::exit(i32::try_from(code).unwrap_or(1)),
+                None => Ok(()),
+            }
+        }
+        Action::Auto { service, state } => {
+            let on = match state.trim().to_ascii_lowercase().as_str() {
+                "on" | "true" | "yes" => true,
+                "off" | "false" | "no" => false,
+                other => anyhow::bail!("`{other}` isn't `on` or `off`"),
+            };
+            let state = local_call_for(
+                port,
+                "setServiceOption",
+                json!({ "service": service, "autoUpdate": on }),
+                Duration::from_secs(30),
+            )
+            .await?;
+            print(&state);
+            Ok(())
         }
     }
 }
@@ -164,6 +206,19 @@ fn ids_with_address(state: &Value) -> Vec<String> {
         .into_iter()
         .flatten()
         .filter(|(_, entry)| entry["url"].is_string())
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
+/// The services `update all` covers: one with a newer release and a saved update line.
+fn updatable(state: &Value) -> Vec<String> {
+    state["services"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(_, entry)| {
+            entry["url"].is_string() && entry["update"].is_string() && entry["updateAvailable"] == true
+        })
         .map(|(id, _)| id.clone())
         .collect()
 }
@@ -227,6 +282,22 @@ mod tests {
         assert_eq!(ids, vec!["gitea".to_owned(), "omniroute".to_owned()]);
         // Nothing at all: no error, just an empty list the caller explains.
         assert!(ids_with_address(&json!({"services": {}})).is_empty());
+    }
+
+    #[test]
+    fn update_all_covers_only_what_has_a_release_and_a_line() {
+        let state = json!({"services": {
+            "gitea": {"url": "https://git.example.com/", "update": "docker compose pull",
+                "updateAvailable": true, "latest": "1.23.0", "version": "1.22.0"},
+            // A newer release but nothing to run.
+            "forgejo": {"url": "https://code.example.com/", "update": null, "updateAvailable": true},
+            // A line but nothing newer to install.
+            "penpot": {"url": "https://design.example.com/", "update": "make up", "updateAvailable": false},
+            // Nothing configured at all.
+            "outline": {"url": null}
+        }});
+        assert_eq!(updatable(&state), vec!["gitea".to_owned()]);
+        assert!(updatable(&json!({"services": {}})).is_empty());
     }
 
     #[test]
