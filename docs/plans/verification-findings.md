@@ -1,5 +1,9 @@
 ## Verification scope (read-only)
 
+> Estado: **cerrado**. Todas las correcciones de esta lista están aplicadas en la rama; el registro
+> con commits está al final del documento. Las que quedaron fuera se enumeran en
+> [estado de las 50 propuestas](proposals-50-status.md).
+
 - Worktree: `C:\Users\Edwin Villeda\.local\share\opencode\worktree\58550d\feat\opendesign-integration`
 - HEAD: `a2997cfc1`; comparison base from the integration notes: `257a8fd8a` (265 commits).
 - Ran `cargo fmt --check` in `host/`: **passes**.
