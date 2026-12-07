@@ -174,7 +174,7 @@ impl Shells {
         ensure!(!query.trim().is_empty() && query.len() <= 200, "Search for 1 to 200 characters");
         let tab = self.tab(bot, id)?;
         let out = tab.output.locked();
-        let text = strip_ansi(&String::from_utf8_lossy(&out.scrollback));
+        let text = visible_text(&String::from_utf8_lossy(&out.scrollback));
         let needle = query.to_lowercase();
         let mut matches = Vec::new();
         for (index, line) in text.lines().enumerate() {
@@ -300,7 +300,7 @@ async fn run(
 }
 
 /// Removes the color and cursor control an interactive shell emits, so search reads as the person does.
-fn strip_ansi(text: &str) -> String {
+pub(crate) fn visible_text(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {
@@ -338,7 +338,7 @@ mod tests {
 
     #[test]
     fn search_strips_color_and_carriage_returns() {
-        assert_eq!(strip_ansi("\u{1b}[32mhello\u{1b}[0m\r\nworld"), "hello\nworld");
+        assert_eq!(visible_text("\u{1b}[32mhello\u{1b}[0m\r\nworld"), "hello\nworld");
     }
 
     fn sheet() -> (Shells, String) {

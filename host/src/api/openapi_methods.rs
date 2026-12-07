@@ -418,6 +418,7 @@ pub(super) const METHODS: &str = r##"[
   "setPresentationTimer",
   "setProjectQuota",
   "setResearchKey",
+  "setSnapshotRetention",
   "setRoutineEnabled",
   "setScreenEnabled",
   "setSecurityAllowlist",

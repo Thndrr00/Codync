@@ -323,6 +323,7 @@ fn target(hub: &Hub, method: &str, body: &Value) -> Result<Option<Target>> {
         | "prepareComputerAction"
         | "uploadWorkspaceFile"
         | "createWorkspaceSnapshot"
+        | "setSnapshotRetention"
         | "saveRoutine"
         | "setRoutineEnabled"
         | "runRoutine"
@@ -453,7 +454,9 @@ fn requirement(method: &str, body: &Value) -> Option<Guard> {
         | "setBrowserProxy"
         | "clearBrowserProxy" => Some(Guard::Owner),
         // Writing a file into a bot's workspace, or snapshotting it, changes what the bot works on.
-        "uploadWorkspaceFile" | "createWorkspaceSnapshot" => Some(Guard::Power(Power::ChangeRules)),
+        "uploadWorkspaceFile" | "createWorkspaceSnapshot" | "setSnapshotRetention" => {
+            Some(Guard::Power(Power::ChangeRules))
+        }
         // Deleting a message throws away a bot's data; reading a chat only moves its badge.
         "deleteEntry" => Some(Guard::Owner),
         "markRead" => Some(Guard::Power(Power::Chat)),
@@ -677,7 +680,7 @@ mod tests {
             "setBrowserProxy",
             "clearBrowserProxy",
         ];
-        let editor_only = ["uploadWorkspaceFile", "createWorkspaceSnapshot"];
+        let editor_only = ["uploadWorkspaceFile", "createWorkspaceSnapshot", "setSnapshotRetention"];
         for method in owner_only.into_iter().chain(editor_only) {
             assert!(permit(&hub, &phone(), method, &json!({"botId": "b1"})).is_err(), "a reader must not {method}");
         }

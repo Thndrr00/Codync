@@ -63,6 +63,7 @@ pub use artifact_versions::Versions;
 pub use backup::Backup;
 pub use brand_kits::BrandKits;
 pub use collections::{Collection, CollectionPicker, parse_collections};
+pub use computer::{ComputerMode, ComputerReply, ComputerResult, ComputerSheet};
 pub use design_projects::DesignProjects;
 pub use diff::{Diff, DiffKind, counts as diff_counts, line_diff};
 pub use documents::{DocumentReply, DocumentSheet};

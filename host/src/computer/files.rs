@@ -26,6 +26,12 @@ pub const CHUNK: u64 = 384 * 1024;
 const UPLOAD_TTL: Duration = Duration::from_hours(6);
 /// A preview is text up to this size; images are previewed by the client from their chunks.
 const PREVIEW: u64 = 128 * 1024;
+/// Change events one page of a file's history holds.
+pub const HISTORY_PAGE: usize = 50;
+/// The most a client may ask for in one page.
+const HISTORY_MAX: usize = 200;
+/// Lines of the change log one page reads from the end; the log is append-only and unbounded.
+const HISTORY_SCAN: usize = 5_000;
 
 /// One workspace's in-progress uploads, keyed by the client's upload id.
 #[derive(Default)]
@@ -62,6 +68,14 @@ impl Uploads {
         file.write_all(bytes)?;
         upload.size = next;
         Ok((upload.bot.clone(), upload.relative.clone(), next))
+    }
+
+    /// Where an unfinished upload stands, so a client that lost its place can resume from `size`
+    /// instead of starting the file over. A retry at the current offset is a no-op.
+    fn position(&self, id: &str, bot: &str, relative: &str) -> Option<u64> {
+        let map = self.0.locked();
+        let upload = map.get(id)?;
+        (upload.bot == bot && upload.relative == relative).then_some(upload.size)
     }
 
     fn take(&self, id: &str) -> Option<Pending> {
@@ -189,6 +203,11 @@ pub fn download(root: &Path, relative: &str, offset: u64) -> Result<Value> {
 }
 
 /// The first chunk of a new upload, or the next chunk of one already started.
+///
+/// A client that lost track of an upload (its reply was lost, or the app restarted) asks with the
+/// same `uploadId` and `path`, offset 0 and no data: the answer carries `resume`, the byte count the
+/// host already holds, so the client continues from there instead of starting the file over. A chunk
+/// the host already wrote is accepted as a retry rather than failing as out of order.
 pub fn upload(uploads: &Uploads, bot: &str, root: &Path, body: &Value, actor: &str) -> Result<Value> {
     let path = body["path"].as_str().unwrap_or_default().trim_matches('/');
     ensure!(!path.is_empty(), "Name the file to upload");
@@ -199,11 +218,21 @@ pub fn upload(uploads: &Uploads, bot: &str, root: &Path, body: &Value, actor: &s
         "Use a plain upload id"
     );
     let offset = body["offset"].as_u64().context("offset must be a nonnegative integer")?;
-    let data = body["data"].as_str().context("data is required")?;
+    let data = body["data"].as_str().unwrap_or_default();
     let bytes = base64::engine::general_purpose::STANDARD.decode(data)?;
     ensure!(bytes.len() as u64 <= CHUNK + 4096, "An upload chunk is at most 384 KiB");
     let done = body["done"].as_bool().unwrap_or(false);
-    if offset == 0 {
+    if offset == 0 && bytes.is_empty() && !done {
+        // A client asking where to resume an upload it already started.
+        let size = uploads.position(id, bot, &relative);
+        return Ok(json!({
+            "uploadId": id,
+            "resume": size,
+            "size": size.unwrap_or(0),
+            "done": false,
+        }));
+    }
+    if offset == 0 && uploads.position(id, bot, &relative).is_none() {
         let target = resolve_new(root, &relative)?;
         ensure!(std::fs::symlink_metadata(&target).is_err(), "That file already exists; rename or delete it first");
         ensure!(target.parent().is_some_and(|parent| parent.is_dir()), "That folder doesn't exist");
@@ -213,6 +242,13 @@ pub fn upload(uploads: &Uploads, bot: &str, root: &Path, body: &Value, actor: &s
             id,
             Pending { bot: bot.to_owned(), relative: relative.clone(), temp, size: 0, started: Instant::now() },
         )?;
+    }
+    // A retried chunk the host already wrote is not an error: report the position and go on.
+    if let Some(size) = uploads.position(id, bot, &relative)
+        && offset < size
+        && offset + bytes.len() as u64 <= size
+    {
+        return Ok(json!({"uploadId": id, "size": size, "done": false, "retried": true}));
     }
     let (owner, stored, size) = uploads.write(id, offset, &bytes)?;
     ensure!(owner == bot && stored == relative, "That upload belongs to another file");
@@ -256,25 +292,41 @@ fn finish_upload(temp: &Path, target: &Path, root: &Path) -> Result<()> {
 }
 
 /// The per-file change log, newest last. A renamed file keeps both its old and new paths in one row.
-pub fn history(root: &Path, bot: &str, relative: &str) -> Result<Value> {
+///
+/// Pages from the newest event: `before` is the number of matching events to skip (what the previous
+/// page's `next` returned). `next` is `null` once the end of the log is in sight.
+pub fn history(root: &Path, bot: &str, relative: &str, before: Option<usize>, limit: Option<usize>) -> Result<Value> {
     let file = resolve_file(root, relative).unwrap_or_else(|_| root.join(relative));
     let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let log = crate::service::data_dir().join("bots").join(bot).join("workspace-history.jsonl");
-    let mut events = Vec::new();
+    let page = limit.unwrap_or(HISTORY_PAGE).clamp(1, HISTORY_MAX);
+    let skip = before.unwrap_or(0);
+    let mut matched = Vec::new();
+    let mut scanned = 0usize;
     if let Ok(text) = std::fs::read_to_string(&log) {
-        for line in text.lines().rev().take(500) {
+        for line in text.lines().rev() {
+            if scanned == HISTORY_SCAN {
+                break;
+            }
+            scanned += 1;
             let Ok(event) = serde_json::from_str::<Value>(line) else { continue };
             let path = event["path"].as_str().unwrap_or_default();
             let from = event["from"].as_str().unwrap_or_default();
             if path == relative || from == relative {
-                events.push(event);
-            }
-            if events.len() == 100 {
-                break;
+                matched.push(event);
             }
         }
     }
-    Ok(json!({"path": relative, "name": name, "events": events}))
+    let events: Vec<Value> = matched.iter().skip(skip).take(page).cloned().collect();
+    let next = skip + events.len();
+    Ok(json!({
+        "path": relative,
+        "name": name,
+        "events": events,
+        "total": matched.len(),
+        "page": page,
+        "next": (next < matched.len()).then_some(next),
+    }))
 }
 
 /// Append one change. Synchronous because every caller already runs off the async runtime.
@@ -627,14 +679,97 @@ mod tests {
     }
 
     #[test]
+    fn an_image_preview_names_a_file_that_is_not_an_image() {
+        let root = folder();
+        std::fs::write(root.join("notes.txt"), "hola").unwrap();
+        let error = image_preview(&root, "notes.txt").unwrap_err().to_string();
+        assert!(error.contains("not a previewable image"), "{error}");
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
     fn history_lists_only_the_named_file() {
         let root = folder();
         let bot = format!("history-{}", uuid::Uuid::new_v4());
         record(&bot, "notes/today.md", "uploaded", 4, None, "owner:local").unwrap();
         record(&bot, "notes/other.md", "deleted", 1, None, "owner:local").unwrap();
-        let events = history(&root, &bot, "notes/today.md").unwrap();
+        let events = history(&root, &bot, "notes/today.md", None, None).unwrap();
         assert_eq!(events["events"].as_array().unwrap().len(), 1);
         assert_eq!(events["events"][0]["path"], "notes/today.md");
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn history_pages_newest_first_until_the_end() {
+        let root = folder();
+        let bot = format!("paged-{}", uuid::Uuid::new_v4());
+        for index in 0..7 {
+            record(&bot, "notes/today.md", "uploaded", index, None, "owner:local").unwrap();
+        }
+        let first = history(&root, &bot, "notes/today.md", None, Some(3)).unwrap();
+        let sizes: Vec<u64> =
+            first["events"].as_array().unwrap().iter().map(|event| event["size"].as_u64().unwrap()).collect();
+        assert_eq!(sizes, [6, 5, 4], "newest event first");
+        assert_eq!(first["total"], 7);
+        assert_eq!(first["next"], 3);
+        let second = history(&root, &bot, "notes/today.md", Some(3), Some(3)).unwrap();
+        assert_eq!(second["next"], 6);
+        let last = history(&root, &bot, "notes/today.md", Some(6), Some(3)).unwrap();
+        assert_eq!(last["events"].as_array().unwrap().len(), 1);
+        assert!(last["next"].is_null(), "the last page has nothing after it");
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn an_upload_reports_where_to_resume_and_accepts_a_repeated_chunk() {
+        let root = folder();
+        let uploads = Uploads::default();
+        let id = "resume-1234";
+        upload(
+            &uploads,
+            "bot",
+            &root,
+            &json!({"path":"big.bin","uploadId":id,"offset":0,"data":chunk(b"abc"),"done":false}),
+            "owner:local",
+        )
+        .unwrap();
+        let asked = upload(
+            &uploads,
+            "bot",
+            &root,
+            &json!({"path":"big.bin","uploadId":id,"offset":0,"data":"","done":false}),
+            "owner:local",
+        )
+        .unwrap();
+        assert_eq!(asked["resume"], 3, "the host names the byte it already holds");
+        let retried = upload(
+            &uploads,
+            "bot",
+            &root,
+            &json!({"path":"big.bin","uploadId":id,"offset":0,"data":chunk(b"abc"),"done":false}),
+            "owner:local",
+        )
+        .unwrap();
+        assert_eq!(retried["retried"], true);
+        assert_eq!(retried["size"], 3);
+        upload(
+            &uploads,
+            "bot",
+            &root,
+            &json!({"path":"big.bin","uploadId":id,"offset":3,"data":chunk(b"def"),"done":true}),
+            "owner:local",
+        )
+        .unwrap();
+        assert_eq!(std::fs::read_to_string(root.join("big.bin")).unwrap(), "abcdef");
+        let gone = upload(
+            &uploads,
+            "bot",
+            &root,
+            &json!({"path":"big.bin","uploadId":id,"offset":0,"data":"","done":false}),
+            "owner:local",
+        )
+        .unwrap();
+        assert!(gone["resume"].is_null(), "a finished upload has nothing to resume");
         std::fs::remove_dir_all(root).ok();
     }
 }

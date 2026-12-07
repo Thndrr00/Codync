@@ -6,7 +6,7 @@
 //! "Before restore" snapshot of the current state, so the restore itself is reversible.
 
 use crate::computer::files;
-use anyhow::{Context, Result, anyhow, ensure};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
@@ -21,6 +21,8 @@ const VERSION: u32 = 1;
 const MAX_FILES: usize = 20_000;
 const MAX_BYTES: u64 = 256 * 1024 * 1024;
 const KEEP: usize = 60;
+const KEEP_MAX: usize = 500;
+const RETENTION: &str = "retention.json";
 const SKIP: [&str; 14] = [
     ".git",
     "node_modules",
@@ -61,6 +63,57 @@ struct Manifest {
     skipped: usize,
 }
 
+/// How long a bot keeps its snapshots. Saved beside the archives, so it moves with the bot's data
+/// and a cleanup can say exactly which archives it would drop.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Retention {
+    /// Newest archives kept; older ones are pruned when a snapshot is written.
+    pub keep: usize,
+    /// Archives older than this many days are dropped too; `None` keeps them by age.
+    pub days: Option<u32>,
+}
+
+impl Default for Retention {
+    fn default() -> Self {
+        Self { keep: KEEP, days: None }
+    }
+}
+
+impl Retention {
+    fn parse(value: &Value) -> Result<Self> {
+        let keep = value["keep"].as_u64().map_or(KEEP, |keep| usize::try_from(keep).unwrap_or(KEEP));
+        ensure!((1..=KEEP_MAX).contains(&keep), "Keep between 1 and {KEEP_MAX} snapshots");
+        let days = match value.get("days") {
+            None | Some(Value::Null) => None,
+            Some(days) => {
+                let days = days.as_u64().context("days must be a whole number")?;
+                ensure!((1..=3650).contains(&days), "Keep snapshots for 1 to 3650 days, or no limit");
+                Some(u32::try_from(days).context("days is too large")?)
+            }
+        };
+        Ok(Self { keep, days })
+    }
+}
+
+/// `workspaceSnapshots`'s policy: 60 newest by default, with an optional age limit.
+pub fn retention(bot: &str) -> Retention {
+    let Ok(dir) = folder(bot) else { return Retention::default() };
+    let Ok(text) = std::fs::read_to_string(dir.join(RETENTION)) else { return Retention::default() };
+    serde_json::from_str::<Retention>(&text).unwrap_or_default()
+}
+
+/// `setSnapshotRetention {botId, keep, days?}`: validates and saves the policy, then prunes at once
+/// so the answer is the list a client can show without a second call.
+pub fn set_retention(bot: &str, body: &Value) -> Result<Value> {
+    let policy = Retention::parse(body)?;
+    let dir = folder(bot)?;
+    std::fs::create_dir_all(&dir)?;
+    std::fs::write(dir.join(RETENTION), serde_json::to_string(&policy)?)?;
+    prune(bot)?;
+    Ok(list(bot))
+}
+
 /// `createWorkspaceSnapshot {botId, label?}`. Runs on a blocking thread.
 pub fn create(root: &Path, bot: &str, label: &str, reason: &str) -> Result<Value> {
     let manifest = scan(root, bot, label, reason)?;
@@ -80,7 +133,7 @@ pub fn create(root: &Path, bot: &str, label: &str, reason: &str) -> Result<Value
         "createdAt": manifest.created_at, "reason": manifest.reason}))
 }
 
-/// `workspaceSnapshots {botId}`: newest first, with what each holds.
+/// `workspaceSnapshots {botId}`: newest first, with what each holds and the retention in force.
 pub fn list(bot: &str) -> Value {
     let dir = folder(bot).ok();
     let mut snapshots = Vec::new();
@@ -101,7 +154,13 @@ pub fn list(bot: &str) -> Value {
         }
     }
     snapshots.sort_by(|a, b| b["createdAt"].as_i64().cmp(&a["createdAt"].as_i64()));
-    json!({"snapshots": snapshots, "path": dir.map(|d| d.to_string_lossy().into_owned())})
+    let policy = retention(bot);
+    let archive_bytes: u64 = snapshots.iter().filter_map(|row| row["archiveBytes"].as_u64()).sum();
+    json!({
+        "snapshots": snapshots,
+        "path": dir.map(|d| d.to_string_lossy().into_owned()),
+        "retention": {"keep": policy.keep, "days": policy.days, "archiveBytes": archive_bytes},
+    })
 }
 
 /// `workspaceSnapshotDiff {botId, snapshotId}`: added, modified and deleted paths since the snapshot.
@@ -341,20 +400,83 @@ fn write_zip(root: &Path, path: &Path, manifest: &Manifest) -> Result<()> {
 }
 
 fn prune(bot: &str) -> Result<()> {
-    let dir = folder(bot)?;
-    let mut zips: Vec<(i64, PathBuf)> = std::fs::read_dir(&dir)?
-        .flatten()
-        .filter(|entry| entry.path().extension().and_then(|e| e.to_str()) == Some("zip"))
-        .filter_map(|entry| {
-            let created = read_manifest(&entry.path()).map(|manifest| manifest.created_at).ok()?;
-            Some((created, entry.path()))
-        })
-        .collect();
-    zips.sort_by(|a, b| b.0.cmp(&a.0));
-    for (_, path) in zips.into_iter().skip(KEEP) {
+    for path in expired(bot).into_iter().filter_map(|row| row["path"].as_str().map(PathBuf::from)) {
         let _ = std::fs::remove_file(path);
     }
     Ok(())
+}
+
+/// The archives the retention policy drops right now: everything past `keep`, newest first, plus
+/// anything older than `days`. Each row names the archive and its size so a reviewed cleanup shows
+/// exactly what it removes. Both a write and an approved cleanup use this one rule.
+fn expired(bot: &str) -> Vec<Value> {
+    let Ok(dir) = folder(bot) else { return Vec::new() };
+    let policy = retention(bot);
+    let cutoff = policy.days.map(|days| crate::store::now_ms() - i64::from(days) * 24 * 60 * 60 * 1000);
+    let mut zips: Vec<(i64, PathBuf, u64)> = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            if entry.path().extension().and_then(|extension| extension.to_str()) != Some("zip") {
+                continue;
+            }
+            let Ok(manifest) = read_manifest(&entry.path()) else { continue };
+            let archive = entry.metadata().map(|meta| meta.len()).unwrap_or(0);
+            zips.push((manifest.created_at, entry.path(), archive));
+        }
+    }
+    zips.sort_by(|a, b| b.0.cmp(&a.0));
+    zips.into_iter()
+        .enumerate()
+        .filter(|(index, (created, _, _))| *index >= policy.keep || cutoff.is_some_and(|cutoff| *created < cutoff))
+        .map(|(_, (created, path, archive_bytes))| {
+            json!({
+                "id": path.file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default(),
+                "path": path.to_string_lossy(),
+                "createdAt": created,
+                "archiveBytes": archive_bytes,
+            })
+        })
+        .collect()
+}
+
+/// `prepareComputerAction` with `snapshot.cleanup`: the retention policy as one reviewed plan.
+pub fn plan_cleanup(bot: &str) -> Result<(String, Value)> {
+    let rows = expired(bot);
+    ensure!(!rows.is_empty(), "Every snapshot is inside the retention policy");
+    let ids: Vec<String> = rows.iter().filter_map(|row| row["id"].as_str().map(str::to_owned)).collect();
+    let bytes: u64 = rows.iter().filter_map(|row| row["archiveBytes"].as_u64()).sum();
+    let policy = retention(bot);
+    Ok((
+        format!("Delete {} snapshot(s) outside the retention policy ({})", rows.len(), size(bytes)),
+        json!({
+            "kind": "snapshot.cleanup",
+            "bot": bot,
+            "snapshotIds": ids,
+            "keep": policy.keep,
+            "days": policy.days,
+            "bytes": bytes,
+        }),
+    ))
+}
+
+/// Apply a reviewed retention cleanup. Only archives still outside the policy are removed, so a
+/// snapshot taken or deleted while the dialog was open cannot be lost by a stale review.
+pub fn apply_cleanup(bot: &str, plan: &Value) -> Result<Value> {
+    let ids: Vec<&str> = plan["snapshotIds"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+    ensure!(!ids.is_empty(), "Nothing was chosen");
+    let rows = expired(bot);
+    let mut deleted = Vec::new();
+    let mut bytes = 0u64;
+    for id in ids {
+        let Some(row) = rows.iter().find(|row| row["id"].as_str() == Some(id)) else {
+            bail!("That snapshot is now inside the retention policy; refresh and try again");
+        };
+        let path = PathBuf::from(row["path"].as_str().context("invalid snapshot")?);
+        std::fs::remove_file(&path).with_context(|| format!("deleting {}", path.display()))?;
+        bytes += row["archiveBytes"].as_u64().unwrap_or(0);
+        deleted.push(id.to_owned());
+    }
+    Ok(json!({"deleted": deleted, "bytes": bytes}))
 }
 
 fn target(root: &Path, path: &str) -> Result<PathBuf> {
@@ -398,6 +520,11 @@ fn sha256_path(path: &Path) -> Result<String> {
 
 fn sha256(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
+}
+
+fn size(bytes: u64) -> String {
+    const MB: u64 = 1024 * 1024;
+    if bytes >= MB { format!("{:.1} MB", bytes as f64 / MB as f64) } else { format!("{} KB", bytes.div_ceil(1024)) }
 }
 
 /// A snapshot whose creation is forced, used by the panel's "snapshot before a dangerous run".
@@ -449,6 +576,43 @@ mod tests {
         let created = auto(&root, "bot", "Before command").unwrap();
         assert_eq!(created["reason"], "automatic");
         assert_eq!(created["label"], "Before command");
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn the_retention_policy_keeps_the_newest_and_a_cleanup_removes_the_rest() {
+        let root = folder();
+        let bot = format!("retention-{}", uuid::Uuid::new_v4());
+        for label in ["one", "two", "three"] {
+            create(&root, &bot, label, "manual").unwrap();
+        }
+        let saved = set_retention(&bot, &json!({"keep": 2})).unwrap();
+        assert_eq!(saved["retention"]["keep"], 2);
+        assert_eq!(saved["snapshots"].as_array().unwrap().len(), 2, "saving a policy prunes at once");
+        assert_eq!(retention(&bot).keep, 2);
+        assert!(set_retention(&bot, &json!({"keep": 0})).is_err(), "a policy keeps at least one");
+        assert!(set_retention(&bot, &json!({"keep": 2, "days": 0})).is_err(), "an age limit is at least a day");
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn a_cleanup_plan_names_what_it_removes_and_refuses_nothing_when_empty() {
+        let root = folder();
+        let bot = format!("cleanup-{}", uuid::Uuid::new_v4());
+        for label in ["one", "two"] {
+            create(&root, &bot, label, "manual").unwrap();
+        }
+        assert!(plan_cleanup(&bot).is_err(), "nothing is outside a fresh policy");
+        let dir = folder(&bot).unwrap();
+        std::fs::write(dir.join(RETENTION), r#"{"keep":1,"days":null}"#).unwrap();
+        let (summary, plan) = plan_cleanup(&bot).unwrap();
+        assert!(summary.contains("1 snapshot"), "{summary}");
+        assert_eq!(plan["snapshotIds"].as_array().unwrap().len(), 1);
+        let applied = apply_cleanup(&bot, &plan).unwrap();
+        assert_eq!(applied["deleted"].as_array().unwrap().len(), 1);
+        assert!(applied["bytes"].as_u64().unwrap() > 0);
+        assert_eq!(list(&bot)["snapshots"].as_array().unwrap().len(), 1);
+        assert!(apply_cleanup(&bot, &plan).is_err(), "a cleanup plan is not repeatable");
         std::fs::remove_dir_all(root).ok();
     }
 
