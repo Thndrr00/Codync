@@ -7,6 +7,14 @@ released version's section; a version without one gets the PRs' "What's New: And
 else a generic "Bug fixes and improvements" line. Delete old sections.
 -->
 
+## 2.57.0
+
+### zh-Hant
+- 「團隊」畫面的交接項目現在可以手動關閉：在 iPhone 與 Android 上點「關閉交接」，其卡片會回到待辦，接收的 Bot 停止處理。
+
+### en-US
+- Handoffs on the Team screen can now be closed by hand: on iPhone and Android, tap Close handoff and its card returns to To do while the receiving bot stops working on it.
+
 ## 2.56.0
 
 ### zh-Hant
