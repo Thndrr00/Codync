@@ -32,6 +32,8 @@ struct BotDetailsView: View {
     @State private var presence = PagePresence()
     @State private var saving: Task<Void, Never>?
     @State private var template: EditorRequest?
+    /// The routine tools' marketplace link: opens this computer's Extensions over this sheet.
+    @State private var extensionsOpen = false
 
     init(botId: String, request: DetailsRequest, openArtifact: @escaping (ArtifactTarget) -> Void) {
         self.botId = botId
@@ -71,6 +73,13 @@ struct BotDetailsView: View {
         .onAppear { presence.shown = true }
         .onDisappear { presence.shown = false }
         .codyncSheet(item: $template) { BotTemplateView(draft: $0.draft) }
+        .codyncSheet(isPresented: $extensionsOpen) {
+            // The tools' marketplace link: this computer's Extensions over the details sheet.
+            MarketplaceView(currentBotId: botId) { _ in
+                extensionsOpen = false
+                dismiss()
+            }
+        }
     }
 
     private var actions: some View {
@@ -140,8 +149,7 @@ struct BotDetailsView: View {
                             .outlinedCard()
                     }
                 }
-                RoutinesView(botId: botId, initialId: routineId)
-            }
+                RoutinesView(botId: botId, initialId: routineId, extensionsOpen: $extensionsOpen)            }
         case .library:
             LibraryView(botId: botId, openArtifact: openArtifact)
         case .memory:

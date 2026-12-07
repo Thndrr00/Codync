@@ -13,6 +13,11 @@ public struct RoutineTools: Decodable, Sendable {
         public let columns: [Column]?
         /// The detail is a run comparison whose `+`/`−` lines are changes.
         public let diff: Bool?
+        /// The detail is a file kept whole (an export) to save or copy as `filename`.
+        public let pre: Bool?
+        public let filename: String?
+        /// The card asks before it acts: shown with the warning color.
+        public let warn: Bool?
     }
 
     public struct Column: Decodable, Sendable {

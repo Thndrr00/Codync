@@ -5,6 +5,8 @@ import SwiftUI
 struct RoutinesView: View {
     let botId: String
     var initialId: String?
+    /// The routine tools' marketplace link asks this details page for its computer's Extensions.
+    var extensionsOpen: Binding<Bool>?
     @Environment(BotStore.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var routines: [Routine] = []
@@ -36,7 +38,7 @@ struct RoutinesView: View {
                 (id: RoutineMode.calendar, label: L10n.tr("Calendar")),
             ])
             if mode == .tools {
-                RoutineToolsView(botId: botId)
+                RoutineToolsView(botId: botId, extensionsOpen: extensionsOpen)
             } else if mode == .calendar {
                 RoutineCalendarView(botId: botId)
             } else {
