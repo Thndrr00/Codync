@@ -235,7 +235,7 @@ mod tests {
     #[test]
     fn a_skill_resolves_only_while_the_bot_has_it_on() {
         let (hub, dir) = hub();
-        crate::market::add_custom_skill(&hub.store, "pdf", "PDF", "Reads PDFs", "Read the file.").expect("skill");
+        crate::market::add_custom_skill(&hub.store, "pdf", "Reads PDFs", "Read the file.", None).expect("skill");
         let answer = resolve(&hub, &json!({"botId": "b", "text": "/pdf summarize it"})).expect("a skill");
         assert_eq!(answer["argument"], "summarize it");
         assert!(answer["expanded"].as_str().is_some_and(|text| text.contains("summarize it")));

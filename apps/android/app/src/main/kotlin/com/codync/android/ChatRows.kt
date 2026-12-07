@@ -148,7 +148,8 @@ internal fun chatItems(entries: List<Entry>, pending: List<PendingSend>): List<C
             (entry.branchThread ?: entry.data.text("routineThread"))?.let { root ->
                 if (openThread != null && entry.branchThread != null) Text("Open the thread", Modifier.plainButton { openThread(root) },
                     style = Type.caption, color = Palette.accent)
-            }        }
+            }
+        }
         "agent" -> Column(Modifier.fillMaxWidth().padding(top = if (groupStart) topGroupGap else topSameGap).animateContentSize(Motion.layoutSize),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (group && groupStart) AuthorLabel(entry.data.text("author"), state)

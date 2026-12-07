@@ -22,10 +22,10 @@ import Testing
 /// Attachments: the limits a host announces, and the one problem named first.
 @Test func attachmentLimitsNameTheFirstProblem() {
     let limits = AttachmentLimits(maxFileSize: 4 * 1024 * 1024, maxFiles: 2, maxTotal: 6 * 1024 * 1024)
-    #expect(limits.problem([("a", 10)]) == nil)
-    #expect(limits.problem([("a", 5 * 1024 * 1024)]) == "a is larger than 4 MB.")
-    #expect(limits.problem([("a", 1), ("b", 1), ("c", 1)]) == "A message carries at most 2 files.")
-    #expect(limits.problem([("a", 4 * 1024 * 1024), ("b", 4 * 1024 * 1024)]) == "These files weigh more than 6 MB together.")
+    #expect(limits.problem([(name: "a", size: 10)]) == nil)
+    #expect(limits.problem([(name: "a", size: 5 * 1024 * 1024)]) == "a is larger than 4 MB.")
+    #expect(limits.problem([(name: "a", size: 1), (name: "b", size: 1), (name: "c", size: 1)]) == "A message carries at most 2 files.")
+    #expect(limits.problem([(name: "a", size: 4 * 1024 * 1024), (name: "b", size: 4 * 1024 * 1024)]) == "These files weigh more than 6 MB together.")
     #expect(AttachmentLimits.standard.maxFiles == 20)
 }
 

@@ -80,7 +80,13 @@ impl App {
                 super::super::manage::WebhookField::Kind(_) => None,
             },
             // The template form's variables, or a message's text, take a paste like any field.
-            Overlay::Templates(s) => s.filling.as_ref().and_then(|_| s.values.get_mut(s.field)).map(|(_, value)| value),
+            Overlay::Templates(s) => {
+                if s.filling.is_some() {
+                    s.values.get_mut(s.field).map(|(_, value)| value)
+                } else {
+                    None
+                }
+            }
             Overlay::MessageEdit(s) if s.field == 1 => Some(&mut s.text),
             Overlay::ThreadReply(s) => Some(&mut s.text),
             _ => None,
