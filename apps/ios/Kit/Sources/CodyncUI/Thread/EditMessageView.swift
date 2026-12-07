@@ -37,9 +37,9 @@ struct EditMessageView: View {
             if let error { Text(error).font(.caption).foregroundStyle(Palette.danger) }
             HStack(spacing: 10) {
                 Button("Save") { Task { await save() } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.primary)
                     .disabled(busy || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || text == entry.data.text)
-                Button("Cancel") { dismiss() }.buttonStyle(.bordered)
+                Button("Cancel") { dismiss() }.buttonStyle(.secondary)
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
@@ -52,9 +52,9 @@ struct EditMessageView: View {
                             Spacer()
                             if !version.current {
                                 Button("Compare") { Task { await compare(version.version) } }
-                                    .buttonStyle(.bordered).font(.caption)
+                                    .buttonStyle(.secondary).font(.caption)
                                 Button("Restore") { Task { await restore(version.version) } }
-                                    .buttonStyle(.bordered).font(.caption)
+                                    .buttonStyle(.secondary).font(.caption)
                             }
                         }
                         Divider()
@@ -63,7 +63,7 @@ struct EditMessageView: View {
                         HStack {
                             Text("Versions \(diff.from) → \(diff.to)").font(.footnote.weight(.semibold))
                             Spacer()
-                            Button("Close diff") { self.diff = nil }.buttonStyle(.bordered).font(.caption)
+                            Button("Close diff") { self.diff = nil }.buttonStyle(.secondary).font(.caption)
                         }
                         Text(diff.text.isEmpty ? "No line changed." : diff.text)
                             .font(.system(.caption, design: .monospaced))
@@ -145,9 +145,9 @@ struct ThreadReplyView: View {
             if let error { Text(error).font(.caption).foregroundStyle(Palette.danger) }
             HStack(spacing: 10) {
                 Button("Reply in thread") { Task { await send() } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.primary)
                     .disabled(busy || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                Button("Cancel") { dismiss() }.buttonStyle(.bordered)
+                Button("Cancel") { dismiss() }.buttonStyle(.secondary)
             }
         }
         .padding(16)
