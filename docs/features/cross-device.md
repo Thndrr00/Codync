@@ -75,8 +75,8 @@ Computers → Notification rules on Android, and the terminal's action list →
 **Notification rules**. The terminal sheet changes the bot, event, channel, quiet
 windows, enabled state and the daily summary with the arrow keys, and saves with `s`.
 The time zone is picked from the same IANA list the routine editor uses in every client
-(desktop and Android `TimeZonePicker`, the iPhone `TimeZonePicker` sheet, the terminal's
-typed zone), as are the summary's hour and the quiet windows.
+(desktop `TimeZonePicker.tsx`, Android `ZonePicker.kt`, the iPhone `TimeZonePicker` sheet,
+the terminal's typed zone), as are the summary's hour and the quiet windows.
 
 ## Per-device notification overrides (51)
 

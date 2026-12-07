@@ -186,7 +186,7 @@ pub fn notify_with(
     let mut notifications = Vec::new();
     let mut held = false;
     for t in hub.store.push_tickets() {
-        if delivery(&settings, &t.device_key, &bot.id, kind) != Delivery::Push {
+        if delivery(&settings, &t.device_key, &bot.id, kind) != crate::sync::notifications::Delivery::Push {
             held = true;
             continue;
         }
