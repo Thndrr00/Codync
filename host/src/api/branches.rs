@@ -5,12 +5,15 @@ use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
-pub(super) const METHODS: &[&str] = &["branches", "createBranch", "updateBranch"];
+pub(super) const METHODS: &[&str] = &["branches", "createBranch", "updateBranch", "replyInThread"];
 
 pub(super) async fn call(hub: &Arc<Hub>, method: &str, body: &Value) -> Result<Value> {
     let bot = body["botId"].as_str().context("botId is required")?.to_owned();
     if method == "createBranch" {
         return crate::chat::branches::create(hub, body);
+    }
+    if method == "replyInThread" {
+        return crate::chat::branches::reply_in_thread(hub, body);
     }
     if method == "updateBranch" {
         return crate::chat::branches::change(hub, body);

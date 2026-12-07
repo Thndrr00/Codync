@@ -98,11 +98,48 @@ pub fn create(hub: &Arc<Hub>, body: &Value) -> Result<Value> {
     Ok(json!({"branch": branch}))
 }
 
+/// `replyInThread {botId, entryId, text, name?}`: answers a message in a thread of its own (a branch
+/// seeded with that message), so the main chat keeps one line for it. The branch is announced, the
+/// reply is posted in it, and the bot answers there. A branch that already exists for that message
+/// (open) is reused, so consecutive replies stay in one thread.
+pub fn reply_in_thread(hub: &Arc<Hub>, body: &Value) -> Result<Value> {
+    let bot = body["botId"].as_str().context("botId is required")?;
+    let row = hub.store.bot(bot)?.filter(|row| !row.deleted).context("unknown bot")?;
+    ensure!(!row.config.is_group(), "reply in a thread from a bot's own chat, not a group");
+    let text =
+        body["text"].as_str().map(str::trim).filter(|text| !text.is_empty()).context("the reply needs its text")?;
+    let id = body["entryId"].as_str().filter(|id| !id.is_empty()).context("entryId is required")?;
+    let entry = hub.store.entry(id).filter(|entry| entry.bot_id == bot).context("unknown message")?;
+    ensure!(entry.thread_id.is_none(), "a thread starts from a message in the main chat");
+    // The same message keeps one open thread, so a follow-up reply lands where the first did.
+    let existing = hub
+        .store
+        .branches(bot)?
+        .into_iter()
+        .find(|branch| branch.is_open() && branch.parent_entry_id.as_deref() == Some(id));
+    let branch = match existing {
+        Some(branch) => branch,
+        None => {
+            let name = body["name"].as_str().unwrap_or_default();
+            let color = body["color"].as_str().unwrap_or_default();
+            let seed = truncate(&message_text(&entry.data), 2000);
+            let branch = hub.store.create_branch(bot, Some(id.to_owned()), entry.seq, &seed, name, color)?;
+            announce(hub, &row.config, &branch, entry.turn)?;
+            branch
+        }
+    };
+    let lane = Lane::in_thread(bot, &branch.thread_id());
+    let sent = crate::chat::messages::post_in_lane(hub, &row.config, lane, json!({"text": text}))?;
+    Ok(json!({"branch": branch, "entry": sent}))
+}
+
 fn announce(hub: &Arc<Hub>, cfg: &crate::store::BotConfig, branch: &Branch, turn: i64) -> Result<()> {
     let data = json!({
         "text": format!("Branch opened · {}", branch.name),
         "heading": format!("Branch · {}", branch.name),
         "branch": branch,
+        // The side conversation's id, so a client's row shows its unread count and opens it.
+        "branchThread": branch.thread_id(),
     });
     let lane = Lane::main(&cfg.id);
     hub.add_entry(&lane, EntryKind::Notice, turn, &data).context("couldn't announce the branch")?;
@@ -113,16 +150,56 @@ fn announce(hub: &Arc<Hub>, cfg: &crate::store::BotConfig, branch: &Branch, turn
 pub fn change(hub: &Arc<Hub>, body: &Value) -> Result<Value> {
     let bot = body["botId"].as_str().context("botId is required")?;
     let id = body["branchId"].as_str().context("branchId is required")?;
-    hub.store.bot(bot)?.filter(|row| !row.deleted).context("unknown bot")?;
+    let row = hub.store.bot(bot)?.filter(|row| !row.deleted).context("unknown bot")?;
     let action = body["action"].as_str().context("action is required")?;
     let branch = match action {
         "rename" => hub.store.update_branch(bot, id, body["name"].as_str(), body["color"].as_str())?,
-        "archive" => hub.store.archive_branch(bot, id)?,
+        "archive" => {
+            let branch = hub.store.archive_branch(bot, id)?;
+            // A branch put away is closed for the reader too: one alert says what happened in it.
+            announce_closed(hub, &row.config, &branch, "Archived");
+            branch
+        }
         "reopen" => hub.store.reopen_branch(bot, id)?,
-        "merge" => merge(hub, bot, id, body["summary"].as_str())?,
+        "merge" => {
+            let branch = merge(hub, bot, id, body["summary"].as_str())?;
+            announce_closed(hub, &row.config, &branch, "came back");
+            branch
+        }
         other => bail!("unknown branch action `{other}`"),
     };
     Ok(json!({"branch": branch}))
+}
+
+/// One aggregated alert when a branch closes: how many replies it took and what it ended with, so
+/// a person who was away reads the branch's outcome without opening every message. The alert goes
+/// through the computer's notification rules like any other. A branch nobody wrote in says nothing.
+fn announce_closed(hub: &Hub, cfg: &crate::store::BotConfig, branch: &Branch, verb: &str) {
+    let Ok(entries) = hub.store.thread(&branch.bot_id, &branch.thread_id(), 500) else { return };
+    let replies = entries.iter().filter(|entry| entry.kind == "agent" && entry.data["final"] == true).count();
+    let asked = entries.iter().filter(|entry| entry.kind == "user").count();
+    if asked == 0 && branch.summary.trim().is_empty() {
+        return;
+    }
+    let tail = if branch.summary.trim().is_empty() {
+        entries
+            .iter()
+            .rev()
+            .find(|entry| entry.kind == "agent" && entry.data["final"] == true)
+            .map(|entry| message_text(&entry.data))
+            .unwrap_or_default()
+    } else {
+        branch.summary.clone()
+    };
+    let tail: String = tail.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(160).collect();
+    let counts = if replies == 0 {
+        format!("{asked} asked, no answer yet")
+    } else {
+        format!("{asked} asked, {replies} answered")
+    };
+    let title = format!("{} · {} {verb}", cfg.name, branch.name);
+    let body = if tail.is_empty() { counts } else { format!("{counts}. {tail}") };
+    crate::remote::push::notify(hub, cfg, None, &title, &body, crate::remote::push::AlertKind::Done);
 }
 
 /// Posts the branch's result in the main chat and marks it merged.
