@@ -28,6 +28,9 @@ A service's window also opens from a link: `codync://services/<id>` (or `codync-
 is routed by `main/service-link.ts` before the sign-in flow, and **Copy link** in Settings puts it in the
 clipboard.
 
+Each window keeps its size and place (`window-bounds.json`, `main/window-bounds.ts`): a monitor that is
+gone keeps the size and drops the place, so a window is never restored off screen.
+
 `hello` carries `services` — one entry per service with `name`, `url`, `defaultUrl` (the address this
 computer knows when the person hasn't typed one), `auth`, `autoUpdate`, `version`, `latest`,
 `checkedAt`, `error` and `updateAvailable` — so the rail and Settings know them as soon as a window
@@ -67,6 +70,8 @@ stored: the service's own login runs in the window, as in a browser.
 codync-host services                   # each service, its address and its last check
 codync-host services check all         # ask every instance with an address
 codync-host services check gitea       # ask one
+codync-host services set gitea https://git.example.com
+codync-host services clear gitea       # forget it and what was known of it
 codync-host services list --json       # the host's answer, as it is
 ```
 

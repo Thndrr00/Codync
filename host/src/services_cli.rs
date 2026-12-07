@@ -34,6 +34,18 @@ enum Action {
         #[arg(long)]
         json: bool,
     },
+    /// Save a service's address (a headless computer has no Settings page).
+    Set {
+        /// The service's id, as `list` shows it.
+        service: String,
+        /// The full address, such as https://git.example.com.
+        url: String,
+    },
+    /// Forget a service's address and what was known of it.
+    Clear {
+        /// The service's id.
+        service: String,
+    },
 }
 
 pub async fn run(args: ServicesArgs) -> Result<()> {
@@ -69,6 +81,28 @@ pub async fn run(args: ServicesArgs) -> Result<()> {
             } else {
                 print(&last);
             }
+            Ok(())
+        }
+        Action::Set { service, url } => {
+            let state = local_call_for(
+                port,
+                "setServiceUrl",
+                json!({ "service": service, "url": url }),
+                Duration::from_secs(30),
+            )
+            .await?;
+            print(&state);
+            Ok(())
+        }
+        Action::Clear { service } => {
+            let state = local_call_for(
+                port,
+                "setServiceUrl",
+                json!({ "service": service, "url": "" }),
+                Duration::from_secs(30),
+            )
+            .await?;
+            print(&state);
             Ok(())
         }
     }
