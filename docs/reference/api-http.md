@@ -26,7 +26,9 @@ still decides the status for a given error.
 
 Calls over the encrypted channel (phones, relay) carry the same status and
 sentence as `err: {status, message}` in the channel's reply, so a client shows
-one sentence wherever it runs.
+one sentence wherever it runs. A channel write sends its key as `ik` in the
+envelope next to `m` and `b`; the host enforces the same rule below and strips
+the field before the method runs.
 
 ## Idempotent writes
 
@@ -50,6 +52,7 @@ not kept, so a retry with the same key runs it again. Keys and their answers
 expire after 24 hours, and the host keeps the newest 2,000.
 
 A request without the header behaves exactly as before. The check runs around
-`dispatch` in `host/src/api/http.rs`, so no method knows about it; the table and
-its cleanup live in `host/src/store/idempotency.rs`. A chat message may use its
-`clientNonce` as the key, which its own retry already reuses.
+`dispatch` in `host/src/api/http.rs` and in `host/src/remote/channel.rs`, so no
+method knows about it; the table and its cleanup live in
+`host/src/store/idempotency.rs`. A chat message may use its `clientNonce` as the
+key, which its own retry already reuses.
