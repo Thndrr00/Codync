@@ -61,6 +61,7 @@ mod usage;
 pub(super) use buffer::{centered, frame_box, hline, put, restyle, rput, u};
 pub(super) use chat::composer_lines;
 pub(super) use fallbacks::{chain_line, using_line};
+pub(in crate::tui) use help::help_entries;
 pub(super) use lead_agent::lead_agent_scroll_max;
 pub(super) use overlay::{field_line, input_line};
 pub(super) use style::theme;

@@ -43,7 +43,7 @@ impl App {
         items
     }
 
-    fn run_action(&mut self, a: Action) {
+    pub(in crate::tui) fn run_action(&mut self, a: Action) {
         match a {
             Action::NewBot => self.new_bot(),
             Action::NewGroup => self.new_group(),
@@ -362,6 +362,10 @@ impl App {
             "updates" => self.run_action(Action::CheckUpdate),
             "analytics" => self.run_action(Action::AboutAnalytics),
             "notifications" => self.open_notifications(),
+            "report" => self.open_report(),
+            "subscription" => self.open_subscription(),
+            "brand" => self.open_brand_kits(),
+            "team" => self.open_team(),
             "voice" => self.flash("Voice runs in the Codync apps; this terminal uses text."),
             "appearance" => self.flash("The terminal follows its own light or dark theme."),
             _ => {}

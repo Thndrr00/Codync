@@ -362,6 +362,17 @@ function ChatSplitView() {
           analytics: 'general',
           privacy: 'general',
         }
+        // Report, Cloud, brand kits and the team open where they live; Settings has no page for them.
+        const elsewhere: Record<string, () => void> = {
+          report: () => setSettings('diagnostics'),
+          subscription: () => setSettings('computers'),
+          brand: () => setSettings('brand'),
+          team: () => { setSettings(null); setTeamOpen(true) },
+        }
+        if (elsewhere[action.settingsId ?? '']) {
+          elsewhere[action.settingsId ?? '']()
+          return
+        }
         setSettings(pages[action.settingsId ?? ''] ?? 'general')
         return
       }

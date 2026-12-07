@@ -10,7 +10,7 @@ use super::buffer::{centered, frame_box, put, u};
 use super::overlay::field_line;
 use super::style::theme;
 
-const HELP: [(&str, &str, &str); 75] = [
+const HELP: [(&str, &str, &str); 83] = [
     ("MOVE", "j k  ↑ ↓", "next / previous bot"),
     ("MOVE", "[ ]", "previous / next bot"),
     ("MOVE", "1…9", "jump to bot 1–9"),
@@ -49,6 +49,8 @@ const HELP: [(&str, &str, &str); 75] = [
     ("CHAT", "A", "picking a failure: add a fallback agent"),
     ("CHAT", "↵", "picking a bot message: open its conversation"),
     ("CHAT", "esc", "cancel the reply"),
+    ("TEAM", "h t", "team screen: hand work off / new card"),
+    ("TEAM", "e x", "team screen: change a role or edit a card / close a handoff"),
     ("TYPE", "↵", "send"),
     ("TYPE", "⇧↵ alt↵ ^j", "new line"),
     ("TYPE", "esc", "back to NAV"),
@@ -79,14 +81,26 @@ const HELP: [(&str, &str, &str); 75] = [
     ("VIEW", "U", "usage"),
     ("VIEW", "P", "pair a phone"),
     ("VIEW", "N", "network: your other computers"),
+    ("VIEW", "^k report", "report a problem: what will be sent before it leaves"),
+    ("VIEW", "^k notifications", "notification rules, quiet hours and the daily summary"),
+    ("VIEW", "^k codync cloud", "the plan, its hosted computer and the setup bundle"),
+    ("VIEW", "^k brand kits", "the design tokens, fonts and logos for bots"),
+    ("VIEW", "^k appearance", "light, dark or follow the computer"),
+    ("VIEW", "^k voice", "where voice input lives"),
     ("VIEW", "^k share", "share usage analytics on / off"),
     ("VIEW", "^k about", "what usage analytics include"),
+    ("VIEW", "^k keys", "this sheet: every key on one page"),
     ("VIEW", "language", "app language: follow system or choose one of eight languages"),
     ("VIEW", "esc", "close / go back"),
     ("VIEW", "q", "quit; bots keep going"),
     ("MOUSE", "click", "open, press a button"),
     ("MOUSE", "wheel", "scroll under pointer"),
 ];
+
+/// Every key the sheet lists, for tests and for a person reading the catalog.
+pub(in crate::tui) fn help_entries() -> &'static [(&'static str, &'static str, &'static str)] {
+    &HELP
+}
 
 pub(super) fn help(buf: &mut Buffer, area: Rect, filter: &Editor) {
     let t = theme();

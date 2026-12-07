@@ -369,6 +369,10 @@ impl Store {
             json!({"id": "updates", "label": "Updates", "detail": "Host and app versions"}),
             json!({"id": "analytics", "label": "Analytics", "detail": "What this computer shares"}),
             json!({"id": "privacy", "label": "Data and privacy", "detail": "Where data lives and what leaves"}),
+            json!({"id": "report", "label": "Report a problem", "detail": "What will be sent, and the reports kept here"}),
+            json!({"id": "subscription", "label": "Codync Cloud", "detail": "The plan, its hosted computer and the setup bundle"}),
+            json!({"id": "brand", "label": "Brand kits", "detail": "The design tokens, fonts and logos applied to bots"}),
+            json!({"id": "team", "label": "Team", "detail": "The control room, tasks, handoffs and roles"}),
         ]
     }
 }
