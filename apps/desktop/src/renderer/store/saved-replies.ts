@@ -19,4 +19,15 @@ export class SavedReplies extends Observable {
       return false
     } finally { this.busy = false; this.changed() }
   }
+
+  /** `text` with its saved-reply variables filled for this chat (`expandSavedReply`); the text as saved if the host
+   *  can't fill it. */
+  async expand(text: string): Promise<string> {
+    try {
+      const answer = await (await this.store.ready()).call<{ text: string }>('expandSavedReply', { botId: this.botId, text })
+      return answer.text
+    } catch {
+      return text
+    }
+  }
 }

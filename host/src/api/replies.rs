@@ -4,7 +4,7 @@ use crate::hub::Hub;
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
 
-pub(super) const METHODS: &[&str] = &["savedReplies", "saveReply", "deleteReply"];
+pub(super) const METHODS: &[&str] = &["savedReplies", "saveReply", "deleteReply", "expandSavedReply"];
 
 pub(super) fn call(hub: &Hub, method: &str, body: &Value) -> Result<Value> {
     let bot = str_arg(body, "botId")?;
@@ -27,6 +27,9 @@ pub(super) fn call(hub: &Hub, method: &str, body: &Value) -> Result<Value> {
             ensure!(hub.store.saved_replies(bot)?.iter().any(|r| r.id == id), "Saved reply no longer exists.");
             hub.store.delete_reply(id)?;
         }
+        // Variables (`{{bot}}`, `{{computer}}`, `{{date}}`, `{{time}}`, `{{datetime}}`) filled from this chat and
+        // computer, as the text would read if inserted now (`docs/reference/saved-replies-api.md`).
+        "expandSavedReply" => return crate::chat::saved_replies::expand(hub, bot, str_arg(body, "text")?),
         _ => {}
     }
     Ok(json!({"replies": hub.store.saved_replies(bot)?}))

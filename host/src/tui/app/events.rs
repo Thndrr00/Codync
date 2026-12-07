@@ -188,6 +188,14 @@ impl App {
             self.replies_loaded(&bot, r);
             return;
         }
+        if matches!(after, After::ReplyPreview) {
+            self.replies_preview(r);
+            return;
+        }
+        if matches!(after, After::ReplyInsert) {
+            self.replies_insert(r);
+            return;
+        }
         if let After::RosterStopped(id) = after {
             if let Err(error) = r {
                 self.roster_tools.stopping.remove(&id);
@@ -303,6 +311,8 @@ impl App {
         };
         match after {
             After::Replies(_)
+            | After::ReplyPreview
+            | After::ReplyInsert
             | After::Attention
             | After::AttentionDone
             | After::AttentionBadge

@@ -161,6 +161,7 @@ pub(super) const METHODS: &str = r##"[
   "endCall",
   "enterpriseStatus",
   "eventWebhooks",
+  "expandSavedReply",
   "exportArtifact",
   "exportArtifactFile",
   "exportBot",

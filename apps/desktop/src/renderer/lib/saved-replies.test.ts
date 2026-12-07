@@ -24,3 +24,17 @@ test('failed writes preserve replies and a retry can recover', async () => {
   assert.equal(model.error, null)
   assert.deepEqual(calls[1], { method: 'deleteReply', body: { id: 'r', botId: 'bot' } })
 })
+
+test('inserting a reply fills its variables and an older host falls back to the text as saved', async () => {
+  let expandFails = false
+  const store = { ready: async () => ({ call: async (method: string, body: unknown) => {
+    if (method !== 'expandSavedReply') return { replies: [] }
+    if (expandFails) throw new Error('unknown method')
+    const { text } = body as { text: string }
+    return { text: text.replaceAll('{{bot}}', 'Builder'), variables: [{ name: 'bot', value: 'Builder' }] }
+  } }) } as unknown as BotStore
+  const model = new SavedReplies(store, 'bot')
+  assert.equal(await model.expand('Hi from {{bot}}'), 'Hi from Builder')
+  expandFails = true
+  assert.equal(await model.expand('Hi from {{bot}}'), 'Hi from {{bot}}', 'the text as saved')
+})

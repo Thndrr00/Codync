@@ -36,6 +36,10 @@ pub enum Msg {
 #[derive(Clone)]
 pub enum After {
     Replies(String),
+    /// A reply's text with its variables filled (`expandSavedReply`), for the picker's preview.
+    ReplyPreview,
+    /// A reply's expanded text, to insert into the composer.
+    ReplyInsert,
     /// The attention inbox's list, a batch on it, or the roster badge's count.
     Attention,
     AttentionDone,
