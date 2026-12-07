@@ -62,14 +62,14 @@ fn bot(hub: &Hub, body: &Value) -> Result<crate::store::BotConfig> {
 
 /// The skills the bot (or, in a group, any member) has on, as the catalogue lists them.
 fn skill_commands(hub: &Hub, cfg: &crate::store::BotConfig) -> Vec<Value> {
-    let owners: Vec<String> = if cfg.is_group() { cfg.members.clone() } else { vec![cfg.id.clone()] };
+    let enabled = enabled_skills(hub, cfg);
     let rows = crate::market::list_skills(&hub.store);
     let items = rows["items"].as_array().cloned().unwrap_or_default();
     items
         .into_iter()
         .filter(|skill| {
             let id = skill["id"].as_str().unwrap_or_default();
-            owners.iter().any(|owner| hub.store.bot(owner).ok().flatten().is_some_and(|row| row.config.skills.iter().any(|on| on == id)))
+            enabled.iter().any(|on| on == id)
         })
         .map(|skill| {
             let id = skill["id"].as_str().unwrap_or_default();
@@ -119,13 +119,26 @@ pub fn catalog(hub: &Hub, body: &Value) -> Result<Value> {
     Ok(json!({"commands": commands}))
 }
 
-/// Whether `cfg` has the skill `id` on (a group's: any member's).
-fn skill_on(hub: &Hub, cfg: &crate::store::BotConfig, id: &str) -> bool {
+/// The skills `cfg` has on, a group's being the union of its members'.
+fn enabled_skills(hub: &Hub, cfg: &crate::store::BotConfig) -> Vec<String> {
     let owners: Vec<&str> =
         if cfg.is_group() { cfg.members.iter().map(String::as_str).collect() } else { vec![&cfg.id] };
-    owners
-        .iter()
-        .any(|owner| hub.store.bot(owner).ok().flatten().is_some_and(|row| row.config.skills.iter().any(|on| on == id)))
+    let mut enabled: Vec<String> = Vec::new();
+    for owner in owners {
+        if let Some(row) = hub.store.bot(owner).ok().flatten() {
+            for skill in row.config.skills {
+                if !enabled.contains(&skill) {
+                    enabled.push(skill);
+                }
+            }
+        }
+    }
+    enabled
+}
+
+/// Whether `cfg` has the skill `id` on (a group's: any member's).
+fn skill_on(hub: &Hub, cfg: &crate::store::BotConfig, id: &str) -> bool {
+    enabled_skills(hub, cfg).iter().any(|on| on == id)
 }
 
 /// `resolveSlashCommand {botId, text}`: checks a message that starts with `/` and answers
@@ -161,7 +174,7 @@ pub fn resolve(hub: &Hub, body: &Value) -> Result<Value> {
         return Ok(answer);
     }
     ensure!(skill_on(hub, &cfg, name), "`/{name}` isn't a command of this chat. Try /replies, /fast or /template.");
-    let expanded = crate::market::expand_command(&hub.store, &cfg.skills, text)
+    let expanded = crate::market::expand_command(&hub.store, &enabled_skills(hub, &cfg), text)
         .context("That skill isn't available right now.")?;
     Ok(json!({"command": name, "argument": rest, "expanded": expanded}))
 }
