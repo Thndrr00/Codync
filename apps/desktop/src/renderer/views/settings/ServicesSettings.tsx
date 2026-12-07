@@ -8,7 +8,7 @@ import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
 import { StoreContext, useApp, useStore } from '../../store/context'
 import { errorText, thisMac } from './parts'
-import { isDefaultAddress, serviceRows } from './service-order'
+import { isDefaultAddress, isStale, serviceRows } from './service-order'
 import { updateLine } from './update-line'
 import { ago } from '../../lib/relative-time'
 import { mapLimit } from '../../lib/map-limit'
@@ -158,6 +158,7 @@ function ServicesSettingsBody() {
   const toBeChecked = SERVICES.filter(({ id }) => services[id]?.url).length
   const updates = SERVICES.filter(({ id }) => services[id]?.updateAvailable).length
   const failures = SERVICES.filter(({ id }) => services[id]?.error && services[id]?.url).length
+  const stale = SERVICES.filter(({ id }) => isStale(services[id])).length
 
   const updateValue = (id: string) => updateDrafts[id] ?? services[id]?.update ?? ''
   const saveUpdate = (id: string) => {
@@ -238,6 +239,11 @@ function ServicesSettingsBody() {
             {failures > 0 ? (
               <Text size="caption" tone="danger">
                 {failures === 1 ? tr('1 failed check') : tr('{n} failed checks').replace('{n}', String(failures))}
+              </Text>
+            ) : null}
+            {stale > 0 ? (
+              <Text size="caption" tone="secondary">
+                {stale === 1 ? tr('1 not checked in a week') : tr('{n} not checked in a week').replace('{n}', String(stale))}
               </Text>
             ) : null}
             <Text size="caption" tone="tertiary">

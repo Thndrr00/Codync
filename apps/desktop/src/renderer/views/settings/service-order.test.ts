@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ServiceState } from '../../../shared/models'
 import { SERVICES } from '../../../shared/services.ts'
-import { isDefaultAddress, serviceRows, serviceWeight } from './service-order.ts'
+import { isDefaultAddress, isStale, serviceRows, serviceWeight, STALE_AFTER } from './service-order.ts'
 
 const state = (patch: Partial<ServiceState>): ServiceState => ({
   url: null,
@@ -16,11 +16,15 @@ const state = (patch: Partial<ServiceState>): ServiceState => ({
   ...patch,
 })
 
-test('a newer release comes before a failed check, an address and an untouched service', () => {
+test('what needs a hand comes first: a release, a failure, a stale check, an address', () => {
+  const now = Date.now()
   assert.equal(serviceWeight(state({ updateAvailable: true })), 0)
   assert.equal(serviceWeight(state({ error: 'nothing answers' })), 1)
-  assert.equal(serviceWeight(state({ url: 'https://git.example.com' })), 2)
-  assert.equal(serviceWeight(undefined), 3)
+  // Checked today: fine. Never checked, or a week old: as much a hand as an unconfigured row.
+  assert.equal(serviceWeight(state({ url: 'https://git.example.com', checkedAt: now })), 3)
+  assert.equal(serviceWeight(state({ url: 'https://git.example.com', checkedAt: now - STALE_AFTER - 1 })), 2)
+  assert.equal(serviceWeight(state({ url: 'https://git.example.com', checkedAt: null })), 2)
+  assert.equal(serviceWeight(undefined), 4)
   // A newer release outranks its own failed check.
   assert.equal(serviceWeight(state({ updateAvailable: true, error: 'x' })), 0)
 })
@@ -45,6 +49,19 @@ test('a search matches a name, an id, an address or an error', () => {
   assert.deepEqual(serviceRows(SERVICES, services, 'nothing like this'), [])
   // An untouched service still answers to its placeholder, the hint in its field.
   assert.ok(serviceRows(SERVICES, {}, 'penpot.example.com').some((row) => row.id === 'penpot'))
+})
+
+test('a stale check is one that is a week old, and an error is its own problem', () => {
+  const now = 1_800_000_000_000
+  const week = 7 * 24 * 60 * 60 * 1000
+  const live = (patch = {}) => state({ url: 'https://git.example.com/', ...patch })
+  assert.equal(isStale(live({ checkedAt: now - 1000 }), now), false)
+  assert.equal(isStale(live({ checkedAt: now - week - 1 }), now), true)
+  // Never checked counts as stale, but an unaddressed service is simply not one of the rows.
+  assert.equal(isStale(live({ checkedAt: null }), now), true)
+  assert.equal(isStale(state({}), now), false)
+  // A failed check carries its own error; it is not "stale" on top of it.
+  assert.equal(isStale(live({ checkedAt: now - week * 2, error: 'nothing answers' }), now), false)
 })
 
 test("an address that is only this computer's default is told apart from one typed in", () => {

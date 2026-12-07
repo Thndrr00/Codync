@@ -11,13 +11,24 @@ export interface ServiceRow extends Service {
 export function serviceWeight(live: ServiceState | undefined): number {
   if (live?.updateAvailable) return 0
   if (live?.error) return 1
-  if (live?.url) return 2
-  return 3
+  // Not checked in a week is nearly as worth a hand as a check that failed.
+  if (live?.url && (!live.checkedAt || Date.now() - live.checkedAt > STALE_AFTER)) return 2
+  if (live?.url) return 3
+  return 4
 }
 
 /** Whether the address in use is only the one this computer knows, not one the person typed. */
 export function isDefaultAddress(live: ServiceState | undefined): boolean {
   return Boolean(live?.url && live.defaultUrl && live.url === live.defaultUrl)
+}
+
+/** A week without a check: long enough that "up to date" may no longer be true. */
+export const STALE_AFTER = 7 * 24 * 60 * 60 * 1000
+
+/** Whether a configured service hasn't been checked in a week, or never was. */
+export function isStale(live: ServiceState | undefined, now: number = Date.now()): boolean {
+  if (!live?.url || live.error) return false
+  return !live.checkedAt || now - live.checkedAt > STALE_AFTER
 }
 
 /**
