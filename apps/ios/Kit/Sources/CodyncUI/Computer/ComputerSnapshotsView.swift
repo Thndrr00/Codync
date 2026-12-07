@@ -94,14 +94,18 @@ struct ComputerSnapshotsView: View {
             if model.loading { WaitingRow("Reading snapshots…") }
         }
         .onChange(of: model.retention) {
-            keep = String(model.retention?.keep ?? 60)
-            days = model.retention?.days.map(String.init) ?? ""
+            syncRetentionFields()
         }
         .task {
             await model.loadSnapshots()
-            keep = String(model.retention?.keep ?? 60)
-            days = model.retention?.days.map(String.init) ?? ""
+            syncRetentionFields()
         }
+    }
+
+    /// Shows the policy the host has, so Save starts from what is in force.
+    private func syncRetentionFields() {
+        keep = String(model.retention?.keep ?? 60)
+        days = model.retention?.days.map { String($0) } ?? ""
     }
 
     private func diffRow(_ kind: String, _ row: WorkspaceDiffRow) -> some View {
