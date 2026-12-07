@@ -16,6 +16,8 @@ use std::collections::BTreeMap;
 
 const KV: &str = "teams.roles";
 const LOCAL: &str = "local";
+/// One batch call changes at most this many actors: a team is small, and every save rewrites the map.
+const MAX_BATCH: usize = 50;
 
 /// A person's place in a bot's team, ordered from most to least allowed.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord)]
@@ -115,6 +117,25 @@ pub fn matrix() -> Value {
     json!(rows)
 }
 
+/// The four roles a batch may apply to several devices at once, most to least allowed, with what
+/// each grants: a client's "apply this preset to everyone I pick".
+pub fn presets() -> Value {
+    let rows: Vec<Value> = [Role::Owner, Role::Editor, Role::Operator, Role::Reader]
+        .into_iter()
+        .map(|role| {
+            let mut row = json!({"role": role.label(), "label": role.label(), "powers": role.powers()});
+            row["summary"] = match role {
+                Role::Owner => json!("Everything, including installing extensions."),
+                Role::Editor => json!("Chat, approve, change rules and see artifacts."),
+                Role::Operator => json!("Chat, approve and see artifacts."),
+                Role::Reader => json!("See artifacts only."),
+            };
+            row
+        })
+        .collect();
+    json!(rows)
+}
+
 /// The stored roles; an unreadable value is an error, never an empty map (which would read as
 /// every device being an owner).
 fn roles(store: &Store) -> Result<BTreeMap<String, BTreeMap<String, Role>>> {
@@ -189,7 +210,7 @@ pub fn list(hub: &Hub, caller: &Caller, b: &Value) -> Result<Value> {
         .filter(|row| !row.deleted)
         .map(|row| one(hub, &row.config.id, &you))
         .collect::<Result<_>>()?;
-    Ok(json!({"bots": bots, "matrix": matrix()}))
+    Ok(json!({"bots": bots, "matrix": matrix(), "presets": presets()}))
 }
 
 fn one(hub: &Hub, bot: &str, you: &str) -> Result<Value> {
@@ -219,6 +240,7 @@ fn one(hub: &Hub, bot: &str, you: &str) -> Result<Value> {
         "kind": if config.is_group() { "group" } else { "bot" },
         "roles": rows,
         "matrix": matrix(),
+        "presets": presets(),
     }))
 }
 
@@ -247,6 +269,80 @@ pub fn set(hub: &Hub, caller: &Caller, b: &Value) -> Result<Value> {
     let mut answer = one(hub, &bot.id, actor(caller))?;
     answer["changed"] =
         json!({"actor": who, "role": if matches!(role, "" | "clear" | "default") { "default" } else { role }});
+    Ok(answer)
+}
+
+/// One actor and the role to give it (or `clear` to restore the owner default).
+struct Assignment {
+    actor: String,
+    role: Option<Role>,
+}
+
+/// The assignments a batch asks for, either as `assignments: [{actor, role}]` or as one `preset`
+/// role over `actors: [key]` (a preset with no `actors` covers every paired device).
+fn assignments(hub: &Hub, b: &Value) -> Result<Vec<Assignment>> {
+    let mut rows: Vec<Assignment> = Vec::new();
+    if let Some(list) = b["assignments"].as_array() {
+        for row in list {
+            let actor = checked_actor(&hub.store, row["actor"].as_str().unwrap_or_default())?;
+            let role = row["role"].as_str().unwrap_or_default();
+            let role = if matches!(role, "" | "clear" | "default") { None } else { Some(Role::parse(role)?) };
+            rows.push(Assignment { actor, role });
+        }
+    } else if let Some(preset) = b["preset"].as_str() {
+        // A preset names one of the four roles: the batch gives that same role to each actor.
+        let role = Some(Role::parse(preset)?);
+        let actors = match b["actors"].as_array() {
+            Some(list) => list
+                .iter()
+                .filter_map(Value::as_str)
+                .map(|actor| checked_actor(&hub.store, actor))
+                .collect::<Result<Vec<_>>>()?,
+            None => hub.store.devices()?.into_iter().map(|device| device.key).collect(),
+        };
+        rows.extend(actors.into_iter().map(|actor| Assignment { actor: actor.clone(), role }));
+    }
+    ensure!(!rows.is_empty(), "`assignments` or `preset` is required");
+    ensure!(rows.len() <= MAX_BATCH, "a batch changes at most {MAX_BATCH} roles at once");
+    for row in &rows {
+        ensure!(row.actor != LOCAL, "this computer is always the owner");
+    }
+    Ok(rows)
+}
+
+/// What a person may do with several paired devices at once: the same checks as `set`, one save.
+pub fn set_many(hub: &Hub, caller: &Caller, b: &Value) -> Result<Value> {
+    let bot = known_bot(&hub.store, b["botId"].as_str().ok_or_else(|| anyhow::anyhow!("`botId` is required"))?)?;
+    let caller_key = actor(caller);
+    if caller_key != LOCAL && role_or_deny(&hub.store, &bot.id, caller_key)? != Role::Owner {
+        return Err(Denied("Only an owner of this bot can change its roles.".into()).into());
+    }
+    let rows = assignments(hub, b)?;
+    let mut all = roles(&hub.store)?;
+    {
+        let entry = all.entry(bot.id.clone()).or_default();
+        for row in &rows {
+            match row.role {
+                Some(role) => {
+                    entry.insert(row.actor.clone(), role);
+                }
+                None => {
+                    entry.remove(&row.actor);
+                }
+            }
+        }
+    }
+    // A batch that only cleared roles leaves no entry behind.
+    if all.get(&bot.id).is_some_and(|entry| entry.is_empty()) {
+        all.remove(&bot.id);
+    }
+    save(&hub.store, &all)?;
+    let mut answer = one(hub, &bot.id, actor(caller))?;
+    answer["changed"] = json!(
+        rows.iter()
+            .map(|row| json!({"actor": row.actor, "role": row.role.map_or("default", Role::label)}))
+            .collect::<Vec<_>>()
+    );
     Ok(answer)
 }
 
@@ -344,7 +440,9 @@ fn target(hub: &Hub, method: &str, body: &Value) -> Result<Option<Target>> {
         | "reinstallConnector"
         | "credentialUpdateConnector"
         | "removeConnector"
-        | "workspaceDesignSystem" => Some(lead_target(hub)?),
+        | "workspaceDesignSystem"
+        | "saveTeamBoardView"
+        | "deleteTeamBoardView" => Some(lead_target(hub)?),
         _ => {
             if method.starts_with("artifact")
                 || matches!(method, "library" | "reviewItems" | "collections" | "searchArtifacts")
@@ -443,6 +541,8 @@ fn requirement(method: &str, body: &Value) -> Option<Guard> {
         | "workspaceDesignSystem" => Some(Guard::Power(Power::InstallExtensions)),
         // Making, deleting or duplicating a bot, and handing it the lead, are its owner's.
         "createBot" | "deleteBot" | "duplicateBot" | "setLead" => Some(Guard::Owner),
+        // Applying one role preset to several devices is the same owner's decision as one role.
+        "setTeamRoles" => Some(Guard::Owner),
         // Running a command on this computer, typing in a bot's terminal and answering what it asks
         // to do with the bot's folder all act as that bot on the machine: its owner's alone.
         "runComputerCommand"
@@ -763,5 +863,144 @@ mod tests {
             permit(&hub, &phone(), "updateTeamTask", &json!({"taskId": "t1", "state": "done"})).is_err(),
             "a card whose owner can't be read must not fall through to the lead bot"
         );
+    }
+
+    /// A paired device, so the batch can assign roles to it.
+    fn pair(store: &Store, key: &str) {
+        store
+            .put_device(&crate::store::Device {
+                key: key.into(),
+                name: key.into(),
+                platform: "ios".into(),
+                source: crate::store::DeviceSource::Local,
+                grant_id: None,
+                scopes: Vec::new(),
+                lease_until: None,
+                created_at: 0,
+                last_seen_at: None,
+                account: None,
+            })
+            .unwrap();
+    }
+
+    fn role_rows(hub: &Hub, bot: &str) -> BTreeMap<String, String> {
+        one(hub, bot, LOCAL).unwrap()["roles"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|row| Some((row["actor"].as_str()?.to_owned(), row["role"].as_str()?.to_owned())))
+            .collect()
+    }
+
+    #[test]
+    fn a_batch_gives_several_devices_one_preset_and_clears_one() {
+        let hub = temp_hub();
+        bot(&hub.store, "b1");
+        pair(&hub.store, "phone");
+        pair(&hub.store, "tablet");
+        // One owner picks "reader" and applies it to two devices at once.
+        let answer =
+            set_many(&hub, &Caller::Local, &json!({"botId": "b1", "preset": "reader", "actors": ["phone", "tablet"]}))
+                .unwrap();
+        assert_eq!(role_rows(&hub, "b1").get("phone").map(String::as_str), Some("reader"));
+        assert_eq!(role_rows(&hub, "b1").get("tablet").map(String::as_str), Some("reader"));
+        assert_eq!(answer["changed"].as_array().unwrap().len(), 2);
+
+        // A second batch with assignments clears the tablet and promotes the phone, in one save.
+        set_many(
+            &hub,
+            &Caller::Local,
+            &json!({"botId": "b1", "assignments": [
+                {"actor": "phone", "role": "editor"},
+                {"actor": "tablet", "role": "clear"},
+            ]}),
+        )
+        .unwrap();
+        assert_eq!(role_rows(&hub, "b1").get("phone").map(String::as_str), Some("editor"));
+        assert_eq!(role_rows(&hub, "b1").get("tablet"), None, "the cleared device keeps the owner default");
+        assert_eq!(role_of(&hub.store, "b1", "tablet").unwrap(), Role::Owner);
+    }
+
+    #[test]
+    fn a_batch_with_no_actors_covers_every_paired_device_but_never_the_computer() {
+        let hub = temp_hub();
+        bot(&hub.store, "b1");
+        pair(&hub.store, "phone");
+        pair(&hub.store, "tablet");
+        set_many(&hub, &Caller::Local, &json!({"botId": "b1", "preset": "operator"})).unwrap();
+        let rows = role_rows(&hub, "b1");
+        assert_eq!(rows.get("phone").map(String::as_str), Some("operator"));
+        assert_eq!(rows.get("tablet").map(String::as_str), Some("operator"));
+        assert_eq!(rows.get("local").map(String::as_str), Some("owner"), "this computer stays the owner");
+    }
+
+    #[test]
+    fn only_an_owner_may_apply_a_batch_and_the_computer_is_refused() {
+        let hub = temp_hub();
+        bot(&hub.store, "b1");
+        pair(&hub.store, "phone");
+        assign(&hub.store, "b1", "phone", Role::Editor);
+        // An editor may not batch-assign roles, even to itself.
+        assert!(
+            set_many(&hub, &phone(), &json!({"botId": "b1", "preset": "owner", "actors": ["phone"]})).is_err(),
+            "an editor must not make itself an owner"
+        );
+        assign(&hub.store, "b1", "phone", Role::Owner);
+        assert!(
+            set_many(&hub, &phone(), &json!({"botId": "b1", "preset": "reader", "actors": ["phone"]})).is_ok(),
+            "an owner may batch-assign"
+        );
+        // The computer itself is never a row a batch can change.
+        assert!(
+            set_many(&hub, &Caller::Local, &json!({"botId": "b1", "preset": "reader", "actors": ["local"]})).is_err(),
+            "this computer is always the owner"
+        );
+    }
+
+    #[test]
+    fn a_batch_needs_an_assignment_and_refuses_a_bad_role() {
+        let hub = temp_hub();
+        bot(&hub.store, "b1");
+        pair(&hub.store, "phone");
+        assert!(set_many(&hub, &Caller::Local, &json!({"botId": "b1"})).is_err(), "no assignments");
+        assert!(
+            set_many(&hub, &Caller::Local, &json!({"botId": "b1", "preset": "superuser"})).is_err(),
+            "a preset names one of the four roles"
+        );
+        assert!(
+            set_many(
+                &hub,
+                &Caller::Local,
+                &json!({"botId": "b1", "assignments": [{"actor": "ghost", "role": "reader"}]})
+            )
+            .is_err(),
+            "an unpaired device can't get a role"
+        );
+    }
+
+    #[test]
+    fn a_reader_may_not_escalate_a_device_even_through_a_preset() {
+        let hub = temp_hub();
+        bot(&hub.store, "b1");
+        pair(&hub.store, "phone");
+        assign(&hub.store, "b1", "phone", Role::Reader);
+        // Escalation is a role change: a reader may not grant itself or anyone a stronger role.
+        assert!(set_many(&hub, &phone(), &json!({"botId": "b1", "preset": "owner"})).is_err());
+        assert_eq!(role_of(&hub.store, "b1", "phone").unwrap(), Role::Reader);
+        // And the guard names the preset path as the owner's alone.
+        assert_eq!(requirement("setTeamRoles", &json!({})), Some(Guard::Owner));
+    }
+
+    #[test]
+    fn the_presets_read_the_same_as_the_role_matrix() {
+        let presets = presets();
+        let rows = presets.as_array().unwrap();
+        assert_eq!(rows.len(), 4);
+        let owner = rows.iter().find(|row| row["role"] == "owner").unwrap();
+        assert_eq!(owner["powers"]["installExtensions"], true);
+        let reader = rows.iter().find(|row| row["role"] == "reader").unwrap();
+        assert_eq!(reader["powers"]["chat"], false);
+        assert_eq!(reader["powers"]["viewArtifacts"], true);
+        assert_eq!(rows[0]["role"], "owner", "most allowed first");
     }
 }
