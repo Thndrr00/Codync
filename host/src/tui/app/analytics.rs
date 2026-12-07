@@ -145,7 +145,16 @@ mod tests {
         let surfaces = [
             (Overlay::Privacy(crate::tui::manage::Privacy { data: None, error: None, scroll: 0 }), Screen::Settings),
             (
-                Overlay::Team(crate::tui::manage::Team { data: None, error: None, scroll: 0, pick: 0, draft: None }),
+                Overlay::Team(crate::tui::manage::Team {
+                    data: None,
+                    error: None,
+                    scroll: 0,
+                    pick: 0,
+                    draft: None,
+                    page: crate::tui::manage::TeamPage::Room,
+                    audit_kind: "",
+                    board_sort: "updated",
+                }),
                 Screen::Team,
             ),
             (

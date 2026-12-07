@@ -350,6 +350,10 @@ mod tests {
             "send",
             "runRoutine",
             "networkCreate",
+            "teamOverview",
+            "setTeamRoles",
+            "teamAudit",
+            "teamBoardViews",
         ] {
             assert!(methods.iter().any(|value| value == method), "{method} is documented");
         }

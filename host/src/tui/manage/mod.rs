@@ -53,6 +53,7 @@ mod skill;
 mod studio;
 mod subscription;
 mod team;
+pub use team::TeamPage;
 mod when;
 
 pub use account_archive::AccountArchive;

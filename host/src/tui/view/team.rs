@@ -1,5 +1,5 @@
-//! The team: control room, tasks, handoffs and roles (`teamOverview`); read-only except pausing a
-//! bot and asking it for a summary.
+//! The team: control room, task board, handoffs and the audit trail (`teamOverview`); read-only
+//! except pausing a bot, asking it for a summary, and writing a handoff or a card.
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
