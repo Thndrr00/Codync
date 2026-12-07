@@ -122,6 +122,10 @@ internal data class OpenRoutine(val botId: String, val routineId: String)
     val startCall = rememberStartVoice(bot.id, state, store) { micDenied = true }
     // The chat message the next one answers (`replyTo`).
     var replyingTo by remember(bot.id) { mutableStateOf<Entry?>(null) }
+    /** The message whose edit history is open. */
+    var editingMessage by remember(bot.id) { mutableStateOf<Entry?>(null) }
+    /** The message a thread reply answers. */
+    var threadReply by remember(bot.id) { mutableStateOf<Entry?>(null) }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     var composerHeight by remember { mutableIntStateOf(0) }
     val scroll = rememberConversationScroll()
@@ -221,6 +225,12 @@ internal data class OpenRoutine(val botId: String, val routineId: String)
     }
     CodyncSheet(state.trace, { store.showTrace(false) }) { TraceView(bot, state.thread, state) }
     CodyncSheet(searching, { searching = false }) { ConversationSearch(bot, store) { searching = false } }
+    CodyncSheet(editingMessage, { editingMessage = null }, detents = setOf(SheetDetent.Expanded)) { entry ->
+        EditMessageSheet(store, entry, { editingMessage = null })
+    }
+    CodyncSheet(threadReply, { threadReply = null }, detents = setOf(SheetDetent.Medium)) { entry ->
+        ThreadReplySheet(store, entry, { threadReply = null }) { root -> store.openBot(bot.id, root) }
+    }
     CodyncSheet(routines, { routines = false }, detents = setOf(SheetDetent.Medium, SheetDetent.Expanded), initialDetent = SheetDetent.Expanded) {
         RoutinesScreen(bot, state, store, routineId)
     }
@@ -281,7 +291,10 @@ internal data class OpenRoutine(val botId: String, val routineId: String)
                         }
                     }
                     else ChatRow(item.entry, item.groupStart, bot, state, store, openTrace = { store.showTrace(true) },
-                        reply = { reply(item.entry) }, connect = connect, openArtifact = openArtifact)
+                        reply = { reply(item.entry) }, connect = connect, openArtifact = openArtifact,
+                        edit = if (item.entry.isEditable) { { editingMessage = item.entry } } else null,
+                        replyInThread = if (item.entry.isReplyable) { { threadReply = item.entry } } else null,
+                        openThread = { root -> store.openBot(bot.id, root) })
                 }
                 is ChatItem.Pending -> PendingBubble(item.send, item.groupStart, state, store)
                 is ChatItem.Exchanges -> BotMessageRow(item.group, state) { openPeer(item.group.peerId) }

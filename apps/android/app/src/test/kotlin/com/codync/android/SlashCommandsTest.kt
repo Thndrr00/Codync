@@ -8,10 +8,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SlashCommandsTest {
-    @Test fun `saved replies are a composer action with no agent turn`() {
+    @Test fun `saved replies and project prompts are composer actions with no agent turn`() {
         val bot = Bot("b", fastModeSupport = "unsupported")
         assertEquals(listOf("replies"), SlashCommands.list(bot, "repl", emptyList()).map { it.name })
+        assertEquals(listOf("template"), SlashCommands.list(bot, "temp", emptyList()).map { it.name })
         assertEquals("replies", SlashCommands.builtIn(bot, "/replies")?.name)
+        assertEquals("template", SlashCommands.builtIn(bot, "/template")?.name)
     }
 
     @Test fun `only a leading slash word lists commands and the bot's skills`() {

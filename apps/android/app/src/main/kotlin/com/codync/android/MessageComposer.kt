@@ -88,6 +88,14 @@ private enum class Trailing { Interrupt, Stop, Call, Send }
     val draft = state.drafts[lane]
     val text = rememberTextFieldState(initialText = draft?.text.orEmpty())
     val files = draft?.files.orEmpty()
+    // The host's own attachment limits (`attachmentLimits` in `hello`); the defaults before it arrives.
+    val limits = remember(state.hello) {
+        state.hello?.get("attachmentLimits")?.let { runCatching { WireJson.decodeFromJsonElement<AttachmentLimits>(it) }.getOrNull() }
+            ?: AttachmentLimits.Standard
+    }
+    val catalog = remember(bot.id) { mutableStateOf(emptyList<HostSlashCommand>()) }
+    LaunchedEffect(bot.id) { catalog.value = store.slashCatalog(bot.id) }
+    var templatesOpen by remember(bot.id) { mutableStateOf(false) }
     val queuing = "draft-send:" + lane in state.busy
     val importing = "attachments" in state.busy
     val haptics = LocalCodyncHaptics.current
@@ -159,6 +167,8 @@ private enum class Trailing { Interrupt, Stop, Call, Send }
     }
     val typed = text.text.toString()
     val commands = SlashCommands.query(typed)?.let { SlashCommands.list(bot, it, state.plugins?.skills.orEmpty()) }.orEmpty()
+    // An argument being typed after a command (`/fast o`): the host's values for it, filtered.
+    val argument = if (SlashCommands.query(typed) == null) slashArgument(catalog.value, typed) else null
     // Starting a command: list the computer's skills again, once each time the draft becomes "/".
     val startingCommand = typed == "/" && bot.kind != "group"
     LaunchedEffect(startingCommand) { if (startingCommand && online) store.refreshPlugins() }
@@ -166,6 +176,14 @@ private enum class Trailing { Interrupt, Stop, Call, Send }
         bot.members.mapNotNull { id -> state.bots.firstOrNull { it.id == id } }.filter { query.isEmpty() || it.name.contains(query, true) }
     }.orEmpty()
     fun clear() = text.edit { replace(0, length, "") }
+    /** Sends the draft as it stands, after the host checked a leading `/` command. */
+    fun send() {
+        store.sendDraft(bot.id, thread, text.text.toString(), replyQuote, draftKey) {
+            haptics.perform(CodyncHaptic.MessageSent)
+            clear()
+            cancelReply()
+        }
+    }
     // A shortcut edits one range and moves the selection; it never replaces the draft or sends.
     fun applyEdit(edit: ComposerEdits.Edit?) {
         if (edit != null) text.edit { replace(edit.start, edit.end, edit.replacement); selection = TextRange(edit.selectionStart, edit.selectionEnd) }
@@ -174,6 +192,7 @@ private enum class Trailing { Interrupt, Stop, Call, Send }
         val skill = command.skill
         when {
             command.name == "replies" -> { repliesOpen = true }
+            command.name == "template" -> { templatesOpen = true }
             skill != null -> text.setTextAndPlaceCursorAtEnd("/$skill ")
             else -> { store.command("updateBot", buildJsonObject { put("id", bot.id); put("fastMode", !bot.fastMode) }, "roster:" + bot.id); clear() }
         }
@@ -190,6 +209,18 @@ private enum class Trailing { Interrupt, Stop, Call, Send }
     AnimatedVisibility(commands.isNotEmpty(), enter = fadeIn(Motion.fade()) + expandVertically(Motion.layoutSize),
         exit = fadeOut(Motion.fade()) + shrinkVertically(Motion.layoutSize)) {
         CommandList(commands, ::run, Modifier.padding(horizontal = 16.dp))
+    }
+    AnimatedVisibility(argument != null, enter = fadeIn(Motion.fade()) + expandVertically(Motion.layoutSize),
+        exit = fadeOut(Motion.fade()) + shrinkVertically(Motion.layoutSize)) {
+        // The argument's values, in a row above the box: tapping one fills it and leaves a space.
+        argument?.let { pick ->
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (value in pick.values) Text(value, Modifier.clip(Capsule()).background(Palette.surface)
+                    .plainButton { text.setTextAndPlaceCursorAtEnd(pick.completed(typed, value)) }
+                    .padding(horizontal = 10.dp, vertical = 6.dp), style = Type.subheadline, color = Palette.text)
+            }
+        }
     }
     AnimatedVisibility(replyingTo != null, enter = fadeIn(Motion.fade()) + expandVertically(Motion.layoutSize),
         exit = fadeOut(Motion.fade()) + shrinkVertically(Motion.layoutSize)) {
@@ -245,10 +276,22 @@ private enum class Trailing { Interrupt, Stop, Call, Send }
                         Trailing.Call -> onCall?.invoke()
                         Trailing.Send -> {
                             val command = if (files.isEmpty()) SlashCommands.builtIn(bot, typed) else null
-                            if (command != null) run(command) else store.sendDraft(bot.id, thread, typed, replyQuote, draftKey) {
-                                haptics.perform(CodyncHaptic.MessageSent)
-                                clear()
-                                cancelReply()
+                            if (command != null) run(command) else {
+                                // A draft that starts with `/` is checked on the host first (`resolveSlashCommand`): an
+                                // unknown command, a missing argument or a bad value is refused before anything is sent.
+                                if (typed.trimStart().startsWith("/")) {
+                                    scope.launch {
+                                        try {
+                                            val answer = store.resolveSlash(bot.id, typed)
+                                            if (answer.command == "template" && answer.templateId != null) templatesOpen = true
+                                            else send()
+                                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                            throw cancelled
+                                        } catch (failure: Exception) {
+                                            store.showError(failure)
+                                        }
+                                    }
+                                } else send()
                             }
                         }
                     }
@@ -258,6 +301,11 @@ private enum class Trailing { Interrupt, Stop, Call, Send }
     }
     CodyncSheet(if (repliesOpen) bot.id else null, { repliesOpen = false }) { id ->
         SavedRepliesSheet(store, id, typed, { incoming -> text.setTextAndPlaceCursorAtEnd(if (SlashCommands.query(typed) != null) incoming else typed + incoming) }, { repliesOpen = false })
+    }
+    CodyncSheet(templatesOpen, { templatesOpen = false }) { open ->
+        if (open) PromptTemplatesSheet(store, bot.id, { incoming ->
+            text.setTextAndPlaceCursorAtEnd(if (typed.trim().startsWith("/")) incoming else if (typed.isEmpty()) incoming else "$typed\n$incoming")
+        }, { templatesOpen = false })
     }
     CodyncSheet(annotating, { annotating = null }) { (uri, file) ->
         PhotoAnnotation(uri, file) { exported ->

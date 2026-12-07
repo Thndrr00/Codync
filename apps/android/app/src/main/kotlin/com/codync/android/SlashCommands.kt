@@ -58,15 +58,16 @@ internal object SlashCommands {
     /** Fast mode, while the bot (or a member of the group) shows it. */
     private fun builtIn(bot: Bot, members: List<Bot>): List<SlashCommand> {
         val replies = SlashCommand("replies", "text.bubble", "Saved replies", "Insert or save text, prompts and code", false)
+        val template = SlashCommand("template", "text.justify.left", "Prompt template", "Fill a saved prompt of this project", false)
         val (detail, state) = if (bot.kind == "group") {
             val group = GroupFastMode(members)
-            if (group.members.isEmpty()) return listOf(replies)
+            if (group.members.isEmpty()) return listOf(replies, template)
             group.detail to group.state
         } else {
-            if (!bot.fastModeShown) return listOf(replies)
+            if (!bot.fastModeShown) return listOf(replies, template)
             bot.fastModeDetail to bot.fastModeState
         }
-        return listOf(replies, SlashCommand("fast", "bolt", "Fast mode", detail, state == FastModeState.Refused))
+        return listOf(replies, template, SlashCommand("fast", "bolt", "Fast mode", detail, state == FastModeState.Refused))
     }
 }
 

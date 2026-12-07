@@ -60,6 +60,14 @@ data class Entry(
     }
     /** A message the user can quote in a reply: theirs, or a final reply (a group member's too). */
     val isReplyable: Boolean get() = !isInternal && (kind == "user" || kind == "agent" && data["final"]?.jsonPrimitive?.booleanOrNull == true)
+    /** A message the user wrote, which can be edited with its history (`editMessage`) once the computer has it. */
+    val isEditable: Boolean get() = !isInternal && kind == "user" && !id.startsWith("local-")
+    /** The text this message answered before its author edited it (`editMessage`). */
+    val editedFrom: String? get() = data.text("editedFrom")
+    /** When its last edit was saved, epoch ms. */
+    val editedAt: Long? get() = data["editedAt"]?.jsonPrimitive?.longOrNull
+    /** notice: the branch's `threadId` a reply-in-thread row opens. */
+    val branchThread: String? get() = data.text("branchThread")
     /** The message this one replies to, as the computer quoted it. */
     val replyTo: ReplyQuote? get() = (data["replyTo"] as? JsonObject)?.let { runCatching { WireJson.decodeFromJsonElement<ReplyQuote>(it) }.getOrNull() }
     /** What the composer shows of the message it replies to: its text, or the names of its files. */

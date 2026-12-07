@@ -7,6 +7,22 @@ released version's section; a version without one gets the PRs' "What's New: And
 else a generic "Bug fixes and improvements" line. Delete old sections.
 -->
 
+## 2.59.0
+
+### zh-Hant
+- 輸入「/」會列出指令與可用參數（如 /fast on、/template 專案範本）；缺少或錯誤的參數在送出前先被擋下。
+- 每個專案可存提示範本（含 {{變數}}）：填入後先看實際送出的內容，必填未填時無法使用。
+- 自己送出的訊息可編輯並保留各版本，可比較差異或還原，聊天中標示「已編輯」。
+- 訊息可在獨立討論串回覆，主聊天只留一行；結束時只收到一則彙總通知。
+- 附件上限明確：每個檔案 100 MB、每則最多 20 個、合計 256 MB，加入前即告知。
+
+### en-US
+- Typing `/` lists the commands and the values they take (`/fast on`, `/template` for a project prompt); a missing or unknown argument is refused before sending.
+- Each project can save prompt templates with `{{variables}}`: see the text before sending, and keep **Use prompt** off until required variables are filled.
+- Your own messages can be edited with every earlier version kept: compare or restore one; the chat marks the message as edited.
+- Any message can be answered in a thread of its own, leaving one line in the chat and one summary alert when it closes.
+- Attachments have clear limits — each file 100 MB, at most 20 files per message and 256 MB together.
+
 ## 2.58.0
 
 ### zh-Hant

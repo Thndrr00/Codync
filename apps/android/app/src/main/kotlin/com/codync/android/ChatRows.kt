@@ -125,7 +125,8 @@ internal fun chatItems(entries: List<Entry>, pending: List<PendingSend>): List<C
 /** One chat-visible entry, with what can be done to it. `reply` quotes it in the composer; `addFallback` opens a bot's fallbacks;
  *  `openArtifact` opens an artifact card's artifact. */
 @Composable internal fun ChatRow(entry: Entry, groupStart: Boolean, chat: Bot?, state: AppState, store: AppStore,
-    openTrace: () -> Unit, reply: (() -> Unit)?, connect: ConnectionRequestActions, thread: String? = null, addFallback: (Bot) -> Unit = {}, openArtifact: (OpenArtifact) -> Unit = {}) {
+    openTrace: () -> Unit, reply: (() -> Unit)?, connect: ConnectionRequestActions, thread: String? = null, addFallback: (Bot) -> Unit = {}, openArtifact: (OpenArtifact) -> Unit = {},
+    edit: (() -> Unit)? = null, replyInThread: (() -> Unit)? = null, openThread: ((String) -> Unit)? = null) {
     val group = chat?.kind == "group"
     val compact = LocalUiDensity.current == UiDensity.Compact
     val topGroupGap = if (compact) 8.dp else 12.dp
@@ -139,15 +140,19 @@ internal fun chatItems(entries: List<Entry>, pending: List<PendingSend>): List<C
     when (entry.kind) {
         "user" -> Column(Modifier.fillMaxWidth().padding(top = if (groupStart) topGroupGap else topSameGap).animateContentSize(Motion.layoutSize),
             horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            UserBubble(entry, state, store, reply, forward, thread)
+            UserBubble(entry, state, store, reply, forward, thread, edit, replyInThread)
             ReactionsRow(entry, store)
             ThreadChip(entry, state, reply)
             RoutineThreadChip(entry, store)
-        }
+            // A branch's notice and a reply-in-thread row both open the side conversation they name.
+            (entry.branchThread ?: entry.data.text("routineThread"))?.let { root ->
+                if (openThread != null && entry.branchThread != null) Text("Open the thread", Modifier.plainButton { openThread(root) },
+                    style = Type.caption, color = Palette.accent)
+            }        }
         "agent" -> Column(Modifier.fillMaxWidth().padding(top = if (groupStart) topGroupGap else topSameGap).animateContentSize(Motion.layoutSize),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (group && groupStart) AuthorLabel(entry.data.text("author"), state)
-            AgentBubble(entry, state, store, openTrace, reply, forward, thread, openArtifact)
+            AgentBubble(entry, state, store, openTrace, reply, forward, thread, openArtifact, replyInThread)
             Column(Modifier.padding(start = if (group) 34.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ReactionsRow(entry, store)
                 ThreadChip(entry, state, reply)
@@ -196,15 +201,18 @@ internal class ConnectionRequestActions(val openApp: (String, ComposioApp) -> Un
 }
 
 /** The menu a message opens on long press: copy, quote, reply in its thread, what the agent did. */
-private fun messageMenu(context: android.content.Context, entry: Entry, reply: (() -> Unit)?, trace: (() -> Unit)?, store: AppStore? = null, quote: (() -> Unit)?, forward: (() -> Unit)? = null) = buildList {
+private fun messageMenu(context: android.content.Context, entry: Entry, reply: (() -> Unit)?, trace: (() -> Unit)?, store: AppStore? = null, quote: (() -> Unit)?, forward: (() -> Unit)? = null,
+    edit: (() -> Unit)? = null, replyInThread: (() -> Unit)? = null) = buildList {
     add(MenuItem("Copy", icon = "square.on.square") {
         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Message", entry.text))
     })
     if (quote != null) add(MenuItem("Quote", icon = "text.bubble", action = quote))
+    if (edit != null) add(MenuItem("Edit", icon = "pencil", action = edit))
     if (store != null) add(MenuItem("Bookmark", icon = "bookmark") {
         store.command("saveBookmark", body("botId" to entry.botId, "entryId" to entry.id, "preview" to entry.text, "author" to entry.replyQuote.author), "bookmark:" + entry.id)
     })
     if (reply != null) add(MenuItem("Reply", icon = "arrowshape.turn.up.left", action = reply))
+    if (replyInThread != null) add(MenuItem("Reply in a thread", icon = "text.bubble", action = replyInThread))
     if (forward != null) add(MenuItem("Send to a channel…", icon = "arrowshape.turn.up.right", action = forward))
     if (store != null) add(MenuItem("Delete", icon = "trash") { store.deleteEntry(entry) })
     if (trace != null) add(MenuItem("Show what it did", icon = "list.bullet", action = trace))
@@ -237,7 +245,8 @@ private fun reactionPick(entry: Entry, store: AppStore) = ReactionPick(quickReac
 
 internal val Entry.reactions: List<String> get() = (data["reactions"] as? JsonArray)?.map { it.jsonPrimitive.content }.orEmpty()
 
-@Composable private fun UserBubble(entry: Entry, state: AppState, store: AppStore, reply: (() -> Unit)?, forward: (() -> Unit)?, thread: String?) {
+@Composable private fun UserBubble(entry: Entry, state: AppState, store: AppStore, reply: (() -> Unit)?, forward: (() -> Unit)?, thread: String?,
+    edit: (() -> Unit)? = null, replyInThread: (() -> Unit)? = null) {
     val context = LocalContext.current
     val attachments = entry.data["attachments"]?.jsonArray?.map { WireJson.decodeFromJsonElement<Attachment>(it) }.orEmpty()
     Column(Modifier.fillMaxWidth().padding(start = 56.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -249,8 +258,9 @@ internal val Entry.reactions: List<String> get() = (data["reactions"] as? JsonAr
         }
         if (entry.text.isNotEmpty()) Box(Modifier.clip(RoundedRectangle(18.dp)).background(Palette.bubbleUser).swipeToReply(reply)
             .contextActions(reactions = reactionPick(entry, store), preview = { SelectionContainer { UserText(entry.text) } }) {
-                messageMenu(context, entry, reply, null, store, quote = { store.quoteMessage(entry, thread) }, forward = forward)
+                messageMenu(context, entry, reply, null, store, quote = { store.quoteMessage(entry, thread) }, forward = forward, edit = edit, replyInThread = replyInThread)
             }) { UserText(entry.text) }
+        if (entry.editedAt != null) Text("(edited)", style = Type.caption, color = Palette.tertiary)
         SendStatusLine(entry.status, state.bots.firstOrNull { it.id == entry.botId }?.status == "working")
     }
 }
@@ -317,7 +327,8 @@ internal val Entry.reactions: List<String> get() = (data["reactions"] as? JsonAr
     }
 }
 
-@Composable private fun AgentBubble(entry: Entry, state: AppState, store: AppStore, openTrace: () -> Unit, reply: (() -> Unit)?, forward: (() -> Unit)?, thread: String?, openArtifact: (OpenArtifact) -> Unit) {
+@Composable private fun AgentBubble(entry: Entry, state: AppState, store: AppStore, openTrace: () -> Unit, reply: (() -> Unit)?, forward: (() -> Unit)?, thread: String?, openArtifact: (OpenArtifact) -> Unit,
+    replyInThread: (() -> Unit)? = null) {
     val context = LocalContext.current
     val files = entry.files
     val artifact = entry.artifact
@@ -329,16 +340,16 @@ internal val Entry.reactions: List<String> get() = (data["reactions"] as? JsonAr
         if (artifact != null) ArtifactCardView(artifact, owner, state, store,
             Modifier.contextActions(reactions = reactionPick(entry, store),
                 onClick = { openArtifact(OpenArtifact(owner, artifact.id, artifact.title, entry.id)) }) {
-                messageMenu(context, entry, reply, openTrace, store, quote = { store.quoteMessage(entry, thread) }, forward = forward)
+                messageMenu(context, entry, reply, openTrace, store, quote = { store.quoteMessage(entry, thread) }, forward = forward, replyInThread = replyInThread)
             })
         else if (files.isNotEmpty()) Column(Modifier.contextActions(reactions = reactionPick(entry, store)) {
-            messageMenu(context, entry, reply, openTrace, store, quote = { store.quoteMessage(entry, thread) }, forward = forward)
+            messageMenu(context, entry, reply, openTrace, store, quote = { store.quoteMessage(entry, thread) }, forward = forward, replyInThread = replyInThread)
         },
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (file in files) FileDownloadCard(entry, file, state, store)
         } else if (entry.text.isNotEmpty()) Box(Modifier.clip(RoundedRectangle(18.dp)).background(Palette.bubbleAgent).swipeToReply(reply)
             .contextActions(reactions = reactionPick(entry, store), preview = { AgentText(entry.text, selectable = true) }) {
-                messageMenu(context, entry, reply, openTrace, store, quote = { store.quoteMessage(entry, thread) }, forward = forward)
+                messageMenu(context, entry, reply, openTrace, store, quote = { store.quoteMessage(entry, thread) }, forward = forward, replyInThread = replyInThread)
             }) { AgentText(entry.text, selectable = false) }
     }
 }
