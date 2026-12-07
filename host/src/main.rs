@@ -195,7 +195,6 @@ mod bdots_timezone;
 mod bdots_today_digest;
 mod bdots_tool_labels;
 mod bdots_tool_replay;
-mod bdots_toolkits;
 mod bdots_trust;
 mod bdots_tuning;
 mod bdots_update_resume;

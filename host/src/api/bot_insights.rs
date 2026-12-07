@@ -5041,40 +5041,6 @@ fn composio_view() -> Value {
     })
 }
 
-/// Composio toolkits from AppuBot.
-fn toolkits_view() -> Value {
-    use crate::bdots_toolkits as k;
-
-    let row = k::toolkit_row(
-        "github",
-        "GitHub",
-        "  Code   hosting and reviews ",
-        &["developer-tools".to_owned(), "scm".to_owned()],
-        false,
-        &["OAUTH2".to_owned()],
-        &["OAUTH2".to_owned()],
-    );
-    let split =
-        k::split_listed(&["github".to_owned(), "composio".to_owned(), "slack".to_owned()], &["gone".to_owned()]);
-    let listed = split["listed"].as_array().map_or(0, Vec::len);
-    let unlisted = split["unlisted"].as_array().map_or(0, Vec::len);
-    json!({
-        "headline": format!("{} · {} · {}", row["authKind"], k::pages_for(k::DIRECTORY_PAGE_SIZE), k::DIRECTORY_PAGES_MAX),
-        "tone": if k::matches_search("github", "GitHub", "hub") { "good" } else { "secondary" },
-        "icon": "square.grid.2x2",
-        "listed": listed,
-        "unlisted": unlisted,
-        "categories": row["categories"].as_array().map_or(0, Vec::len),
-        "authKind": row["authKind"],
-        "listed": listed,
-        "unlisted": unlisted,
-        "categories": row["categories"].as_array().map_or(0, Vec::len),
-        "signIn": k::auth_badge(row["authKind"].as_str().unwrap_or("")),
-        "description": row["description"],
-        "summary": k::summary(listed, unlisted, row["categories"].as_array().map_or(0, Vec::len)),
-    })
-}
-
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5332,7 +5298,6 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "inputsteps": input_recorder_view(),
         "mcpremote": mcp_remote_view(),
         "composio": composio_view(),
-        "toolkits": toolkits_view(),
         "description": description,
         "model": model,
         "provider": provider,

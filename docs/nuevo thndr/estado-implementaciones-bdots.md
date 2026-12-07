@@ -124,20 +124,6 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
-## Directorio de toolkits de AppuBot (28 adiciones + UI en 4 clientes)
-
-`bdots_toolkits.rs` añade 20 helpers puros y 8 constantes adaptados de
-`apps/desktop/src/main/core/services/composioDirectory.ts` de **AppuBot** (Apache 2.0): qué apps de
-Composio se ocultan (`test_app` y el meta toolkit), por qué una app no se puede conectar
-(`needs-setup`, `retired`, `not-offered`), cómo firma cada una (ninguno, OAuth con o sin cliente
-propio, clave, otro), descripción en una línea con puntos suspensivos a 200 caracteres, categorías sin
-repetir, nombres de categoría en mayúsculas de título conservando siglas (`AI`, `CRM`, `DevOps`) y
-palabras cortas en minúscula, fila de toolkit, conteo de categorías por app, lista de incluidas y
-excluidas, búsqueda por slug o nombre, resumen de fila, tope de páginas, slugs repetidos, si queda
-otra página, etiqueta de la forma de entrar y si un slug es válido. El endpoint `botInsights` añade el
-campo `toolkits`; la sección «Toolkits» se muestra en los cuatro clientes. Reutiliza
-`bdots_agent_input` y `bdots_desk`.
-
 ## Composio de AppuBot (30 adiciones + UI en 4 clientes)
 
 `bdots_composio.rs` añade 21 helpers puros y 9 constantes adaptados de
