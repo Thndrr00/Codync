@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let freeday = &data["freeday"];
+    if freeday.is_object() {
+        line(buf, &mut y, tr("Free day").into_owned(), t.bold.patch(t.panel));
+        let headline = freeday["headline"].as_str().unwrap_or("");
+        let state = freeday["state"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {state}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let teachsteps = &data["teachsteps"];
     if teachsteps.is_object() {
         line(buf, &mut y, tr("Teach mode").into_owned(), t.bold.patch(t.panel));

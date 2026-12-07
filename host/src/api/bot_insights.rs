@@ -4931,6 +4931,23 @@ fn teach_view() -> Value {
     })
 }
 
+/// The free day from AppuBot.
+fn free_day_view() -> Value {
+    use crate::bdots_promo as p;
+
+    let stored = json!({"open": true, "model": "opus", "endsAt": 5_000_000});
+    let row = p::promo_row(&stored, 1_000);
+    json!({
+        "headline": format!("{} · {} · {}", row["label"].as_str().unwrap_or(""), p::CHECK_OPEN_MS / 60_000, p::REFRESH_MS / 60_000),
+        "tone": if p::state_of(&stored, 1_000) == "offer" { "good" } else { "secondary" },
+        "icon": "gift",
+        "state": row["state"],
+        "bots": p::gift_bots(&[json!({"providerId": "appubot-ai"})], "appubot-ai"),
+        "left": p::end_timer_ms(stored["endsAt"].as_u64(), 1_000).map(|ms| ms / 60_000).unwrap_or(0),
+        "summary": p::summary("offer", 0, 66),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5182,6 +5199,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "msgsearch": message_search_view(),
         "agentprofiles": agent_profiles_view(),
         "teachsteps": teach_view(),
+        "freeday": free_day_view(),
         "description": description,
         "model": model,
         "provider": provider,

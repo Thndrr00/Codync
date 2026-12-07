@@ -149,6 +149,7 @@ mod bdots_plan_pills;
 mod bdots_plans;
 mod bdots_plugins;
 mod bdots_profile;
+mod bdots_promo;
 mod bdots_prompt_actions;
 mod bdots_prompts;
 mod bdots_provider_profiles;

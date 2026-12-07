@@ -201,8 +201,17 @@ data class BotInsights(
     val msgsearch: InsightMessageSearch = InsightMessageSearch(),
     val agentprofiles: InsightAgentProfiles = InsightAgentProfiles(),
     val teachsteps: InsightTeach = InsightTeach(),
+    val freeday: InsightFreeDay = InsightFreeDay(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed free day summary. */
+@Serializable
+data class InsightFreeDay(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val state: String = "", val bots: Int = 0, val left: Long = 0,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed teach mode summary. */

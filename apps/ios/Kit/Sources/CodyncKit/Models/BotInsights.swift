@@ -198,6 +198,7 @@ public struct BotInsights: Decodable, Sendable {
     public let msgsearch: InsightMessageSearch
     public let agentprofiles: InsightAgentProfiles
     public let teachsteps: InsightTeach
+    public let freeday: InsightFreeDay
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -227,6 +228,17 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed free day summary.
+public struct InsightFreeDay: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let state: String
+    public let bots: Int
+    public let left: Int
     public let summary: [InsightSummaryRow]
 }
 

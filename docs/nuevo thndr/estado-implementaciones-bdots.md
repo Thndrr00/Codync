@@ -124,6 +124,16 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Día gratis de AppuBot (29 adiciones + UI en 4 clientes)
+
+`bdots_promo.rs` añade 20 helpers puros y 9 constantes adaptados de
+`apps/desktop/src/main/core/services/promo.ts` de **AppuBot** (Apache 2.0): la máquina de estados del día
+gratis (ofrecido, en marcha, terminado), cuándo se vuelve a ofrecer, el temporizador de su final (con
+tope de 31 días), qué se apunta cuando un bot pasa al regalo y qué se olvida al salir, y a dónde vuelve
+cada bot al terminar (su agente si sigue instalado, el de nuevos bots, o Claude Code). El endpoint
+`botInsights` añade el campo `freeday`; la sección «Free day» se muestra en los cuatro clientes.
+Reutiliza `bdots_desk` y `bdots_agent_input`.
+
 ## Modo enseñar de AppuBot (25 adiciones + UI en 4 clientes)
 
 `bdots_teach.rs` añade 14 helpers puros y 11 constantes adaptados de

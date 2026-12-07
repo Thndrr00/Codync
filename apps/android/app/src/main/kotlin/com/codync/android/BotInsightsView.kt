@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val freeday = insights.freeday
+            CardSection("Free day") {
+                row { Text(freeday.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("State", freeday.state) }
+                row { ValueRow("Bots", freeday.bots.toString()) }
+                row { ValueRow("Minutes left", freeday.left.toString()) }
+            }
             val teachsteps = insights.teachsteps
             CardSection("Teach mode") {
                 row { Text(teachsteps.headline, style = Type.subheadline.semibold, color = Palette.text) }

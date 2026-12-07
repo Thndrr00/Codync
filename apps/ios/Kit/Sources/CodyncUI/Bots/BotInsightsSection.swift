@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let freeday = insights.freeday
+                    Text(freeday.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("State")): \(freeday.state)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Bots")): \(freeday.bots)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let teachsteps = insights.teachsteps
                     Text(teachsteps.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Steps")): \(teachsteps.steps)").font(.footnote).foregroundStyle(Palette.secondary)

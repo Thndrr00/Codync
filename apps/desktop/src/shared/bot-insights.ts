@@ -1,6 +1,16 @@
 // The read-only bdots-inspired insights a host serves for one bot. The host computes every value;
 // clients only render it.
 
+export interface InsightFreeDay {
+  headline: string
+  tone: string
+  icon: string
+  state: string
+  bots: number
+  left: number
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightTeach {
   headline: string
   tone: string
@@ -2820,6 +2830,7 @@ export interface BotInsights {
   msgsearch: InsightMessageSearch
   agentprofiles: InsightAgentProfiles
   teachsteps: InsightTeach
+  freeday: InsightFreeDay
   routines: InsightRoutine[]
   usage: {
     used: number
