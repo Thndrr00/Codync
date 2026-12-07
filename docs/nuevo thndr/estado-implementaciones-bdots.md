@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Vectores de memoria de AppuBot (19 adiciones + UI en 4 clientes)
+
+`bdots_memory_embed.rs` añade 13 helpers puros y 6 constantes adaptados de
+`apps/desktop/src/main/core/services/memoryEmbedCore.ts` de **AppuBot** (Apache 2.0): el texto que la
+búsqueda de memoria compara. Da el prefijo e5 de una búsqueda y de un hecho guardado, los ids con que
+se corta un texto largo (todas menos la última de las 256 primeras, conservando el fin de secuencia),
+la máscara de atención sin relleno, el promedio del estado oculto sobre los tokens, la normalización que
+convierte un producto escalar en coseno, el producto escalar, el coseno, la semejanza en tanto por
+ciento, el orden por cercanía con desempate estable, la comprobación de que un vector tiene las 384
+dimensiones y es finito, y una vista previa corta. El endpoint `botInsights` añade el campo
+`memoryembed`; la sección «Memory vectors» se muestra en los cuatro clientes. Reutiliza `bdots_desk`;
+**no trae onnxruntime ni el modelo**: son las reglas alrededor.
+
 ## Filas de ventana de AppuBot (19 adiciones + UI en 4 clientes)
 
 `bdots_computer_view.rs` añade 13 helpers puros y 6 constantes adaptados de

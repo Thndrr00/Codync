@@ -149,6 +149,14 @@ import com.codync.android.design.*
                 row { ValueRow("Changes", windowrows.changes.toString()) }
                 row { ValueRow("First line", windowrows.line.ifEmpty { "-" }) }
             }
+            val memoryembed = insights.memoryembed
+            CardSection("Memory vectors") {
+                row { Text(memoryembed.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Dimensions", memoryembed.dims.toString()) }
+                row { ValueRow("Tokens", memoryembed.tokens.toString()) }
+                row { ValueRow("Alike", "${memoryembed.similarity}%") }
+                row { ValueRow("Kind", memoryembed.kind) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

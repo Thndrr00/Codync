@@ -5362,6 +5362,31 @@ fn computer_view() -> Value {
     })
 }
 
+/// Memory vectors, from AppuBot.
+fn memory_embed_view() -> Value {
+    use crate::bdots_memory_embed as e;
+
+    let ids: Vec<u64> = (0..e::MAX_TOKENS as u64 + 40).collect();
+    let cut = e::feed_ids(&ids);
+    let hidden: Vec<f64> = (0..(e::DIMS * 3)).map(|value| (value % 7) as f64).collect();
+    let vector = e::normalized(&e::mean_pool(&hidden, 3));
+    let other = e::normalized(&e::mean_pool(&hidden[..e::DIMS * 3], 3));
+    let similarity = e::similarity(&vector, &other);
+    json!({
+        "headline": format!("{} · {} · {}", e::DIMS, e::MAX_TOKENS, e::prefixed("notes", "passage").len()),
+        "tone": if similarity > 90 { "good" } else { "secondary" },
+        "icon": "circle.hexagongrid",
+        "dims": e::DIMS,
+        "tokens": cut.len(),
+        "mask": e::feed_mask(&ids).len(),
+        "similarity": similarity,
+        "ranked": e::ranked(&vector, &[other.clone(), vector.clone()]).len(),
+        "preview": e::preview(&vector, 3),
+        "kind": e::KINDS[0],
+        "summary": e::summary(2, e::DIMS, "query"),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5630,6 +5655,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "linkedcomputer": linked_computer_view(),
         "screencontrol": screen_control_view(),
         "windowrows": computer_view(),
+        "memoryembed": memory_embed_view(),
         "description": description,
         "model": model,
         "provider": provider,

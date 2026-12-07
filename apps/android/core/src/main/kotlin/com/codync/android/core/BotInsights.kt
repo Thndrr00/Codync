@@ -218,6 +218,7 @@ data class BotInsights(
     val linkedcomputer: InsightLinkedComputer = InsightLinkedComputer(),
     val screencontrol: InsightScreenControl = InsightScreenControl(),
     val windowrows: InsightWindowRows = InsightWindowRows(),
+    val memoryembed: InsightMemoryEmbed = InsightMemoryEmbed(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -350,6 +351,16 @@ data class InsightWindowRows(
     val headline: String = "", val tone: String = "", val icon: String = "",
     val rows: Long = 0, val known: Long = 0, val changes: Long = 0, val max: Long = 0,
     val text: String = "", val line: String = "", val shown: Boolean = false,
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the memory's vectors. */
+@Serializable
+data class InsightMemoryEmbed(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val dims: Long = 0, val tokens: Long = 0, val mask: Long = 0,
+    val similarity: Long = 0, val ranked: Long = 0, val preview: String = "",
+    val kind: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

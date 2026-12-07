@@ -215,6 +215,7 @@ public struct BotInsights: Decodable, Sendable {
     public let linkedcomputer: InsightLinkedComputer
     public let screencontrol: InsightScreenControl
     public let windowrows: InsightWindowRows
+    public let memoryembed: InsightMemoryEmbed
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -449,6 +450,21 @@ public struct InsightWindowRows: Decodable, Sendable {
     public let text: String
     public let line: String
     public let shown: Bool
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the memory's vectors.
+public struct InsightMemoryEmbed: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let dims: Int
+    public let tokens: Int
+    public let mask: Int
+    public let similarity: Int
+    public let ranked: Int
+    public let preview: String
+    public let kind: String
     public let summary: [InsightSummaryRow]
 }
 

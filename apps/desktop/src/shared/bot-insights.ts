@@ -192,6 +192,20 @@ export interface InsightWindowRows {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightMemoryEmbed {
+  headline: string
+  tone: string
+  icon: string
+  dims: number
+  tokens: number
+  mask: number
+  similarity: number
+  ranked: number
+  preview: string
+  kind: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3059,6 +3073,7 @@ export interface BotInsights {
   linkedcomputer: InsightLinkedComputer
   screencontrol: InsightScreenControl
   windowrows: InsightWindowRows
+  memoryembed: InsightMemoryEmbed
   routines: InsightRoutine[]
   usage: {
     used: number
