@@ -304,10 +304,18 @@ async fn command(
     } else {
         serde_json::from_slice(&body).map_err(|e| ApiError(StatusCode::BAD_REQUEST, format!("invalid JSON: {e}")))?
     };
-    dispatch(&hub, &caller, &method, body).await.map(Json).map_err(|e| {
-        let (status, message) = error_status(&e);
-        ApiError(status, message)
-    })
+    let key = headers.get(super::idempotency::HEADER).and_then(|value| value.to_str().ok());
+    let run = || dispatch(&hub, &caller, &method, body.clone());
+    match super::idempotency::execute(&hub.store, &caller, &method, key, &body, run).await {
+        Ok(answer) => Ok(Json(answer)),
+        Err(error) if error.is::<super::idempotency::Refused>() => {
+            Err(ApiError(StatusCode::CONFLICT, format!("{error:#}")))
+        }
+        Err(error) => {
+            let (status, message) = error_status(&error);
+            Err(ApiError(status, message))
+        }
+    }
 }
 
 #[derive(Deserialize)]

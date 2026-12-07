@@ -18,6 +18,7 @@ pub mod flow_steps;
 pub mod flows;
 mod group_tasks;
 mod history;
+pub(crate) mod idempotency;
 mod inflight;
 mod links;
 pub(crate) mod mcp_policies;
@@ -57,6 +58,7 @@ pub use documents::{Document, DocumentDraft, ReviewDecision, ReviewStatus};
 pub use flow_steps::{FlowRun, FlowStep, NewStep, StepStatus};
 pub use flows::{FlowChange, FlowLink};
 pub use group_tasks::{GroupTask, TaskKind, TaskState, branch as task_branch, new_task};
+pub(crate) use idempotency::Begin;
 pub use links::ConversationLink;
 pub use member_accounts::{INVITE_TTL_MS, MemberInvite, MemberSession, SESSION_TTL_MS};
 pub use model::{

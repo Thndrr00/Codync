@@ -37,7 +37,8 @@ guides, the plain field labels and the "needs a key" wording, from `server/src/p
 `server/src/plugins/app-names.ts` and `app/src/lib/enablement-notes.ts`, with the copy changed to
 name Composio as the broker and without the approvals clause). `host/src/agent/bot/governance.rs`
 (the credential inspection behind a tool call's caution) is a port of the server's
-`content-governance.ts`.
+`content-governance.ts`. `host/src/api/idempotency.rs` and `host/src/store/idempotency.rs`
+(idempotent writes keyed by `Idempotency-Key`, 24 hours, from `api/openapi/common.yaml`).
 
 Source: https://github.com/CopilotKit/OpenBot
 

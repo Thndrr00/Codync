@@ -305,6 +305,7 @@ impl Store {
         super::routine_delivery::open(&c)?;
         super::runtime::create_tables(&c)?;
         super::documents::open(&c)?;
+        super::idempotency::open(&c)?;
         super::mcp_policies::open(&c)?;
         super::policies::open(&c)?;
         super::links::open(&c)?;

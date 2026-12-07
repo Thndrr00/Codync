@@ -14,6 +14,7 @@ mod files;
 mod folders;
 mod host;
 mod http;
+mod idempotency;
 mod island_git;
 mod island_notes;
 mod island_queue;
