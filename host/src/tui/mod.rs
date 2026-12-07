@@ -12,6 +12,7 @@ mod l10n;
 mod manage;
 mod md;
 pub mod net;
+mod offline;
 mod sheets;
 mod view;
 
@@ -63,6 +64,7 @@ pub async fn run(url: String, token: Option<String>) -> Result<()> {
     let client = net::Client::new(&url, token.as_deref());
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     let mut app = app::App::new(client.clone(), tx.clone(), url);
+    app.offline = offline::OfflineStore::load(&app.url).await;
     let mut drafts = match drafts::Drafts::load(&app.url).await {
         Ok(saved) => {
             app.drafts = saved.restore();

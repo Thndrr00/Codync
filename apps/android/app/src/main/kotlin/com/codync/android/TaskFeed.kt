@@ -26,6 +26,12 @@ data class TaskWatch(
     val routine: Boolean = false,
     /** 0..1 for a measured routine; null while it has no steps. */
     val progress: Double? = null,
+    /** The step the routine is on (1-based), when the host can say. */
+    val step: Int? = null,
+    /** How many steps the routine expects, when the host knows. */
+    val steps: Int? = null,
+    /** A short label of the current step, or empty. */
+    val stepLabel: String = "",
 )
 
 /** Bounded delegation markers; inactive contexts never render or accept these updates. */
@@ -49,7 +55,10 @@ class TaskFeed(directory: File) {
         val updated = watch.copy(name = bot.name, status = bot.status, finished = bot.status in setOf("idle", "error"), activity = bot.activity,
             seenRunning = true, lastRev = bot.rev, deadline = System.currentTimeMillis() + 900_000,
             routine = if (bot.status in setOf("idle", "error")) false else watch.routine,
-            progress = if (bot.status in setOf("idle", "error")) null else watch.progress)
+            progress = if (bot.status in setOf("idle", "error")) null else watch.progress,
+            step = if (bot.status in setOf("idle", "error")) null else watch.step,
+            steps = if (bot.status in setOf("idle", "error")) null else watch.steps,
+            stepLabel = if (bot.status in setOf("idle", "error")) "" else watch.stepLabel)
         save(all().map { if (it.botId == bot.id) updated else it })
         updated
     }
@@ -65,8 +74,11 @@ class TaskFeed(directory: File) {
         if (event !in setOf("update", "end") || (event == "end") != (status in setOf("idle", "error"))) return@synchronized null
         val routine = data["routine"] == "1" && event == "update"
         val progress = data["progress"]?.toDoubleOrNull()?.takeIf { routine && it in 0.0..1.0 }
+        // Only the step's position crosses the relay; its label never does.
+        val step = data["step"]?.toIntOrNull()?.takeIf { routine && it in 1..999 }
+        val steps = data["steps"]?.toIntOrNull()?.takeIf { routine && it in 1..999 }
         val updated = watch.copy(status = status, finished = event == "end", seenRunning = true, timestamp = timestamp, deadline = stale * 1000,
-            routine = routine, progress = progress)
+            routine = routine, progress = progress, step = step, steps = steps, stepLabel = "")
         save(all().map { if (it.botId == botId) updated else it })
         updated
     }

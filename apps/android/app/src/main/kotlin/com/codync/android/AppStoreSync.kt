@@ -43,7 +43,24 @@ import kotlinx.serialization.json.*
     val digest: String = "off",
     val digestHour: Int = 9,
     val rules: List<NotificationRule> = emptyList(),
+    /** A device's own channel, window and summary, which win over the shared ones for it only. */
+    val deviceRules: List<DeviceNotificationRule> = emptyList(),
 )
+
+/** One device's adjustment of the shared rules, keyed by the key its push tickets bind to. */
+@Serializable data class DeviceNotificationRule(
+    val device: String,
+    val name: String = "",
+    /** `push`, `inApp`, `off`, or empty to keep the shared rules' channel. */
+    val channel: String = "",
+    val quietStart: Int? = null,
+    val quietEnd: Int? = null,
+    /** `off`, `daily`, or empty to keep the shared summary. */
+    val digest: String = "",
+)
+
+/** A device an alert can reach, for the notification sheet's overrides. */
+@Serializable data class NotificationDevice(val key: String, val name: String = "")
 
 @Serializable data class DigestItem(
     val botId: String = "", val botName: String = "", val kind: String = "", val title: String = "",
@@ -53,7 +70,13 @@ import kotlinx.serialization.json.*
 @Serializable data class NotificationViewAnswer(
     val settings: NotificationSettings = NotificationSettings(),
     val pending: List<DigestItem> = emptyList(),
+    val devices: List<NotificationDevice> = emptyList(),
 )
+
+/** Sends the held alerts now, instead of waiting for the summary's time. */
+internal suspend fun AppStore.flushDigest(): Boolean =
+    runCatching { ready().call("flushNotificationDigest", buildJsonObject {})["sent"]?.jsonPrimitive?.booleanOrNull == true }
+        .getOrDefault(false)
 
 @Serializable data class SearchAction(
     val kind: String,
@@ -218,6 +241,16 @@ internal suspend fun AppStore.saveNotificationRules(settings: NotificationSettin
     runCatching { WireJson.decodeFromJsonElement<NotificationViewAnswer>(ready().call("setNotificationRules", buildJsonObject {
         put("settings", WireJson.encodeToJsonElement(settings))
     })) }.getOrNull()
+
+/** Saves one device's override; empty fields keep the shared rules' value. */
+internal suspend fun AppStore.setDeviceNotificationRule(rule: DeviceNotificationRule): NotificationViewAnswer? =
+    runCatching { WireJson.decodeFromJsonElement<NotificationViewAnswer>(ready().call("setDeviceNotificationRule",
+        WireJson.encodeToJsonElement(rule))) }.getOrNull()
+
+/** Forgets a device's override; it follows the shared rules again. */
+internal suspend fun AppStore.clearDeviceNotificationRule(device: String): NotificationViewAnswer? =
+    runCatching { WireJson.decodeFromJsonElement<NotificationViewAnswer>(ready().call("clearDeviceNotificationRule",
+        buildJsonObject { put("device", device) })) }.getOrNull()
 
 /** Messages that couldn't leave while the computer was away try again, with the same nonce. */
 internal fun AppStore.resumePendingSends() {

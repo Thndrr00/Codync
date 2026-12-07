@@ -21,6 +21,15 @@ assert.equal((routine["content-state"] as any).progress, 0.55);
 assert.throws(() => liveActivityAps({ event: "update", contentState: { ...state, routine: true } }));
 assert.throws(() => liveActivityAps({ event: "update", contentState: { ...state, routine: true, progress: 1.5 } }));
 assert.throws(() => liveActivityAps({ event: "update", contentState: { ...state, routine: false, progress: 0.5 } }));
+const stepped = liveActivityAps({ event: "update", timestamp: 100,
+  contentState: { ...state, routine: true, progress: 0.5, step: 2, steps: 4 } }, 100);
+assert.equal((stepped["content-state"] as any).step, 2);
+assert.equal((stepped["content-state"] as any).steps, 4);
+// A step only rides with a routine, and its label (task text) never crosses.
+const lone = liveActivityAps({ event: "update", timestamp: 100,
+  contentState: { ...state, step: 2, steps: 4 } }, 100);
+assert.equal((lone["content-state"] as any).step, null);
+assert.equal("stepLabel" in (stepped["content-state"] as any), false, "the step's label stays on the computer");
 const ended = liveActivityAps({ event: "end", timestamp: 100, contentState: { ...state, status: "error" } }, 150);
 assert.equal(ended["dismissal-date"], 160);
 assert.equal((ended["content-state"] as typeof state).status, "error");

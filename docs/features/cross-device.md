@@ -35,6 +35,16 @@ and reading positions) across a relaunch. The terminal keeps its draft and readi
 position in its session and writes them as soon as the computer answers; a draft that
 two devices changed opens the same **Keep mine** / **Use theirs** choice in the terminal.
 
+The terminal also keeps a small queue of its own (`tui-offline-<host>.json`, beside the
+drafts) for the work it writes while the computer is away: a routine it saves and a draft
+it edits. On the next connect it sends them to `offlineReconcile`; an applied one goes, a
+pending routine replays through `saveRoutine` with its `clientNonce` (so the host maps it
+to one routine) and a pending draft through `saveSyncedDraft`, and a conflict opens
+**Saved offline** (the action list's row, or automatically on reconnect): the terminal's
+side beside the computer's, with **Save as a new routine** / **Keep the computer's** for a
+routine and **Keep mine** / **Use theirs** for a draft. Saving a routine as new asks for a
+name the computer doesn't already have.
+
 ## Global search (43)
 
 `globalSearch {query}` returns bots, messages, artifacts, workspace files, routines and
@@ -64,6 +74,37 @@ Every client edits the same document: Settings → Notifications on desktop and 
 Computers → Notification rules on Android, and the terminal's action list →
 **Notification rules**. The terminal sheet changes the bot, event, channel, quiet
 windows, enabled state and the daily summary with the arrow keys, and saves with `s`.
+The time zone is picked from the same IANA list the routine editor uses in every client
+(desktop `TimeZonePicker.tsx`, Android `ZonePicker.kt`, the iPhone `TimeZonePicker` sheet,
+the terminal's typed zone), as are the summary's hour and the quiet windows.
+
+## Per-device notification overrides (51)
+
+The same document carries `deviceRules`: one entry per device key (the key its push
+tickets are bound to), with a name, a `channel` (`push`, `inApp`, `off`, or empty to keep
+the shared value), its own quiet window (both ends null keeps the shared one) and a
+`digest` (`off`, `daily`, or empty). `setDeviceNotificationRule`/`clearDeviceNotificationRule`
+save or forget one; `notificationRules` returns a `devices` list (the devices with a push
+ticket plus any that only carry an override) so each client names its target.
+
+The host applies the override per recipient in `remote::push`: an alert is sealed only for
+the devices whose `delivery_for` says **Push**, a device that holds it by its own window
+gets it in the next summary, and a silenced device is left out of the summary. A shared
+rule set to **Off** (or **In app only**) still keeps every device quiet: an override can
+only narrow what the shared rules allow. The host's tests cover a phone silenced while a
+tablet holds its own lunch window, the rule-off precedence, and the summary skipping only
+the device that opted out. Desktop, iPhone, Android and the terminal show one row per
+device that edits the same four values, and a **Follow the shared rules** action clears it.
+
+## The daily summary's preview (53)
+
+`notificationDigest` (and the `pending` list `notificationRules` returns) is what the next
+summary will carry. Each client previews it the way the host builds it: the title names one
+bot with its count or says "N updates from your bots", and the newest three lines follow
+(`digestPreviewLines` on desktop, `DigestPreview` in `codync-android-core`, `DigestPreviewView`
+in the terminal's `notifications_preview.rs`). Their tests share the same cases as the host's
+`digest_summary`, so a desktop, phone or terminal preview can't drift from the push.
+
 
 ## Push actions, Live Activities and widgets (45)
 
@@ -81,23 +122,36 @@ The host names the category, not the client: `notify_with` sends `needsInputAppr
 sealed payload holds an approval and `needsInput` when it holds a question or a takeover, so
 one kind of alert never shows a button that would do nothing.
 
-A routine's Live Activity moves with each tool the run starts and fills at the end.
-The relay passes the routine flag and its bounded step (no routine name or task text), and
+A routine's Live Activity moves with each tool the run starts and fills at the end. The
+relay passes the routine flag and its bounded step (no routine name or task text), and
 ordinary status pushes and activity re-registration preserve them. The iPhone shows the
-bar on the Lock Screen and Dynamic Island. Android's Live update and ongoing
-notification use the same step, and its **Routines** widget lists the next runs too;
-touch and hold it, then **Edit widget**, to follow one bot or all of them. The Android
-State tab's gallery previews the same card. Desktop raises a system notification with
-approval buttons when a bot starts needing the person while the window is hidden.
+bar on the Lock Screen and Dynamic Island, with "Step 2 of 4" as the caption and a
+**Stop Routine** button that cancels the run without opening the app.
+Android's Live update and ongoing notification use the same step, and its
+ongoing notification carries a **Cancel routine** action; its **Routines** widget lists
+the next runs too, and touch and hold it, then **Edit widget**, follows one bot or all of
+them. The Android State tab's gallery previews the same card. Desktop raises a system
+notification with approval buttons when a bot starts needing the person while the window
+is hidden; it lists each routine run with a **Stop run** action in the routines list.
+
+`cancelRoutineRun {botId, runId}` stops one run: a queued run is cancelled at once, and a
+run whose turn already started stops through the bot's Stop and ends as a cancellation, so
+its pipeline links skip and it is never retried automatically. The host marks the run
+`cancelled: true` and keeps the person's reason (`Cancelled by you`). Its `step` (index,
+total, label) is what the Live Activity's per-step bar and caption read.
 
 ## Tests and limits
 
-Host unit tests cover quiet windows, rule specificity, digest summaries and held digest
-lines, offline receipts, queued drafts, draft conflicts, search terms and Live Activity
-payloads. The relay checks that routine steps are passed through and that private task
-text is rejected. Android unit tests cover digest actions and the routine widget's bot
-filter; the iPhone package tests cover notification actions and the Live Activity
-progress payload. Client tests cover notification rules and the offline queue
-(`offline-queue.test.ts` runs in the desktop's `npm test`). The terminal writes drafts,
-reading anchors and draft conflicts through the same host methods, and edits notification
-rules through the same `notificationRules` document as the other clients.
+The host unit tests cover quiet windows, rule specificity, digest summaries and held digest
+lines, per-device overrides and the summary a device opts out of, offline receipts, queued
+drafts, draft conflicts, search terms and Live Activity payloads. The relay checks that
+routine steps are passed through and that private task text is rejected. Android unit tests
+cover digest actions, the summary preview and the routine widget's bot filter; the iPhone
+package tests cover notification actions and the Live Activity progress payload. Client
+tests cover notification rules, the per-device override and the summary preview
+(`sync.test.ts` and `notification-preview.test.ts` run in the desktop's `npm test`). The
+terminal writes drafts, reading anchors and draft conflicts through the same host methods,
+edits notification rules, their per-device overrides and the summary preview through the
+same `notificationRules` document as the other clients, and its own tests cover the
+offline queue's draft coalescing, the conflict's reason, and the per-device override and
+summary preview sheets.

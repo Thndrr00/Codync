@@ -48,6 +48,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 nonce, scope, computer, bot,
                 intent.getStringExtra(EXTRA_ENTRY).orEmpty(), intent.getStringExtra(EXTRA_OPTION).orEmpty(),
             )
+            ACTION_CANCEL_RUN -> NotificationActionPlan.cancelRun(nonce, scope, computer, bot)
             else -> null
         } ?: return
         NotificationDisplay.cancelAlert(context, scope, computer, bot)
@@ -57,6 +58,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_REPLY = "com.codync.android.action.NOTIFICATION_REPLY"
         const val ACTION_APPROVE = "com.codync.android.action.NOTIFICATION_APPROVE"
+        const val ACTION_CANCEL_RUN = "com.codync.android.action.NOTIFICATION_CANCEL_RUN"
         const val REPLY_KEY = "reply"
         const val EXTRA_NONCE = "nonce"
         const val EXTRA_SCOPE = "scope"
@@ -72,6 +74,7 @@ internal object NotificationActionWork {
     private const val KIND = "kind"
     private const val REPLY = "reply"
     private const val APPROVE = "approve"
+    private const val CANCEL_RUN = "cancelRun"
 
     fun enqueue(context: Context, action: NotificationAction) {
         val request = OneTimeWorkRequestBuilder<NotificationActionWorker>()
@@ -92,11 +95,19 @@ internal object NotificationActionWork {
             data.getString(NONCE).orEmpty(), data.getString(SCOPE).orEmpty(), data.getString(COMPUTER).orEmpty(),
             data.getString(BOT).orEmpty(), data.getString(ENTRY).orEmpty(), data.getString(OPTION).orEmpty(),
         )
+        CANCEL_RUN -> NotificationActionPlan.cancelRun(
+            data.getString(NONCE).orEmpty(), data.getString(SCOPE).orEmpty(), data.getString(COMPUTER).orEmpty(),
+            data.getString(BOT).orEmpty(),
+        )
         else -> null
     }
 
     private fun data(action: NotificationAction): Data = Data.Builder()
-        .putString(KIND, if (action.isApproval) APPROVE else REPLY)
+        .putString(KIND, when {
+            action.cancelRun -> CANCEL_RUN
+            action.isApproval -> APPROVE
+            else -> REPLY
+        })
         .putString(NONCE, action.nonce)
         .putString(SCOPE, action.contextId)
         .putString(COMPUTER, action.computerId)
@@ -134,12 +145,14 @@ class NotificationActionWorker(context: Context, parameters: WorkerParameters) :
                 val connected = HostConnector.connect(computer, identity)
                 channel = connected
                 connected.state.firstReady()
-                if (action.isApproval) {
-                    connected.call("respondPermission", buildJsonObject {
+                when {
+                    action.cancelRun -> connected.call("cancelRoutineRun", buildJsonObject {
+                        put("botId", action.botId)
+                    })
+                    action.isApproval -> connected.call("respondPermission", buildJsonObject {
                         put("botId", action.botId); put("entryId", action.entryId.orEmpty()); put("optionId", action.optionId.orEmpty())
                     })
-                } else {
-                    connected.call("send", buildJsonObject {
+                    else -> connected.call("send", buildJsonObject {
                         put("botId", action.botId); put("text", action.reply.orEmpty()); put("clientNonce", action.nonce)
                     })
                 }
@@ -165,9 +178,12 @@ class NotificationActionWorker(context: Context, parameters: WorkerParameters) :
      * phone waits in the bot's draft, so "Open Codync" can send it instead of asking the user to type it again.
      */
     private suspend fun fail(action: NotificationAction, local: LocalStore?): Result {
-        if (!action.isApproval && local != null) withContext(Dispatchers.IO) { preserveDraft(local, action) }
-        val text = if (action.isApproval) "Your answer wasn't sent. Tap to review the request."
-            else "Your reply wasn't sent. Tap to send it from the chat."
+        if (!action.isApproval && !action.cancelRun && local != null) withContext(Dispatchers.IO) { preserveDraft(local, action) }
+        val text = when {
+            action.cancelRun -> "Your routine wasn't stopped. Tap to review it."
+            action.isApproval -> "Your answer wasn't sent. Tap to review the request."
+            else -> "Your reply wasn't sent. Tap to send it from the chat."
+        }
         NotificationDisplay.actionFailed(applicationContext, action.contextId, action.computerId, action.botId, text, action.reply)
         return Result.failure()
     }

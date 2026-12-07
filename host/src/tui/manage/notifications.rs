@@ -9,6 +9,7 @@ use crate::store::sync::{NotificationRule, NotificationSettings};
 
 use super::super::app::{App, Editor, Overlay, cycle};
 use super::Reply;
+use super::notifications_preview::{DeviceRulesSheet, DigestPreviewView};
 
 const EVENTS: [&str; 5] = ["all", "needsInput", "done", "failed", "paused"];
 const CHANNELS: [&str; 3] = ["push", "inApp", "off"];
@@ -51,13 +52,43 @@ pub enum NotifyRow {
     QuietEnd,
     Digest,
     DigestHour,
+    /// Open the daily summary's preview (what it will send).
+    PreviewSummary,
+    Device(usize),
     Rule(usize, NotifyField),
 }
+
+/// A device's own override, edited as its own four fields.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DeviceField {
+    Channel,
+    Digest,
+    QuietStart,
+    QuietEnd,
+}
+
+impl DeviceField {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Channel => "channel",
+            Self::Digest => "summary",
+            Self::QuietStart => "quiet from",
+            Self::QuietEnd => "quiet until",
+        }
+    }
+}
+
+const DEVICE_FIELDS: [DeviceField; 4] =
+    [DeviceField::Channel, DeviceField::Digest, DeviceField::QuietStart, DeviceField::QuietEnd];
 
 /// The document being edited, the pending alert count and what the last save said.
 pub struct NotifySheet {
     pub settings: NotificationSettings,
     pub pending: usize,
+    /// The held alerts, for the summary preview.
+    pub pending_items: Vec<crate::store::sync::DigestItem>,
+    /// The devices an alert can reach, so each override names its target.
+    pub devices: Vec<(String, String)>,
     pub cursor: usize,
     /// The time zone being typed; `None` while the list takes keys.
     pub editing: Option<Editor>,
@@ -78,6 +109,8 @@ impl NotifySheet {
         Self {
             settings: NotificationSettings::default(),
             pending: 0,
+            pending_items: Vec::new(),
+            devices: Vec::new(),
             cursor: 0,
             editing: None,
             loading: true,
@@ -87,11 +120,17 @@ impl NotifySheet {
         }
     }
 
-    /// Every selectable row: the global settings, then each enabled rule's fields.
+    /// Every selectable row: the global settings, a device per override, then each rule's fields.
     pub fn rows(&self) -> Vec<NotifyRow> {
         let mut rows = vec![NotifyRow::Timezone, NotifyRow::QuietStart, NotifyRow::QuietEnd, NotifyRow::Digest];
         if self.settings.digest == "daily" {
             rows.push(NotifyRow::DigestHour);
+        }
+        if self.pending > 0 {
+            rows.push(NotifyRow::PreviewSummary);
+        }
+        for index in 0..self.settings.device_rules.len() {
+            rows.push(NotifyRow::Device(index));
         }
         for index in 0..self.settings.rules.len() {
             rows.extend(RULE_FIELDS.map(|field| NotifyRow::Rule(index, field)));
@@ -119,7 +158,7 @@ impl NotifySheet {
     pub fn cycle(&mut self, app: &App, delta: isize) {
         let Some(row) = self.current() else { return };
         match row {
-            NotifyRow::Timezone => {}
+            NotifyRow::Timezone | NotifyRow::PreviewSummary => {}
             NotifyRow::QuietStart => {
                 self.settings.quiet_start = next_time(self.settings.quiet_start, delta);
             }
@@ -134,9 +173,75 @@ impl NotifySheet {
                 let hour = usize::try_from(self.settings.digest_hour).unwrap_or(9);
                 self.settings.digest_hour = u32::try_from(cycle_usize(hour, delta, 24)).unwrap_or(0);
             }
+            NotifyRow::Device(index) => self.cycle_device(index, delta),
             NotifyRow::Rule(index, field) => self.cycle_rule(app, index, field, delta),
         }
-        if row != NotifyRow::Timezone {
+        if !matches!(row, NotifyRow::Timezone | NotifyRow::PreviewSummary) {
+            self.dirty = true;
+        }
+    }
+
+    /// One device's row shows its channel; left/right cycles Shared, Notification, In app, Off.
+    fn cycle_device(&mut self, index: usize, delta: isize) {
+        let Some(rule) = self.settings.device_rules.get_mut(index) else { return };
+        let choices = ["", "push", "inApp", "off"];
+        let at = choices.iter().position(|channel| *channel == rule.channel).unwrap_or(0);
+        choices[cycle_usize(at, delta, choices.len())].clone_into(&mut rule.channel);
+    }
+
+    /// The selected device's index, for its own sheet.
+    pub fn selected_device(&self) -> Option<usize> {
+        match self.current() {
+            Some(NotifyRow::Device(index)) => Some(index),
+            _ => None,
+        }
+    }
+
+    /// Sets one field of the device at `index` to the next value: the per-device sheet's keys.
+    pub fn cycle_device_field(&mut self, index: usize, field: DeviceField, delta: isize) {
+        let Some(rule) = self.settings.device_rules.get_mut(index) else { return };
+        match field {
+            DeviceField::Channel => {
+                let choices = ["", "push", "inApp", "off"];
+                let at = choices.iter().position(|channel| *channel == rule.channel).unwrap_or(0);
+                choices[cycle_usize(at, delta, choices.len())].clone_into(&mut rule.channel);
+            }
+            DeviceField::Digest => {
+                let choices = ["", "off", "daily"];
+                let at = choices.iter().position(|digest| *digest == rule.digest).unwrap_or(0);
+                choices[cycle_usize(at, delta, choices.len())].clone_into(&mut rule.digest);
+            }
+            DeviceField::QuietStart => rule.quiet_start = next_time(rule.quiet_start, delta),
+            DeviceField::QuietEnd => rule.quiet_end = next_time(rule.quiet_end, delta),
+        }
+        self.dirty = true;
+    }
+
+    /// Adds an override for `device` with empty fields, which keeps the shared rules until
+    /// one is chosen.
+    pub fn add_device(&mut self, device: &str, name: &str) {
+        if self.settings.device_rules.iter().any(|rule| rule.device == device) {
+            return;
+        }
+        self.settings.device_rules.push(crate::store::sync::DeviceRuleOverride {
+            device: device.to_owned(),
+            name: name.to_owned(),
+            ..Default::default()
+        });
+        self.cursor = self
+            .rows()
+            .iter()
+            .position(|row| matches!(row, NotifyRow::Device(index) if *index + 1 == self.settings.device_rules.len()))
+            .unwrap_or(self.cursor);
+        self.dirty = true;
+    }
+
+    /// Forgets the selected device's override; it follows the shared rules again.
+    pub fn delete_device(&mut self) {
+        let Some(index) = self.selected_device() else { return };
+        if index < self.settings.device_rules.len() {
+            self.settings.device_rules.remove(index);
+            self.cursor = self.cursor.saturating_sub(1).min(self.rows().len().saturating_sub(1));
             self.dirty = true;
         }
     }
@@ -286,15 +391,45 @@ impl App {
             KeyCode::Up | KeyCode::Char('k') => sheet.cursor = sheet.cursor.saturating_sub(1),
             KeyCode::Left | KeyCode::Char('h') => sheet.cycle(self, -1),
             KeyCode::Right | KeyCode::Char('l') | KeyCode::Char(' ') => sheet.cycle(self, 1),
-            KeyCode::Enter => {
-                if sheet.current() == Some(NotifyRow::Timezone) {
-                    sheet.start_timezone();
+            KeyCode::Enter => match sheet.current() {
+                Some(NotifyRow::Timezone) => sheet.start_timezone(),
+                Some(NotifyRow::PreviewSummary) => {
+                    let preview = DigestPreviewView::of(&sheet.pending_items);
+                    self.overlays.push(Overlay::Notifications(sheet));
+                    self.overlays.push(Overlay::DigestPreview(preview));
+                    return None;
+                }
+                Some(NotifyRow::Device(index)) => {
+                    let rule = sheet.settings.device_rules.get(index).cloned();
+                    self.overlays.push(Overlay::Notifications(sheet));
+                    if let Some(rule) = rule {
+                        self.overlays.push(Overlay::DeviceRules(Box::new(DeviceRulesSheet::at(index, rule))));
+                    }
+                    return None;
+                }
+                _ => sheet.cycle(self, 1),
+            },
+            KeyCode::Char('n') => sheet.add_rule(self),
+            KeyCode::Char('x') => {
+                if sheet.selected_device().is_some() {
+                    sheet.delete_device();
                 } else {
-                    sheet.cycle(self, 1);
+                    sheet.delete_rule();
                 }
             }
-            KeyCode::Char('n') => sheet.add_rule(self),
-            KeyCode::Char('x') => sheet.delete_rule(),
+            // A device with no override yet gets one that starts on the shared rules.
+            KeyCode::Char('d') => {
+                let next = sheet
+                    .devices
+                    .iter()
+                    .find(|(key, _)| !sheet.settings.device_rules.iter().any(|rule| &rule.device == key))
+                    .cloned();
+                if let Some((key, name)) = next {
+                    sheet.add_device(&key, &name);
+                } else {
+                    self.flash("Every device already has its own rule");
+                }
+            }
             KeyCode::Char('r') => {
                 sheet.loading = true;
                 sheet.error = None;
@@ -320,6 +455,19 @@ impl App {
             sheet.settings = settings;
         }
         sheet.pending = value["pending"].as_array().map_or(0, |items| items.len());
+        sheet.pending_items = value["pending"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|item| serde_json::from_value(item.clone()).ok())
+            .collect();
+        // The devices an alert can reach: the host sends each one's key and name.
+        sheet.devices = value["devices"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|device| Some((device["key"].as_str()?.to_owned(), device["name"].as_str()?.to_owned())))
+            .collect();
         sheet.loading = false;
         sheet.saving = false;
         sheet.dirty = false;

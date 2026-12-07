@@ -24,6 +24,8 @@ struct CodyncApp: App {
         OpenBotIntent.open = { AppStore.shared.open($0) }
         MuteCallIntent.run = { CallActivity.toggleMute(botId: $0) }
         EndCallIntent.run = { CallActivity.hangUp(botId: $0) }
+        // A running routine's Stop, from its Live Activity.
+        StopRoutineIntent.run = { AppStore.shared.stopRoutine(botId: $0) }
     }
 
     var body: some Scene {
@@ -238,6 +240,20 @@ final class AppStore {
     private func pairingFailed(_ error: any Error) -> any Error {
         if let reason = AnalyticsEvent.PairingFailure(error) { Analytics.shared.capture(.pairingFailed(reason)) }
         return error
+    }
+
+    /// Stops the running routine of the bot a Live Activity belongs to, from its Stop button.
+    /// A queued run is cancelled at once; a running one stops through the bot's Stop, and the
+    /// host marks its outcome a cancellation so it is never retried on its own.
+    func stopRoutine(botId: String) {
+        guard let store = currentStore, let client = store.client else { return }
+        Task {
+            do {
+                try await client.cancelRoutineRun(botId: botId)
+            } catch {
+                store.lastError = error.localizedDescription
+            }
+        }
     }
 
     func open(_ url: URL) {

@@ -679,12 +679,22 @@ struct BotLiveActivity: Widget {
                 if context.state.call != nil {
                     CallActivityViews(context: context, state: state).card
                 } else {
-                    BotActivityCard(name: context.attributes.name, state: state,
-                                    startedAt: since(context), link: context.attributes.link,
-                                    progress: context.state.routine == true ? context.state.progress : nil) {
-                        avatar(context, state: state, size: 32)
-                    } mark: {
-                        indicator(context, state: state, size: 28)
+                    VStack(spacing: 8) {
+                        BotActivityCard(name: context.attributes.name, state: state,
+                                        startedAt: since(context), link: context.attributes.link,
+                                        progress: context.state.routine == true ? context.state.progress : nil) {
+                            avatar(context, state: state, size: 32)
+                        } mark: {
+                            indicator(context, state: state, size: 28)
+                        }
+                        // A running routine can be stopped from here, without opening the app.
+                        if context.state.routine == true, context.state.status == "working" {
+                            Button(intent: StopRoutineIntent(botId: context.attributes.botId)) {
+                                Label("Stop Routine", systemImage: "stop.circle")
+                                    .font(.caption.weight(.semibold))
+                            }
+                            .buttonStyle(.bordered)
+                        }
                     }
                 }
             }
@@ -738,7 +748,13 @@ struct BotLiveActivity: Widget {
     }
 
     private func presentation(_ context: ActivityViewContext<BotActivityAttributes>) -> BotActivityPresentation {
-        let activity = context.state.routine == true && context.state.activity.isEmpty ? "Routine running" : context.state.activity
+        // A running routine says where it is: "Step 2 of 4", never what the step is.
+        let step = context.state.routine == true ? context.state.step : nil
+        let steps = context.state.routine == true ? context.state.steps : nil
+        let caption = step.flatMap { step in steps.map { "Step \(step) of \($0)" } ?? "Step \(step)" }
+        let activity = context.state.routine == true && context.state.activity.isEmpty
+            ? (caption ?? "Routine running")
+            : context.state.activity
         return .init(status: context.state.status, activity: activity, isStale: context.isStale, call: context.state.call)
     }
 

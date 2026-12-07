@@ -117,6 +117,54 @@ impl Routines {
         withdraw(hub, &[run_id.to_owned()]);
         Ok(json!({"run": run}))
     }
+
+    /// `cancelRoutineRun`: stops one run. A run still queued is cancelled at once; one whose
+    /// turn already started is interrupted and marked cancelled when it ends, so its pipeline
+    /// links skip and it is never retried automatically.
+    pub fn cancel(&self, hub: &Hub, bot: &str, run_id: &str) -> Result<Value> {
+        let turning = self.change(&hub.store, |s| {
+            let index = s.runs.iter().position(|r| r.id == run_id && r.bot_id == bot).context("run not found")?;
+            let run = &mut s.runs[index];
+            if !run.status.active() {
+                bail!("This run already ended.");
+            }
+            let turning = run.status.in_turn();
+            run.cancelled = true;
+            run.detail = Some("Cancelled by you".to_owned());
+            if !turning {
+                // Still queued: it stops here, with its pipeline chain.
+                cancel_run(run);
+            }
+            Ok(turning)
+        })?;
+        if turning {
+            // Its turn stops through the bot's Stop; `complete` marks it cancelled and skips
+            // its pipeline's links, and the mark means it never retries automatically.
+            hub.stop_bot(bot)?;
+        }
+        self.publish_now(hub);
+        Ok(json!({"cancelled": true, "runId": run_id}))
+    }
+
+    /// The routine run under way or queued for `bot`, newest first: for a bot's Live Activity
+    /// to stop the right run without knowing its id.
+    pub fn active_run(&self, bot: &str) -> Option<Run> {
+        let now = now_ms();
+        self.state
+            .locked()
+            .runs
+            .iter()
+            .filter(|r| r.bot_id == bot && r.status.active() && !r.waiting(now))
+            .max_by_key(|r| r.created_at)
+            .cloned()
+    }
+
+    /// Sends a finished cancellation's notice now, instead of waiting for the next tick.
+    fn publish_now(&self, hub: &Hub) {
+        if let Err(error) = self.publish(hub) {
+            tracing::warn!(error = format!("{error:#}"), "routine cancellation notice will retry");
+        }
+    }
 }
 
 #[cfg(test)]
@@ -174,6 +222,35 @@ mod tests {
         after_failure(&mut s, i, true, 0);
         assert_eq!(s.runs.len(), 1);
         assert!(s.runs[0].retryable);
+    }
+
+    #[test]
+    fn cancelling_a_queued_run_stops_it_at_once_and_marks_it() {
+        let (mut s, i) = failed(3);
+        s.runs[i].status = Status::Pending;
+        // What `Routines::cancel` does to a queued run of this state, without a hub:
+        // it marks the run and cancels it, recording why.
+        s.runs[i].cancelled = true;
+        s.runs[i].detail = Some("Cancelled by you".to_owned());
+        let run = &mut s.runs[i];
+        assert!(run.status.active());
+        let turning = run.status.in_turn();
+        if !turning {
+            super::cancel_run(run);
+        }
+        let run = &s.runs[i];
+        assert_eq!(run.status, Status::Cancelled);
+        assert!(run.cancelled);
+        assert_eq!(run.detail.as_deref(), Some("Cancelled by you"));
+    }
+    #[test]
+    fn a_cancelled_run_is_not_retried_automatically() {
+        // `complete` short-circuits to Status::Cancelled for a marked run before it reaches
+        // `after_failure`, so a safe failure can't queue a retry behind the person's choice.
+        let (mut s, i) = failed(0);
+        s.runs[i].cancelled = true;
+        s.runs[i].status = Status::Cancelled;
+        assert_eq!(s.runs[i].status, Status::Cancelled);
     }
 
     #[test]

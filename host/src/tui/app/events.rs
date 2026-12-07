@@ -257,12 +257,23 @@ impl App {
                         }
                     }
                     After::DraftSaved(bot) => {
-                        // Offline: don't retry every frame; the next hello flushes it.
+                        // The host is unreachable: keep the text on this terminal and
+                        // reconcile it on the next hello, instead of retrying every frame.
                         if let Some(editor) = self.drafts.get(&bot) {
-                            self.synced_drafts.insert(bot, editor.text.clone());
+                            let text = editor.text.clone();
+                            let base = self.synced_revisions.get(&bot).copied().unwrap_or(0);
+                            if !text.trim().is_empty() {
+                                self.queue_draft_offline(&bot, base, &text);
+                            }
                         }
+                        self.synced_drafts
+                            .insert(bot, self.drafts.get(&bot).map(|e| e.text.clone()).unwrap_or_default());
                     }
                     After::Tracked | After::Week | After::RuleTest | After::Profiles | After::Health => {}
+                    After::OfflineReconciled => {
+                        // The queue stays on this terminal until the next reconnect tries again.
+                        self.flash(&format!("Saved-offline sync: {e}"));
+                    }
                     After::Channels | After::ChannelsSlack => self.flash(&format!("Channels: {e}")),
                     After::Beliefs | After::BeliefsChanged => self.flash(&format!("Memory: {e}")),
                     After::Proposals => self.flash(&format!("Skills: {e}")),
@@ -333,7 +344,8 @@ impl App {
             | After::RosterStopped(_)
             | After::RosterViews
             | After::RosterViewSaved
-            | After::RosterViewDeleted => {}
+            | After::RosterViewDeleted
+            | After::OfflineReconciled => {}
             After::Implemented => {
                 // In the chat through the stream too; shown now, as the composer's send does.
                 if let Some((bot, e)) = Entry::parse(&v["entry"]) {
@@ -360,8 +372,11 @@ impl App {
                 // A reconnect pushes every draft again, including one whose save was lost.
                 self.synced_drafts.clear();
                 self.call("syncState", json!({}), After::SyncState);
+                // And asks the computer about anything written while it was away.
+                self.reconcile_offline();
             }
             After::SyncState => self.apply_sync_state(&v),
+            After::OfflineReconciled => self.offline_reconciled(&v),
             After::Search => {
                 if let Some(Overlay::Palette(palette)) = self.overlays.last_mut() {
                     palette.results = super::palette::rows(&v);

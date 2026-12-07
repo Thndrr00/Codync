@@ -40,3 +40,23 @@ struct EndCallIntent: LiveActivityIntent {
         return .result()
     }
 }
+
+/// Stops a routine's run from its Live Activity, without opening the app. The host cancels
+/// a queued run at once and stops a running one through the bot's Stop.
+struct StopRoutineIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Stop Routine"
+    static let isDiscoverable = false
+
+    @MainActor static var run: (String) -> Void = { _ in }
+
+    @Parameter(title: "Bot") var botId: String
+
+    init() {}
+
+    init(botId: String) { self.botId = botId }
+
+    @MainActor func perform() async throws -> some IntentResult {
+        Self.run(botId)
+        return .result()
+    }
+}

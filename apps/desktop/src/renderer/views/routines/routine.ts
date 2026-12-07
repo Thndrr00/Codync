@@ -69,6 +69,10 @@ export interface RoutineRun {
   missed?: { count: number; until?: number | null } | null
   /** A run holds the bot's turn and it is asking a question: it waits on the user. */
   needsAttention?: boolean | null
+  /** The step this run is on, as its Live Activity shows it. */
+  step?: { index: number; total: number; label: string } | null
+  /** The person stopped this run: its outcome is a cancellation. */
+  cancelled?: boolean
 }
 
 export const isActiveRun = (run: RoutineRun) => ['pending', 'starting', 'running', 'recovering'].includes(run.status)

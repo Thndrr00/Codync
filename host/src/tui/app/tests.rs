@@ -143,6 +143,38 @@ async fn the_notification_sheet_edits_the_computers_document() {
 }
 
 #[tokio::test]
+async fn offline_routines_and_drafts_open_the_conflict_sheet_and_write_a_choice() {
+    use crossterm::event::{KeyCode, KeyEvent};
+    use ratatui::{Terminal, backend::TestBackend};
+    let mut app = test_app();
+    // What the terminal wrote while the computer was away: a routine and a draft.
+    app.queue_routine_offline("b", "n1", "Nightly", json!({"botId": "b", "name": "Nightly", "instruction": "Ship it"}));
+    app.queue_draft_offline("b", 4, "typed offline");
+    assert_eq!(app.offline.queue().len(), 2);
+    // The host says the routine's name already exists and the draft was edited elsewhere.
+    app.offline_reconciled(&json!({"results": [
+        {"id": "routine:n1", "kind": "routine", "status": "conflict",
+            "result": {"reason": "A routine with this name already exists.", "routine": {"name": "Nightly", "instruction": "Old"}}},
+        {"id": "draft:b", "kind": "draft", "status": "conflict",
+            "result": {"reason": "Another device edited this draft.", "draft": "theirs"}}
+    ]}));
+    let Some(Overlay::OfflineConflicts(sheet)) = app.overlays.last() else { panic!("the conflict sheet opens") };
+    assert_eq!(sheet.conflicts.len(), 2);
+    assert_eq!(sheet.current().expect("the first conflict").kind, "routine");
+    // Keep the computer's routine; the sheet then shows the draft.
+    app.on_key(KeyEvent::from(KeyCode::Right));
+    app.on_key(KeyEvent::from(KeyCode::Enter));
+    let Some(Overlay::OfflineConflicts(sheet)) = app.overlays.last() else { panic!("still open on the draft") };
+    assert_eq!(sheet.conflicts.len(), 1);
+    assert_eq!(sheet.current().expect("the draft").kind, "draft");
+    // The sheet draws without panicking.
+    let mut terminal = Terminal::new(TestBackend::new(100, 30)).expect("terminal");
+    terminal.draw(|frame| crate::tui::view::draw(frame, &mut app)).expect("draw the conflict sheet");
+    app.on_key(KeyEvent::from(KeyCode::Esc));
+    assert!(app.offline.queue().is_empty(), "an answered conflict leaves the queue");
+}
+
+#[tokio::test]
 async fn the_notification_sheet_reads_the_saved_document_and_pending_summary() {
     use crate::tui::manage::NotifySheet;
     let mut app = test_app();
@@ -157,6 +189,7 @@ async fn the_notification_sheet_reads_the_saved_document_and_pending_summary() {
     assert_eq!((sheet.settings.timezone.as_str(), sheet.settings.digest_hour), ("Europe/Madrid", 8));
     assert_eq!(sheet.pending, 1);
     assert!(sheet.rows().contains(&crate::tui::manage::NotifyRow::DigestHour));
+    assert!(sheet.rows().contains(&crate::tui::manage::NotifyRow::PreviewSummary), "a held alert offers its preview");
     assert_eq!(sheet.settings.rules.first().expect("one rule").channel, "off");
 }
 
@@ -220,6 +253,43 @@ async fn removing_a_webhook_asks_for_confirmation_first() {
     app.on_key(KeyEvent::from(KeyCode::Char('n')));
     let Some(Overlay::Webhooks(sheet)) = app.overlays.last() else { panic!("the sheet stays open") };
     assert!(sheet.confirm.is_none());
+}
+
+#[tokio::test]
+async fn the_notification_sheet_shows_a_device_override_and_previews_the_summary() {
+    use crate::tui::manage::{DeviceField, NotifyRow, NotifySheet};
+    use crossterm::event::{KeyCode, KeyEvent};
+    let mut app = test_app();
+    app.bots.insert("b".into(), Bot::parse(&json!({"id": "b", "name": "Builder"})).expect("valid bot"));
+    app.overlays.push(Overlay::Notifications(Box::new(NotifySheet::new())));
+    app.notifications_loaded(&json!({
+        "settings": {"timezone": "Asia/Taipei", "digest": "daily", "digestHour": 8,
+            "rules": [], "deviceRules": [{"device": "phone", "name": "iPhone", "channel": "off"}]},
+        "pending": [
+            {"botId": "b", "botName": "Builder", "kind": "done", "title": "Tests", "body": "All green", "at": 1},
+            {"botId": "b", "botName": "Builder", "kind": "failed", "title": "Build", "body": "One failed", "at": 2}
+        ],
+        "devices": [{"key": "phone", "name": "iPhone"}, {"key": "tablet", "name": "iPad"}]
+    }));
+    let Some(Overlay::Notifications(sheet)) = app.overlays.last() else { panic!("the sheet stays open") };
+    assert!(sheet.rows().contains(&NotifyRow::Device(0)));
+    // Open the device sheet on its override and cycle its channel Off → Shared.
+    sheet.cursor = sheet.rows().iter().position(|row| *row == NotifyRow::Device(0)).unwrap();
+    app.on_key(KeyEvent::from(KeyCode::Enter));
+    assert!(matches!(app.overlays.last(), Some(Overlay::DeviceRules(_))), "the device sheet opens");
+    app.on_key(KeyEvent::from(KeyCode::Right));
+    // Back to the rules sheet; the override's channel moved off Off.
+    app.on_key(KeyEvent::from(KeyCode::Esc));
+    let Some(Overlay::Notifications(sheet)) = app.overlays.last() else { panic!("back on the rules sheet") };
+    assert_ne!(sheet.settings.device_rules[0].channel, "off");
+    let _ = DeviceField::Channel;
+    // The preview opens from its own row and names the bots.
+    sheet.cursor = sheet.rows().iter().position(|row| *row == NotifyRow::PreviewSummary).unwrap();
+    app.on_key(KeyEvent::from(KeyCode::Enter));
+    let Some(Overlay::DigestPreview(preview)) = app.overlays.last() else { panic!("the preview opens") };
+    assert_eq!(preview.lines, ["One failed", "All green"]);
+    app.on_key(KeyEvent::from(KeyCode::Esc));
+    assert!(matches!(app.overlays.last(), Some(Overlay::Notifications(_))));
 }
 
 #[tokio::test]

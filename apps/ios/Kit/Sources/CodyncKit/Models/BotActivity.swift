@@ -45,9 +45,14 @@ public struct BotActivityAttributes: ActivityAttributes {
         public var routine: Bool?
         /// 0…1 for a measured routine, nil while it has no steps to count.
         public var progress: Double?
+        /// The step the routine is on (1-based), when the host can say.
+        public var step: Int?
+        /// How many steps the routine expects, when the host knows.
+        public var steps: Int?
 
         public init(status: String, activity: String, startedAt: Date?, call: CallState? = nil, callStartedAt: Date? = nil,
-                    callMuted: Bool? = nil, routine: Bool? = nil, progress: Double? = nil) {
+                    callMuted: Bool? = nil, routine: Bool? = nil, progress: Double? = nil,
+                    step: Int? = nil, steps: Int? = nil) {
             self.status = status
             self.activity = activity
             self.startedAt = startedAt
@@ -56,6 +61,8 @@ public struct BotActivityAttributes: ActivityAttributes {
             self.callMuted = callMuted
             self.routine = routine
             self.progress = progress
+            self.step = step
+            self.steps = steps
         }
     }
 

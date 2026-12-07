@@ -148,3 +148,30 @@ fn two_routines_at_the_same_minute_are_marked_as_a_conflict() {
     assert_eq!(scheduled[1]["conflict"], 2);
     assert_eq!(scheduled[2]["conflict"], 1);
 }
+
+#[test]
+fn a_runs_step_moves_the_bar_and_fills_by_the_known_total() {
+    // Before any tool: no steps counted, the bar barely moves.
+    let start = RunStep::after_steps(0, "");
+    assert!(start.progress() > 0.0 && start.progress() < 0.2);
+    // Each tool approaches 0.9 but never claims completion while the total is unknown.
+    let more = RunStep::after_steps(6, "Run the tests");
+    assert!(more.progress() > start.progress() && more.progress() < 0.95);
+    assert_eq!(more.label, "Run the tests");
+    // With a known total the bar is exactly the finished steps over it.
+    let measured = RunStep { index: 2, total: 4, label: String::new() };
+    assert_eq!(measured.progress(), 0.5);
+    let done = RunStep { index: 4, total: 4, label: String::new() };
+    assert_eq!(done.progress(), 1.0);
+    let over = RunStep { index: 5, total: 4, label: String::new() };
+    assert_eq!(over.progress(), 1.0, "past the total, it stays full");
+}
+
+#[test]
+fn a_cancelled_run_is_kept_as_the_persons_choice() {
+    let mut run = new_run(&routine(), Value::Null, None);
+    run.cancelled = true;
+    super::cancel_run(&mut run);
+    assert_eq!(run.status, Status::Cancelled);
+    assert!(run.cancelled, "the mark survives so no retry follows");
+}

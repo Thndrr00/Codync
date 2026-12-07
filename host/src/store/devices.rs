@@ -44,9 +44,11 @@ pub struct Device {
     pub account: Option<String>,
 }
 
-/// A push ticket with the device's push key (§6.7) and account context.
+/// A push ticket with the device's push key (§6.7), its device and account context.
 pub struct PushTicket {
     pub ticket: String,
+    /// The authorized device it belongs to; its own notification override is keyed by this.
+    pub device_key: String,
     pub push_key: Option<String>,
     pub ctx: Option<String>,
 }
@@ -210,8 +212,8 @@ impl Store {
 
     pub fn push_tickets(&self) -> Vec<PushTicket> {
         let c = self.db.locked();
-        let rows = c.prepare("SELECT ticket, push_key, ctx FROM push_tickets WHERE rowid IN (SELECT MAX(rowid) FROM push_tickets GROUP BY device_key) ORDER BY rowid").and_then(|mut st| {
-            st.query_map([], |r| Ok(PushTicket { ticket: r.get(0)?, push_key: r.get(1)?, ctx: r.get(2)? }))?
+        let rows = c.prepare("SELECT ticket, device_key, push_key, ctx FROM push_tickets WHERE rowid IN (SELECT MAX(rowid) FROM push_tickets GROUP BY device_key) ORDER BY rowid").and_then(|mut st| {
+            st.query_map([], |r| Ok(PushTicket { ticket: r.get(0)?, device_key: r.get(1)?, push_key: r.get(2)?, ctx: r.get(3)? }))?
                 .collect::<rusqlite::Result<Vec<_>>>()
         });
         logged("push tickets", rows).unwrap_or_default()
