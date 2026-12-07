@@ -253,7 +253,7 @@ export function BrandKitEditor({ detail, onClose, onSaved }: {
           <div className="card-form-content brand-kit-editor">
             {error ? <ErrorText text={error} /> : null}
             <CardSection title="Identity" footer="The kit's id is also its design system, so every bot picker lists it.">
-              <Field label="Name" value={name} onChange={setName} placeholder="e.g. Acme" />
+              <Field label="Name" value={name} onChange={setName} placeholder="e.g. Acme" autofocus />
               <Field label="Description" value={description} onChange={setDescription} placeholder="What this brand is for" lines={[2, 4]} />
               <ValueRow label="Base system" detail={baseName ?? undefined}>
                 <ChoicePicker

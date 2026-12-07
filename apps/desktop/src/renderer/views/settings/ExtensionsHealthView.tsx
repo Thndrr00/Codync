@@ -10,7 +10,7 @@ import type {
   PluginReviewSummary,
 } from '@shared/extension-health'
 import { Button, CardForm, CardSection, Spinner, ValueRow } from '../../components/Controls'
-import { Sheet } from '../../components/Overlay'
+import { Sheet, SheetFrame } from '../../components/Overlay'
 import { HStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
@@ -285,9 +285,14 @@ function RotateCredential({ item, onClose, onSaved }: { item: CredentialReferenc
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   return (
-    <CardForm>
-      <CardSection title={`Rotate ${item.label}`} footer="Paste the provider's new value. It is stored encrypted on the computer and is never shown again.">
-        <Field value={value} onChange={setValue} placeholder="New value" secret label="New value" />
+    <SheetFrame
+      title={tr('Rotate {name}').replace('{name}', item.label)}
+      subtitle="Paste the provider's new value. It is stored encrypted on the computer and is never shown again."
+      icon="key"
+      onClose={onClose}
+    >
+      <CardSection>
+        <Field value={value} onChange={setValue} placeholder="New value" secret label="New value" autofocus />
         <HStack gap={6}>
           <Button
             disabled={busy || !value.trim()}
@@ -312,7 +317,7 @@ function RotateCredential({ item, onClose, onSaved }: { item: CredentialReferenc
         </HStack>
         {error ? <Text size="footnote" tone="danger">{error}</Text> : null}
       </CardSection>
-    </CardForm>
+    </SheetFrame>
   )
 }
 
@@ -346,7 +351,7 @@ function PluginReviewSheet({ item, onClose, onChanged }: { item: PluginReviewSum
   }
 
   return (
-    <CardForm>
+    <SheetFrame title={item.title} subtitle={`${item.kind} · ${item.version}`} icon="puzzlepiece" onClose={onClose}>
       {review ? (
         <>
           <CardSection title="Permissions" footer={review.permissions.files}>
@@ -373,7 +378,7 @@ function PluginReviewSheet({ item, onClose, onChanged }: { item: PluginReviewSum
             </CardSection>
           ) : null}
           <HStack gap={6}>
-            <Button disabled={busy || review.approved} hint="Installs the files and permissions shown above." onClick={() => change('approvePlugin')}>
+            <Button disabled={busy || review.approved} hint="Installs the files and permissions shown above." data-autofocus onClick={() => change('approvePlugin')}>
               {tr('Approve')}
             </Button>
             <Button kind="secondary" disabled={busy} hint="Withdraws this plugin's approval." onClick={() => change('revokePlugin')}>
@@ -388,7 +393,7 @@ function PluginReviewSheet({ item, onClose, onChanged }: { item: PluginReviewSum
         <CardSection><HStack gap={8}><Spinner size={13} /><Text tone="secondary">{tr('Reading the plugin…')}</Text></HStack></CardSection>
       )}
       {error && review ? <Text size="footnote" tone="danger">{error}</Text> : null}
-    </CardForm>
+    </SheetFrame>
   )
 }
 

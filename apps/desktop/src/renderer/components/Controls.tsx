@@ -13,7 +13,7 @@ export const IconButton = IconButtonBase
 /** The filled call-to-action (`.primary`) or the quieter filled one (`.secondary`).
  *  `title` is a hover tooltip; `ariaLabel`/`hint` name the action for a screen reader when the
  *  visible text alone would be ambiguous (a row of "Test" buttons, say). */
-export function Button({ kind = 'primary', children, onClick, disabled, className, title, ariaLabel, hint, 'aria-pressed': pressed, 'aria-expanded': expanded }: {
+export function Button({ kind = 'primary', children, onClick, disabled, className, title, ariaLabel, hint, 'data-autofocus': autofocus, 'aria-pressed': pressed, 'aria-expanded': expanded }: {
   kind?: 'primary' | 'secondary'
   children: ReactNode
   onClick?: () => void
@@ -22,6 +22,8 @@ export function Button({ kind = 'primary', children, onClick, disabled, classNam
   title?: string
   ariaLabel?: string
   hint?: string
+  /** Takes focus when its modal opens (a dialog's primary action). */
+  'data-autofocus'?: boolean
   'aria-pressed'?: boolean
   'aria-expanded'?: boolean
 }) {
@@ -34,6 +36,7 @@ export function Button({ kind = 'primary', children, onClick, disabled, classNam
       title={title ? tr(title) : title}
       aria-label={ariaLabel ? tr(ariaLabel) : undefined}
       aria-description={hint ? tr(hint) : undefined}
+      data-autofocus={autofocus ? '' : undefined}
       aria-pressed={pressed}
       aria-expanded={expanded}
     >

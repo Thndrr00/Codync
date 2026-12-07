@@ -289,7 +289,7 @@ export function BrandKitSettings() {
               <HStack gap={8} justify="flex-end">
                 {applying ? <Spinner size={12} /> : null}
                 <Button kind="secondary" disabled={applying} onClick={() => setApplyOpen(false)}>{tr('Cancel')}</Button>
-                <Button disabled={applying || applyIds.length === 0} onClick={() => void applyKit()}>
+                <Button disabled={applying || applyIds.length === 0} data-autofocus onClick={() => void applyKit()}>
                   {applying ? tr('Applying…') : tr('Apply to {count}').replace('{count}', String(applyIds.length))}
                 </Button>
               </HStack>

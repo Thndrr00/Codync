@@ -84,6 +84,10 @@ the renderer checks and the TUI's key-only tests.
 - `apps/desktop/src/renderer/lib/dynamic-type.test.ts`: the card heading scales with the text
   style and wraps over its accessory, the iOS and Compose modal headers grow instead of clipping,
   and the report sheet stacks its actions at an accessibility text size.
+- `apps/desktop/src/renderer/lib/dialog-keyboard.test.ts`: the shared overlay traps Tab on the top
+  modal, goes inert behind it, moves focus to a `data-autofocus` control and restores it on close;
+  the brand kit, extensions health and apply dialogs open on a control and carry a labelled header
+  with a real close; a keyboard focus ring is drawn.
 - `apps/desktop/src/renderer/lib/catalogs.test.ts`: every complete catalog has the same keys as
   Simplified Chinese and keeps its `{token}` slots; no value keeps an ASCII `?` its key was not
   written with (the signature of an encoding-damaged import); the Arabic start has only real keys,

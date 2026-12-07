@@ -264,7 +264,7 @@ export function SlideStack({ base, top }: { base: ReactNode; top: ReactNode | nu
 }
 
 /** Plain text entry for card rows: one line, a secret, or a growing multi-line box. */
-export function Field({ value, onChange, placeholder, secret = false, lines, mono = false, label }: {
+export function Field({ value, onChange, placeholder, secret = false, lines, mono = false, label, autofocus = false }: {
   value: string
   onChange: (v: string) => void
   placeholder?: string
@@ -273,6 +273,8 @@ export function Field({ value, onChange, placeholder, secret = false, lines, mon
   lines?: [number, number]
   mono?: boolean
   label?: string
+  /** Takes focus when its modal opens (the first field of a short form). */
+  autofocus?: boolean
 }) {
   const tr = useTr()
   const hint = placeholder ? tr(placeholder) : undefined
@@ -283,6 +285,7 @@ export function Field({ value, onChange, placeholder, secret = false, lines, mon
       <textarea
         className={className}
         aria-label={named}
+        data-autofocus={autofocus ? '' : undefined}
         value={value}
         placeholder={hint}
         spellCheck={false}
@@ -295,6 +298,7 @@ export function Field({ value, onChange, placeholder, secret = false, lines, mon
     <input
       className={className}
       aria-label={named}
+      data-autofocus={autofocus ? '' : undefined}
       type={secret ? 'password' : 'text'}
       value={value}
       placeholder={hint}
