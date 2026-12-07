@@ -984,10 +984,17 @@ mod tests {
         bot(&hub.store, "b1");
         pair(&hub.store, "phone");
         assign(&hub.store, "b1", "phone", Role::Reader);
-        // Escalation is a role change: a reader may not grant itself or anyone a stronger role.
+        // The dispatch guard refuses the batch before `set_many` would run.
+        assert!(
+            permit(&hub, &phone(), "setTeamRoles", &json!({"botId": "b1", "preset": "owner"})).is_err(),
+            "a reader must not escalate a device through a preset"
+        );
+        // Calling the route directly checks the same thing: no role is granted.
         assert!(set_many(&hub, &phone(), &json!({"botId": "b1", "preset": "owner"})).is_err());
         assert_eq!(role_of(&hub.store, "b1", "phone").unwrap(), Role::Reader);
-        // And the guard names the preset path as the owner's alone.
+        // An owner of the bot may batch-assign, and the guard still names it the owner's alone.
+        assign(&hub.store, "b1", "phone", Role::Owner);
+        assert!(permit(&hub, &phone(), "setTeamRoles", &json!({"botId": "b1", "preset": "reader"})).is_ok());
         assert_eq!(requirement("setTeamRoles", &json!({})), Some(Guard::Owner));
     }
 
