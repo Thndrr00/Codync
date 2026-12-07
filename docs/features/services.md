@@ -72,6 +72,7 @@ codync-host services check all         # ask every instance with an address
 codync-host services check gitea       # ask one
 codync-host services set gitea https://git.example.com
 codync-host services clear gitea       # forget it and what was known of it
+codync-host services update gitea      # run the update line saved for it
 codync-host services list --json       # the host's answer, as it is
 ```
 

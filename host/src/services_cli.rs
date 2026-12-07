@@ -47,6 +47,11 @@ enum Action {
         /// The service's id.
         service: String,
     },
+    /// Run the update line saved for a service on this computer, then check it again.
+    Update {
+        /// The service's id.
+        service: String,
+    },
 }
 
 pub async fn run(args: ServicesArgs) -> Result<()> {
@@ -125,6 +130,29 @@ pub async fn run(args: ServicesArgs) -> Result<()> {
             .await?;
             print(&state);
             Ok(())
+        }
+        Action::Update { service } => {
+            // The line may take minutes (a container pull); the host stops it after ten.
+            let answer =
+                local_call_for(port, "serviceUpdate", json!({ "service": service }), Duration::from_mins(11)).await?;
+            let code = answer["code"].as_i64();
+            if let Some(stdout) = answer["stdout"].as_str().filter(|text| !text.trim().is_empty()) {
+                println!("{stdout}");
+            }
+            if let Some(stderr) = answer["stderr"].as_str().filter(|text| !text.trim().is_empty()) {
+                eprintln!("{stderr}");
+            }
+            if answer["timedOut"] == true {
+                eprintln!("(stopped after 10 minutes)");
+            }
+            print(&answer["services"]);
+            match code {
+                Some(0) | None => Ok(()),
+                Some(other) => {
+                    // The line ran and failed: the shell's own code, so a script can tell.
+                    std::process::exit(i32::try_from(other).unwrap_or(1));
+                }
+            }
         }
     }
 }
