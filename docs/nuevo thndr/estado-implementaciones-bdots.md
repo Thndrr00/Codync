@@ -124,6 +124,16 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Energía de AppuBot (33 adiciones + UI en 4 clientes)
+
+`bdots_power.rs` añade 23 helpers puros y 10 constantes adaptados de
+`apps/desktop/src/main/core/services/power.ts` de **AppuBot** (Apache 2.0): cuándo aplica el modo tapa
+cerrada, la regla de sudoers por usuario y sus dos comandos exactos, lecturas del arranque, la batería y
+`SleepDisabled`, pausas por batería baja (15 %/20 %) y por calor, guiones del vigilante y de la
+recuperación al iniciar sesión, el plist del LaunchAgent y qué marcas de ejecuciones anteriores hay que
+deshacer. El endpoint `botInsights` añade el campo `powerlid`; la sección «Power» se muestra en los
+cuatro clientes. Reutiliza `bdots_desk` y `bdots_agent_input`.
+
 ## Tailscale de AppuBot (26 adiciones + UI en 4 clientes)
 
 `bdots_tailscale.rs` añade 18 helpers puros y 8 constantes adaptados de

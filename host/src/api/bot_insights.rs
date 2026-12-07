@@ -4967,6 +4967,23 @@ fn tailnet_view() -> Value {
     })
 }
 
+/// Power (keeping the Mac awake) from AppuBot.
+fn power_lid_view() -> Value {
+    use crate::bdots_power as p;
+
+    let row = p::lid_row("on", Some(64));
+    let status = p::status(true, "on", true, Some(64), true, None);
+    json!({
+        "headline": format!("{} · {} · {}", row["label"].as_str().unwrap_or(""), p::LOW_BATTERY_PCT, p::RESUME_BATTERY_PCT),
+        "tone": if p::wants_lid(true, true) && status["lidRule"].as_bool() == Some(true) { "good" } else { "secondary" },
+        "icon": "bolt.fill",
+        "state": row["state"],
+        "battery": status["batteryPct"],
+        "rule": status["lidRule"],
+        "summary": p::summary("on", Some(64), true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5220,6 +5237,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "teachsteps": teach_view(),
         "freeday": free_day_view(),
         "tailnet": tailnet_view(),
+        "powerlid": power_lid_view(),
         "description": description,
         "model": model,
         "provider": provider,

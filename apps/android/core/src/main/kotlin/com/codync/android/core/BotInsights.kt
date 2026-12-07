@@ -203,8 +203,17 @@ data class BotInsights(
     val teachsteps: InsightTeach = InsightTeach(),
     val freeday: InsightFreeDay = InsightFreeDay(),
     val tailnet: InsightTailnet = InsightTailnet(),
+    val powerlid: InsightPowerLid = InsightPowerLid(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed power summary. */
+@Serializable
+data class InsightPowerLid(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val state: String = "", val battery: Int? = null, val rule: Boolean = false,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed tailnet summary. */

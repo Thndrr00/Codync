@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val powerlid = insights.powerlid
+            CardSection("Power") {
+                row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("State", powerlid.state) }
+                row { ValueRow("Battery", powerlid.battery?.let { "$it%" } ?: "—") }
+                row { ValueRow("Rule", if (powerlid.rule) "Installed" else "None") }
+            }
             val tailnet = insights.tailnet
             CardSection("Tailnet") {
                 row { Text(tailnet.headline, style = Type.subheadline.semibold, color = Palette.text) }

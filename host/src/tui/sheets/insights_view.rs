@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let powerlid = &data["powerlid"];
+    if powerlid.is_object() {
+        line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));
+        let headline = powerlid["headline"].as_str().unwrap_or("");
+        let state = powerlid["state"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} · {state}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let tailnet = &data["tailnet"];
     if tailnet.is_object() {
         line(buf, &mut y, tr("Tailnet").into_owned(), t.bold.patch(t.panel));
