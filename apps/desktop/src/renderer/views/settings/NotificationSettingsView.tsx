@@ -6,7 +6,7 @@ import type {
   NotificationSettings,
   NotificationView,
 } from '@shared/sync'
-import { defaultNotificationSettings, deviceDeliveryNow, deviceRuleFor } from '@shared/sync'
+import { defaultNotificationSettings, deliveryNow, deviceDeliveryNow, deviceRuleFor } from '@shared/sync'
 import { Button, CardForm, CardSection, ChoicePicker, IconButton, ValueRow } from '../../components/Controls'
 import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
