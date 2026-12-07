@@ -11,6 +11,8 @@ struct ServicesTab: View {
     @State private var catalog: ServiceCatalog?
     @State private var loading = false
     @State private var checking: String?
+    /// How many of a Check-all batch have answered, for the progress in its row.
+    @State private var checked = 0
     @State private var error: String?
     @State private var opening: ServiceCatalog.Service?
     @State private var query = ""
@@ -111,10 +113,24 @@ struct ServicesTab: View {
     }
 
     private var summary: some View {
-        CardSection("Services", footer: "Your own instances, on this computer. Open one inside Codync or in the browser, or ask for its update check; the addresses stay on the computer.") {
+        let updates = listed.filter { $0.updateAvailable }.count
+        let failures = listed.filter { $0.error != nil }.count
+        return CardSection("Services", footer: "Your own instances, on this computer. Open one inside Codync or in the browser, or ask for its update check; the addresses stay on the computer.") {
             ValueRow("With an address") {
-                Text(catalog.map { "\(configured.count)/\($0.services.count)" } ?? L10n.tr("Looking for the services…"))
-                    .foregroundStyle(Palette.secondary)
+                HStack(spacing: 8) {
+                    if updates > 0 {
+                        Text(updates == 1 ? L10n.tr("1 update") : L10n.tr("{n} updates").replacingOccurrences(of: "{n}", with: String(updates)))
+                            .font(.caption)
+                            .foregroundStyle(Palette.attention)
+                    }
+                    if failures > 0 {
+                        Text(failures == 1 ? L10n.tr("1 failed check") : L10n.tr("{n} failed checks").replacingOccurrences(of: "{n}", with: String(failures)))
+                            .font(.caption)
+                            .foregroundStyle(Palette.danger)
+                    }
+                    Text(catalog.map { "\(configured.count)/\($0.services.count)" } ?? L10n.tr("Looking for the services…"))
+                        .foregroundStyle(Palette.secondary)
+                }
             }
             HStack(spacing: 8) {
                 Button(L10n.tr("Check all")) { Task { await load(check: "*") } }
@@ -125,7 +141,16 @@ struct ServicesTab: View {
                     .buttonStyle(SecondaryButtonStyle())
                     .controlSize(.small)
                     .disabled(loading)
-                if loading { Spinner() }
+                if loading {
+                    Spinner()
+                    if checking == "*" {
+                        Text(L10n.tr("Checking {done} of {all}…")
+                            .replacingOccurrences(of: "{done}", with: String(checked))
+                            .replacingOccurrences(of: "{all}", with: String(configured.count)))
+                            .font(.caption)
+                            .foregroundStyle(Palette.tertiary)
+                    }
+                }
             }
         }
     }
@@ -157,6 +182,7 @@ struct ServicesTab: View {
         loading = true
         error = nil
         checking = check
+        checked = 0
         do {
             if let check, check != "*" {
                 catalog = try await model.checkService(check)
@@ -164,6 +190,8 @@ struct ServicesTab: View {
                 var next = try await model.services()
                 for id in next.services.filter({ $0.url != nil }).map(\.id) {
                     next = try await model.checkService(id)
+                    checked += 1
+                    catalog = next
                 }
                 catalog = next
             } else {
@@ -178,5 +206,6 @@ struct ServicesTab: View {
         }
         loading = false
         checking = nil
+        checked = 0
     }
 }
