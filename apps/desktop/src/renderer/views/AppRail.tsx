@@ -3,6 +3,7 @@ import type { N8nState, ServiceState } from '@shared/models'
 import { SERVICES } from '@shared/services'
 import { Icon } from '../components/Icon'
 import { useTr } from '../lib/use-language'
+import { railServices } from './rail-order'
 import appIcon from '../../../resources/icon.png'
 import './app-rail.css'
 
@@ -81,7 +82,7 @@ export function AppRail({ active, onBots, onCanvas, onUsage, onN8n, onService, o
           onClick={onN8n}
           status={n8nStatus(n8n)}
         />
-        {SERVICES.map((service) => {
+        {railServices(SERVICES, services).map((service) => {
           const live = services?.[service.id]
           const address = live?.url ?? live?.defaultUrl
           return (
