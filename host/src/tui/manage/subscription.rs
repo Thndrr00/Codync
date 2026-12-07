@@ -1,17 +1,43 @@
-//! Codync Cloud's plan, hosted computer, limits and links. Read-only in the terminal: provisioning
-//! and billing need a browser.
-use super::super::app::{App, Overlay};
+//! Codync Cloud's plan, hosted computer, limits and links, with the two actions this computer may
+//! take without a browser: retry provisioning and prepare a setup bundle to move off it. Both ask
+//! for a confirmation first, because either changes the plan's state on the provider or writes the
+//! computer's bundle note.
+use super::super::app::{After, App, Overlay};
 use super::Reply;
 use crossterm::event::{KeyCode, KeyEvent};
 use serde_json::{Value, json};
+
+/// The action waiting for `y`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Confirm {
+    Retry,
+    Prepare,
+}
 
 pub struct Subscription {
     pub data: Option<Value>,
     pub error: Option<String>,
     pub scroll: usize,
+    /// Whether an action is on its way to the host.
+    pub busy: bool,
+    pub confirm: Option<Confirm>,
 }
 
 impl Subscription {
+    pub fn idle() -> Self {
+        Self { data: None, error: None, scroll: 0, busy: false, confirm: None }
+    }
+
+    fn can_retry(&self) -> bool {
+        self.data.as_ref().is_some_and(|data| data["actions"]["canRetry"] == true)
+    }
+
+    fn can_prepare(&self) -> bool {
+        self.data
+            .as_ref()
+            .is_some_and(|data| data["actions"]["canPrepareMigration"] == true && data["migration"]["state"] == "none")
+    }
+
     pub fn rows(&self) -> Vec<(String, String)> {
         let Some(data) = &self.data else { return vec![] };
         let mut rows = vec![
@@ -64,8 +90,18 @@ impl Subscription {
                 ),
             ));
         }
-        if data["plan"] == "local" && data["migration"]["state"] == "none" {
+        if data["plan"] == "local" && data["migration"]["state"] == "none" && !self.can_prepare() {
             rows.push(("Moving this computer".into(), "Prepare a setup bundle from the desktop app.".into()));
+        }
+        // The actions this terminal can offer, named where a person reads them.
+        if self.can_retry() {
+            rows.push(("Try again".into(), "p asks the provider to set up or check the computer again".into()));
+        }
+        if self.can_prepare() {
+            rows.push((
+                "Prepare my setup".into(),
+                "m records the bundle a hosted computer imports; the desktop saves the file".into(),
+            ));
         }
         for event in data["activity"].as_array().into_iter().flatten() {
             rows.push((text(event, "action"), event["at"].as_i64().map(when).unwrap_or_default()));
@@ -74,6 +110,19 @@ impl Subscription {
             rows.push(("Review".into(), warning.into()));
         }
         rows
+    }
+
+    pub fn footer(&self) -> &'static str {
+        if let Some(confirm) = self.confirm {
+            match confirm {
+                Confirm::Retry => "y tries provisioning again · esc cancels",
+                Confirm::Prepare => "y prepares the setup bundle · esc cancels",
+            }
+        } else if self.busy {
+            "Waiting for the host…"
+        } else {
+            " up/down scroll | p try again | m prepare setup | r refresh | esc close"
+        }
     }
 }
 
@@ -133,14 +182,50 @@ fn when(at: i64) -> String {
 impl App {
     pub fn open_subscription(&mut self) {
         self.sheet("subscriptionStatus", json!({}), Reply::Subscription);
-        self.overlays.push(Overlay::Subscription(Subscription { data: None, error: None, scroll: 0 }));
+        self.overlays.push(Overlay::Subscription(Subscription::idle()));
     }
-
     pub(in crate::tui) fn subscription_key(&mut self, mut s: Subscription, k: KeyEvent) -> Option<Overlay> {
+        if s.busy {
+            return Some(Overlay::Subscription(s));
+        }
+        if let Some(confirm) = s.confirm.take() {
+            match k.code {
+                KeyCode::Char('y') => {
+                    let (method, reply) = match confirm {
+                        Confirm::Retry => ("retrySubscriptionProvisioning", Reply::SubscriptionRetried),
+                        Confirm::Prepare => ("prepareSubscriptionMigration", Reply::SubscriptionPrepared),
+                    };
+                    self.call(method, json!({}), After::Sheet(reply));
+                    s.busy = true;
+                    s.error = None;
+                }
+                KeyCode::Esc => {}
+                _ => s.confirm = Some(confirm),
+            }
+            return Some(Overlay::Subscription(s));
+        }
         match k.code {
             KeyCode::Esc | KeyCode::Char('q') => return None,
-            KeyCode::Down | KeyCode::Char('j') => s.scroll = (s.scroll + 1).min(s.rows().len().saturating_sub(1)),
+            KeyCode::Down | KeyCode::Char('j') => {
+                s.scroll = (s.scroll + 1).min(s.rows().len().saturating_sub(1));
+            }
             KeyCode::Up | KeyCode::Char('k') => s.scroll = s.scroll.saturating_sub(1),
+            KeyCode::PageDown => s.scroll = (s.scroll + 10).min(s.rows().len().saturating_sub(1)),
+            KeyCode::PageUp => s.scroll = s.scroll.saturating_sub(10),
+            KeyCode::Char('p') => {
+                if s.can_retry() {
+                    s.confirm = Some(Confirm::Retry);
+                } else {
+                    self.flash("Nothing is waiting to be set up");
+                }
+            }
+            KeyCode::Char('m') => {
+                if s.can_prepare() {
+                    s.confirm = Some(Confirm::Prepare);
+                } else {
+                    self.flash("The setup bundle is already ready, or this computer can't prepare one");
+                }
+            }
             KeyCode::Char('r') => {
                 self.sheet("subscriptionStatus", json!({}), Reply::Subscription);
                 s.data = None;
@@ -150,5 +235,49 @@ impl App {
             _ => {}
         }
         Some(Overlay::Subscription(s))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn status(actions: Value) -> Subscription {
+        Subscription {
+            data: Some(json!({
+                "plan": "managed", "status": "failed", "notice": "It failed", "nextStep": "Try again",
+                "provider": {"available": true, "notice": ""}, "actions": actions,
+                "migration": {"state": "none"}, "activity": [], "limits": {}, "usage": {},
+            })),
+            ..Subscription::idle()
+        }
+    }
+
+    #[test]
+    fn the_actions_follow_the_host_the_same_way_the_apps_do() {
+        let retry = status(json!({"canRetry": true, "canPrepareMigration": false}));
+        assert!(retry.can_retry() && !retry.can_prepare());
+        assert!(retry.rows().iter().any(|(label, _)| label == "Try again"));
+        let both = status(json!({"canRetry": false, "canPrepareMigration": true}));
+        assert!(both.can_prepare());
+        assert!(both.rows().iter().any(|(label, _)| label == "Prepare my setup"));
+        let ready = Subscription {
+            data: Some(json!({"plan": "local", "actions": {"canRetry": false, "canPrepareMigration": true},
+                "migration": {"state": "ready"}, "provider": {}, "limits": {}, "usage": {}})),
+            ..Subscription::idle()
+        };
+        assert!(!ready.can_prepare(), "a ready bundle is not prepared again from the terminal");
+    }
+
+    #[test]
+    fn a_confirmation_names_the_action_it_guards() {
+        let mut sheet = status(json!({"canRetry": true, "canPrepareMigration": false}));
+        sheet.confirm = Some(Confirm::Retry);
+        assert!(sheet.footer().starts_with("y tries provisioning"));
+        sheet.confirm = Some(Confirm::Prepare);
+        assert!(sheet.footer().contains("setup bundle"));
+        sheet.confirm = None;
+        sheet.busy = true;
+        assert_eq!(sheet.footer(), "Waiting for the host…");
     }
 }

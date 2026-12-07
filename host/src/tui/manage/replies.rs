@@ -17,6 +17,7 @@ impl App {
             }
         };
         let backup_ran = matches!(&r, Reply::BackupRan);
+        let prepared = matches!(&r, Reply::SubscriptionPrepared);
         match r {
             Reply::MemoryWorkbench(bot, changed) => self.memory_workbench_reply(&bot, changed, Ok(v)),
             Reply::Computer(reply) => self.computer_reply(&reply, Ok(v)),
@@ -317,9 +318,27 @@ impl App {
                     if let Overlay::Subscription(s) = o {
                         s.error = None;
                         s.scroll = 0;
+                        s.busy = false;
+                        s.confirm = None;
                         s.data = Some(v.clone());
                     }
                 }
+            }
+            Reply::SubscriptionRetried | Reply::SubscriptionPrepared => {
+                for o in &mut self.overlays {
+                    if let Overlay::Subscription(s) = o {
+                        s.error = None;
+                        s.busy = false;
+                        s.confirm = None;
+                        s.scroll = 0;
+                        s.data = Some(v.clone());
+                    }
+                }
+                self.flash(if prepared {
+                    "Setup bundle prepared: the desktop saves the file"
+                } else {
+                    "Provisioning tried again"
+                });
             }
             Reply::SecurityRevoked => {
                 self.sheet("securityCenter", json!({}), Reply::SecurityCenter);
@@ -438,6 +457,10 @@ impl App {
                         t.data = Some(v.clone());
                         let bots = t.nodes().len();
                         t.pick = t.pick.min(bots.saturating_sub(1));
+                        // A row can't outlive the list it was on: drop a focus past the end.
+                        if t.focus.is_some_and(|focus| t.row_index(focus).is_none()) {
+                            t.focus = None;
+                        }
                     }
                 }
             }
@@ -738,9 +761,11 @@ impl App {
                     }
                 }
             }
-            Reply::Subscription => {
+            Reply::Subscription | Reply::SubscriptionRetried | Reply::SubscriptionPrepared => {
                 for o in &mut self.overlays {
                     if let Overlay::Subscription(s) = o {
+                        s.busy = false;
+                        s.confirm = None;
                         s.error = Some(e.clone());
                     }
                 }
