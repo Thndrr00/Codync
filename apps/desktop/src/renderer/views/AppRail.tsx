@@ -94,7 +94,7 @@ export function AppRail({ active, onBots, onCanvas, onUsage, onN8n, onService, o
               }
               icon={service.icon}
               onClick={() => onService(service.id)}
-              status={live?.updateAvailable ? 'update' : live?.error ? 'error' : address ? undefined : 'off'}
+              status={live?.updateAvailable ? 'update' : live?.error ? 'error' : undefined}
             />
           )
         })}
