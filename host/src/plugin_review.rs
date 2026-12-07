@@ -108,10 +108,14 @@ pub fn file_pair(id: &str, path: &str, from: Option<&str>, to: &str) -> Result<V
     };
     let left = read_side(&before.dir, path);
     let right = read_side(&after.dir, path);
+    let from_version = match from.map(str::trim).filter(|value| !value.is_empty()) {
+        Some(value) => value.to_owned(),
+        None => version_of(&before.dir, to),
+    };
     Ok(json!({
         "id": id,
         "path": path,
-        "from": from.map(str::to_owned).or_else(|| Some(version_of(&before.dir, to))),
+        "from": from_version,
         "to": to,
         "left": left,
         "right": right,
