@@ -9,6 +9,16 @@ use std::sync::Arc;
 
 /// The bot or group `b` asks for, with the defaults for what the caller left out.
 pub async fn with_defaults(hub: &Arc<Hub>, mut b: Value) -> Result<BotConfig> {
+    // A ready-made tenant profile is host-owned: its look, brief and kind come from the catalog,
+    // not from the caller's copy, and it starts without the access a blank bot would get.
+    crate::market::openbot::tenant::apply_to_new_bot(&mut b);
+    // A remote profile's endpoint lives in the bot's own agent environment, which is sealed with
+    // the credential store. Unlock it here, where a failure can still explain itself.
+    if b["catalog"].as_str().and_then(crate::market::openbot::tenant::endpoint).is_some() {
+        market::vault::unlock(hub.clone())
+            .await
+            .context("the credential store is needed to keep a remote agent's endpoint")?;
+    }
     b["id"] = "".into();
     // Only the host makes the lead (`chat::lead`).
     b["lead"] = false.into();

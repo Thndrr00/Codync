@@ -34,6 +34,21 @@ impl Hub {
         cfg.id = uuid::Uuid::new_v4().to_string();
         cfg.created_at = crate::store::now_ms();
         cfg.position = self.new_bot_position()?;
+        // A ready-made tenant profile decides what it is, whatever path created the bot: a remote
+        // one runs on `agui` at the package's endpoint, and none of them bring extra access.
+        if !cfg.is_group() && cfg.catalog.as_deref().and_then(crate::market::openbot::tenant::profile).is_some() {
+            crate::market::openbot::tenant::enforce(&mut cfg);
+            if let Some(endpoint) = cfg.catalog.as_deref().and_then(crate::market::openbot::tenant::endpoint) {
+                crate::agent::auth::save_bot_value(
+                    &self.store,
+                    &cfg.backend,
+                    &cfg.id,
+                    crate::agui::endpoint::URL_ENV,
+                    endpoint,
+                )
+                .context("saving the remote agent's endpoint")?;
+            }
+        }
         // No name yet (Grok Bot's flow): it gets one after its first few conversations.
         cfg.auto_name = !cfg.is_group() && cfg.name.trim().is_empty();
         if cfg.auto_name {

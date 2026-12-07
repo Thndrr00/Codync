@@ -37,7 +37,11 @@ guides, the plain field labels and the "needs a key" wording, from `server/src/p
 `server/src/plugins/app-names.ts` and `app/src/lib/enablement-notes.ts`, with the copy changed to
 name Composio as the broker and without the approvals clause). `host/src/agent/bot/governance.rs`
 (the credential inspection behind a tool call's caution) is a port of the server's
-`content-governance.ts`.
+`content-governance.ts`. `tools/import-openbot-tenant.mjs`,
+`host/src/market/openbot/tenant.json` and `host/src/market/openbot/tenant.rs` (the tenant package's
+`agents.yaml`/`agents/` bot format, its `built-in`, `remote-ag-ui` and `remote-mastra` kinds, and the
+example package's two built-in prompts, from `docs/configuration.md` and `examples/fintech/`; the
+YAML reader is rewritten and reads no environment values).
 
 Source: https://github.com/CopilotKit/OpenBot
 

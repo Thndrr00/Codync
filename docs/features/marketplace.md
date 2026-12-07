@@ -107,12 +107,15 @@ Registry-backed package connectors follow their upstream release. The host check
 
 ## Ready-made bots and coordinator teams
 
-Extensions opens with two Codync-owned catalog sections from the host (`botCatalog`,
-`host/src/market/catalog.json`, written for Codync; no remote catalog, no install counts):
+Extensions opens with two catalog sections from the host (`botCatalog`), Bots and Teams. The Bots
+come from Codync's own profiles (`host/src/market/catalog.json`, written for Codync) and from an
+OpenBot tenant package (`host/src/market/openbot/tenant.json`, below). No remote catalog, no install
+counts:
 
 - **Bots**: ready-made profiles (name, look, one-line summary, standing instructions). Add creates the bot
   with `createBot` on the computer's usual defaults: the host's agent pick, a personal workspace, every
-  installed connector and skill. A profile never asks for more access than a blank bot gets.
+  installed connector and skill. A profile never asks for more access than a blank bot gets; an imported
+  profile starts with no connectors or skills, and a remote one keeps its own agent and endpoint.
 - **Coordinator teams**: a coordinator bot plus catalog bots. Add calls `installTeam {id}`; the host creates
   the coordinator, then each teammate, then their group chat with the coordinator as `chiefBotId` (the lead
   the group falls back to and that hands requests to teammates). All or nothing: when a step fails the bots
@@ -123,6 +126,40 @@ Clicking a row opens its details (instructions, or the coordinator and teammates
 
 The New bot screen also asks what the bot should help with (its standing instructions) and lets the user pick
 the agent and model, with the agent's state (not installed, not signed in) shown under the picker.
+
+## Imported OpenBot tenant packages
+
+A team that runs [OpenBot](https://github.com/CopilotKit/OpenBot) keeps its bots in a tenant package:
+`agents.yaml` and, optionally, one file per bot under `agents/`. `tools/import-openbot-tenant.mjs`
+reads that package and writes `host/src/market/openbot/tenant.json`, which the host embeds, so a
+team's agents appear as ready-made profiles on every computer, offline, in the same Bots tab:
+
+```sh
+node tools/import-openbot-tenant.mjs ../customer
+```
+
+The importer understands only the YAML those files use (mappings, lists, quoted and plain strings,
+comments, `>-` folded and `|` literal blocks) and fails with `file:line` on anything else. It never
+reads the environment: `${NAME}` needs a fallback, and an endpoint that expands to nothing is left
+out as OpenBot does. One agent that fails is reported and skipped, the others are written, and the
+command exits 1, so a partial import is visible without losing the good profiles.
+
+Each profile keeps a stable id (`tenant-<package>-<agent>`), its name, OpenBot title, role
+description, look, required skills, and the package directory and file it came from. A built-in
+agent carries its system prompt, so Add starts a bot on the computer's default agent (or the one
+picked in New bot). A `remote-ag-ui` or `remote-mastra` agent becomes a bot on the `agui` backend
+pointed at the package's endpoint, saved for that bot only (`CODYNC_AGUI_URL`); a Mastra address
+must serve AG-UI, since Codync talks AG-UI to every remote agent. Endpoints follow the AG-UI agent's
+rule: HTTPS anywhere, HTTP only on localhost or a loopback IP, and no credentials, query or
+fragment.
+
+The host validates the file when it loads it and skips a profile that breaks a rule, logging why, so
+one bad entry never keeps the marketplace from starting. Adding a profile is host-owned: the host
+builds the bot from the profile, never from the client's copy, and it asks before tool calls, with
+no connectors, skills, computer, team management, proactive check-ins or routines, so a package
+never grants shell autonomy or access by being added. The profile's OpenBot skills are recorded but
+not installed: an OpenBot skill slug is not a Codync skill, and matching them by name would put
+someone else's instructions in front of a bot.
 
 ## Cursor usage
 

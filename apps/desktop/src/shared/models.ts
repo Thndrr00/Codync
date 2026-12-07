@@ -1101,6 +1101,8 @@ export interface BotDraft {
   id?: string
   name: string
   description: string
+  /** The ready-made profile it was created from; the host applies a tenant profile's kind and endpoint. */
+  catalog?: string | null
   avatarColor: string
   avatarShape: string
   avatarLook?: string | null

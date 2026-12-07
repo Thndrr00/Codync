@@ -36,6 +36,9 @@ export const fromProfile = (draft: BotDraft, profile: BotProfile): BotDraft => (
   description: profile.instructions,
   avatarColor: profile.avatarColor,
   avatarShape: profile.avatarShape,
+  // The host reads a tenant profile's kind and endpoint from its id, so a client never builds them.
+  // Codync's own profiles send none: their ids are not marketplace agents.
+  catalog: profile.id.startsWith('tenant-') ? profile.id : null,
 })
 
 /** The coordinator, then the teammates the catalog has (an unknown id is skipped). */
