@@ -112,14 +112,23 @@ The host names the category, not the client: `notify_with` sends `needsInputAppr
 sealed payload holds an approval and `needsInput` when it holds a question or a takeover, so
 one kind of alert never shows a button that would do nothing.
 
-A routine's Live Activity moves with each tool the run starts and fills at the end.
-The relay passes the routine flag and its bounded step (no routine name or task text), and
+A routine's Live Activity moves with each tool the run starts and fills at the end. The
+relay passes the routine flag and its bounded step (no routine name or task text), and
 ordinary status pushes and activity re-registration preserve them. The iPhone shows the
-bar on the Lock Screen and Dynamic Island. Android's Live update and ongoing
-notification use the same step, and its **Routines** widget lists the next runs too;
-touch and hold it, then **Edit widget**, to follow one bot or all of them. The Android
-State tab's gallery previews the same card. Desktop raises a system notification with
-approval buttons when a bot starts needing the person while the window is hidden.
+bar on the Lock Screen and Dynamic Island, with "Step 2 of 4" as the caption and a
+**Stop Routine** button that cancels the run without opening the app.
+Android's Live update and ongoing notification use the same step, and its
+ongoing notification carries a **Cancel routine** action; its **Routines** widget lists
+the next runs too, and touch and hold it, then **Edit widget**, follows one bot or all of
+them. The Android State tab's gallery previews the same card. Desktop raises a system
+notification with approval buttons when a bot starts needing the person while the window
+is hidden; it lists each routine run with a **Stop run** action in the routines list.
+
+`cancelRoutineRun {botId, runId}` stops one run: a queued run is cancelled at once, and a
+run whose turn already started stops through the bot's Stop and ends as a cancellation, so
+its pipeline links skip and it is never retried automatically. The host marks the run
+`cancelled: true` and keeps the person's reason (`Cancelled by you`). Its `step` (index,
+total, label) is what the Live Activity's per-step bar and caption read.
 
 ## Tests and limits
 

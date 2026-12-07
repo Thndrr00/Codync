@@ -95,7 +95,8 @@ struct RoutinesView: View {
     }
 
     private func row(_ routine: Routine) -> some View {
-        HStack(spacing: 12) {
+        let active = runs.first { $0.routineId == routine.id && $0.isActive }
+        return HStack(spacing: 12) {
             Button { open(routine.id) } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(routine.name).foregroundStyle(Palette.text)
@@ -108,11 +109,30 @@ struct RoutinesView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            // A run under way or queued can be stopped here; the host marks it a cancellation.
+            if let active {
+                IconButton("Stop run", systemImage: "stop.circle") { cancel(active) }
+                    .disabled(busy || model.isOffline)
+            }
             Toggle(isOn: Binding(get: { routine.enabled }, set: { action("setRoutineEnabled", routine, enabled: $0) })) { EmptyView() }
                 .toggleStyle(.codync)
                 .fixedSize()
                 .accessibilityLabel(routine.name)
                 .disabled(busy || model.isOffline)
+        }
+    }
+
+    /// Stops the run under way or queued and reads the list again.
+    private func cancel(_ run: RoutineRun) {
+        guard !busy, let client = model.client else { return }
+        busy = true
+        Task {
+            defer { busy = false }
+            do {
+                try await client.cancelRoutineRun(botId: botId, runId: run.id)
+                error = nil
+                await load()
+            } catch { self.error = error.localizedDescription }
         }
     }
 

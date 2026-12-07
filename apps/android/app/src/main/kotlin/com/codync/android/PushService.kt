@@ -319,6 +319,14 @@ internal object NotificationDisplay {
     private fun actionPending(context: Context, intent: Intent, path: String): PendingIntent =
         PendingIntent.getBroadcast(context, path.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
+    /** A running routine's Cancel: a broadcast to `NotificationActionReceiver`, never an app launch. */
+    private fun cancelAction(context: Context, scope: String, computer: String, watch: TaskWatch): Notification.Action {
+        val path = "$scope/$computer/${watch.botId}/cancel"
+        val intent = actionIntent(context, NotificationActionReceiver.ACTION_CANCEL_RUN, path, scope, computer, watch.botId)
+            .putExtra(NotificationActionReceiver.EXTRA_NONCE, NotificationActionPlan.freshNonce())
+        return Notification.Action.Builder(null, "Cancel routine", actionPending(context, intent, path)).build()
+    }
+
     /** An alert the user answered: its notification goes at once; the action itself runs in the background. */
     fun cancelAlert(context: Context, scope: String, computer: String, bot: String) {
         try { context.getSystemService(NotificationManager::class.java).cancel("$scope/$computer/$bot", 1) } catch (_: SecurityException) { }
@@ -350,7 +358,8 @@ internal object NotificationDisplay {
         channels(context)
         val percent = if (watch.finished) null else watch.progress?.let { (it * 100).roundToInt().coerceIn(0, 100) }
         val text = when (watch.status) { "working" -> watch.activity.ifEmpty {
-                if (percent != null) "Routine running · $percent%" else "Working…" }
+                watch.step?.let { step -> watch.steps?.let { "Step $step of $it" } ?: "Step $step" }
+                    ?: watch.stepLabel.ifEmpty { if (percent != null) "Routine running · $percent%" else "Working…" } }
             "needsInput" -> "Needs your approval"
             "error" -> "Could not finish"; else -> "Done" }
         val tag = "$scope/$computer/${watch.botId}"
@@ -389,7 +398,11 @@ internal object NotificationDisplay {
             .setOngoing(!watch.finished).setOnlyAlertOnce(true).setAutoCancel(watch.finished).setCategory(Notification.CATEGORY_PROGRESS)
             .setWhen(watch.startedAt).setShowWhen(true).setUsesChronometer(!watch.finished)
             .setTimeoutAfter(if (watch.finished) 60_000 else maxOf(1, watch.deadline - System.currentTimeMillis()))
-            .apply { if (needs) addAction(Notification.Action.Builder(null, "Review", open).build()) }
+            .apply {
+                if (needs) addAction(Notification.Action.Builder(null, "Review", open).build())
+                // A routine running for this bot can be stopped from here, without opening the app.
+                if (watch.routine && !watch.finished) addAction(cancelAction(context, scope, computer, watch))
+            }
         // Promotion (the Lock Screen Live update and the status bar chip) arrived in Android 16 QPR1.
         if (LiveUpdates.supported) notification.setRequestPromotedOngoing(!watch.finished)
             .setShortCriticalText(when (watch.status) { "needsInput" -> "Needs you"; "error" -> "Failed"; "idle" -> "Done"; else -> null })

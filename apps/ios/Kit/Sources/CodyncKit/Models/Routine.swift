@@ -62,6 +62,16 @@ public struct RoutineRunMissed: Codable, Hashable, Sendable {
     public var until: Int64?
 }
 
+/// A run's measured progress through its steps, for the Live Activity's per-step bar.
+public struct RunStep: Codable, Hashable, Sendable {
+    /// Steps finished (or under way), 0-based.
+    public var index: Int
+    /// How many steps the run expects; 0 when it can't tell yet.
+    public var total: Int
+    /// A short label of what the step is, or empty.
+    public var label: String?
+}
+
 public struct RoutineRun: Codable, Identifiable, Hashable, Sendable {
     public var id: String
     public var routineId: String
@@ -80,6 +90,10 @@ public struct RoutineRun: Codable, Identifiable, Hashable, Sendable {
     public var needsAttention: Bool?
     /// How many different routines share this run's minute; more than one is a conflict.
     public var conflict: Int?
+    /// The step this run is on, as its Live Activity shows it.
+    public var step: RunStep?
+    /// The person stopped this run: its outcome is a cancellation.
+    public var cancelled: Bool?
     public var isActive: Bool { ["pending", "starting", "running", "recovering"].contains(status) }
 
     /// A run's status in the routines list; a waiting retry says when it goes, a skipped run why.
@@ -201,6 +215,13 @@ extension HostClient {
     public func retryRoutineRun(botId: String, runId: String) async throws {
         struct Body: Encodable { let botId: String; let runId: String }
         let _: Empty = try await call("retryRoutineRun", Body(botId: botId, runId: runId))
+    }
+
+    /// Stops one run: a queued run at once, a running one by its bot's Stop. An empty `runId`
+    /// stops the bot's active run (the Live Activity's only handle).
+    public func cancelRoutineRun(botId: String, runId: String = "") async throws {
+        struct Body: Encodable { let botId: String; let runId: String }
+        let _: Empty = try await call("cancelRoutineRun", Body(botId: botId, runId: runId))
     }
 
     /// `rotate` replaces the key first; senders using the old one stop working.

@@ -326,6 +326,7 @@ fn target(hub: &Hub, method: &str, body: &Value) -> Result<Option<Target>> {
         | "saveRoutine"
         | "setRoutineEnabled"
         | "runRoutine"
+        | "cancelRoutineRun"
         | "deleteRoutine"
         | "saveRoutineFlowPosition"
         | "removeRoutineFlowPosition"
@@ -424,6 +425,7 @@ fn requirement(method: &str, body: &Value) -> Option<Guard> {
         "saveRoutine"
         | "setRoutineEnabled"
         | "runRoutine"
+        | "cancelRoutineRun"
         | "deleteRoutine"
         | "saveRoutineFlowPosition"
         | "removeRoutineFlowPosition"
@@ -636,6 +638,7 @@ mod tests {
             "saveRoutine",
             "setRoutineEnabled",
             "runRoutine",
+            "cancelRoutineRun",
             "deleteRoutine",
             "connectRoutineFlow",
             "updateRoutineFlowLink",

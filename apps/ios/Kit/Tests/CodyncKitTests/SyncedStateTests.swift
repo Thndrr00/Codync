@@ -32,6 +32,31 @@ struct SyncedStateTests {
         #expect(decoded.progress == 0.55)
     }
 
+    @Test("a routine's per-step progress survives a push update")
+    func routineStepRoundTrips() throws {
+        let state = BotActivityAttributes.ContentState(status: "working", activity: "", startedAt: nil,
+                                                       routine: true, progress: 0.5, step: 2, steps: 4)
+        let data = try JSONEncoder().encode(state)
+        let decoded = try JSONDecoder().decode(BotActivityAttributes.ContentState.self, from: data)
+        #expect(decoded.step == 2)
+        #expect(decoded.steps == 4)
+        #expect(decoded.progress == 0.5)
+    }
+
+    @Test("a host step payload decodes the run's steps and its cancellation mark")
+    func runStepAndCancellationDecode() throws {
+        let step = #"{"index":2,"total":4,"label":"Run the tests"}"#
+        let decoded = try JSONDecoder().decode(RunStep.self, from: Data(step.utf8))
+        #expect(decoded.index == 2)
+        #expect(decoded.total == 4)
+        #expect(decoded.label == "Run the tests")
+        let run = #"{"id":"r","routineId":"x","botId":"b","status":"running","createdAt":1,"step":{"index":2,"total":4,"label":""},"cancelled":false}"#
+        let decodedRun = try JSONDecoder().decode(RoutineRun.self, from: Data(run.utf8))
+        #expect(decodedRun.step?.index == 2)
+        #expect(decodedRun.cancelled == false)
+        #expect(decodedRun.isActive)
+    }
+
     @Test("a notification's approve and reject actions pick the card's own option")
     func notificationActions() throws {
         let json = #"{"entryId":"e1","options":[{"optionId":"a","name":"Allow","kind":"allow_once"},{"optionId":"d","name":"Deny","kind":"reject_once"}]}"#

@@ -179,7 +179,10 @@ export function liveActivityAps(la: NonNullable<PushBody["liveActivity"]>, now =
   const aps: Record<string, unknown> = {
     timestamp, event: la.event,
     "content-state": { status: state.status, activity: "", startedAt: state.startedAt ?? null,
-      routine, progress: routine ? progress : null },
+      routine, progress: routine ? progress : null,
+      // The step's position only: its short label and the routine's name stay on the computer.
+      step: routine && Number.isSafeInteger(state.step) && (state.step as number) >= 1 ? state.step : null,
+      steps: routine && Number.isSafeInteger(state.steps) && (state.steps as number) >= 1 ? state.steps : null },
   };
   if (la.event === "end") aps["dismissal-date"] = timestamp + 60;
   else aps["stale-date"] = staleDate;
@@ -276,12 +279,14 @@ export function fcmData(ticket: FcmTicket, body: PushBody): Record<string, strin
   if (!body.liveActivity || !ticket.b || !ticket.r) throw new InvalidFcmPayload();
   let aps: Record<string, unknown>;
   try { aps = liveActivityAps(body.liveActivity); } catch { throw new InvalidFcmPayload(); }
-  const content = aps["content-state"] as { routine?: boolean; progress?: number | null };
+  const content = aps["content-state"] as { routine?: boolean; progress?: number | null; step?: number | null; steps?: number | null };
   return { kind: "task", ctx: ticket.c, computerId: ticket.h, botId: ticket.b, taskId: ticket.r,
     event: String(aps.event), timestamp: String(aps.timestamp),
     staleDate: String(aps["stale-date"] ?? aps["dismissal-date"]), status: String(body.liveActivity.contentState?.status),
     routine: content.routine === true ? "1" : "0",
-    progress: content.routine === true && typeof content.progress === "number" ? String(content.progress) : "" };
+    progress: content.routine === true && typeof content.progress === "number" ? String(content.progress) : "",
+    step: typeof content.step === "number" ? String(content.step) : "",
+    steps: typeof content.steps === "number" ? String(content.steps) : "" };
 }
 
 export async function pushBatch(req: Request, env: Env, deliver = push): Promise<Response> {

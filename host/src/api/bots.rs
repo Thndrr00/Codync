@@ -71,6 +71,17 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             true,
         )?,
         "retryRoutineRun" => hub.routines.retry(hub, str_arg(&b, "botId")?, str_arg(&b, "runId")?)?,
+        "cancelRoutineRun" => {
+            let bot = str_arg(&b, "botId")?;
+            // The Live Activity names only its bot: an empty `runId` stops that bot's active run.
+            let run_id = b["runId"]
+                .as_str()
+                .filter(|id| !id.is_empty())
+                .map(str::to_owned)
+                .or_else(|| hub.routines.active_run(bot).map(|run| run.id))
+                .context("no routine run is active")?;
+            hub.routines.cancel(hub, bot, &run_id)?
+        }
         "routineWebhook" => hub.routines.credentials(
             hub,
             str_arg(&b, "botId")?,

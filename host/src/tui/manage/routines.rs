@@ -132,6 +132,22 @@ impl App {
                 self.sheet("runRoutine", json!({"botId": bot, "id": r["id"]}), Reply::Routines(bot.clone()));
                 self.flash(&format!("Running {} now", s(&r, "name")));
             }
+            // Stop the run under way or queued for this routine; the host marks it a cancellation.
+            (KeyCode::Char('S'), Some(r)) => {
+                let active = l.runs.iter().find(|run| run["routineId"] == r["id"] && is_active_run(run));
+                match active.and_then(|run| run["id"].as_str()) {
+                    Some(run_id) => {
+                        let run_id = run_id.to_owned();
+                        self.sheet(
+                            "cancelRoutineRun",
+                            json!({"botId": bot, "runId": run_id}),
+                            Reply::Routines(bot.clone()),
+                        );
+                        self.flash(&format!("Stopping {}", s(&r, "name")));
+                    }
+                    None => self.flash("No run under way to stop"),
+                }
+            }
             (KeyCode::Char('w' | 'W'), Some(r)) if !has_webhook(&r) => {
                 self.flash("Only a routine that runs on a webhook has a URL and key");
             }
@@ -260,4 +276,9 @@ impl App {
 /// A routine with a webhook (or event) trigger, which has a URL and key.
 fn has_webhook(r: &Value) -> bool {
     r["triggers"].as_array().into_iter().flatten().any(|t| matches!(t["type"].as_str(), Some("webhook" | "event")))
+}
+
+/// A run still holding the bot's turn (`S` stops it).
+fn is_active_run(run: &Value) -> bool {
+    matches!(run["status"].as_str(), Some("pending" | "starting" | "running" | "recovering"))
 }

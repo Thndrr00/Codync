@@ -1,20 +1,22 @@
 package com.codync.android.core
 
 /**
- * One thing an alert asked this phone to do without opening the app: reply in the bot's chat, or answer a
- * pending approval. It names the account context, computer and chat it belongs to, so an action that outlives
- * any of them is dropped instead of reaching another conversation.
+ * One thing an alert asked this phone to do without opening the app: reply in the bot's chat, answer a
+ * pending approval, or stop a routine run. It names the account context, computer and chat it belongs to,
+ * so an action that outlives any of them is dropped instead of reaching another conversation.
  */
 data class NotificationAction(
     val nonce: String,
     val contextId: String,
     val computerId: String,
     val botId: String,
-    /** The reply's text; null for an approval. */
+    /** The reply's text; null for an approval or a cancellation. */
     val reply: String? = null,
-    /** The pending permission card and the chosen option; null for a reply. */
+    /** The pending permission card and the chosen option; null for a reply or a cancellation. */
     val entryId: String? = null,
     val optionId: String? = null,
+    /** Stops the bot's running routine instead of replying. */
+    val cancelRun: Boolean = false,
 ) {
     val isApproval: Boolean get() = entryId != null
 }
@@ -41,6 +43,10 @@ object NotificationActionPlan {
         if (!validEntry(entryId) || !validOption(optionId)) return null
         return base(nonce, contextId, computerId, botId)?.copy(entryId = entryId, optionId = optionId)
     }
+
+    /** Stops [botId]'s running routine; the host cancels its active run. */
+    fun cancelRun(nonce: String, contextId: String, computerId: String, botId: String): NotificationAction? =
+        base(nonce, contextId, computerId, botId)?.copy(cancelRun = true)
 
     /** Work with the same nonce is the same action: a repeated tap never sends twice. */
     fun workName(nonce: String): String = WORK_PREFIX + nonce

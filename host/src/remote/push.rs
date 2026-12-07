@@ -338,9 +338,13 @@ fn activity_payload(rt: &Runtime) -> Value {
     let terminal = matches!(rt.status, BotStatus::Idle | BotStatus::Error);
     // A routine only marks the card while its bot is live. An ended or unrelated task
     // never inherits a leftover step, and an out-of-range value is no step at all.
-    let progress = matches!(rt.status, BotStatus::Working | BotStatus::NeedsInput)
-        .then_some(rt.routine_progress)
-        .flatten()
+    let step =
+        matches!(rt.status, BotStatus::Working | BotStatus::NeedsInput).then_some(rt.routine_step.as_ref()).flatten();
+    let progress = step
+        .map(crate::routines::RunStep::progress)
+        .or_else(|| {
+            matches!(rt.status, BotStatus::Working | BotStatus::NeedsInput).then_some(rt.routine_progress).flatten()
+        })
         .filter(|p| (0.0..=1.0).contains(p));
     let timestamp = crate::store::now_ms() / 1000;
     json!({
@@ -348,7 +352,9 @@ fn activity_payload(rt: &Runtime) -> Value {
         "timestamp": timestamp,
         "staleDate": timestamp + 15 * 60,
         "contentState": {"status": rt.status, "activity": "", "startedAt": started_at,
-            "routine": progress.is_some(), "progress": progress},
+            "routine": progress.is_some(), "progress": progress,
+            // Only the step's position, never its words: the relay refuses task text.
+            "step": step.map(|s| s.index + 1), "steps": step.map(|s| s.total).filter(|t| *t > 0)},
     })
 }
 

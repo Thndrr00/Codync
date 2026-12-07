@@ -125,6 +125,12 @@ fun AppStore.routineAction(botId: String, id: String, method: String, enabled: B
     receiveRoutines(botId)
     done()
 }
+/** Stops one run (an empty `runId` stops the bot's active run); the list reads again. */
+fun AppStore.cancelRoutineRun(botId: String, runId: String, done: () -> Unit = {}) = action("cancelRun:$botId") {
+    ready().call("cancelRoutineRun", buildJsonObject { put("botId", botId); put("runId", runId) })
+    receiveRoutines(botId)
+    done()
+}
 /** Runs a failed routine run's work again, from its notice; the notice's update drops the button. */
 fun AppStore.retryRoutineRun(entry: Entry) = action("retry:" + entry.id) {
     val runId = requireNotNull(entry.data.text("runId")) { "This run can't be retried." }

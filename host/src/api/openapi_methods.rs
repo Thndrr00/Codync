@@ -57,6 +57,7 @@ pub(super) const METHODS: &str = r##"[
   "callLines",
   "callStarted",
   "callTool",
+  "cancelRoutineRun",
   "cancelMcpCall",
   "channelNotes",
   "chartPresets",

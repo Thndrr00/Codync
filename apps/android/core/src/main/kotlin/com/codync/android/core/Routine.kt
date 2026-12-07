@@ -30,6 +30,16 @@ import java.time.format.FormatStyle
 /** Occurrences that came due and did not run; `count` is how many. */
 @Serializable data class RoutineRunMissed(val count: Int, val until: Long? = null)
 
+/** A run's measured progress through its steps, for the Live update's per-step bar. */
+@Serializable data class RunStep(
+    /** Steps finished (or under way), 0-based. */
+    val index: Int = 0,
+    /** How many steps the run expects; 0 when it can't tell yet. */
+    val total: Int = 0,
+    /** A short label of what the step is, or empty. */
+    val label: String = "",
+)
+
 @Serializable data class RoutineRun(
     val id: String, val routineId: String, val botId: String, val status: String,
     val createdAt: Long = 0, val finishedAt: Long? = null, val detail: String? = null,
@@ -45,6 +55,10 @@ import java.time.format.FormatStyle
     val needsAttention: Boolean? = null,
     /** How many different routines share this run's minute; more than one is a conflict. */
     val conflict: Int? = null,
+    /** The step this run is on, as its Live update shows it. */
+    val step: RunStep? = null,
+    /** The person stopped this run: its outcome is a cancellation. */
+    val cancelled: Boolean = false,
 ) {
     val isActive: Boolean get() = status in listOf("pending", "starting", "running", "recovering")
     val label: String get() {

@@ -182,6 +182,45 @@ pub struct Run {
     /// The upstream run of a pipeline that started this one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pipeline: Option<pipeline::Origin>,
+    /// The step this run is on, as its Live Activity shows it: 0-based, of `total`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<RunStep>,
+    /// The person stopped this run from the app or notification: its outcome is a
+    /// cancellation, and it is never retried automatically.
+    #[serde(default)]
+    pub cancelled: bool,
+}
+
+/// A run's measured progress through its steps, for the Live Activity's per-step bar.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct RunStep {
+    /// Steps finished (or under way), 0-based.
+    pub index: u32,
+    /// How many steps the run expects; 0 when it can't tell yet.
+    pub total: u32,
+    /// A short label of what the step is, or empty.
+    #[serde(default)]
+    pub label: String,
+}
+
+impl RunStep {
+    /// 0…1 for the bar: the finished steps over the total, or a bounded approach while the
+    /// total is still unknown, so the bar moves without ever claiming completion.
+    pub fn progress(&self) -> f64 {
+        if self.total > 0 {
+            (f64::from(self.index) / f64::from(self.total)).clamp(0.0, 1.0)
+        } else {
+            0.15 + 0.75 * (f64::from(self.index) / (f64::from(self.index) + 3.0))
+        }
+    }
+
+    /// The step a 0-based count of tools started stands for; total is 0 (unknown) until a run
+    /// can say. `progress()` then approaches 0.9, and the end fills it.
+    pub fn after_steps(steps: usize, label: &str) -> Self {
+        #[allow(clippy::cast_possible_truncation)]
+        Self { index: steps as u32, total: 0, label: label.to_owned() }
+    }
 }
 
 impl Run {
@@ -656,6 +695,8 @@ fn new_run(r: &Routine, event: Value, delivery_id: Option<String>) -> Run {
         cost_currency: None,
         artifacts: Vec::new(),
         pipeline: None,
+        step: None,
+        cancelled: false,
     }
 }
 
@@ -681,7 +722,7 @@ fn busy(s: &State, routine: &str) -> bool {
     s.runs.iter().any(|r| r.routine_id == routine && r.status.active() && !r.waiting(now))
 }
 
-fn cancel_run(run: &mut Run) {
+pub(crate) fn cancel_run(run: &mut Run) {
     run.status = Status::Cancelled;
     run.finished_at = Some(now_ms());
     run.event = Value::Null;

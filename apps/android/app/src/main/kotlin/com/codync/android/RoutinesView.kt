@@ -101,6 +101,12 @@ import kotlinx.coroutines.launch
                                 Text(routine.name, style = Type.system(13f), color = Palette.text)
                                 Text(listing?.summary(routine).orEmpty(), style = Type.caption, color = if (routine.lastError == null) Palette.secondary else Palette.danger)
                             }
+                            // A run under way or queued can be stopped here; the host marks it a cancellation.
+                            listing?.runs.orEmpty().firstOrNull { it.routineId == routine.id && it.isActive }?.let { active ->
+                                IconButton("Stop run", "stop.circle", enabled = online && !busy) {
+                                    store.cancelRoutineRun(bot.id, active.id)
+                                }
+                            }
                             CodyncSwitch(routine.enabled, { store.routineAction(bot.id, routine.id, "setRoutineEnabled", it) },
                                 Modifier.width(34.dp).semantics { contentDescription = routine.name }, enabled = online && !busy) {}
                         }

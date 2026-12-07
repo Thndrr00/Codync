@@ -90,6 +90,21 @@ export function RoutinesView({ botId, initialId, onClose, onExtensions }: { botI
     }
   }
 
+  /** Stops the run under way or queued; the host marks its outcome a cancellation. */
+  const cancelRun = async (run: RoutineRun) => {
+    if (busy) return
+    setBusy(true)
+    try {
+      await (await store.ready()).call('cancelRoutineRun', { botId, runId: run.id })
+      setError(null)
+      await load()
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   /** The row's second line: what's happening now, else when it runs. */
   const summary = (routine: Routine) => {
     const active = runs.find((r) => r.routineId === routine.id && isActiveRun(r))
@@ -150,6 +165,13 @@ export function RoutinesView({ botId, initialId, onClose, onExtensions }: { botI
                   <Text size="caption" tone={routine.lastError ? 'danger' : 'secondary'}>{summary(routine)}</Text>
                 </button>
                 <HStack as="span" align="stretch" aria-label={routine.name}>
+                  {/* A run under way or queued can be stopped here; the host marks it a cancellation. */}
+                  {(() => {
+                    const active = runs.find((run) => run.routineId === routine.id && isActiveRun(run))
+                    return active ? (
+                      <IconButton title={tr('Stop run')} icon="stop.circle" onClick={() => void cancelRun(active)} />
+                    ) : null
+                  })()}
                   <Switch on={routine.enabled} disabled={busy || store.isOffline} onChange={(on) => void action('setRoutineEnabled', routine, on)} />
                 </HStack>
               </HStack>

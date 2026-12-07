@@ -75,6 +75,10 @@ const routineData = fcmData(task, { liveActivity: { event: "update",
   contentState: { status: "working", activity: "", routine: true, progress: 0.55 } } });
 assert.equal(routineData.routine, "1");
 assert.equal(routineData.progress, "0.55");
+const steppedData = fcmData(task, { liveActivity: { event: "update", timestamp: 100,
+  contentState: { status: "working", activity: "", routine: true, progress: 0.5, step: 2, steps: 4 } } });
+assert.equal(steppedData.step, "2");
+assert.equal(steppedData.steps, "4");
 assert.throws(() => fcmData(task, { liveActivity: { event: "update", contentState: { status: "working", activity: "private" } } }));
 assert.throws(() => fcmData(task, { liveActivity: { event: "update",
   contentState: { status: "working", activity: "", routine: true, progress: 2 } } }));

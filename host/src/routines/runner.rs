@@ -147,6 +147,13 @@ impl Routines {
         text: Option<String>,
         timed_out: bool,
     ) -> Result<()> {
+        // A run the person cancelled ends as a cancellation, whatever the agent reported,
+        // and is never retried automatically.
+        let (status, detail, timed_out) = if self.state.locked().runs.iter().any(|r| r.id == id && r.cancelled) {
+            (Status::Cancelled, Some("Cancelled by you".to_owned()), false)
+        } else {
+            (status, detail, timed_out)
+        };
         let failed = matches!(status, Status::Failed | Status::Interrupted);
         // A run that hit its time limit could hold the bot that long again.
         let safe = failed && !timed_out && !retry::acted(hub, id);
@@ -174,9 +181,11 @@ impl Routines {
                     super::compare::touched_artifacts(&hub.store, &r.bot_id, r.started_at.unwrap_or(r.created_at));
                 r.result = text.filter(|t| !crate::chat::group::is_pass(t));
                 r.report_pending = r.result.is_some() || failed;
-                if failed && !cancelled {
+                if failed && !cancelled && !r.cancelled {
                     withdrawn = retry::after_failure(s, i, safe, now);
                 }
+                // A cancelled run's pipeline links never start.
+                let safe = safe && !r.cancelled;
                 super::pipeline::after_run(s, i, now, safe);
                 if !s.runs[i].retryable {
                     s.runs[i].event = Value::Null;
@@ -192,7 +201,10 @@ impl Routines {
         self.release(&bot);
         hub.set_runtime(&bot, |r| r.routine_progress = Some(1.0));
         crate::remote::push::live_activity_routine(hub, &bot, Some(1.0), true);
-        hub.set_runtime(&bot, |r| r.routine_progress = None);
+        hub.set_runtime(&bot, |r| {
+            r.routine_progress = None;
+            r.routine_step = None;
+        });
         Ok(())
     }
 

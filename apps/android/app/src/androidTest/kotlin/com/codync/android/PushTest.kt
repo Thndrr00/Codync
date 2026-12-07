@@ -110,6 +110,36 @@ class PushTest {
         } finally { local.erase() }
     }
 
+    @Test fun routineStepsMoveTheLiveUpdateOneStepAtATime() {
+        val local = LocalStore(context, "task-steps-test-${UUID.randomUUID()}")
+        try {
+            val feed = TaskFeed(local.directory)
+            val watch = feed.start(Bot("bot", "Reviewer", rev = 1))
+            val now = System.currentTimeMillis() / 1000
+            val data = mapOf("taskId" to watch.taskId, "status" to "working", "timestamp" to now.toString(),
+                "staleDate" to (now + 900).toString(), "event" to "update", "routine" to "1", "progress" to "0.5")
+            val second = feed.remote(data + mapOf("step" to "2", "steps" to "4"), "bot")
+            assertEquals(2, second?.step)
+            assertEquals(4, second?.steps)
+            assertEquals("", second?.stepLabel, "a step's label never crosses the relay")
+            // A step without a routine is no step at all, and an out-of-range one is dropped.
+            assertNull(feed.remote(data + mapOf("routine" to "0", "step" to "3",
+                "timestamp" to (now + 1).toString()), "bot")?.step)
+            assertNull(feed.remote(data + mapOf("step" to "0",
+                "timestamp" to (now + 2).toString()), "bot")?.step, "0 is not a 1-based step")
+        } finally { local.erase() }
+    }
+
+    @Test fun aRoutineCancellationPlanNamesTheBotAndOneAction() {
+        val plan = com.codync.android.core.NotificationActionPlan
+        val cancel = plan.cancelRun(plan.freshNonce(), "scope", "computer", "bot")
+        assertEquals(true, cancel?.cancelRun)
+        assertEquals("bot", cancel?.botId)
+        assertNull(cancel?.entryId)
+        assertNull(plan.cancelRun("short", "scope", "computer", "bot"), "a short nonce is refused")
+        assertNull(plan.cancelRun(plan.freshNonce(), "scope", "computer", ""), "no bot, no action")
+    }
+
     @Test fun aTaskAlreadyRunningWhenItsSendIsAcknowledgedCanFinishLocally() {
         val local = LocalStore(context, "task-running-test-${UUID.randomUUID()}")
         try {
