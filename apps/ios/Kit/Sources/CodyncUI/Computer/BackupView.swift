@@ -98,7 +98,7 @@ public struct BackupView: View {
                 Text(L10n.tr("The last backup failed") + ": " + failure.reason)
                     .font(.caption).foregroundStyle(Palette.danger)
                 Text(failure.retryAt.map { L10n.tr("Trying again") + ": " + Date(timeIntervalSince1970: Double($0) / 1000).formatted() }
-                    ?? L10n.tr("It is not on a schedule, so nothing will retry it."))
+                    ?? L10n.tr("Not retried: fix the backup setting first, or back up now."))
                     .font(.caption).foregroundStyle(Palette.secondary)
             }
             if !status.cloudReady {

@@ -246,7 +246,7 @@ export function BackupSection({ store }: { store: BotStore }) {
                 <Text size="caption" tone="secondary">
                   {failure.retry
                     ? `${tr('Trying again')}: ${failure.retry}`
-                    : tr('It is not on a schedule, so nothing will retry it.')}
+                    : tr('Not retried: fix the backup setting first, or back up now.')}
                 </Text>
               </VStack>
             ) : null}

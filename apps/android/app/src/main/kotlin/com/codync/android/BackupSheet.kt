@@ -128,7 +128,7 @@ import java.util.Date
                         row { Text(tr("The last backup failed") + ": " + failure.reason, style = Type.caption, color = Palette.danger) }
                         row {
                             Text(failure.retryAt?.let { tr("Trying again") + ": " + time(it) }
-                                ?: tr("It is not on a schedule, so nothing will retry it."),
+                                ?: tr("Not retried: fix the backup setting first, or back up now."),
                                 style = Type.caption, color = Palette.secondary)
                         }
                     }

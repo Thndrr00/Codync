@@ -58,7 +58,7 @@ impl Backup {
                     status["retryAt"]
                         .as_i64()
                         .map(|at| when(Some(at)))
-                        .unwrap_or_else(|| "no retry (only a scheduled run retries)".into()),
+                        .unwrap_or_else(|| "not retried: fix the backup setting first, or back up now".into()),
                 ));
             }
             for (index, record) in status["backups"].as_array().into_iter().flatten().enumerate() {
@@ -395,7 +395,7 @@ mod tests {
         }))
         .rows();
         let retry = rows.iter().find(|(label, _)| label == "Trying again").expect("the row says so");
-        assert!(retry.1.contains("no retry"), "{}", retry.1);
+        assert!(retry.1.contains("not retried"), "{}", retry.1);
     }
 
     #[test]
