@@ -164,7 +164,12 @@ import kotlinx.coroutines.launch
                 } else {
                     var next = services ?: store.services()
                     val ids = if (check == "*") next.filter { it.url != null }.map { it.id } else listOf(check)
-                    for (id in ids) next = store.checkService(id)
+                    for (id in ids) {
+                        // A batch reports each instance as it starts, so the row can name it.
+                        servicesChecking = id
+                        next = store.checkService(id)
+                        services = next
+                    }
                     services = next
                 }
             } catch (cancelled: CancellationException) {

@@ -44,6 +44,8 @@ internal fun LazyListScope.serviceItems(
     check: (String?) -> Unit,
 ) {
     val configured = services.orEmpty().filter { it.url != null || it.defaultUrl != null }
+    val updates = configured.count { it.updateAvailable }
+    val failures = configured.count { it.error != null }
     val needle = query.trim().lowercase()
     val shown = if (needle.isEmpty()) {
         configured
@@ -60,14 +62,33 @@ internal fun LazyListScope.serviceItems(
             row {
                 ValueRow(
                     tr("With an address"),
-                    if (services != null) "${configured.size}/${services.size}" else tr("Looking for the services…"),
+                    if (services != null) {
+                        buildString {
+                            if (updates > 0) append(if (updates == 1) tr("1 update") else tr("{n} updates").replace("{n}", updates.toString())).append(" · ")
+                            if (failures > 0) append(if (failures == 1) tr("1 failed check") else tr("{n} failed checks").replace("{n}", failures.toString())).append(" · ")
+                            append("${configured.size}/${services.size}")
+                        }
+                    } else {
+                        tr("Looking for the services…")
+                    },
                 )
             }
             row {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SecondaryButton(tr("Check all"), enabled = configured.isNotEmpty() && !loading) { check("*") }
                     SecondaryButton(tr("Look again"), enabled = !loading) { reload() }
-                    if (loading) Spinner()
+                    if (loading) {
+                        Spinner()
+                        // The id in flight (a batch reports each one as it starts), named when known.
+                        val current = services?.firstOrNull { it.id == checking }?.name
+                        if (current != null) {
+                            Text(
+                                tr("Checking {name}…").replace("{name}", current),
+                                style = Type.caption,
+                                color = Palette.tertiary,
+                            )
+                        }
+                    }
                 }
             }
         }
