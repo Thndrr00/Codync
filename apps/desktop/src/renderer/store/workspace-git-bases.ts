@@ -13,6 +13,7 @@ export function pullRequestBases(panel: PullRequestPanel): string[] {
   for (const name of panel.remoteBranches ?? []) names.add(name)
   // The current branch is the head; it can never be its own base.
   for (const branch of panel.branches) if (!branch.current) names.add(branch.name)
+  if (panel.defaultBranch && panel.defaultBranch !== panel.branch) names.add(panel.defaultBranch)
   names.delete(panel.branch)
   return [...names].sort((a, b) => Number(remote.has(b)) - Number(remote.has(a))).slice(0, 8)
 }
