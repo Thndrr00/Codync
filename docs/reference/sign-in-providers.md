@@ -51,10 +51,13 @@ company-email paths and offers no provider.
    `state` (single use), any `iss` the provider names (RFC 9207), trades the code
    at the token endpoint with the verifier, and checks the ID token's issuer,
    audience, nonce and expiry.
-3. The person is found by verified email and the ordinary member session is
+3. The provider's own `userinfo` endpoint is read with the access token over TLS.
+   Its `sub` must match the ID token's, so an access token issued to another
+   person cannot sign this one in, and its verified email is the account's.
+4. The person is found by verified email and the ordinary member session is
    started (`start_session`): a device row with Control scope and its bearer
    token, exactly as an invitation does.
-4. `memberSignInResult {state}` answers `{status: "pending"}` until then, and
+5. `memberSignInResult {state}` answers `{status: "pending"}` until then, and
    once with the session (or the refusal). No token ever travels in a URL.
 
 The callback is loopback only: the browser and the host are on the same
@@ -90,7 +93,11 @@ differ while the fixed host and `/v2.0` suffix still match.
   leaves the host.
 - The ID token's signature is not checked separately: it arrives from the
   issuer's TLS token endpoint as the answer to the code exchange, and the
-  issuer, audience, nonce and expiry bind it to this sign-in.
+  issuer, audience, nonce and expiry bind it to this sign-in. The account is
+  then confirmed by the provider's `userinfo` endpoint with the access token
+  over TLS, whose `sub` must match the token's. The account
+  itself is confirmed by the provider's `userinfo` endpoint, read with the
+  access token; its `sub` must be the token's.
 - A member session is still a Control-scoped device on this computer's local
   API; the E2E channel is how a phone pairs instead.
 

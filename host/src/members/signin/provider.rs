@@ -79,15 +79,16 @@ impl Provider {
     }
 }
 
-/// The issuer's addresses, read from its discovery document: where consent happens
-/// and where a code becomes a token.
+/// The issuer's addresses, read from its discovery document: where consent happens,
+/// where a code becomes a token, and where the token's account is confirmed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Endpoints {
     pub authorization: String,
     pub token: String,
+    pub userinfo: String,
 }
 
-/// Reads `{issuer}/.well-known/openid-configuration` and keeps its two endpoints.
+/// Reads `{issuer}/.well-known/openid-configuration` and keeps its endpoints.
 /// The document must name the issuer it was asked for: one that names another is refused.
 pub async fn discover(provider: Provider, issuer: &str) -> Result<Endpoints> {
     let url = format!("{}/.well-known/openid-configuration", issuer.trim_end_matches('/'));
@@ -120,7 +121,11 @@ pub fn named(provider: Provider, answer: &Value, issuer: &str) -> Result<Endpoin
             .map(str::to_owned)
             .ok_or_else(|| anyhow::anyhow!("The discovery document has no https {key}."))
     };
-    Ok(Endpoints { authorization: endpoint("authorization_endpoint")?, token: endpoint("token_endpoint")? })
+    Ok(Endpoints {
+        authorization: endpoint("authorization_endpoint")?,
+        token: endpoint("token_endpoint")?,
+        userinfo: endpoint("userinfo_endpoint")?,
+    })
 }
 
 #[cfg(test)]
@@ -155,10 +160,12 @@ mod tests {
             "issuer": "https://id.example.com",
             "authorization_endpoint": "https://id.example.com/authorize",
             "token_endpoint": "https://id.example.com/token",
+            "userinfo_endpoint": "https://id.example.com/userinfo",
         });
         let endpoints = named(Provider::Google, &document, "https://id.example.com/").unwrap();
         assert_eq!(endpoints.authorization, "https://id.example.com/authorize");
         assert_eq!(endpoints.token, "https://id.example.com/token");
+        assert_eq!(endpoints.userinfo, "https://id.example.com/userinfo");
         assert!(
             named(Provider::Google, &document, "https://other.example.com").is_err(),
             "the document names another issuer"
@@ -167,10 +174,20 @@ mod tests {
             "issuer": "https://id.example.com",
             "authorization_endpoint": "http://id.example.com/authorize",
             "token_endpoint": "https://id.example.com/token",
+            "userinfo_endpoint": "https://id.example.com/userinfo",
         });
         assert!(
             named(Provider::Google, &plain, "https://id.example.com").is_err(),
             "consent is never sent over plain http"
+        );
+        let no_identity = json!({
+            "issuer": "https://id.example.com",
+            "authorization_endpoint": "https://id.example.com/authorize",
+            "token_endpoint": "https://id.example.com/token",
+        });
+        assert!(
+            named(Provider::Google, &no_identity, "https://id.example.com").is_err(),
+            "without userinfo the account is never confirmed"
         );
     }
 }

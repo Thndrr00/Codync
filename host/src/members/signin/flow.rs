@@ -248,10 +248,51 @@ async fn complete(
     let id_token = answer["id_token"].as_str().ok_or_else(|| anyhow!("The sign-in provider sent no ID token."))?;
     let claims = claims(id_token)?;
     check_id_token(attempt.provider, &claims, &saved.issuer, &saved.client_id, &attempt.nonce, now_seconds())?;
-    let email = email_from_claims(attempt.provider, &claims)?;
+    // The ID token is bound to this sign-in but its signature is not checked here. The provider's own
+    // userinfo endpoint, read with the access token over TLS, is what confirms the account.
+    let access = answer["access_token"]
+        .as_str()
+        .filter(|token| !token.is_empty())
+        .ok_or_else(|| anyhow!("The sign-in provider sent no access token."))?;
+    let identity = userinfo(attempt.provider, &saved.issuer, access).await?;
+    let email = confirmed_identity(&claims, &identity, attempt.provider)?;
     let person = resolve_person(&hub.store, &email, &settings.admin_emails)?;
     let device = json!({"name": attempt.name, "platform": attempt.platform});
     super::super::start_session(hub, &person, &device, "Sign-in")
+}
+
+/// The account the provider's own userinfo endpoint confirms for `access_token`.
+async fn userinfo(provider: Provider, issuer: &str, access_token: &str) -> Result<Value> {
+    let endpoints = super::provider::discover(provider, issuer).await?;
+    let response = crate::http()
+        .get(&endpoints.userinfo)
+        .bearer_auth(access_token)
+        .header("accept", "application/json")
+        .timeout(TIMEOUT)
+        .send()
+        .await
+        .context("Can't reach the sign-in provider to confirm the account.")?;
+    let status = response.status();
+    let answer: Value = response.json().await.unwrap_or(Value::Null);
+    if !status.is_success() || !answer.is_object() {
+        bail!("{} couldn't confirm which account signed in ({status}). Try again.", provider.name());
+    }
+    Ok(answer)
+}
+
+/// The verified email the provider's userinfo confirms for a sign-in whose ID token this host checked.
+///
+/// The two must name the same account: an access token issued to another person must not sign this one in.
+pub fn confirmed_identity(id_claims: &Value, userinfo: &Value, provider: Provider) -> Result<String> {
+    let named = |claims: &Value| claims["sub"].as_str().filter(|sub| !sub.is_empty()).map(str::to_owned);
+    let (signed, confirmed) = (named(id_claims), named(userinfo));
+    let Some(confirmed) = confirmed else {
+        bail!("{} didn't confirm which account signed in. Try again.", provider.name());
+    };
+    if signed.as_deref().is_some_and(|signed| signed != confirmed) {
+        bail!("The account the sign-in confirmed isn't the one that started it. Start it again from Codync.");
+    }
+    email_from_claims(provider, userinfo)
 }
 
 fn now_seconds() -> u64 {
@@ -259,8 +300,9 @@ fn now_seconds() -> u64 {
 }
 
 /// The claims of an ID token. Its signature is not checked here: the token comes
-/// straight from the issuer's TLS token endpoint, and the issuer, audience, nonce
-/// and expiry below are what bind it to this sign-in.
+/// straight from the issuer's TLS token endpoint, the issuer, audience, nonce and
+/// expiry bind it to this sign-in, and the provider's userinfo endpoint confirms
+/// the account before anyone is signed in.
 pub fn claims(id_token: &str) -> Result<Value> {
     let payload = id_token.split('.').nth(1).ok_or_else(|| anyhow!("The ID token has no claims."))?;
     let bytes = crate::remote::crypto::unb64(payload).map_err(|_| anyhow!("The ID token is not readable."))?;

@@ -145,6 +145,35 @@ fn microsoft_falls_back_from_email_to_upn_to_preferred_username() {
 }
 
 #[test]
+fn userinfo_confirms_the_account_and_names_the_email() {
+    let id = json!({"sub": "u-1", "email": "id@x.com"});
+    let info = json!({"sub": "u-1", "email": "info@x.com", "email_verified": true});
+    assert_eq!(
+        flow::confirmed_identity(&id, &info, Provider::Google).unwrap(),
+        "info@x.com",
+        "userinfo is what the host signs in by"
+    );
+}
+
+#[test]
+fn a_userinfo_for_another_account_is_refused() {
+    let id = json!({"sub": "u-1"});
+    let info = json!({"sub": "u-2", "email": "other@x.com"});
+    let error = flow::confirmed_identity(&id, &info, Provider::Google).unwrap_err().to_string();
+    assert!(error.contains("isn't the one"), "{error}");
+}
+
+#[test]
+fn a_userinfo_without_an_account_or_a_verified_email_is_refused() {
+    let id = json!({"sub": "u-1"});
+    assert!(flow::confirmed_identity(&id, &json!({"email": "a@x.com"}), Provider::Google).is_err());
+    let unverified = json!({"sub": "u-1", "email": "a@x.com", "email_verified": false});
+    assert!(flow::confirmed_identity(&id, &unverified, Provider::Google).is_err());
+    let microsoft = json!({"sub": "u-1", "upn": "b@x.com"});
+    assert_eq!(flow::confirmed_identity(&json!({}), &microsoft, Provider::Microsoft).unwrap(), "b@x.com");
+}
+
+#[test]
 fn a_client_secret_is_never_returned() {
     let hub = hub();
     configure(&hub, Provider::Google);
