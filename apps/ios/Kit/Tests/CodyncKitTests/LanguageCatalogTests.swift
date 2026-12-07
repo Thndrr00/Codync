@@ -39,6 +39,18 @@ struct LanguageCatalogTests {
         }
     }
 
+    /// A value the import damaged keeps an ASCII `?` where the source had a non-ASCII letter
+    /// (`einschlie?en` for `einschließen`). A key only ever carries the `?` it was written with.
+    @Test func noCatalogKeepsTheEncodingDamageThatTurnsLettersIntoQuestionMarks() throws {
+        for name in ["zh-Hans"] + Self.complete {
+            let translated = try catalog(name)
+            for (key, value) in translated {
+                #expect(!(value.contains("?") && !key.contains("?")), "\(name): \(key) → \(value)")
+                #expect(value.filter { $0 == "?" }.count <= key.filter { $0 == "?" }.count, "\(name): \(key) → \(value)")
+            }
+        }
+    }
+
     @Test func theArabicStartUsesRealKeysAndKeepsItsTokens() throws {
         let source = try catalog("zh-Hans")
         let arabic = try catalog("ar")

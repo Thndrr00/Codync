@@ -84,3 +84,25 @@ fn non_portuguese_system_locale_resolution_is_unchanged() {
         assert_eq!(resolved_language(AppLanguage::System, locale), expected, "{locale}");
     }
 }
+
+/// A value the import damaged keeps an ASCII `?` where the source had a non-ASCII letter
+/// (`einschlie?en` for `einschließen`). A key only carries the `?` it was written with.
+#[test]
+fn no_catalog_keeps_the_encoding_damage_that_turns_letters_into_question_marks() {
+    for (name, table) in [
+        ("zh-Hans", &*super::HANS),
+        ("zh-Hant", &*super::HANT),
+        ("ja", &*super::JA),
+        ("ko", &*super::KO),
+        ("fr", &*super::FR),
+        ("de", &*super::DE),
+        ("es", &*super::ES),
+        ("pt-BR", &*super::PT_BR),
+        ("ru", &*super::RU),
+    ] {
+        for (key, value) in table {
+            assert!(!value.contains('?') || key.contains('?'), "{name}: {key} -> {value}");
+            assert!(value.matches('?').count() <= key.matches('?').count(), "{name}: {key} -> {value}");
+        }
+    }
+}

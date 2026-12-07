@@ -19,6 +19,12 @@ Traditional Chinese retains its existing Simplified fallback. Translate an
 interface template before inserting a user's name or text. Conversation content
 is not translated. The desktop catalog test checks key and placeholder parity.
 
+A value never carries an ASCII `?` its key was not written with: that is how a
+broken import turns a non-ASCII letter into `?` (`einschlie?en` for
+`einschließen`, `R?essayer` for `Réessayer`), and the person reads the damage
+mid-sentence. Every client's catalog test rejects it, so a repair script must
+rewrite the value with its real character instead of copying the damage forward.
+
 Russian system locales (including `ru-RU` and `ru_RU.UTF-8`) use `ru`, shown
 as **Русский** after Brazilian Portuguese. The Russian catalog uses a fixed
 glossary (бот, ведущий агент, рутина, коннектор) and count-neutral phrases such

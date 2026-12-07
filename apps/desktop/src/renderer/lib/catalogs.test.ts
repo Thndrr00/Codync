@@ -19,6 +19,17 @@ test('all shipped catalogs have the same keys and preserve interpolation tokens'
   }
 })
 
+test('no shipped value keeps the encoding damage that turns letters into question marks', () => {
+  // A bad import wrote an ASCII '?' where the source had a letter (German "einschließen" became
+  // "einschlie?en"). A key only carries the question marks it was written with.
+  for (const locale of ['zh-Hans', 'zh-Hant', 'ja', 'ko', 'fr', 'de', 'es', 'pt-BR', 'ru']) {
+    for (const [key, value] of Object.entries(read(locale))) {
+      assert.ok(!value.includes('?') || key.includes('?'), `${locale}: ${key} → ${value}`)
+      assert.ok((value.match(/\?/g) ?? []).length <= (key.match(/\?/g) ?? []).length, `${locale}: ${key} → ${value}`)
+    }
+  }
+})
+
 test('Arabic covers a start of the interface and keeps its tokens', () => {
   // Arabic is still filling in, so its missing keys read English; what it has must be real and keep its tokens.
   const source = read('zh-Hans')
