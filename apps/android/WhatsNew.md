@@ -12,10 +12,14 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 ### zh-Hant
 - 「電腦管理」新增「Codync Cloud」：查看雲端方案狀態、雲端電腦、方案限制與用量、帳單連結，以及從本機準備搬移設定；沒有訂閱時一切照常運作。
 - 建立雲端電腦失敗時會顯示提供者的一句話原因並可重試；方案到期或付款失敗不會影響本機電腦與它的 Bot。
+- 回報問題、Codync Cloud、品牌套件與團隊的按鈕現在會對 TalkBack 說明每個動作的作用，重複的「測試」「暫停」「重試」會說出是哪一個 Bot 或哪一列。
+- 這些畫面在放大字級下標題會換行、按鈕會改為上下排列，不再被裁切。
 
 ### en-US
 - Computer management now includes Codync Cloud: the plan's state, the hosted computer, limits and usage, billing links, and preparing a setup bundle to move from a local computer. Without a subscription everything keeps working as before.
 - A failed cloud computer shows the provider's one-sentence reason and a Try again action; a lapsed or unpaid plan never stops a local computer or its bots.
+- The buttons in Report a problem, Codync Cloud, brand kits and team now tell TalkBack what each action does, so a repeated Test, Pause or Retry says which bot or row it belongs to.
+- Those screens hold up at the largest font sizes: headings wrap and the report's actions stack instead of clipping.
 
 ## 2.55.0
 

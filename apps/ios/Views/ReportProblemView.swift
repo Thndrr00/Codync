@@ -8,6 +8,7 @@ import SwiftUI
 /// when the person picks one.
 struct ReportProblemView: View {
     @Environment(AppStore.self) private var app
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var description = ""
     @State private var includeErrors = true
     @State private var includeLog = false
@@ -79,15 +80,18 @@ struct ReportProblemView: View {
                         }
                     }
                     CardSection {
-                        HStack(spacing: 8) {
-                            Button(L10n.tr(busy == .preview ? "Preparing…" : "Preview")) { Task { await makePreview() } }
-                                .buttonStyle(.secondary)
-                                .accessibilityHint(L10n.tr("Shows exactly what will be sent before you confirm."))
-                                .disabled(!canPreview || busy != .idle)
-                            Button(L10n.tr(busy == .submit ? "Sending…" : "Send report")) { Task { await submit() } }
-                                .buttonStyle(.primary)
-                                .accessibilityHint(L10n.tr("Sends the report you previewed."))
-                                .disabled(preview == nil || busy != .idle)
+                        // At the largest text size the two actions stack, each full width, instead of
+                        // squeezing "Send report" to an ellipsis.
+                        if typeSize.isAccessibilitySize {
+                            VStack(alignment: .leading, spacing: 8) {
+                                previewButton.frame(maxWidth: .infinity)
+                                sendButton.frame(maxWidth: .infinity)
+                            }
+                        } else {
+                            HStack(spacing: 8) {
+                                previewButton
+                                sendButton
+                            }
                         }
                         if let preview {
                             VStack(alignment: .leading, spacing: 4) {
@@ -114,9 +118,10 @@ struct ReportProblemView: View {
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     Text(Date(timeIntervalSince1970: Double(report.at) / 1000), format: .dateTime.month().day().hour().minute())
                                         .font(.caption).foregroundStyle(Palette.secondary)
+                                        .layoutPriority(1)
                                     Text(report.description.isEmpty ? L10n.tr(report.kind) : report.description)
                                         .font(.caption).foregroundStyle(Palette.secondary)
-                                        .lineLimit(1)
+                                        .lineLimit(2)
                                     Spacer(minLength: 4)
                                     Text(report.state == "sent"
                                          ? (report.screenshot == nil ? L10n.tr("sent") : L10n.tr("sent, with screenshot"))
@@ -137,6 +142,20 @@ struct ReportProblemView: View {
         }
         .background(Palette.background)
         .task { await loadReports() }
+    }
+
+    private var previewButton: some View {
+        Button(L10n.tr(busy == .preview ? "Preparing…" : "Preview")) { Task { await makePreview() } }
+            .buttonStyle(.secondary)
+            .accessibilityHint(L10n.tr("Shows exactly what will be sent before you confirm."))
+            .disabled(!canPreview || busy != .idle)
+    }
+
+    private var sendButton: some View {
+        Button(L10n.tr(busy == .submit ? "Sending…" : "Send report")) { Task { await submit() } }
+            .buttonStyle(.primary)
+            .accessibilityHint(L10n.tr("Sends the report you previewed."))
+            .disabled(preview == nil || busy != .idle)
     }
 
     private func makePreview() async {

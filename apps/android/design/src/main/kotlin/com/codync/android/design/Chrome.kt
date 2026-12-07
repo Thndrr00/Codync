@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -63,13 +64,15 @@ import kotlin.math.roundToInt
 // Codync's screen chrome, as CodyncUI `Chrome.swift` has it: headers, back buttons, the tab bar
 // and the push navigation of a `NavigationStack`.
 
-/** A modal's title row: title, optional trailing actions, and a close button. */
+/** A modal's title row: title, optional trailing actions, and a close button. The row keeps its
+ * 56dp minimum height but grows with the title, so a large accessibility font size wraps rather
+ * than clipping. */
 @Composable fun ModalHeader(title: String, trailing: @Composable RowScope.() -> Unit = {}) =
-    ModalHeader({ Text(title, style = Type.body.semibold, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis) }, trailing)
+    ModalHeader({ Text(title, style = Type.body.semibold, color = Palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis) }, trailing)
 
 @Composable fun ModalHeader(title: @Composable RowScope.() -> Unit, trailing: @Composable RowScope.() -> Unit = {}) {
     val dismiss = LocalDismissModal.current
-    Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 20.dp, end = 12.dp),
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.CenterVertically) { title() }
         trailing()

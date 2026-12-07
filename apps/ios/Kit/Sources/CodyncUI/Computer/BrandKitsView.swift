@@ -77,8 +77,9 @@ public struct BrandKitsView: View {
             }
             if !kit.rules.isEmpty {
                 Text(L10n.tr("Rules"))
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.headline)
                     .foregroundStyle(Palette.secondary)
+                    .accessibilityAddTraits(.isHeader)
                     .padding(.top, 6)
                 ForEach(Array(kit.rules.enumerated()), id: \.offset) { _, rule in
                     Text("• \(rule)")

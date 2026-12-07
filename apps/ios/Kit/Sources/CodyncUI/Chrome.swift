@@ -82,7 +82,8 @@ public struct ModalHeader<Title: View, Trailing: View>: View {
             title
                 .font(.body.weight(.semibold))
                 .foregroundStyle(Palette.text)
-                .lineLimit(1)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             trailing
             IconButton("Close", systemImage: "xmark") { dismiss() }
@@ -90,7 +91,8 @@ public struct ModalHeader<Title: View, Trailing: View>: View {
         }
         .padding(.leading, 20)
         .padding(.trailing, 12)
-        .frame(height: 56)
+        .padding(.vertical, 10)
+        .frame(minHeight: 56)
     }
 }
 

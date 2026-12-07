@@ -15,7 +15,10 @@ per-screen audit record and the list of checks that keep it true. Design rules l
 - **Dynamic Type / font scale.** iPhone and iPad use semantic text styles and `@ScaledMetric`;
   Android uses `sp` through the design module's `Type`; the desktop changes its root text size
   (`applyTextSize`) and every view uses the shared `Text`. Layouts wrap or truncate instead of
-  clipping at the largest size.
+  clipping at the largest size. A card heading uses the `.headline` style (never a fixed point
+  size) and stacks over its trailing action rather than shrinking it; a modal header keeps a
+  minimum height and lets its title wrap to two lines. The report sheet stacks its Preview and
+  Send actions once the text reaches an accessibility size.
 - **Keyboard.** Every action reachable by a pointer is reachable by keyboard: desktop controls
   are native `button`/`a`/`input` elements or carry a role and key handler; iPhone supports Full
   Keyboard Access; Android supports hardware Tab/Enter and the TUI is keyboard-only.
@@ -78,6 +81,9 @@ the renderer checks and the TUI's key-only tests.
 - `apps/desktop/src/renderer/lib/new-screens-a11y.test.ts`: the report, subscription, extensions
   health and team controls keep the action description (`hint`, `ariaLabel`, `accessibilityHint`,
   `accessibilityLabel`) that names what a repeated "Test", "Pause" or "Retry" does.
+- `apps/desktop/src/renderer/lib/dynamic-type.test.ts`: the card heading scales with the text
+  style and wraps over its accessory, the iOS and Compose modal headers grow instead of clipping,
+  and the report sheet stacks its actions at an accessibility text size.
 - `apps/desktop/src/renderer/lib/catalogs.test.ts`: every complete catalog has the same keys as
   Simplified Chinese and keeps its `{token}` slots; no value keeps an ASCII `?` its key was not
   written with (the signature of an encoding-damaged import); the Arabic start has only real keys,

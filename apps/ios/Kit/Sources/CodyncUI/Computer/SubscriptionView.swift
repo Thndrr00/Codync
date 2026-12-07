@@ -48,18 +48,22 @@ public struct SubscriptionView: View {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: icon(data.status))
                     .foregroundStyle(data.status == "failed" ? Palette.danger : Palette.secondary)
-                    .frame(width: 22)
+                    .frame(minWidth: 22)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(L10n.tr(data.notice))
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(L10n.tr(data.nextStep))
                         .font(.caption)
                         .foregroundStyle(Palette.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    // The state tag sits under the notice at a large text size instead of squeezing it.
+                    Text(L10n.tr(stateLabel(data.status)))
+                        .font(.caption)
+                        .foregroundStyle(data.status == "failed" ? Palette.danger : Palette.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text(L10n.tr(stateLabel(data.status)))
-                    .font(.caption)
-                    .foregroundStyle(data.status == "failed" ? Palette.danger : Palette.secondary)
             }
             if data.plan == "managed", !data.provider.available {
                 Text(L10n.tr(data.provider.notice))
