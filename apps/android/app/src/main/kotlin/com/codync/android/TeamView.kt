@@ -581,14 +581,12 @@ private suspend fun storeHandoff(store: AppStore, title: String, context: String
             row {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (actor in devices) {
-                        row {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth().clickable {
-                                    selected = if (actor.actor in selected) selected - actor.actor else selected + actor.actor
-                                }) {
-                                Symbol(if (actor.actor in selected) "checkmark.square.fill" else "square", size = 16.dp)
-                                Text(actor.name, style = Type.subheadline, color = Palette.text)
-                            }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                selected = if (actor.actor in selected) selected - actor.actor else selected + actor.actor
+                            }) {
+                            Symbol(if (actor.actor in selected) "checkmark.square.fill" else "square", size = 16.dp)
+                            Text(actor.name, style = Type.subheadline, color = Palette.text)
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
