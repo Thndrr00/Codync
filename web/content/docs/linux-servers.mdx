@@ -57,6 +57,20 @@ ssh -N -L 19333:127.0.0.1:19222 your-server &
 CODYNC_TOKEN=$(ssh your-server 'cat ~/.codync/token') codync-host tui --url http://127.0.0.1:19333
 ```
 
+## Your own services on a headless server
+
+The services that open in a window in the app keep their address on the computer, and the same
+address can be set from a terminal when there is no Settings page:
+
+```sh
+codync-host services                  # each service, its address, its last check
+codync-host services set gitea https://git.example.com
+codync-host services check all        # ask every instance with an address
+codync-host services clear gitea      # forget it
+```
+
+They still need their own containers or packages on that machine; the host doesn't start them.
+
 ## Use the desktop app over SSH
 
 The desktop app on macOS, Linux or Windows can run the server's bots alongside its own. Open **Settings → Computers**, and under **Over SSH** choose **Add SSH computer**. Fill in the host (an SSH alias or hostname) and, if your SSH config doesn't already set them, the user, port and key. Sign-in must work with a key or ssh-agent: nothing prompts for a password. On the first connection, compare the host key fingerprint with the server's, then choose **Trust and connect**.
