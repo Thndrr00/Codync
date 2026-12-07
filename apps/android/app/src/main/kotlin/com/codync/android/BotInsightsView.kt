@@ -141,6 +141,14 @@ import com.codync.android.design.*
                 row { ValueRow("Via", screencontrol.via) }
                 row { ValueRow("Idle limit", "${screencontrol.idle / 1000} s") }
             }
+            val windowrows = insights.windowrows
+            CardSection("Window rows") {
+                row { Text(windowrows.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Rows", windowrows.rows.toString()) }
+                row { ValueRow("Known", windowrows.known.toString()) }
+                row { ValueRow("Changes", windowrows.changes.toString()) }
+                row { ValueRow("First line", windowrows.line.ifEmpty { "-" }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

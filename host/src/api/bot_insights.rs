@@ -5329,6 +5329,39 @@ fn screen_control_view() -> Value {
     })
 }
 
+/// What a bot has read of a window, from AppuBot.
+fn computer_view() -> Value {
+    use crate::bdots_computer_view as v;
+
+    let known = vec![
+        json!({"index": 0, "role": "AXButton", "label": "Save", "value": "", "token": "a"}),
+        json!({"index": 1, "role": "AXStaticText", "label": "", "value": "old", "token": "b"}),
+    ];
+    let (ids, next) = v::whole_ids(&known);
+    let list = vec![
+        json!({"index": 0, "role": "AXButton", "label": "Save", "value": "", "token": "a"}),
+        json!({"index": 1, "role": "AXStaticText", "label": "", "value": "new", "token": "b"}),
+        json!({"index": 2, "role": "AXButton", "label": "Cancel", "value": "", "token": "c"}),
+    ];
+    let changes = v::read_changes(&known, &ids, next, "", &list, "").unwrap_or(Value::Null);
+    let lines: Vec<String> = changes["lines"]
+        .as_array()
+        .map_or_else(Vec::new, |lines| lines.iter().filter_map(|line| line.as_str().map(str::to_owned)).collect());
+    json!({
+        "headline": format!("{} · {} · {}", known.len(), list.len(), v::MAX_ELEMENTS),
+        "tone": if v::change_count(&lines) == 0 { "secondary" } else { "good" },
+        "icon": "rectangle.on.rectangle",
+        "rows": list.len(),
+        "known": known.len(),
+        "changes": v::change_count(&lines),
+        "max": v::MAX_ELEMENTS,
+        "text": v::list_text(&list),
+        "line": lines.first().cloned().unwrap_or_default(),
+        "shown": v::shows_text("", &list, "cancel"),
+        "summary": v::summary(list.len(), known.len(), v::change_count(&lines)),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5596,6 +5629,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "outsideapi": outside_api_view(),
         "linkedcomputer": linked_computer_view(),
         "screencontrol": screen_control_view(),
+        "windowrows": computer_view(),
         "description": description,
         "model": model,
         "provider": provider,

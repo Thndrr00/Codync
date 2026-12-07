@@ -217,6 +217,7 @@ data class BotInsights(
     val outsideapi: InsightOutsideApi = InsightOutsideApi(),
     val linkedcomputer: InsightLinkedComputer = InsightLinkedComputer(),
     val screencontrol: InsightScreenControl = InsightScreenControl(),
+    val windowrows: InsightWindowRows = InsightWindowRows(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -340,6 +341,15 @@ data class InsightScreenControl(
     val held: Boolean = false, val mine: Boolean = false, val canTake: Boolean = false,
     val via: String = "", val left: Long = 0, val idle: Long = 0,
     val refused: Boolean = false, val text: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of what a bot has read of a window. */
+@Serializable
+data class InsightWindowRows(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val rows: Long = 0, val known: Long = 0, val changes: Long = 0, val max: Long = 0,
+    val text: String = "", val line: String = "", val shown: Boolean = false,
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

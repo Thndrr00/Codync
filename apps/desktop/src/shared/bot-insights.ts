@@ -178,6 +178,20 @@ export interface InsightScreenControl {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightWindowRows {
+  headline: string
+  tone: string
+  icon: string
+  rows: number
+  known: number
+  changes: number
+  max: number
+  text: string
+  line: string
+  shown: boolean
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3044,6 +3058,7 @@ export interface BotInsights {
   outsideapi: InsightOutsideApi
   linkedcomputer: InsightLinkedComputer
   screencontrol: InsightScreenControl
+  windowrows: InsightWindowRows
   routines: InsightRoutine[]
   usage: {
     used: number

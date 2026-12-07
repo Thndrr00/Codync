@@ -214,6 +214,7 @@ public struct BotInsights: Decodable, Sendable {
     public let outsideapi: InsightOutsideApi
     public let linkedcomputer: InsightLinkedComputer
     public let screencontrol: InsightScreenControl
+    public let windowrows: InsightWindowRows
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -433,6 +434,21 @@ public struct InsightScreenControl: Decodable, Sendable {
     public let idle: Int
     public let refused: Bool
     public let text: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of what a bot has read of a window.
+public struct InsightWindowRows: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let rows: Int
+    public let known: Int
+    public let changes: Int
+    public let max: Int
+    public let text: String
+    public let line: String
+    public let shown: Bool
     public let summary: [InsightSummaryRow]
 }
 

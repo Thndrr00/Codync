@@ -215,6 +215,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let windowrows = &data["windowrows"];
+    if windowrows.is_object() {
+        line(buf, &mut y, tr("Window rows").into_owned(), t.bold.patch(t.panel));
+        let headline = windowrows["headline"].as_str().unwrap_or("");
+        let rows = windowrows["rows"].as_u64().unwrap_or(0);
+        let changes = windowrows["changes"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} - {rows} rows - {changes} changes"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

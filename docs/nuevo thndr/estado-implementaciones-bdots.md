@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Filas de ventana de AppuBot (19 adiciones + UI en 4 clientes)
+
+`bdots_computer_view.rs` añade 13 helpers puros y 6 constantes adaptados de
+`apps/desktop/src/main/core/services/computerView.ts` de **AppuBot** (Apache 2.0): lo que un bot ya leyó
+de los elementos de una ventana, para que una mirada posterior diga solo lo que cambió. Da el estado
+inicial de una vista, la línea de una fila (`[12] Button "Save" = "…"`, sin el prefijo `AX`, recortada),
+la lista entera de una primera mirada, la clave por la que se distinguen dos filas (rol y etiqueta), las
+filas agrupadas en el orden del recorrido, los números de una lectura completa y dónde empieza el
+siguiente, cómo siguen los números conocidos a sus filas en un recorrido que el bot no vio (una fila
+desaparecida o con sus semejantes cambiadas pierde el número), el cambio como líneas `+` / `~` / `-` con
+la decisión de enviar la lista entera cuando cambió demasiado, si la ventana muestra un texto, cuántas
+líneas de cambio hay y la marca que lleva una línea. El endpoint `botInsights` añade el campo
+`windowrows`; la sección «Window rows» se muestra en los cuatro clientes. Reutiliza `bdots_agent_input`
+y `bdots_desk`.
+
 ## Control de pantalla de AppuBot (22 adiciones + UI en 4 clientes)
 
 `bdots_screen_control.rs` añade 19 helpers puros y 3 constantes adaptados de

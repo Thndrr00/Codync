@@ -82,6 +82,10 @@ struct BotInsightsSection: View {
                     Text(screencontrol.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Held")): \(screencontrol.held ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Mine")): \(screencontrol.mine ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let windowrows = insights.windowrows
+                    Text(windowrows.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Rows")): \(windowrows.rows)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Changes")): \(windowrows.changes)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
