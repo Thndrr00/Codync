@@ -27,6 +27,18 @@ paired: a group that is not allowed is ignored. The decision lives in `host/src/
 (approve/deny). The message is stopped at the allow list in `host/src/whatsapp/inbox.rs`, before it is
 queued, and `host/src/whatsapp/incoming.rs` repeats the same gate before it reaches a bot.
 
+A bot's approval card is answered by the number of its option, or by the words `approve`/`yes` for
+the first and `deny`/`no` for the second, as OpenBot's WhatsApp does (`host/src/whatsapp/outgoing.rs`).
+The words count only while the card is pending, so an ordinary chat message is never taken as an
+answer.
+
+## Answering a bot's card
+
+A permission card a bot raises in the chat arrives as a numbered list of its options. A person
+answers with the option's number, or with a word: `approve` or `yes` picks the first option and
+`deny` or `no` the second, as OpenBot's WhatsApp answers do (`host/src/whatsapp/outgoing.rs`). A
+word only counts while a card is pending; anything else is a normal message for the bot.
+
 ## Photos, documents and SVG
 
 A reply's file leaves by its extension, in `host/whatsapp-bridge/media.mjs`:

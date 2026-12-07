@@ -78,8 +78,8 @@ impl WhatsApp {
 
     /// Selects the original ACP option id by its displayed number, including Hermes clarifications.
     pub(super) async fn answer_card(&self, hub: &Arc<Hub>, chat: &str, sender: &str, text: &str) -> bool {
-        let Ok(number) = text.trim().parse::<usize>() else { return false };
         let Some(id) = hub.store.whatsapp_card(chat, sender) else { return false };
+        let Some(number) = picked(text) else { return false };
         let card = hub.store.entry(&id).filter(|e| e.kind == "permission" && e.data["status"] == "pending");
         let Some(card) = card else {
             hub.store.forget_whatsapp_card(chat, &id).ok();
@@ -115,5 +115,30 @@ impl WhatsApp {
         };
         let _ = self.send_message(chat, &line, None, None, None).await;
         true
+    }
+}
+
+/// The option a reply picks on a pending card: its number, or the words OpenBot accepts on
+/// WhatsApp (`approve`/`yes` for the first, `deny`/`no` for the second).
+fn picked(text: &str) -> Option<usize> {
+    match text.trim().to_ascii_lowercase().as_str() {
+        "approve" | "yes" => Some(1),
+        "deny" | "no" => Some(2),
+        other => other.parse().ok(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::picked;
+
+    #[test]
+    fn a_pending_card_is_answered_by_a_number_or_by_a_word() {
+        assert_eq!(picked("2"), Some(2));
+        assert_eq!(picked(" APPROVE "), Some(1));
+        assert_eq!(picked("Yes"), Some(1), "case does not matter");
+        assert_eq!(picked("no"), Some(2));
+        assert_eq!(picked("3"), Some(3), "a card with more options still takes its number");
+        assert_eq!(picked("maybe"), None, "anything else goes to the bot");
     }
 }

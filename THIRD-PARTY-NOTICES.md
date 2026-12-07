@@ -45,7 +45,8 @@ allowed). `tools/import-openbot-tenant.mjs`,
 `host/src/market/openbot/tenant.json` and `host/src/market/openbot/tenant.rs` (the tenant package's
 `agents.yaml`/`agents/` bot format, its `built-in`, `remote-ag-ui` and `remote-mastra` kinds, and the
 example package's two built-in prompts, from `docs/configuration.md` and `examples/fintech/`; the
-YAML reader is rewritten and reads no environment values).
+YAML reader is rewritten and reads no environment values). `host/src/whatsapp/outgoing.rs` (the
+words a pending card accepts on WhatsApp, from `src/backend/messaging/whatsapp/whatsapp-events.ts`).
 
 Source: https://github.com/CopilotKit/OpenBot
 
