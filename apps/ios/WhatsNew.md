@@ -6,6 +6,22 @@ any left). tools/asc-submit.py reads the released version's section;
 a version without one gets a generic "Bug fixes and improvements" line. Delete old sections.
 -->
 
+## 2.59.0
+
+### zh-Hant
+- 輸入訊息時打「/」會列出指令，並提示可用的參數（例如 /fast on、/template 專案範本）；缺少或錯誤的參數會在送出前先被擋下，並說明原因。
+- 每個專案可儲存提示範本，內含 {{變數}}：填入後先顯示實際送出的內容，必填變數未填時無法使用。
+- 自己送出的訊息可以編輯，並保留每個舊版本：可比較差異或還原；聊天中會標示「已編輯」。
+- 任一訊息都可以改在獨立討論串中回覆，主聊天只留一行；討論串結束時只收到一則彙總通知。
+- 附件有明確上限：每個檔案 100 MB、每則訊息最多 20 個檔案、合計 256 MB，並在加入前就告知。
+
+### en-US
+- Typing `/` in the message box lists the commands and the values they take (`/fast on`, `/template` for a project prompt); a missing or unknown argument is refused before sending, with the reason.
+- Each project can save prompt templates with `{{variables}}`: fill them, see the text as it will be sent, and keep **Use prompt** off until every required variable is filled.
+- Your own messages can be edited with every earlier version kept: compare the difference or restore one; the chat marks the message as edited.
+- Any message can be answered in a thread of its own, leaving one line in the chat and sending a single summary alert when the thread closes.
+- Attachments have clear limits — each file 100 MB, at most 20 files per message and 256 MB together — stated before you add them.
+
 ## 2.58.0
 
 ### zh-Hant

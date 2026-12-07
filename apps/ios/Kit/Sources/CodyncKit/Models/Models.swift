@@ -56,6 +56,11 @@ public struct Entry: Codable, Identifiable, Hashable, Sendable {
         !isInternal && (kind == "user" || (kind == "agent" && data.final == true)) && !id.hasPrefix("local-")
     }
 
+    /// A message the user wrote, which can be edited with its history (`editMessage`) once the computer has it.
+    public var isEditable: Bool {
+        !isInternal && kind == "user" && !id.hasPrefix("local-")
+    }
+
     /// How a reply quotes this message until the computer's own quote arrives: who wrote it and its
     /// text, or its file names.
     public var replyQuote: ReplyQuote {
@@ -256,6 +261,45 @@ public struct Hello: Codable, Sendable {
     public var latestVersion: String?
     /// This phone paired without the computer joining its account: it calls `joinAccount` to finish (older hosts: nil).
     public var joinAccount: Bool?
+    /// What one message may carry (files, size and total); nil from a host older than 2.59.0 (use the defaults).
+    public var attachmentLimits: AttachmentLimits?
+}
+
+/// The attachment limits the host announces in `hello` (`host/src/chat/uploads.rs`): one message's files, each one's
+/// bytes and their total, the same in every client.
+public struct AttachmentLimits: Codable, Hashable, Sendable {
+    public var maxFileSize: Int64
+    public var maxFiles: Int
+    public var maxTotal: Int64
+
+    public init(maxFileSize: Int64, maxFiles: Int, maxTotal: Int64) {
+        self.maxFileSize = maxFileSize
+        self.maxFiles = maxFiles
+        self.maxTotal = maxTotal
+    }
+
+    /// What every client uses until its host says otherwise.
+    public static let standard = AttachmentLimits(maxFileSize: 100 * 1024 * 1024, maxFiles: 20, maxTotal: 256 * 1024 * 1024)
+
+    /// Why these files can't all go with one message, in the words the other clients show: the first file over the
+    /// limit is named, then too many files, then their total. nil when they fit.
+    public func problem(_ files: [(name: String, size: Int64)]) -> String? {
+        let megabytes = maxFileSize / 1024 / 1024
+        if let big = files.first(where: { $0.size > maxFileSize }) {
+            return L10n.tr("{name} is larger than {n} MB.")
+                .replacingOccurrences(of: "{name}", with: big.name)
+                .replacingOccurrences(of: "{n}", with: "\(megabytes)")
+        }
+        if files.count > maxFiles {
+            return L10n.tr("A message carries at most {n} files.").replacingOccurrences(of: "{n}", with: "\(maxFiles)")
+        }
+        let total = files.reduce(0) { $0 + $1.size }
+        if total > maxTotal {
+            return L10n.tr("These files weigh more than {n} MB together.")
+                .replacingOccurrences(of: "{n}", with: "\(maxTotal / 1024 / 1024)")
+        }
+        return nil
+    }
 }
 
 public struct RecentWorkspace: Codable, Sendable, Identifiable {

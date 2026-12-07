@@ -83,6 +83,12 @@ public struct EntryData: Codable, Hashable, Sendable {
     public var answers: [AnsweredQuestion]?
     /// user: the answers card this message answers, when the user answered one.
     public var answersTo: String?
+    /// user: the text this message answered before its author edited it (`editMessage`).
+    public var editedFrom: String?
+    /// user: when its last edit was saved, epoch ms.
+    public var editedAt: Int64?
+    /// notice: the branch's `threadId` a reply-in-thread row opens.
+    public var branchThread: String?
 
     public init(text: String? = nil, status: String? = nil, clientNonce: String? = nil) {
         self.text = text

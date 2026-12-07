@@ -61,11 +61,21 @@ public struct BranchesView: View {
     @State private var open: Branch?
     @State private var name = ""
     @State private var color = "blue"
+    /// A branch the caller named (`branch:<id>`), opened once its list arrives.
+    @State private var openingReplyThread: String?
     @Environment(BotStore.self) private var store
 
     public init(botId: String) {
         self.botId = botId
         _model = State(initialValue: BranchesModel(botId: botId))
+    }
+
+    /// Opens this view already on one branch, named by its `threadId` (`branch:<id>`): the reply-in-thread sheet sends
+    /// the branch it just opened, so its conversation shows without a second tap.
+    init(botId: String, openingReplyThread thread: String?) {
+        self.botId = botId
+        _model = State(initialValue: BranchesModel(botId: botId))
+        _openingReplyThread = State(initialValue: thread)
     }
 
     public var body: some View {
@@ -139,6 +149,13 @@ public struct BranchesView: View {
         }
         .background(Palette.background)
         .task { await model.load(store) }
+        // The reply-in-thread sheet names the branch it just opened: show its conversation once the list has it.
+        .onChange(of: model.branches.map(\.id), initial: true) { _, ids in
+            guard let thread = openingReplyThread,
+                  let branch = model.branches.first(where: { "branch:\($0.id)" == thread }), ids.contains(branch.id) else { return }
+            open = branch
+            openingReplyThread = nil
+        }
         .codyncSheet(item: $open) { branch in
             BranchConversationView(botId: botId, branch: branch) { next in
                 model.replace(next)

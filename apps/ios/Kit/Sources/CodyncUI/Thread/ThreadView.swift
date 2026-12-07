@@ -15,6 +15,12 @@ public struct ThreadView: View {
     @State var showOutline = false
     /// The message the composer's next send quotes.
     @State var replyingTo: Entry?
+    /// The message whose edit history is open.
+    @State var editingMessage: Entry?
+    /// The message a thread reply answers.
+    @State var threadReply: Entry?
+    /// The branch a reply-in-thread just opened, so its conversation shows at once (`branch:<id>`).
+    @State var requestedBranchThread: String?
     @State var botChat: BotChatTarget?
     @State var openArtifact: ArtifactTarget?
     @State var openCall: Entry?
@@ -108,6 +114,18 @@ public struct ThreadView: View {
             .codyncSheet(isPresented: $showBranches) {
                 BranchesView(botId: botId)
             }
+            .codyncSheet(item: $editingMessage) { entry in
+                EditMessageView(entry: entry)
+            }
+            .codyncSheet(item: $threadReply) { entry in
+                ThreadReplyView(entry: entry) { root in
+                    threadReply = nil
+                    requestedBranchThread = root
+                }
+            }
+            .codyncSheet(isPresented: Binding(get: { requestedBranchThread != nil }, set: { if !$0 { requestedBranchThread = nil } })) {
+                BranchesView(botId: botId, openingReplyThread: requestedBranchThread)
+            }
             .codyncSheet(isPresented: $showOutline) {
                 ConversationOutlineView(botId: botId)
             }
@@ -151,10 +169,13 @@ public struct ThreadView: View {
                 ChatRow(entry: e, groupStart: groupStart, chat: bot, openTrace: { showTrace = true },
                         // An update card takes the composer's place, so there's nothing to reply with.
                         reply: e.isReplyable && model.mismatch == nil ? { reply(to: e) } : nil,
+                        replyInThread: e.isReplyable && model.mismatch == nil ? { threadReply = e } : nil,
+                        edit: e.isEditable && model.mismatch == nil ? { editingMessage = e } : nil,
                         // In a group, the bot whose agent failed.
                         addFallback: { details = DetailsRequest(botId: e.data.author ?? e.botId) },
                         openArtifact: { openArtifact = ArtifactTarget(botId: e.botId, id: $0.id, title: $0.title) },
-                        openCall: { openCall = e })
+                        openCall: { openCall = e },
+                        openThread: { requestedBranchThread = $0 })
                     .equatable()
             }
         }

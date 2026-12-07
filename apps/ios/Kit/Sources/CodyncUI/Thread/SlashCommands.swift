@@ -2,7 +2,7 @@ import CodyncKit
 
 /// A command in the composer's `/` list.
 struct SlashCommand: Identifiable, Equatable {
-    enum Action: Hashable { case fast, replies, skill(String) }
+    enum Action: Hashable { case fast, replies, template, skill(String) }
 
     /// What follows the `/`.
     let name: String
@@ -16,8 +16,10 @@ struct SlashCommand: Identifiable, Equatable {
 }
 
 /// The composer's `/` commands, listed while the draft is just `/partial`, the same in a group: Fast mode runs here
-/// through the host's `updateBot` (a group's on each member; a new session is in the bot's menu); a skill fills in `/<id> `, and the host turns that message into "read this skill first"
-/// (`host/src/market/skills.rs` `expand_command`). docs/features/marketplace.md, "Commands".
+/// through the host's `updateBot` (a group's on each member; a new session is in the bot's menu); a skill fills in
+/// `/<id> `, and the host turns that message into "read this skill first" (`host/src/market/skills.rs`
+/// `expand_command`); `/template` opens the project's prompt templates. The host's own catalog (`slashCommands`,
+/// `host/src/chat/slash.rs`) names the arguments each takes. docs/features/chat-commands.md, "Commands".
 enum SlashCommands {
     /// The command name being typed after a leading `/`, before any space.
     static func query(_ draft: String) -> String? {
@@ -47,16 +49,17 @@ enum SlashCommands {
     /// Fast mode, while the bot (or a member of the group) shows it.
     private static func builtIn(_ bot: Bot, members: [Bot]) -> [SlashCommand] {
         let replies = SlashCommand(name: "replies", icon: "text.bubble", title: "Saved replies", detail: "Insert or save text, prompts and code", warning: false, action: .replies)
+        let template = SlashCommand(name: "template", icon: "text.justify.left", title: "Prompt template", detail: "Fill a saved prompt of this project", warning: false, action: .template)
         let fast: (detail: String, state: Bot.FastModeState)
         if bot.isGroup {
             let group = GroupFastMode(members)
-            guard !group.members.isEmpty else { return [replies] }
+            guard !group.members.isEmpty else { return [replies, template] }
             fast = (group.detail, group.state)
         } else {
-            guard bot.fastModeShown else { return [replies] }
+            guard bot.fastModeShown else { return [replies, template] }
             fast = (bot.fastModeDetail, bot.fastModeState)
         }
-        return [replies, SlashCommand(name: "fast", icon: "bolt", title: "Fast mode", detail: fast.detail,
+        return [replies, template, SlashCommand(name: "fast", icon: "bolt", title: "Fast mode", detail: fast.detail,
                              warning: fast.state == .refused, action: .fast)]
     }
 }

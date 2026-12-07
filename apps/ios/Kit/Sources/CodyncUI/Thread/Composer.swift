@@ -32,6 +32,9 @@ struct Composer: View {
     /// Files going out with the next message.
     @State private var files: [OutgoingFile] = []
     @State private var repliesOpen = false
+    @State private var templatesOpen = false
+    /// The host's `/` command catalog for this chat, read once (`slashCommands`).
+    @State private var catalog: [HostSlashCommand] = []
     @State private var pickingFiles = false
     @State private var pickingPhotos = false
     @State private var photoItems: [PhotosPickerItem] = []
@@ -88,12 +91,31 @@ struct Composer: View {
         return SlashCommands.list(for: bot, members: members, query: query, skills: model.installedSkills)
     }
 
+    /// An argument being typed after a command (`/fast o`): the host's values for it, filtered.
+    private var argument: SlashArgumentPick? {
+        guard SlashCommands.query(draft) == nil else { return nil }
+        return SlashArguments.of(catalog, draft: draft)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if !commands.isEmpty {
                 CommandList(commands: commands, pick: run)
                     .padding(.horizontal, 16)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            if let argument {
+                HStack(spacing: 6) {
+                    ForEach(argument.values, id: \.self) { value in
+                        Button { draft = SlashArguments.completed(draft, argument: argument, value: value); focused = true } label: {
+                            Text(value).font(.subheadline).foregroundStyle(Palette.text)
+                                .padding(.horizontal, 10).padding(.vertical, 6)
+                                .background(Palette.surface, in: Capsule())
+                        }
+                        .buttonStyle(PressScale())
+                    }
+                }
+                .padding(.horizontal, 16)
             }
             if model.draftConflicts[botId] != nil {
                 HStack(spacing: 8) {
@@ -125,9 +147,17 @@ struct Composer: View {
         }
         .animation(Motion.layout, value: suggestions.map(\.id))
         .animation(Motion.layout, value: commands.map(\.id))
+        .animation(Motion.layout, value: argument?.values ?? [])
+        .task { catalog = (try? await model.withLink { try await $0.slashCommands(botId: botId) }) ?? [] }
         .codyncSheet(isPresented: $repliesOpen) {
             SavedRepliesView(botId: botId, draft: draft) { text in
                 draft = SlashCommands.query(draft) != nil ? text : draft + text
+                focused = true
+            }
+        }
+        .codyncSheet(isPresented: $templatesOpen) {
+            PromptTemplatesView(botId: botId) { text in
+                draft = draft.trimmingCharacters(in: .whitespaces).hasPrefix("/") ? text : (draft.isEmpty ? text : "\(draft)\n\(text)")
                 focused = true
             }
         }
@@ -372,13 +402,16 @@ struct Composer: View {
 
     private func append(_ new: [OutgoingFile]) {
         guard canAttach else { return }
-        for file in new {
-            guard file.data.count <= OutgoingFile.maxSize else {
-                model.lastError = "\(file.name) is larger than 100 MB."
-                continue
-            }
-            files.append(file)
+        let limits = model.hello?.attachmentLimits ?? .standard
+        var accepted = new
+        // The same limits every client enforces before uploading, named once (`AttachmentLimits.problem`).
+        let sizes = (files + accepted).map { (name: $0.name, size: Int64($0.data.count)) }
+        if let problem = limits.problem(sizes) {
+            model.lastError = problem
+            // Nothing over the per-file limit joins the box; the rest do not either, so the message stays under the total.
+            accepted = []
         }
+        files.append(contentsOf: accepted)
     }
 
     /// Images (or files) on the clipboard become attachments.
@@ -410,6 +443,8 @@ struct Composer: View {
         switch command.action {
         case .replies:
             withAnimation(Motion.layout) { repliesOpen = true }
+        case .template:
+            withAnimation(Motion.layout) { templatesOpen = true }
         case .fast:
             model.toggleFastMode(bot)
             draft = ""
@@ -431,6 +466,28 @@ struct Composer: View {
         dictation.stop()
         if files.isEmpty, let command = SlashCommands.builtIn(for: bot, members: members, draft: draft) { return run(command) }
         guard canSend else { return }
+        // A message that starts with `/` is checked on the host first (`resolveSlashCommand`): an unknown command, a
+        // missing argument or a bad value is refused before anything is sent. `/template <name>` opens the picker.
+        if draft.trimmingCharacters(in: .whitespaces).hasPrefix("/") {
+            let typed = draft
+            Task {
+                do {
+                    let answer = try await model.withLink { try await $0.resolveSlashCommand(botId: botId, text: typed) }
+                    if answer.command == "template", answer.templateId != nil {
+                        templatesOpen = true
+                    } else {
+                        sendTyped()
+                    }
+                } catch {
+                    model.lastError = error.localizedDescription
+                }
+            }
+            return
+        }
+        sendTyped()
+    }
+
+    private func sendTyped() {
         withAnimation(Motion.reduced(Motion.conversation, reduceMotion)) {
             guard model.sendComposerDraft(to: botId, draft: draftKey, replyTo: artifact?.replyQuote ?? replyingTo?.replyQuote,
                                           files: files, thread: thread) else { return }

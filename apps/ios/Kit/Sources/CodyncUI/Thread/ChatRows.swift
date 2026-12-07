@@ -12,12 +12,18 @@ struct ChatRow: View {
     let openTrace: () -> Void
     /// Quotes this message in the composer; nil where it can't be.
     var reply: (() -> Void)?
+    /// Answers this message in a thread of its own (`replyInThread`); nil where it can't be.
+    var replyInThread: (() -> Void)?
+    /// Opens this message's edit history; nil for a bot's message.
+    var edit: (() -> Void)?
     /// A failure notice's "Add a fallback": the bot's details.
     var addFallback: (() -> Void)?
     /// An artifact card's artifact, full size.
     var openArtifact: ((ArtifactRef) -> Void)?
     /// A voice call's line: the call's conversation.
     var openCall: (() -> Void)?
+    /// A reply-in-thread row's branch: its own conversation.
+    var openThread: ((String) -> Void)?
     @Environment(BotStore.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -25,7 +31,15 @@ struct ChatRow: View {
         switch entry.kind {
         case "user":
             VStack(alignment: .trailing, spacing: 4) {
-                UserBubble(entry: entry, botWorking: chat?.isWorking == true, reply: reply)
+                UserBubble(entry: entry, botWorking: chat?.isWorking == true, reply: reply, replyInThread: replyInThread, edit: edit)
+                if let root = entry.data.branchThread, let openThread {
+                    Button { openThread(root) } label: {
+                        Label("Open the thread", systemImage: "text.bubble")
+                            .font(.footnote)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Palette.accent)
+                }
                 ReactionsRow(entry: entry)
             }
             .animation(Motion.reduced(Motion.layout, reduceMotion), value: entry.data.reactions)
@@ -34,7 +48,7 @@ struct ChatRow: View {
         case "agent":
             VStack(alignment: .leading, spacing: 4) {
                 if chat?.isGroup == true, groupStart { AuthorLabel(botId: entry.data.author) }
-                AgentBubble(entry: entry, openTrace: openTrace, reply: reply, openArtifact: openArtifact)
+                AgentBubble(entry: entry, openTrace: openTrace, reply: reply, replyInThread: replyInThread, openArtifact: openArtifact)
                 ReactionsRow(entry: entry)
                     .padding(.leading, chat?.isGroup == true ? 34 : 0)
             }
@@ -120,6 +134,8 @@ struct UserBubble: View {
     let entry: Entry
     let botWorking: Bool
     var reply: (() -> Void)?
+    var replyInThread: (() -> Void)?
+    var edit: (() -> Void)?
     @Environment(BotStore.self) private var model
 
     var body: some View {
@@ -149,7 +165,9 @@ struct UserBubble: View {
                 .background(Palette.bubbleUser, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .contextActions(reactions: model.reactionPick(entry)) {
                     var items = [MenuItem("Copy", icon: "square.on.square") { Pasteboard.copy(entry.data.text) }]
+                    if let edit { items.append(MenuItem("Edit", icon: "pencil", action: edit)) }
                     if let reply { items.append(MenuItem("Reply", icon: "arrowshape.turn.up.left", action: reply)) }
+                    if let replyInThread { items.append(MenuItem("Reply in a thread", icon: "text.bubble", action: replyInThread)) }
                     return items
                 }
     }
@@ -194,6 +212,7 @@ struct AgentBubble: View {
     let entry: Entry
     let openTrace: () -> Void
     var reply: (() -> Void)?
+    var replyInThread: (() -> Void)?
     var openArtifact: ((ArtifactRef) -> Void)?
     @Environment(BotStore.self) private var model
 
@@ -217,6 +236,7 @@ struct AgentBubble: View {
                         MenuItem("Show what it did", icon: "list.bullet", action: openTrace),
                     ]
                     if let reply { items.insert(MenuItem("Reply", icon: "arrowshape.turn.up.left", action: reply), at: 1) }
+                    if let replyInThread { items.insert(MenuItem("Reply in a thread", icon: "text.bubble", action: replyInThread), at: reply == nil ? 1 : 2) }
                     return items
                 }
         }

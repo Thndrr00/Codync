@@ -10,6 +10,13 @@ private let installed = [("pdf", "PDF"), ("code-review", "Code Review"), ("xlsx"
     InstalledSkill(id: $0.0, name: $0.1, description: "", source: "custom", path: "")
 }
 
+/// The built-ins that always show; a test that counts Fast mode or skills leaves them out.
+private let alwaysShown: Set<String> = ["replies", "template"]
+
+private extension Array where Element == SlashCommand {
+    var withoutBuiltIns: [SlashCommand] { filter { !alwaysShown.contains($0.name) } }
+}
+
 @Test func aLeadingSlashOpensTheListUntilTheNameEnds() {
     #expect(SlashCommands.query("/") == "")
     #expect(SlashCommands.query("/pd") == "pd")
@@ -19,12 +26,12 @@ private let installed = [("pdf", "PDF"), ("code-review", "Code Review"), ("xlsx"
 
 @Test func builtInCommandsComeFirstThenOnlyTheBotsOwnSkills() throws {
     let offered = try bot(#"{"id":"b","skills":["pdf","code-review"],"fastModeSupport":"offered"}"#)
-    #expect(SlashCommands.list(for: offered, query: "", skills: installed).filter { $0.name != "replies" }.map(\.name) == ["fast", "pdf", "code-review"])
-    #expect(SlashCommands.list(for: offered, query: "review", skills: installed).filter { $0.name != "replies" }.map(\.name) == ["code-review"])
-    #expect(SlashCommands.list(for: offered, query: "new", skills: installed).filter { $0.name != "replies" }.isEmpty, "a new session is in the bot's menu")
-    #expect(SlashCommands.list(for: try bot(#"{"id":"b","skills":["pdf"]}"#), query: "xl", skills: installed).filter { $0.name != "replies" }.isEmpty)
-    #expect(SlashCommands.list(for: try bot(#"{"id":"b"}"#), query: "", skills: []).filter { $0.name != "replies" }.map(\.name) == ["fast"], "offered until the agent says otherwise")
-    #expect(SlashCommands.list(for: try bot(#"{"id":"b","fastModeSupport":"unsupported"}"#), query: "", skills: []).filter { $0.name != "replies" }.isEmpty, "no Fast mode on offer")
+    #expect(SlashCommands.list(for: offered, query: "", skills: installed).withoutBuiltIns.map(\.name) == ["fast", "pdf", "code-review"])
+    #expect(SlashCommands.list(for: offered, query: "review", skills: installed).withoutBuiltIns.map(\.name) == ["code-review"])
+    #expect(SlashCommands.list(for: offered, query: "new", skills: installed).withoutBuiltIns.isEmpty, "a new session is in the bot's menu")
+    #expect(SlashCommands.list(for: try bot(#"{"id":"b","skills":["pdf"]}"#), query: "xl", skills: installed).withoutBuiltIns.isEmpty)
+    #expect(SlashCommands.list(for: try bot(#"{"id":"b"}"#), query: "", skills: []).withoutBuiltIns.map(\.name) == ["fast"], "offered until the agent says otherwise")
+    #expect(SlashCommands.list(for: try bot(#"{"id":"b","fastModeSupport":"unsupported"}"#), query: "", skills: []).withoutBuiltIns.isEmpty, "no Fast mode on offer")
 }
 
 @Test func aGroupListsItsMembersFastModeAndTheirSkills() throws {
@@ -32,13 +39,13 @@ private let installed = [("pdf", "PDF"), ("code-review", "Code Review"), ("xlsx"
     let a = try bot(#"{"id":"a","name":"Ann","skills":["pdf"],"fastModeSupport":"offered"}"#)
     let b = try bot(#"{"id":"b","name":"Bo","skills":["xlsx","pdf"],"fastModeSupport":"offered"}"#)
     let none = try bot(#"{"id":"c","name":"Cy","fastModeSupport":"unsupported"}"#)
-    let list = SlashCommands.list(for: group, members: [a, b, none], query: "", skills: installed).filter { $0.name != "replies" }
+    let list = SlashCommands.list(for: group, members: [a, b, none], query: "", skills: installed).withoutBuiltIns
     #expect(list.map(\.name) == ["fast", "pdf", "xlsx"], "Fast mode, then every member's skills once")
     #expect(list.first?.detail == "Turn on for every bot here: faster replies and more usage")
     let skilledOnly = try bot(#"{"id":"d","skills":["code-review"],"fastModeSupport":"unsupported"}"#)
-    #expect(SlashCommands.list(for: group, members: [none, skilledOnly], query: "", skills: installed).filter { $0.name != "replies" }.map(\.name) == ["code-review"],
+    #expect(SlashCommands.list(for: group, members: [none, skilledOnly], query: "", skills: installed).withoutBuiltIns.map(\.name) == ["code-review"],
             "no member shows Fast mode: only skills")
-    #expect(SlashCommands.list(for: group, members: [none], query: "", skills: installed).filter { $0.name != "replies" }.isEmpty)
+    #expect(SlashCommands.list(for: group, members: [none], query: "", skills: installed).withoutBuiltIns.isEmpty)
     #expect(SlashCommands.builtIn(for: group, members: [a, b], draft: "/fast")?.action == .fast)
     #expect(SlashCommands.builtIn(for: group, members: [none], draft: "/fast") == nil)
 }
@@ -56,7 +63,7 @@ private let installed = [("pdf", "PDF"), ("code-review", "Code Review"), ("xlsx"
     #expect(GroupFastMode([on, refused]).detail.hasPrefix("Di: The agent turned it off: requires extra usage"))
     #expect(GroupFastMode([hidden]).state == .off)
     let group = try bot(#"{"id":"g","kind":"group","members":["a","d"]}"#)
-    #expect(SlashCommands.list(for: group, members: [on, refused], query: "", skills: []).filter { $0.name != "replies" }.first?.warning == true)
+    #expect(SlashCommands.list(for: group, members: [on, refused], query: "", skills: []).withoutBuiltIns.first?.warning == true)
 }
 
 @Test func sendingJustABuiltInCommandRunsIt() throws {
@@ -79,8 +86,28 @@ private let installed = [("pdf", "PDF"), ("code-review", "Code Review"), ("xlsx"
     #expect(height(20) == 280)
 }
 
-@Test func savedRepliesAreAvailableWithoutFastModeOrSkills() throws {
+@Test func savedRepliesAndProjectPromptsAreAvailableWithoutFastModeOrSkills() throws {
     let plain = try bot(#"{"id":"b","fastModeSupport":"unsupported"}"#)
     #expect(SlashCommands.list(for: plain, query: "repl", skills: []).map(\.name) == ["replies"])
     #expect(SlashCommands.builtIn(for: plain, draft: "/replies")?.action == .replies)
+    #expect(SlashCommands.builtIn(for: plain, draft: "/template")?.action == .template)
+    #expect(SlashCommands.list(for: plain, query: "temp", skills: []).map(\.name) == ["template"])
+}
+
+@Test func anArgumentCompletesWithTheHostsOwnValues() {
+    let fast = HostSlashCommand(name: "fast", title: "Fast mode", detail: "", kind: "builtin",
+                                 args: [SlashArgument(name: "state", placeholder: "on or off", required: false, values: ["on", "off"])])
+    let template = HostSlashCommand(name: "template", title: "Prompt template", detail: "", kind: "builtin",
+                                    args: [SlashArgument(name: "name", placeholder: "a template", required: true, values: ["Review", "Ship"])])
+    let replies = HostSlashCommand(name: "replies", title: "Saved replies", detail: "", kind: "builtin",
+                                   args: [SlashArgument(name: "query", placeholder: "part of a name", required: false, values: [])])
+    let catalog = [fast, template, replies]
+    #expect(SlashArguments.of(catalog, draft: "/fast ") == nil, "nothing after the space yet")
+    #expect(SlashArguments.of(catalog, draft: "/fast o")?.values == ["on", "off"])
+    #expect(SlashArguments.of(catalog, draft: "/fast of")?.values == ["off"])
+    #expect(SlashArguments.of(catalog, draft: "/template s")?.values == ["Ship"])
+    #expect(SlashArguments.of(catalog, draft: "/template") == nil, "still the bare command")
+    #expect(SlashArguments.of(catalog, draft: "/replies x") == nil, "no listed values")
+    let pick = SlashArguments.of(catalog, draft: "/fast o")
+    #expect(pick.map { SlashArguments.completed("/fast o", argument: $0, value: "off") } == "/fast off ")
 }
