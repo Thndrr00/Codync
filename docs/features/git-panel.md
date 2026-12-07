@@ -9,8 +9,10 @@ runs git itself.
 the current branch, local branches, status rows (`path`, optional `originalPath`, index and worktree
 codes, and a word such as `modified`, `untracked`, `renamed` or `conflict`), the last commit,
 `origin`, the GitHub `owner/repo` when the remote is GitHub, whether the computer has a GitHub
-connection, and ahead/behind counts. `gitDiff {path?, staged?}` returns one bounded patch (1 MiB);
-`gitLog {limit?}` returns up to 100 commits.
+connection, and ahead/behind counts. It also returns `remoteBranches` (what `origin` already has) and
+`defaultBranch` (origin's `HEAD`, else `main`/`master` when one exists), which are the bases a pull
+request can target. `gitDiff {path?, staged?}` returns one bounded patch (1 MiB); `gitLog {limit?}`
+returns up to 100 commits.
 
 Git commands run without a shell, in the workspace, with a 30-second deadline and bounded output.
 They need the bot's **Shell commands** capability.
@@ -34,11 +36,14 @@ vault; a missing connection is an explicit error, not a fallback.
 
 Pull requests are created through the fine-grained token configured in **Settings → GitHub** on the
 computer. The host does not push before opening one; push is a separate approved action, in the
-order a person expects.
+order a person expects. The review says whether the branch is already on `origin` (`pushed`): when it
+isn't, the summary says to push it first and approval refuses until `origin/<branch>` exists, so no
+request is opened against commits GitHub cannot see.
 
 ## Clients
 
 Desktop has the full **Git** tab. iPhone and Android have **Computer → Git** with status, diff,
-commit, branch create/switch, push, history and a pull request form. The terminal UI has the same
-status, diff, commit, branch create (`b`) and switch (`s`), push and pull request; the branch list
-stays visible while `s` asks for the branch to switch to. All four use the same approval step.
+commit, branch create/switch, push, history and a pull request form whose base list starts at
+origin's default branch and only offers branches; the terminal UI has the same status, diff, commit,
+branch create (`b`) and switch (`s`), push and pull request, and shows the branches already on
+origin plus the default branch. All four use the same approval step.
