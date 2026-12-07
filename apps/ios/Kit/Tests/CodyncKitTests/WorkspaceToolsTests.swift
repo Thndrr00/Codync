@@ -27,6 +27,32 @@ import Testing
     #expect(object["botId"] as? String == "b1")
     #expect(object["path"] == nil)
     #expect(object["candidateIds"] == nil)
+    #expect(object["before"] == nil)
+    #expect(object["days"] == nil)
+}
+
+@Test func decodesPagedHistoryAndRetention() throws {
+    let history = try JSONDecoder().decode(WorkspaceHistory.self, from: Data(#"""
+    {"path":"a.md","name":"a.md","events":[{"at":2,"path":"a.md","action":"uploaded","size":4,"actor":"owner"}],
+     "total":3,"next":1}
+    """#.utf8))
+    #expect(history.events.count == 1)
+    #expect(history.next == 1)
+    #expect(history.total == 3)
+
+    let listing = try JSONDecoder().decode(WorkspaceSnapshots.self, from: Data(#"""
+    {"snapshots":[],"retention":{"keep":12,"days":30,"archiveBytes":4096}}
+    """#.utf8))
+    #expect(listing.retention?.keep == 12)
+    #expect(listing.retention?.days == 30)
+
+    let panel = try JSONDecoder().decode(GitPanel.self, from: Data(#"""
+    {"available":true,"repository":true,"branch":"feat/x","branches":[],"status":[],"clean":true,
+     "remote":"git@github.com:acme/site.git","repositoryName":"acme/site","remoteBranches":["main"],
+     "defaultBranch":"main","githubConfigured":true,"ahead":1,"behind":0}
+    """#.utf8))
+    #expect(panel.remoteBranches == ["main"])
+    #expect(panel.defaultBranch == "main")
 }
 
 @Test func decodesComputerHealthWithoutInventingMissingServiceMemory() throws {

@@ -38,6 +38,18 @@ struct ComputerFilesView: View {
                         .background(Capsule().fill(Palette.tertiary.opacity(0.25)).frame(maxWidth: 160), alignment: .leading)
                 }
             }
+            if let failure = model.uploadFailure {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(failure).font(.caption).foregroundStyle(Palette.danger)
+                    HStack(spacing: 8) {
+                        Button("Retry") { Task { await model.retryUpload() } }
+                            .buttonStyle(SecondaryButtonStyle())
+                            .disabled(model.busy)
+                        Button("Dismiss") { model.dismissUpload() }
+                            .buttonStyle(SecondaryButtonStyle())
+                    }
+                }
+            }
             ForEach(model.files) { entry in
                 HStack(spacing: 10) {
                     Image(systemName: entry.directory ? "folder" : entry.link ? "link" : "doc")
@@ -105,6 +117,16 @@ struct ComputerFilesView: View {
                         Text("Preview cut at 128 KiB.").font(.caption2).foregroundStyle(Palette.tertiary)
                     }
                     if showHistory {
+                        HStack(spacing: 6) {
+                            Text("Change history").font(.caption.weight(.semibold)).foregroundStyle(Palette.text)
+                            Spacer(minLength: 0)
+                            Text("\(model.history.count) of \(model.historyTotal)")
+                                .font(.caption2).foregroundStyle(Palette.tertiary)
+                            if model.historyNext != nil {
+                                Button("Older changes") { Task { await model.loadOlderHistory() } }
+                                    .buttonStyle(SecondaryButtonStyle())
+                            }
+                        }
                         ForEach(model.history) { event in
                             HStack(spacing: 6) {
                                 Text(event.action).font(.caption.weight(.semibold)).foregroundStyle(Palette.text)

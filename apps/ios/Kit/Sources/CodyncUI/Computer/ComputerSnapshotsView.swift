@@ -6,6 +6,8 @@ struct ComputerSnapshotsView: View {
     let model: ComputerToolsStore
     @State private var label = ""
     @State private var chosen: Set<String> = []
+    @State private var keep = ""
+    @State private var days = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -21,6 +23,26 @@ struct ComputerSnapshotsView: View {
             }
             Text("A snapshot skips .git, dependencies and build output, and lives outside the workspace. Restoring first takes a “Before restore” snapshot.")
                 .font(.caption).foregroundStyle(Palette.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Text("Retention").font(.caption).foregroundStyle(Palette.secondary)
+                    TextField("Newest kept", text: $keep).fieldBox().frame(maxWidth: 110)
+                    TextField("Age in days", text: $days).fieldBox().frame(maxWidth: 110)
+                    Button("Save") {
+                        let newest = Int(keep) ?? model.retention?.keep ?? 60
+                        Task { await model.saveRetention(keep: newest, days: Int(days)) }
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .disabled(model.busy || Int(keep) == nil)
+                    Button("Clean up now") { Task { await model.cleanUpSnapshots() } }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .disabled(model.busy)
+                }
+                if let retention = model.retention {
+                    Text("Keeping the newest \(retention.keep)\(retention.days.map { ", nothing older than \($0) days" } ?? "")")
+                        .font(.caption2).foregroundStyle(Palette.tertiary)
+                }
+            }
             ForEach(model.snapshots) { snapshot in
                 HStack(spacing: 8) {
                     Button {
@@ -71,7 +93,15 @@ struct ComputerSnapshotsView: View {
             }
             if model.loading { WaitingRow("Reading snapshots…") }
         }
-        .task { await model.loadSnapshots() }
+        .onChange(of: model.retention) {
+            keep = String(model.retention?.keep ?? 60)
+            days = model.retention?.days.map(String.init) ?? ""
+        }
+        .task {
+            await model.loadSnapshots()
+            keep = String(model.retention?.keep ?? 60)
+            days = model.retention?.days.map(String.init) ?? ""
+        }
     }
 
     private func diffRow(_ kind: String, _ row: WorkspaceDiffRow) -> some View {

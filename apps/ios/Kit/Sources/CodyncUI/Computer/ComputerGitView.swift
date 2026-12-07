@@ -106,17 +106,17 @@ struct ComputerGitView: View {
                             TextField("Description", text: $prBody, axis: .vertical).fieldBox()
                             ScrollView(.horizontal) {
                                 HStack(spacing: 6) {
-                                    ForEach(panel.branches.filter { !$0.current }) { item in
-                                        Button(item.name) { base = item.name }
+                                    ForEach(prBases(panel), id: \.self) { name in
+                                        Button(name) { base = name }
                                             .buttonStyle(SecondaryButtonStyle())
-                                            .opacity(base.isEmpty || base == item.name ? 1 : 0.5)
+                                            .opacity(base.isEmpty || base == name ? 1 : 0.5)
                                     }
                                 }
                             }
                             Text(panel.githubConfigured ? "The pull request uses the GitHub connection on this computer." : "Connect GitHub in Settings on this computer first.")
                                 .font(.caption2).foregroundStyle(panel.githubConfigured ? Palette.secondary : Palette.danger)
                             Button("Open pull request") {
-                                let chosenBase = base.isEmpty ? (panel.branches.first(where: { !$0.current })?.name ?? "main") : base
+                                let chosenBase = base.isEmpty ? (panel.defaultBranch ?? panel.branches.first(where: { !$0.current })?.name ?? "main") : base
                                 Task { await model.pullRequest(title: prTitle, text: prBody, base: chosenBase) }
                                 pr = false
                             }
@@ -133,5 +133,15 @@ struct ComputerGitView: View {
             if model.loading { WaitingRow("Reading git…") }
         }
         .task { await model.loadGit() }
+    }
+
+    /// Branches a pull request can target: the default first, then the rest of what origin has.
+    private func prBases(_ panel: GitPanel) -> [String] {
+        var names = Set(panel.remoteBranches ?? [])
+        for item in panel.branches where !item.current { names.insert(item.name) }
+        if let current = panel.branch { names.remove(current) }
+        var ordered = Array(names)
+        if let fallback = panel.defaultBranch, !names.contains(fallback) { ordered.insert(fallback, at: 0) }
+        return Array(ordered.prefix(8))
     }
 }
