@@ -116,19 +116,22 @@ import java.time.format.DateTimeFormatter
                         prompt = tr("What went wrong? What did you expect?"), minLines = 3, maxLines = 8)
                 }
                 row {
-                    CodyncSwitch(includeErrors, { includeErrors = it; preview = null }) {
+                    CodyncSwitch(includeErrors, { includeErrors = it; preview = null },
+                        clickLabel = tr("Adds the latest errors, never your messages.")) {
                         Text(tr("Include recent errors"), style = Type.body, color = Palette.text)
                     }
                 }
                 row {
-                    CodyncSwitch(includeLog, { includeLog = it; preview = null }) {
+                    CodyncSwitch(includeLog, { includeLog = it; preview = null },
+                        clickLabel = tr("Adds the end of the host log, with secrets removed.")) {
                         Text(tr("Include the end of the host log"), style = Type.body, color = Palette.text)
                     }
                 }
             }
             CardSection(title = "Screenshot") {
                 row {
-                    SecondaryButton(if (screenshot == null) tr("Attach a screenshot") else tr("Replace the screenshot")) {
+                    SecondaryButton(if (screenshot == null) tr("Attach a screenshot") else tr("Replace the screenshot"),
+                        clickLabel = tr(if (screenshot == null) "Adds one image to the report." else "Replaces the attached image.")) {
                         pickScreenshot.launch("image/*")
                     }
                     screenshot?.let { Text("${it.size / 1024} KB", style = Type.caption, color = Palette.tertiary) }
@@ -137,7 +140,8 @@ import java.time.format.DateTimeFormatter
             CardSection {
                 row {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        SecondaryButton(tr("Preview"), enabled = !busy && description.trim().length >= 3) {
+                        SecondaryButton(tr("Preview"), enabled = !busy && description.trim().length >= 3,
+                            clickLabel = tr("Shows exactly what will be sent before you confirm.")) {
                             busy = true
                             error = null
                             sent = null
@@ -153,7 +157,8 @@ import java.time.format.DateTimeFormatter
                                 }
                             }
                         }
-                        PrimaryButton(tr("Send report"), enabled = !busy && preview != null) {
+                        PrimaryButton(tr("Send report"), enabled = !busy && preview != null,
+                            clickLabel = tr("Sends the report you previewed.")) {
                             busy = true
                             error = null
                             scope.launch {
@@ -211,7 +216,8 @@ import java.time.format.DateTimeFormatter
                                 style = Type.caption, color = Palette.tertiary,
                             )
                             if (report.state == "failed") {
-                                SecondaryButton(tr("Retry"), enabled = !busy) { retry(report) }
+                                SecondaryButton(tr("Retry"), enabled = !busy,
+                                    clickLabel = tr("Tries to send this report again.")) { retry(report) }
                             }
                         }
                     }

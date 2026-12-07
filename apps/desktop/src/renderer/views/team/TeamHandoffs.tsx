@@ -42,11 +42,13 @@ export function TeamHandoffs({ data, store, busy, run }: { data: TeamOverview; s
           <input className="field-box" value={title} aria-label={tr('Handoff title')} placeholder={tr('What is being handed off?')} onChange={(e) => setTitle(e.target.value)} autoFocus />
           <textarea className="field-box team-context" value={context} aria-label={tr('Context package')} placeholder={tr('Everything the receiving bot needs: goal, files, constraints, what done means.')} onChange={(e) => setContext(e.target.value)} />
           <HStack gap={8} wrap>
-            <ChoicePicker selection={target} options={targetOptions} onChange={setTarget} />
+            <ChoicePicker selection={target} label={tr('Receiving bot')} options={targetOptions} onChange={setTarget} />
             <input className="field-box" value={remote} aria-label={tr('Bot on another computer')} placeholder={tr('name@computer')} onChange={(e) => setRemote(e.target.value)} />
-            <ChoicePicker selection={taskId} options={taskOptions} onChange={setTaskId} />
+            <ChoicePicker selection={taskId} label={tr('Task')} options={taskOptions} onChange={setTaskId} />
             <Spacer />
-            <Button disabled={!title.trim() || !context.trim() || busy !== null} onClick={() => void send()}>{tr('Hand off')}</Button>
+            <Button disabled={!title.trim() || !context.trim() || busy !== null} hint="Sends the context package to the receiving bot." onClick={() => void send()}>
+              {tr('Hand off')}
+            </Button>
           </HStack>
           {!target && !remote.trim() ? (
             <Switch on={across} onChange={setAcross}>

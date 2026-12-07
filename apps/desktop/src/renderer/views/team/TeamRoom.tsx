@@ -121,7 +121,12 @@ export function TeamRoom({ data, store, busy, run }: { data: TeamOverview; store
                     <Text size="caption" tone="tertiary">{nameOf(data, blocker.botId)}</Text>
                   </VStack>
                   {blocker.kind === 'task' && blocker.taskId ? (
-                    <Button kind="secondary" disabled={busy !== null} onClick={() => void run(`clear-${blocker.taskId}`, () => teamAction(store, 'clearBlocker', { taskId: blocker.taskId! }))}>
+                    <Button
+                      kind="secondary"
+                      disabled={busy !== null}
+                      hint="Removes this blocker and lets the card move on."
+                      onClick={() => void run(`clear-${blocker.taskId}`, () => teamAction(store, 'clearBlocker', { taskId: blocker.taskId! }))}
+                    >
                       {tr('Clear')}
                     </Button>
                   ) : null}
@@ -194,10 +199,20 @@ function WorkRow({ node, store, busy, run }: { node: TeamNode; store: BotStore; 
         <Text size="caption" tone="secondary" lines={1}>{node.activity || tr(STATUS_LABELS[node.status])}</Text>
       </VStack>
       {node.tasks ? <Text size="caption" tone="tertiary">{node.tasks} {tr('open')}</Text> : null}
-      <Button kind="secondary" disabled={!node.canAskSummary || busy !== null} onClick={() => void run(`summary-${node.botId}`, () => teamAction(store, 'askSummary', { botId: node.botId }))}>
+      <Button
+        kind="secondary"
+        disabled={!node.canAskSummary || busy !== null}
+        ariaLabel={`Ask ${node.name} for a summary`}
+        onClick={() => void run(`summary-${node.botId}`, () => teamAction(store, 'askSummary', { botId: node.botId }))}
+      >
         {tr('Summary')}
       </Button>
-      <IconButton title={tr('Pause')} icon="pause.fill" disabled={!node.canPause || busy !== null} onClick={() => void run(`pause-${node.botId}`, () => teamAction(store, 'pause', { botId: node.botId }))} />
+      <IconButton
+        title={tr('Pause {name}').replace('{name}', node.name)}
+        icon="pause.fill"
+        disabled={!node.canPause || busy !== null}
+        onClick={() => void run(`pause-${node.botId}`, () => teamAction(store, 'pause', { botId: node.botId }))}
+      />
     </HStack>
   )
 }

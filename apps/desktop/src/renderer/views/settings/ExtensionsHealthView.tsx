@@ -13,7 +13,7 @@ import type {
   PluginRisk,
 } from '@shared/extension-health'
 import { Button, CardForm, CardSection, Pill, Spinner, ValueRow } from '../../components/Controls'
-import { Sheet } from '../../components/Overlay'
+import { Sheet, SheetFrame } from '../../components/Overlay'
 import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
@@ -176,6 +176,7 @@ function ExtensionsHealthBody() {
                   <Button
                     kind="secondary"
                     disabled={busy !== null}
+                    ariaLabel={`Test ${connector.name}`}
                     onClick={() => act(`test-${connector.id}`, () => store.ready().then((client) => client.call('connectorTest', { id: connector.id }, 120_000)))}
                   >
                     {tr('Test')}
@@ -183,6 +184,7 @@ function ExtensionsHealthBody() {
                   <Button
                     kind="secondary"
                     disabled={busy !== null}
+                    ariaLabel={`${connector.enabled ? tr('Disable') : tr('Enable')} ${connector.name}`}
                     onClick={() => act(`toggle-${connector.id}`, () => store.ready().then((client) => client.call('setConnectorEnabled', { id: connector.id, enabled: !connector.enabled }, 60_000)))}
                   >
                     {connector.enabled ? tr('Disable') : tr('Enable')}
@@ -190,6 +192,7 @@ function ExtensionsHealthBody() {
                   <Button
                     kind="secondary"
                     disabled={busy !== null}
+                    ariaLabel={`Reinstall ${connector.name}`}
                     onClick={() => act(`reinstall-${connector.id}`, () => store.ready().then((client) => client.call('reinstallConnector', { id: connector.id }, 180_000)))}
                   >
                     {tr('Reinstall')}
@@ -232,12 +235,18 @@ function ExtensionsHealthBody() {
                     {item.expiry.state === 'expired' ? tr('Expired') : tr('Soon')}
                   </Pill>
                 ) : null}
-                <Button kind="secondary" disabled={busy !== null || !item.testable} onClick={() => act(`cred-${item.id}`, () => store.ready().then((client) => client.call('credentialTest', { id: item.id }, 120_000)))}>
+                <Button
+                  kind="secondary"
+                  disabled={busy !== null || !item.testable}
+                  ariaLabel={`Test ${item.label}`}
+                  onClick={() => act(`cred-${item.id}`, () => store.ready().then((client) => client.call('credentialTest', { id: item.id }, 120_000)))}
+                >
                   {tr('Test')}
                 </Button>
                 <Button
                   kind="secondary"
                   disabled={busy !== null || !item.rotatable}
+                  ariaLabel={`Rotate ${item.label}`}
                   onClick={() => {
                     if (item.requiresValue) setRotating(item)
                     else act(`rotate-${item.id}`, () => store.ready().then((client) => client.call('credentialRotate', { id: item.id }, 120_000)))
@@ -278,7 +287,7 @@ function ExtensionsHealthBody() {
                   {item.kind} · {item.version} · {item.fileCount} files · {item.permissions.actions.join(' ')}
                 </Text>
               </div>
-              <Button kind="secondary" onClick={() => setReviewing(item)}>
+              <Button kind="secondary" ariaLabel={`Review ${item.title}`} onClick={() => setReviewing(item)}>
                 {tr('Review')}
               </Button>
             </HStack>
@@ -359,9 +368,14 @@ function RotateCredential({ item, onClose, onSaved }: { item: CredentialReferenc
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   return (
-    <CardForm>
-      <CardSection title={`Rotate ${item.label}`} footer="Paste the provider's new value. It is stored encrypted on the computer and is never shown again.">
-        <Field value={value} onChange={setValue} placeholder="New value" secret label="New value" />
+    <SheetFrame
+      title={tr('Rotate {name}').replace('{name}', item.label)}
+      subtitle="Paste the provider's new value. It is stored encrypted on the computer and is never shown again."
+      icon="key"
+      onClose={onClose}
+    >
+      <CardSection>
+        <Field value={value} onChange={setValue} placeholder="New value" secret label="New value" autofocus />
         <HStack gap={6}>
           <Button
             disabled={busy || !value.trim()}
@@ -386,7 +400,7 @@ function RotateCredential({ item, onClose, onSaved }: { item: CredentialReferenc
         </HStack>
         {error ? <Text size="footnote" tone="danger">{error}</Text> : null}
       </CardSection>
-    </CardForm>
+    </SheetFrame>
   )
 }
 
@@ -478,7 +492,7 @@ function PluginReviewSheet({ item, onClose, onChanged }: { item: PluginReviewSum
   }
 
   return (
-    <CardForm>
+    <SheetFrame title={item.title} subtitle={`${item.kind} · ${item.version}`} icon="puzzlepiece" onClose={onClose}>
       {review ? (
         <>
           <CardSection title="Permissions" footer={review.permissions.files} accessory={review.risk ? <RiskBadge risk={review.risk} /> : null}>
@@ -518,8 +532,12 @@ function PluginReviewSheet({ item, onClose, onChanged }: { item: PluginReviewSum
             </CardSection>
           ) : null}
           <HStack gap={6}>
-            <Button disabled={busy || review.approved} onClick={() => change('approvePlugin')}>{tr('Approve')}</Button>
-            <Button kind="secondary" disabled={busy} onClick={() => change('revokePlugin')}>{tr('Revoke')}</Button>
+            <Button disabled={busy || review.approved} hint="Installs the files and permissions shown above." data-autofocus onClick={() => change('approvePlugin')}>
+              {tr('Approve')}
+            </Button>
+            <Button kind="secondary" disabled={busy} hint="Withdraws this plugin's approval." onClick={() => change('revokePlugin')}>
+              {tr('Revoke')}
+            </Button>
             <Button kind="secondary" onClick={onClose}>{tr('Close')}</Button>
           </HStack>
         </>
@@ -529,7 +547,7 @@ function PluginReviewSheet({ item, onClose, onChanged }: { item: PluginReviewSum
         <CardSection><HStack gap={8}><Spinner size={13} /><Text tone="secondary">{tr('Reading the plugin…')}</Text></HStack></CardSection>
       )}
       {error && review ? <Text size="footnote" tone="danger">{error}</Text> : null}
-    </CardForm>
+    </SheetFrame>
   )
 }
 

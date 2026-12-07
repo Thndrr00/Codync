@@ -239,8 +239,10 @@ private struct TeamTaskCard: View {
             }
             HStack(spacing: 8) {
                 ChoicePicker(selection: Binding(get: { task.botId ?? "" }, set: { setOwner($0) }), options: ownerOptions)
+                    .accessibilityLabel(L10n.tr("Owner of \(task.title)"))
                 ChoicePicker(selection: Binding(get: { task.stateValue }, set: { setState($0) }),
                              options: TeamTaskState.allCases.map { (id: $0, label: L10n.tr($0.title)) })
+                    .accessibilityLabel(L10n.tr("State of \(task.title)"))
             }
             if blocking {
                 HStack {
@@ -278,6 +280,7 @@ private struct TeamTaskCard: View {
                         evidence = ""
                     }
                 }
+                .accessibilityLabel(L10n.tr("Add evidence to \(task.title)"))
                 .disabled(evidence.trimmingCharacters(in: .whitespaces).isEmpty || busy)
             }
         }

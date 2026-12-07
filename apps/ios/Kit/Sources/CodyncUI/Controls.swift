@@ -410,13 +410,11 @@ public struct CardSection<Content: View, Accessory: View>: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let title {
-                HStack(spacing: 8) {
-                    Text(L10n.tr(title))
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Palette.text)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 0)
-                    accessory
+                // A long title at the largest Dynamic Type size (and a trailing accessory) wrap
+                // instead of shrinking the heading or pushing the accessory off the card.
+                ViewThatFits(in: .horizontal) {
+                    titleRow(title, stacked: false)
+                    titleRow(title, stacked: true)
                 }
                 .padding(.leading, 2)
             }
@@ -443,6 +441,28 @@ public struct CardSection<Content: View, Accessory: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The heading line: the title on the left and the accessory on the right, or with the title
+    /// above the accessory when the two no longer fit side by side at a large text size.
+    @ViewBuilder private func titleRow(_ title: String, stacked: Bool) -> some View {
+        let heading = Text(L10n.tr(title))
+            .font(.headline)
+            .foregroundStyle(Palette.text)
+            .accessibilityAddTraits(.isHeader)
+            .fixedSize(horizontal: false, vertical: true)
+        if stacked {
+            VStack(alignment: .leading, spacing: 6) {
+                heading
+                accessory
+            }
+        } else {
+            HStack(spacing: 8) {
+                heading
+                Spacer(minLength: 0)
+                accessory
+            }
+        }
     }
 }
 

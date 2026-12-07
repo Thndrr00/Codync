@@ -1,10 +1,10 @@
 /* Brand kit workspace: the page's rows, the editor's token sheet and the document preview. */
-.brand-kit-row { align-items: center; }
+.brand-kit-row { align-items: center; flex-wrap: wrap; }
 .brand-kit-row .market-field { flex: 1; min-width: 140px; }
-.brand-kit-row-note { flex: 0 0 auto; max-width: 38%; text-align: right; }
+.brand-kit-row-note { flex: 0 1 auto; max-width: 38%; text-align: right; }
 .brand-kit-token { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .brand-kit-token .market-field { flex: 1; min-width: 100px; font-variant-numeric: tabular-nums; }
-.brand-kit-token-name { flex: 0 0 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand-kit-token-name { flex: 0 1 170px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brand-kit-chip {
   width: 18px;
   height: 18px;

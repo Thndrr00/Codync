@@ -21,6 +21,7 @@ public struct BrandKitsView: View {
                 }
             } trailing: {
                 IconButton("Refresh", systemImage: "arrow.clockwise") { Task { await load() } }
+                    .accessibilityHint(L10n.tr("Reads this computer's brand kits again."))
             }
             CardForm {
                 if loading {
@@ -76,8 +77,9 @@ public struct BrandKitsView: View {
             }
             if !kit.rules.isEmpty {
                 Text(L10n.tr("Rules"))
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.headline)
                     .foregroundStyle(Palette.secondary)
+                    .accessibilityAddTraits(.isHeader)
                     .padding(.top, 6)
                 ForEach(Array(kit.rules.enumerated()), id: \.offset) { _, rule in
                     Text("• \(rule)")

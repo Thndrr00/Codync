@@ -415,6 +415,29 @@ export function SheetPage({ className, children }: { className?: string; childre
 }
 
 /**
+ * A sheet opened for one thing (rotate a credential, review a plugin): the labelled title row
+ * with a real close button, a body, and focus on `autofocus` (the primary control) when it opens.
+ * The body is wrapped in the sheet's form column so a Cancel button inside it is the first
+ * control a Tab reaches.
+ */
+export function SheetFrame({ title, subtitle, icon, onClose, children }: {
+  title: ReactNode
+  subtitle?: ReactNode
+  icon?: string
+  onClose: () => void
+  children: ReactNode
+}) {
+  return (
+    <SheetPage>
+      <ModalHeader title={title} subtitle={subtitle} icon={icon} onClose={onClose} />
+      <div className="card-form">
+        <div className="card-form-content">{children}</div>
+      </div>
+    </SheetPage>
+  )
+}
+
+/**
  * A modal's title row: an optional icon, the title (and a line under it), optional trailing
  * actions, and a close button that dismisses the modal, or calls `onClose` for a panel that
  * isn't one. `onClose={null}` leaves the close button out (a modal only its own action ends).

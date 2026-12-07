@@ -208,7 +208,8 @@ import java.util.Locale
                 CardSection {
                     row {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PrimaryButton(if (busy) tr("Working…") else tr("Approve"), enabled = !busy && !current.approved) {
+                            PrimaryButton(if (busy) tr("Working…") else tr("Approve"), enabled = !busy && !current.approved,
+                                clickLabel = tr("Installs the files and permissions shown above.")) {
                                 busy = true; error = null
                                 scope.launch {
                                     try { store.approvePluginReview(item); onChanged(); onClose() }
@@ -217,7 +218,8 @@ import java.util.Locale
                                     finally { busy = false }
                                 }
                             }
-                            SecondaryButton(tr("Revoke"), enabled = !busy) {
+                            SecondaryButton(tr("Revoke"), enabled = !busy,
+                                clickLabel = tr("Withdraws this plugin's approval.")) {
                                 busy = true; error = null
                                 scope.launch {
                                     try { store.revokePluginReview(item); onChanged(); onClose() }

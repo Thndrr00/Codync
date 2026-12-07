@@ -97,7 +97,7 @@ private enum class TeamTab(val title: String) {
 
     Column(Modifier.fillMaxSize().background(Palette.background)) {
         ModalHeader("Team") {
-            if (busy) Spinner() else IconButton("Refresh", "arrow.clockwise") { scope.launch { refresh() } }
+            if (busy) Spinner() else IconButton(tr("Refresh"), "arrow.clockwise") { scope.launch { refresh() } }
         }
         TabChoice(tab, TeamTab.entries.map { it to tr(it.title) }, { tab = it }, Modifier.padding(horizontal = 20.dp))
         AnimatedVisibility(error != null, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) {
@@ -159,7 +159,10 @@ private enum class TeamTab(val title: String) {
                         }
                     }
                     blocker.taskId?.let { task ->
-                        SecondaryButton("Clear", enabled = !busy) { act { storeAction(store, "clearBlocker", taskId = task) } }
+                        SecondaryButton(tr("Clear"), enabled = !busy,
+                            clickLabel = tr("Removes this blocker and lets the card move on.")) {
+                            act { storeAction(store, "clearBlocker", taskId = task) }
+                        }
                     }
                 }
             }
@@ -190,8 +193,10 @@ private enum class TeamTab(val title: String) {
             Text(tr(node.activity.ifEmpty { statusTitle(node.status) }), style = Type.caption, color = Palette.secondary, maxLines = 1)
         }
         if (node.tasks > 0) Text("${node.tasks}", style = Type.caption, color = Palette.tertiary)
-        SecondaryButton("Summary", enabled = !busy) { act { storeAction(store, "askSummary", botId = node.botId) } }
-        IconButton("Pause", "pause.fill", enabled = !busy && node.canPause) {
+        SecondaryButton("Summary", enabled = !busy, clickLabel = tr("Ask ${node.name} for a summary")) {
+            act { storeAction(store, "askSummary", botId = node.botId) }
+        }
+        IconButton(tr("Pause ${node.name}"), "pause.fill", enabled = !busy && node.canPause) {
             act { storeAction(store, "pause", botId = node.botId) }
         }
     }
@@ -328,13 +333,15 @@ private suspend fun storeAction(store: AppStore, action: String, botId: String? 
                     PlainTextField(title, { title = it }, Modifier.fillMaxWidth().pill(Palette.background), "What needs doing?",
                         singleLine = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ChoicePicker(owner, ["" to tr("Unassigned")] + data.nodes.map { it.botId to it.name }, { owner = it })
-                        ChoicePicker(state, TeamTaskState.entries.map { it to tr(it.title) }, { state = it }, label = "State")
+                        ChoicePicker(owner, ["" to tr("Unassigned")] + data.nodes.map { it.botId to it.name }, { owner = it },
+                            label = tr("Owner"))
+                        ChoicePicker(state, TeamTaskState.entries.map { it to tr(it.title) }, { state = it }, label = tr("State"))
                     }
-                    ChoicePicker(link, ["" to tr("No chat")] + data.nodes.map { it.botId to it.name }, { link = it })
+                    ChoicePicker(link, ["" to tr("No chat")] + data.nodes.map { it.botId to it.name }, { link = it }, label = tr("Chat"))
                     Row {
                         Spacer(Modifier.weight(1f))
-                        PrimaryButton("Add", enabled = title.isNotBlank() && !busy) {
+                        PrimaryButton("Add", enabled = title.isNotBlank() && !busy,
+                            clickLabel = tr("Adds the card to the board.")) {
                             act {
                                 storeTeamCreate(store, title.trim(), owner, state, link)
                                 title = ""
@@ -379,11 +386,11 @@ private suspend fun storeTeamCreate(store: AppStore, title: String, owner: Strin
         task.blocker?.let { Text(it, style = Type.caption, color = Palette.danger) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ChoicePicker(task.botId.orEmpty(), ["" to tr("Unassigned")] + data.nodes.map { it.botId to it.name },
-                { owner -> act { storeUpdateTask(store, task.id, botId = owner) } })
+                { owner -> act { storeUpdateTask(store, task.id, botId = owner) } }, label = tr("Owner of ${task.title}"))
             ChoicePicker(task.stateValue, TeamTaskState.entries.map { it to tr(it.title) }, { next ->
                 if (next == TeamTaskState.Blocked && task.blocker == null) blocking = true
                 else act { storeUpdateTask(store, task.id, state = next) }
-            }, label = "State")
+            }, label = tr("State of ${task.title}"))
         }
         if (blocking) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -411,7 +418,7 @@ private suspend fun storeTeamCreate(store: AppStore, title: String, owner: Strin
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             PlainTextField(evidence, { evidence = it }, Modifier.weight(1f).pill(Palette.background), "Leave evidence",
                 singleLine = true)
-            IconButton("Add evidence", "plus", enabled = evidence.isNotBlank() && !busy) {
+            IconButton(tr("Add evidence"), "plus", enabled = evidence.isNotBlank() && !busy) {
                 act {
                     storeUpdateTask(store, task.id, evidence = evidence.trim())
                     evidence = ""
@@ -454,19 +461,21 @@ private fun botName(data: TeamOverview, id: String): String =
                         "Everything the receiving bot needs: goal, files, constraints, what done means.", minLines = 3, maxLines = 6)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ChoicePicker(target, ["" to tr("Choose by health and load")] + data.nodes.map { it.botId to it.name },
-                            { target = it })
+                            { target = it }, label = tr("Receiving bot"))
                         PlainTextField(remoteTarget, { remoteTarget = it }, Modifier.weight(1f).pill(Palette.background),
                             "name@computer", singleLine = true)
                     }
                     ChoicePicker(task, ["" to tr("New card")] +
-                        data.tasks.filter { it.stateValue != TeamTaskState.Done }.map { it.id to it.title }, { task = it })
+                        data.tasks.filter { it.stateValue != TeamTaskState.Done }.map { it.id to it.title }, { task = it },
+                        label = tr("Task"))
                     if (target.isEmpty() && remoteTarget.isBlank()) {
                         CodyncSwitch(across, { across = it }) { Text(tr("Across computers"), style = Type.subheadline) }
                     }
                     Row {
                         Spacer(Modifier.weight(1f))
                         PrimaryButton("Hand off",
-                            enabled = title.isNotBlank() && context.isNotBlank() && !busy) {
+                            enabled = title.isNotBlank() && context.isNotBlank() && !busy,
+                            clickLabel = tr("Sends the context package to the receiving bot.")) {
                             act {
                                 storeHandoff(store, title.trim(), context.trim(),
                                     target.ifEmpty { remoteTarget.trim() }.takeIf { it.isNotEmpty() },
@@ -583,14 +592,17 @@ private suspend fun storeHandoff(store: AppStore, title: String, context: String
     var preset by remember(bot.botId) { mutableStateOf(TeamRole.Reader) }
     CardSection(bot.name, footer = if (devices.size == 1) "Pair a phone to give someone else a role." else null,
         accessory = {
-            if (devices.size > 1) SecondaryButton(if (selecting) "Done" else "Apply in batch") { selecting = !selecting }
+            if (devices.size > 1) {
+                SecondaryButton(if (selecting) "Done" else "Apply in batch",
+                    clickLabel = tr("Chooses several devices to give the same role.")) { selecting = !selecting }
+            }
         }) {
         if (selecting) {
             row {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (actor in devices) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth().clickable {
+                            modifier = Modifier.fillMaxWidth().clickable(onClickLabel = tr("Select ${actor.name}")) {
                                 selected = if (actor.actor in selected) selected - actor.actor else selected + actor.actor
                             }) {
                             Symbol(if (actor.actor in selected) "checkmark.square.fill" else "square", size = 16.dp)
@@ -598,8 +610,10 @@ private suspend fun storeHandoff(store: AppStore, title: String, context: String
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ChoicePicker(preset, TeamRole.entries.map { it to tr(it.title) }, { preset = it })
-                        SecondaryButton("Apply to ${selected.size}", enabled = selected.isNotEmpty() && !busy) {
+                        ChoicePicker(preset, TeamRole.entries.map { it to tr(it.title) }, { preset = it },
+                            label = tr("Role"))
+                        SecondaryButton("Apply to ${selected.size}", enabled = selected.isNotEmpty() && !busy,
+                            clickLabel = tr("Gives every selected device this role.")) {
                             val actors = selected.sorted()
                             act { store.setTeamRoles(bot.botId, actors.map { it to preset.wire }) }
                             selected = emptySet()
@@ -631,7 +645,7 @@ private suspend fun storeHandoff(store: AppStore, title: String, context: String
                         val role = TeamRole.entries.firstOrNull { it.wire == actor.role } ?: TeamRole.Owner
                         ChoicePicker(role, TeamRole.entries.map { it to tr(it.title) }, { next ->
                             act { store.setTeamRole(bot.botId, actor.actor, next.wire) }
-                        }, enabled = !busy)
+                        }, enabled = !busy, label = tr("Role of ${actor.name} on ${bot.name}"))
                     }
                 }
             }

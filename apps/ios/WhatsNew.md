@@ -34,6 +34,8 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - 例行工作的「工具」更完整：套用排程調整前會先顯示「有什麼改變」的差異，套用後可以「復原」；管線步驟可以上下移動；範本可以依分類和搜尋篩選，並能直接開啟「擴充功能」；執行比較可匯出 CSV 或 JSON，還原輸出前會先確認。
 - 「團隊」新增「稽核」分頁，可依角色、卡片、交接或介入篩選，並看到是誰做的變更。
 - 團隊角色可一次套用到多台裝置（擁有者、編輯者、操作者、唯讀）；任務看板新增搜尋、擁有者、狀態、排序與儲存的檢視。
+- 回報問題、Codync Cloud、品牌套件與團隊的按鈕現在會對 VoiceOver 說明每個動作的作用，重複的「測試」「暫停」「重試」會說出是哪一個 Bot 或哪一列。
+- 這些畫面在放大字級（Dynamic Type 最大到 XXL）下標題會換行、按鈕會改為上下排列，不再被裁切。
 
 ### en-US
 - Computer management now includes Codync Cloud: the plan's state, the hosted computer, limits and usage, billing links, and preparing a setup bundle to move from a local computer. Without a subscription everything keeps working as before.
@@ -44,6 +46,8 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 - Routine Tools shows what a reschedule batch changes before you apply it, with an Undo, lets you reorder pipeline steps, filters templates by category and search with a link to Extensions, exports a run comparison as CSV or JSON, and asks before restoring a run's output.
 - Team gains an Audit tab: filter role, card, handoff and intervention changes by kind and bot, and see who made each one.
 - Apply one role preset to several devices at once (owner, editor, operator, reader); the task board gains search, owner, state, ordering and saved views.
+- The buttons in Report a problem, Codync Cloud, brand kits and team now tell VoiceOver what each action does, so a repeated Test, Pause or Retry says which bot or row it belongs to.
+- Those screens hold up at the largest Dynamic Type sizes: headings wrap and the report's actions stack instead of clipping.
 
 ## 2.55.0
 

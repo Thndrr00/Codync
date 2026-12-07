@@ -107,6 +107,7 @@ private struct RoleBotCard: View {
                     HStack {
                         ChoicePicker(selection: $preset,
                                      options: TeamRole.allCases.map { (id: $0, label: L10n.tr($0.title)) })
+                        .accessibilityLabel(L10n.tr("Role"))
                         Spacer()
                         Button(L10n.tr("Apply to \(selected.count)")) {
                             Task { await apply() }
@@ -145,6 +146,7 @@ private struct RoleBotCard: View {
                                 }
                             }
                         }), options: TeamRole.allCases.map { (id: $0, label: L10n.tr($0.title)) })
+                        .accessibilityLabel(L10n.tr("Role of \(actor.name) on \(bot.name)"))
                         .disabled(busy)
                     }
                 }

@@ -48,7 +48,7 @@ import java.util.Locale
                 loading -> CardSection { row { Spinner() } }
                 error != null -> CardSection(footer = tr("This computer keeps working with or without a subscription.")) {
                     row { Text(error!!, color = Palette.danger, style = Type.body) }
-                    row { SecondaryButton(tr("Try again"), action = { attempt++ }) }
+                    row { SecondaryButton(tr("Try again"), clickLabel = tr("Reads the plan again from Codync."), action = { attempt++ }) }
                 }
                 status != null -> SubscriptionContent(status, busy, actionError, open) {
                     scope.launch {
@@ -97,14 +97,16 @@ import java.util.Locale
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val plansUrl = status.plansUrl
                 if (status.actions.canChoosePlan && plansUrl != null) {
-                    PrimaryButton(tr(if (status.plan == "managed") "Change plan" else "See plans")) { open.openUri(plansUrl) }
+                    PrimaryButton(tr(if (status.plan == "managed") "Change plan" else "See plans"),
+                        clickLabel = tr("Opens the plan page in your browser.")) { open.openUri(plansUrl) }
                 }
                 val manageUrl = status.manageUrl
                 if (status.actions.canManageBilling && manageUrl != null) {
-                    SecondaryButton(tr("Manage billing")) { open.openUri(manageUrl) }
+                    SecondaryButton(tr("Manage billing"), clickLabel = tr("Opens billing in your browser.")) { open.openUri(manageUrl) }
                 }
                 if (status.actions.canRetry) {
-                    SecondaryButton(retryLabel(status, busy), enabled = !busy, action = onRetry)
+                    SecondaryButton(retryLabel(status, busy), enabled = !busy,
+                        clickLabel = tr("Asks Codync to set up or check the cloud computer."), action = onRetry)
                 }
             }
         }

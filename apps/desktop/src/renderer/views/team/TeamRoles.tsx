@@ -113,6 +113,7 @@ function RoleBotPanel({ bot, store, busy, run }: { bot: TeamOverview['roles'][nu
           <HStack gap={8} align="center" wrap>
             <ChoicePicker<TeamRole>
               selection={preset}
+              label={tr('Role')}
               options={(Object.keys(ROLE_LABELS) as TeamRole[]).map((id) => ({ id, label: tr(ROLE_LABELS[id]) }))}
               onChange={setPreset}
             />
@@ -159,6 +160,7 @@ function RoleBotPanel({ bot, store, busy, run }: { bot: TeamOverview['roles'][nu
             ) : (
               <ChoicePicker<TeamRole>
                 selection={actor.role}
+                label={`Role of ${actor.name} on ${bot.name}`}
                 options={(Object.keys(ROLE_LABELS) as TeamRole[]).map((id) => ({ id, label: tr(ROLE_LABELS[id]) }))}
                 onChange={(role) => void run(`role-${bot.botId}-${actor.actor}`, () => setRole(store, bot.botId, actor.actor, role))}
               />

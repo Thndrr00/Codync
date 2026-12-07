@@ -43,6 +43,7 @@ export function SlideShell({
         aria-hidden
         onClick={onClose}
         className={`t-slide-backdrop ${open ? 'is-open' : ''}`}
+        role="presentation"
       />
       <aside
         ref={layer}

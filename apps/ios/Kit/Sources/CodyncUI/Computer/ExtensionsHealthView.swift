@@ -103,6 +103,7 @@ public struct ExtensionsHealthView: View {
                                 act("test-\(connector.id)") { _ = try await store.testConnector(connector.id) }
                             }
                             .buttonStyle(SecondaryButtonStyle())
+                            .accessibilityLabel(L10n.tr("Test \(connector.name)"))
                             .disabled(busy != nil)
                             Button(connector.enabled ? L10n.tr("Disable") : L10n.tr("Enable")) {
                                 act("toggle-\(connector.id)") {
@@ -110,11 +111,13 @@ public struct ExtensionsHealthView: View {
                                 }
                             }
                             .buttonStyle(SecondaryButtonStyle())
+                            .accessibilityLabel(L10n.tr(connector.enabled ? "Disable \(connector.name)" : "Enable \(connector.name)"))
                             .disabled(busy != nil)
                             Button(L10n.tr("Reinstall")) {
                                 act("reinstall-\(connector.id)") { _ = try await store.reinstallConnector(connector.id) }
                             }
                             .buttonStyle(SecondaryButtonStyle())
+                            .accessibilityLabel(L10n.tr("Reinstall \(connector.name)"))
                             .disabled(busy != nil)
                         }
                         if busy == "test-\(connector.id)" || busy == "toggle-\(connector.id)" || busy == "reinstall-\(connector.id)" || busy == "test-all" {
@@ -164,6 +167,7 @@ public struct ExtensionsHealthView: View {
                                 act("cred-\(item.id)") { _ = try await store.testCredential(item.id) }
                             }
                             .buttonStyle(SecondaryButtonStyle())
+                            .accessibilityLabel(L10n.tr("Test \(item.label)"))
                             .disabled(busy != nil)
                             Button(L10n.tr("Rotate")) {
                                 if item.requiresValue {
@@ -173,6 +177,7 @@ public struct ExtensionsHealthView: View {
                                 }
                             }
                             .buttonStyle(SecondaryButtonStyle())
+                            .accessibilityLabel(L10n.tr("Rotate \(item.label)"))
                             .disabled(busy != nil)
                             Button(L10n.tr("Expiry…")) { expiring = item }
                                 .buttonStyle(SecondaryButtonStyle())
@@ -208,6 +213,7 @@ public struct ExtensionsHealthView: View {
                             Spacer()
                             Button(L10n.tr("Review")) { reviewing = item }
                                 .buttonStyle(SecondaryButtonStyle())
+                                .accessibilityLabel(L10n.tr("Review \(item.title)"))
                         }
                         Text(item.permissions.actions.joined(separator: " "))
                             .font(.caption).foregroundStyle(Palette.secondary)
@@ -416,9 +422,13 @@ private struct PluginReviewSheet: View {
                     HStack(spacing: 8) {
                         Button(busy ? L10n.tr("Working…") : L10n.tr("Approve")) { change(approve: true) }
                             .buttonStyle(PrimaryButtonStyle())
+                            .accessibilityLabel(L10n.tr(busy ? "Working…" : "Approve \(item.title)"))
+                            .accessibilityHint(L10n.tr("Installs the files and permissions shown above."))
                             .disabled(busy || review.approved)
                         Button(L10n.tr("Revoke")) { change(approve: false) }
                             .buttonStyle(SecondaryButtonStyle())
+                            .accessibilityLabel(L10n.tr("Revoke \(item.title)"))
+                            .accessibilityHint(L10n.tr("Withdraws this plugin's approval."))
                             .disabled(busy)
                     }
                 } else if let error {

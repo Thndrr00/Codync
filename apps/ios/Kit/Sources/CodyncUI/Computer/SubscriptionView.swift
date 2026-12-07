@@ -18,6 +18,7 @@ public struct SubscriptionView: View {
         VStack(spacing: 0) {
             ModalHeader { Text(L10n.tr("Codync Cloud")) } trailing: {
                 IconButton("Refresh", systemImage: "arrow.clockwise") { Task { await load() } }
+                    .accessibilityHint(L10n.tr("Reads the plan again from Codync."))
             }
             CardForm {
                 if loading {
@@ -25,7 +26,9 @@ public struct SubscriptionView: View {
                 } else if let error {
                     CardSection(footer: "This computer keeps working with or without a subscription.") {
                         Text(error).foregroundStyle(Palette.danger)
-                        Button(L10n.tr("Try again")) { Task { await load() } }.buttonStyle(.secondary)
+                        Button(L10n.tr("Try again")) { Task { await load() } }
+                            .buttonStyle(.secondary)
+                            .accessibilityHint(L10n.tr("Reads the plan again from Codync."))
                     }
                 } else if let data {
                     content(data)
@@ -45,18 +48,22 @@ public struct SubscriptionView: View {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: icon(data.status))
                     .foregroundStyle(data.status == "failed" ? Palette.danger : Palette.secondary)
-                    .frame(width: 22)
+                    .frame(minWidth: 22)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(L10n.tr(data.notice))
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(L10n.tr(data.nextStep))
                         .font(.caption)
                         .foregroundStyle(Palette.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    // The state tag sits under the notice at a large text size instead of squeezing it.
+                    Text(L10n.tr(stateLabel(data.status)))
+                        .font(.caption)
+                        .foregroundStyle(data.status == "failed" ? Palette.danger : Palette.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text(L10n.tr(stateLabel(data.status)))
-                    .font(.caption)
-                    .foregroundStyle(data.status == "failed" ? Palette.danger : Palette.secondary)
             }
             if data.plan == "managed", !data.provider.available {
                 Text(L10n.tr(data.provider.notice))
@@ -84,13 +91,17 @@ public struct SubscriptionView: View {
                     if data.actions.canChoosePlan, let url = data.plansUrl.flatMap(URL.init(string:)) {
                         Button(data.plan == "managed" ? L10n.tr("Change plan") : L10n.tr("See plans")) { openURL(url) }
                             .buttonStyle(.primary)
+                            .accessibilityHint(L10n.tr("Opens the plan page in your browser."))
                     }
                     if data.actions.canManageBilling, let url = data.manageUrl.flatMap(URL.init(string:)) {
-                        Button(L10n.tr("Manage billing")) { openURL(url) }.buttonStyle(.secondary)
+                        Button(L10n.tr("Manage billing")) { openURL(url) }
+                            .buttonStyle(.secondary)
+                            .accessibilityHint(L10n.tr("Opens billing in your browser."))
                     }
                     if data.actions.canRetry {
                         Button(retryLabel(data, busy: busy)) { Task { await retry() } }
                             .buttonStyle(.secondary)
+                            .accessibilityHint(L10n.tr("Asks Codync to set up or check the cloud computer."))
                             .disabled(busy)
                     }
                 }

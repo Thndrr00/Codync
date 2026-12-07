@@ -100,25 +100,31 @@ import com.kyant.shapes.RoundedRectangle
     }
 }
 
-/** A filled capsule button: `.buttonStyle(.primary)` (accent) or `.secondary`. */
-@Composable fun PrimaryButton(title: String, modifier: Modifier = Modifier, enabled: Boolean = true, action: () -> Unit) =
-    PrimaryButton(action, modifier, enabled) { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+/** A filled capsule button: `.buttonStyle(.primary)` (accent) or `.secondary`. `clickLabel` is the
+ * action a screen reader announces after the title, for a button whose name alone is ambiguous. */
+@Composable fun PrimaryButton(title: String, modifier: Modifier = Modifier, enabled: Boolean = true, clickLabel: String? = null, action: () -> Unit) =
+    StyledButton(Palette.accentFill, Palette.onAccent, modifier, enabled, clickLabel, action) {
+        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 
-@Composable fun SecondaryButton(title: String, modifier: Modifier = Modifier, enabled: Boolean = true, action: () -> Unit) =
-    SecondaryButton(action, modifier, enabled) { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+@Composable fun SecondaryButton(title: String, modifier: Modifier = Modifier, enabled: Boolean = true, clickLabel: String? = null, action: () -> Unit) =
+    StyledButton(Palette.bubbleUser, Palette.text, modifier, enabled, clickLabel, action) {
+        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 
 /** `.buttonStyle(.primary)` around any label (the label sets its own font and frame). */
 @Composable fun PrimaryButton(action: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, label: @Composable () -> Unit) =
-    StyledButton(Palette.accentFill, Palette.onAccent, modifier, enabled, action, label)
+    StyledButton(Palette.accentFill, Palette.onAccent, modifier, enabled, null, action, label)
 
 @Composable fun SecondaryButton(action: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, label: @Composable () -> Unit) =
-    StyledButton(Palette.bubbleUser, Palette.text, modifier, enabled, action, label)
+    StyledButton(Palette.bubbleUser, Palette.text, modifier, enabled, null, action, label)
 
-@Composable private fun StyledButton(fill: Color, ink: Color, modifier: Modifier, enabled: Boolean, action: () -> Unit, label: @Composable () -> Unit) {
+@Composable private fun StyledButton(fill: Color, ink: Color, modifier: Modifier, enabled: Boolean, clickLabel: String?,
+    action: () -> Unit, label: @Composable () -> Unit) {
     val (source, pressed) = rememberPress()
     Box(modifier.pressScale(pressed).graphicsLayer { alpha = if (enabled) (if (pressed) 0.85f else 1f) else 0.4f }
         .clip(Capsule()).background(fill)
-        .clickable(source, null, enabled = enabled, role = Role.Button, onClick = action)
+        .clickable(source, null, enabled = enabled, role = Role.Button, onClick = action, onClickLabel = clickLabel)
         .padding(horizontal = 18.dp, vertical = 11.dp), contentAlignment = Alignment.Center) {
         CompositionLocalProvider(LocalTextStyle provides Type.body.medium, LocalContentColor provides ink) { label() }
     }
@@ -134,7 +140,7 @@ import com.kyant.shapes.RoundedRectangle
 
 /** On/off switch: label on the left, a flat capsule track on the right. */
 @Composable fun CodyncSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
-    label: @Composable RowScope.() -> Unit) {
+    clickLabel: String? = null, label: @Composable RowScope.() -> Unit) {
     val haptics = LocalCodyncHaptics.current
     val track by animateColorAsState(if (checked) Palette.accentFill else Palette.bubbleUser, Motion.hover(), label = "Track")
     val knob by animateDpAsState(if (checked) 14.dp else 0.dp, Motion.hover(), label = "Knob")
@@ -142,7 +148,7 @@ import com.kyant.shapes.RoundedRectangle
     Row(modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = { next ->
         haptics.perform(CodyncHaptic.Toggle)
         onChange(next)
-    })
+    }, onClickLabel = clickLabel)
         .graphicsLayer { alpha = if (enabled) 1f else 0.4f },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         label()
