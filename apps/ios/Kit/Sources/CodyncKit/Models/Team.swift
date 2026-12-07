@@ -222,7 +222,50 @@ public struct TeamAuditLine: Codable, Sendable, Identifiable {
     public var at: Int64
     public var action: String
     public var detail: String
+    /// The device key that made the change; `local` for this computer, nil in older lines.
+    public var by: String?
+    /// `roles`, `cards`, `handoffs` or `interventions`, as the host classifies the line.
+    public var kind: String?
     public var id: String { "\(at)-\(action)-\(detail)" }
+}
+
+public struct TeamRolePreset: Codable, Sendable, Identifiable {
+    public var role: String
+    public var label: String
+    public var summary: String
+    public var powers: TeamPowers
+    public var id: String { role }
+}
+
+public struct TeamBoardFilter: Codable, Sendable, Equatable {
+    public var query: String
+    public var owner: String?
+    public var state: String?
+
+    public init(query: String = "", owner: String? = nil, state: String? = nil) {
+        self.query = query
+        self.owner = owner
+        self.state = state
+    }
+
+    public var isActive: Bool {
+        !query.trimmingCharacters(in: .whitespaces).isEmpty || owner != nil || state != nil
+    }
+}
+
+public struct TeamBoardView: Codable, Sendable, Identifiable {
+    public var id: String
+    public var name: String
+    public var filter: TeamBoardFilter
+    public var sort: String
+    public var descending: Bool?
+    public var createdAt: Int64
+    public var updatedAt: Int64
+}
+
+public struct TeamBoardSortOption: Codable, Sendable, Identifiable {
+    public var id: String
+    public var descending: Bool
 }
 
 public struct TeamOverview: Codable, Sendable {
@@ -235,6 +278,7 @@ public struct TeamOverview: Codable, Sendable {
     public var handoffs: [TeamHandoff]
     public var roles: [TeamRoleBot]
     public var roleMatrix: [TeamMatrixRow]?
+    public var rolePresets: [TeamRolePreset]?
     public var audit: [TeamAuditLine]?
     public var controls: [TeamControl]
     public var usage: [TeamUsageRow]?

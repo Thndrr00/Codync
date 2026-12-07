@@ -14,6 +14,7 @@ struct TeamHandoffView: View {
     @State private var target = ""
     @State private var remoteTarget = ""
     @State private var task = ""
+    @State private var across = false
 
     private var targetOptions: [(id: String, label: String)] {
         [("", L10n.tr("Choose by health and load"))] + data.nodes.map { (id: $0.botId, label: $0.name) }
@@ -67,6 +68,9 @@ struct TeamHandoffView: View {
                 TextField(L10n.tr("name@computer"), text: $remoteTarget).fieldBox()
             }
             ChoicePicker(selection: $task, options: taskOptions)
+            if target.isEmpty && remoteTarget.trimmingCharacters(in: .whitespaces).isEmpty {
+                Toggle(L10n.tr("Across computers"), isOn: $across).toggleStyle(.codync)
+            }
             HStack {
                 Spacer()
                 Button(L10n.tr("Hand off")) { Task { await send() } }
@@ -83,7 +87,8 @@ struct TeamHandoffView: View {
         await perform { client in
             _ = try await client.handoffTask(title: title, context: context,
                                              toBotId: target.isEmpty ? (remoteTarget.trimmingCharacters(in: .whitespaces).isEmpty ? nil : remoteTarget.trimmingCharacters(in: .whitespaces)) : target,
-                                             taskId: task.isEmpty ? nil : task)
+                                             taskId: task.isEmpty ? nil : task,
+                                             across: target.isEmpty && remoteTarget.trimmingCharacters(in: .whitespaces).isEmpty ? across : nil)
         }
         title = ""
         context = ""

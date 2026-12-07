@@ -11,10 +11,14 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 ### zh-Hant
 - 「電腦管理」新增「Codync Cloud」：查看雲端方案狀態、雲端電腦、方案限制與用量、帳單連結，以及從本機準備搬移設定；沒有訂閱時一切照常運作。
 - 建立雲端電腦失敗時會顯示提供者的一句話原因並可重試；方案到期或付款失敗不會影響本機電腦與它的 Bot。
+- 「團隊」新增「稽核」分頁，可依角色、卡片、交接或介入篩選，並看到是誰做的變更。
+- 團隊角色可一次套用到多台裝置（擁有者、編輯者、操作者、唯讀）；任務看板新增搜尋、擁有者、狀態、排序與儲存的檢視。
 
 ### en-US
 - Computer management now includes Codync Cloud: the plan's state, the hosted computer, limits and usage, billing links, and preparing a setup bundle to move from a local computer. Without a subscription everything keeps working as before.
 - A failed cloud computer shows the provider's one-sentence reason and a Try again action; a lapsed or unpaid plan never stops a local computer or its bots.
+- Team gains an Audit tab: filter role, card, handoff and intervention changes by kind and bot, and see who made each one.
+- Apply one role preset to several devices at once (owner, editor, operator, reader); the task board gains search, owner, state, ordering and saved views.
 
 ## 2.55.0
 
