@@ -21,7 +21,7 @@ keeps it cleared, and **Use the default** in Settings puts it back.
 |---|---|
 | Rail | One icon per service, after n8n: the icon `apps/desktop/src/shared/services.ts` names for it (a few repeat by kind: link, doc, network, chart.bar). Its tooltip names the address in use or says where to set one, a dot marks a newer release, and a dot of another colour marks a failed check |
 | Settings | **Services**: a search over name, id, address and error; the rows most in need first (a newer release, then a failed check, then an address); per service, its address, **Save**, **Open**, **Copy**, **Clear**, **Use the default**, how it signs in, **Check for updates** and whether it checks by itself; the heading counts the ones with an address (`3/31`) and **Check all** asks every configured instance at once |
-| Host | `service.<id>.url`, `.cleared`, `.auth`, `.auto`, `.update`, `.version`, `.latest` and `.checked` in `kv` (`.cleared` marks a known default the person removed, so it isn't restored); `servicesStatus`, `setServiceUrl`, `setServiceOption`, `serviceCheck`, `setServiceUpdate` and `serviceUpdate` in `host/src/api/host.rs`, `host/src/services.rs` |
+| Host | `service.<id>.url`, `.cleared`, `.auth`, `.auto`, `.update`, `.version`, `.latest` and `.checked` in `kv` (`.cleared` marks a known default the person removed, so it isn't restored); `servicesStatus`, `setServiceUrl`, `setServiceOption`, `serviceCheck`, `setServiceUpdate` and `serviceUpdate` in `host/src/api/host.rs`, `host/src/services.rs`. `codync-host services` lists the same state in a terminal and `services check all` asks every instance |
 | App | `apps/desktop/src/shared/services.ts` (the one list), `main/services.ts` (the windows), `views/settings/ServicesSettings.tsx`, `views/AppRail.tsx`; phones: `apps/ios/Kit/Sources/CodyncUI/Marketplace/ServiceBrowser.swift` and `apps/android/app/src/main/kotlin/com/codync/android/ServiceBrowser.kt` (the in-app page) |
 
 `hello` carries `services` — one entry per service with `name`, `url`, `defaultUrl` (the address this
@@ -56,6 +56,18 @@ the phone's browser on Android, whose web view keeps one session for the app). T
 the last choice for each service, on the device, separately from the computer's setting, and starts
 there next time (**Codync's** until you pick otherwise). Nothing is injected and no credentials are
 stored: the service's own login runs in the window, as in a browser.
+
+## The CLI
+
+```console
+codync-host services                   # each service, its address and its last check
+codync-host services check all         # ask every instance with an address
+codync-host services check gitea       # ask one
+codync-host services list --json       # the host's answer, as it is
+```
+
+A check asks the instance its version and the project its latest release, exactly as the app does;
+a row that cannot be reached says why instead of hiding it.
 
 ## Updates
 

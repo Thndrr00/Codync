@@ -1,0 +1,129 @@
+//! `codync-host services`: the user's own web services, the addresses this computer keeps, their
+//! last check and whether a newer release is out. Listing goes through the running host, which
+//! holds the state; a check asks it to look again. Opening a window is the app's job, so this only
+//! prints the address.
+
+use crate::local_api::local_call_for;
+use anyhow::Result;
+use clap::Subcommand;
+use serde_json::{Value, json};
+use std::time::Duration;
+
+#[derive(clap::Args)]
+pub struct ServicesArgs {
+    /// The running host's port (also after the action).
+    #[arg(long, global = true, default_value_t = crate::service::DEFAULT_PORT)]
+    port: u16,
+    #[command(subcommand)]
+    action: Option<Action>,
+}
+
+#[derive(Subcommand)]
+enum Action {
+    /// What this computer knows about each service (the default).
+    List {
+        /// The host's answer as it is.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Ask the instance its version and the project its latest release.
+    Check {
+        /// The service's id, or `all` for every one with an address.
+        service: String,
+        /// The host's answer as it is.
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+pub async fn run(args: ServicesArgs) -> Result<()> {
+    let port = args.port;
+    match args.action.unwrap_or(Action::List { json: false }) {
+        Action::List { json } => {
+            let state = local_call_for(port, "servicesStatus", json!({}), Duration::from_secs(30)).await?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&state)?);
+                return Ok(());
+            }
+            print(&state);
+            Ok(())
+        }
+        Action::Check { service, json } => {
+            let ids = if service == "all" {
+                let state = local_call_for(port, "servicesStatus", json!({}), Duration::from_secs(30)).await?;
+                ids_with_address(&state)
+            } else {
+                vec![service]
+            };
+            if ids.is_empty() {
+                println!("No service has an address yet. Set one in Settings, Services, in the app.");
+                return Ok(());
+            }
+            let mut last = Value::Null;
+            for id in ids {
+                // Each check asks the instance and the project; a slow one must not cut the next.
+                last = local_call_for(port, "serviceCheck", json!({ "service": id }), Duration::from_secs(60)).await?;
+            }
+            if json {
+                println!("{}", serde_json::to_string_pretty(&last)?);
+            } else {
+                print(&last);
+            }
+            Ok(())
+        }
+    }
+}
+
+/// The services that have an address: the ones a check can reach.
+fn ids_with_address(state: &Value) -> Vec<String> {
+    state["services"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(_, entry)| entry["url"].is_string())
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
+/// One line per service: id, name, address, and what the last check found.
+fn print(state: &Value) {
+    let Some(services) = state["services"].as_object() else {
+        println!("This computer didn't answer with its services.");
+        return;
+    };
+    let mut with_address = 0;
+    let mut updates = 0;
+    for (id, entry) in services {
+        let url = entry["url"].as_str().unwrap_or("·");
+        if entry["url"].is_string() {
+            with_address += 1;
+        }
+        if entry["updateAvailable"] == true {
+            updates += 1;
+        }
+        println!("  {id:<16} {:<22} {}{}", entry["name"].as_str().unwrap_or(id), url, check_line(entry));
+    }
+    println!(
+        "\n{with_address} of {} services have an address{}. `codync-host services check all` asks every one.",
+        services.len(),
+        if updates > 0 { format!(" · {updates} with a newer release") } else { String::new() }
+    );
+}
+
+/// What the last check found for one service, after its address.
+fn check_line(entry: &Value) -> String {
+    if let Some(error) = entry["error"].as_str() {
+        return format!("\n      ! {error}");
+    }
+    let (Some(version), Some(latest)) = (entry["version"].as_str(), entry["latest"].as_str()) else {
+        return match entry["latest"].as_str() {
+            Some(latest) => format!("\n      latest {latest}"),
+            None => String::new(),
+        };
+    };
+    if entry["updateAvailable"] == true {
+        format!("\n      {version} → {latest} · update available")
+    } else {
+        format!("\n      {version} · up to date")
+    }
+}

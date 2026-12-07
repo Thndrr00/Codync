@@ -133,6 +133,7 @@ codync-host tools run jq -- -r '.name' package.json
 codync-host tools run ffmpeg -- -i in.mp4 -vf scale=1280:-2 out.mp4
 codync-host tools start qdrant           # start an engine, wait for its port
 codync-host tools stop qdrant            # stop it and everything it started
+codync-host tools list --running         # the engines that are up, with their addresses
 ```
 
 Everything after `--` goes to the program unchanged. The command exits with the program's own code, so
