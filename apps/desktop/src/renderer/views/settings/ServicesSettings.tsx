@@ -44,6 +44,8 @@ function ServicesSettingsBody() {
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [checkingAll, setCheckingAll] = useState(false)
+  /** How many of the batch have answered, so a slow instance doesn't look like a frozen button. */
+  const [checkedCount, setCheckedCount] = useState(0)
   const [updateDrafts, setUpdateDrafts] = useState<Record<string, string>>({})
   const [updating, setUpdating] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<{ id: string; name: string; command: string } | null>(null)
@@ -113,17 +115,29 @@ function ServicesSettingsBody() {
     if (ids.length === 0) return
     void (async () => {
       setCheckingAll(true)
+      setCheckedCount(0)
       setError(null)
       try {
         const client = await store.ready()
-        await Promise.all(ids.map((id) => client.call('serviceCheck', { service: id }, 30_000).catch(() => null)))
+        await Promise.all(
+          ids.map((id) =>
+            client
+              .call('serviceCheck', { service: id }, 30_000)
+              .catch(() => null)
+              .finally(() => setCheckedCount((done) => done + 1)),
+          ),
+        )
       } catch (e) {
         setError(errorText(e))
       } finally {
         setCheckingAll(false)
+        setCheckedCount(0)
       }
     })()
   }
+
+  /** How many instances the batch covers, for the progress in its button. */
+  const toBeChecked = SERVICES.filter(({ id }) => services[id]?.url).length
 
   const updateValue = (id: string) => updateDrafts[id] ?? services[id]?.update ?? ''
   const saveUpdate = (id: string) => {
@@ -199,7 +213,9 @@ function ServicesSettingsBody() {
         {error ? <Text size="footnote" tone="danger" className="fade-in">{error}</Text> : null}
         <HStack gap={6}>
           <Button kind="secondary" disabled={checkingAll || configured === 0 || !online} onClick={checkAll}>
-            {tr('Check all')}
+            {checkingAll && checkedCount > 0
+              ? tr('Checking {done} of {all}…').replace('{done}', String(checkedCount)).replace('{all}', String(toBeChecked))
+              : tr('Check all')}
           </Button>
           {updatable.length > 0 ? (
             <Button kind="secondary" disabled={updating !== null || !online} onClick={() => setConfirmAll(true)}>
