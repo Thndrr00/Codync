@@ -278,7 +278,12 @@ export function BackupSection({ store }: { store: BotStore }) {
 
       <CardSection title="Restore a backup" footer={status?.restoreNotice}>
         {backupOptions.length === 0 ? (
-          <Text tone="secondary">{tr('No backups in the cloud yet.')}</Text>
+          <VStack className="settings-stack">
+            <Text tone="secondary">{tr('No backups in the cloud yet.')}</Text>
+            <Button kind="secondary" disabled={busy || !online} onClick={() => void refresh()}>
+              {tr('Show backups in the cloud')}
+            </Button>
+          </VStack>
         ) : (
           <>
             <ValueRow label="Backup">

@@ -169,8 +169,18 @@ import java.util.Date
                     error?.let { message -> row { Text(message, style = Type.body, color = Palette.danger) } }
                 }
                 CardSection("Restore", tr(now.restoreNotice)) {
-                    if (now.backups.isEmpty()) row { Text(tr("No backups in the cloud yet."), color = Palette.secondary) }
-                    else {
+                    if (now.backups.isEmpty()) {
+                        row { Text(tr("No backups in the cloud yet."), color = Palette.secondary) }
+                        row { SecondaryButton(tr("Show backups in the cloud"), enabled = !busy) {
+                            scope.launch {
+                                busy = true
+                                try { status = store.backupList(); error = null }
+                                catch (cancelled: CancellationException) { throw cancelled }
+                                catch (failure: Exception) { error = failure.message ?: "Couldn't list the backups." }
+                                finally { busy = false }
+                            }
+                        } }
+                    } else {
                         row { ValueRow(tr("Backup")) {
                             ChoicePicker(selected, now.backups.map { it.id to time(it.createdAt) }, { pick(it) })
                         } }

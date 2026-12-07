@@ -45,7 +45,9 @@ applies it through the same import path; imported routines start off and new bot
 `deleteBackup { id }` removes one, row and ciphertext. The restore never changes anything before the
 preview. Opening a backup never makes a key: on a computer whose vault lost it, `previewBackup` and
 `restoreBackup` answer "Enter the recovery code first", and the restore wizard offers that step
-before its preview. All four clients delete a backup only after a confirmation that names it.
+before its preview. All four clients delete a backup only after a confirmation that names it. A new
+install starts with no history, so each restore section offers **Show backups in the cloud** to list
+what the account has before the first preview.
 
 ## Key recovery
 

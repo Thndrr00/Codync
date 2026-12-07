@@ -133,10 +133,13 @@ public struct BackupView: View {
         CardSection("Restore", footer: status.restoreNotice) {
             if status.backups.isEmpty {
                 Text(L10n.tr("No backups in the cloud yet.")).foregroundStyle(Palette.secondary)
+                Button(L10n.tr("Show backups in the cloud")) { Task { await list() } }
+                    .buttonStyle(.secondary)
+                    .disabled(busy)
             } else {
                 ValueRow("Backup") {
                     ChoicePicker(selection: Binding(get: { selected }, set: { value in Motion.animate { select(value) } }),
-                        options: status.backups.map { record in (record.id, created(record.createdAt)) })
+                        options: status.backups.map { record in (id: record.id, label: created(record.createdAt)) })
                 }
                 switch step {
                 case .key:
