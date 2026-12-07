@@ -143,6 +143,9 @@ once the turn ends, its last message's `↳ N steps` line counts them the same w
 
 ## Saved replies
 
+See [chat commands](chat-commands.md) for the `/` list that opens them: `/replies`, with an optional part of a reply's
+name.
+
 `/replies` opens the saved-reply picker in desktop (macOS, Linux and Windows), iPhone,
 Android and terminal. The graphical composers also expose **Saved replies** in **+**.
 Selecting a reply inserts its exact text into the draft and never sends a message.

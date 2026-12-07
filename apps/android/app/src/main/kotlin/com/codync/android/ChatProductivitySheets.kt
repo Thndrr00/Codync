@@ -254,7 +254,7 @@ import kotlinx.coroutines.launch
                 diff?.let { (range, shown) ->
                     CardSection("Versions ${range.first} → ${range.second}") {
                         row {
-                            Text(shown.ifEmpty { "No line changed." }, style = Type.code, color = Palette.text,
+                            Text(shown.ifEmpty { "No line changed." }, style = Type.footnote.monospaced, color = Palette.text,
                                 modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp)
                                     .background(Palette.surface, RoundedRectangle(10.dp)).padding(10.dp))
                         }

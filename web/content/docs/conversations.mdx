@@ -34,6 +34,14 @@ If a message fails to send, it shows **Failed to send** with buttons to resend o
 
 Any message can be deleted from its menu (right-click on the desktop, touch and hold on a phone). It disappears from the chat on every device; a reply that quoted it keeps the quote.
 
+Your own messages can also be edited: the menu's **Edit** opens the text and every earlier version, with **Compare** to
+see what changed and **Restore** to bring a version back. The bot is not asked again, and the message keeps **edited**
+beside it. On the terminal UI, pick a message and press `E`.
+
+A message can be answered in a thread of its own instead of in the chat: choose **Reply in a thread** (the terminal's
+`t`). The chat keeps one line for the thread, the bot answers there, and when the thread closes you get one summary
+alert rather than one per reply. **Branches** has the full set of actions on it.
+
 A bot's settings can give its chat a color, under **Profile → Chat color**, so a busy roster is easier to read.
 
 On iPhone, sending clears the message box so you can type your next message. You can add text with dictation or switch to another chat's saved draft.
@@ -62,6 +70,23 @@ In the terminal picker, use arrows to select, Enter to insert, `p` to preview, `
 create, `e` to edit, `d` to delete and `r` to retry. Tab moves between editor fields;
 Ctrl-J adds a newline and Ctrl-P previews the reply's variables. Escape closes the
 picker without sending.
+
+## Prompt templates
+
+Type `/template` to open this project's prompt templates: saved prompts with `{{variables}}` the
+app fills in (`{{bot}}`, `{{computer}}`, `{{date}}`, `{{time}}`, `{{datetime}}`) and the ones a
+person types. Every bot working in the same folder shares them. Pick one, fill the variables it
+asks for, and the app shows the text as it will be sent; a required variable left empty keeps
+**Use prompt** off. Save a new one with a name and its text; the variables it names become the
+ones it asks for. `/template <name>` opens the one you named.
+
+## Commands
+
+A message that starts with `/` is a command: the list appears as you type, with what each one does
+and the values it takes. `/fast on` and `/fast off` set the bot's Fast mode; `/replies` opens saved
+replies; `/template` opens the project's prompt templates; any other name the bot has a skill for
+tells the bot to read that skill first. A command with a missing or unknown argument is refused
+before anything is sent, with the reason in the usual error line.
 
 
 ## Attention

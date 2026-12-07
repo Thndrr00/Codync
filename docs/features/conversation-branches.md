@@ -33,4 +33,23 @@ The main chat's notice handles both the opening and the return, so clients can s
 - **Terminal:** `B` opens the list; `n` creates, `↵` opens, `m` brings back, `a` archives and `o` reopens. The
   branch's own overlay has a one-line composer; `Ctrl+J` adds a newline.
 
+## Reply in a thread
+
+Any message can be answered in a thread of its own instead of quoting it in the main chat. `replyInThread
+{botId, entryId, text}` opens a branch seeded with that message (or reuses its open one, so follow-ups stay in one
+thread), announces it in the main chat, and posts the reply there; the bot answers in the branch. The branch's notice
+carries `branchThread` (its `threadId`), so a client's row shows the unread count and opens it. `replyInThread` is the
+branch machinery with the reply already sent: the same session, the same merge and archive, the same limit.
+
+When a branch closes — brought back or archived — the host sends one aggregated alert rather than one per reply:
+`<bot> · <branch> came back` (or `Archived`) with how many messages it took and what it ended with, capped at 160
+characters. A branch nobody wrote in sends nothing. The alert follows the computer's notification rules like any other
+(`docs/features/notifications.md`).
+
+- **Desktop:** a message's menu has **Reply in a thread**; the sheet takes the reply, then opens the branch.
+- **iPhone and Android:** the same menu entry; the branch opens once the list has it.
+- **Terminal:** pick a message and press `t`, type the reply, and `↵` opens the branch it answered.
+
+Additive: no `minApp` or `minHost` change.
+
 Branches are limited to 50 open per bot. Names are made unique (`Review`, `Review (2)`) and are 1–60 characters.

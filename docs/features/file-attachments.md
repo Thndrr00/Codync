@@ -9,7 +9,11 @@ Files travel in both directions: users attach inputs, and bots explicitly share 
   + menu.
   HEIC/TIFF/BMP become JPEG (`OutgoingFile.prepared`, `Thread/Attachments.swift`). Picked files show as chips above
   the text and can be removed; a message can be files only. Group chats take files too: they're
-  kept in the group's uploads folder and listed to each member under the message. Up to 100 MB per file.
+  kept in the group's uploads folder and listed to each member under the message.
+- Limits, the same in every client and announced in the host's `hello` as `attachmentLimits`: each file at most
+  100 MB, at most 20 files per message, and 256 MB together. The composer names the first file over a limit, then the
+  count, then the total, and refuses the drop or paste rather than sending it; the host checks the same limits again on
+  `send`. An older host sends no limits; the clients then use these defaults.
 - Upload: `upload {botId, uploadId, name, offset, data (base64), done}`, 384 KiB per call so each
   stays under the channel's 1 MiB message limit. A repeated chunk is accepted (retry); anything out
   of order is refused. Then `send {…, attachments: [uploadId]}`; the text may be empty.
