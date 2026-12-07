@@ -140,6 +140,7 @@ const LOCAL_ONLY: &[&str] = &[
     "setDesignWebhook",
     "eventWebhooks",
     "setEventWebhook",
+    "deleteEventWebhook",
     // Switching the pinned studio build and restarting it is a desktop action.
     "rollbackOpenDesign",
     // Backups live beside this computer's studio data, so only it lists or writes them.

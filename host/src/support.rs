@@ -189,7 +189,26 @@ async fn deliver(hub: &Arc<Hub>, mut record: Value) -> Result<Value> {
         }
     }
     save(hub, record.clone())?;
+    announce(hub, &record);
     Ok(public(record))
+}
+
+/// Tells clients and event webhooks that a report changed state, once and in rev order. Never the
+/// description, the diagnostics or the screenshot: a receiver reads the report by its id.
+fn announce(hub: &Arc<Hub>, record: &Value) {
+    let event = json!({"type":"report","report":{"id":record["id"],"botId":record["correlation"]["botId"],
+        "state":record["state"],"kind":record["kind"]}});
+    if let Err(error) = hub.emit_stamped("support.report.event", |rev| {
+        let mut event = event.clone();
+        event["rev"] = rev.into();
+        event
+    }) {
+        tracing::warn!(
+            error = format!("{error:#}"),
+            report = record["id"].as_str().unwrap_or_default(),
+            "couldn't announce a problem report"
+        );
+    }
 }
 
 /// What goes on the report event: exactly the previewed parts, plus the screenshot the person chose.

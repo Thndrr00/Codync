@@ -547,6 +547,20 @@ impl Hub {
         Ok(())
     }
 
+    /// Stamps a new rev for a state change no entity row owns (a routine run's outcome, a problem
+    /// report's delivery) and broadcasts the event built from it, so clients and event webhooks see
+    /// it once and in rev order. `key` keeps the stamp; only the newest value is kept.
+    pub fn emit_stamped(&self, key: &str, event: impl FnOnce(i64) -> Value) -> Result<()> {
+        let mut built = None;
+        self.emit_change(|| {
+            self.store.kv_set_stamped(key, |rev| {
+                built = Some(event(rev));
+                Ok(rev.to_string())
+            })?;
+            Ok(built.take().unwrap_or(Value::Null))
+        })
+    }
+
     /// Bumps the bot's rev and broadcasts its current state.
     pub fn emit_bot(&self, id: &str) {
         let _g = self.emit_lock.locked();

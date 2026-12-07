@@ -1,5 +1,6 @@
 //! The complete list of method names `POST /api/<method>` answers, generated from the host's route
-//! tables and dispatch arms. It keeps the contract readable in `openapi_events.rs`.
+//! tables and dispatch arms. It keeps the contract readable in `openapi_events.rs`, and completes
+//! that fragment's hand-written table so every method has a row.
 
 /// Every method `POST /api/<method>` answers on this host, from the route tables and the dispatch
 /// arms (a method this build doesn't answer is simply absent). The table in the base document
@@ -119,6 +120,7 @@ pub(super) const METHODS: &str = r##"[
   "deleteBotApp",
   "deleteDocument",
   "deleteEntry",
+  "deleteEventWebhook",
   "deleteRoutine",
   "deleteSavedSearch",
   "designActivity",

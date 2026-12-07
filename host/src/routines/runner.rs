@@ -150,13 +150,14 @@ impl Routines {
         let failed = matches!(status, Status::Failed | Status::Interrupted);
         // A run that hit its time limit could hold the bot that long again.
         let safe = failed && !timed_out && !retry::acted(hub, id);
-        let (bot, withdrawn, flow) = self.change(&hub.store, |s| {
+        let (bot, routine_id, withdrawn, flow, finished) = self.change(&hub.store, |s| {
             let i = s.runs.iter().position(|r| r.id == id).context("routine run not found")?;
             let mut withdrawn = Vec::new();
             let mut flow = None;
             let cancelled = s.cancelled_pipelines.iter().any(|x| x.as_str() == id);
             let r = &mut s.runs[i];
-            if r.status.active() {
+            let finished = r.status.active();
+            if finished {
                 flow = super::flow::start_for(
                     s.routines.iter().find(|x| x.id == r.routine_id),
                     r,
@@ -182,11 +183,24 @@ impl Routines {
                     s.runs[i].event = Value::Null;
                 }
             }
-            Ok((s.runs[i].bot_id.clone(), withdrawn, flow))
+            Ok((s.runs[i].bot_id.clone(), s.runs[i].routine_id.clone(), withdrawn, flow, finished))
         })?;
         retry::withdraw(hub, &withdrawn);
         if let Some(start) = flow {
             super::flow::spawn(hub, start);
+        }
+        // Tells clients and event webhooks how the run ended, once, in rev order. No text: a
+        // receiver reads the run through the API with its id.
+        if finished {
+            let event = json!({"type":"routine","routine":{"id":id,"routineId":routine_id,"botId":bot,
+                "state":status,"finishedAt":now_ms()}});
+            if let Err(error) = hub.emit_stamped("routines.event.last", |rev| {
+                let mut event = event.clone();
+                event["rev"] = rev.into();
+                event
+            }) {
+                tracing::warn!(error = format!("{error:#}"), run = id, "couldn't announce a routine run");
+            }
         }
         hub.drop_side(&format!("{bot}|{id}"));
         self.release(&bot);
