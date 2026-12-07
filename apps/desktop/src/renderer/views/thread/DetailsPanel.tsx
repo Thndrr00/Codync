@@ -39,7 +39,7 @@ const TABS: { id: DetailsTab; label: string }[] = [
 ]
 
 /** The inspector beside a conversation (Grok Bot's): who the bot is, then its details, library, memory and settings. */
-export function DetailsPanel({ botId, routineId, tab, setTab, editGroup, openArtifact, share, close }: {
+export function DetailsPanel({ botId, routineId, tab, setTab, editGroup, openArtifact, share, close, onExtensions }: {
   botId: string
   routineId: string | null
   tab: DetailsTab
@@ -48,6 +48,8 @@ export function DetailsPanel({ botId, routineId, tab, setTab, editGroup, openArt
   openArtifact: (artifactId: string) => void
   share: () => void
   close: () => void
+  /** Opens this computer's Extensions (the routines tools' marketplace link). */
+  onExtensions?: () => void
 }) {
   const store = useStore()
   const bot = store.bots.get(botId) ?? null
@@ -72,7 +74,7 @@ export function DetailsPanel({ botId, routineId, tab, setTab, editGroup, openArt
                 <>
                   <BotSettingsPanel botId={botId} part="often" />
                   {bot ? <ComputerUse bot={bot} /> : null}
-                  <RoutinesView botId={botId} initialId={routineId} />
+                  <RoutinesView botId={botId} initialId={routineId} onExtensions={onExtensions} />
                 </>
               ) : tab === 'apps' ? (
                 <BotAppsCard botId={botId} />

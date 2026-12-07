@@ -38,6 +38,7 @@ import { GroupEditorView } from '../bots/GroupEditorView'
 import { BotTemplateView } from '../bots/BotTemplateView'
 import { BotEditorView } from '../bots/BotEditorView'
 import { FormSheet } from '../marketplace/pieces'
+import { MarketplaceView } from '../marketplace/MarketplaceView'
 import { CallView } from '../call/CallView'
 import { MacChatButton } from './MacChatButton'
 import { ArtifactView } from '../library/ArtifactView'
@@ -72,6 +73,8 @@ export const ThreadView = memo(function ThreadView({ botId, focus }: { botId: st
   const [activeFile, setActiveFile] = useState<string | null>(null)
   const [editingGroup, setEditingGroup] = useState(false)
   const [templateDraft, setTemplateDraft] = useState<BotDraft | null>(null)
+  /** This computer's Extensions, opened from the routine tools' marketplace link. */
+  const [extensions, setExtensions] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [detailsTab, setDetailsTab] = useState<DetailsTab>('details')
   const [compactDetails, setCompactDetails] = useState(false)
@@ -209,6 +212,7 @@ export const ThreadView = memo(function ThreadView({ botId, focus }: { botId: st
         setShowSettings(false)
         setCompactDetails(false)
       }}
+      onExtensions={() => setExtensions(true)}
     />
   )
 
@@ -343,6 +347,10 @@ export const ThreadView = memo(function ThreadView({ botId, focus }: { botId: st
       <Sheet open={editingGroup} onClose={() => setEditingGroup(false)} width={420} height={560}>
         {bot ? <GroupEditorView group={bot} /> : null}
       </Sheet>
+      {/* The routine tools' marketplace link: this computer's Extensions beside the chat. */}
+      <FormSheet open={extensions} onClose={() => setExtensions(false)} width={920} height={700} fixed>
+        {extensions ? <MarketplaceView /> : null}
+      </FormSheet>
       <FormSheet open={!!member} onClose={() => setEditingMember(null)} width={520} height={680} fixed>
         {member ? <BotEditorView key={member.id} draft={draftOf(member)} /> : null}
       </FormSheet>
