@@ -30,7 +30,9 @@ is due. The background loop checks every five minutes.
 
 A scheduled run that fails records why (`lastError`, one line, up to 400 characters) and a retry:
 five minutes later, then ten, twenty, forty and an hour between failures, cleared by the first run
-that works. `nextRunAt` is the retry while one waits, so every client shows it. A person's own
+that works. `nextRunAt` is the retry while one waits, so every client shows it. A failure that a
+setting must fix first (this computer outside an account, or the Codync cloud off) is recorded but
+not retried, since every attempt fails the same way until the person changes it. A person's own
 `runBackup` also records its failure (so the screen says why) but nothing retries it. Turning the
 schedule off drops the retry; the last failure stays until a run works, because toggling the
 schedule fixes nothing.
