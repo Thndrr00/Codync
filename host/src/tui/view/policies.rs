@@ -38,7 +38,7 @@ pub(super) fn policies(buf: &mut Buffer, area: Rect, s: &PoliciesSheet) {
     for (i, row) in s.rows.iter().enumerate().skip(off).take(room) {
         let selected = i == s.sel;
         let state = if row.enabled { "on " } else { "off" };
-        let line = format!("{state} {:<5} {}  {}", row.effect, row.name, row.expression);
+        let line = format!("{state} {:<5} {:<5} {}  {}", row.effect, row.language, row.name, row.expression);
         let style = if selected { t.bold.patch(t.panel) } else { t.text.patch(t.panel) };
         put(buf, inner.x, y, inner.width, &truncate(&line, width), style);
         y += 1;

@@ -1,5 +1,5 @@
-//! A policy engine for this computer: a list of named rules, each a CEL expression with an effect
-//! (`allow` or `deny`) and a message, evaluated at the same seam as the approval rules and the
+//! A policy engine for this computer: a list of named rules, each a CEL or Cedar expression with an
+//! effect (`allow` or `deny`) and a message, evaluated at the same seam as the approval rules and the
 //! forbidden commands. The full guide (variables, precedence, presets, simulator, limits) is
 //! `docs/features/policy-engine.md`.
 //!
@@ -17,6 +17,7 @@
 //! sample of every initiator, so most broken rules never get that far.
 
 pub mod api;
+mod cedar;
 mod engine;
 mod presets;
 mod variables;

@@ -1,7 +1,7 @@
 //! The policy engine and its store: the tests a compiling agent keeps green.
 
 use super::{Decision, Request, evaluate, explain, trace, validate};
-use crate::store::{BotConfig, Policy, PolicyEffect, Store};
+use crate::store::{BotConfig, Policy, PolicyEffect, PolicyLanguage, Store};
 use serde_json::json;
 
 /// A rule as an editor's draft: no id yet, which is what saving one adds.
@@ -11,6 +11,7 @@ fn rule(name: &str, expression: &str, effect: PolicyEffect) -> Policy {
         name: name.into(),
         expression: expression.into(),
         effect,
+        language: PolicyLanguage::Cel,
         message: format!("{name} says no"),
         enabled: true,
         version: 0,

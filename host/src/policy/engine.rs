@@ -1,5 +1,5 @@
-//! The policy engine: this computer's list of named rules, each a CEL expression with an effect, and
-//! the one place that decides what it says about a request.
+//! The policy engine: this computer's list of named rules, each a CEL or Cedar expression with an
+//! effect, and the one place that decides what it says about a request.
 //!
 //! Precedence (see `docs/features/policy-engine.md`):
 //!
@@ -14,8 +14,9 @@
 //! A rule that does not compile or does not evaluate to `true` or `false` refuses the request: the
 //! engine fails closed and names the rule and the error, never treating a broken rule as a pass.
 
+use super::cedar;
 use super::variables::{Request, context};
-use crate::store::{MAX_EXPRESSION, MAX_MESSAGE, MAX_NAME, MAX_POLICIES, Policy, PolicyEffect};
+use crate::store::{MAX_EXPRESSION, MAX_MESSAGE, MAX_NAME, MAX_POLICIES, Policy, PolicyEffect, PolicyLanguage};
 use anyhow::{Result, bail};
 use cel::{Program, Value as CelValue};
 use serde::Serialize;
@@ -135,11 +136,21 @@ pub fn evaluate(policies: &[Policy], request: &Request) -> Decision {
 
 /// Whether one rule holds for `scope`: its expression compiles and is `true`.
 fn holds(policy: &Policy, scope: &cel::Context<'_, '_>) -> Result<bool, String> {
-    let program = Program::compile(policy.expression.trim()).map_err(|errors| brief(&errors.to_string()))?;
+    let source = source(policy)?;
+    let program = Program::compile(&source).map_err(|errors| brief(&errors.to_string()))?;
     match program.execute(scope) {
         Ok(CelValue::Bool(it_holds)) => Ok(it_holds),
         Ok(other) => Err(format!("it is {}, not true or false", other.type_of())),
         Err(error) => Err(brief(&error.to_string())),
+    }
+}
+
+/// The CEL a rule runs: its own text, or the Cedar bridge's translation of it.
+fn source(policy: &Policy) -> Result<String, String> {
+    match policy.language {
+        PolicyLanguage::Cel => Ok(policy.expression.trim().to_owned()),
+        PolicyLanguage::Cedar => cedar::translate(policy.expression.trim(), policy.effect)
+            .map_err(|refusal| format!("This Cedar rule can't be read: {refusal}")),
     }
 }
 
@@ -185,7 +196,8 @@ pub fn trace(policies: &[Policy], request: &Request) -> Vec<RuleTrace> {
 
 /// A rule must be saved only when it compiles and evaluates, on a sample of every initiator.
 pub fn validate(policy: &Policy) -> Result<()> {
-    let program = Program::compile(policy.expression.trim())
+    let source = source(policy).map_err(|error| anyhow::anyhow!("{error}"))?;
+    let program = Program::compile(&source)
         .map_err(|errors| anyhow::anyhow!("This expression doesn't compile: {}", brief(&errors.to_string())))?;
     for initiator in ["person", "routine", "channel", "network"] {
         let sample = Request::sample(initiator);

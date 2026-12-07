@@ -4,12 +4,17 @@
 
 export type PolicyEffect = 'allow' | 'deny'
 
+/** The language a rule is written in. CEL is the default; Cedar is bridged to it by the host. */
+export type PolicyLanguage = 'cel' | 'cedar'
+
 /** One rule as it is saved. */
 export interface Policy {
   id: string
   name: string
   expression: string
   effect: PolicyEffect
+  /** `cel` (the default) or `cedar`; an older host omits it. */
+  language?: PolicyLanguage
   message: string
   enabled: boolean
   /** 1 when it was first saved; one more on every change. */
@@ -23,6 +28,7 @@ export interface PolicyDraft {
   name: string
   expression: string
   effect: PolicyEffect
+  language: PolicyLanguage
   message: string
   enabled: boolean
 }
@@ -127,12 +133,19 @@ export function effectLabel(effect: PolicyEffect): string {
 }
 /** A preset as a new row, ready to edit before it is saved. */
 export function fromPreset(preset: PolicyPreset): PolicyDraft {
-  return { name: preset.name, expression: preset.expression, effect: preset.effect, message: preset.message, enabled: true }
+  return {
+    name: preset.name,
+    expression: preset.expression,
+    effect: preset.effect,
+    language: 'cel',
+    message: preset.message,
+    enabled: true,
+  }
 }
 
 /** A blank row. */
 export function blankPolicy(): PolicyDraft {
-  return { name: '', expression: '', effect: 'deny', message: '', enabled: true }
+  return { name: '', expression: '', effect: 'deny', language: 'cel', message: '', enabled: true }
 }
 
 /** The draft with its text trimmed, and its empty name given one from its effect. */

@@ -1,10 +1,10 @@
 # Policy engine
 
-A policy is a named rule for **this computer**: a CEL expression, an effect (`allow` or `deny`) and a
-message. The rules run at the same seam as the approval rules and the forbidden commands, before a
-bot's own settings, so what a bot may do is decided by the computer rather than by each bot's editor.
-The code is `host/src/policy/` (engine, variables, presets, API) and `host/src/store/policies.rs`
-(storage and versions).
+A policy is a named rule for **this computer**: a CEL or Cedar expression, an effect (`allow` or
+`deny`) and a message. The rules run at the same seam as the approval rules and the forbidden
+commands, before a bot's own settings, so what a bot may do is decided by the computer rather than by
+each bot's editor. The code is `host/src/policy/` (engine, variables, presets, Cedar bridge, API) and
+`host/src/store/policies.rs` (storage and versions).
 
 Ideas from CopilotKit/OpenBot 1.0's policy engine: named rules, deny before allow, a per-computer list
 and a what-if. The expression language, storage and seam are Codync's own.
@@ -50,6 +50,8 @@ To let everything else through to the approval cards, save a last `allow` rule w
 ### Fail closed
 
 - A rule that **doesn't compile** refuses the call, naming the rule and the compiler's first line.
+- A **Cedar rule that can't be translated** (an unsupported construct) refuses the call, naming the
+  rule, the line and the construct.
 - A rule that **doesn't evaluate**, or evaluates to something that isn't `true` or `false`, refuses the
   call, naming the rule and the error.
 - A rule is **tried before it is saved**: the host compiles it and runs it against a sample request for
@@ -86,7 +88,7 @@ mcp.server == "github" && mcp.tool in ["create_issue", "merge_pull_request"]
 initiator.kind != "person" && tool.kind == "execute"
 ```
 
-## The expression language
+## The CEL expression language
 
 The parser and interpreter are [cel-rust](https://github.com/cel-rust/cel-rust): the `cel` crate,
 **version 0.16.0** (`host/Cargo.toml`), with the standard library plus its `regex` feature for
@@ -109,6 +111,55 @@ Not available, so a rule using them won't compile and is refused at save time:
 
 `matches()` takes a pattern as written in CEL, so a word boundary is `"\\b"` in the rule's text.
 
+## Cedar rules
+
+A rule may be written in [Cedar](https://www.cedarpolicy.com/) instead: `language` on a rule is `cel`
+(the default) or `cedar`. No Cedar crate is added. `host/src/policy/cedar.rs` parses the practical
+subset, translates it to CEL and hands that to the same engine, so effects, precedence, presets, the
+what-if and fail-closed behavior are the same for both languages.
+
+```cedar
+// an allow rule
+permit(principal, action, resource)
+  when { tool.name == "shell" && command != "git status" };
+```
+
+```cedar
+// a deny rule
+forbid(principal, action, resource)
+  when { initiator.kind == "routine" || tool.kind == "delete" };
+```
+
+The accepted subset:
+
+- one or more statements, `permit(principal, action, resource)` or `forbid(principal, action, resource)`,
+  each with any number of `when { ... }` and `unless { ... }` clauses (none matches everything);
+- conditions joined with `&&`, `||`, `!` and parentheses;
+- comparisons `==`, `!=`, `<`, `<=`, `>`, `>=` between a variable and a string, two variables, or two
+  strings;
+- `true` and `false`, string literals (with `\\`, `\"`, `\n`, `\r`, `\t`) and `//` comments;
+- the same variables a CEL rule reads: `tool.name`, `tool.kind`, `intent`, `bot.id`, `bot.name`,
+  `actor.id`, `actor.role`, `command`, `file.path`, `file.op`, `mcp.server`, `mcp.tool`, `page.url`,
+  `page.host`, `initiator.kind` and `key` ([Variables](#variables)).
+
+One rule holds one effect: a rule saved as `allow` holds `permit` statements and a rule saved as
+`deny` holds `forbid` ones. Save a policy with both as two rules. Deny rules are tried first, so a
+`forbid` always beats a `permit`.
+
+Refused when saved, naming the line and the construct, never dropped silently:
+
+- an unknown attribute (`element.text`, say: Codync has no browser element fields);
+- set literals (`["shell"]`), number literals, function calls and methods;
+- nested blocks, templates (`?principal`), `like`, `has()`, and any other statement form;
+- `principal is`, `principal ==` or `principal in` with a specific entity (same for action and
+  resource), or an entity in a condition;
+- `in`: it compares entities, and this bridge does not support it (use `==` against the variable);
+- a `permit` in a rule saved as `deny`, or a `forbid` in one saved as `allow`.
+
+A Cedar rule that can't be read is refused at save, with the line and the construct. If one was saved
+another way, it refuses the request rather than passing it: a rule that can't be evaluated is never a
+pass.
+
 ## Limits
 
 - At most **100** rules per computer; a name of 1–80 characters, an expression of 1–500, a message of
@@ -121,10 +172,12 @@ Not available, so a rule using them won't compile and is refused at save time:
 
 ## Storage and versions
 
-`policies` holds the rules in the person's order, with `enabled`, `version` and timestamps;
-`policy_versions` keeps what each save said (newest 20 per rule). A save increments the version, so an
-editor can show what changed. Disabling a rule is a save (one version up); removing it takes its
-versions with it. `schema` migration is not needed: the tables are created on open (`policies.sql`).
+`policies` holds the rules in the person's order, with `enabled`, `language`, `version` and
+timestamps; `policy_versions` keeps what each save said (newest 20 per rule). `language` is `cel` or
+`cedar`, added to an older database as `cel`, so every rule saved before Cedar existed keeps working.
+A save increments the version, so an editor can show what changed. Disabling a rule is a save (one
+version up); removing it takes its versions with it. `schema` migration is not needed: the tables are
+created on open (`policies.sql`), and the one added column is checked for on open.
 
 ## Simulator (what-if)
 
@@ -148,9 +201,10 @@ shown is masked.
 
 ## Presets
 
-Three rules the editor offers as starting points. They are ordinary rules: nothing is enforced until
-one is saved, and then it can be edited or removed like any other (`policies` returns them; a save
-creates the rule).
+Three rules the editor offers as starting points. They are ordinary CEL rules: nothing is enforced
+until one is saved, and then it can be edited or removed like any other (`policies` returns them; a
+save creates the rule). After adding one, its language can be switched to Cedar and its expression
+rewritten in Cedar like any other rule.
 
 | Preset | Effect | Rule |
 | --- | --- | --- |
@@ -163,7 +217,7 @@ creates the rule).
 | Method | Body | Answer |
 | --- | --- | --- |
 | `policies` | `{}` | `policies`, `presets`, `variables` (name and what it means), `limits`, `enforcing`, `allowlist` |
-| `savePolicy` | `{policy}` (`id` empty adds one) | `{policy}` with its `version`; refuses with the compile or evaluation error |
+| `savePolicy` | `{policy}` (`id` empty adds one; `language` `cel` by default) | `{policy}` with its `version`; refuses with the translation, compile or evaluation error |
 | `setPolicyEnabled` | `{id, enabled}` | `{policy}` |
 | `removePolicy` | `{id}` | `{removed}` |
 | `policyVersions` | `{id}` | `{versions}`, newest first |
@@ -177,12 +231,13 @@ too, naming the rule and the bot.
 ## Clients
 
 - **Desktop**: Settings → **Approvals & policies** (under This computer): the list, add/edit/remove,
-  switches, the presets, the what-if with the variable snapshot, and the variables a rule may use. A
-  bot's own what-if ("What would happen?") shows the policy's answer first.
+  switches, the language (CEL or Cedar) and effect of each rule, the presets, the what-if with the
+  variable snapshot, and the variables a rule may use. A bot's own what-if ("What would happen?") shows
+  the policy's answer first.
 - **iPhone** and **Android**: Settings → **Approvals & policies** (the phone's Settings tab): the same
-  list and editor, the presets, and the what-if.
+  list and editor with the language picker, the presets, and the what-if.
 - **Terminal**: the palette's **Policies of this computer…**: `a` adds the next preset, `n`/`e`/`m` edit
-  the name, expression or message, `space` switches a rule, `d` removes it, `T` asks the what-if about a
-  shell command.
+  the name, expression or message, `l` switches a rule between CEL and Cedar, `space` switches a rule on
+  or off, `d` removes it, `T` asks the what-if about a shell command.
 - Refusals read the same everywhere, because the host writes the notice: "Refused by the policy «name»:
   message".

@@ -66,7 +66,7 @@ pub use model::{
     Permission, ProactiveSettings, RulePolicy, lane_key, message_text, run_session_key,
 };
 pub use people::{Person, Role};
-pub use policies::{MAX_EXPRESSION, MAX_MESSAGE, MAX_NAME, MAX_POLICIES, Policy, PolicyEffect};
+pub use policies::{MAX_EXPRESSION, MAX_MESSAGE, MAX_NAME, MAX_POLICIES, Policy, PolicyEffect, PolicyLanguage};
 pub use week::Week;
 
 use crate::LockExt;

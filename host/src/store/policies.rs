@@ -1,6 +1,6 @@
-//! This computer's policy rules (`docs/features/policy-engine.md`): a named CEL expression with an
-//! effect (`allow` or `deny`) and a message, saved in the order the person arranged them, versioned on
-//! every change and enabled or disabled without being lost.
+//! This computer's policy rules (`docs/features/policy-engine.md`): a named CEL or Cedar expression
+//! with an effect (`allow` or `deny`) and a message, saved in the order the person arranged them,
+//! versioned on every change and enabled or disabled without being lost.
 //!
 //! The store owns the rule's shape and limits; compiling and evaluating the expression is
 //! `crate::policy`'s, so a rule is refused before it is saved when its expression is broken.
@@ -41,6 +41,25 @@ impl PolicyEffect {
     }
 }
 
+/// The language a rule is written in. CEL is the default, so rules saved before Cedar existed keep
+/// working; Cedar is translated to CEL by the bridge in `crate::policy::cedar`.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum PolicyLanguage {
+    #[default]
+    Cel,
+    Cedar,
+}
+
+impl PolicyLanguage {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Cel => "cel",
+            Self::Cedar => "cedar",
+        }
+    }
+}
+
 /// One rule as it is saved.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -51,6 +70,9 @@ pub struct Policy {
     pub name: String,
     pub expression: String,
     pub effect: PolicyEffect,
+    /// `cel` (the default) or `cedar`.
+    #[serde(default)]
+    pub language: PolicyLanguage,
     #[serde(default)]
     pub message: String,
     #[serde(default = "enabled_by_default")]
@@ -68,6 +90,14 @@ fn enabled_by_default() -> bool {
 
 pub(super) fn open(db: &Connection) -> Result<()> {
     db.execute_batch(include_str!("policies.sql"))?;
+    // Rules saved before Cedar existed are CEL: the column is added with that default.
+    let has_language: bool =
+        db.query_row("SELECT EXISTS(SELECT 1 FROM pragma_table_info('policies') WHERE name='language')", [], |r| {
+            r.get(0)
+        })?;
+    if !has_language {
+        db.execute("ALTER TABLE policies ADD COLUMN language TEXT NOT NULL DEFAULT 'cel'", [])?;
+    }
     Ok(())
 }
 
@@ -89,6 +119,7 @@ pub fn check(policy: &Policy) -> Result<()> {
 
 fn row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Policy> {
     let effect: String = r.get(3)?;
+    let language: String = r.get(8)?;
     Ok(Policy {
         id: r.get(0)?,
         name: r.get(1)?,
@@ -97,6 +128,10 @@ fn row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Policy> {
             "allow" => PolicyEffect::Allow,
             _ => PolicyEffect::Deny,
         },
+        language: match language.as_str() {
+            "cedar" => PolicyLanguage::Cedar,
+            _ => PolicyLanguage::Cel,
+        },
         message: r.get(4)?,
         enabled: r.get::<_, i64>(5)? == 1,
         version: r.get(6)?,
@@ -104,7 +139,7 @@ fn row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Policy> {
     })
 }
 
-const COLUMNS: &str = "id,name,expression,effect,message,enabled,version,updated_at";
+const COLUMNS: &str = "id,name,expression,effect,message,enabled,version,updated_at,language";
 
 fn one(db: &Connection, id: &str) -> Result<Option<Policy>> {
     Ok(db.query_row(&format!("SELECT {COLUMNS} FROM policies WHERE id=?1"), [id], row).optional()?)
@@ -144,8 +179,8 @@ impl Store {
             let id = format!("pol_{}", &uuid::Uuid::new_v4().simple().to_string()[..12]);
             let position: i64 = tx.query_row("SELECT COALESCE(MAX(position),0)+1 FROM policies", [], |r| r.get(0))?;
             tx.execute(
-                "INSERT INTO policies(id,name,expression,effect,message,enabled,position,version,created_at,updated_at)
-                 VALUES(?1,?2,?3,?4,?5,?6,?7,1,?8,?8)",
+                "INSERT INTO policies(id,name,expression,effect,message,enabled,position,version,created_at,updated_at,language)
+                 VALUES(?1,?2,?3,?4,?5,?6,?7,1,?8,?8,?9)",
                 params![
                     id,
                     policy.name.trim(),
@@ -154,7 +189,8 @@ impl Store {
                     policy.message.trim(),
                     i64::from(policy.enabled),
                     position,
-                    now
+                    now,
+                    policy.language.as_str()
                 ],
             )?;
             Policy { id, version: 1, updated_at: now, ..policy }
@@ -162,7 +198,7 @@ impl Store {
             let current = one(&tx, &policy.id)?.ok_or_else(|| anyhow::anyhow!("Unknown policy"))?;
             let version = current.version + 1;
             tx.execute(
-                "UPDATE policies SET name=?2,expression=?3,effect=?4,message=?5,enabled=?6,version=?7,updated_at=?8
+                "UPDATE policies SET name=?2,expression=?3,effect=?4,message=?5,enabled=?6,version=?7,updated_at=?8,language=?9
                  WHERE id=?1",
                 params![
                     policy.id,
@@ -172,7 +208,8 @@ impl Store {
                     policy.message.trim(),
                     i64::from(policy.enabled),
                     version,
-                    now
+                    now,
+                    policy.language.as_str()
                 ],
             )?;
             Policy { version, updated_at: now, ..policy }

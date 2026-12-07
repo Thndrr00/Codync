@@ -13,6 +13,8 @@ pub struct PolicyRow {
     pub name: String,
     pub expression: String,
     pub effect: String,
+    /// `cel` or `cedar`.
+    pub language: String,
     pub message: String,
     pub enabled: bool,
 }
@@ -24,6 +26,7 @@ impl PolicyRow {
             name: value["name"].as_str().unwrap_or_default().to_owned(),
             expression: value["expression"].as_str().unwrap_or_default().to_owned(),
             effect: value["effect"].as_str().unwrap_or("deny").to_owned(),
+            language: value["language"].as_str().unwrap_or("cel").to_owned(),
             message: value["message"].as_str().unwrap_or_default().to_owned(),
             enabled: value["enabled"].as_bool().unwrap_or(false),
         })
@@ -36,6 +39,7 @@ impl PolicyRow {
             "name": self.name,
             "expression": self.expression,
             "effect": self.effect,
+            "language": self.language,
             "message": self.message,
             "enabled": self.enabled,
         })
@@ -96,7 +100,8 @@ impl PoliciesSheet {
         match self.mode {
             Mode::List if self.busy => "saving…".into(),
             Mode::List => {
-                "a add a preset · n name · e expression · m message · space on/off · d remove · T try · r reload".into()
+                "a add a preset · n name · e expression · m message · l CEL/Cedar · space on/off · d remove · T try · r reload"
+                    .into()
             }
             Mode::Name | Mode::Expression | Mode::Message => "↵ save · esc cancel".into(),
             Mode::Try => "↵ ask · esc back".into(),
@@ -215,6 +220,14 @@ impl App {
                     s.editor = Editor::with(&text);
                     s.mode = mode;
                 }
+                KeyCode::Char('l') if !s.rows.is_empty() => {
+                    let row = &mut s.rows[s.sel];
+                    row.language = if row.language == "cedar" { "cel".into() } else { "cedar".into() };
+                    s.busy = true;
+                    s.error = None;
+                    let body = row.body();
+                    self.call("savePolicy", json!({"policy": body}), After::PolicySaved);
+                }
                 KeyCode::Char(' ') if !s.rows.is_empty() => {
                     let row = &mut s.rows[s.sel];
                     row.enabled = !row.enabled;
@@ -251,6 +264,7 @@ mod tests {
                 name: "No shell".into(),
                 expression: r#"tool.kind == "execute""#.into(),
                 effect: "deny".into(),
+                language: "cel".into(),
                 message: "Shell commands are off".into(),
                 enabled: true,
             }]
@@ -266,6 +280,7 @@ mod tests {
         let body = s.rows[0].body();
         assert_eq!(body["id"], "pol_1");
         assert_eq!(body["effect"], "deny");
+        assert_eq!(body["language"], "cel");
         assert_eq!(body["enabled"], true);
     }
 
@@ -281,6 +296,7 @@ mod tests {
         let row =
             PolicyRow::of(&json!({"id": "p", "name": "No sends", "expression": "true", "effect": "deny"})).unwrap();
         assert_eq!((row.name.as_str(), row.enabled), ("No sends", false));
+        assert_eq!(row.language, "cel", "a rule without a language is CEL");
     }
 
     #[test]

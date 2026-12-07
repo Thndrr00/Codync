@@ -24,8 +24,9 @@ import com.codync.android.design.*
 import kotlinx.coroutines.launch
 
 /**
- * This computer's policies: named CEL rules with an effect and a message, evaluated before any bot's
- * approval rules, with a what-if that never acts. The host compiles and decides; iOS `PoliciesSheet`.
+ * This computer's policies: named CEL or Cedar rules with an effect and a message, evaluated before
+ * any bot's approval rules, with a what-if that never acts. The host compiles and decides; iOS
+ * `PoliciesSheet`.
  */
 @Composable
 internal fun PoliciesSection(state: AppState, store: AppStore) {
@@ -87,6 +88,7 @@ internal fun PoliciesSection(state: AppState, store: AppStore) {
                             if (rule.message.isNotBlank()) Text(rule.message, style = Type.caption, color = Palette.tertiary, maxLines = 2)
                         }
                         Text(tr(if (rule.effect == "allow") "Allow" else "Deny"), style = Type.caption.semibold, color = Palette.secondary)
+                        Text(if (rule.language == "cedar") "Cedar" else "CEL", style = Type.caption, color = Palette.tertiary)
                         CodyncSwitch(rule.enabled, { on ->
                             scope.launch {
                                 try {
@@ -194,6 +196,7 @@ private fun PolicyEditor(rule: PolicyRule, onSave: (PolicyRule) -> Unit, onCance
     var name by remember(rule.id, rule.name) { mutableStateOf(rule.name) }
     var expression by remember(rule.id, rule.expression) { mutableStateOf(rule.expression) }
     var effect by remember(rule.id, rule.effect) { mutableStateOf(rule.effect) }
+    var language by remember(rule.id, rule.language) { mutableStateOf(rule.language) }
     var message by remember(rule.id, rule.message) { mutableStateOf(rule.message) }
     val ready = expression.isNotBlank()
     Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -201,8 +204,8 @@ private fun PolicyEditor(rule: PolicyRule, onSave: (PolicyRule) -> Unit, onCance
             IconButton("Close", "xmark", action = onCancel)
         }
         Text(
-            tr("The expression is CEL and must be true or false. It reads tool.name, tool.kind, intent, command, " +
-                "file.path, bot.name, actor.role, initiator.kind, key and more."),
+            tr("A rule is CEL or Cedar and must be true or false. CEL reads tool.name == \"shell\"; Cedar reads " +
+                "permit(principal, action, resource) when { tool.name == \"shell\" };."),
             style = Type.caption,
             color = Palette.secondary,
         )
@@ -210,11 +213,12 @@ private fun PolicyEditor(rule: PolicyRule, onSave: (PolicyRule) -> Unit, onCance
         PlainTextField(expression, { expression = it }, Modifier.fillMaxWidth(), prompt = tr("Expression"),
             style = Type.body, minLines = 2, maxLines = 6)
         ChoicePicker(effect, listOf("deny" to tr("Deny"), "allow" to tr("Allow")), { effect = it }, label = tr("Effect"))
+        ChoicePicker(language, listOf("cel" to "CEL", "cedar" to "Cedar"), { language = it }, label = tr("Language"))
         PlainTextField(message, { message = it }, Modifier.fillMaxWidth(), prompt = tr("What a person reads when this rule decides"),
             minLines = 1, maxLines = 3)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PrimaryButton(tr("Save"), enabled = ready) {
-                onSave(rule.copy(name = name, expression = expression, effect = effect, message = message))
+                onSave(rule.copy(name = name, expression = expression, effect = effect, language = language, message = message))
             }
             SecondaryButton(tr("Cancel"), action = onCancel)
         }

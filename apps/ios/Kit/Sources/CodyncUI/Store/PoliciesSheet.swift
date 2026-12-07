@@ -1,14 +1,16 @@
 import CodyncKit
 import SwiftUI
 
-/// A policy rule on this computer (`docs/features/policy-engine.md`): a named CEL expression with an
-/// effect (`allow` or `deny`) and a message, evaluated before any bot's approval rules.
+/// A policy rule on this computer (`docs/features/policy-engine.md`): a named CEL or Cedar expression
+/// with an effect (`allow` or `deny`) and a message, evaluated before any bot's approval rules.
 struct PolicyRule: Codable, Identifiable, Sendable, Equatable {
     let id: String
     let name: String
     let expression: String
     /// `allow` or `deny`.
     let effect: String
+    /// `cel` or `cedar`; an older host omits it.
+    let language: String?
     let message: String
     let enabled: Bool
 }
@@ -19,6 +21,7 @@ struct PolicyDraft: Encodable, Sendable {
     var name: String
     var expression: String
     var effect: String
+    var language: String
     var message: String
     var enabled: Bool
 
@@ -27,6 +30,7 @@ struct PolicyDraft: Encodable, Sendable {
         name = rule.name
         expression = rule.expression
         effect = rule.effect
+        language = rule.language ?? "cel"
         message = rule.message
         enabled = rule.enabled
     }
@@ -35,6 +39,7 @@ struct PolicyDraft: Encodable, Sendable {
         name = ""
         expression = ""
         effect = "deny"
+        language = "cel"
         message = ""
         enabled = true
     }
@@ -167,6 +172,9 @@ public struct PoliciesSheet: View {
                                     .lineLimit(2)
                             }
                             Spacer(minLength: 4)
+                            Text((rule.language ?? "cel") == "cedar" ? "Cedar" : "CEL")
+                                .font(.caption)
+                                .foregroundStyle(Palette.tertiary)
                             Text(L10n.tr(rule.effect == "allow" ? "Allow" : "Deny"))
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(rule.effect == "allow" ? Palette.text : Palette.danger)
@@ -375,7 +383,7 @@ struct PolicyEditorSheet: View {
         VStack(spacing: 0) {
             ModalHeader(draft.id == nil ? "New policy" : "Edit policy")
             CardForm {
-                CardSection(footer: "The expression is CEL and must be true or false. It reads tool.name, tool.kind, intent, command, file.path, bot.name, actor.role, initiator.kind, key and more.") {
+                CardSection(footer: "A rule is CEL or Cedar and must be true or false. CEL reads tool.name == \"shell\"; Cedar reads permit(principal, action, resource) when { tool.name == \"shell\" };.") {
                     TextField(L10n.tr("Name"), text: $draft.name)
                         .textFieldStyle(.plain)
                     TextField(L10n.tr("Expression"), text: $draft.expression, axis: .vertical)
@@ -387,6 +395,10 @@ struct PolicyEditorSheet: View {
                     ChoicePicker(selection: $draft.effect, options: [
                         ("deny", L10n.tr("Deny")),
                         ("allow", L10n.tr("Allow")),
+                    ])
+                    ChoicePicker(selection: $draft.language, options: [
+                        ("cel", "CEL"),
+                        ("cedar", "Cedar"),
                     ])
                     TextField(L10n.tr("What a person reads when this rule decides"), text: $draft.message, axis: .vertical)
                         .textFieldStyle(.plain)

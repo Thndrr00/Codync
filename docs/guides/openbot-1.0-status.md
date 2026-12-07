@@ -13,7 +13,7 @@ what is deliberately left out; it is not a roadmap promise.
 | A2A between computers | `host/src/a2a`, network letters |
 | Channels: Slack, Teams, Signal, Matrix, Discord, Telegram, WhatsApp | `host/src/{slack,teams,signal,matrix,discord,telegram,whatsapp}` |
 | Native channel approvals (Block Kit, Adaptive Cards, components, keyboards, numbered) | `host/src/channels/render.rs` |
-| Policy: named CEL rules, deny before allow, fail closed, presets, what-if | `host/src/policy` |
+| Policy: named CEL rules, Cedar accepted through a bridge, deny before allow, fail closed, presets, what-if | `host/src/policy` |
 | Governed MCP: the reviewed catalogue decides which tools are writes; a custom server's own read-only hint is never believed; a bot is told which connectors exist and which it holds | `host/src/mcp/classification.rs`, `host/src/market/mod.rs` |
 | API failures as RFC 9457 problem details, keeping the sentence older clients show | `host/src/api/problem.rs` |
 | Idempotent writes: an `Idempotency-Key` makes a repeated API write replay its first answer for 24 hours | `host/src/api/idempotency.rs`, `host/src/store/idempotency.rs` |

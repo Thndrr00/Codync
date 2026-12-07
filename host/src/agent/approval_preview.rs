@@ -274,6 +274,7 @@ mod tests {
             name: "No shell".into(),
             expression: r#"tool.kind == "execute""#.into(),
             effect: crate::store::PolicyEffect::Deny,
+            language: crate::store::PolicyLanguage::Cel,
             message: "Shell commands are off".into(),
             enabled: true,
             version: 1,

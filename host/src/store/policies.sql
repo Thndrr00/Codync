@@ -8,7 +8,8 @@ CREATE TABLE IF NOT EXISTS policies(
     position INTEGER NOT NULL,
     version INTEGER NOT NULL,
     created_at INTEGER NOT NULL,
-    updated_at INTEGER NOT NULL);
+    updated_at INTEGER NOT NULL,
+    language TEXT NOT NULL DEFAULT 'cel' CHECK(language IN ('cel','cedar')));
 CREATE INDEX IF NOT EXISTS policies_position ON policies(position, name);
 CREATE TABLE IF NOT EXISTS policy_versions(
     id INTEGER PRIMARY KEY AUTOINCREMENT,

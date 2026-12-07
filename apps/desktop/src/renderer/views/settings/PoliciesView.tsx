@@ -21,9 +21,9 @@ import { fill } from '../../lib/fill.ts'
 import { errorText } from './parts'
 
 /**
- * This computer's policies: named CEL rules with an effect and a message, evaluated before any bot's
- * approval rules, plus a what-if that never acts. The host compiles and decides; this only words it
- * (`docs/features/policy-engine.md`).
+ * This computer's policies: named CEL or Cedar rules with an effect and a message, evaluated before
+ * any bot's approval rules, plus a what-if that never acts. The host compiles and decides; this only
+ * words it (`docs/features/policy-engine.md`).
  */
 export function PoliciesView() {
   const app = useApp()
@@ -45,7 +45,7 @@ export function PoliciesView() {
     try {
       const answer = await local.policies()
       setReply(answer)
-      setRows(answer.policies.map((policy) => ({ ...policy })))
+      setRows(answer.policies.map((policy) => ({ ...policy, language: policy.language ?? 'cel' })))
       setProblems({})
       setLoadError(null)
     } catch (e) {
@@ -157,6 +157,11 @@ export function PoliciesView() {
         )}
       >
         <VStack gap={10}>
+          <Text size="caption" tone="secondary">
+            {tr(
+              'A rule is CEL or Cedar and must be true or false. CEL reads tool.name == "shell"; Cedar reads permit(principal, action, resource) when { tool.name == "shell" };.',
+            )}
+          </Text>
           {rows.length === 0 ? (
             <Text size="footnote" tone="secondary">
               {tr('No policies: start from a preset, or add a rule of your own.')}
@@ -174,6 +179,14 @@ export function PoliciesView() {
                   ]}
                   onChange={(effect) => replace(index, { effect: effect as PolicyDraft['effect'] })}
                 />
+                <ChoicePicker
+                  selection={row.language}
+                  options={[
+                    { id: 'cel', label: 'CEL' },
+                    { id: 'cedar', label: 'Cedar' },
+                  ]}
+                  onChange={(language) => replace(index, { language: language as PolicyDraft['language'] })}
+                />
                 <AutoTextArea
                   className="field-box rule-pattern"
                   value={row.name}
@@ -187,7 +200,11 @@ export function PoliciesView() {
               <AutoTextArea
                 className="field-box"
                 value={row.expression}
-                placeholder={'tool.kind == "execute"'}
+                placeholder={
+                  row.language === 'cedar'
+                    ? 'permit(principal, action, resource) when { tool.kind == "execute" };'
+                    : 'tool.kind == "execute"'
+                }
                 minRows={1}
                 maxRows={4}
                 onChange={(expression) => replace(index, { expression })}

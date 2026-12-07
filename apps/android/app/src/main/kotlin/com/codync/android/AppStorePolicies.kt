@@ -9,8 +9,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /**
- * This computer's policy rules (`docs/features/policy-engine.md`): a named CEL expression with an effect
- * (`allow` or `deny`) and a message. The host compiles and decides; these calls only carry its answers.
+ * This computer's policy rules (`docs/features/policy-engine.md`): a named CEL or Cedar expression
+ * with an effect (`allow` or `deny`) and a message. The host compiles and decides; these calls only
+ * carry its answers.
  */
 internal data class PolicyRule(
     val id: String,
@@ -19,6 +20,8 @@ internal data class PolicyRule(
     val effect: String,
     val message: String,
     val enabled: Boolean,
+    /** `cel` (the default) or `cedar`. */
+    val language: String = "cel",
 )
 
 /** A starting point the host offers; it is a rule only once it is saved. */
@@ -51,6 +54,7 @@ private fun JsonObject.policyRule() = PolicyRule(
     effect = text("effect").ifEmpty { "deny" },
     message = text("message"),
     enabled = flag("enabled"),
+    language = text("language").ifEmpty { "cel" },
 )
 
 private fun JsonObject.policyPreset() = PolicyPreset(
@@ -67,6 +71,7 @@ private fun policyBody(rule: PolicyRule): JsonObject = buildJsonObject {
     put("name", rule.name.trim())
     put("expression", rule.expression.trim())
     put("effect", rule.effect)
+    put("language", rule.language)
     put("message", rule.message.trim())
     put("enabled", rule.enabled)
 }
