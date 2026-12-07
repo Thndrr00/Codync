@@ -99,12 +99,16 @@ export function OmniRouteCard({
       if (!mounted.current) return
       setModels(result.models)
       setModelsError(result.error ?? null)
+      // A saved combo the gateway still lists keeps its place; one it no longer has is said so.
+      if (result.models.length && settings.model && !result.models.includes(settings.model)) {
+        setModelsError(tr('The saved model “{model}” is not in the list any more.').replace('{model}', settings.model))
+      }
     } catch (reason) {
       if (!mounted.current) return
       setModels([])
       setModelsError(reason instanceof Error ? reason.message : String(reason))
     }
-    setLoadingModels(false)
+    if (mounted.current) setLoadingModels(false)
   }
 
   const engine = (() => {
