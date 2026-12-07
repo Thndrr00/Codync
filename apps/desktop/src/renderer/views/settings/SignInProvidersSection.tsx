@@ -74,7 +74,7 @@ export function SignInProvidersSection() {
     const existing = status?.providers.find((entry) => entry.provider === id)
     setEditing(id)
     setClientId(existing?.clientId ?? '')
-    setIssuer(existing?.issuer ?? ISSUERS[id] ?? '')
+    setIssuer(existing?.issuer ?? '')
     setScopes((existing?.scopes ?? ['openid', 'email', 'profile']).join(' '))
     setClientSecret('')
     setError(null)
