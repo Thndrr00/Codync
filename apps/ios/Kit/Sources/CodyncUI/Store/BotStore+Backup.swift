@@ -21,12 +21,15 @@ extension BotStore {
     public func restoreBackup(id: String, resolution: String, cwd: String) async throws -> AccountImportReport {
         try await call("restoreBackup", BackupRestore(id: id, resolution: resolution, cwd: cwd), timeout: 180)
     }
+    public func deleteBackup(_ id: String) async throws -> BackupStatus {
+        try await call("deleteBackup", BackupDelete(id: id), timeout: 60)
+    }
     public func revealBackupKey() async throws -> BackupKey {
         try await call("revealBackupKey", Empty())
     }
-    public func recoverBackupKey(_ key: String) async throws {
-        struct Request: Encodable { let key: String }
-        let _: Empty = try await call("recoverBackupKey", Request(key: key), timeout: 120)
+    /// Checks and saves a recovery code; the answer says whether a backup proved it opens.
+    public func recoverBackupKey(_ key: String) async throws -> BackupKeyRecovered {
+        try await call("recoverBackupKey", BackupRecovery(key: key), timeout: 120)
     }
 
     private func call<T: Decodable, B: Encodable>(_ method: String, _ body: B,
@@ -40,4 +43,12 @@ private struct BackupRestore: Encodable {
     let resolution: String
     let cwd: String
     let sections = ["bots", "routines", "memory", "artifacts", "settings"]
+}
+
+private struct BackupDelete: Encodable {
+    let id: String
+}
+
+private struct BackupRecovery: Encodable {
+    let key: String
 }
