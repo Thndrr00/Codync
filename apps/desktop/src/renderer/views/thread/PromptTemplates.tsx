@@ -65,12 +65,12 @@ export function PromptTemplates({ botId, insert, close }: { botId: string; inser
     }
   }
 
-  const pick = async (template: PromptTemplate) => {
+  const pick = (template: PromptTemplate) => {
     setPicking(template)
     setValues({})
     setPreview(null)
     // The host fills what it knows (`{{bot}}`, `{{date}}`) and names the required variables still empty.
-    await run(template, {})
+    void run(template, {})
   }
 
   const save = async () => {
@@ -105,7 +105,7 @@ export function PromptTemplates({ botId, insert, close }: { botId: string; inser
     <VStack gap={6}>
       {(templates ?? []).map((template) => (
         <HStack key={template.id} gap={8} className="prompt-template-row">
-          <Button kind="secondary" disabled={busy} onClick={() => void pick(template)}>
+          <Button kind="secondary" disabled={busy} onClick={() => pick(template)}>
             {template.name}{template.variables.length ? ` · ${template.variables.length}` : ''}
           </Button>
           <Text grow tone="tertiary" truncate>{template.description || template.text.replace(/\s+/g, ' ')}</Text>
