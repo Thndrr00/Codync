@@ -55,7 +55,8 @@ export function WorkspaceTerminalPanel({ botId, store }: { botId: string; store:
       <VStack gap={6} grow>
         <pre ref={output} className="workspace-terminal-output" aria-label={tr('Terminal output')}>{model.output || tr('The terminal is empty.')}</pre>
         <HStack gap={6}>
-          <IconButton title={tr('Copy output')} icon="doc.on.doc" size={15} onClick={() => window.codync.app.copy(model.output)} />
+          <IconButton title={tr('Copy output')} icon="doc.on.doc" size={15} onClick={() => { window.codync.app.copy(model.output); model.notice = tr('Copied the terminal output') }} />
+          <Button kind="secondary" disabled={!model.selected} onClick={() => void model.reconnect()}>{tr('Reconnect')}</Button>
           <div className="workspace-grow"><Field label={tr('Search this terminal')} value={search} onChange={setSearch} placeholder={tr('Find in output')} /></div>
           <Button kind="secondary" disabled={!search.trim()} onClick={() => void model.search(search)}>{tr('Find')}</Button>
         </HStack>
