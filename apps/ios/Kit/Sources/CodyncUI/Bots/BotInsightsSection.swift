@@ -66,6 +66,10 @@ struct BotInsightsSection: View {
                     Text(directapps.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Apps")): \(directapps.apps)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("No sign-in")): \(directapps.open)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let pairgrants = insights.pairgrants
+                    Text(pairgrants.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Kept")): \(pairgrants.kept) / \(pairgrants.cap)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Left")): \(pairgrants.left)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

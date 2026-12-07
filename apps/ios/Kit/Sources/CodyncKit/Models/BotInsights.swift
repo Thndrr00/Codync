@@ -210,6 +210,7 @@ public struct BotInsights: Decodable, Sendable {
     public let focusedwindow: InsightFocusedWindow
     public let agentupdates: InsightAgentUpdates
     public let directapps: InsightDirectApps
+    public let pairgrants: InsightPairGrants
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -365,6 +366,20 @@ public struct InsightDirectApps: Decodable, Sendable {
     public let best: String
     public let owned: String
     public let slug: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the pairing grants taken.
+public struct InsightPairGrants: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let kept: Int
+    public let cap: Int
+    public let full: Int
+    public let left: String
+    public let refused: Bool
+    public let soonest: String
     public let summary: [InsightSummaryRow]
 }
 

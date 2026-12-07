@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Concesiones de emparejamiento de AppuBot (19 adiciones + UI en 4 clientes)
+
+`bdots_pair_grants.rs` añade 13 helpers puros y 6 constantes adaptados de
+`apps/desktop/src/main/core/services/grantsSeen.ts` de **AppuBot** (Apache 2.0): si un nonce tiene
+forma de nonce de concesión, lectura del archivo tolerando filas rotas y repetidas, poda de las
+concesiones ya caducadas, si un nonce ya se tomó, si queda sitio en el registro (tope 2 048), el motivo
+exacto por el que una concesión se rechaza (nonce inválido, caducada, repetida o registro lleno), la
+toma (que devuelve el registro nuevo o nada), el archivo tal como se escribe, el tiempo que le queda a
+una concesión (`30 s`, `5 min`, `2 h`), qué parte del registro está llena, si hace falta reescribirlo
+tras una poda y cuál caduca antes. El endpoint `botInsights` añade el campo `pairgrants`; la sección
+«Pairing grants» se muestra en los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Apps en su propio servidor de AppuBot (30 adiciones + UI en 4 clientes)
 
 `bdots_direct_apps.rs` añade 18 helpers puros y 12 constantes adaptados de

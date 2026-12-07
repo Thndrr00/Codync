@@ -5211,6 +5211,29 @@ fn direct_apps_view() -> Value {
     })
 }
 
+/// Pairing grants from AppuBot.
+fn pair_grants_view() -> Value {
+    use crate::bdots_pair_grants as g;
+
+    let now = 1_000_000;
+    let rows = vec![("abcdefgh".to_owned(), now + 300_000), ("ijklmnop".to_owned(), now + 7_200_000)];
+    let refused = g::refusal(&rows, "abcdefgh", now + 400_000, now);
+    let fresh = g::take(&rows, "qrstuvwx", now + 600_000, now);
+    let kept = fresh.as_ref().map_or(0, Vec::len);
+    json!({
+        "headline": format!("{} · {} · {}", kept, g::GRANTS_FILE, g::time_left(rows[0].1, now)),
+        "tone": if refused.is_some() { "attention" } else { "good" },
+        "icon": "checkmark.shield",
+        "kept": kept,
+        "cap": g::GRANTS_SEEN_MAX,
+        "full": g::fullness(&rows, now),
+        "left": g::time_left(rows[0].1, now),
+        "refused": refused.is_some(),
+        "soonest": g::soonest(&rows, now).map(|(nonce, _)| nonce).unwrap_or_default(),
+        "summary": g::summary(kept, usize::from(refused.is_some()), &rows, now),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5474,6 +5497,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "focusedwindow": foreground_view(),
         "agentupdates": provider_updates_view(),
         "directapps": direct_apps_view(),
+        "pairgrants": pair_grants_view(),
         "description": description,
         "model": model,
         "provider": provider,

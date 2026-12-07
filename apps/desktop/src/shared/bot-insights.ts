@@ -118,6 +118,19 @@ export interface InsightDirectApps {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightPairGrants {
+  headline: string
+  tone: string
+  icon: string
+  kept: number
+  cap: number
+  full: number
+  left: string
+  refused: boolean
+  soonest: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -2980,6 +2993,7 @@ export interface BotInsights {
   focusedwindow: InsightFocusedWindow
   agentupdates: InsightAgentUpdates
   directapps: InsightDirectApps
+  pairgrants: InsightPairGrants
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -175,6 +175,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let pairgrants = &data["pairgrants"];
+    if pairgrants.is_object() {
+        line(buf, &mut y, tr("Pairing grants").into_owned(), t.bold.patch(t.panel));
+        let headline = pairgrants["headline"].as_str().unwrap_or("");
+        let kept = pairgrants["kept"].as_u64().unwrap_or(0);
+        let cap = pairgrants["cap"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} - {kept}/{cap} kept"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

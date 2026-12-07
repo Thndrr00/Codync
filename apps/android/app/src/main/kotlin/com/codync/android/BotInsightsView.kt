@@ -109,6 +109,14 @@ import com.codync.android.design.*
                 row { ValueRow("No sign-in", directapps.open.toString()) }
                 row { ValueRow("Best tool", directapps.best.ifEmpty { "-" }) }
             }
+            val pairgrants = insights.pairgrants
+            CardSection("Pairing grants") {
+                row { Text(pairgrants.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Kept", "${pairgrants.kept} / ${pairgrants.cap}") }
+                row { ValueRow("Full", "${pairgrants.full}%") }
+                row { ValueRow("Next to run out", pairgrants.soonest.ifEmpty { "-" }) }
+                row { ValueRow("Left", pairgrants.left) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

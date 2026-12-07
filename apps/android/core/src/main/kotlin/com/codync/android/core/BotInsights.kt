@@ -213,6 +213,7 @@ data class BotInsights(
     val focusedwindow: InsightFocusedWindow = InsightFocusedWindow(),
     val agentupdates: InsightAgentUpdates = InsightAgentUpdates(),
     val directapps: InsightDirectApps = InsightDirectApps(),
+    val pairgrants: InsightPairGrants = InsightPairGrants(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -296,6 +297,15 @@ data class InsightDirectApps(
     val headline: String = "", val tone: String = "", val icon: String = "",
     val apps: Long = 0, val open: Long = 0, val tools: Long = 0, val ranked: Long = 0,
     val best: String = "", val owned: String = "", val slug: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the pairing grants taken. */
+@Serializable
+data class InsightPairGrants(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val kept: Long = 0, val cap: Long = 0, val full: Long = 0,
+    val left: String = "", val refused: Boolean = false, val soonest: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 
