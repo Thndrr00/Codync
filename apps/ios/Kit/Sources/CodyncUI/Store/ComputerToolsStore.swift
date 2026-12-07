@@ -23,6 +23,7 @@ public final class ComputerToolsStore {
     public private(set) var info: WorkspaceFileInfo?
     public private(set) var history: [WorkspaceHistoryEvent] = []
     public private(set) var snapshots: [WorkspaceSnapshot] = []
+    public private(set) var retention: SnapshotRetention?
     public private(set) var diff: WorkspaceSnapshotDiff?
     public private(set) var git: GitPanel?
     public private(set) var gitLog: [GitCommit] = []
@@ -41,10 +42,14 @@ public final class ComputerToolsStore {
     public var export: WorkspaceExport?
     public private(set) var uploadName: String?
     public private(set) var uploadProgress: Double?
+    public private(set) var uploadFailure: String?
+    public private(set) var historyNext: Int?
+    public private(set) var historyTotal = 0
     public private(set) var selectedTab: String?
     public private(set) var selectedSnapshot: String?
     public private(set) var terminalSince = 0
-
+    private var uploadJob: (id: String, target: String, data: Data)?
+    private var historyPath: String?
     public init(botId: String, store: BotStore) {
         self.botId = botId
         self.store = store
@@ -115,14 +120,36 @@ public final class ComputerToolsStore {
     }
 
     public func loadHistory(_ path: String) async {
+        let target = path
+        historyPath = target
         do {
-            var body = WorkspaceRequest(botId: botId)
-            body.path = path
-            let answer: WorkspaceHistory = try await request("workspaceFileHistory", body)
-            history = answer.events
+            history = []
+            historyNext = nil
+            historyTotal = 0
+            try await appendHistoryPage(target, before: 0)
         } catch {
             self.error = message(error)
         }
+    }
+
+    /// Older changes append to the list already on screen; the host returns where to continue.
+    public func loadOlderHistory() async {
+        guard let before = historyNext, let target = historyPath else { return }
+        do {
+            try await appendHistoryPage(target, before: before)
+        } catch {
+            self.error = message(error)
+        }
+    }
+
+    private func appendHistoryPage(_ target: String, before: Int) async throws {
+        var body = WorkspaceRequest(botId: botId)
+        body.path = target
+        body.before = before
+        let answer: WorkspaceHistory = try await request("workspaceFileHistory", body)
+        history = before == 0 ? answer.events : history + answer.events
+        historyNext = answer.next
+        historyTotal = answer.total ?? history.count
     }
 
     public func report(_ message: String) {
@@ -135,15 +162,40 @@ public final class ComputerToolsStore {
             error = "A workspace file is at most 100 MiB."
             return
         }
+        uploadJob = (id: UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased(), target: joined(name), data: data)
+        await runUpload(name: name)
+    }
+
+    /// Retries the failed upload from the byte the host already holds.
+    public func retryUpload() async {
+        guard let job = uploadJob, uploadFailure != nil, busy == false else { return }
+        uploadProgress = 0
+        await runUpload(name: (job.target as NSString).lastPathComponent)
+    }
+
+    public func dismissUpload() {
+        uploadJob = nil
+        uploadName = nil
+        uploadProgress = nil
+        uploadFailure = nil
+    }
+
+    private func runUpload(name: String) async {
+        guard let job = uploadJob else { return }
         busy = true
         error = nil
         uploadName = name
-        uploadProgress = 0
-        let id = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
-        let target = joined(name)
+        uploadFailure = nil
+        let data = job.data
+        let target = job.target
+        let id = job.id
+        var offset = 0
         do {
-            var offset = 0
-            repeat {
+            if let resumed = try await resumePosition(id: id, target: target) {
+                offset = resumed
+                uploadProgress = data.isEmpty ? 1 : Double(offset) / Double(data.count)
+            }
+            while offset < data.count {
                 let end = min(offset + 384 * 1024, data.count)
                 var body = WorkspaceRequest(botId: botId)
                 body.path = target
@@ -154,15 +206,39 @@ public final class ComputerToolsStore {
                 let _: [String: CodableValue] = try await request("uploadWorkspaceFile", body, timeout: 60)
                 offset = end
                 uploadProgress = data.isEmpty ? 1 : Double(offset) / Double(data.count)
-            } while offset < data.count
+            }
+            if data.isEmpty {
+                var body = WorkspaceRequest(botId: botId)
+                body.path = target
+                body.uploadId = id
+                body.offset = 0
+                body.data = ""
+                body.done = true
+                let _: [String: CodableValue] = try await request("uploadWorkspaceFile", body, timeout: 60)
+            }
             notice = "Uploaded \(name)"
+            uploadJob = nil
             await load(path: path)
         } catch {
-            self.error = message(error)
+            uploadFailure = message(error)
+            self.error = uploadFailure
         }
         uploadName = nil
         uploadProgress = nil
         busy = false
+    }
+
+    /// The byte the host already holds for this upload id, so a retry continues instead of restarting.
+    private func resumePosition(id: String, target: String) async throws -> Int? {
+        var body = WorkspaceRequest(botId: botId)
+        body.path = target
+        body.uploadId = id
+        body.offset = 0
+        body.data = ""
+        body.done = false
+        let answer: [String: CodableValue] = try await request("uploadWorkspaceFile", body, timeout: 60)
+        guard let resume = answer["resume"], case .number(let bytes) = resume, bytes > 0 else { return nil }
+        return Int(bytes)
     }
 
     public func download(_ path: String) async {
@@ -230,10 +306,37 @@ public final class ComputerToolsStore {
         do {
             let answer: WorkspaceSnapshots = try await request("workspaceSnapshots", WorkspaceRequest(botId: botId), timeout: 60)
             snapshots = answer.snapshots
+            retention = answer.retention
         } catch {
             self.error = message(error)
         }
         loading = false
+    }
+
+    /// Saves the retention policy; the host prunes at once and answers the new list.
+    public func saveRetention(keep: Int, days: Int?) async {
+        guard busy == false else { return }
+        busy = true
+        error = nil
+        do {
+            var body = WorkspaceRequest(botId: botId)
+            body.keep = keep
+            body.days = days
+            let answer: WorkspaceSnapshots = try await request("setSnapshotRetention", body, timeout: 120)
+            snapshots = answer.snapshots
+            retention = answer.retention
+            selectedSnapshot = nil
+            diff = nil
+            notice = "Retention: keep the newest \(keep)\(days.map { ", nothing older than \($0) days" } ?? "")"
+        } catch {
+            self.error = message(error)
+        }
+        busy = false
+    }
+
+    /// A reviewed cleanup of every archive outside the current policy.
+    public func cleanUpSnapshots() async {
+        await prepare("snapshot.cleanup", WorkspaceRequest(botId: botId))
     }
 
     public func createSnapshot(label: String) async {
@@ -351,6 +454,13 @@ public final class ComputerToolsStore {
         } catch {
             self.error = message(error)
         }
+    }
+
+    /// Replays the whole scrollback for the selected terminal after a dropped stream or a restart.
+    public func reconnectTerminal() async {
+        guard let id = selectedTab else { return }
+        await attach(id)
+        notice = "Reconnected"
     }
 
     public func attach(_ id: String) async {

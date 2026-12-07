@@ -18,6 +18,7 @@ pub const METHODS: &[&str] = &[
     "workspaceFileHistory",
     "workspaceSnapshots",
     "createWorkspaceSnapshot",
+    "setSnapshotRetention",
     "workspaceSnapshotDiff",
     "gitPanel",
     "gitDiff",
@@ -152,10 +153,12 @@ pub async fn call(hub: &Arc<Hub>, method: &str, body: &Value, actor_kind: &str, 
         "workspaceFileHistory" => {
             let lease = hub.computer.begin(hub, bot, Capability::Files)?;
             let path = body["path"].as_str().context("path is required")?.to_owned();
+            let before = body["before"].as_u64().and_then(|value| usize::try_from(value).ok());
+            let limit = body["limit"].as_u64().and_then(|value| usize::try_from(value).ok());
             let owner = bot.to_owned();
             blocking(&root, lease, move |root, lease| {
                 lease.check()?;
-                let history = files::history(root, &owner, &path)?;
+                let history = files::history(root, &owner, &path, before, limit)?;
                 lease.check()?;
                 Ok(history)
             })
@@ -187,6 +190,15 @@ pub async fn call(hub: &Arc<Hub>, method: &str, body: &Value, actor_kind: &str, 
                 Ok(value)
             })
             .await?
+        }
+        "setSnapshotRetention" => {
+            let lease = hub.computer.begin(hub, bot, Capability::Files)?;
+            lease.check()?;
+            let bot = bot.to_owned();
+            let body = body.clone();
+            let value = tokio::task::spawn_blocking(move || snapshots::set_retention(&bot, &body)).await??;
+            lease.check()?;
+            Ok(value)
         }
         "workspaceSnapshotDiff" => {
             let lease = hub.computer.begin(hub, bot, Capability::Files)?;
@@ -314,6 +326,10 @@ async fn prepare(hub: &Arc<Hub>, bot: &str, root: &Path, body: &Value, actor: &s
             let label = found.and_then(|row| row["label"].as_str()).unwrap_or(id);
             (format!("Delete snapshot {label}"), json!({"kind": "snapshot.delete", "bot": bot, "snapshotId": id}))
         }
+        "snapshot.cleanup" => {
+            ensure_capability(hub, bot, Capability::Files)?;
+            snapshots::plan_cleanup(bot)?
+        }
         "git.commit" => {
             ensure_capability(hub, bot, Capability::Shell)?;
             git::plan_commit(body)?
@@ -395,6 +411,12 @@ async fn resolve(hub: &Arc<Hub>, bot: &str, root: &Path, body: &Value, actor: &s
             ensure_capability(hub, bot, Capability::Files)?;
             let id = plan["snapshotId"].as_str().context("invalid plan")?;
             snapshots::delete(bot, id)?
+        }
+        "snapshot.cleanup" => {
+            ensure_capability(hub, bot, Capability::Files)?;
+            let bot = bot.to_owned();
+            let plan = plan.clone();
+            tokio::task::spawn_blocking(move || snapshots::apply_cleanup(&bot, &plan)).await??
         }
         "git.commit" => {
             ensure_capability(hub, bot, Capability::Shell)?;

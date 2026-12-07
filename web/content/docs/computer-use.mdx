@@ -123,27 +123,29 @@ The panel runs on Windows for now, uses the same isolated profile folder as prot
 
 Every bot with a folder has a file manager. On the computer it is **Files** in the bot's computer panel; on iPhone and Android it is **Computer → Files**; the terminal UI has it in the computer sheet.
 
-Open a folder to browse it, a text file to preview up to 128 KiB, or an image to see it. **Upload** writes a file in chunks, refuses anything over 100 MiB, and never replaces an existing one. **Download** saves a copy with its size and SHA-256 checked. **Rename** and **Delete** first show exactly what will change; nothing happens until you approve. A file edited between the review and the approval is refused, so you are never asked to approve a stale version. On iPhone and Android a file that cannot be read reports the error instead of disappearing.
+Open a folder to browse it, a text file to preview up to 128 KiB, or an image to see it (the terminal UI draws it in colored half blocks). **Upload** writes a file in chunks with a progress bar, refuses anything over 100 MiB, and never replaces an existing one. If an upload is interrupted, **Retry** continues from the byte the computer already holds instead of starting over. **Download** saves a copy with its size and SHA-256 checked. **Rename** and **Delete** first show exactly what will change; nothing happens until you approve. A file edited between the review and the approval is refused, so you are never asked to approve a stale version. On iPhone and Android a file that cannot be read reports the error instead of disappearing.
 
-Each file keeps its change history: uploads, renames, deletes and restores made through this panel, with time, size and who did it. Changes an agent makes with its own tools are not intercepted.
+Each file keeps its change history: uploads, renames, deletes and restores made through this panel, with time, size and who did it. The newest changes appear first and **Older changes** loads the rest. Changes an agent makes with its own tools are not intercepted.
 
 ## Snapshots and restore
 
 A snapshot is a checked copy of the workspace kept outside it. Build folders, dependencies and `.git` are skipped. Take one before a risky change. On the desktop, turn on **Snapshot first** before **New terminal** to take one automatically; in the terminal UI, `N` opens a new terminal after a snapshot.
 
-Open a snapshot to compare it with the workspace: added, modified and deleted files. Select the files to bring back, then approve. Codync first snapshots the current state as **Before restore**, so the restore itself can be undone. Files you did not select are left alone. Old snapshots can be deleted, one approved archive at a time.
+Open a snapshot to compare it with the workspace: added, modified and deleted files. Select the files to bring back, then approve. Codync first snapshots the current state as **Before restore**, so the restore itself can be undone. Files you did not select are left alone.
+
+Snapshots do not pile up: **Retention** keeps the newest 60 by default, and you can lower that or add an age limit in days; **Save policy** prunes right away. **Clean up now** removes everything older than the policy as one reviewed action. Old snapshots can also still be deleted one at a time.
 
 ## Git
 
 If the bot's folder is a git repository, **Git** shows its branch, changes, diff and recent commits. **Commit** stages what you reviewed and commits with your message. Create or switch branches, **Push** the current branch, or open a pull request with a title, description and base branch.
 
-Every write waits for approval. A pull request uses the GitHub connection you set up on the computer under **Settings → GitHub**; without one, Codync says so and changes nothing. Push is separate from opening a pull request, in that order.
+Every write waits for approval. A pull request uses the GitHub connection you set up on the computer under **Settings → GitHub**; without one, Codync says so and changes nothing. Push is separate from opening a pull request, in that order: the form tells you when the branch still has to be pushed, and the request is refused until it is on origin.
 
 ## Terminals
 
-A bot can have several terminals. On the desktop and in the terminal UI, **New terminal** starts a shell in the bot's folder; each tab keeps its own output, and you can search, copy, reconnect after a dropped connection and close it. Closing stops the shell, never the bot.
+A bot can have several terminals. On the desktop and in the terminal UI, **New terminal** starts a shell in the bot's folder; each tab keeps its own output, and you can search, copy, reconnect after a dropped connection and close it. **Reconnect** replays the computer's scrollback, so nothing is missing after a restart, and copying confirms with a note. Closing stops the shell, never the bot.
 
-On iPhone and Android, terminals are read-only: you see the live output, search it, copy it and approve closing a tab, but typing stays on the computer. Every terminal needs the bot's **Shell commands** permission, and writing is refused from a paired phone.
+On iPhone and Android, terminals are read-only: you see the live output, search it, copy it, reconnect and approve closing a tab, but typing stays on the computer. Every terminal needs the bot's **Shell commands** permission, and writing is refused from a paired phone.
 
 ## Health and cleanup
 

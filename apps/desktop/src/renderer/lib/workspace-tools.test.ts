@@ -15,9 +15,14 @@ test('approval details name the exact file or branch being changed', () => {
   assert.equal(approvalDetail('git.pullRequest', { head: 'feat/x', base: 'main', repo: 'acme/site' }), 'feat/x → main on acme/site')
 })
 
+test('a retention cleanup names how many snapshots it drops', () => {
+  assert.equal(approvalDetail('snapshot.cleanup', { snapshotIds: ['a', 'b'], keep: 60 }), '2 snapshot(s) older than the 60 newest')
+})
+
 test('destructive approvals are marked and reading one is not', () => {
   assert.equal(isDestructive('file.delete'), true)
   assert.equal(isDestructive('cleanup'), true)
+  assert.equal(isDestructive('snapshot.cleanup'), true)
   assert.equal(isDestructive('file.rename'), false)
 })
 

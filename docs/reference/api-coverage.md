@@ -5,7 +5,7 @@ No prueba comportamiento ni compilación: solo indica dónde aparece cada nombre
 aproximada: cubre los métodos declarados en bloques `const METHODS` y una coincidencia de nombre
 puede ser casual; los métodos registrados fuera de esos bloques no aparecen.
 
-Total: **234 métodos**.
+Total: **235 métodos**.
 
 | Método | Host | Desktop | iPhone | Android | TUI | Test menciona |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -239,7 +239,8 @@ Total: **234 métodos**.
 | `workspaceDesignSystem` | `host/src/design/manage.rs` | — | — | — | — | sí |
 | `workspaceFileHistory` | `host/src/computer/panel.rs` | sí | sí | sí | sí | — |
 | `workspaceFileInfo` | `host/src/computer/panel.rs` | sí | sí | sí | sí | — |
-| `workspaceImagePreview` | `host/src/computer/panel.rs` | — | — | — | sí | — |
+| `workspaceImagePreview` | `host/src/computer/panel.rs` | sí | sí | sí | sí | — |
 | `workspaceSnapshotDiff` | `host/src/computer/panel.rs` | sí | sí | sí | sí | — |
 | `workspaceSnapshots` | `host/src/computer/panel.rs` | sí | sí | sí | sí | — |
+| `setSnapshotRetention` | `host/src/computer/panel.rs` | sí | sí | sí | sí | sí |
 | `writeTerminalTab` | `host/src/computer/panel.rs` | sí | — | — | sí | — |

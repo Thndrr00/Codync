@@ -7,6 +7,7 @@ import { useModel } from '../../../lib/observable'
 import { useTr } from '../../../lib/use-language'
 import type { BotStore } from '../../../store/bot-store'
 import { WorkspaceGitStore } from '../../../store/workspace-git-store'
+import { panelDefault, pullRequestBases } from '../../../store/workspace-git-bases'
 import { ApprovalDialog } from './ApprovalDialog'
 import './workspace-tools.css'
 
@@ -29,9 +30,8 @@ export function WorkspaceGitPanel({ botId, store }: { botId: string; store: BotS
     void model.load()
   }, [model])
   useEffect(() => {
-    if (!base && model.panel?.branch) {
-      const other = model.panel.branches.find((branch) => !branch.current && branch.name !== model.panel?.branch)
-      setBase(other?.name ?? model.panel.branch)
+    if (!base && panelDefault(model.panel)) {
+      setBase(panelDefault(model.panel)!)
     }
   }, [model.panel, base])
   const panel = model.panel
@@ -110,9 +110,10 @@ export function WorkspaceGitPanel({ botId, store }: { botId: string; store: BotS
       <Field label={tr('Description')} value={prBody} onChange={setPrBody} lines={[3, 8]} />
       <HStack gap={6} wrap>
         <Text size="caption" tone="secondary">{tr('Base branch')}</Text>
-        {[...new Set([...panel.branches.filter((branch) => !branch.current).map((branch) => branch.name), 'main', 'master'])].slice(0, 8).map((name) => <Button key={name} kind="secondary" onClick={() => setBase(name)} title={name}>{name === base ? `✓ ${name}` : name}</Button>)}
+        {pullRequestBases(panel).map((name) => <Button key={name} kind="secondary" onClick={() => setBase(name)} title={name}>{name === base ? `✓ ${name}` : name}</Button>)}
       </HStack>
       {!panel.githubConfigured ? <Text size="caption" tone="danger">{tr('Connect GitHub in Settings → GitHub on this computer first.')}</Text> : null}
+      {model.needsPush ? <Text size="caption" tone="danger">{tr('This branch is not on origin yet: push it first, then open the pull request.')}</Text> : null}
       <HStack gap={8}>
         <Button disabled={model.busy || !prTitle.trim() || !base} onClick={() => { void model.pullRequest(prTitle, prBody, base); setPr(false) }}>{tr('Open pull request')}</Button>
         <Button kind="secondary" onClick={() => setPr(false)}>{tr('Cancel')}</Button>

@@ -60,6 +60,13 @@ export interface WorkspaceSnapshot {
   skipped: number
 }
 
+/** The host's snapshot policy: how many newest archives stay, and an optional age limit. */
+export interface SnapshotRetention {
+  keep: number
+  days: number | null
+  archiveBytes: number
+}
+
 export interface WorkspaceDiff {
   snapshotId: string
   added: { path: string; size: number }[]
@@ -101,6 +108,10 @@ export interface GitPanelState {
   lastCommit: { short: string; at: number | null; subject: string } | null
   remote: string | null
   repositoryName: string | null
+  /** Branches already on origin, newest remote state; a pull request's base comes from here. */
+  remoteBranches: string[]
+  /** origin's default branch, or main/master when the remote has no HEAD. */
+  defaultBranch: string | null
   githubConfigured: boolean
   ahead: number | null
   behind: number | null
@@ -196,6 +207,8 @@ export function approvalDetail(kind: string, details: Record<string, unknown>): 
       return `${Array.isArray(details.paths) ? details.paths.length : 0} file(s) from ${String(details.label ?? 'the snapshot')}`
     case 'snapshot.delete':
       return String(details.snapshotId ?? '')
+    case 'snapshot.cleanup':
+      return `${Array.isArray(details.snapshotIds) ? details.snapshotIds.length : 0} snapshot(s) older than the ${String(details.keep ?? '')} newest`
     case 'git.commit':
       return String(details.message ?? '')
     case 'git.branch':
@@ -215,7 +228,7 @@ export function approvalDetail(kind: string, details: Record<string, unknown>): 
 }
 
 export function isDestructive(kind: string): boolean {
-  return ['file.delete', 'snapshot.delete', 'snapshot.restore', 'git.push', 'git.pullRequest', 'terminal.close', 'cleanup', 'git.commit'].includes(kind)
+  return ['file.delete', 'snapshot.delete', 'snapshot.cleanup', 'snapshot.restore', 'git.push', 'git.pullRequest', 'terminal.close', 'cleanup', 'git.commit'].includes(kind)
 }
 
 export function byteCount(bytes: number): string {

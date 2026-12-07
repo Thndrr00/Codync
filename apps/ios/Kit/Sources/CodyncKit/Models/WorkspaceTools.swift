@@ -62,6 +62,9 @@ public struct WorkspaceHistory: Decodable, Sendable {
     public let path: String
     public let name: String
     public let events: [WorkspaceHistoryEvent]
+    /// Events already returned before this page; pass as `before` for the next page.
+    public let next: Int?
+    public let total: Int?
 }
 
 public struct WorkspaceSnapshot: Decodable, Sendable, Identifiable {
@@ -77,6 +80,14 @@ public struct WorkspaceSnapshot: Decodable, Sendable, Identifiable {
 
 public struct WorkspaceSnapshots: Decodable, Sendable {
     public let snapshots: [WorkspaceSnapshot]
+    public let retention: SnapshotRetention?
+}
+
+/// The host's snapshot policy: the newest `keep` archives stay, and any older than `days` go.
+public struct SnapshotRetention: Decodable, Sendable, Equatable {
+    public let keep: Int
+    public let days: Int?
+    public let archiveBytes: Int64?
 }
 
 public struct WorkspaceDiffRow: Decodable, Sendable, Identifiable {
@@ -135,6 +146,9 @@ public struct GitPanel: Decodable, Sendable {
     public let lastCommit: GitCommitSummary?
     public let remote: String?
     public let repositoryName: String?
+    /// Branches already on origin, and origin's default branch (which a pull request targets).
+    public let remoteBranches: [String]?
+    public let defaultBranch: String?
     public let githubConfigured: Bool
     public let ahead: Int?
     public let behind: Int?
@@ -294,6 +308,10 @@ public struct WorkspaceRequest: Encodable, Sendable {
     public var offset: Int64?
     public var data: String?
     public var done: Bool?
+    public var before: Int?
+    public var limit: Int?
+    public var keep: Int?
+    public var days: Int?
     public var snapshotId: String?
     public var label: String?
     public var action: String?

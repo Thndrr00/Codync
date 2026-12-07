@@ -114,14 +114,14 @@ import com.codync.android.design.*
                     PlainInput(title, { title = it }, "Pull request title")
                     PlainInput(body, { body = it }, "Description")
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (entry in panel.branches.filter { !it.current }) {
-                            SecondaryButton(entry.name) { base = entry.name }
+                        for (name in model.pullRequestBases(panel)) {
+                            SecondaryButton(name) { base = name }
                         }
                     }
                     Text(if (panel.githubConfigured) "Uses the GitHub connection on this computer." else "Connect GitHub in Settings on this computer first.",
                         style = Type.caption2, color = if (panel.githubConfigured) Palette.secondary else Palette.danger)
                     PrimaryButton("Open pull request", enabled = title.isNotBlank() && !model.busy) {
-                        val chosen = base.ifEmpty { panel.branches.firstOrNull { !it.current }?.name ?: "main" }
+                        val chosen = base.ifEmpty { panel.defaultBranch ?: panel.branches.firstOrNull { !it.current }?.name ?: "main" }
                         model.pullRequest(title, body, chosen)
                         pr = false
                     }

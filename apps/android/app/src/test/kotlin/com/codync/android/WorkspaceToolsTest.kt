@@ -38,4 +38,27 @@ class WorkspaceToolsTest {
         assertEquals(42, health.health.ramUsedPercent)
         assertNull(health.services.single().rss)
     }
+
+    @Test fun pagedHistoryAndRetentionDecode() {
+        val history = WireJson.decodeFromString<WorkspaceHistory>(
+            """{"path":"a.md","name":"a.md","events":[{"at":2,"path":"a.md","action":"uploaded","size":4,"actor":"owner"}],"total":3,"next":1}""",
+        )
+        assertEquals(1, history.events.size)
+        assertEquals(1, history.next)
+        assertEquals(3, history.total)
+
+        val listing = WireJson.decodeFromString<WorkspaceSnapshots>(
+            """{"snapshots":[],"retention":{"keep":12,"days":30,"archiveBytes":4096}}""",
+        )
+        assertEquals(12, listing.retention?.keep)
+        assertEquals(30, listing.retention?.days)
+
+        val panel = WireJson.decodeFromString<GitPanel>(
+            """{"available":true,"repository":true,"branch":"feat/x","branches":[],"status":[],"clean":true,
+                "remote":"git@github.com:acme/site.git","repositoryName":"acme/site","remoteBranches":["main"],
+                "defaultBranch":"main","githubConfigured":true,"ahead":1,"behind":0}""",
+        )
+        assertEquals(listOf("main"), panel.remoteBranches)
+        assertEquals("main", panel.defaultBranch)
+    }
 }

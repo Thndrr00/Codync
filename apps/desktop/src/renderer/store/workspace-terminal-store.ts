@@ -128,6 +128,18 @@ export class WorkspaceTerminalStore extends Observable {
     if (this.output.length > 512 * 1024) this.output = this.output.slice(-512 * 1024)
   }
 
+  /** Replays the host's whole scrollback for the selected terminal, after a dropped stream or a restart. */
+  async reconnect() {
+    if (!this.selected) return
+    const id = this.selected
+    this.output = ''
+    this.offset = 0
+    this.matches = []
+    this.changed()
+    await this.attach(id)
+    this.notice = 'Reconnected'
+  }
+
   private async loadTabsOnly() {
     try {
       const answer = await this.call<{ tabs: TerminalTab[] }>('terminalTabs')

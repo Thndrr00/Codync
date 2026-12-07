@@ -94,7 +94,6 @@ impl Approvals {
 pub fn cleanup_allowed(actor: &str) -> bool {
     actor.starts_with("owner:")
 }
-
 /// The kinds `resolveComputerAction` knows. A kind not listed here has no executor and is refused.
 pub fn known(kind: &str) -> bool {
     matches!(
@@ -103,6 +102,7 @@ pub fn known(kind: &str) -> bool {
             | "file.delete"
             | "snapshot.restore"
             | "snapshot.delete"
+            | "snapshot.cleanup"
             | "git.commit"
             | "git.branch"
             | "git.checkout"

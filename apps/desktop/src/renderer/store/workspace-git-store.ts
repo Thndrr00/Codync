@@ -15,6 +15,8 @@ export class WorkspaceGitStore extends Observable {
   diff: { path: string | null; staged: boolean; text: string; truncated: boolean } | null = null
   log: GitCommit[] | null = null
   pending: WorkspaceApproval | null = null
+  /** Set when a reviewed pull request would fail because the branch is not on origin yet. */
+  needsPush = false
   loading = false
   busy = false
   error: string | null = null
@@ -92,6 +94,7 @@ export class WorkspaceGitStore extends Observable {
 
   async pullRequest(title: string, body: string, base: string) {
     await this.prepare('git.pullRequest', { title, body, base })
+    this.needsPush = this.pending?.details.pushed === false
   }
 
   private async prepare(action: string, fields: Record<string, unknown>) {
@@ -118,6 +121,7 @@ export class WorkspaceGitStore extends Observable {
     try {
       const result = await resolveAction(await this.client(), this.botId, pending.approvalId, approve)
       this.pending = null
+      this.needsPush = false
       this.notice = approve ? doneNote(pending.kind, result) : 'Cancelled'
       this.diff = null
       await this.load()

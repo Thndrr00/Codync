@@ -43,7 +43,7 @@ import com.codync.android.design.*
                         val clipboard = context.getSystemService(ClipboardManager::class.java)
                         clipboard?.setPrimaryClip(ClipData.newPlainText("Terminal output", model.terminalOutput))
                     }
-                    SecondaryButton("Reconnect") { model.selectedTab?.let { model.attach(it) } }
+                    SecondaryButton("Reconnect") { model.reconnectTerminal() }
                     Text(model.terminalAlive ? "running" : model.terminalExit?.let { "exited $it" } ?: "ended", style = Type.caption2, color = Palette.tertiary)
                 }
             }

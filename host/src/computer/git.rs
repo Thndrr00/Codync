@@ -46,6 +46,35 @@ pub async fn panel(hub: &Hub, root: &Path) -> Result<Value> {
     });
     let remote = git(root, &["remote", "get-url", "origin"], 64 * 1024).await.ok().map(|value| clean(&value["stdout"]));
     let remote = remote.filter(|value| !value.is_empty());
+    let remote_branches: Vec<Value> =
+        match git(root, &["branch", "-r", "--format=%(refname:short)"], STATUS_LIMIT).await {
+            Ok(value) if value["success"].as_bool() == Some(true) => clean(&value["stdout"])
+                .lines()
+                .filter_map(|line| line.trim().strip_prefix("origin/"))
+                .filter(|name| !name.is_empty() && *name != "HEAD")
+                .take(200)
+                .map(|name| json!(name))
+                .collect(),
+            _ => Vec::new(),
+        };
+    let default_branch = match git(root, &["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], 4096).await {
+        Ok(value) if value["success"].as_bool() == Some(true) => {
+            clean(&value["stdout"]).strip_prefix("origin/").unwrap_or_default().to_owned()
+        }
+        _ => String::new(),
+    };
+    let default_branch = if default_branch.is_empty() {
+        let mut found = None;
+        for name in ["main", "master"] {
+            if remote_branches.iter().any(|branch| branch == name) || local_branch_exists(root, name).await {
+                found = Some(name.to_owned());
+                break;
+            }
+        }
+        found
+    } else {
+        Some(default_branch)
+    };
     let (ahead, behind) = match git(root, &["rev-list", "--left-right", "--count", "HEAD...@{u}"], 4096).await {
         Ok(value) if value["success"].as_bool() == Some(true) => {
             let text = clean(&value["stdout"]);
@@ -64,6 +93,8 @@ pub async fn panel(hub: &Hub, root: &Path) -> Result<Value> {
         "lastCommit": last,
         "remote": remote,
         "repositoryName": remote.as_deref().and_then(repo_name),
+        "remoteBranches": remote_branches,
+        "defaultBranch": default_branch,
         "githubConfigured": crate::github::configuration_state(&hub.store) == "configured",
         "ahead": ahead,
         "behind": behind,
@@ -83,6 +114,8 @@ fn not_a_repository(available: bool, message: &str) -> Value {
         "lastCommit": Value::Null,
         "remote": Value::Null,
         "repositoryName": Value::Null,
+        "remoteBranches": [],
+        "defaultBranch": Value::Null,
         "githubConfigured": false,
         "ahead": Value::Null,
         "behind": Value::Null,
@@ -207,7 +240,9 @@ pub async fn apply_push(root: &Path, plan: &Value) -> Result<Value> {
     Ok(json!({"branch": branch, "stdout": clean(&output["stdout"]), "stderr": clean(&output["stderr"])}))
 }
 
-/// Open a pull request for the current branch through the computer's GitHub connector.
+/// Open a pull request for the current branch through the computer's GitHub connector. The branch
+/// has to be on `origin` first: a pull request names commits GitHub can already see, so the review
+/// says whether it still needs a push (the host never pushes behind the review's back).
 pub async fn plan_pull_request(root: &Path, body: &Value) -> Result<(String, Value)> {
     let title = body["title"].as_str().unwrap_or_default().trim().to_owned();
     ensure!(!title.is_empty() && title.len() <= 256, "Write a pull request title of up to 256 characters");
@@ -218,9 +253,16 @@ pub async fn plan_pull_request(root: &Path, body: &Value) -> Result<(String, Val
     ensure!(head != "HEAD" && head != base, "A pull request needs a branch other than its base");
     let remote = git(root, &["remote", "get-url", "origin"], 64 * 1024).await?;
     let repo = repo_name(&clean(&remote["stdout"])).context("The origin remote isn't a GitHub repository")?;
+    let pushed = remote_has_branch(root, &head).await;
+    let summary = if pushed {
+        format!("Pull request {head} -> {base}")
+    } else {
+        format!("Pull request {head} -> {base} (push {head} first)")
+    };
     Ok((
-        format!("Pull request {head} -> {base}"),
-        json!({"kind": "git.pullRequest", "repo": repo, "title": title, "body": text, "base": base, "head": head}),
+        summary,
+        json!({"kind": "git.pullRequest", "repo": repo, "title": title, "body": text, "base": base, "head": head,
+            "pushed": pushed}),
     ))
 }
 
@@ -234,6 +276,7 @@ pub async fn apply_pull_request(hub: &Hub, root: &Path, plan: &Value) -> Result<
     let head = valid_branch(plan["head"].as_str().context("invalid plan")?)?;
     let current = current_branch(root).await?;
     ensure!(current == head, "The checked-out branch changed; review the pull request again");
+    ensure!(remote_has_branch(root, &head).await, "Push {head} to origin before opening its pull request");
     let token = crate::github::token(&hub.store)?
         .context("Connect GitHub in Settings → GitHub on this computer to open a pull request")?;
     let client = reqwest::Client::builder().timeout(Duration::from_secs(30)).build()?;
@@ -265,6 +308,20 @@ async fn current_branch(root: &Path) -> Result<String> {
     let branch = clean(&output["stdout"]);
     ensure!(output["success"].as_bool() == Some(true) && !branch.is_empty(), "This folder has no git branch");
     Ok(branch)
+}
+
+/// Whether a local branch exists; used to pick a sensible base when the remote's default is unknown.
+async fn local_branch_exists(root: &Path, name: &str) -> bool {
+    git(root, &["rev-parse", "--verify", &format!("refs/heads/{name}")], 4096)
+        .await
+        .is_ok_and(|output| output["success"].as_bool() == Some(true))
+}
+
+/// Whether `origin` already has `branch`: a pull request needs its head pushed first.
+async fn remote_has_branch(root: &Path, branch: &str) -> bool {
+    git(root, &["rev-parse", "--verify", &format!("refs/remotes/origin/{branch}")], 4096)
+        .await
+        .is_ok_and(|output| output["success"].as_bool() == Some(true))
 }
 
 async fn run_ok(root: &Path, args: &[&str]) -> Result<Value> {
@@ -408,6 +465,30 @@ mod tests {
         let plan = plan_branch(&root, &json!({"name":"feature/test"})).await.unwrap().1;
         apply_branch(&root, &plan).await.unwrap();
         assert_eq!(current_branch(&root).await.unwrap(), "feature/test");
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[tokio::test]
+    async fn a_pull_request_says_when_the_branch_is_not_on_origin_yet() {
+        let root = repository();
+        std::fs::write(root.join("note.txt"), "one").unwrap();
+        let plan = plan_commit(&json!({"message":"first","all":true})).unwrap().1;
+        apply_commit(&root, &plan).await.unwrap();
+        let plan = plan_branch(&json!({"name":"feature/pr"})).await.unwrap().1;
+        apply_branch(&root, &plan).await.unwrap();
+        // A local repository with a GitHub remote but nothing pushed: the branch is not on origin.
+        for args in [
+            vec!["remote", "add", "origin", "https://github.com/acme/site.git"],
+            vec!["update-ref", "refs/heads/main", "HEAD"],
+        ] {
+            assert!(std::process::Command::new("git").args(args).current_dir(&root).status().unwrap().success());
+        }
+        let (summary, plan) =
+            plan_pull_request(&root, &json!({"title":"Ship it","body":"","base":"main"})).await.unwrap();
+        assert_eq!(plan["pushed"], false);
+        assert!(summary.contains("push feature/pr first"), "{summary}");
+        assert!(!remote_has_branch(&root, "feature/pr").await);
+        assert!(local_branch_exists(&root, "main").await);
         std::fs::remove_dir_all(root).ok();
     }
 }
