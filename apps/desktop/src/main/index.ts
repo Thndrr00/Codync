@@ -15,7 +15,8 @@ import { Tray } from './tray'
 import { applyDockVisibility, setShowInDock, showInDock } from './dock'
 import { AccountService } from './account'
 import { Updates, yieldsToInstall } from './updates'
-import { handleURL, registerAuthIPC, registerSchemes, urlFromArgv } from './auth'
+import { handleURL, registerAuthIPC, registerExternalLinks, registerSchemes, urlFromArgv } from './auth'
+import { openServiceLink } from './services'
 import { registerSpeech } from './speech'
 import { VoiceShortcutKeys } from './voice-shortcut'
 import { registerScreenIPC } from './screen'
@@ -305,6 +306,7 @@ if (yieldsToInstall()) {
     registerSSHConfig()
     registerN8n(host, rendererURL, () => chat, () => send({ kind: 'openN8nSettings' }))
     registerServices(host, () => chat)
+    registerExternalLinks(openServiceLink)
     registerBrowser(rendererURL, () => chat)
     // Calls use the microphone (realtime voice); nothing else asks for permissions.
     session.defaultSession.setPermissionRequestHandler((_wc, permission, done) => done(permission === 'media' || permission === 'clipboard-sanitized-write'))

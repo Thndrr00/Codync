@@ -2,6 +2,7 @@ import { BrowserWindow, ipcMain } from 'electron'
 import { SERVICES } from '../shared/services'
 import type { ServicesState } from '../shared/models'
 import type { HostController } from './host-controller'
+import { serviceLinkId } from './service-link'
 import { localPage } from './web-address'
 import { lockDashboard, lockNavigation, pageWindow } from './web-window'
 
@@ -23,6 +24,16 @@ const pages = new Map<string, OpenPage>()
 const dashboards = new Map<string, BrowserWindow>()
 
 let chatAllowed: (() => BrowserWindow | null) | null = null
+/** Opens a service by id once the IPC side is registered, for a `codync://services/<id>` link. */
+let linkOpener: ((id: string) => Promise<unknown>) | null = null
+
+/** A `codync://services/<id>` link opens that service's window; false when it isn't one. */
+export function openServiceLink(url: string): boolean {
+  const id = serviceLinkId(url)
+  if (!id || !linkOpener) return false
+  void linkOpener(id)
+  return true
+}
 
 /** Only the chat window, and only its top document, may ask for a page to open. */
 function requireChat(event: Electron.IpcMainInvokeEvent, refusal: string) {
@@ -35,7 +46,6 @@ function requireChat(event: Electron.IpcMainInvokeEvent, refusal: string) {
 
 export function registerServices(host: HostController, chatWindow: () => BrowserWindow | null) {
   chatAllowed = chatWindow
-
   /** Each service's address; null while this computer's host isn't answering. */
   async function status(): Promise<ServicesState | null> {
     if (!host.local) return null
@@ -84,6 +94,9 @@ export function registerServices(host: HostController, chatWindow: () => Browser
     if (typeof id !== 'string' || !SERVICES.some((s) => s.id === id)) throw new Error('Unknown service.')
     return open(id)
   })
+
+  // A link from outside (a bookmark, another app) opens the same window.
+  linkOpener = (id: string) => open(id)
 
   /**
    * A catalog engine's own dashboard (Qdrant's, Meilisearch's…) opens like a service, in a window of

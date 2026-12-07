@@ -24,7 +24,18 @@ export function registerSchemes() {
 }
 
 /** A URL on one of our schemes reached the app (open-url, or a second instance's argv). */
-export const handleURL = (url: string) => browser.handleURL(url)
+export const handleURL = (url: string) => {
+  // Another part of the app may own the link (a service window); the sign-in flow is the fallback.
+  if (external?.(url)) return
+  browser.handleURL(url)
+}
+
+let external: ((url: string) => boolean) | null = null
+
+/** Hands a link to the app's own router first: it answers true when it took it. */
+export function registerExternalLinks(handler: (url: string) => boolean) {
+  external = handler
+}
 
 export function urlFromArgv(argv: string[]) {
   return argv.find((a) => SCHEMES.some((s) => a.toLowerCase().startsWith(`${s.toLowerCase()}:`)))
