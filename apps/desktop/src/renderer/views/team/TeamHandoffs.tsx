@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, ChoicePicker } from '../../components/Controls'
+import { Button, ChoicePicker, Switch } from '../../components/Controls'
 import { HStack, Spacer, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
@@ -15,10 +15,17 @@ export function TeamHandoffs({ data, store, busy, run }: { data: TeamOverview; s
   const [target, setTarget] = useState('')
   const [remote, setRemote] = useState('')
   const [taskId, setTaskId] = useState('')
+  const [across, setAcross] = useState(false)
   const targetOptions = [{ id: '', label: tr('Choose by health and load') }, ...data.nodes.map((node) => ({ id: node.botId, label: node.name }))]
   const taskOptions = [{ id: '', label: tr('New card') }, ...data.tasks.filter((task) => task.state !== 'done').map((task) => ({ id: task.id, label: task.title }))]
   const send = () => run('handoff', async () => {
-    await sendHandoff(store, { title, context, toBotId: (target || remote.trim()) || undefined, taskId: taskId || undefined })
+    await sendHandoff(store, {
+      title,
+      context,
+      toBotId: (target || remote.trim()) || undefined,
+      taskId: taskId || undefined,
+      across: target || remote.trim() ? undefined : across,
+    })
     setTitle('')
     setContext('')
     setAdding(false)
@@ -41,6 +48,11 @@ export function TeamHandoffs({ data, store, busy, run }: { data: TeamOverview; s
             <Spacer />
             <Button disabled={!title.trim() || !context.trim() || busy !== null} onClick={() => void send()}>{tr('Hand off')}</Button>
           </HStack>
+          {!target && !remote.trim() ? (
+            <Switch on={across} onChange={setAcross}>
+              {tr('Across computers')}
+            </Switch>
+          ) : null}
         </div>
       ) : null}
       {data.handoffs.length === 0 ? (

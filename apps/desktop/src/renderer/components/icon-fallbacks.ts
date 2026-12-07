@@ -132,6 +132,7 @@ const map: Record<string, IconNode> = {
   'mic.slash': L.MicOff,
   'mic.slash.fill': L.MicOff,
   'minus.circle': L.CircleMinus,
+  minus: L.Minus,
   'music.note': L.Music,
   network: L.Network,
   paintpalette: L.Palette,

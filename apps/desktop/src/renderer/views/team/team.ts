@@ -3,7 +3,7 @@ import type { BotStore } from '../../store/bot-store'
 export type TeamRole = 'owner' | 'editor' | 'operator' | 'reader'
 export type TaskState = 'todo' | 'doing' | 'blocked' | 'done'
 export type HandoffStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'
-export type TeamTab = 'room' | 'tasks' | 'handoffs' | 'roles'
+export type TeamTab = 'room' | 'tasks' | 'handoffs' | 'roles' | 'audit'
 
 export interface TeamPowers {
   chat: boolean
@@ -119,6 +119,42 @@ export interface TeamAuditLine {
   at: number
   action: string
   detail: string
+  /** The device key that made the change; `local` for this computer, absent in old lines. */
+  by?: string | null
+  /** `roles`, `cards`, `handoffs` or `interventions`, as the host classifies the line. */
+  kind?: 'roles' | 'cards' | 'handoffs' | 'interventions'
+}
+
+export type TeamAuditKind = 'roles' | 'cards' | 'handoffs' | 'interventions'
+
+export interface TeamRolePreset {
+  role: TeamRole
+  label: string
+  summary: string
+  powers: TeamPowers
+}
+
+export type TeamBoardSort = 'updated' | 'created' | 'state' | 'title'
+
+export interface TeamBoardFilter {
+  query: string
+  owner: string | null
+  state: TaskState | null
+}
+
+export interface TeamBoardView {
+  id: string
+  name: string
+  filter: TeamBoardFilter
+  sort: TeamBoardSort
+  descending?: boolean | null
+  createdAt: number
+  updatedAt: number
+}
+
+export interface TeamBoardSortOption {
+  id: TeamBoardSort
+  descending: boolean
 }
 
 export interface TeamOverview {
@@ -139,6 +175,7 @@ export interface TeamOverview {
   handoffs: TeamHandoff[]
   roles: TeamRoleBot[]
   roleMatrix: TeamMatrixRow[]
+  rolePresets?: TeamRolePreset[]
   audit: TeamAuditLine[]
   controls: TeamControl[]
   usage: { id: string; name: string; percent: number; source: string; updatedAt: number }[]
@@ -167,6 +204,36 @@ export const STATE_LABELS: Record<TaskState, string> = {
 
 export const STATE_ORDER: TaskState[] = ['todo', 'doing', 'blocked', 'done']
 
+export const AUDIT_KIND_LABELS: Record<TeamAuditKind, string> = {
+  roles: 'Roles',
+  cards: 'Cards',
+  handoffs: 'Handoffs',
+  interventions: 'Interventions',
+}
+
+export const SORT_LABELS: Record<TeamBoardSort, string> = {
+  updated: 'Last touched',
+  created: 'Newest',
+  state: 'State',
+  title: 'Title',
+}
+
+/** A board filter with nothing chosen keeps every card. */
+export const EMPTY_FILTER: TeamBoardFilter = { query: '', owner: null, state: null }
+
+/** Whether a filter narrows the board at all, so a client only shows it when it does. */
+export function filterIsActive(filter: TeamBoardFilter | null | undefined): boolean {
+  if (!filter) return false
+  return filter.query.trim() !== '' || filter.owner != null || filter.state != null
+}
+
+/** The numbers a board's tab and headers show, so they agree with the host's own count. */
+export function boardCounts(tasks: TeamTask[]): Record<TaskState, number> {
+  const counts: Record<TaskState, number> = { todo: 0, doing: 0, blocked: 0, done: 0 }
+  for (const task of tasks) counts[task.state] += 1
+  return counts
+}
+
 export const HANDOFF_LABELS: Record<HandoffStatus, string> = {
   queued: 'Queued',
   running: 'Running',
@@ -192,6 +259,73 @@ export async function setRole(store: BotStore, botId: string, actor: string, rol
   await client.call('setTeamRole', { botId, actor, role }, 20_000)
 }
 
+/** Gives several devices one role preset (or clears them) in one call. */
+export async function setRoles(
+  store: BotStore,
+  botId: string,
+  assignments: { actor: string; role: TeamRole | 'clear' }[],
+): Promise<void> {
+  const client = await store.ready()
+  await client.call('setTeamRoles', { botId, assignments }, 20_000)
+}
+
+/** Applies one preset to every actor (`undefined` covers every paired device). */
+export async function applyRolePreset(
+  store: BotStore,
+  botId: string,
+  preset: TeamRole,
+  actors?: string[],
+): Promise<void> {
+  const client = await store.ready()
+  await client.call('setTeamRoles', { botId, preset, actors }, 20_000)
+}
+
+export async function loadTeamAudit(
+  store: BotStore,
+  filter: { kind?: TeamAuditKind; botId?: string; by?: string; since?: number; limit?: number },
+): Promise<{ lines: TeamAuditLine[]; total: number; kinds: { id: TeamAuditKind; count: number }[] }> {
+  const client = await store.ready()
+  return client.call('teamAudit', filter, 20_000)
+}
+
+export async function loadBoardViews(
+  store: BotStore,
+): Promise<{ views: TeamBoardView[]; sorts: TeamBoardSortOption[] }> {
+  const client = await store.ready()
+  return client.call('teamBoardViews', {}, 20_000)
+}
+
+export async function saveBoardView(
+  store: BotStore,
+  view: { id?: string; name: string; filter: TeamBoardFilter; sort: TeamBoardSort; descending?: boolean },
+): Promise<TeamBoardView> {
+  const client = await store.ready()
+  const answer = await client.call<{ view: TeamBoardView }>('saveTeamBoardView', view, 20_000)
+  return answer.view
+}
+
+export async function deleteBoardView(store: BotStore, id: string): Promise<void> {
+  const client = await store.ready()
+  await client.call('deleteTeamBoardView', { id }, 20_000)
+}
+
+export async function loadTeamTasks(
+  store: BotStore,
+  options: {
+    botId?: string
+    query?: string
+    owner?: string
+    state?: TaskState
+    sort?: TeamBoardSort
+    descending?: boolean
+    view?: string
+  },
+): Promise<TeamTask[]> {
+  const client = await store.ready()
+  const answer = await client.call<{ tasks: TeamTask[] }>('teamTasks', options, 20_000)
+  return answer.tasks
+}
+
 export async function createTask(
   store: BotStore,
   task: { title: string; detail?: string; botId?: string; state?: TaskState; conversation?: { botId: string; entryId?: string } },
@@ -213,7 +347,7 @@ export async function updateTask(
 
 export async function sendHandoff(
   store: BotStore,
-  handoff: { fromBotId?: string; toBotId?: string; taskId?: string; title: string; context: string; model?: string },
+  handoff: { fromBotId?: string; toBotId?: string; taskId?: string; title: string; context: string; model?: string; across?: boolean },
 ): Promise<TeamHandoff> {
   const client = await store.ready()
   const answer = await client.call<{ handoff: TeamHandoff }>('handoffTask', handoff, 30_000)
