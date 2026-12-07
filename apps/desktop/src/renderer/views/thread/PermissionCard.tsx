@@ -30,12 +30,14 @@ export const permissionHeadline = (toolKind?: string) => {
       return trNow('Asks you a question')
     case 'plan':
       return trNow('Wants your approval of a plan')
+    case 'skill':
+      return trNow('Wants to save a skill')
     default:
       return trNow('Wants to use a tool')
   }
 }
 
-const rank: Record<string, number> = { allow_once: 0, allow_always: 1, reject_once: 2, reject_always: 3 }
+const rank: Record<string, number> = { allow_once: 0, allow_always: 1, reject_once: 2, reject_always: 3, save: 0, discard: 2 }
 
 /** " · 4:59" on a plan card's Start button when the plan starts by itself in a minute or more. */
 export const countdownLabel = (ms: number) => {
@@ -168,7 +170,7 @@ export function PermissionCard({ entry, hostName, answering, respond, propose }:
                     disabled={answering !== null}
                     onClick={() => void choose(o)}
                   >
-                    <Text size="body" weight={o.kind === 'allow_once' ? 'semibold' : 'regular'} tone={isBack(o) ? 'secondary' : o.kind.startsWith('allow') ? 'text' : 'danger'} className="permission-option-label">{isBack(o) ? tr('Back') : optionLabel(o)}{o.kind === 'allow_once' && countdown !== null ? countdownLabel(countdown) : ''}</Text>
+                    <Text size="body" weight={o.kind === 'allow_once' || o.kind === 'save' ? 'semibold' : 'regular'} tone={isBack(o) ? 'secondary' : o.kind.startsWith('allow') || o.kind === 'save' ? 'text' : 'danger'} className="permission-option-label">{isBack(o) ? tr('Back') : optionLabel(o)}{o.kind === 'allow_once' && countdown !== null ? countdownLabel(countdown) : ''}</Text>
                     {answering === o.optionId ? <Spinner size={14} /> : null}
                   </button>
                 </div>
@@ -225,6 +227,10 @@ function outcome(entry: Entry) {
           return trNow('Denied')
         case 'reject_always':
           return trNow('Never allowed')
+        case 'save':
+          return trNow('Saved')
+        case 'discard':
+          return trNow('Discarded')
         default:
           return chosen?.name ?? trNow('Answered')
       }

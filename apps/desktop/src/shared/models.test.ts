@@ -134,6 +134,13 @@ test('collectPendingDecisions, collectDeliverables, WORKER_ROLE_TEMPLATES and po
   assert.equal(decisions[0]?.allowOptionId, 'yes')
   assert.equal(decisions[0]?.denyOptionId, 'no')
 
+  // A skill card's Save and Discard are the answers a widget offers.
+  const [skillCard] = collectPendingDecisions([
+    message('permission', { title: 'Save the skill "Release checklist"?', status: 'pending', options: [{ optionId: 'save', name: 'Save', kind: 'save' }, { optionId: 'discard', name: 'Discard', kind: 'discard' }] }, 'p3'),
+  ])
+  assert.equal(skillCard?.allowOptionId, 'save')
+  assert.equal(skillCard?.denyOptionId, 'discard')
+
   const deliverables = collectDeliverables(entries)
   assert.equal(deliverables.length, 1)
   assert.equal(deliverables[0]?.name, 'report.pdf')

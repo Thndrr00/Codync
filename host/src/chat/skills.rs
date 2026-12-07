@@ -50,10 +50,10 @@ pub async fn dispatch(hub: &Arc<Hub>, bot: &str, name: &str, args: &Value) -> Re
     .await?
 }
 
-const MAX_NAME_CHARS: usize = 64;
-const MAX_DESCRIPTION_CHARS: usize = 1024;
+pub(super) const MAX_NAME_CHARS: usize = 64;
+pub(super) const MAX_DESCRIPTION_CHARS: usize = 1024;
 /// At most 256 KB in UTF-8, what a skill's details sheet shows.
-const MAX_INSTRUCTIONS_CHARS: usize = 64 * 1024;
+pub(super) const MAX_INSTRUCTIONS_CHARS: usize = 64 * 1024;
 
 pub fn tool() -> Value {
     json!({
@@ -129,7 +129,7 @@ pub fn rewritten_id(args: &Value) -> Option<&str> {
 }
 
 /// One of the skill's texts: trimmed, nonempty and at most `max_chars`.
-fn field<'a>(args: &'a Value, key: &str, max_chars: usize) -> Result<&'a str> {
+pub(super) fn field<'a>(args: &'a Value, key: &str, max_chars: usize) -> Result<&'a str> {
     let text = args[key].as_str().map(str::trim).unwrap_or_default();
     if text.is_empty() || text.chars().count() > max_chars {
         bail!("`{key}` must be nonempty and at most {max_chars} characters");

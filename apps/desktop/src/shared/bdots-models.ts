@@ -247,8 +247,8 @@ export function collectPendingDecisions(entries: Iterable<DecisionEntry>): Pendi
         title: e.data.title || 'Tool permission required',
         detail: e.data.command || e.data.text || '',
         createdAt: e.createdAt,
-        allowOptionId: option('allow_once'),
-        denyOptionId: option('reject_once'),
+        allowOptionId: option('allow_once') ?? option('save'),
+        denyOptionId: option('reject_once') ?? option('discard'),
       })
     } else if (handoff && !['resolved', 'cancelled', 'expired'].includes(handoff.status ?? '')) {
       out.push({ entryId: e.id, botId: e.botId, kind: 'handoff', title: 'Human takeover requested', detail: handoff.reason ?? '', createdAt: e.createdAt })

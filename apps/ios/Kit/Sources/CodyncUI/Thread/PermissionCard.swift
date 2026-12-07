@@ -25,6 +25,7 @@ struct PermissionCard: View {
         case "edit", "delete", "move": "Wants to change files"
         case "fetch": "Wants to access the web"
         case "read", "search": "Wants to read files"
+        case "skill": "Wants to save a skill"
         default: "Wants to use a tool"
         }
     }
@@ -95,7 +96,7 @@ struct PermissionCard: View {
 
     /// Ordered like Grok Bot: Allow once, Always allow, then Deny.
     private var ordered: [PermissionOption] {
-        let rank = ["allow_once": 0, "allow_always": 1, "reject_once": 2, "reject_always": 3]
+        let rank = ["allow_once": 0, "allow_always": 1, "reject_once": 2, "reject_always": 3, "save": 0, "discard": 2]
         return (d.options ?? []).sorted { (rank[$0.kind] ?? 9) < (rank[$1.kind] ?? 9) }
     }
 
@@ -112,8 +113,8 @@ struct PermissionCard: View {
 
     private func optionText(_ o: PermissionOption, suffix: String) -> some View {
         Text(label(o) + suffix)
-            .font(.body.weight(o.kind == "allow_once" ? .semibold : .regular))
-            .foregroundStyle(o.optionId == "__back" ? Palette.secondary : o.kind.hasPrefix("allow") ? Palette.text : Palette.danger)
+            .font(.body.weight(o.kind == "allow_once" || o.kind == "save" ? .semibold : .regular))
+            .foregroundStyle(o.optionId == "__back" ? Palette.secondary : o.kind.hasPrefix("allow") || o.kind == "save" ? Palette.text : Palette.danger)
     }
 
     /// The last question's pick and the answers before it, before anything goes to the agent.
@@ -195,6 +196,8 @@ struct PermissionCard: View {
             case "allow_always": "Always allowed"
             case "reject_once": "Denied"
             case "reject_always": "Never allowed"
+            case "save": "Saved"
+            case "discard": "Discarded"
             default: chosen?.name ?? "Answered"
             }
         case "cancelled": return "Cancelled"

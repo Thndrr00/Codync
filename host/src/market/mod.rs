@@ -62,8 +62,9 @@ pub use skill_usage::{
     written_skills,
 };
 pub use skills::{
-    MAX_WRITTEN_PER_BOT, add_custom_skill, expand_command, install_skill, list_skills, record_bundled, remove_skill,
-    reserve_bundled, skill_details, skills_brief, slash_command, turn_on_installed_once, update_custom_skill,
+    MAX_WRITTEN_PER_BOT, SKILL_CREATOR, add_custom_skill, ensure_member_can_change, ensure_usable, expand_command,
+    install_skill, list_skills, list_skills_for, record_bundled, remove_skill, reserve_bundled, skill_details,
+    skills_brief, slash_command, turn_on_installed_once, update_custom_skill,
 };
 pub(crate) use skills::{body as skill_body, front_matter};
 
@@ -227,6 +228,22 @@ impl Skill {
         json!({"id": self.id, "name": self.name, "description": self.description, "source": self.source,
                "path": self.dir().join("SKILL.md").to_string_lossy()})
     }
+
+    /// The person who owns this skill: the person of the bot that wrote it (`None` is the owner). A
+    /// deployment skill (no author) belongs to the computer, so its owner is the owner of it.
+    pub fn owner(&self, store: &crate::store::Store) -> Option<String> {
+        self.written_by
+            .as_deref()
+            .and_then(|bot| store.bot(bot).ok().flatten())
+            .filter(|row| !row.deleted)
+            .and_then(|row| row.config.person)
+    }
+
+    /// Whether a bot whose person is `person` may have this skill: a personal one only on a bot of its
+    /// author's person, a deployment one on any bot.
+    pub fn usable_by(&self, store: &crate::store::Store, person: Option<&str>) -> bool {
+        self.written_by.is_none() || self.owner(store).as_deref() == person
+    }
 }
 
 fn skills_dir() -> PathBuf {
@@ -366,12 +383,16 @@ pub fn turn_on(hub: &crate::hub::Hub, kind: Installed, ids: &[String], bot: Opti
         return Ok(());
     }
     let _guard = TURN_ON.locked();
-    // Which person each new connector belongs to; a skill has none.
+    // Which person each new connector belongs to; a skill's own list says which bot may have it.
     let owners: BTreeMap<String, Option<String>> = match kind {
         Installed::Connectors => {
             connectors(&hub.store)?.into_iter().filter(|c| ids.contains(&c.id)).map(|c| (c.id, c.person)).collect()
         }
         Installed::Skills => BTreeMap::new(),
+    };
+    let all_skills = match kind {
+        Installed::Connectors => Vec::new(),
+        Installed::Skills => skills(&hub.store),
     };
     for row in hub.store.bots()? {
         if row.deleted || row.config.is_group() || bot.is_some_and(|b| b != row.config.id) {
@@ -382,10 +403,21 @@ pub fn turn_on(hub: &crate::hub::Hub, kind: Installed, ids: &[String], bot: Opti
             Installed::Skills => ("skills", row.config.skills),
         };
         for id in ids {
-            // A shared connector is on for every bot; a personal one only for bots of its person.
-            let personal = owners.get(id).and_then(|person| person.as_deref());
-            if personal.is_some_and(|person| Some(person) != row.config.person.as_deref()) {
-                continue;
+            match kind {
+                Installed::Connectors => {
+                    // A shared connector is on for every bot; a personal one only for bots of its person.
+                    let personal = owners.get(id).and_then(|person| person.as_deref());
+                    if personal.is_some_and(|person| Some(person) != row.config.person.as_deref()) {
+                        continue;
+                    }
+                }
+                // A personal skill reaches only bots of the person who wrote it.
+                Installed::Skills => {
+                    let Some(skill) = all_skills.iter().find(|skill| &skill.id == id) else { continue };
+                    if !skill.usable_by(&hub.store, row.config.person.as_deref()) {
+                        continue;
+                    }
+                }
             }
             if !on.contains(id) {
                 on.push(id.clone());

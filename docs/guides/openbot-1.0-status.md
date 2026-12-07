@@ -30,6 +30,7 @@ what is deliberately left out; it is not a roadmap promise.
 | Offline mocks (provider, MCP, A2A, AG-UI) | `host/src/testing` |
 | Computer activity trail and human takeover: `computer.help_requested`, `computer.control_taken`, `computer.control_released`; bot actions refused while a person drives | `host/src/computer/control.rs`, `host/src/chat/takeover.rs`, `host/src/store/computer_activity.rs` |
 | Bot shell environment limited to PATH, locale, TERM and proxies | `host/src/shell.rs` |
+| Skills are instructions, not capabilities: a personal skill attaches only to bots of its author's person, deployment skills are the owner's or an admin's, and a bot holding `skill-creator` drafts one that is saved only when the person presses Save on its card (Discard saves nothing) | `host/src/chat/skill_writer.rs`, `host/src/market/skills.rs` |
 
 Earlier F cards (0.58–0.65) are recorded in `docs/guides/openbot-gap-census.md`.
 

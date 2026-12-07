@@ -85,6 +85,7 @@ import kotlinx.serialization.json.jsonPrimitive
         "read", "search" -> "Wants to read files"
         "question" -> "Asks you a question"
         "plan" -> "Wants your approval of a plan"
+        "skill" -> "Wants to save a skill"
         else -> "Wants to use a tool"
     }
     val diffs = (d["diffs"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
@@ -124,7 +125,7 @@ import kotlinx.serialization.json.jsonPrimitive
                     onBack = { summary = null },
                 )
             } else {
-                val rank = mapOf("allow_once" to 0, "allow_always" to 1, "reject_once" to 2, "reject_always" to 3)
+                val rank = mapOf("allow_once" to 0, "allow_always" to 1, "reject_once" to 2, "reject_always" to 3, "save" to 0, "discard" to 2)
                 val offered = (d["options"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
                 // "Always allow" is a standing permission: a thumb on a phone doesn't grant one. The computer's apps do, with
                 // the rule it would keep in front of the person; the phone keeps "Allow once" (unless that is all there is).
@@ -148,8 +149,8 @@ import kotlinx.serialization.json.jsonPrimitive
                             .padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 (if (id == "__back") "Back" else label(kind, option.text("name").orEmpty())) + (if (kind == "allow_once") countdownSuffix(startsAt, now) else ""),
-                                Modifier.weight(1f), style = if (kind == "allow_once") Type.body.semibold else Type.body,
-                                color = if (id == "__back") Palette.secondary else if (kind.startsWith("allow")) Palette.text else Palette.danger,
+                                Modifier.weight(1f), style = if (kind == "allow_once" || kind == "save") Type.body.semibold else Type.body,
+                                color = if (id == "__back") Palette.secondary else if (kind.startsWith("allow") || kind == "save") Palette.text else Palette.danger,
                             )
                             if (answering && chosen == id) Spinner(14.dp)
                         }
@@ -209,6 +210,7 @@ private fun outcome(d: JsonObject): String = when (d.text("status")) {
         val chosen = (d["options"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.firstOrNull { it.text("optionId") == d.text("selected") }
         when (chosen?.text("kind")) {
             "allow_once" -> "Allowed once"; "allow_always" -> "Always allowed"; "reject_once" -> "Denied"; "reject_always" -> "Never allowed"
+            "save" -> "Saved"; "discard" -> "Discarded"
             else -> chosen?.text("name") ?: "Answered"
         }
     }

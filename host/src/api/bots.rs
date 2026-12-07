@@ -109,6 +109,8 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 crate::chat::open_items::call(hub, bot, name, &b["arguments"])?
             } else if crate::chat::skills::TOOLS.contains(&name) {
                 crate::chat::skills::dispatch(hub, bot, name, &b["arguments"]).await?
+            } else if crate::chat::skill_writer::TOOLS.contains(&name) {
+                crate::chat::skill_writer::call(hub, bot, name, &b["arguments"]).await?
             } else if crate::chat::fallbacks::TOOLS.contains(&name) {
                 crate::chat::fallbacks::call(hub, bot, name, &b["arguments"]).await?
             } else if crate::chat::artifacts::TOOLS.contains(&name) {
@@ -261,6 +263,13 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 && hub.store.person(person).is_none()
             {
                 bail!("unknown person");
+            }
+            // A member keeps the shared skills their bots already have; handing one out or taking it away is
+            // the owner's or an admin's.
+            if let Some(person) = crate::people::caller_person(hub, caller)
+                && !crate::people::is_admin(hub, &person)
+            {
+                crate::market::ensure_member_can_change(&hub.store, &b)?;
             }
             let hub = hub.clone();
             json!({"bot": tokio::task::spawn_blocking(move || hub.update_bot(&b)).await??})

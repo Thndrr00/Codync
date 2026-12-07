@@ -30,6 +30,7 @@ pub mod recap;
 pub mod replies;
 pub mod scratchpad;
 pub mod skill_proposals;
+pub mod skill_writer;
 pub mod skills;
 pub mod subagents;
 pub mod takeover;

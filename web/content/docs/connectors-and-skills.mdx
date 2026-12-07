@@ -126,11 +126,11 @@ A skill is a folder with a `SKILL.md` file: a name, a line saying when to use it
 
 - **Install one:** the **Skills** section of Extensions lists Anthropic's published skills. Press **Add**. Click any skill to read its instructions first.
 - **Write your own:** in the **Skills** section, choose **Your own skill**, above the list, and fill in **Name**, **When to use it** and **Instructions**.
-- **Let a bot write one:** ask a bot to save how it did something as a skill. A bot may also save one on its own after working out a task you're likely to want again. The chat shows "Saved the skill …" or "Updated the skill …". A skill a bot writes is on for that bot only; turn it on for other bots in their settings. A bot can change only the skills it wrote, and you can remove any skill from your library.
+- **Let a bot write one:** ask a bot to save how it did something as a skill. A bot may also save one on its own after working out a task you're likely to want again. The chat shows "Saved the skill …" or "Updated the skill …". A skill a bot writes is on for that bot only; turn it on for other bots in their settings. A bot can change only the skills it wrote, and you can remove any skill from your library. A skill a bot writes belongs to the person who owns that bot and reaches only their bots. When a bot holds the `skill-creator` skill, it can also draft one with you: the draft arrives as a card showing its name, when to use it and its instructions, with **Save** and **Discard**. Nothing is saved until you press **Save**; **Discard** saves nothing.
 
 ### Use a skill with a slash command
 
-Type `/` at the start of a message to see that bot's commands: built-in ones first (such as `/fast` for [Fast mode](/docs/agents), when the bot's agent offers it), then the skills the bot has on. Picking a skill fills in `/<skill id>`; write the rest of your message and send it. The bot is told to read that skill first.
+Type `/` at the start of a message to see that bot's commands: built-in ones first (such as `/fast` for [Fast mode](/docs/agents), when the bot's agent offers it), then the skills the bot has on. Only skills you may use are listed: shared skills, and the personal ones your own bots wrote. Picking a skill fills in `/<skill id>`; write the rest of your message and send it. The bot is told to read that skill first.
 
 - **Desktop app:** the list floats above the message box. Use ↑ and ↓, then Tab or Return. Escape hides it.
 - **iPhone:** the list sits above the message box. Tap a command.

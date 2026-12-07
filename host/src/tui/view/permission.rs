@@ -165,7 +165,7 @@ pub(super) fn permission_card(out: &mut Built, app: &App, e: &Entry, b: &Bot, wi
             t.dim.patch(t.btn)
         } else if i == 0 {
             t.btn_primary
-        } else if kind.starts_with("reject") {
+        } else if kind.starts_with("reject") || kind.as_str() == "discard" {
             t.red.patch(t.btn)
         } else {
             t.text.patch(t.btn)
@@ -199,7 +199,10 @@ pub(super) fn decided_line(out: &mut Built, e: &Entry) {
     let sel = e.data["selected"].as_str();
     let chosen = sel.and_then(|s| e.options().into_iter().find(|o| o.0 == s));
     let (g, gs, what) = match (e.data["status"].as_str(), chosen) {
-        (Some("answered"), Some((_, name, kind))) if kind.starts_with("allow") => ("✓", t.green, name),
+        (Some("answered"), Some((_, name, kind))) if kind.starts_with("allow") || kind == "save" => {
+            ("✓", t.green, name)
+        }
+        (Some("answered"), Some((_, name, kind))) if kind == "discard" => ("·", t.dim, name),
         (Some("answered"), Some((_, name, _))) => ("×", t.red, name),
         (Some("expired"), _) => ("·", t.dim, "Expired".to_owned()),
         _ => ("·", t.dim, "Cancelled".to_owned()),

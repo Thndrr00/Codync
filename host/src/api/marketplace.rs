@@ -259,7 +259,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             crate::native_channels::changed(hub, previous_native)?;
             json!({})
         }
-        "skills" => market::list_skills(&hub.store),
+        "skills" => market::list_skills_for(&hub.store, person.as_deref(), admin),
         // What this agent already has in the user's home. Codync's own skills and connectors stay on the bot.
         "agentGear" => crate::agent::gear::list(b["backend"].as_str().unwrap_or("")).await,
         "skillDetails" => match b["source"].as_str() {

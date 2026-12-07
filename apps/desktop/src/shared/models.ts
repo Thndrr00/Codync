@@ -317,7 +317,7 @@ export interface CredentialCaution {
 export interface PermissionOption {
   optionId: string
   name: string
-  /** allow_once | allow_always | reject_once | reject_always */
+  /** allow_once | allow_always | reject_once | reject_always, or save | discard for a skill card */
   kind: string
 }
 

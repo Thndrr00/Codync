@@ -167,7 +167,8 @@ fun collectPendingDecisions(entries: List<Entry>): List<PendingDecision> {
                 entryId = e.id, botId = e.botId, kind = "permission",
                 title = e.data.text("title")?.takeIf { it.isNotBlank() } ?: "Tool permission required",
                 detail = e.data.text("command") ?: e.text, createdAt = e.createdAt,
-                allowOptionId = e.permissionOption("allow_once"), denyOptionId = e.permissionOption("reject_once"),
+                allowOptionId = e.permissionOption("allow_once") ?: e.permissionOption("save"),
+                denyOptionId = e.permissionOption("reject_once") ?: e.permissionOption("discard"),
             )
             handoff != null && handoff.text("status") !in listOf("resolved", "cancelled", "expired") -> out += PendingDecision(
                 entryId = e.id, botId = e.botId, kind = "handoff", title = "Human takeover requested",
