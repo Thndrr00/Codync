@@ -327,9 +327,6 @@ async fn prepare(hub: &Arc<Hub>, bot: &str, root: &Path, body: &Value, actor: &s
             (format!("Delete snapshot {label}"), json!({"kind": "snapshot.delete", "bot": bot, "snapshotId": id}))
         }
         "snapshot.cleanup" => {
-            if !super::approvals::cleanup_allowed(actor) {
-                bail!("Retention cleanup runs only from the computer itself.");
-            }
             ensure_capability(hub, bot, Capability::Files)?;
             snapshots::plan_cleanup(bot)?
         }
@@ -416,9 +413,6 @@ async fn resolve(hub: &Arc<Hub>, bot: &str, root: &Path, body: &Value, actor: &s
             snapshots::delete(bot, id)?
         }
         "snapshot.cleanup" => {
-            if !super::approvals::cleanup_allowed(actor) {
-                bail!("Retention cleanup runs only from the computer itself.");
-            }
             ensure_capability(hub, bot, Capability::Files)?;
             let bot = bot.to_owned();
             let plan = plan.clone();

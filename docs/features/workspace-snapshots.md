@@ -30,9 +30,10 @@ afterward prunes with the same rule.
 
 Cleaning up is a reviewed plan: `prepareComputerAction` with `snapshot.cleanup` lists every archive
 outside the current policy as `snapshotIds`, with the bytes they free, and refuses when there is
-nothing to drop. Only the computer's owner may prepare or execute it, like the file cleanup. Approval
-recomputes the list, so a snapshot taken or deleted while the dialog was open is never lost by a
-stale review. Each removed archive is named in the result. All four clients expose **Save policy**
+nothing to drop. Unlike the broad file cleanup, the owner's paired phone may prepare it: it only
+drops archives this policy already names, and the approval screen shows the count and bytes first.
+Approval recomputes the list, so a snapshot taken or deleted while the dialog was open is never lost
+by a stale review. Each removed archive is named in the result. All four clients expose **Save policy**
 and **Clean up now**; the terminal UI uses `k` for the policy and `C` for the cleanup.
 
 ## Comparing
