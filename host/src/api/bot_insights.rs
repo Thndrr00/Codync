@@ -5387,6 +5387,33 @@ fn memory_embed_view() -> Value {
     })
 }
 
+/// An agent's model catalog, from AppuBot.
+fn model_catalog_view() -> Value {
+    use crate::bdots_model_catalog as c;
+
+    let routes = vec![json!({"model": "opus-5.5", "route": "opus"})];
+    let efforts = vec!["low".to_owned(), "high".to_owned()];
+    let row = c::model_row("opus-5.5", "Opus 5.5", &efforts, Some("high"));
+    let models = vec![row.clone(), c::model_row("gpt-5", "GPT-5", &[], None)];
+    let state = c::catalog_state(models.len(), Some("1.2"), None, 0);
+    let now = 10 * c::CATALOG_STALE_MS;
+    let stale = c::needs_read(0, Some("1.2"), Some("1.2"), now, false);
+    json!({
+        "headline": format!("{} · {}", models.len(), c::batches_for(models.len())),
+        "tone": if stale { "attention" } else { "good" },
+        "icon": "square.stack.3d.up.fill",
+        "models": models.len(),
+        "batches": c::batches_for(models.len()),
+        "stale": stale,
+        "defaultModel": c::default_model(&models, Some("gpt-5")),
+        "route": c::route_for(&routes, "opus-5.5"),
+        "line": c::catalog_line(models.len(), now - 30_000, now),
+        "version": state["version"],
+        "own": c::has_own_catalog("claude-code/team"),
+        "summary": c::summary(2, models.len(), stale),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5656,6 +5683,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "screencontrol": screen_control_view(),
         "windowrows": computer_view(),
         "memoryembed": memory_embed_view(),
+        "modelcatalog": model_catalog_view(),
         "description": description,
         "model": model,
         "provider": provider,

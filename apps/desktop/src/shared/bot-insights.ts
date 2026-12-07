@@ -206,6 +206,21 @@ export interface InsightMemoryEmbed {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightModelCatalog {
+  headline: string
+  tone: string
+  icon: string
+  models: number
+  batches: number
+  stale: boolean
+  defaultModel: string | null
+  route: string
+  line: string
+  version: string | null
+  own: boolean
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3074,6 +3089,7 @@ export interface BotInsights {
   screencontrol: InsightScreenControl
   windowrows: InsightWindowRows
   memoryembed: InsightMemoryEmbed
+  modelcatalog: InsightModelCatalog
   routines: InsightRoutine[]
   usage: {
     used: number

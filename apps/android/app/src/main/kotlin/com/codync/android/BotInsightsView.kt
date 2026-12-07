@@ -157,6 +157,14 @@ import com.codync.android.design.*
                 row { ValueRow("Alike", "${memoryembed.similarity}%") }
                 row { ValueRow("Kind", memoryembed.kind) }
             }
+            val modelcatalog = insights.modelcatalog
+            CardSection("Model catalog") {
+                row { Text(modelcatalog.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Models", modelcatalog.models.toString()) }
+                row { ValueRow("Default", modelcatalog.defaultModel ?: "-") }
+                row { ValueRow("Route", modelcatalog.route) }
+                row { ValueRow("Read", modelcatalog.line) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

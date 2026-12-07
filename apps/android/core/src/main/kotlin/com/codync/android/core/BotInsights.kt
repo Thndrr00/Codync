@@ -219,6 +219,7 @@ data class BotInsights(
     val screencontrol: InsightScreenControl = InsightScreenControl(),
     val windowrows: InsightWindowRows = InsightWindowRows(),
     val memoryembed: InsightMemoryEmbed = InsightMemoryEmbed(),
+    val modelcatalog: InsightModelCatalog = InsightModelCatalog(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -361,6 +362,16 @@ data class InsightMemoryEmbed(
     val dims: Long = 0, val tokens: Long = 0, val mask: Long = 0,
     val similarity: Long = 0, val ranked: Long = 0, val preview: String = "",
     val kind: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of an agent's model catalog. */
+@Serializable
+data class InsightModelCatalog(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val models: Long = 0, val batches: Long = 0, val stale: Boolean = false,
+    val defaultModel: String? = null, val route: String = "", val line: String = "",
+    val version: String? = null, val own: Boolean = false,
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

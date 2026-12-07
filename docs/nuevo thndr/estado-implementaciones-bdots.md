@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Catálogo de modelos de AppuBot (23 adiciones + UI en 4 clientes)
+
+`bdots_model_catalog.rs` añade 17 helpers puros y 6 constantes adaptados de
+`apps/desktop/src/main/core/services/modelCatalog.ts` de **AppuBot** (Apache 2.0): el catálogo de modelos
+de cada agente. Da el agente base de un id (antes del sufijo de cuenta), cuáles toman sus opciones de un
+catálogo propio, si los niveles guardados siguen sirviendo para la versión de hoy (una nueva los lee
+otra vez), si el catálogo hay que leerlo de nuevo (caducado o de otra versión, con `force`), si una
+respuesta merece guardarse (sin modelos no es respuesta), la ruta que se manda a la sesión para un
+modelo, la fila de un modelo con sus niveles y su nivel por defecto, si lo que reportó una sesión enseña
+algo nuevo, cuántos lotes cuesta una lectura, si se llegó a todos los niveles y cuándo reintentar, el
+estado que ve un selector, el modelo con el que empieza un chat, los modelos que lista (catálogo o los
+conocidos) y los niveles de reserva, y la línea con la antigüedad de la lectura. El endpoint
+`botInsights` añade el campo `modelcatalog`; la sección «Model catalog» se muestra en los cuatro
+clientes. **Reutiliza `bdots_connstate::is_stale`**, `bdots_agent_input` y `bdots_desk`.
+
 ## Vectores de memoria de AppuBot (19 adiciones + UI en 4 clientes)
 
 `bdots_memory_embed.rs` añade 13 helpers puros y 6 constantes adaptados de

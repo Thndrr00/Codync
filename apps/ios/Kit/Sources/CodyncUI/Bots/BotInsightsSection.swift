@@ -90,6 +90,10 @@ struct BotInsightsSection: View {
                     Text(memoryembed.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Dimensions")): \(memoryembed.dims)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Alike")): \(memoryembed.similarity)%").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let modelcatalog = insights.modelcatalog
+                    Text(modelcatalog.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Models")): \(modelcatalog.models)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Read")): \(modelcatalog.line)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

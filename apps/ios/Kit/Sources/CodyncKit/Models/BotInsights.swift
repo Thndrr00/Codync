@@ -216,6 +216,7 @@ public struct BotInsights: Decodable, Sendable {
     public let screencontrol: InsightScreenControl
     public let windowrows: InsightWindowRows
     public let memoryembed: InsightMemoryEmbed
+    public let modelcatalog: InsightModelCatalog
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -465,6 +466,22 @@ public struct InsightMemoryEmbed: Decodable, Sendable {
     public let ranked: Int
     public let preview: String
     public let kind: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of an agent's model catalog.
+public struct InsightModelCatalog: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let models: Int
+    public let batches: Int
+    public let stale: Bool
+    public let defaultModel: String?
+    public let route: String
+    public let line: String
+    public let version: String?
+    public let own: Bool
     public let summary: [InsightSummaryRow]
 }
 
