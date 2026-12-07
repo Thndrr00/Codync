@@ -1,4 +1,3 @@
-import CodyncKit
 import Foundation
 
 /// The saved-reply text with its variables filled (`expandSavedReply`), and the variables that were filled.
