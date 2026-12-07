@@ -36,10 +36,11 @@ fun AppStore.addDraftFiles(botId: String, thread: String?, files: List<OutgoingF
     check(!state.value.loading) { "Wait for the account to finish opening before adding files." }
     val current = state.value.drafts[draftKey] ?: ComposerDraft(botId, thread, draftKey = draftKey.takeUnless { it == ComposerDraft.lane(botId, thread) })
     // The same limits every client enforces before uploading (`attachmentLimits` in `hello`).
-    val limits = state.value.hello?.get("attachmentLimits")?.let { runCatching { WireJson.decodeFromJsonElement<AttachmentLimits>(it) }.getOrNull() }
+    val limits = state.value.hello?.get("attachmentLimits")
+        ?.let { runCatching { WireJson.decodeFromJsonElement<AttachmentLimits>(it) }.getOrNull() }
         ?: AttachmentLimits.Standard
-    val sizes = (current.files + files).map { it.name to it.size }
-    require(limits.problem(sizes) == null) { limits.problem(sizes)!! }
+    val problem = limits.problem((current.files + files).map { it.name to it.size })
+    require(problem == null) { problem!! }
     updateDraft(current.copy(files = current.files + files))
 }
 
