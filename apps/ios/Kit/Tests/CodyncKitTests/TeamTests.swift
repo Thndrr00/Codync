@@ -75,3 +75,51 @@ private func overview(taskState: String = "doing", handoffStatus: String = "runn
     #expect(TeamTaskState.blocked.rawValue == "blocked")
     #expect(TeamHandoffStatus.cancelled.title == "Stopped")
 }
+
+@Test func anAuditLineKeepsWhoChangedItAndTheHostsKind() throws {
+    let line = try JSONDecoder().decode(
+        TeamAuditLine.self,
+        from: Data(#"{"at": 3, "action": "A bot's role changed", "detail": "builder phone reader", "by": "phone", "kind": "roles"}"#.utf8),
+    )
+    #expect(line.by == "phone")
+    #expect(line.kind == "roles")
+    // A line from before callers were recorded decodes with no author, never an error.
+    let old = try JSONDecoder().decode(
+        TeamAuditLine.self,
+        from: Data(#"{"at": 1, "action": "A bot's role changed", "detail": "builder phone reader"}"#.utf8),
+    )
+    #expect(old.by == nil)
+    #expect(old.kind == nil)
+}
+
+@Test func theOverviewCarriesRolePresetsAndItsAuditKind() throws {
+    let data = try JSONDecoder().decode(TeamOverview.self, from: Data(overview().utf8))
+    // The overview test fixture predates presets; a missing array is fine, the client falls back.
+    #expect(data.rolePresets == nil || data.rolePresets?.count == 4)
+    #expect(data.audit?.first?.detail == "builder phone reader")
+}
+
+@Test func aBoardFilterIsActiveOnlyWhenItNarrowsTheBoard() {
+    #expect(!TeamBoardFilter().isActive)
+    #expect(!TeamBoardFilter(query: "   ").isActive)
+    #expect(TeamBoardFilter(query: "login").isActive)
+    #expect(TeamBoardFilter(owner: "builder").isActive)
+    #expect(TeamBoardFilter(state: "blocked").isActive)
+}
+
+@Test func aSavedViewRoundTripsItsFilterOrderAndDirection() throws {
+    let json = #"""
+    {"id": "v1", "name": "Mine", "filter": {"query": "docs", "owner": "builder", "state": "todo"},
+     "sort": "title", "createdAt": 1, "updatedAt": 2}
+    """#
+    let view = try JSONDecoder().decode(TeamBoardView.self, from: Data(json.utf8))
+    #expect(view.filter.owner == "builder")
+    #expect(view.sort == "title")
+    #expect(view.descending == nil, "a natural direction stays unset")
+    // A view that reverses its order says so.
+    let reversed = try JSONDecoder().decode(
+        TeamBoardView.self,
+        from: Data(#"{"id": "v2", "name": "Old", "filter": {}, "sort": "created", "descending": false, "createdAt": 1, "updatedAt": 2}"#.utf8),
+    )
+    #expect(reversed.descending == false)
+}

@@ -23,11 +23,14 @@ fn budget_rows(hub: &Hub) -> BTreeMap<String, Value> {
 }
 
 fn task_rows(hub: &Hub) -> Vec<Value> {
-    super::tasks::list(hub, &json!({}))["tasks"].as_array().cloned().unwrap_or_default()
+    super::tasks::list(hub, &json!({})).ok().and_then(|value| value["tasks"].as_array().cloned()).unwrap_or_default()
 }
 
 fn handoff_rows(hub: &Hub) -> Vec<Value> {
-    super::handoff::list(hub, &json!({"limit": 20}))["handoffs"].as_array().cloned().unwrap_or_default()
+    super::handoff::list(hub, &json!({"limit": 20}))
+        .ok()
+        .and_then(|value| value["handoffs"].as_array().cloned())
+        .unwrap_or_default()
 }
 
 fn blockers(hub: &Hub, tasks: &[Value]) -> Vec<Value> {
@@ -186,7 +189,8 @@ pub fn overview(hub: &Hub, caller: &Caller, _b: &Value) -> Result<Value> {
         "handoffs": handoffs,
         "roles": role_view["bots"],
         "roleMatrix": super::roles::matrix(),
-        "audit": super::audit::recent(hub),
+        "rolePresets": super::roles::presets(),
+        "audit": super::audit::list(hub, &json!({"limit": 30}))["lines"].clone(),
         "budgets": hub.budget.status(crate::store::now_ms()),
         "usage": usage_rows(hub),
         "controls": controls(),

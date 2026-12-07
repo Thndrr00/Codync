@@ -1,5 +1,6 @@
-//! The team: control room, tasks, handoffs and roles (`teamOverview`), with the same safe actions
-//! the apps offer, plus role assignment, card editing and closing a handoff by hand.
+//! The team: control room, task board, handoffs, roles and the audit trail (`teamOverview`), with
+//! the same safe actions the apps offer, plus role assignment, card editing and closing a handoff
+//! by hand.
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Position, Rect};

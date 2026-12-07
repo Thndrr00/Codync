@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { graphPositions, HANDOFF_LABELS, nameOf, ROLE_DETAILS, STATE_ORDER, type TeamOverview } from './team.ts'
+import {
+  AUDIT_KIND_LABELS,
+  EMPTY_FILTER,
+  boardCounts,
+  filterIsActive,
+  graphPositions,
+  HANDOFF_LABELS,
+  nameOf,
+  ROLE_DETAILS,
+  SORT_LABELS,
+  STATE_ORDER,
+  type TeamOverview,
+  type TeamTask,
+} from './team.ts'
 
 const node = (botId: string, name: string, lead = false) => ({ botId, name, lead })
 const graph = (nodes: ReturnType<typeof node>[], groups: { botId: string; name: string }[] = []) =>
@@ -39,4 +52,33 @@ test('the board order and labels read the same on every client', () => {
   assert.deepEqual(STATE_ORDER, ['todo', 'doing', 'blocked', 'done'])
   assert.equal(HANDOFF_LABELS.cancelled, 'Stopped')
   assert.match(ROLE_DETAILS.reader, /artifacts only/)
+})
+
+test('the audit tab classifies every team change it shows', () => {
+  assert.deepEqual(Object.keys(AUDIT_KIND_LABELS), ['roles', 'cards', 'handoffs', 'interventions'])
+  assert.equal(AUDIT_KIND_LABELS.roles, 'Roles')
+})
+
+test('a filter is active only when a field narrows it', () => {
+  assert.equal(filterIsActive(EMPTY_FILTER), false)
+  assert.equal(filterIsActive(undefined), false)
+  assert.equal(filterIsActive({ ...EMPTY_FILTER, query: '   ' }), false)
+  assert.equal(filterIsActive({ ...EMPTY_FILTER, query: 'login' }), true)
+  assert.equal(filterIsActive({ ...EMPTY_FILTER, owner: 'builder' }), true)
+  assert.equal(filterIsActive({ ...EMPTY_FILTER, state: 'blocked' }), true)
+})
+
+test('the order labels name every sort the host accepts', () => {
+  assert.deepEqual(Object.keys(SORT_LABELS), ['updated', 'created', 'state', 'title'])
+})
+
+test('the board counts add up to the visible cards per state', () => {
+  const tasks = [
+    { id: 'a', state: 'todo' },
+    { id: 'b', state: 'todo' },
+    { id: 'c', state: 'blocked' },
+    { id: 'd', state: 'done' },
+  ] as unknown as TeamTask[]
+  assert.deepEqual(boardCounts(tasks), { todo: 2, doing: 0, blocked: 1, done: 1 })
+  assert.deepEqual(boardCounts([]), { todo: 0, doing: 0, blocked: 0, done: 0 })
 })

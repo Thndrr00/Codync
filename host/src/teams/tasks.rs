@@ -26,7 +26,7 @@ pub enum State {
 }
 
 impl State {
-    fn parse(value: &str) -> Result<Self> {
+    pub(super) fn parse(value: &str) -> Result<Self> {
         match value.trim() {
             "todo" => Ok(Self::Todo),
             "doing" => Ok(Self::Doing),
@@ -148,8 +148,9 @@ pub fn list(hub: &Hub, b: &Value) -> Result<Value> {
         .filter(|task| bot.is_none_or(|bot| task.bot_id.as_deref() == Some(bot)))
         .filter(|task| state.is_none_or(|state| task.state == state))
         .collect();
-    // Blocked first, then the most recently touched.
-    rows.sort_by_key(|task| (task.state != State::Blocked, task.state == State::Done, -task.updated_at));
+    // A saved view, a search, an owner or a chosen order arranges the rest; with none, the board's
+    // own order (blocked first, then the most recently touched) stays.
+    super::board::arrange(hub, &mut rows, b)?;
     Ok(json!({"tasks": rows}))
 }
 

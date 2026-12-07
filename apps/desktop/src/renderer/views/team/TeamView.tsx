@@ -9,9 +9,10 @@ import { TeamRoom } from './TeamRoom'
 import { TeamTasks } from './TeamTasks'
 import { TeamHandoffs } from './TeamHandoffs'
 import { TeamRoles } from './TeamRoles'
+import { TeamAudit } from './TeamAudit'
 import './team.css'
 
-/** The team screen: control room, task board, handoffs and the role matrix. */
+/** The team screen: control room, task board, handoffs, the role matrix and the audit trail. */
 export function TeamView({ store }: { store: BotStore | null }) {
   const tr = useTr()
   const [tab, setTab] = useState<TeamTab>('room')
@@ -73,6 +74,7 @@ export function TeamView({ store }: { store: BotStore | null }) {
           { id: 'tasks', label: tr('Tasks'), badge: data?.summary.tasksOpen || undefined },
           { id: 'handoffs', label: tr('Handoffs'), badge: data?.summary.handoffsActive || undefined },
           { id: 'roles', label: tr('Roles') },
+          { id: 'audit', label: tr('Audit') },
         ]}
       />
       {error ? <Text as="div" size="callout" tone="danger">{error}</Text> : null}
@@ -81,6 +83,7 @@ export function TeamView({ store }: { store: BotStore | null }) {
       {data && tab === 'tasks' ? <TeamTasks data={data} store={store} busy={busy} run={run} /> : null}
       {data && tab === 'handoffs' ? <TeamHandoffs data={data} store={store} busy={busy} run={run} /> : null}
       {data && tab === 'roles' ? <TeamRoles data={data} store={store} busy={busy} run={run} /> : null}
+      {data && tab === 'audit' ? <TeamAudit data={data} store={store} /> : null}
     </VStack>
   )
 }

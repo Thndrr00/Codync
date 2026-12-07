@@ -1,8 +1,9 @@
 import CodyncKit
 import SwiftUI
 
-/// The team screen: the lead bot's control room, the task board, handoffs and who may do what.
-/// Summary and safe actions on the phone; the desktop has the full graph and editors.
+/// The team screen: the lead bot's control room, the task board, handoffs, who may do what, and
+/// the changes made to all three. Summary and safe actions on the phone; the desktop keeps the
+/// full graph and editors.
 public struct TeamView: View {
     let store: BotStore
     @State private var data: TeamOverview?
@@ -30,11 +31,13 @@ public struct TeamView: View {
                 case .room:
                     if let data { room(data) } else { loading }
                 case .tasks:
-                    if let data { TeamTaskBoard(data: data, busy: busy, perform: perform) } else { loading }
+                    if let data { TeamTaskBoard(data: data, store: store, busy: busy, perform: perform) } else { loading }
                 case .handoffs:
                     if let data { TeamHandoffView(data: data, busy: busy, perform: perform) } else { loading }
                 case .roles:
                     if let data { TeamRolesView(data: data, busy: busy, perform: perform) } else { loading }
+                case .audit:
+                    if let data { TeamAuditView(data: data, store: store) } else { loading }
                 }
             }
         }
@@ -198,7 +201,7 @@ public struct TeamView: View {
 }
 
 enum TeamTab: String, CaseIterable {
-    case room, tasks, handoffs, roles
+    case room, tasks, handoffs, roles, audit
 
     var title: String {
         switch self {
@@ -206,6 +209,7 @@ enum TeamTab: String, CaseIterable {
         case .tasks: "Tasks"
         case .handoffs: "Handoffs"
         case .roles: "Roles"
+        case .audit: "Audit"
         }
     }
 }

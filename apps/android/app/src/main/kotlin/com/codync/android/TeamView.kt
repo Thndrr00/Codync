@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,22 +35,27 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import android.text.format.DateUtils
 import com.codync.android.core.TeamHandoff
+import com.codync.android.core.TeamAuditLine
+import com.codync.android.core.TeamBoardFilter
+import com.codync.android.core.TeamBoardView
 import com.codync.android.core.TeamNode
 import com.codync.android.core.TeamOverview
 import com.codync.android.core.TeamRole
 import com.codync.android.core.TeamTask
 import com.codync.android.core.TeamTaskState
+import com.codync.android.core.TeamRoleBot
 import com.codync.android.design.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private enum class TeamTab(val title: String) {
-    Room("Control room"), Tasks("Tasks"), Handoffs("Handoffs"), Roles("Roles")
+    Room("Control room"), Tasks("Tasks"), Handoffs("Handoffs"), Roles("Roles"), Audit("Audit")
 }
 
 /**
- * The team screen: the lead bot's control room, the task board, handoffs and who may do what.
- * Summary and safe actions on the phone, like iOS; the desktop keeps the full graph and editors.
+ * The team screen: the lead bot's control room, the task board, handoffs, who may do what, and
+ * the changes made to all three. Summary and safe actions on the phone, like iOS; the desktop
+ * keeps the full graph and editors.
  */
 @Composable internal fun TeamView(store: AppStore) {
     var tab by remember { mutableStateOf(TeamTab.Room) }
@@ -113,6 +119,7 @@ private enum class TeamTab(val title: String) {
                     TeamTab.Tasks -> TeamTaskBoard(store, overview, busy, { work -> act(work) })
                     TeamTab.Handoffs -> TeamHandoffBoard(store, overview, busy, { work -> act(work) })
                     TeamTab.Roles -> TeamRoleBoard(store, overview, busy, { work -> act(work) })
+                    TeamTab.Audit -> TeamAuditBoard(store, overview)
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -208,8 +215,113 @@ private suspend fun storeAction(store: AppStore, action: String, botId: String? 
     var owner by remember { mutableStateOf("") }
     var state by remember { mutableStateOf(TeamTaskState.Todo) }
     var link by remember { mutableStateOf("") }
+    var views by remember { mutableStateOf<List<TeamBoardView>>(emptyList()) }
+    var view by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf(TeamBoardFilter()) }
+    var sort by remember { mutableStateOf("updated") }
+    var tasks by remember { mutableStateOf<List<TeamTask>>(emptyList()) }
+    var naming by remember { mutableStateOf(false) }
+    var viewName by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    var error by remember { mutableStateOf<String?>(null) }
+    val active = filter.isActive || view.isNotEmpty() || sort != "updated"
+    val visible = if (active) tasks else data.tasks
+
+    suspend fun reload() {
+        if (!active) {
+            tasks = emptyList()
+            error = null
+            return
+        }
+        try {
+            tasks = store.teamTasks(
+                view = view.ifEmpty { null },
+                query = filter.query.ifBlank { null },
+                owner = filter.owner,
+                state = filter.state,
+                sort = if (sort == "updated") null else sort,
+            )
+            error = null
+        } catch (e: Exception) {
+            error = e.message ?: "Couldn't filter the board."
+        }
+    }
+
+    LaunchedEffect(store) {
+        try { views = store.teamBoardViews() } catch (e: Exception) { error = e.message }
+    }
+    LaunchedEffect(view, filter, sort) { reload() }
+
     CardSection("Task board", footer = "Every card keeps its conversation, routine and evidence.",
         accessory = { SecondaryButton(if (adding) "Cancel" else "New task") { adding = !adding } }) {
+        row {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                ChoicePicker(view, ["" to tr("All cards")] + views.map { it.id to it.name }, { chosen ->
+                    view = chosen
+                    val saved = views.firstOrNull { it.id == chosen }
+                    filter = saved?.filter ?: TeamBoardFilter()
+                    sort = saved?.sort ?: "updated"
+                })
+                PlainTextField(filter.query, { filter = filter.copy(query = it) },
+                    Modifier.weight(1f).pill(Palette.background), "Search cards", singleLine = true)
+            }
+        }
+        row {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                ChoicePicker(filter.owner ?: "", ["" to tr("Any owner")] + data.nodes.map { it.botId to it.name } +
+                    listOf("unassigned" to tr("Unassigned")), { filter = filter.copy(owner = it.ifEmpty { null }) })
+                ChoicePicker(filter.state ?: "", ["" to tr("Any state")] +
+                    TeamTaskState.entries.map { it.wire to tr(it.title) }, { filter = filter.copy(state = it.ifEmpty { null }) })
+                ChoicePicker(sort, listOf("updated" to tr("Last touched"), "created" to tr("Newest"),
+                    "state" to tr("State"), "title" to tr("Title")), { sort = it })
+            }
+        }
+        row {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (naming) {
+                    PlainTextField(viewName, { viewName = it }, Modifier.weight(1f).pill(Palette.background), "View name",
+                        singleLine = true)
+                    PrimaryButton("Save", enabled = viewName.isNotBlank() && !busy) {
+                        scope.launch {
+                            try {
+                                val saved = store.saveTeamBoardView(
+                                    views.firstOrNull { it.id == view }?.id, viewName.trim(), filter, sort)
+                                views = store.teamBoardViews()
+                                view = saved.id
+                                naming = false
+                                viewName = ""
+                            } catch (e: Exception) {
+                                error = e.message
+                            }
+                        }
+                    }
+                } else {
+                    SecondaryButton(if (views.any { it.id == view }) "Save view" else "Save as view") {
+                        viewName = views.firstOrNull { it.id == view }?.name ?: ""
+                        naming = true
+                    }
+                    if (view.isNotEmpty()) SecondaryButton("Delete view") {
+                        scope.launch {
+                            try {
+                                store.deleteTeamBoardView(view)
+                                views = store.teamBoardViews()
+                                view = ""
+                            } catch (e: Exception) {
+                                error = e.message
+                            }
+                        }
+                    }
+                    if (active) SecondaryButton("Reset") {
+                        view = ""
+                        filter = TeamBoardFilter()
+                        sort = "updated"
+                    }
+                }
+            }
+        }
+        error?.let {
+            row { Text(it, style = Type.caption, color = Palette.danger) }
+        }
         if (adding) {
             row {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -234,15 +346,17 @@ private suspend fun storeAction(store: AppStore, action: String, botId: String? 
             }
         }
         for (column in TeamTaskState.entries) {
-            val tasks = data.tasks.filter { it.stateValue == column }
+            val columnTasks = visible.filter { it.stateValue == column }
+            val all = data.tasks.filter { it.stateValue == column }.size
             row {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(tr(column.title), style = Type.subheadline.semibold, color = Palette.text)
-                        Text("${tasks.size}", style = Type.caption, color = Palette.tertiary)
+                        Text(if (active && columnTasks.size != all) "${columnTasks.size} / $all" else "${columnTasks.size}",
+                            style = Type.caption, color = Palette.tertiary)
                     }
-                    if (tasks.isEmpty()) Text(tr("Nothing here."), style = Type.caption, color = Palette.tertiary)
-                    for (task in tasks) TeamTaskCard(store, task, data, busy, act)
+                    if (columnTasks.isEmpty()) Text(tr("Nothing here."), style = Type.caption, color = Palette.tertiary)
+                    for (task in columnTasks) TeamTaskCard(store, task, data, busy, act)
                 }
             }
         }
@@ -328,6 +442,7 @@ private fun botName(data: TeamOverview, id: String): String =
     var target by remember { mutableStateOf("") }
     var remoteTarget by remember { mutableStateOf("") }
     var task by remember { mutableStateOf("") }
+    var across by remember { mutableStateOf(false) }
     CardSection("Handoffs", footer = "The result comes back to the origin's conversation.",
         accessory = { SecondaryButton(if (adding) "Cancel" else "Hand off") { adding = !adding } }) {
         if (adding) {
@@ -345,6 +460,9 @@ private fun botName(data: TeamOverview, id: String): String =
                     }
                     ChoicePicker(task, ["" to tr("New card")] +
                         data.tasks.filter { it.stateValue != TeamTaskState.Done }.map { it.id to it.title }, { task = it })
+                    if (target.isEmpty() && remoteTarget.isBlank()) {
+                        CodyncSwitch(across, { across = it }) { Text(tr("Across computers"), style = Type.subheadline) }
+                    }
                     Row {
                         Spacer(Modifier.weight(1f))
                         PrimaryButton("Hand off",
@@ -352,7 +470,7 @@ private fun botName(data: TeamOverview, id: String): String =
                             act {
                                 storeHandoff(store, title.trim(), context.trim(),
                                     target.ifEmpty { remoteTarget.trim() }.takeIf { it.isNotEmpty() },
-                                    task.takeIf { it.isNotEmpty() })
+                                    task.takeIf { it.isNotEmpty() }, across)
                                 title = ""
                                 context = ""
                                 adding = false
@@ -379,8 +497,9 @@ private fun botName(data: TeamOverview, id: String): String =
     }
 }
 
-private suspend fun storeHandoff(store: AppStore, title: String, context: String, to: String?, task: String?) {
-    store.handoffTask(title, context, toBotId = to, taskId = task)
+private suspend fun storeHandoff(store: AppStore, title: String, context: String, to: String?, task: String?,
+                                 across: Boolean = false) {
+    store.handoffTask(title, context, toBotId = to, taskId = task, across = if (to == null && across) true else null)
 }
 
 @Composable private fun TeamHandoffRow(handoff: TeamHandoff, data: TeamOverview) {
@@ -413,7 +532,7 @@ private suspend fun storeHandoff(store: AppStore, title: String, context: String
 }
 
 @Composable private fun TeamRoleBoard(store: AppStore, data: TeamOverview, busy: Boolean, act: (suspend () -> Unit) -> Unit) {
-    CardSection("Who can do what", footer = "Recent changes are listed below; the full log is under Settings.") {
+    CardSection("Who can do what", footer = "Recent changes are also in the Audit tab.") {
         row {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(tr("Role"), style = Type.caption, color = Palette.secondary, modifier = Modifier.width(84.dp))
@@ -439,7 +558,7 @@ private suspend fun storeHandoff(store: AppStore, title: String, context: String
         }
     }
     if (data.audit.isNotEmpty()) {
-        CardSection("Recent changes") {
+        CardSection("Recent changes", footer = "Filter every line in the Audit tab.") {
             for (line in data.audit.take(8)) {
                 row {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -453,27 +572,121 @@ private suspend fun storeHandoff(store: AppStore, title: String, context: String
         }
     }
     for (bot in data.roles) {
-        CardSection(bot.name, footer = if (bot.roles.size == 1) "Pair a phone to give someone else a role." else null) {
-            for (actor in bot.roles) {
-                row {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(actor.name, style = Type.subheadline, color = Palette.text)
-                                if (actor.you) Text(tr("You"), style = Type.caption, color = Palette.secondary)
-                                if (!actor.assigned) Text(tr("default"), style = Type.caption, color = Palette.tertiary)
-                            }
-                            Text(actor.platform, style = Type.caption, color = Palette.tertiary)
-                        }
-                        if (actor.actor == "local") {
-                            Text(tr("Owner"), style = Type.subheadline, color = Palette.secondary)
-                        } else {
-                            val role = TeamRole.entries.firstOrNull { it.wire == actor.role } ?: TeamRole.Owner
-                            ChoicePicker(role, TeamRole.entries.map { it to tr(it.title) }, { next ->
-                                act { store.setTeamRole(bot.botId, actor.actor, next.wire) }
-                            }, enabled = !busy)
+        RoleBotCard(store, bot, busy, act)
+    }
+}
+
+@Composable private fun RoleBotCard(store: AppStore, bot: TeamRoleBot, busy: Boolean, act: (suspend () -> Unit) -> Unit) {
+    val devices = bot.roles.filter { it.actor != "local" }
+    var selecting by remember(bot.botId) { mutableStateOf(false) }
+    var selected by remember(bot.botId) { mutableStateOf(setOf<String>()) }
+    var preset by remember(bot.botId) { mutableStateOf(TeamRole.Reader) }
+    CardSection(bot.name, footer = if (devices.size == 1) "Pair a phone to give someone else a role." else null,
+        accessory = {
+            if (devices.size > 1) SecondaryButton(if (selecting) "Done" else "Apply in batch") { selecting = !selecting }
+        }) {
+        if (selecting) {
+            row {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (actor in devices) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                selected = if (actor.actor in selected) selected - actor.actor else selected + actor.actor
+                            }) {
+                            Symbol(if (actor.actor in selected) "checkmark.square.fill" else "square", size = 16.dp)
+                            Text(actor.name, style = Type.subheadline, color = Palette.text)
                         }
                     }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ChoicePicker(preset, TeamRole.entries.map { it to tr(it.title) }, { preset = it })
+                        SecondaryButton("Apply to ${selected.size}", enabled = selected.isNotEmpty() && !busy) {
+                            val actors = selected.sorted()
+                            act { store.setTeamRoles(bot.botId, actors.map { it to preset.wire }) }
+                            selected = emptySet()
+                            selecting = false
+                        }
+                    }
+                    Text(tr("A preset gives every selected device the same role; it is the same owner-only decision as one change."),
+                        style = Type.caption, color = Palette.tertiary)
+                }
+            }
+        }
+        for (actor in bot.roles) {
+            row {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (selecting && actor.actor != "local") {
+                        Symbol(if (actor.actor in selected) "checkmark.square.fill" else "square", size = 16.dp)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(actor.name, style = Type.subheadline, color = Palette.text)
+                            if (actor.you) Text(tr("You"), style = Type.caption, color = Palette.secondary)
+                            if (!actor.assigned) Text(tr("default"), style = Type.caption, color = Palette.tertiary)
+                        }
+                        Text(actor.platform, style = Type.caption, color = Palette.tertiary)
+                    }
+                    if (actor.actor == "local") {
+                        Text(tr("Owner"), style = Type.subheadline, color = Palette.secondary)
+                    } else {
+                        val role = TeamRole.entries.firstOrNull { it.wire == actor.role } ?: TeamRole.Owner
+                        ChoicePicker(role, TeamRole.entries.map { it to tr(it.title) }, { next ->
+                            act { store.setTeamRole(bot.botId, actor.actor, next.wire) }
+                        }, enabled = !busy)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun TeamAuditBoard(store: AppStore, data: TeamOverview) {
+    var kind by remember { mutableStateOf("") }
+    var bot by remember { mutableStateOf("") }
+    var lines by remember { mutableStateOf<List<TeamAuditLine>>(data.audit.take(30)) }
+    var total by remember { mutableStateOf(data.audit.size) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(kind, bot) {
+        if (kind.isEmpty() && bot.isEmpty()) {
+            lines = data.audit.take(30)
+            total = data.audit.size
+            error = null
+            return@LaunchedEffect
+        }
+        try {
+            lines = store.teamAudit(kind = kind.ifEmpty { null }, botId = bot.ifEmpty { null }, limit = 100)
+            total = lines.size
+            error = null
+        } catch (e: Exception) {
+            error = e.message
+        }
+    }
+    CardSection("Team audit", footer = "Pairing, revoked access and other security lines stay in Settings → Audit log.") {
+        row {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                ChoicePicker(kind, listOf("" to tr("Everything"), "roles" to tr("Roles"), "cards" to tr("Cards"),
+                    "handoffs" to tr("Handoffs"), "interventions" to tr("Interventions")), { kind = it })
+                ChoicePicker(bot, listOf("" to tr("Anyone")) + data.nodes.map { it.botId to it.name }, { bot = it })
+                Spacer(Modifier.weight(1f))
+                Text("${lines.size} / $total", style = Type.caption, color = Palette.tertiary)
+            }
+        }
+        error?.let {
+            row { Text(it, style = Type.caption, color = Palette.danger) }
+        }
+        if (lines.isEmpty()) {
+            row { Text(tr("No team changes match this filter."), style = Type.subheadline, color = Palette.tertiary) }
+        }
+        for (line in lines) {
+            row {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(DateUtils.getRelativeTimeSpanString(line.at).toString(), style = Type.caption,
+                        color = Palette.secondary, modifier = Modifier.width(84.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(tr(line.action), style = Type.caption, color = Palette.text)
+                        Text(line.detail, style = Type.caption2, color = Palette.tertiary, maxLines = 1)
+                    }
+                    Text(if (line.by == null || line.by == "local") tr("This computer") else line.by ?: "",
+                        style = Type.caption2, color = Palette.tertiary, maxLines = 1)
                 }
             }
         }

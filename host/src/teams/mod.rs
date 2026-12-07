@@ -9,6 +9,7 @@
 //! the origin's own chat as before.
 
 pub mod audit;
+pub mod board;
 pub mod handoff;
 pub mod roles;
 pub mod room;
@@ -39,6 +40,7 @@ pub const METHODS: &[&str] = &[
     "teamOverview",
     "teamRoles",
     "setTeamRole",
+    "setTeamRoles",
     "teamTasks",
     "createTeamTask",
     "updateTeamTask",
@@ -47,6 +49,10 @@ pub const METHODS: &[&str] = &[
     "handoffClose",
     "teamControls",
     "teamAction",
+    "teamAudit",
+    "teamBoardViews",
+    "saveTeamBoardView",
+    "deleteTeamBoardView",
 ];
 
 /// A caller may not do this with this bot (403), separate from "only at the computer".
@@ -66,6 +72,7 @@ pub async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: &Value) -> R
     match method {
         "teamRoles" => roles::list(hub, caller, b),
         "setTeamRole" => roles::set(hub, caller, b),
+        "setTeamRoles" => roles::set_many(hub, caller, b),
         "teamTasks" => tasks::list(hub, b),
         "createTeamTask" => tasks::create(hub, caller, b),
         "updateTeamTask" => tasks::update(hub, caller, b),
@@ -79,6 +86,10 @@ pub async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: &Value) -> R
         "teamOverview" => room::overview(hub, caller, b),
         "teamControls" => room::controls(hub, caller),
         "teamAction" => room::action(hub, caller, b),
+        "teamAudit" => Ok(audit::list(hub, b)),
+        "teamBoardViews" => board::list(hub, caller, b),
+        "saveTeamBoardView" => board::save(hub, caller, b),
+        "deleteTeamBoardView" => board::remove(hub, caller, b),
         _ => anyhow::bail!("unknown team method {method}"),
     }
 }

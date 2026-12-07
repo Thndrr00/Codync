@@ -83,7 +83,7 @@ pub async fn dispatch(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -
     let audited = b.clone();
     let result = route(hub, caller, method, b).await;
     if result.is_ok() {
-        crate::audit::record(hub, method, &audited);
+        crate::audit::record(hub, method, &audited, Some(caller.device_key()));
     }
     if method == "createBot" && result.as_ref().is_ok_and(|value| value["bot"]["kind"] != "group") {
         crate::analytics::setup::ready(hub);

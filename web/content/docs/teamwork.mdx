@@ -111,7 +111,11 @@ Every computer has a **Team** screen for its lead bot:
 
 - **Desktop:** the **Team** icon in the rail, or **Team** in the search palette.
 - **iPhone and Android:** **Settings → Team**.
-- **Terminal UI:** `^k team`, or **Team** in the `^k` palette. The cursor steps through bots, cards, handoffs and the role rows; `Tab` picks a bot, `h` writes a handoff, `t` a card, `e` edits the card under the cursor or opens the role picker on a device row, and `x` closes a handoff after `y`. `Tab` moves between fields, the arrows pick a target or choose a role, and `Enter` sends or saves.
+- **Terminal UI:** `T`, or `^k team` / **Team** in the `^k` palette. On the team screen, `1`–`4` open the room, tasks,
+  handoffs and audit; on the task board `o` cycles the order, on the audit trail `a` cycles the kind. `Tab` picks a bot,
+  `h` writes a handoff, `t` a card, `e` edits the card under the cursor or opens the role picker on a device row, and
+  `x` closes a handoff after `y`. `Tab` moves between fields, the arrows pick a target or choose a role, and `Enter`
+  sends or saves.
 
 The desktop **Control room** shows the team as a live graph; every client shows what each bot is working on, today's
 budgets and what is blocked (an approval, a failed routine run or a blocked task). **Pause** stops the running turn;
@@ -122,13 +126,27 @@ conversation or routine it came from, and evidence. Create a card from the board
 `team_task` tool creates the card linked to its own conversation, and the bot can move it and leave evidence as it
 goes. A card made from a message also appears in that chat.
 
+The board can be narrowed and ordered, and a combination you use often can be saved:
+
+- **Search** finds words in a card's title, detail or evidence. **Owner** and **State** narrow it further
+  (**Unassigned** keeps only cards nobody took).
+- **Order** picks last touched, newest, state (to do to done) or title. The board's own order — blocked first, then
+  the most recently touched — is there when you pick nothing.
+- **Save as view** keeps the search, owner, state and order under a name. A saved view belongs to the computer, so
+  your phone and the desktop show the same ones; pick it to reapply the whole filter, change it and save again, or
+  **Delete view** to forget it. Change one field while a view is selected to look at something else without changing
+  the view.
+
 **Handoffs** send a task with a context package to another bot or computer. Choose a target or let the host pick the
 healthiest one: free first, then one under its usage limit, matching the requested model, with the fewest open cards.
-The receiving bot works in its own chat and its reply returns to the origin. Its card follows the result: **Done** with
-the reply, **Blocked** with the failure, or back to **To do** if the handoff was stopped. Use `name@computer` to hand
-work to a bot in your [network](/docs/teamwork#bots-on-your-other-computers). A handoff whose result never came, or
-that you no longer want, can be **closed by hand** on every client (the terminal's `x`, then `y`): its card goes back
-to **To do** and the receiving bot stops working on it.
+Turn on **Across computers** to let that choice reach a bot on your other computers too; it prefers a healthy bot on
+this computer and only picks one elsewhere when the local bots are busy. A computer elsewhere tells Codync which bots
+it offers and whether it answers, not how many cards they are on, so a bot there is picked without knowing its load —
+it still takes the work behind whatever it is doing. The receiving bot works in its own chat and its reply returns to
+the origin. Its card follows the result: **Done** with the reply, **Blocked** with the failure, or back to **To do**
+if the handoff was stopped. Use `name@computer` to hand work to a bot in your [network](/docs/teamwork#bots-on-your-other-computers).
+A handoff whose result never came, or that you no longer want, can be **closed by hand** on every client (the
+terminal's `x`, then `y`): its card goes back to **To do** and the receiving bot stops working on it.
 
 **Roles** answer "who can do what" for each bot or group. A role belongs to a paired device:
 
@@ -138,10 +156,15 @@ to **To do** and the receiving bot stops working on it.
 - **Reader:** see artifacts only.
 
 A device with no role stays an owner, so assigning a role is how you take a power away. Only an owner of a bot can
-change its roles. Creating or moving a card needs **Chat**, and reassigning one is checked against its current owner
-(an unassigned card uses the lead's role), so a reader can follow the board but not change it. The Team screen lists
-recent changes; the full log is the computer's **Audit log** (**Diagnostics** on the desktop, **Settings** on the
-phones).
+change its roles. **Apply in batch** gives several devices one of the four roles at once (or clears them back to the
+owner default); it is the same owner-only decision, made once. Creating or moving a card needs **Chat**, and
+reassigning one is checked against its current owner (an unassigned card uses the lead's role), so a reader can follow
+the board but not change it.
+
+**Audit** lists the changes made to the team — a role change, a card change, a handoff, an intervention — newest
+first, with who made it and the ids it named, never message text. Filter by who changed it (roles, cards, handoffs or
+interventions) and by bot. Anything else security-related, such as pairing or revoked access, stays in the computer's
+**Audit log** (**Diagnostics** on the desktop, **Settings** on the phones).
 
 ## Manage the team
 
