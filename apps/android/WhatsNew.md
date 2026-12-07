@@ -16,6 +16,7 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 ### en-US
 - Computer management now includes Codync Cloud: the plan's state, the hosted computer, limits and usage, billing links, and preparing a setup bundle to move from a local computer. Without a subscription everything keeps working as before.
 - A failed cloud computer shows the provider's one-sentence reason and a Try again action; a lapsed or unpaid plan never stops a local computer or its bots.
+- Encrypted cloud backup now says why a scheduled backup failed and when it tries again, lets you delete a backup after confirming, and asks for the recovery code before restoring on a computer that doesn't have the key yet.
 
 ## 2.55.0
 

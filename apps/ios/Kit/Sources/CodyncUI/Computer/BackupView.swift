@@ -121,8 +121,7 @@ public struct BackupView: View {
                         ValueRow(created(record.createdAt), value: record.sizeText)
                     }
                     .buttonStyle(.plain)
-                    IconButton("Delete", systemImage: "trash") { deleting = record }
-                        .accessibilityLabel(L10n.tr("Delete this backup"))
+                    IconButton("Delete this backup", systemImage: "trash") { deleting = record }
                         .disabled(busy)
                 }
             }
