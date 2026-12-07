@@ -9,6 +9,23 @@ import { useTr } from '../../lib/use-language'
 import { StoreContext, useApp, useStore } from '../../store/context'
 import { errorText, thisMac } from './parts'
 import { isDefaultAddress, serviceRows } from './service-order'
+import { ago } from '../../lib/relative-time'
+
+/** "just now", "5 min ago", "3 h ago", "2 d ago", translated; empty when there is no time. */
+function relativeAgo(at: number | null | undefined, tr: (text: string) => string): string {
+  const elapsed = ago(at)
+  if (!elapsed) return ''
+  switch (elapsed.unit) {
+    case 'now':
+      return tr('just now')
+    case 'minute':
+      return tr('{n} min ago').replace('{n}', String(elapsed.count))
+    case 'hour':
+      return tr('{n} h ago').replace('{n}', String(elapsed.count))
+    case 'day':
+      return tr('{n} d ago').replace('{n}', String(elapsed.count))
+  }
+}
 
 /** The host's answer to one update: its output, and whether the time limit stopped it. */
 interface UpdateAnswer {
@@ -426,7 +443,8 @@ function updateDetail(live: ServiceState | undefined, tr: (text: string) => stri
   if (!live) return ''
   if (live.error) return live.error
   const when = live.checkedAt ? new Date(live.checkedAt).toLocaleString() : null
-  const checked = when ? ` · ${tr('checked')} ${when}` : ''
+  const relative = relativeAgo(live.checkedAt, tr)
+  const checked = when ? ` · ${tr('checked')} ${relative ? `${when} (${relative})` : when}` : ''
   if (live.version && live.latest) {
     return live.updateAvailable
       ? `${live.version} → ${live.latest} · ${tr('update available')}${checked}`
