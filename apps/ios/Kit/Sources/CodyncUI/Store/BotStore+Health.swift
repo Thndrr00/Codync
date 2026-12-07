@@ -12,6 +12,11 @@ extension BotStore {
         try await ready().testConnector(id)
     }
 
+    /// Tests every installed connector in turn; each is retried with backoff on the computer.
+    public func testAllConnectors() async throws -> ConnectorTestAll {
+        try await ready().testAllConnectors()
+    }
+
     public func setConnectorEnabled(_ id: String, enabled: Bool) async throws -> ConnectorHealthOverview {
         try await ready().setConnectorEnabled(id, enabled: enabled)
     }
@@ -26,6 +31,14 @@ extension BotStore {
         return try? await client.credentialVault()
     }
 
+    /// The vault's references and what is expired or due soon, read together.
+    public func loadCredentialVaultAndReminders() async -> (CredentialVault?, CredentialReminders?) {
+        guard let client else { return (nil, nil) }
+        async let vault = client.credentialVault()
+        async let reminders = client.credentialReminders()
+        return ((try? await vault), (try? await reminders))
+    }
+
     public func rotateCredential(_ id: String, value: String? = nil) async throws -> CredentialVault {
         try await ready().rotateCredential(id, value: value)
     }
@@ -36,6 +49,22 @@ extension BotStore {
 
     public func credentialAudit() async throws -> CredentialAudit {
         try await ready().credentialAudit()
+    }
+
+    /// Sets or clears a credential's expiry; `nil` clears it.
+    public func setCredentialExpiry(_ id: String, expiresAt: Int64?, note: String? = nil) async throws -> CredentialVault {
+        try await ready().setCredentialExpiry(id, expiresAt: expiresAt, note: note)
+    }
+
+    /// The credentials expired or expiring soon.
+    public func credentialReminders() async -> CredentialReminders? {
+        guard let client else { return nil }
+        return try? await client.credentialReminders()
+    }
+
+    /// One file from two versions, for a side-by-side comparison.
+    public func pluginFilePair(id: String, path: String, from: String?, to: String) async throws -> PluginFilePair {
+        try await ready().pluginFilePair(id: id, path: path, from: from, to: to)
     }
 
     public func loadPluginReviewQueue() async -> PluginReviewQueue? {
@@ -62,9 +91,9 @@ extension BotStore {
         return try? await client.acpAdapters()
     }
 
-    /// Re-detects adapters and then reads the panel again.
+    /// Re-detects the CLIs and fetches the ACP registry, then reads the panel again.
     public func refreshAcpAdapters() async -> AcpAdapterOverview? {
-        await refreshBackends()
-        return await loadAcpAdapters()
+        guard let client else { return nil }
+        return try? await client.acpAdapters(refresh: true)
     }
 }

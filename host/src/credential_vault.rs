@@ -5,6 +5,11 @@
 //! secret where Codync owns it), `credentialTest` decrypts and, for the providers this host knows,
 //! asks the provider, and `credentialAudit` reads the security log's credential lines.
 //!
+//! A reference may also carry an expiry the person set (`credentialSetExpiry`): its date, how many
+//! days are left and whether it is due. [`remind`] records one audit line a day for a credential
+//! that is about to expire or already has, so every client's activity list and the audit log show
+//! the reminder. Values never enter an answer.
+//!
 //! Values never enter an answer. Connector values are references (`op://…` or the saved string) and
 //! stay in the encrypted connector record; the vault metadata keeps only an update time and a short
 //! fingerprint.
@@ -19,6 +24,9 @@ const CONNECTORS: &str = "connectors";
 const ONE_PASSWORD: &str = "credential.1password";
 const OPEN_DESIGN_TOKEN: &str = "opendesign.token";
 const WEBHOOK_SECRET: &str = "design.webhook.secret";
+/// Days before its date that a credential counts as about to expire.
+const SOON_DAYS: i64 = 14;
+const DAY_MS: i64 = 86_400_000;
 
 /// One reference a client can act on without receiving a value.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -68,6 +76,7 @@ pub fn list(store: &crate::store::Store) -> Result<Value> {
         let (service, name) = service_of(&slot);
         let meta = meta(store, &slot);
         let id = Target::Vault(slot.clone()).id();
+        let expiry = expiry_of(store, &id);
         let rotatable = slot != CONNECTORS;
         let requires_value = !host_generated(&slot);
         items.push(json!({
@@ -82,6 +91,7 @@ pub fn list(store: &crate::store::Store) -> Result<Value> {
             "rotatable": rotatable,
             "requiresValue": requires_value,
             "testable": true,
+            "expiry": expiry,
         }));
     }
     for connector in market::connectors(store)? {
@@ -92,8 +102,10 @@ pub fn list(store: &crate::store::Store) -> Result<Value> {
         };
         let meta = meta(store, CONNECTORS);
         for field in fields {
+            let id = Target::Connector { id: connector.id.clone(), field: field.clone() }.id();
+            let expiry = expiry_of(store, &id);
             items.push(json!({
-                "id": Target::Connector { id: connector.id.clone(), field: field.clone() }.id(),
+                "id": id,
                 "label": field.clone(),
                 "service": "connectors",
                 "serviceName": connector.name,
@@ -106,6 +118,7 @@ pub fn list(store: &crate::store::Store) -> Result<Value> {
                 "rotatable": true,
                 "requiresValue": true,
                 "testable": true,
+                "expiry": expiry,
             }));
         }
     }
@@ -113,7 +126,33 @@ pub fn list(store: &crate::store::Store) -> Result<Value> {
         (a["serviceName"].as_str(), a["label"].as_str()).cmp(&(b["serviceName"].as_str(), b["label"].as_str()))
     });
     let count = items.len();
-    Ok(json!({"items": items, "count": count}))
+    let due = items.iter().filter(|item| item["expiry"]["state"] == "expired").count()
+        + items.iter().filter(|item| item["expiry"]["state"] == "soon").count();
+    Ok(json!({"items": items, "count": count, "due": due, "soonDays": SOON_DAYS}))
+}
+
+/// `credentialSetExpiry {id, expiresAt?, note?}`: the date a credential stops working, or no date
+/// when `expiresAt` is null. Nothing about the value changes; the reminder follows the date.
+pub fn set_expiry(hub: &Arc<Hub>, id: &str, expires_at: Option<i64>, note: Option<&str>) -> Result<Value> {
+    // A malformed id can't name a credential, and one this vault doesn't know would make a reminder
+    // about nothing.
+    let id = Target::parse(id)?.id();
+    let known = list(&hub.store)?["items"].as_array().into_iter().flatten().any(|item| item["id"] == id);
+    ensure!(known, "That credential isn't saved on this computer.");
+    let key = expiry_key(&id);
+    match expires_at {
+        Some(at) => {
+            let now = crate::store::now_ms();
+            ensure!(at > now - 365 * DAY_MS, "`expiresAt` is too far in the past to be an expiry.");
+            let note = note
+                .map(str::trim)
+                .filter(|note| !note.is_empty())
+                .map(|note| note.chars().take(120).collect::<String>());
+            hub.store.kv_set(&key, &json!({"expiresAt": at, "note": note}).to_string())?;
+        }
+        None => hub.store.kv_delete(&key)?,
+    }
+    list(&hub.store)
 }
 
 /// `credentialRotate {id, value?}`: a new provider value, or a fresh secret for a slot Codync owns.
@@ -199,6 +238,86 @@ fn refresh_bots(hub: &Hub, connector: &str) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// The date a credential stops working, from `vault.expiry.<id>`; `null` when none was set.
+fn expiry_of(store: &crate::store::Store, id: &str) -> Value {
+    let (Some(expires_at), note) = store
+        .kv_get(&expiry_key(id))
+        .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
+        .map(|record| (record["expiresAt"].as_i64(), record["note"].clone()))
+        .unwrap_or((None, Value::Null))
+    else {
+        return Value::Null;
+    };
+    let now = crate::store::now_ms();
+    let days = (expires_at - now).div_euclid(DAY_MS);
+    let state = if expires_at <= now {
+        "expired"
+    } else if days <= SOON_DAYS {
+        "soon"
+    } else {
+        "fine"
+    };
+    json!({"expiresAt": expires_at, "state": state, "daysLeft": days, "note": note})
+}
+
+fn expiry_key(id: &str) -> String {
+    format!("vault.expiry.{id}")
+}
+
+/// `credentialRemind` and the daily loop: records the reminders that are due today. The loop waits a
+/// minute after the host starts, then every six hours; a credential is noticed once per day.
+pub async fn reminder_loop(hub: Arc<Hub>) {
+    tokio::time::sleep(std::time::Duration::from_mins(1)).await;
+    loop {
+        let now = hub.clone();
+        if let Err(error) = tokio::task::spawn_blocking(move || remind(&now)).await {
+            tracing::warn!(error = format!("{error:#}"), "credential expiry reminders stopped for a tick");
+        }
+        tokio::time::sleep(std::time::Duration::from_hours(6)).await;
+    }
+}
+
+/// `credentialReminders {}`: credentials that are expired or expire soon, for the card that shows them.
+pub fn reminders(store: &crate::store::Store) -> Result<Value> {
+    let vault = list(store)?;
+    let items: Vec<Value> = vault["items"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|item| matches!(item["expiry"]["state"].as_str(), Some("expired" | "soon")))
+        .collect();
+    let expired = items.iter().filter(|item| item["expiry"]["state"] == "expired").count();
+    let soon = items.len() - expired;
+    Ok(json!({"items": items, "expired": expired, "soon": soon, "soonDays": SOON_DAYS}))
+}
+
+/// Once a day: one audit line per credential that is expired or expires soon, so a reminder shows in
+/// the activity list and the audit log without a second history. Returns the credentials noticed.
+pub fn remind(hub: &Hub) -> Result<usize> {
+    let due = reminders(&hub.store)?;
+    let today = {
+        let now = crate::store::now_ms();
+        now.div_euclid(DAY_MS)
+    };
+    let mut noticed = 0;
+    for item in due["items"].as_array().into_iter().flatten() {
+        let Some(id) = item["id"].as_str() else { continue };
+        let key = format!("vault.reminded.{id}");
+        if hub.store.kv_get(&key).as_deref() == Some(&today.to_string()) {
+            continue;
+        }
+        let service = item["serviceName"].as_str().unwrap_or_default();
+        let label = item["label"].as_str().unwrap_or_default();
+        let state = item["expiry"]["state"].as_str().unwrap_or_default();
+        let detail = format!("{service} · {label} · {state}");
+        crate::audit::note(hub, "A credential's expiry reminder", &detail);
+        hub.store.kv_set(&key, &today.to_string())?;
+        noticed += 1;
+    }
+    Ok(noticed)
 }
 
 /// The provider check for slots this host knows; every other record only has to decrypt.
@@ -409,5 +528,46 @@ mod tests {
         assert_eq!(label_of("linear.key"), "API key");
         assert_eq!(label_of("image.provider.key"), "Key");
         assert_eq!(service_of("design.webhook.secret"), ("designWebhooks", "Design webhooks"));
+    }
+
+    #[test]
+    fn an_expiry_is_listed_with_its_state_and_never_the_value() {
+        let store = store();
+        let id = Target::Vault("linear.key".into()).id();
+        let far = crate::store::now_ms() + 60 * DAY_MS;
+        store.kv_set(&expiry_key(&id), &json!({"expiresAt": far, "note": "team plan renews"}).to_string()).unwrap();
+        let answer = list(&store).unwrap();
+        let item = answer["items"].as_array().unwrap().iter().find(|item| item["id"] == id.as_str()).unwrap();
+        assert_eq!(item["expiry"]["state"], "fine");
+        assert_eq!(item["expiry"]["note"], "team plan renews");
+        assert!(item["expiry"]["daysLeft"].as_i64().unwrap() >= 59);
+        assert_eq!(answer["due"], 0);
+        assert!(!answer.to_string().contains("lin_api_secret"), "the expiry carries no value");
+    }
+
+    #[test]
+    fn an_expired_or_soon_credential_counts_as_due() {
+        let store = store();
+        let id = Target::Vault("linear.key".into()).id();
+        let soon = crate::store::now_ms() + 3 * DAY_MS;
+        store.kv_set(&expiry_key(&id), &json!({"expiresAt": soon}).to_string()).unwrap();
+        let answer = list(&store).unwrap();
+        assert_eq!(answer["due"], 1);
+        let item = answer["items"].as_array().unwrap().iter().find(|item| item["id"] == id.as_str()).unwrap();
+        assert_eq!(item["expiry"]["state"], "soon");
+        let past = crate::store::now_ms() - DAY_MS;
+        store.kv_set(&expiry_key(&id), &json!({"expiresAt": past}).to_string()).unwrap();
+        let expired = reminders(&store).unwrap();
+        assert_eq!(expired["expired"], 1);
+        assert_eq!(expired["soon"], 0);
+    }
+
+    #[test]
+    fn a_reference_without_an_expiry_names_none() {
+        let store = store();
+        let answer = list(&store).unwrap();
+        let item = answer["items"].as_array().unwrap().iter().find(|item| item["slot"] == "linear.key").unwrap();
+        assert_eq!(item["expiry"], Value::Null);
+        assert_eq!(answer["soonDays"], 14);
     }
 }

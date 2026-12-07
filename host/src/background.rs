@@ -32,6 +32,7 @@ pub fn start(hub: &Arc<Hub>) {
     tokio::spawn(usage::poll(hub.clone()));
     tokio::spawn(crate::subscription::run(hub.clone()));
     tokio::spawn(crate::proactive::run(hub.clone()));
+    tokio::spawn(crate::credential_vault::reminder_loop(hub.clone()));
     crate::backup::start(hub);
     tokio::spawn(crate::sync::notifications::digest_loop(hub.clone()));
     tokio::spawn(update::automatic_loop(hub.clone()));

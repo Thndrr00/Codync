@@ -63,17 +63,50 @@ public struct ConnectorTest: Codable, Hashable, Sendable {
     public var status: String?
     public var toolCount: Int?
     public var message: String?
+    /// How many tries the last test took, including its retries.
+    public var attempts: Int?
 }
 
 public struct ConnectorTestAnswer: Codable, Sendable {
     public var status: String?
     public var toolCount: Int?
     public var test: ConnectorTest?
+    /// What one connector answered from `connectorTestAll`.
+    public var ok: Bool?
+    public var message: String?
+}
+
+/// `connectorTestAll`: every installed connector tested in turn, each with its own retries.
+public struct ConnectorTestAll: Codable, Sendable {
+    public var tested: Int
+    public var passed: Int
+    public var failed: Int
+    public var results: [ConnectorTestOne]
+
+    public var summary: String {
+        failed == 0
+            ? L10n.tr("Every connector answered.")
+            : L10n.tr("{passed} passed · {failed} failed")
+                .replacingOccurrences(of: "{passed}", with: String(passed))
+                .replacingOccurrences(of: "{failed}", with: String(failed))
+    }
+}
+
+public struct ConnectorTestOne: Codable, Hashable, Sendable {
+    public var id: String
+    public var name: String
+    public var ok: Bool
+    public var test: ConnectorTest?
+    public var message: String?
 }
 
 public struct CredentialVault: Codable, Sendable {
     public var items: [CredentialReference]
     public var count: Int
+    /// Credentials expired or expiring soon.
+    public var due: Int?
+    /// Days before its date that a credential counts as expiring soon.
+    public var soonDays: Int?
 }
 
 public struct CredentialReference: Codable, Identifiable, Hashable, Sendable {
@@ -90,6 +123,32 @@ public struct CredentialReference: Codable, Identifiable, Hashable, Sendable {
     public var rotatable: Bool
     public var requiresValue: Bool
     public var testable: Bool
+    /// The date it stops working, when the person set one.
+    public var expiry: CredentialExpiry?
+
+    /// "expires in 9 days", "3 days over", or nil without a date.
+    public var expiryLine: String? {
+        guard let expiry else { return nil }
+        if expiry.state == "expired" {
+            return L10n.tr("{days} days over").replacingOccurrences(of: "{days}", with: String(abs(expiry.daysLeft)))
+        }
+        return L10n.tr("{days} days left").replacingOccurrences(of: "{days}", with: String(expiry.daysLeft))
+    }
+}
+
+public struct CredentialExpiry: Codable, Hashable, Sendable {
+    public var expiresAt: Int64
+    /// `expired`, `soon` (inside the soon window) or `fine`.
+    public var state: String
+    public var daysLeft: Int
+    public var note: String?
+}
+
+public struct CredentialReminders: Codable, Sendable {
+    public var items: [CredentialReference]
+    public var expired: Int
+    public var soon: Int
+    public var soonDays: Int
 }
 
 public struct CredentialTestAnswer: Codable, Sendable {
@@ -125,9 +184,25 @@ public struct PluginReviewSummary: Codable, Identifiable, Hashable, Sendable {
     public var fileCount: Int
     public var permissions: PluginPermissions
     public var approved: Bool
+    /// How much approving grants, in plain terms.
+    public var risk: PluginRisk?
 
     public var key: String { "\(id)@\(version)" }
     public var identity: String { key }
+}
+
+/// What approval grants: `low`, `medium` or `high`, with the reasons.
+public struct PluginRisk: Codable, Hashable, Sendable {
+    public var level: String
+    public var reasons: [String]
+
+    public var label: String {
+        switch level {
+        case "high": L10n.tr("High risk")
+        case "medium": L10n.tr("Medium risk")
+        default: L10n.tr("Low risk")
+        }
+    }
 }
 
 public struct PluginPermissions: Codable, Hashable, Sendable {
@@ -151,6 +226,7 @@ public struct PluginReview: Codable, Identifiable, Sendable {
     public var diffFrom: String?
     public var sha256: String?
     public var signature: String?
+    public var risk: PluginRisk?
 }
 
 public struct PluginReviewFile: Codable, Hashable, Sendable {
@@ -162,6 +238,35 @@ public struct PluginReviewFile: Codable, Hashable, Sendable {
 public struct PluginReviewDiff: Codable, Hashable, Sendable {
     public var files: PluginFileDiff?
     public var manifest: PluginManifestDiff?
+    public var permissions: PluginPermissionDiff?
+    public var risk: PluginRiskDiff?
+}
+
+public struct PluginPermissionDiff: Codable, Hashable, Sendable {
+    public var from: PluginPermissions
+    public var to: PluginPermissions
+}
+
+public struct PluginRiskDiff: Codable, Hashable, Sendable {
+    public var from: PluginRisk
+    public var to: PluginRisk
+}
+
+/// `pluginFilePair`: the same file in two versions, for a side-by-side comparison.
+public struct PluginFilePair: Codable, Sendable {
+    public var id: String
+    public var path: String
+    public var from: String?
+    public var to: String
+    public var left: PluginFileSide?
+    public var right: PluginFileSide?
+}
+
+public struct PluginFileSide: Codable, Hashable, Sendable {
+    public var size: Int64
+    public var text: String?
+    public var truncated: Bool?
+    public var binary: Bool?
 }
 
 public struct PluginFileDiff: Codable, Hashable, Sendable {
@@ -179,6 +284,13 @@ public struct AcpAdapterOverview: Codable, Sendable {
     public var adapters: [AcpAdapter]
     public var checked: String
     public var workaroundsPath: String
+    /// Every issue the workaround table cites, once each, with the adapters it belongs to.
+    public var upstreamIssues: [AcpIssueGroup]?
+}
+
+public struct AcpIssueGroup: Codable, Hashable, Sendable {
+    public var url: String
+    public var adapters: [String]
 }
 
 public struct AcpAdapter: Codable, Identifiable, Sendable {
@@ -206,12 +318,16 @@ public struct AcpWorkaround: Codable, Hashable, Sendable {
     public var defect: String
     public var patch: String
     public var upstream: String
+    /// The addresses the label stands for; empty when the row has no issue.
+    public var links: [String]?
     public var dropWhen: String
 }
 
-public struct AcpIssue: Codable, Hashable, Sendable {
+public struct AcpIssue: Codable, Hashable, Identifiable, Sendable {
     public var label: String
     public var url: String?
+    public var links: [String]?
+    public var id: String { "\(label)-\(url ?? "")" }
 }
 
 public struct AcpFailure: Codable, Identifiable, Hashable, Sendable {

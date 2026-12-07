@@ -38,8 +38,10 @@ pub fn action(method: &str) -> Option<&'static str> {
         "removeMember" => "A member was removed from the company directory",
         "credentialRotate" => "A credential was rotated",
         "credentialTest" => "A credential was tested",
+        "credentialSetExpiry" => "A credential's expiry changed",
         "setConnectorEnabled" => "A connector was turned on or off",
         "reinstallConnector" => "A connector was reinstalled",
+        "connectorTestAll" => "Every connector was tested",
         "approvePlugin" => "A plugin was approved",
         "revokePlugin" => "A plugin was revoked",
         "setTeamRole" => "A bot's role changed",
@@ -85,6 +87,8 @@ pub fn detail(method: &str, body: &Value) -> String {
         "setConnectorEnabled" => {
             format!("{} {}", if body["enabled"] == true { "on" } else { "off" }, at("id"))
         }
+        "connectorTestAll" => String::new(),
+        "credentialSetExpiry" => at("id"),
         "setTeamRole" => format!("{} {} {}", at("botId"), at("actor"), at("role")),
         "handoffTask" => format!("{} → {}", at("fromBotId"), at("toBotId")),
         "teamAction" => {
@@ -109,6 +113,13 @@ pub fn detail(method: &str, body: &Value) -> String {
 pub fn record(hub: &Hub, method: &str, body: &Value) {
     let Some(action) = action(method) else { return };
     if let Err(error) = append(hub, action, &detail(method, body)) {
+        tracing::warn!(error = format!("{error:#}"), "audit line was not saved");
+    }
+}
+
+/// Adds one line the host writes itself, for a reminder or a check that no client method stands for.
+pub fn note(hub: &Hub, action: &str, detail: &str) {
+    if let Err(error) = append(hub, action, detail) {
         tracing::warn!(error = format!("{error:#}"), "audit line was not saved");
     }
 }
@@ -156,6 +167,7 @@ mod tests {
         assert_eq!(action("pair"), Some("A device paired"));
         assert_eq!(action("revokeDevice"), Some("A device was revoked"));
         assert_eq!(action("setSecurityAllowlist"), Some("The provider allowlist changed"));
+        assert_eq!(action("connectorTestAll"), Some("Every connector was tested"));
         assert_eq!(action("send"), None);
         assert_eq!(action("getBot"), None);
     }
@@ -166,6 +178,7 @@ mod tests {
         assert_eq!(detail("setApproval", &json!({"approval": "auto", "mode": "ask"})), "auto");
         assert_eq!(detail("networkRemove", &json!({"peer": "n2a_x"})), "n2a_x");
         assert_eq!(detail("setAssistants", &json!({"enabled": false})), "off");
+        assert_eq!(detail("connectorTestAll", &json!({})), "");
         assert_eq!(detail("teamAction", &json!({"action": "clearBlocker", "taskId": "t1"})), "clearBlocker t1");
         assert_eq!(
             detail("setSecurityAllowlist", &json!({"hosts": ["127.0.0.1", "nas.local"]})),
