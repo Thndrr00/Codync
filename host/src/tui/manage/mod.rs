@@ -95,7 +95,7 @@ pub use services::Services;
 pub use skill::SkillSheet;
 pub use studio::Studio;
 pub use subscription::{Confirm, Subscription};
-pub use team::{Focus, ROLES, Team, TeamPage};
+pub use team::{Focus, ROLES, Team};
 pub use webhooks::{KINDS, WebhookField, WebhookMode, Webhooks, kind_label};
 pub use when::complete_zone;
 
