@@ -20,7 +20,23 @@ import {
 
 const CHUNK = 384 * 1024
 
-export type UploadState = { name: string; received: number; total: number; state: 'uploading' | 'done' | 'failed'; message?: string }
+export type UploadState = {
+  name: string
+  received: number
+  total: number
+  state: 'uploading' | 'done' | 'failed'
+  message?: string
+}
+
+/** What a retry needs: the file's bytes are already in memory, so resuming never re-reads the disk. */
+interface UploadJob {
+  name: string
+  /** The workspace-relative target, fixed when the upload started, so a retry never lands elsewhere. */
+  path: string
+  data: Uint8Array
+  id: string
+  offset: number
+}
 
 /** One bot's workspace: browse, preview, upload, download, and the approved rename/delete plans. */
 export class WorkspaceFilesStore extends Observable {
@@ -32,6 +48,8 @@ export class WorkspaceFilesStore extends Observable {
   image: string | null = null
   history: WorkspaceHistoryEvent[] | null = null
   historyPath: string | null = null
+  historyNext: number | null = null
+  historyTotal = 0
   upload: UploadState | null = null
   pending: WorkspaceApproval | null = null
   loading = false
@@ -39,6 +57,7 @@ export class WorkspaceFilesStore extends Observable {
   error: string | null = null
   notice: string | null = null
   private epoch = 0
+  private job: UploadJob | null = null
   private readonly botId: string
   private readonly client: () => Promise<ToolClient>
 
@@ -69,6 +88,8 @@ export class WorkspaceFilesStore extends Observable {
       this.image = null
       this.history = null
       this.historyPath = null
+      this.historyNext = null
+      this.historyTotal = 0
     } catch (error) {
       if (epoch === this.epoch) this.error = message(error)
     } finally {
@@ -90,6 +111,8 @@ export class WorkspaceFilesStore extends Observable {
     this.image = null
     this.history = null
     this.historyPath = null
+    this.historyNext = null
+    this.historyTotal = 0
     this.changed()
   }
 
@@ -114,6 +137,9 @@ export class WorkspaceFilesStore extends Observable {
       this.info = info
       this.preview = preview
       this.historyPath = path
+      this.history = null
+      this.historyNext = null
+      this.historyTotal = 0
       if (info.image && info.size <= 20 * 1024 * 1024) this.image = await this.imageData(path, info)
     } catch (error) {
       if (epoch === this.epoch) this.error = message(error)
@@ -199,28 +225,20 @@ export class WorkspaceFilesStore extends Observable {
     this.notice = null
     try {
       for (const file of files) {
-        const path = workspacePath(this.path, file.name)
-        const uploadId = crypto.randomUUID().replaceAll('-', '')
-        this.upload = { name: file.name, received: 0, total: file.data.length, state: 'uploading' }
-        this.changed()
+        const job: UploadJob = {
+          name: file.name,
+          path: workspacePath(this.path, file.name),
+          data: file.data,
+          id: uuid(),
+          offset: 0,
+        }
+        this.job = job
         try {
-          let offset = 0
-          do {
-            const part = file.data.subarray(offset, offset + CHUNK)
-            await this.call('uploadWorkspaceFile', {
-              path,
-              uploadId,
-              offset,
-              data: encodeBase64(part),
-              done: offset + part.length >= file.data.length,
-            }, 60_000)
-            offset += part.length
-            this.upload = { name: file.name, received: offset, total: file.data.length, state: 'uploading' }
-            this.changed()
-          } while (offset < file.data.length)
+          await this.send(job)
           this.upload = { name: file.name, received: file.data.length, total: file.data.length, state: 'done' }
+          this.job = null
         } catch (error) {
-          this.upload = { name: file.name, received: 0, total: file.data.length, state: 'failed', message: message(error) }
+          this.upload = { name: file.name, received: job.offset, total: file.data.length, state: 'failed', message: message(error) }
           throw error
         }
       }
@@ -231,6 +249,82 @@ export class WorkspaceFilesStore extends Observable {
       this.busy = false
       this.changed()
     }
+  }
+
+  /** Retries the failed upload from the byte the host already holds, or starts a fresh file. */
+  async retryUpload() {
+    const job = this.job
+    const upload = this.upload
+    if (!job || upload?.state !== 'failed' || this.busy) return
+    this.busy = true
+    this.error = null
+    this.upload = { name: job.name, received: job.offset, total: job.data.length, state: 'uploading' }
+    this.changed()
+    try {
+      await this.send(job)
+      this.upload = { name: job.name, received: job.data.length, total: job.data.length, state: 'done' }
+      this.job = null
+      await this.load(this.path)
+    } catch (error) {
+      this.upload = { name: job.name, received: job.offset, total: job.data.length, state: 'failed', message: message(error) }
+      this.error = message(error)
+    } finally {
+      this.busy = false
+      this.changed()
+    }
+  }
+
+  cancelUpload() {
+    this.job = null
+    if (this.upload && this.upload.state !== 'done') this.upload = null
+    this.changed()
+  }
+
+  /** Sends the job's remaining chunks. A lost chunk or a restart of the host is resumed, not restarted. */
+  private async send(job: UploadJob) {
+    const path = job.path
+    // Where the host already stands for this upload id (a previous attempt may have reached it).
+    const asked = await this.call<{ resume?: number | null }>('uploadWorkspaceFile', {
+      path,
+      uploadId: job.id,
+      offset: 0,
+      data: '',
+      done: false,
+    })
+    if (typeof asked.resume === 'number' && asked.resume > job.offset) job.offset = asked.resume
+    job.offset = Math.min(job.offset, job.data.length)
+    while (job.offset < job.data.length) {
+      const part = job.data.subarray(job.offset, job.offset + CHUNK)
+      const done = job.offset + part.length >= job.data.length
+      try {
+        await this.call('uploadWorkspaceFile', {
+          path,
+          uploadId: job.id,
+          offset: job.offset,
+          data: encodeBase64(part),
+          done,
+        }, 60_000)
+      } catch (error) {
+        // Another client, or a restarted host, may hold more than this client thought.
+        const again = await this.call<{ resume?: number | null }>('uploadWorkspaceFile', {
+          path,
+          uploadId: job.id,
+          offset: 0,
+          data: '',
+          done: false,
+        })
+        if (typeof again.resume !== 'number' || again.resume === job.offset) throw error
+        job.offset = again.resume
+        continue
+      }
+      job.offset += part.length
+      this.upload = { name: job.name, received: job.offset, total: job.data.length, state: 'uploading' }
+      this.changed()
+    }
+    if (job.data.length === 0) {
+      await this.call('uploadWorkspaceFile', { path, uploadId: job.id, offset: 0, data: '', done: true }, 60_000)
+    }
+    if (this.job === job) this.job = null
   }
 
   async rename(path: string, name: string) {
@@ -281,10 +375,31 @@ export class WorkspaceFilesStore extends Observable {
   }
 
   async loadHistory(path: string) {
+    this.history = null
+    this.historyNext = null
+    this.historyTotal = 0
+    await this.loadHistoryPage(path, 0)
+  }
+
+  /** Older changes append to the list already on screen; `historyNext` is what the host returned. */
+  async loadOlderHistory() {
+    const path = this.historyPath
+    const next = this.historyNext
+    if (!path || next === null) return
+    await this.loadHistoryPage(path, next)
+  }
+
+  private async loadHistoryPage(path: string, before: number) {
     try {
-      const answer = await this.call<{ events: WorkspaceHistoryEvent[] }>('workspaceFileHistory', { path })
-      this.history = answer.events
+      const answer = await this.call<{
+        events: WorkspaceHistoryEvent[]
+        total?: number
+        next?: number | null
+      }>('workspaceFileHistory', { path, before, limit: 50 })
+      this.history = before === 0 ? answer.events : [...(this.history ?? []), ...answer.events]
       this.historyPath = path
+      this.historyNext = answer.next ?? null
+      this.historyTotal = answer.total ?? this.history.length
     } catch (error) {
       this.error = message(error)
     }
@@ -296,6 +411,11 @@ function addedNote(kind: string, result: Record<string, unknown>): string {
   if (kind === 'file.delete') return 'File deleted'
   if (kind === 'file.rename') return `Renamed to ${String(result.path ?? '')}`
   return 'Done'
+}
+
+/** An upload id inside the host's plain-id policy (letters, digits, - and _). */
+function uuid(): string {
+  return crypto.randomUUID().replaceAll('-', '')
 }
 
 function message(error: unknown): string {

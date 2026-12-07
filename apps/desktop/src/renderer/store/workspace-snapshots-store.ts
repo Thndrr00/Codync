@@ -3,6 +3,7 @@ import { Observable } from '../lib/observable.ts'
 import {
   prepareAction,
   resolveAction,
+  type SnapshotRetention,
   type ToolClient,
   type WorkspaceApproval,
   type WorkspaceDiff,
@@ -12,6 +13,7 @@ import {
 /** Snapshots of one bot's workspace: create, compare, and restore the files a person picks. */
 export class WorkspaceSnapshotsStore extends Observable {
   snapshots: WorkspaceSnapshot[] | null = null
+  retention: SnapshotRetention | null = null
   selected: string | null = null
   diff: WorkspaceDiff | null = null
   pending: WorkspaceApproval | null = null
@@ -39,9 +41,10 @@ export class WorkspaceSnapshotsStore extends Observable {
     this.error = null
     this.changed()
     try {
-      const answer = await this.call<{ snapshots: WorkspaceSnapshot[] }>('workspaceSnapshots')
+      const answer = await this.call<{ snapshots: WorkspaceSnapshot[]; retention?: SnapshotRetention }>('workspaceSnapshots')
       if (epoch !== this.epoch) return
       this.snapshots = answer.snapshots
+      if (answer.retention) this.retention = answer.retention
       if (this.selected && !answer.snapshots.some((snapshot) => snapshot.id === this.selected)) this.selected = null
     } catch (error) {
       if (epoch === this.epoch) this.error = message(error)
@@ -51,6 +54,37 @@ export class WorkspaceSnapshotsStore extends Observable {
         this.changed()
       }
     }
+  }
+
+  /** Saves the retention policy; the host prunes at once and answers the new list. */
+  async saveRetention(keep: number, days: number | null) {
+    if (this.busy) return
+    this.busy = true
+    this.error = null
+    this.notice = null
+    this.changed()
+    try {
+      const answer = await this.call<{ snapshots: WorkspaceSnapshot[]; retention?: SnapshotRetention }>(
+        'setSnapshotRetention',
+        { keep, days },
+        120_000,
+      )
+      this.snapshots = answer.snapshots
+      if (answer.retention) this.retention = answer.retention
+      this.selected = null
+      this.diff = null
+      this.notice = `Retention: keep the newest ${keep}${days ? `, and nothing older than ${days} days` : ''}`
+    } catch (error) {
+      this.error = message(error)
+    } finally {
+      this.busy = false
+      this.changed()
+    }
+  }
+
+  /** Prepares the reviewed cleanup of every archive outside the current policy. */
+  async cleanUp() {
+    await this.prepare('snapshot.cleanup', {})
   }
 
   async create(label: string) {
@@ -121,6 +155,10 @@ export class WorkspaceSnapshotsStore extends Observable {
       this.pending = null
       if (approve && pending.kind === 'snapshot.restore') {
         this.notice = `Restored ${Array.isArray(result.restored) ? result.restored.length : 0} file(s); a safety snapshot was kept`
+      } else if (approve && pending.kind === 'snapshot.cleanup') {
+        this.notice = `Deleted ${Array.isArray(result.deleted) ? result.deleted.length : 0} snapshot(s)`
+        this.selected = null
+        this.diff = null
       } else if (approve) {
         this.notice = 'Snapshot deleted'
         if (this.selected === String(pending.details.snapshotId ?? '')) this.selected = null

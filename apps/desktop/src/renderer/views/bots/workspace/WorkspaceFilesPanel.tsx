@@ -36,9 +36,15 @@ export function WorkspaceFilesPanel({ botId, store }: { botId: string; store: Bo
     {upload ? <VStack gap={3} className="workspace-upload">
       <Text size="caption" weight="semibold">{upload.name}</Text>
       <div className="workspace-progress"><div style={{ width: `${upload.total ? Math.round((upload.received / upload.total) * 100) : 100}%` }} /></div>
-      <Text size="caption" tone={upload.state === 'failed' ? 'danger' : 'secondary'}>
-        {upload.state === 'failed' ? upload.message : `${byteCount(upload.received)} of ${byteCount(upload.total)}`}
-      </Text>
+      <HStack gap={6}>
+        <Text size="caption" tone={upload.state === 'failed' ? 'danger' : 'secondary'} grow>
+          {upload.state === 'failed' ? upload.message : `${byteCount(upload.received)} of ${byteCount(upload.total)}`}
+        </Text>
+        {upload.state === 'failed' ? <>
+          <Button kind="secondary" disabled={model.busy} onClick={() => void model.retryUpload()}>{tr('Retry')}</Button>
+          <Button kind="secondary" onClick={() => model.cancelUpload()}>{tr('Dismiss')}</Button>
+        </> : null}
+      </HStack>
     </VStack> : null}
     <div className="workspace-files-list" role="list">
       {model.rows?.map((entry) => {
@@ -75,7 +81,11 @@ export function WorkspaceFilesPanel({ botId, store }: { botId: string; store: Bo
       {model.preview?.binary && !model.info!.image ? <Text size="caption" tone="secondary">{tr('This file is binary; download it to open it.')}</Text> : null}
       {model.preview?.truncated ? <Text size="caption" tone="tertiary">{tr('Preview cut at 128 KiB.')}</Text> : null}
       {model.history !== null ? <VStack gap={5} className="workspace-history">
-        <Text weight="semibold">{tr('Change history')}</Text>
+        <HStack gap={8}>
+          <Text weight="semibold" grow>{tr('Change history')}</Text>
+          <Text size="caption2" tone="tertiary">{model.history.length} {tr('of')} {model.historyTotal}</Text>
+          {model.historyNext !== null ? <Button kind="secondary" onClick={() => void model.loadOlderHistory()}>{tr('Older changes')}</Button> : null}
+        </HStack>
         {!model.history!.length ? <Text size="caption" tone="tertiary">{tr('No changes recorded for this file yet.')}</Text> : null}
         {model.history!.map((event, index) => <HStack key={`${event.at}:${index}`} gap={6}>
           <Text size="caption" weight="semibold">{event.action}</Text>

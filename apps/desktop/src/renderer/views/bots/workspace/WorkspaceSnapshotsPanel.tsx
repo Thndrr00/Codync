@@ -19,12 +19,20 @@ export function WorkspaceSnapshotsPanel({ botId, store }: { botId: string; store
   const model = useModel(useMemo(() => new WorkspaceSnapshotsStore(botId, () => store.ready()), [botId, store]))
   const [label, setLabel] = useState('')
   const [chosen, setChosen] = useState<Set<string>>(new Set())
+  const [keep, setKeep] = useState('')
+  const [days, setDays] = useState('')
   useEffect(() => {
     void model.load()
   }, [model])
   useEffect(() => {
     setChosen(new Set())
   }, [model.diff?.snapshotId])
+  useEffect(() => {
+    if (model.retention) {
+      setKeep(String(model.retention.keep))
+      setDays(model.retention.days === null ? '' : String(model.retention.days))
+    }
+  }, [model.retention])
   const toggle = (path: string) => {
     const next = new Set(chosen)
     if (next.has(path)) next.delete(path)
@@ -47,6 +55,22 @@ export function WorkspaceSnapshotsPanel({ botId, store }: { botId: string; store
       <Button disabled={model.busy} onClick={() => { const chosenLabel = label.trim() || tr('Manual snapshot'); setLabel(''); void model.create(chosenLabel) }}>{tr('Take snapshot')}</Button>
     </HStack>
     <Text size="caption" tone="secondary">{tr('A snapshot skips .git, dependencies and build output. Taking one before a risky command or restore keeps the change reversible.')}</Text>
+    <VStack gap={6} className="workspace-cleanup">
+      <HStack gap={8} wrap>
+        <Text size="caption" tone="secondary">{tr('Retention')}</Text>
+        <div className="workspace-grow"><Field label={tr('Newest snapshots kept')} value={keep} onChange={setKeep} placeholder="60" /></div>
+        <div className="workspace-grow"><Field label={tr('Age limit in days (empty for none)')} value={days} onChange={setDays} placeholder="—" /></div>
+        <Button
+          kind="secondary"
+          disabled={model.busy || !Number(keep)}
+          onClick={() => void model.saveRetention(Number(keep), days.trim() ? Number(days) : null)}
+        >{tr('Save policy')}</Button>
+        <Button kind="secondary" disabled={model.busy} onClick={() => void model.cleanUp()}>{tr('Clean up now')}</Button>
+      </HStack>
+      {model.retention ? <Text size="caption2" tone="tertiary">
+        {tr('Keeping the newest')} {model.retention.keep}{model.retention.days ? `${tr(', nothing older than')} ${model.retention.days} ${tr('days')}` : ''} · {byteCount(model.retention.archiveBytes)} {tr('on disk')}
+      </Text> : null}
+    </VStack>
     <div className="workspace-snapshot-list">
       {model.snapshots?.map((snapshot) => <HStack key={snapshot.id} gap={8} className={`workspace-snapshot-row${model.selected === snapshot.id ? ' selected' : ''}`}>
         <button className="workspace-file-name" onClick={() => void model.compare(snapshot.id)}>
