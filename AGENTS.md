@@ -27,6 +27,7 @@ Run from the repository root unless a command changes directories:
 - `cd apps/ios/Kit && xcodebuild test -scheme CodyncKit-Package -destination 'platform=iOS Simulator,name=<any iPhone>'`: run the iPhone package tests.
 - `cd cloud && npm ci && npm test && npm run typecheck`: validate the cloud service; see `docs/guides/cloudflare-testing.md` for integration checks.
 - `cd relay && npm ci && npm test && npm run typecheck`: install dependencies and validate the relay.
+- `cd sdk/javascript && npm ci && npm test && npm run typecheck`: validate the published Node host client (CI runs the same in `.github/workflows/sdk.yml`).
 
 ## Installing a new build: kill the old one first
 
