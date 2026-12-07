@@ -21,6 +21,7 @@ public struct BrandKitsView: View {
                 }
             } trailing: {
                 IconButton("Refresh", systemImage: "arrow.clockwise") { Task { await load() } }
+                    .accessibilityHint(L10n.tr("Reads this computer's brand kits again."))
             }
             CardForm {
                 if loading {

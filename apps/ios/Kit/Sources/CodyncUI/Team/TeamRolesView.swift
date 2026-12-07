@@ -74,6 +74,7 @@ struct TeamRolesView: View {
                                     }
                                 }
                             }), options: TeamRole.allCases.map { (id: $0, label: L10n.tr($0.title)) })
+                            .accessibilityLabel(L10n.tr("Role of \(actor.name) on \(bot.name)"))
                             .disabled(busy)
                         }
                     }

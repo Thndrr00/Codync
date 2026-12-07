@@ -79,7 +79,7 @@ import kotlinx.coroutines.launch
             Spacer(Modifier.width(8.dp))
             Text(tr("Brand kits"), style = Type.body.semibold, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }, trailing = {
-            IconButton("Refresh", "arrow.clockwise") { scope.launch { load() } }
+            IconButton(tr("Refresh"), "arrow.clockwise") { scope.launch { load() } }
         })
         CardForm {
             val current = kits

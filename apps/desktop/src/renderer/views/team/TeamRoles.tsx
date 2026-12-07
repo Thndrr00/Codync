@@ -80,6 +80,7 @@ export function TeamRoles({ data, store, busy, run }: { data: TeamOverview; stor
                 ) : (
                   <ChoicePicker<TeamRole>
                     selection={actor.role}
+                    label={`Role of ${actor.name} on ${bot.name}`}
                     options={(Object.keys(ROLE_LABELS) as TeamRole[]).map((id) => ({ id, label: tr(ROLE_LABELS[id]) }))}
                     onChange={(role) => void run(`role-${bot.botId}-${actor.actor}`, () => setRole(store, bot.botId, actor.actor, role))}
                   />

@@ -111,10 +111,14 @@ public struct TeamView: View {
                         Task { await perform { _ = try await $0.teamAction("askSummary", botId: node.botId) } }
                     }
                     .buttonStyle(.secondary)
+                    .accessibilityLabel(L10n.tr("Ask \(node.name) for a summary"))
+                    .accessibilityHint(L10n.tr("The bot reports in its own chat."))
                     .disabled(busy)
                     IconButton("Pause", systemImage: "pause.fill") {
                         Task { await perform { _ = try await $0.teamAction("pause", botId: node.botId) } }
                     }
+                    .accessibilityLabel(L10n.tr("Pause \(node.name)"))
+                    .accessibilityHint(L10n.tr("Stops the bot's current work."))
                     .disabled(busy || !node.canPause)
                 }
             }
@@ -143,6 +147,7 @@ public struct TeamView: View {
                                 Task { await perform { _ = try await $0.teamAction("clearBlocker", taskId: task) } }
                             }
                             .buttonStyle(.secondary)
+                            .accessibilityHint(L10n.tr("Removes this blocker and lets the card move on."))
                             .disabled(busy)
                         }
                     }

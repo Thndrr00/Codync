@@ -134,13 +134,24 @@ export function SubscriptionSection({ store }: { store: BotStore }) {
             {hasActions(data) ? (
               <HStack gap={8} wrap className="settings-appear">
                 {data.actions.canChoosePlan && data.plansUrl ? (
-                  <Button onClick={() => open(data.plansUrl!)}>{data.plan === 'managed' ? 'Change plan' : 'See plans'}</Button>
+                  <Button hint="Opens the plan page in your browser." onClick={() => open(data.plansUrl!)}>
+                    {data.plan === 'managed' ? 'Change plan' : 'See plans'}
+                  </Button>
                 ) : null}
                 {data.actions.canManageBilling && data.manageUrl ? (
-                  <Button kind="secondary" onClick={() => open(data.manageUrl!)}>Manage billing</Button>
+                  <Button kind="secondary" hint="Opens billing in your browser." onClick={() => open(data.manageUrl!)}>
+                    Manage billing
+                  </Button>
                 ) : null}
                 {data.actions.canRetry ? (
-                  <Button kind="secondary" disabled={busy} onClick={() => void retry()}>{retryLabel(data, busy)}</Button>
+                  <Button
+                    kind="secondary"
+                    disabled={busy}
+                    hint="Asks Codync to set up or check the cloud computer."
+                    onClick={() => void retry()}
+                  >
+                    {retryLabel(data, busy)}
+                  </Button>
                 ) : null}
                 {data.actions.canPrepareMigration && data.migration.state === 'none' ? (
                   <Button kind="secondary" disabled={busy} onClick={() => void prepare()}>{busy ? 'Preparing…' : 'Prepare my setup'}</Button>

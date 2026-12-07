@@ -185,11 +185,20 @@ export function ReportProblemSection({ online }: { online: boolean }) {
           {screenshot ? <Text size="caption" tone="secondary">{screenshot.name}</Text> : null}
         </HStack>
         <HStack gap={8}>
-          <Button kind="secondary" disabled={!online || busy !== null} onClick={() => void makePreview()}>
+          <Button
+            kind="secondary"
+            disabled={!online || busy !== null}
+            hint="Shows exactly what will be sent before you confirm."
+            onClick={() => void makePreview()}
+          >
             {busy === 'preview' ? <Spinner size={12} /> : null}
             {tr('Preview')}
           </Button>
-          <Button disabled={!online || !preview || busy !== null} onClick={() => void submit()}>
+          <Button
+            disabled={!online || !preview || busy !== null}
+            hint="Sends the report you previewed."
+            onClick={() => void submit()}
+          >
             {busy === 'submit' ? <Spinner size={12} /> : null}
             {tr('Send report')}
           </Button>
@@ -229,7 +238,9 @@ export function ReportProblemSection({ online }: { online: boolean }) {
                   : tr(reportState(report))}
               </Text>
               {report.state === 'failed' ? (
-                <Button kind="secondary" disabled={busy !== null} onClick={() => void retry(report)}>{tr('Retry')}</Button>
+                <Button kind="secondary" disabled={busy !== null} hint="Tries to send this report again." onClick={() => void retry(report)}>
+                  {tr('Retry')}
+                </Button>
               ) : null}
             </HStack>
           ))}

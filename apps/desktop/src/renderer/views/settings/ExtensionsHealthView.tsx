@@ -132,17 +132,28 @@ function ExtensionsHealthBody() {
                 <Text size="caption" tone="secondary">{connector.tools.slice(0, 8).map((tool) => `${tool.tool} (${tool.mode})`).join(' · ')}</Text>
               ) : null}
               <HStack gap={6} wrap>
-                <Button kind="secondary" disabled={busy !== null} onClick={() => act(`test-${connector.id}`, () => store.ready().then((client) => client.call('connectorTest', { id: connector.id }, 120_000)))}>
+                <Button
+                  kind="secondary"
+                  disabled={busy !== null}
+                  ariaLabel={`Test ${connector.name}`}
+                  onClick={() => act(`test-${connector.id}`, () => store.ready().then((client) => client.call('connectorTest', { id: connector.id }, 120_000)))}
+                >
                   {tr('Test')}
                 </Button>
                 <Button
                   kind="secondary"
                   disabled={busy !== null}
+                  ariaLabel={`${connector.enabled ? tr('Disable') : tr('Enable')} ${connector.name}`}
                   onClick={() => act(`toggle-${connector.id}`, () => store.ready().then((client) => client.call('setConnectorEnabled', { id: connector.id, enabled: !connector.enabled }, 60_000)))}
                 >
                   {connector.enabled ? tr('Disable') : tr('Enable')}
                 </Button>
-                <Button kind="secondary" disabled={busy !== null} onClick={() => act(`reinstall-${connector.id}`, () => store.ready().then((client) => client.call('reinstallConnector', { id: connector.id }, 180_000)))}>
+                <Button
+                  kind="secondary"
+                  disabled={busy !== null}
+                  ariaLabel={`Reinstall ${connector.name}`}
+                  onClick={() => act(`reinstall-${connector.id}`, () => store.ready().then((client) => client.call('reinstallConnector', { id: connector.id }, 180_000)))}
+                >
                   {tr('Reinstall')}
                 </Button>
               </HStack>
@@ -166,12 +177,18 @@ function ExtensionsHealthBody() {
                 </Text>
               </div>
               <HStack gap={6}>
-                <Button kind="secondary" disabled={busy !== null || !item.testable} onClick={() => act(`cred-${item.id}`, () => store.ready().then((client) => client.call('credentialTest', { id: item.id }, 120_000)))}>
+                <Button
+                  kind="secondary"
+                  disabled={busy !== null || !item.testable}
+                  ariaLabel={`Test ${item.label}`}
+                  onClick={() => act(`cred-${item.id}`, () => store.ready().then((client) => client.call('credentialTest', { id: item.id }, 120_000)))}
+                >
                   {tr('Test')}
                 </Button>
                 <Button
                   kind="secondary"
                   disabled={busy !== null || !item.rotatable}
+                  ariaLabel={`Rotate ${item.label}`}
                   onClick={() => {
                     if (item.requiresValue) setRotating(item)
                     else act(`rotate-${item.id}`, () => store.ready().then((client) => client.call('credentialRotate', { id: item.id }, 120_000)))
@@ -206,7 +223,7 @@ function ExtensionsHealthBody() {
                   {item.kind} · {item.version} · {item.fileCount} files · {item.permissions.actions.join(' ')}
                 </Text>
               </div>
-              <Button kind="secondary" onClick={() => setReviewing(item)}>
+              <Button kind="secondary" ariaLabel={`Review ${item.title}`} onClick={() => setReviewing(item)}>
                 {tr('Review')}
               </Button>
             </HStack>
@@ -356,8 +373,12 @@ function PluginReviewSheet({ item, onClose, onChanged }: { item: PluginReviewSum
             </CardSection>
           ) : null}
           <HStack gap={6}>
-            <Button disabled={busy || review.approved} onClick={() => change('approvePlugin')}>{tr('Approve')}</Button>
-            <Button kind="secondary" disabled={busy} onClick={() => change('revokePlugin')}>{tr('Revoke')}</Button>
+            <Button disabled={busy || review.approved} hint="Installs the files and permissions shown above." onClick={() => change('approvePlugin')}>
+              {tr('Approve')}
+            </Button>
+            <Button kind="secondary" disabled={busy} hint="Withdraws this plugin's approval." onClick={() => change('revokePlugin')}>
+              {tr('Revoke')}
+            </Button>
             <Button kind="secondary" onClick={onClose}>{tr('Close')}</Button>
           </HStack>
         </>

@@ -169,13 +169,14 @@ import kotlinx.coroutines.launch
             }
             row {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SecondaryButton(tr("Test"), enabled = busy == null) {
+                    SecondaryButton(tr("Test"), enabled = busy == null, clickLabel = tr("Test ${connector.name}")) {
                         act("test-${connector.id}") { store.testConnector(connector.id) }
                     }
-                    SecondaryButton(if (connector.enabled) tr("Disable") else tr("Enable"), enabled = busy == null) {
+                    SecondaryButton(if (connector.enabled) tr("Disable") else tr("Enable"), enabled = busy == null,
+                        clickLabel = tr(if (connector.enabled) "Disable ${connector.name}" else "Enable ${connector.name}")) {
                         act("toggle-${connector.id}") { store.setConnectorEnabled(connector.id, !connector.enabled) }
                     }
-                    SecondaryButton(tr("Reinstall"), enabled = busy == null) {
+                    SecondaryButton(tr("Reinstall"), enabled = busy == null, clickLabel = tr("Reinstall ${connector.name}")) {
                         act("reinstall-${connector.id}") { store.reinstallConnector(connector.id) }
                     }
                 }
@@ -202,10 +203,10 @@ import kotlinx.coroutines.launch
                         Text(item.serviceName, style = Type.caption, color = Palette.secondary)
                     }
                     ButtonRow {
-                        SecondaryButton(tr("Test"), enabled = busy == null) {
+                        SecondaryButton(tr("Test"), enabled = busy == null, clickLabel = tr("Test ${item.label}")) {
                             act("cred-${item.id}") { store.testCredential(item.id) }
                         }
-                        SecondaryButton(tr("Rotate"), enabled = busy == null) {
+                        SecondaryButton(tr("Rotate"), enabled = busy == null, clickLabel = tr("Rotate ${item.label}")) {
                             if (item.requiresValue) onRotate(item)
                             else act("rotate-${item.id}") { store.rotateCredential(item.id) }
                         }
@@ -234,7 +235,7 @@ import kotlinx.coroutines.launch
                     Text("${item.kind} · ${item.version} · ${item.fileCount} files", style = Type.caption, color = Palette.secondary)
                     Text(item.permissions.actions.joinToString(" "), style = Type.caption, color = Palette.secondary)
                 }
-                SecondaryButton(tr("Review")) { onReview(item) }
+                SecondaryButton(tr("Review"), clickLabel = tr("Review ${item.title}")) { onReview(item) }
             }
         }
     }
@@ -356,7 +357,8 @@ import kotlinx.coroutines.launch
                 CardSection {
                     row {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PrimaryButton(if (busy) tr("Working…") else tr("Approve"), enabled = !busy && !current.approved) {
+                            PrimaryButton(if (busy) tr("Working…") else tr("Approve"), enabled = !busy && !current.approved,
+                                clickLabel = tr("Installs the files and permissions shown above.")) {
                                 busy = true; error = null
                                 scope.launch {
                                     try { store.approvePluginReview(item); onChanged(); onClose() }
@@ -365,7 +367,8 @@ import kotlinx.coroutines.launch
                                     finally { busy = false }
                                 }
                             }
-                            SecondaryButton(tr("Revoke"), enabled = !busy) {
+                            SecondaryButton(tr("Revoke"), enabled = !busy,
+                                clickLabel = tr("Withdraws this plugin's approval.")) {
                                 busy = true; error = null
                                 scope.launch {
                                     try { store.revokePluginReview(item); onChanged(); onClose() }

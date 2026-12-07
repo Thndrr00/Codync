@@ -51,6 +51,10 @@ means the screen was checked at the largest supported text size.
 | Computers and access | Labels, order, size | Labels, order, size | Labels, order, size | Overlay and confirmations |
 | Usage and diagnostics | Labels, order, size | Labels, order, size | Labels, order, size | Tables as text |
 | Report a problem | Labels, order, size | Labels, order, size | Labels, order, size | Fields, keys, state words |
+| Codync Cloud (subscription) | Labels, order, size | Labels, order, size | Labels, order, size | Plan, limits, state words |
+| Brand kits | Labels, order, size | Labels, order, size | Labels, order, size | Kits as text |
+| Extensions health | Labels, order, size | Labels, order, size | Labels, order, size | Rows and state words |
+| Team, tasks, handoffs and roles | Labels, order, size | Labels, order, size | Labels, order, size | Rows and keys |
 | Full conversation, turn usage and versions | Labels, order, size | Labels, order, size | Labels, order, size | `o`, `d`, `↵`, status words |
 
 The terminal has no screen-reader API. It keeps every operation on a key, names the focused row
@@ -71,6 +75,9 @@ the renderer checks and the TUI's key-only tests.
 - `apps/desktop/src/renderer/lib/a11y-static.test.ts`: every renderer `<img>` has `alt`, and a
   clicked `div`/`span` has a role (backdrops named `*-dim` are exempt because Escape and their
   own buttons close them).
+- `apps/desktop/src/renderer/lib/new-screens-a11y.test.ts`: the report, subscription, extensions
+  health and team controls keep the action description (`hint`, `ariaLabel`, `accessibilityHint`,
+  `accessibilityLabel`) that names what a repeated "Test", "Pause" or "Retry" does.
 - `apps/desktop/src/renderer/lib/catalogs.test.ts`: every complete catalog has the same keys as
   Simplified Chinese and keeps its `{token}` slots; no value keeps an ASCII `?` its key was not
   written with (the signature of an encoding-damaged import); the Arabic start has only real keys,

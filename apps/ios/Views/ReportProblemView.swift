@@ -41,9 +41,11 @@ struct ReportProblemView: View {
                             .onChange(of: description) { _, _ in preview = nil; sent = nil }
                         Toggle(L10n.tr("Include recent errors"), isOn: $includeErrors)
                             .toggleStyle(.codync)
+                            .accessibilityHint(L10n.tr("Adds the latest errors, never your messages."))
                             .onChange(of: includeErrors) { _, _ in preview = nil }
                         Toggle(L10n.tr("Include the end of the host log"), isOn: $includeLog)
                             .toggleStyle(.codync)
+                            .accessibilityHint(L10n.tr("Adds the end of the host log, with secrets removed."))
                             .onChange(of: includeLog) { _, _ in preview = nil }
                     }
                     CardSection(title: L10n.tr("Screenshot")) {
@@ -51,6 +53,9 @@ struct ReportProblemView: View {
                             Label(L10n.tr(screenshot == nil ? "Attach a screenshot" : "Replace the screenshot"), systemImage: "photo")
                                 .foregroundStyle(Palette.text)
                         }
+                        .accessibilityHint(L10n.tr(screenshot == nil
+                            ? "Adds one image to the report."
+                            : "Replaces the attached image."))
                         .onChange(of: pickerItem) { _, item in
                             guard let item else { return }
                             Task {
@@ -77,9 +82,11 @@ struct ReportProblemView: View {
                         HStack(spacing: 8) {
                             Button(L10n.tr(busy == .preview ? "Preparing…" : "Preview")) { Task { await makePreview() } }
                                 .buttonStyle(.secondary)
+                                .accessibilityHint(L10n.tr("Shows exactly what will be sent before you confirm."))
                                 .disabled(!canPreview || busy != .idle)
                             Button(L10n.tr(busy == .submit ? "Sending…" : "Send report")) { Task { await submit() } }
                                 .buttonStyle(.primary)
+                                .accessibilityHint(L10n.tr("Sends the report you previewed."))
                                 .disabled(preview == nil || busy != .idle)
                         }
                         if let preview {
@@ -118,6 +125,7 @@ struct ReportProblemView: View {
                                     if report.state == "failed" {
                                         Button(L10n.tr("Retry")) { Task { await retry(report) } }
                                             .buttonStyle(.secondary)
+                                            .accessibilityHint(L10n.tr("Tries to send this report again."))
                                             .disabled(busy != .idle)
                                     }
                                 }

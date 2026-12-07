@@ -18,6 +18,10 @@ test('the per-screen audit keeps a row for every shared screen', () => {
     'Computers and access',
     'Usage and diagnostics',
     'Report a problem',
+    'Codync Cloud (subscription)',
+    'Brand kits',
+    'Extensions health',
+    'Team, tasks, handoffs and roles',
     'Full conversation, turn usage and versions',
   ]) {
     assert.match(audit, new RegExp(`^\\| ${screen.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\|`, 'm'), `${screen} has a row`)

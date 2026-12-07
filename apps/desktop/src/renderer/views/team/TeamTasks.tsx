@@ -41,11 +41,13 @@ export function TeamTasks({ data, store, busy, run }: { data: TeamOverview; stor
         <div className="team-form">
           <input className="field-box" value={title} aria-label={tr('Task title')} placeholder={tr('What needs doing?')} onChange={(e) => setTitle(e.target.value)} autoFocus />
           <HStack gap={8}>
-            <ChoicePicker selection={owner} options={ownerOptions} onChange={setOwner} />
-            <ChoicePicker<TaskState> selection={state} options={STATE_ORDER.map((id) => ({ id, label: tr(STATE_LABELS[id]) }))} onChange={setState} />
-            <ChoicePicker selection={link} options={[{ id: '', label: tr('No chat') }, ...data.nodes.map((node) => ({ id: node.botId, label: node.name }))]} onChange={setLink} />
+              <ChoicePicker selection={owner} label={tr('Owner')} options={ownerOptions} onChange={setOwner} />
+            <ChoicePicker<TaskState> selection={state} label={tr('State')} options={STATE_ORDER.map((id) => ({ id, label: tr(STATE_LABELS[id]) }))} onChange={setState} />
+            <ChoicePicker selection={link} label={tr('Chat')} options={[{ id: '', label: tr('No chat') }, ...data.nodes.map((node) => ({ id: node.botId, label: node.name }))]} onChange={setLink} />
             <Spacer />
-            <Button disabled={!title.trim() || busy !== null} onClick={() => void add()}>{tr('Add task')}</Button>
+            <Button disabled={!title.trim() || busy !== null} hint="Adds the card to the board." onClick={() => void add()}>
+              {tr('Add task')}
+            </Button>
           </HStack>
         </div>
       ) : null}
@@ -80,8 +82,8 @@ function TaskCard({ task, data, store, busy, run }: { task: TeamTask; data: Team
       {task.detail ? <Text as="div" size="caption" tone="secondary" lines={3}>{task.detail}</Text> : null}
       {task.blocker ? <Text as="div" size="caption" tone="danger">{task.blocker}</Text> : null}
       <HStack gap={6} align="center" wrap>
-        <ChoicePicker selection={task.botId ?? ''} options={ownerOptions} onChange={(id) => void run(`owner-${task.id}`, () => updateTask(store, task.id, { botId: id }))} />
-        <ChoicePicker<TaskState> selection={task.state} options={STATE_ORDER.map((id) => ({ id, label: tr(STATE_LABELS[id]) }))} onChange={(next) => {
+        <ChoicePicker selection={task.botId ?? ''} label={`Owner of ${task.title}`} options={ownerOptions} onChange={(id) => void run(`owner-${task.id}`, () => updateTask(store, task.id, { botId: id }))} />
+        <ChoicePicker<TaskState> selection={task.state} label={`State of ${task.title}`} options={STATE_ORDER.map((id) => ({ id, label: tr(STATE_LABELS[id]) }))} onChange={(next) => {
           if (next === 'blocked' && !task.blocker) { setBlocking(true); return }
           void run(`state-${task.id}`, () => updateTask(store, task.id, { state: next }))
         }} />
@@ -89,10 +91,16 @@ function TaskCard({ task, data, store, busy, run }: { task: TeamTask; data: Team
       {blocking ? (
         <HStack gap={6}>
           <input className="field-box" value={blocker} aria-label={tr('Blocker')} placeholder={tr('What is it waiting on?')} onChange={(e) => setBlocker(e.target.value)} autoFocus />
-          <Button kind="secondary" disabled={!blocker.trim() || busy !== null} onClick={() => void run(`block-${task.id}`, async () => {
-            await updateTask(store, task.id, { state: 'blocked', blocker: blocker.trim() })
-            setBlocking(false)
-          })}>{tr('Block')}</Button>
+          <Button
+            kind="secondary"
+            disabled={!blocker.trim() || busy !== null}
+            onClick={() => void run(`block-${task.id}`, async () => {
+              await updateTask(store, task.id, { state: 'blocked', blocker: blocker.trim() })
+              setBlocking(false)
+            })}
+          >
+            {tr('Block')}
+          </Button>
         </HStack>
       ) : null}
       {task.conversation || task.routineId ? (
@@ -110,10 +118,15 @@ function TaskCard({ task, data, store, busy, run }: { task: TeamTask; data: Team
       ) : null}
       <HStack gap={6}>
         <input className="field-box" value={evidence} aria-label={tr('Evidence')} placeholder={tr('Leave evidence')} onChange={(e) => setEvidence(e.target.value)} />
-        <IconButton title={tr('Add evidence')} icon="plus" disabled={!evidence.trim() || busy !== null} onClick={() => void run(`evidence-${task.id}`, async () => {
-          await updateTask(store, task.id, { evidence: evidence.trim() })
-          setEvidence('')
-        })} />
+        <IconButton
+          title={tr('Add evidence to {name}').replace('{name}', task.title)}
+          icon="plus"
+          disabled={!evidence.trim() || busy !== null}
+          onClick={() => void run(`evidence-${task.id}`, async () => {
+            await updateTask(store, task.id, { evidence: evidence.trim() })
+            setEvidence('')
+          })}
+        />
       </HStack>
     </article>
   )
