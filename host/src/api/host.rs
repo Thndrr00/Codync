@@ -429,6 +429,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 }
             }
             let stopped = hub.screen.stop_all().await?;
+            let _ = crate::chat::takeover::release(hub);
             json!({"closed": stopped.viewers, "takeover": stopped.takeover, "screen": hub.screen.state()})
         }
         "screenPrepare" => {
@@ -480,6 +481,18 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             hub.screen.takeover(b["on"].as_bool().unwrap_or(false));
             hub.screen.state()
         }
+        "takeComputerControl" => {
+            let _ = crate::chat::takeover::take(hub);
+            let state = hub.screen.state();
+            let _ = hub.events.send(json!({"type": "screen", "screen": state}));
+            state
+        }
+        "releaseComputerControl" => {
+            let _ = crate::chat::takeover::release(hub);
+            let state = hub.screen.state();
+            let _ = hub.events.send(json!({"type": "screen", "screen": state}));
+            state
+        }
         "setAnalytics" => {
             hub.analytics.set_enabled(&hub.store, b["enabled"].as_bool().unwrap_or(false))?;
             crate::remote::managed::share_analytics(hub);
@@ -494,7 +507,11 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             json!({})
         }
         "setScreenEnabled" => {
-            hub.screen.set_enabled(&hub.store, b["enabled"].as_bool().unwrap_or(false)).await?;
+            let on = b["enabled"].as_bool().unwrap_or(false);
+            if !on {
+                let _ = crate::chat::takeover::release(hub);
+            }
+            hub.screen.set_enabled(&hub.store, on).await?;
             hub.screen.state()
         }
         "n8nStatus" => crate::n8n_remote::view(caller, hub.n8n.state()),

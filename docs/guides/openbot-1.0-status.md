@@ -28,6 +28,8 @@ what is deliberately left out; it is not a roadmap promise.
 | Commit co-author trailer | `host/src/chat/commit_coauthor.rs` |
 | Docker/Compose deployment | `Dockerfile`, `docker-compose.yml` |
 | Offline mocks (provider, MCP, A2A, AG-UI) | `host/src/testing` |
+| Computer activity trail and human takeover: `computer.help_requested`, `computer.control_taken`, `computer.control_released`; bot actions refused while a person drives | `host/src/computer/control.rs`, `host/src/chat/takeover.rs`, `host/src/store/computer_activity.rs` |
+| Bot shell environment limited to PATH, locale, TERM and proxies | `host/src/shell.rs` |
 
 Earlier F cards (0.58–0.65) are recorded in `docs/guides/openbot-gap-census.md`.
 

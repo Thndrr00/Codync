@@ -57,6 +57,9 @@ impl Screen {
 
     /// Marks `bot` as the one using the computer. Returns whether that's news.
     fn claim(&self, bot: &str, read_only: bool) -> Result<bool> {
+        if let Some(sentence) = self.help().refusal(crate::store::now_ms()) {
+            bail!("{sentence}");
+        }
         let mut c = self.control.locked();
         if c.user && !read_only {
             bail!(
@@ -272,6 +275,19 @@ mod tests {
         s.takeover(true);
         assert!(s.claim("a", false).is_err());
         assert!(s.claim("a", true).is_ok());
+    }
+
+    #[test]
+    fn a_person_driving_from_a_help_request_blocks_every_bot_action() {
+        let (tx, _) = broadcast::channel(8);
+        let s = Screen::new(Some(true), tx);
+        let now = crate::store::now_ms();
+        s.help().request("a", "a", "r1", "log in", None, now);
+        s.help().take(now);
+        assert!(s.claim("a", false).is_err());
+        assert!(s.claim("a", true).is_err(), "even looking waits while the person does the step");
+        s.help().release(now);
+        assert!(s.claim("a", false).is_ok(), "the bot gets the computer back after release");
     }
 
     #[test]

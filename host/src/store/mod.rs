@@ -52,7 +52,7 @@ pub(crate) mod whatsapp;
 
 pub use apps::{AppLink, AppLinkMode, AppTotals, BotApp};
 pub use channel_activity::ChannelActivity;
-pub use computer_activity::{ComputerActivity, ComputerActivityResult};
+pub use computer_activity::{ComputerActivity, ComputerActivityRecord, ComputerActivityResult, file_detail};
 pub use devices::{Device, DeviceAccount, DeviceSource, Scope};
 pub use documents::{Document, DocumentDraft, ReviewDecision, ReviewStatus};
 pub use flow_steps::{FlowRun, FlowStep, NewStep, StepStatus};

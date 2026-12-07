@@ -203,6 +203,12 @@ impl App {
                     self.computer_request(&mut sheet, "updateBot", body, ComputerResult::Changed);
                 }
                 KeyCode::Char('p') => sheet.mode = ComputerMode::Site,
+                KeyCode::Char('t') if sheet.state["screen"]["help"]["requested"] == true => {
+                    self.computer_request(&mut sheet, "takeComputerControl", json!({}), ComputerResult::Changed);
+                }
+                KeyCode::Char('g') if sheet.state["screen"]["help"]["holder"] == "person" => {
+                    self.computer_request(&mut sheet, "releaseComputerControl", json!({}), ComputerResult::Changed);
+                }
                 KeyCode::Char('w') => {
                     // Where the bot's computer runs: this host, or its own Docker container.
                     if let Some(settings) = sheet.state["settings"].as_object() {

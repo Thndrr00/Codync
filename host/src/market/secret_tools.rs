@@ -7,6 +7,7 @@ use super::bot_secrets::{self, Auth, BotSecret, Usage};
 use super::requests::text;
 use crate::egress::Policy;
 use crate::hub::Hub;
+use crate::store::{ComputerActivityRecord, ComputerActivityResult, now_ms};
 use anyhow::{Context, Result, anyhow, bail};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
@@ -115,7 +116,32 @@ fn ask(hub: &Hub, bot: &str, name: &str, usage: &Usage, args: &Value) -> Result<
     };
     let destination = usage.destination(name);
     let usage = serde_json::to_value(usage)?;
-    super::requests::ask_bot_secret(hub, bot, &title, name, &destination, &usage, text(args, "reason")?)
+    let asked = super::requests::ask_bot_secret(hub, bot, &title, name, &destination, &usage, text(args, "reason")?)?;
+    record(hub, bot, "request_secret", &format!("{name} requested"));
+    Ok(asked)
+}
+
+/// Keeps that a secret was requested or saved, never what it said.
+fn record(hub: &Hub, bot: &str, action: &str, detail: &str) {
+    let record = ComputerActivityRecord {
+        bot,
+        conversation: bot,
+        action,
+        detail,
+        result: ComputerActivityResult::Success,
+        actor_kind: "bot",
+        actor_id: bot,
+        request_id: "",
+        at: now_ms(),
+    };
+    if let Err(error) = hub.store.record_computer_activity_full(&record) {
+        tracing::warn!(%error, "couldn't retain secret activity");
+    }
+}
+
+/// What the trail and the chat note say about a saved secret: its name and length, never its value.
+fn secret_detail(name: &str, value: &str) -> String {
+    format!("{name} · {} characters", value.chars().count())
 }
 
 /// Saves the secret a `secret` card asked for; the note that resumes the bot.
@@ -125,6 +151,8 @@ pub fn save_from_card(hub: &Hub, request: &Value, value: &str) -> Result<String>
     let usage: Usage =
         serde_json::from_value(request["botSecret"].clone()).context("The request's destination is invalid")?;
     let saved = bot_secrets::save(&hub.store, bot, name, usage, value)?;
+    record(hub, bot, "secret_saved", &secret_detail(&saved.name, value));
+    let length = value.chars().count();
     let how = match saved.usage {
         Usage::Http { .. } => format!("Use it with api_request (secret `{}`)", saved.name),
         Usage::Command => {
@@ -134,7 +162,10 @@ pub fn save_from_card(hub: &Hub, request: &Value, value: &str) -> Result<String>
             )
         }
     };
-    Ok(format!("[Secret `{}` saved securely; its value is never shown to you. {how}. Continue the task.]", saved.name))
+    Ok(format!(
+        "[Secret `{}` saved securely ({length} characters); its value is never shown to you. {how}. Continue the task.]",
+        saved.name
+    ))
 }
 
 fn url_encode_component(value: &str) -> String {
@@ -254,7 +285,7 @@ async fn run(hub: &Hub, bot: &str, args: &Value) -> Result<Value> {
     }
     let names: Vec<&str> = vars.iter().map(|(k, _)| k.as_str()).collect();
     let (shell, _script) = crate::shell::expanding(command, &names).await.context("couldn't prepare the command")?;
-    let mut cmd = shell.tokio();
+    let mut cmd = shell.tokio_limited();
     cmd.current_dir(&row.config.cwd)
         .envs(vars)
         .stdin(std::process::Stdio::null())
@@ -314,6 +345,13 @@ mod tests {
         let out = redact("plain=sec+ret/1 url=sec%2Bret%2F1 b64=c2VjK3JldC8x basic=bWU6c2VjK3JldC8x", &forms);
         assert_eq!(out, "plain=[secret] url=[secret] b64=[secret] basic=[secret]");
         assert_eq!(redact("a b", &["a".into()]), "a b");
+    }
+
+    #[test]
+    fn a_secret_row_keeps_its_name_and_length_only() {
+        let detail = secret_detail("api-key", "s3cret-value");
+        assert_eq!(detail, "api-key · 12 characters");
+        assert!(!detail.contains("s3cret"), "the value never enters the trail");
     }
 
     #[test]

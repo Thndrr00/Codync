@@ -17,7 +17,8 @@ use std::sync::Mutex;
 /// 13: a person's role on this computer (`people.role`): admin or member.
 /// 14: member accounts: an invited email (`member_invites`) and a member's session token
 /// (`member_sessions`), both stored as digests of the secret.
-const SCHEMA: i64 = 14;
+/// 15: the conversation, bounded summary and help request of a computer activity row.
+const SCHEMA: i64 = 15;
 
 /// 3: authorized devices (keys, not push tickets) with their push and Live Activity
 /// tickets. The old ticket-only `devices` table is dropped; phones re-register on connect.
@@ -60,7 +61,8 @@ fn migrate(c: &Connection) -> Result<()> {
     migrate_11(c)?;
     migrate_12(c)?;
     migrate_13(c)?;
-    migrate_14(c)
+    migrate_14(c)?;
+    migrate_15(c)
 }
 
 fn migrate_3(c: &Connection) -> Result<()> {
@@ -264,6 +266,24 @@ fn migrate_14(c: &Connection) -> Result<()> {
     Ok(())
 }
 
+/// Computer activity keeps its conversation, a bounded summary and the help request of a control event.
+fn migrate_15(c: &Connection) -> Result<()> {
+    for column in [
+        "conversation_id TEXT NOT NULL DEFAULT ''",
+        "detail TEXT NOT NULL DEFAULT ''",
+        "request_id TEXT NOT NULL DEFAULT ''",
+    ] {
+        let _ = c.execute(&format!("ALTER TABLE computer_activity ADD COLUMN {column}"), []);
+    }
+    // One row per control event of a request, however often it is recorded.
+    c.execute_batch(
+        "CREATE UNIQUE INDEX IF NOT EXISTS computer_activity_once
+         ON computer_activity(bot_id, action, conversation_id, request_id) WHERE request_id <> '';
+         INSERT INTO kv(k, v) VALUES('schema', '15') ON CONFLICT(k) DO UPDATE SET v = '15';",
+    )?;
+    Ok(())
+}
+
 impl Store {
     pub fn open(path: &Path) -> Result<Self> {
         let c = Connection::open(path)?;
@@ -292,7 +312,8 @@ impl Store {
              CREATE TABLE IF NOT EXISTS computer_activity(
                 id INTEGER PRIMARY KEY AUTOINCREMENT, bot_id TEXT NOT NULL,
                 action TEXT NOT NULL, result TEXT NOT NULL CHECK(result IN ('success', 'failed')),
-                created_at INTEGER NOT NULL);
+                created_at INTEGER NOT NULL, conversation_id TEXT NOT NULL DEFAULT '',
+                detail TEXT NOT NULL DEFAULT '', request_id TEXT NOT NULL DEFAULT '');
              CREATE INDEX IF NOT EXISTS computer_activity_bot ON computer_activity(bot_id, id);
              CREATE TABLE IF NOT EXISTS computer_activity_actors(
                  activity_id INTEGER PRIMARY KEY REFERENCES computer_activity(id) ON DELETE CASCADE,

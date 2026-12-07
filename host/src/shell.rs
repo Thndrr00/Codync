@@ -28,6 +28,30 @@ impl Shell {
         command.args(&self.args).envs(self.env.iter().map(|(k, v)| (k, v)));
         command
     }
+
+    /// [`Self::tokio`] with a bot's inherited environment: only PATH, locale, TERM and proxies, plus
+    /// this shell's own assignments (which include any per-bot grant the caller adds).
+    pub fn tokio_limited(&self) -> tokio::process::Command {
+        let mut command = tokio::process::Command::new(self.program);
+        command.args(&self.args);
+        command.env_clear();
+        command.envs(limited_env(std::env::vars_os()));
+        command.envs(self.env.iter().map(|(k, v)| (k, v)));
+        command
+    }
+}
+
+/// Whether a bot's command may inherit the variable `name`: PATH, locale, TERM and proxies.
+pub fn allowed_env(name: &str) -> bool {
+    let name = name.to_ascii_uppercase();
+    name == "PATH" || name == "TERM" || name == "LANG" || name.starts_with("LC_") || name.ends_with("_PROXY")
+}
+
+/// The variables of `vars` a bot's command may inherit.
+pub fn limited_env(
+    vars: impl IntoIterator<Item = (std::ffi::OsString, std::ffi::OsString)>,
+) -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
+    vars.into_iter().filter(|(key, _)| key.to_str().is_some_and(allowed_env)).collect()
 }
 
 #[cfg(unix)]
@@ -285,6 +309,26 @@ mod tests {
         assert_eq!(quote("C:\\x\\y.exe"), "C:\\x\\y.exe");
         assert_eq!(quote("C:\\Program Files\\y.exe"), "\"C:\\Program Files\\y.exe\"");
         assert_eq!(env_prefix([("K", "a b")]), "K=\"a b\" ");
+    }
+
+    #[test]
+    fn a_bot_command_inherits_only_path_locale_terminal_and_proxies() {
+        use std::ffi::OsString;
+        let vars = [
+            ("PATH", "/bin"),
+            ("LANG", "en_US.UTF-8"),
+            ("LC_ALL", "C"),
+            ("TERM", "xterm"),
+            ("HTTPS_PROXY", "http://proxy"),
+            ("NO_PROXY", "localhost"),
+            ("OPENAI_API_KEY", "sk-secret"),
+            ("HOME", "/home/me"),
+            ("CODYNC_TOKEN", "token"),
+        ]
+        .map(|(key, value)| (OsString::from(key), OsString::from(value)));
+        let kept: Vec<String> =
+            limited_env(vars).into_iter().map(|(key, _)| key.to_string_lossy().into_owned()).collect();
+        assert_eq!(kept, ["PATH", "LANG", "LC_ALL", "TERM", "HTTPS_PROXY", "NO_PROXY"]);
     }
 
     #[tokio::test]

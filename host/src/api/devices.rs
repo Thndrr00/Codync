@@ -92,6 +92,12 @@ const LOCAL_ONLY: &[&str] = &[
     // Handing out a member credential is the computer's to do; a paired device pairs instead.
     "memberSignIn",
     "acceptMemberInvite",
+    // The provider settings and the browser sign-in they start are this computer's own.
+    "signInSettings",
+    "setSignInProvider",
+    "setSignInAdmins",
+    "memberSignInStart",
+    "memberSignInResult",
     // Letting a phone in that brings this computer into its account is decided at the computer.
     "pairingRequests",
     "decidePairing",
@@ -126,6 +132,8 @@ const SCREEN: &[&str] = &[
     "screenClose",
     "screenStopAll",
     "screenTakeover",
+    "takeComputerControl",
+    "releaseComputerControl",
     "screenCandidate",
     "screenCandidates",
 ];

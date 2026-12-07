@@ -141,7 +141,7 @@ impl Runtime {
     pub fn shell(&self, line: &str) -> Command {
         match self.kind {
             Kind::Local => {
-                let mut command = crate::shell::line(line).tokio();
+                let mut command = crate::shell::line(line).tokio_limited();
                 command.current_dir(&self.root);
                 command
             }

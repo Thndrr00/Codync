@@ -145,6 +145,8 @@ pub struct Screen {
     protected_operation: tokio::sync::Mutex<()>,
     snapshots: Mutex<snapshots::SnapshotState>,
     sessions: Mutex<HashMap<String, Viewer>>,
+    /// Human takeover: a bot's help request, the person driving, and the lease that ends it.
+    help: crate::computer::control::Takeover,
     driver: cua::Driver,
     #[cfg_attr(windows, expect(dead_code, reason = "Windows has no screen helper yet"))]
     next_link: AtomicU64,
@@ -171,6 +173,7 @@ impl Screen {
             protected_operation: tokio::sync::Mutex::default(),
             snapshots: Mutex::default(),
             sessions: Mutex::default(),
+            help: crate::computer::control::Takeover::default(),
             driver: cua::Driver::default(),
             next_link: AtomicU64::new(1),
             helper_generation,
@@ -212,7 +215,13 @@ impl Screen {
             "computerUse": self.computer_use(),
             "viewers": viewers,
             "consent": self.consent.pending(),
+            "help": self.help.state(crate::store::now_ms()),
         })
+    }
+
+    /// The computer's human takeover: requests, the person driving, and their lease.
+    pub fn help(&self) -> &crate::computer::control::Takeover {
+        &self.help
     }
 
     /// Answers the question on this computer; only its own apps call this.
