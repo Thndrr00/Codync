@@ -106,7 +106,14 @@ fn request_revision(hub: &Arc<Hub>, artifact: &Artifact, note: Option<&str>) -> 
     let text = revision_prompt(artifact, &open, note);
     let entry =
         crate::chat::messages::post_in_lane(hub, &row.config, Lane::main(&artifact.bot_id), json!({"text": text}))?;
-    let updated = artifacts::set_approval(hub, &artifact.bot_id, &artifact.id, Approval::ChangesRequested, "You")?;
+    let updated = artifacts::set_approval_with_note(
+        hub,
+        &artifact.bot_id,
+        &artifact.id,
+        Approval::ChangesRequested,
+        "You",
+        note,
+    )?;
     Ok(json!({"artifact": updated, "entry": entry}))
 }
 

@@ -311,9 +311,9 @@ export class HostClient {
     return this.call('renameArtifact', { botId, artifactId, title })
   }
 
-  /** Where the artifact is in the user's review (`setArtifactApproval`). */
-  setArtifactApproval(botId: string, artifactId: string, approval: ArtifactApproval): Promise<{ artifact: Artifact }> {
-    return this.call('setArtifactApproval', { botId, artifactId, approval })
+  /** Where the artifact is in the user's review (`setArtifactApproval`); `note` is what the person says with it. */
+  setArtifactApproval(botId: string, artifactId: string, approval: ArtifactApproval, note?: string): Promise<{ artifact: Artifact }> {
+    return this.call('setArtifactApproval', { botId, artifactId, approval, ...(note?.trim() ? { note } : {}) })
   }
 
   /** The design review room: comparison with a saved version, comments and verdict (`artifactReviewRoom`). */

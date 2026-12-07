@@ -72,10 +72,10 @@ export class Artifacts {
     this.upsert((await client.watermarkArtifact(botId, id, text)).artifact)
   }
 
-  /** Where the artifact is in the user's review (`setArtifactApproval`). */
-  async approve(client: HostClient | null, botId: string, id: string, approval: ArtifactApproval = 'approved') {
+  /** Where the artifact is in the user's review (`setArtifactApproval`); `note` travels with the verdict. */
+  async approve(client: HostClient | null, botId: string, id: string, approval: ArtifactApproval = 'approved', note?: string) {
     if (!client) throw new Error('Connect to this computer to approve the artifact')
-    this.upsert((await client.setArtifactApproval(botId, id, approval)).artifact)
+    this.upsert((await client.setArtifactApproval(botId, id, approval, note)).artifact)
     this.review.splice(0, this.review.length, ...(await client.reviewItems()).items)
     this.changed()
   }

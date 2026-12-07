@@ -11,6 +11,9 @@ struct DocumentsView: View {
     @State private var search = ""
     @State private var copied = false
     @State private var artifactReviewError: String?
+    /// The artifact a verdict is about, while its note dialog is open.
+    @State private var decision: ArtifactDecision?
+    @State private var decisionNote = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -138,37 +141,74 @@ struct DocumentsView: View {
                 Text("No artifacts are waiting for review.").foregroundStyle(Palette.secondary)
             }
             ForEach(host.artifactReviews) { item in
-                HStack(spacing: 10) {
-                    Image(systemName: "chart.bar.doc.horizontal").foregroundStyle(Palette.secondary)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(item.title).foregroundStyle(Palette.text)
-                        Text("\(item.author) · \(item.approval.label) · \(date(item.at))")
-                            .font(.caption).foregroundStyle(Palette.secondary)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "chart.bar.doc.horizontal").foregroundStyle(Palette.secondary)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(item.title).foregroundStyle(Palette.text)
+                            Text("\(item.author) · \(item.approval.label) · \(date(item.at))")
+                                .font(.caption).foregroundStyle(Palette.secondary)
+                        }
+                        Spacer(minLength: 0)
                     }
-                    Spacer(minLength: 0)
-                    Button("Request changes") {
-                        artifactReviewError = nil
-                        Task {
-                            do { try await host.setArtifactApproval(botId: item.botId, artifactId: item.artifactId, approval: .changesRequested) }
-                            catch { artifactReviewError = error.localizedDescription }
-                        }
-                    }.buttonStyle(.secondary)
-                    Button("Send for review") {
-                        artifactReviewError = nil
-                        Task {
-                            do { try await host.setArtifactApproval(botId: item.botId, artifactId: item.artifactId, approval: .inReview) }
-                            catch { artifactReviewError = error.localizedDescription }
-                        }
-                    }.buttonStyle(.secondary)
-                    Button("Approve") {
-                        artifactReviewError = nil
-                        Task {
-                            do { try await host.setArtifactApproval(botId: item.botId, artifactId: item.artifactId, approval: .approved) }
-                            catch { artifactReviewError = error.localizedDescription }
-                        }
-                    }.buttonStyle(.secondary)
-                }.frame(minHeight: 44)
+                    // Approve or reject with a note: the bot reads it, and the note stays in the activity.
+                    HStack(spacing: 8) {
+                        Button("Request changes") { decide(.changesRequested, item) }.buttonStyle(.secondary)
+                        Button("Send for review") { decide(.inReview, item) }.buttonStyle(.secondary)
+                        Button("Approve") { decide(.approved, item) }.buttonStyle(.secondary)
+                    }
+                }
+                .frame(minHeight: 44)
             }
+        }
+        .codyncDialog(decision?.title ?? "Review artifact", isPresented: Binding(
+            get: { decision != nil }, set: { if !$0 { decision = nil } }
+        ), message: decision?.message, field: DialogField("Add a note (optional)", text: $decisionNote), cancel: "Cancel") {
+            [DialogAction(decision?.title ?? "Save") { Task { await submitDecision() } }]
+        }
+    }
+
+    /// A verdict being given: which artifact, which approval, and how the note dialog reads. A note goes with it.
+    struct ArtifactDecision: Identifiable {
+        let item: ArtifactReviewItem
+        let approval: ArtifactApproval
+        var id: String { "\(item.botId)/\(item.artifactId)/\(approval.rawValue)" }
+
+        var title: String {
+            switch approval {
+            case .approved: "Approve artifact"
+            case .changesRequested: "Request changes"
+            case .inReview: "Send for review"
+            case .draft: "Send back to draft"
+            }
+        }
+
+        var message: String {
+            switch approval {
+            case .approved: "Approving accepts this version. A note is optional and goes to the bot."
+            case .changesRequested: "The bot reads your note and the open comments, then revises it."
+            default: "The bot sees this verdict in its chat."
+            }
+        }
+    }
+
+    private func decide(_ approval: ArtifactApproval, _ item: ArtifactReviewItem) {
+        artifactReviewError = nil
+        decisionNote = ""
+        withAnimation(Motion.layout) { decision = ArtifactDecision(item: item, approval: approval) }
+    }
+
+    private func submitDecision() async {
+        guard let pending = decision else { return }
+        let note = decisionNote.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            try await host.setArtifactApproval(botId: pending.item.botId, artifactId: pending.item.artifactId,
+                                               approval: pending.approval, note: note.isEmpty ? nil : note)
+            decision = nil
+            decisionNote = ""
+            try? await host.loadArtifactReviews(botId: botId)
+        } catch {
+            artifactReviewError = error.localizedDescription
         }
     }
 

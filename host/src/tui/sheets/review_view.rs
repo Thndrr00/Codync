@@ -1,5 +1,5 @@
 //! The Review page: every artifact waiting for the user's look, newest first, with the bot that made it, its approval
-//! and its age. `↵` or `a` approves the one selected.
+//! and its age. `↵` or `a` approves the one selected; `m` approves it with a note.
 
 use super::{App, Buffer, Rect, centered, footer, frame_box, page_tabs, put, row, rput, theme, u, window};
 use crate::tui::l10n::tr;
@@ -16,6 +16,25 @@ pub fn draw(buf: &mut Buffer, area: Rect, _app: &App, r: &crate::tui::manage::Re
     let rect = centered(area, 90, 26);
     let inner = frame_box(buf, rect, t.text, t.panel, Some((&tr("Review"), t.text)));
     let inner = page_tabs(buf, inner, Page::Review);
+    // A note with a verdict: what the bot reads with it.
+    if let Some((approval, note)) = &r.note {
+        let label = match approval.as_str() {
+            "changes_requested" => tr("What should change"),
+            "in_review" => tr("Note with the review"),
+            "draft" => tr("Note back to draft"),
+            _ => tr("Note with the approval"),
+        };
+        put(
+            buf,
+            inner.x,
+            inner.y,
+            inner.width,
+            &truncate(&format!("{label}: {note}▏"), usize::from(inner.width)),
+            t.bold.patch(t.panel),
+        );
+        footer(buf, inner, r.error.as_deref(), "↵ send it with the verdict · esc cancel");
+        return;
+    }
     if let Some(error) = &r.error {
         put(buf, inner.x, inner.y, inner.width, error, t.red.patch(t.panel));
     }
@@ -53,7 +72,7 @@ pub fn draw(buf: &mut Buffer, area: Rect, _app: &App, r: &crate::tui::manage::Re
         buf,
         inner,
         r.error.as_deref(),
-        "↵ approve · o room · c changes · s review · d draft · r refresh · ⇧←→ pages · esc",
+        "↵ approve · m approve with a note · o room · c changes · s review · d draft · r refresh · ⇧←→ pages · esc",
     );
 }
 

@@ -61,11 +61,14 @@ a reply to an artifact's card.
   - `renameArtifact {botId, artifactId, title}` → `{artifact}`. Titles are trimmed, 1–200 bytes, no control
     characters. The newest card (`entryId`) takes the new title too, so older apps and a cache that missed the rename
     show it.
-  - `setArtifactApproval {botId, artifactId, approval}` → `{artifact}`. `approval` is `draft`, `in_review` or
+  - `setArtifactApproval {botId, artifactId, approval, note?}` → `{artifact}`. `approval` is `draft`, `in_review` or
     `approved` (the artifact's `approval` on the wire; an artifact saved before approvals is `approved`). A new
     artifact starts as a draft, and publishing a new version of an approved one sends it back to `draft`; the newest
     card takes the new state too. A guest review link or a public link can be made for any published version;
-    approving records that the user accepted the version they saw.
+    approving records that the user accepted the version they saw. An optional `note` (at most 2,000 characters) is
+    what the person says with the verdict: it reaches the bot as a line in its chat, the project's activity ring
+    (`designActivity`, with `note`) and the `artifactApproval` event (`note`). See
+    [review verdicts and notes](#review-verdicts-and-notes).
   - `setSlideApproval {botId, artifactId, index, approval}` → `{artifact}`. A deck only: `index` is the slide's
     position in `slides` (0-based) and `approval` is `approved`, `in_review` or `draft`. The artifact's
     `slideApproval` (`[{index, status}]`) keeps one entry per slide looked at; its own `approval` is `approved` only
@@ -541,6 +544,20 @@ marks it Changes requested and sends the bot one message with your note and the 
 comments; the bot's next revision of the same artifact comes back to the room In review.
 Requesting changes needs a note or at least one open comment. The iPhone app keeps the
 inbox's Approve and Request changes buttons without the room.
+
+## Review verdicts and notes
+
+Every review inbox (desktop Review page, the iPhone and Android Documents → Reviews list, the terminal Review
+page) can approve or send for review or back to draft, and each offers a note with the verdict. The note is
+optional; an empty one sends the same decision as before. It reaches the artifact's bot as a second paragraph of
+the notice in its chat (a bot told not to notify is left alone), stays on the project's activity entry under
+`note` (`designActivity`), and rides the `artifactApproval` event's `note`. Approving the same state again with a
+note still records and sends it, so a reviewer can add a slower "looks good" after the fact.
+
+Requesting changes from the review room sends the note twice already — once in the revision request's message and
+once on the recorded approval — which is intentional: the message tells the bot what to change, the record keeps
+it in the activity.
+
 
 `artifactReviewRoom {botId, artifactId, compareAt?}` → `{artifact, versions, compare, comments, openComments}`.
 `compare` is `{at, addedCount, removedCount, added, removed, identical}` over each version's readable text (scripts,
