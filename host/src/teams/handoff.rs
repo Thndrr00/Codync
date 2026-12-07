@@ -9,6 +9,7 @@ use crate::api::devices::Caller;
 use crate::hub::Hub;
 use crate::store::{BotConfig, BotRow};
 use anyhow::{Result, bail, ensure};
+use codync_network::{AgentKind, Peer};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -113,11 +114,50 @@ fn open_tasks(hub: &Hub, bot: &str) -> usize {
         .unwrap_or(0)
 }
 
-/// Picks the healthiest bot for a piece of work: free first, under its usage limit, matching the
-/// requested model (or the origin's agent), with the fewest open cards.
-fn pick(hub: &Hub, source: &BotConfig, model: Option<&str>) -> Result<BotConfig> {
+/// A bot another computer offers, as the handoff chooser reads it.
+#[derive(Clone, Debug)]
+struct Offered {
+    computer: String,
+    agents: Vec<codync_network::Agent>,
+}
+
+impl Offered {
+    /// The bots a computer that answered last time offers. A computer that is away offers none.
+    fn from_peer(peer: &Peer) -> Option<Self> {
+        peer.online.then(|| Self { computer: peer.name.clone(), agents: peer.agents.clone() })
+    }
+}
+
+/// One place a handoff could go: a bot here, or a bot another computer offers.
+#[derive(Clone, Debug)]
+struct Candidate {
+    id: String,
+    name: String,
+    /// `None` here; the other computer's name when it is there.
+    computer: Option<String>,
+    /// Cards it is doing or blocked on. Only a bot here can say; another computer doesn't
+    /// advertise its queue, so its load reads as unknown.
+    load: Option<usize>,
+    score: i64,
+}
+
+/// Every place this piece of work could go, ranked best first: the bots here (free, under their
+/// usage limit, matching the model, fewest open cards) and, when `across` is set, the bots other
+/// computers offer that answered last time.
+///
+/// A remote computer's load is unknown: it doesn't advertise its queue, only that it answers.
+/// Selection therefore ranks a reachable remote bot below a healthy local one and above one that
+/// is busy or over its limit, and the receiving host's own admission control still queues the
+/// work behind whatever it is doing (see `docs/features/bot-collaboration.md`).
+fn candidates(
+    hub: &Hub,
+    source: &BotConfig,
+    model: Option<&str>,
+    across: bool,
+    remote: &[Offered],
+) -> Result<Vec<Candidate>> {
     let rows = hub.store.bots()?;
-    let mut best: Option<(i64, BotConfig)> = None;
+    let mut found: Vec<Candidate> = Vec::new();
     for row in rows {
         let BotRow { ref config, deleted, .. } = row;
         if deleted
@@ -144,12 +184,45 @@ fn pick(hub: &Hub, source: &BotConfig, model: Option<&str>) -> Result<BotConfig>
         } else if config.backend == source.backend {
             score += 10;
         }
-        score -= i64::try_from(open_tasks(hub, &config.id)).unwrap_or(0) * 3;
-        if best.as_ref().is_none_or(|(best, _)| score > *best) {
-            best = Some((score, config.clone()));
+        let load = open_tasks(hub, &config.id);
+        score -= i64::try_from(load).unwrap_or(0) * 3;
+        found.push(Candidate {
+            id: config.id.clone(),
+            name: config.name.clone(),
+            computer: None,
+            load: Some(load),
+            score,
+        });
+    }
+    if across {
+        for offered in remote {
+            for agent in &offered.agents {
+                // Only Codync bots take a handoff; a Claude Code session or a terminal can't.
+                if agent.kind != AgentKind::Codync {
+                    continue;
+                }
+                found.push(Candidate {
+                    id: format!("{}@{}", agent.id, offered.computer),
+                    name: agent.name.clone(),
+                    computer: Some(offered.computer.clone()),
+                    load: None,
+                    // A bot here that is idle scores 60; a reachable remote one sits between an
+                    // idle and a busy local bot, so local work stays local unless it is busy.
+                    score: 35,
+                });
+            }
         }
     }
-    best.map(|(_, config)| config).ok_or_else(|| anyhow::anyhow!("no other bot can take this work"))
+    found.sort_by(|a, b| b.score.cmp(&a.score).then_with(|| a.computer.is_some().cmp(&b.computer.is_some())));
+    Ok(found)
+}
+
+/// Picks the healthiest bot for a piece of work, here unless `across`.
+fn pick(hub: &Hub, source: &BotConfig, model: Option<&str>, across: bool, remote: &[Offered]) -> Result<Candidate> {
+    candidates(hub, source, model, across, remote)?
+        .into_iter()
+        .next()
+        .ok_or_else(|| anyhow::anyhow!("no other bot can take this work"))
 }
 
 pub fn list(hub: &Hub, b: &Value) -> Result<Value> {
@@ -240,24 +313,34 @@ fn finish_task(hub: &Hub, task: &str, status: Status, by: &str, detail: &str) {
     }
 }
 
-pub async fn send(hub: &Arc<Hub>, caller: &Caller, b: &Value) -> Result<Value> {
-    let _ = caller;
+pub async fn send(hub: &Arc<Hub>, _caller: &Caller, b: &Value) -> Result<Value> {
     let source = match b["fromBotId"].as_str().filter(|id| !id.trim().is_empty()) {
         Some(id) => bot(hub, id)?,
         None => lead(hub).ok_or_else(|| anyhow::anyhow!("this computer has no lead bot to hand work from"))?,
     };
-    let (target_id, target_name) = match b["toBotId"].as_str().map(str::trim).filter(|id| !id.is_empty()) {
-        Some(id) if id == source.id.as_str() => bail!("a bot cannot hand work to itself"),
-        Some(id) if id.contains('@') => (id.to_owned(), id.to_owned()),
-        Some(id) => {
-            let target = bot(hub, id)?;
-            (target.id, target.name)
-        }
-        None => {
-            let target = pick(hub, &source, b["model"].as_str())?;
-            (target.id, target.name)
-        }
-    };
+    // `across` lets the automatic choice reach the user's other computers; naming a target
+    // (`toBotId`, `name@computer`) always wins over both.
+    let across = b["across"].as_bool() == Some(true);
+    let (target_id, target_name, target_computer, target_load) =
+        match b["toBotId"].as_str().map(str::trim).filter(|id| !id.is_empty()) {
+            Some(id) if id == source.id.as_str() => bail!("a bot cannot hand work to itself"),
+            Some(id) if id.contains('@') => {
+                (id.to_owned(), id.to_owned(), id.split_once('@').map(|(_, computer)| computer.to_owned()), None)
+            }
+            Some(id) => {
+                let target = bot(hub, id)?;
+                (target.id, target.name, None, None)
+            }
+            None => {
+                let remote: Vec<Offered> = if across {
+                    hub.network.directory().await.iter().filter_map(Offered::from_peer).collect()
+                } else {
+                    Vec::new()
+                };
+                let target = pick(hub, &source, b["model"].as_str(), across, &remote)?;
+                (target.id, target.name, target.computer, target.load)
+            }
+        };
     ensure!(target_id != source.id, "a bot cannot hand work to itself");
     let title = checked(b["title"].as_str(), "title", MAX_TITLE)?;
     let context = checked(b["context"].as_str(), "context", MAX_CONTEXT)?;
@@ -289,7 +372,7 @@ pub async fn send(hub: &Arc<Hub>, caller: &Caller, b: &Value) -> Result<Value> {
     let request_id = request["requestId"].as_str().unwrap_or_default().to_owned();
     ensure!(!request_id.is_empty(), "the handoff has no request id");
     let now = crate::store::now_ms();
-    let computer = target_id.split_once('@').map(|(_, computer)| computer.to_owned());
+    let computer = target_computer;
     let handoff = Handoff {
         id: uuid::Uuid::new_v4().to_string(),
         task_id: task_id.clone(),
@@ -337,7 +420,13 @@ pub async fn send(hub: &Arc<Hub>, caller: &Caller, b: &Value) -> Result<Value> {
         "handoff": handoff,
         "task": task["task"],
         "request": request,
-        "target": {"botId": target_id.clone(), "name": target_name},
+        "target": {
+            "botId": target_id.clone(),
+            "name": target_name,
+            "computer": target_computer,
+            // Unknown for a bot on another computer, which doesn't advertise its queue.
+            "load": target_load,
+        },
     }))
 }
 
@@ -434,5 +523,164 @@ mod tests {
     fn long_results_are_cut_with_an_ellipsis() {
         assert_eq!(truncate("short", 10), "short");
         assert_eq!(truncate("abcdef", 3), "abc…");
+    }
+
+    fn bot_config(id: &str, backend: &str) -> BotConfig {
+        serde_json::from_value(json!({"id": id, "name": id, "cwd": "/tmp", "backend": backend})).unwrap()
+    }
+
+    fn offered(computer: &str, agents: &[(&str, AgentKind)]) -> Offered {
+        Offered {
+            computer: computer.into(),
+            agents: agents
+                .iter()
+                .map(|(id, kind)| codync_network::Agent {
+                    id: (*id).into(),
+                    name: (*id).into(),
+                    about: String::new(),
+                    kind: *kind,
+                })
+                .collect(),
+        }
+    }
+
+    /// A hub with an in-memory store and a temporary identity.
+    fn hub() -> std::sync::Arc<Hub> {
+        let dir = std::env::temp_dir().join(format!("codync-handoff-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = crate::store::Store::open(std::path::Path::new(":memory:")).unwrap();
+        let identity = crate::remote::identity::Identity::load_or_create(&dir).unwrap();
+        Hub::new(store, "h".into(), identity, "t".into(), 0)
+    }
+
+    fn save_bot(store: &crate::store::Store, id: &str) {
+        let cfg: BotConfig = serde_json::from_value(json!({"id": id, "name": id, "cwd": "/tmp"})).unwrap();
+        store.save_bot(&cfg).unwrap();
+    }
+
+    #[test]
+    fn a_local_bot_beats_a_reachable_remote_one_and_each_kind_is_offered_once() {
+        let hub = hub();
+        let source = bot_config("source", "claude");
+        let remote = [
+            offered("desk", &[("builder", AgentKind::Codync), ("drafts", AgentKind::ClaudeCode)]),
+            // A computer that is away offers nothing (its peer is filtered before this point).
+        ];
+        // An idle local bot here scores above a reachable remote one.
+        save_bot(&hub.store, "here");
+        let found = candidates(&hub, &source, None, true, &remote).unwrap();
+        assert_eq!(found[0].id, "here", "healthy local work stays local");
+        assert_eq!(found[0].computer, None);
+        // A Claude Code session on another computer can't take a handoff; a Codync bot there can.
+        assert!(found.iter().any(|c| c.id == "builder@desk"));
+        assert!(!found.iter().any(|c| c.id == "drafts@desk"), "only a Codync bot takes a handoff");
+    }
+
+    #[test]
+    fn with_no_healthy_bot_here_the_choice_reaches_another_computer() {
+        let hub = hub();
+        let source = bot_config("source", "claude");
+        // The only other bot here is busy: the reachable remote bot outranks it.
+        save_bot(&hub.store, "busy");
+        hub.set_runtime("busy", |runtime| runtime.status = crate::hub::BotStatus::Working);
+        let remote = [offered("desk", &[("builder", AgentKind::Codync)])];
+        let found = candidates(&hub, &source, None, true, &remote).unwrap();
+        assert_eq!(found[0].id, "builder@desk");
+        assert_eq!(found[0].computer.as_deref(), Some("desk"));
+        assert_eq!(found[0].load, None, "a remote computer doesn't advertise its queue");
+        // Without `across`, the remote bot is never in the running.
+        let here = candidates(&hub, &source, None, false, &remote).unwrap();
+        assert!(here.iter().all(|c| c.computer.is_none()));
+    }
+
+    fn settle_row(hub: &Hub, id: &str, request: &str, task: &str) {
+        let handoff = Handoff {
+            id: id.into(),
+            task_id: Some(task.into()),
+            from_bot_id: "lead".into(),
+            to_bot_id: "builder".into(),
+            title: "Ship".into(),
+            context: String::new(),
+            status: Status::Queued,
+            request_id: request.into(),
+            result: None,
+            error: None,
+            computer: None,
+            created_at: 1,
+            updated_at: 1,
+        };
+        save(hub, &[handoff]).unwrap();
+    }
+
+    #[test]
+    fn a_settled_handoff_moves_its_card_once_and_keeps_the_reason() {
+        let hub = hub();
+        save_bot(&hub.store, "builder");
+        let card = super::super::tasks::make(&hub, "local", &json!({"title": "Ship", "state": "doing"}))
+            .unwrap()["task"]["id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        settle_row(&hub, "h1", "r1", &card);
+
+        settled(&hub, "r1", "completed", "all good");
+        let handoffs = list_all(&hub).unwrap();
+        assert_eq!(handoffs[0].status, Status::Completed);
+        assert_eq!(handoffs[0].result.as_deref(), Some("all good"));
+        assert_eq!(
+            super::super::tasks::state(&hub, &card).unwrap(),
+            Some(State::Done),
+            "the card follows a completed handoff"
+        );
+
+        // A duplicate settle (the transport's own point and the ledger's) changes nothing.
+        settled(&hub, "r1", "completed", "all good");
+        let evidence = super::super::tasks::list(&hub, &json!({"state": "done"})).unwrap()["tasks"].as_array().unwrap()
+            [0]["evidence"]
+            .as_array()
+            .unwrap()
+            .len();
+        assert_eq!(evidence, 1, "one completion, one evidence line");
+    }
+
+    #[test]
+    fn a_failed_handoff_blocks_its_card_and_a_cancelled_one_reopens_it() {
+        let hub = hub();
+        save_bot(&hub.store, "builder");
+        let make = |title: &str| {
+            super::super::tasks::make(&hub, "local", &json!({"title": title, "state": "doing"})).unwrap()["task"]["id"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        };
+        let failed = make("Review");
+        settle_row(&hub, "h1", "r1", &failed);
+        settled(&hub, "r1", "failed", "the agent crashed");
+        assert_eq!(super::super::tasks::state(&hub, &failed).unwrap(), Some(State::Blocked));
+
+        let cancelled = make("Draft");
+        settle_row(&hub, "h2", "r2", &cancelled);
+        settled(&hub, "r2", "cancelled", "stopped");
+        assert_eq!(super::super::tasks::state(&hub, &cancelled).unwrap(), Some(State::Todo));
+    }
+
+    #[test]
+    fn an_unreadable_ledger_or_board_is_left_alone_not_overwritten() {
+        let hub = hub();
+        save_bot(&hub.store, "builder");
+        let card = super::super::tasks::make(&hub, "local", &json!({"title": "Ship", "state": "doing"}))
+            .unwrap()["task"]["id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        settle_row(&hub, "h1", "r1", &card);
+        // The board can't be read: a settle must not write a fresh board over it.
+        hub.store.kv_set("teams.tasks", "{ not a board").unwrap();
+        settled(&hub, "r1", "completed", "all good");
+        assert!(super::super::tasks::state(&hub, &card).is_err(), "the board is still unreadable, not replaced");
+        // The ledger itself being unreadable is also a no-op, never an empty ledger write.
+        hub.store.kv_set("teams.handoffs", "{ not handoffs").unwrap();
+        settled(&hub, "r1", "failed", "boom");
+        assert!(list_all(&hub).is_err());
     }
 }
