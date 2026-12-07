@@ -10,6 +10,7 @@ import { StoreContext, useApp, useStore } from '../../store/context'
 import { errorText, thisMac } from './parts'
 import { isDefaultAddress, serviceRows } from './service-order'
 import { ago } from '../../lib/relative-time'
+import { mapLimit } from '../../lib/map-limit'
 
 /** "just now", "5 min ago", "3 h ago", "2 d ago", translated; empty when there is no time. */
 function relativeAgo(at: number | null | undefined, tr: (text: string) => string): string {
@@ -136,13 +137,12 @@ function ServicesSettingsBody() {
       setError(null)
       try {
         const client = await store.ready()
-        await Promise.all(
-          ids.map((id) =>
-            client
-              .call('serviceCheck', { service: id }, 30_000)
-              .catch(() => null)
-              .finally(() => setCheckedCount((done) => done + 1)),
-          ),
+        // Four at a time, as the terminal does: a host answers a few checks better than thirty.
+        await mapLimit(ids, 4, (id) =>
+          client
+            .call('serviceCheck', { service: id }, 30_000)
+            .catch(() => null)
+            .finally(() => setCheckedCount((done) => done + 1)),
         )
       } catch (e) {
         setError(errorText(e))
