@@ -199,7 +199,7 @@ pub(super) fn apply(hub: &Hub, bot: &str, changes: &Value) -> Result<Vec<Replace
         }
         Ok(changed)
     })?;
-    Ok(restored)
+    Ok(replaced)
 }
 
 /// Remembers the batch just applied from `bot`'s page, so it can be undone.

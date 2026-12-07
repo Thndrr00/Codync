@@ -2,6 +2,7 @@ package com.codync.android
 
 import com.codync.android.core.WireJson
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -44,7 +45,7 @@ class RoutineToolsTest {
         assertTrue(page.cards[1].warn)
         // A card the host wrote before these fields decodes with them absent.
         assertEquals(false, page.cards[2].pre)
-        assertEquals(null, page.cards[2].filename)
+        assertNull(page.cards[2].filename)
         assertEquals(false, page.cards[2].warn)
     }
 }

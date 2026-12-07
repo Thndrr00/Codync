@@ -38,13 +38,11 @@ import java.io.File
         val name = card.filename ?: return
         scope.launch {
             try {
-                val folder = withContext(Dispatchers.IO) { store.attachments.shareFolder() }
-                withContext(Dispatchers.IO) {
-                    folder.mkdirs()
-                    File(folder, File(name).name).writeText(card.detail)
-                }
+                val folder = withContext(Dispatchers.IO) { store.attachments.shareFolder().apply { mkdirs() } }
+                val file = File(folder, AttachmentFiles.cleanName(name))
+                withContext(Dispatchers.IO) { file.writeText(card.detail) }
                 // The system chooser saves or sends the file; the host's own copy stays on disk.
-                store.attachments.open(File(folder, File(name).name), File(name).name)
+                store.attachments.open(file, file.name)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -78,7 +76,8 @@ import java.io.File
             SecondaryButton("Refresh routine tools", enabled = online && !busy) { perform() }
             // A file the page made (a run export): the system chooser saves or sends it.
             data?.cards?.firstOrNull { it.pre && it.filename != null }?.let { card ->
-                SecondaryButton("Save ${card.filename}", enabled = !busy) { exportFile(card) }
+                val name = card.filename ?: return@let
+                SecondaryButton("Save $name", enabled = !busy) { exportFile(card) }
             }
         }
         if (!online) Text(tr("Offline. Reconnect to use routine tools."), color = Palette.secondary)
