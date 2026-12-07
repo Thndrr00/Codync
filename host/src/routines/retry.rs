@@ -236,7 +236,7 @@ mod tests {
         assert!(run.status.active());
         let turning = run.status.in_turn();
         if !turning {
-            super::super::cancel_run(run);
+            super::cancel_run(run);
         }
         let run = &s.runs[i];
         assert_eq!(run.status, Status::Cancelled);
