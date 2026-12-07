@@ -87,5 +87,18 @@ export function agentesChatRest(host: HostClient) {
     officeWithin(body: Body = {}) { return host.call<unknown>('officeWithin', body) },
     routineMakeWay(body: Body = {}) { return host.call<unknown>('routineMakeWay', body) },
     devicePowerRefusal(body: Body = {}) { return host.call<unknown>('devicePowerRefusal', body) },
+    connectLinkCommands(body: Body = {}) { return host.call<unknown>('connectLinkCommands', body) },
+    connectLinkUsable(body: Body = {}) { return host.call<unknown>('connectLinkUsable', body) },
+    connectLinkState(body: Body = {}) { return host.call<unknown>('connectLinkState', body) },
+    profileHolder(body: Body = {}) { return host.call<unknown>('profileHolder', body) },
+    profileTake(body: Body = {}) { return host.call<unknown>('profileTake', body) },
+    viewerSlotFree(body: Body = {}) { return host.call<unknown>('viewerSlotFree', body) },
+    terminalSlotFree(body: Body = {}) { return host.call<unknown>('terminalSlotFree', body) },
+    streamBacklog(body: Body = {}) { return host.call<unknown>('streamBacklog', body) },
+    devicePollState(body: Body = {}) { return host.call<unknown>('devicePollState', body) },
+    reconnectOk(body: Body = {}) { return host.call<unknown>('reconnectOk', body) },
+    signInVerdict(body: Body = {}) { return host.call<unknown>('signInVerdict', body) },
+    signInSpent(body: Body = {}) { return host.call<unknown>('signInSpent', body) },
+    rruleNext(body: Body = {}) { return host.call<unknown>('rruleNext', body) },
   }
 }

@@ -2,13 +2,21 @@
 //! (agentes.chat ADR 0072 §3–4, 0088 §2). The host hashes and checks; a client never sees the digest.
 
 pub const ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+pub const CODE_LEN: usize = 8;
 pub const TTL_MS: i64 = 600_000;
 pub const RESEND_MS: i64 = 60_000;
 pub const MAX_TRIES: u64 = 5;
 
-/// Display a code with a dash in the middle: `KQ7M-3XPF`.
+/// Display a code with a dash in the middle: `KQ7M-3XPF`. Non-ASCII input is returned untouched.
 pub fn display(code: &str) -> String {
-    if code.len() == 8 { format!("{}-{}", &code[..4], &code[4..]) } else { code.to_owned() }
+    let chars: Vec<char> = code.chars().collect();
+    if chars.len() == CODE_LEN && chars.iter().all(|c| c.is_ascii_alphanumeric()) {
+        let left: String = chars[..CODE_LEN / 2].iter().collect();
+        let right: String = chars[CODE_LEN / 2..].iter().collect();
+        format!("{left}-{right}")
+    } else {
+        code.to_owned()
+    }
 }
 
 /// Checked in this order so an expired code never counts as a wrong try.

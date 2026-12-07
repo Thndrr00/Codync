@@ -38,9 +38,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_unpacked_document_is_checked_before_inflating_each_part() {
+    fn every_cap_has_a_boundary() {
+        assert!(within("inputBytes", INPUT_BYTES));
+        assert!(!within("inputBytes", INPUT_BYTES + 1));
         assert!(within("unpackedBytes", UNPACKED_BYTES));
         assert!(!within("unpackedBytes", UNPACKED_BYTES + 1));
+        let cells = u64::try_from(CELLS).unwrap();
+        assert!(within("cells", cells));
+        assert!(!within("cells", cells + 1));
+        assert!(within("slides", u64::try_from(SLIDES).unwrap()));
+        assert!(within("parts", u64::try_from(PARTS).unwrap()));
+        assert!(within("inlineImageBytes", INLINE_IMAGE_BYTES));
         assert!(!within("unknown", 0));
     }
 

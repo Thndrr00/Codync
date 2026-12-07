@@ -43,7 +43,8 @@ mod tests {
     }
 
     #[test]
-    fn a_busy_simulator_has_its_own_code() {
+    fn a_missing_tool_or_busy_simulator_has_its_own_code() {
+        assert_eq!(refusal(true, true, true, false), Some("device.power_tool_missing"));
         assert_eq!(refusal(true, true, false, true), Some("device.power_busy"));
         assert_eq!(refusal(true, true, false, false), None);
     }

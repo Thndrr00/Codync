@@ -78,6 +78,82 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         "listOpenItems" | "dismissOpenItem" | "listBookmarks" | "saveBookmark" | "deleteBookmark" => {
             crate::chat::open_items::api_call(hub, method, &b)?
         }
+        // agentes.chat — pass 9/10: recurrence, connect links, browser profiles, stream slots, device codes, sign-in codes.
+        "rruleNext" => crate::chat::rrule::from_body(&b),
+        "connectLinkCommands" => {
+            let base = str_arg(&b, "base")?;
+            let code = str_arg(&b, "code")?;
+            if code.chars().count() != crate::chat::connect_link::CODE_LEN
+                || !code.bytes().all(|byte| byte.is_ascii_alphanumeric())
+            {
+                return Err(anyhow!("code must be eight ASCII alphanumerics"));
+            }
+            crate::chat::connect_link::commands(&base, &code)
+        }
+        "connectLinkUsable" => json!({"usable": crate::chat::connect_link::usable(
+            b["usedAt"].as_i64(),
+            b["expiresAt"].as_i64().unwrap_or(0),
+            crate::store::now_ms(),
+            b["denied"] == true,
+        )}),
+        "connectLinkState" => json!({"state": crate::chat::connect_link::state(
+            b["usedAt"].as_i64(),
+            b["expiresAt"].as_i64().unwrap_or(0),
+            crate::store::now_ms(),
+            b["asking"] == true,
+            b["approved"] == true,
+            b["denied"] == true,
+        )}),
+        "profileHolder" => json!({"holder": crate::chat::browser_profile::holder(
+            b["heldUntil"].as_i64(),
+            b["agentId"].as_str(),
+            b["userId"].as_str(),
+            crate::store::now_ms(),
+        )}),
+        "profileTake" => json!({"verdict": crate::chat::browser_profile::take_turn(
+            b["heldUntil"].as_i64(),
+            b["heldByRun"].as_str(),
+            str_arg(&b, "runId")?,
+            b["granted"] == true,
+            b["deleted"] == true,
+            crate::store::now_ms(),
+        )}),
+        "viewerSlotFree" => json!({"free": crate::chat::stream_limits::viewer_slot_free(
+            usize::try_from(b["viewers"].as_u64().unwrap_or(0)).unwrap_or(usize::MAX),
+            usize::try_from(b["previews"].as_u64().unwrap_or(0)).unwrap_or(usize::MAX),
+            b["fullViewerWaiting"] == true,
+        )}),
+        "terminalSlotFree" => json!({"free": crate::chat::stream_limits::terminal_slot_free(
+            usize::try_from(b["forAgent"].as_u64().unwrap_or(0)).unwrap_or(usize::MAX),
+            usize::try_from(b["onMachine"].as_u64().unwrap_or(0)).unwrap_or(usize::MAX),
+        )}),
+        "streamBacklog" => json!({"closed": crate::chat::stream_limits::backlog_closed(
+            b["buffered"].as_u64().unwrap_or(0),
+            b["viewer"] == true,
+        )}),
+        "devicePollState" => json!({"state": crate::chat::device_code::poll_state(
+            b["elapsedMs"].as_i64().unwrap_or(0),
+            b["denied"] == true,
+            b["confirmed"] == true,
+        )}),
+        "reconnectOk" => json!({"ok": crate::chat::device_code::reconnect_ok(
+            b["previousKnown"] == true,
+            b["tokenMatches"] == true,
+        )}),
+        "signInVerdict" => json!({"verdict": crate::chat::sign_in_token::verdict(
+            b["hashed"].as_str(),
+            str_arg(&b, "supplied")?,
+            b["triesCode"].as_u64().unwrap_or(0),
+            b["triesNetwork"].as_u64().unwrap_or(0),
+            crate::store::now_ms(),
+            b["issuedAt"].as_i64().unwrap_or(0),
+        )}),
+        "signInSpent" => json!({"spent": crate::chat::sign_in_token::spent(
+            b["used"] == true,
+            b["expiresAt"].as_i64().unwrap_or(0),
+            crate::store::now_ms(),
+        )}),
+        // agentes.chat — earlier passes, in arrival order.
         "keyLineRetry" => json!({"retryAt": crate::chat::key_line::retry_at(
             crate::store::now_ms(),
             b["aheadAt"].as_i64(),
@@ -328,7 +404,11 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             crate::store::now_ms(),
             usize::try_from(b["limit"].as_u64().unwrap_or(100)).unwrap_or(100),
         ),
-        "agentQuality" => crate::chat::agent_quality::from_weeks(&b["weeks"].as_array().cloned().unwrap_or_default()),
+        "agentQuality" => {
+            let weeks =
+                b.get("weeks").ok_or_else(|| anyhow!("weeks is required"))?.as_array().cloned().unwrap_or_default();
+            crate::chat::agent_quality::from_weeks(&weeks)
+        }
         "approvalOrder" => json!({"order": crate::chat::approval_order::line(
             &b["requests"].as_array().cloned().unwrap_or_default()
         )}),
@@ -383,10 +463,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             b["modelMs"].as_i64().unwrap_or(0),
             b["toolsMs"].as_i64().unwrap_or(0),
         ),
-        "approvalsLevel" => match b["level"].as_str() {
-            Some(level) => crate::chat::approvals_level::level(Some(level)),
-            None => crate::chat::approvals_level::level(None),
-        },
+        "approvalsLevel" => crate::chat::approvals_level::level(b["level"].as_str()),
         "approvalAsks" => json!({"asks": crate::chat::approvals_level::asks(
             b["level"].as_str().unwrap_or("risky"),
             b["sensitive"].as_bool().unwrap_or(false),
@@ -460,8 +537,14 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect::<Vec<_>>())
                 .unwrap_or_default(),
         ),
-        "catchUpCheck" => crate::chat::catchup_check::may_catch_up(b["pausedUntil"].as_i64(), crate::store::now_ms()),
-        "resumeAnchor" => crate::chat::latest::anchor(b["newest"].as_i64().unwrap_or(0), b["since"].as_i64()),
+        "catchUpCheck" => {
+            let paused_until = b.get("pausedUntil").ok_or_else(|| anyhow!("pausedUntil is required"))?.as_i64();
+            crate::chat::catchup_check::may_catch_up(paused_until, crate::store::now_ms())
+        }
+        "resumeAnchor" => {
+            let since = b.get("since").ok_or_else(|| anyhow!("since is required"))?.as_i64();
+            crate::chat::latest::anchor(b["newest"].as_i64().unwrap_or(0), since)
+        }
         "turnVerdict" => crate::chat::continuation::verdict(
             b["stopped"].as_bool().unwrap_or(false),
             b["failed"].as_bool().unwrap_or(false),
@@ -525,10 +608,14 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             Some(voice) => crate::chat::voice::set(&hub.store, str_arg(&b, "botId")?, voice)?,
             None => json!({"voice": crate::chat::voice::get(&hub.store, str_arg(&b, "botId")?)}),
         },
-        "toolSet" => match b["kind"].as_str().unwrap_or("conversation") {
-            "routine" => crate::chat::toolset::routine(),
-            _ => crate::chat::toolset::conversation(),
-        },
+        "toolSet" => {
+            let kind = str_arg(&b, "kind")?;
+            match kind.as_str() {
+                "routine" => crate::chat::toolset::routine(),
+                "conversation" => crate::chat::toolset::conversation(),
+                other => return Err(anyhow!("unknown toolSet kind: {other}")),
+            }
+        }
         "missionWorktree" => {
             crate::chat::mission_worktree::names(str_arg(&b, "missionId")?, b["title"].as_str().unwrap_or_default())
         }

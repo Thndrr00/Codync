@@ -50,14 +50,17 @@ mod tests {
 
     #[test]
     fn a_run_behind_another_waits_five_seconds() {
-        assert_eq!(retry_at(1_000, Some(900), false, false), Some(1_005));
-        assert_eq!(retry_at(1_000, None, true, true), Some(1_005));
+        assert_eq!(retry_at(1_000, Some(900), false, false), Some(5_000 + 1_000));
+        assert_eq!(retry_at(1_000, None, true, true), Some(5_000 + 1_000));
         assert_eq!(retry_at(1_000, None, true, false), Some(30_000 + 1_000));
         assert_eq!(retry_at(1_000, None, false, true), None);
     }
 
     #[test]
     fn a_stale_or_brain_waiting_run_holds_no_place() {
+        assert!(holds_place(1_000, 1_000, false));
+        assert!(holds_place(1_000 - HOLDS_PLACE_MS, 1_000, false));
+        assert!(!holds_place(999 - HOLDS_PLACE_MS, 1_000, false));
         assert!(!holds_place(0, HOLDS_PLACE_MS, false));
         assert!(!holds_place(999, 1_000, true));
     }

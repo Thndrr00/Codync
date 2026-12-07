@@ -67,13 +67,7 @@ pub fn split(text: &str, max: usize) -> Vec<String> {
             if !current.is_empty() {
                 parts.push(std::mem::take(&mut current));
             }
-            for piece in cut_line(line, max) {
-                if piece.len() >= max {
-                    parts.push(piece);
-                } else {
-                    current = piece;
-                }
-            }
+            parts.extend(cut_line(line, max));
         }
         if fence.is_none() {
             fence = fence_of(line);

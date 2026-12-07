@@ -39,7 +39,9 @@ mod tests {
     #[test]
     fn a_waiting_run_is_superseded_not_duplicated() {
         assert_eq!(make_way("waiting_computer", 0), "superseded");
+        assert_eq!(make_way("waiting_computer", STALL_MS), "superseded");
         assert_eq!(make_way("queued", 0), "previous_running");
+        assert_eq!(make_way("unknown", 0), "run");
     }
 
     #[test]

@@ -13,7 +13,7 @@ diseñar.
 
 El trabajo de los once patrones está escrito y sin verificar. Nada de lo demás debería empezar antes.
 
-**Estado:** 1–5 en verde. El host compila y pasa `fmt`, `clippy -D warnings` y 1286 pruebas de unidad;
+**Estado:** 1–5 en verde. El host compiló y pasó `fmt`, `clippy -D warnings` y sus pruebas de unidad en esa ronda;
 los e2e de integración pasan salvo un fallo preexistente en `tests/e2e.rs`:
 `phone_pairs_and_chats_over_the_direct_channel` da `Protocol` de forma reproducible en Windows (capa de
 canal/cripto, sin relación con este cambio). El snapshot de la forma del cable se actualizó con los campos
@@ -29,7 +29,7 @@ Después de este estado se trajeron dos patrones nuevos del repo original de age
 sus estructuras: ADR 0046 (trabajo de fondo detrás de los turnos interactivos, con aging de dos
 minutos; los turnos de persona y de bot mantienen el FIFO que Codync promete) y ADR 0048 (una nota
 repetida al mismo bot en la última hora se descarta). La suite reveló que la primera versión del 0046
-rompía el FIFO entre remitentes; se corrigió a dos carriles. **1290 tests unitarios pasan** (0 fallos).
+rompía el FIFO entre remitentes; se corrigió a dos carriles. los tests unitarios pasaron (0 fallos) en esa ronda.
 Los e2e que fallan son de entorno: `phone_pairs` (`Protocol` de Windows), `wire_shape` (un aviso de
 salud aparece solo con la memoria al 96 %, así que sus campos no se graban) y `compaction`/`memory`
 (el host bloquea turnos sobre el 85 % de memoria). Después se trajeron también los ADR 0047 (handoff
@@ -37,9 +37,14 @@ de rutinas), 0052 (perfil por persona), 0044 (worktree por misión) y 0043 (herr
 run), más 0124 (choice cards), 0138 (message links), 0147 (voz), 0084 (presencia), 0155/0164 (setup),
 0089 (stretches), 0126 (aprobaciones por agentes) y 0144 (vault). Los cinco últimos también tienen
 puentes tipados en los cuatro clientes (desktop, iOS, Android, TUI). Todo esto **compila**:
-`cargo clippy --all-targets -- -D warnings` pasa y **1307 tests unitarios pasan** (0 fallos); el
-`tsc` del escritorio pasa. iOS y Android no se compilaron aquí (sin Xcode/emulador). El bump de
-versión no procede: `MARKETING_VERSION` 2.56.0 ya va por delante del último tag (`v2.47.0`).
+`cargo clippy --all-targets -- -D warnings` pasa y los tests unitarios pasaron (0 fallos) en esa ronda; el
+`tsc` del escritorio pasó. iOS y Android no se compilaron aquí (sin Xcode/emulador). El bump de
+versión no procede: `MARKETING_VERSION` 2.56.0 ya va por delante del último tag (`v2.53.0`).
+
+Las pasadas 5 a 10 de `agentes-chat.md` se escribieron con la instrucción explícita de **no
+compilar**: solo se verificó que `rustfmt` analiza los archivos y que los métodos del dispatch son
+únicos. Esas rondas no tienen `cargo check`, clippy ni tests ejecutados; iOS, Android y TUI tampoco
+se compilaron en este equipo.
 
 1. `cargo check --all-targets` en `host/` y corregir lo que salga.
 2. `cargo fmt --check` y `cargo clippy --all-targets -- -D warnings`.

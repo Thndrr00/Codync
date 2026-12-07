@@ -245,4 +245,43 @@ impl Client {
     pub async fn device_power_refusal(&self, body: &Value) -> Result<Value, String> {
         self.agentes_call("devicePowerRefusal", body).await
     }
+    pub async fn connect_link_commands(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("connectLinkCommands", body).await
+    }
+    pub async fn connect_link_usable(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("connectLinkUsable", body).await
+    }
+    pub async fn connect_link_state(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("connectLinkState", body).await
+    }
+    pub async fn profile_holder(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("profileHolder", body).await
+    }
+    pub async fn profile_take(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("profileTake", body).await
+    }
+    pub async fn viewer_slot_free(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("viewerSlotFree", body).await
+    }
+    pub async fn terminal_slot_free(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("terminalSlotFree", body).await
+    }
+    pub async fn stream_backlog(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("streamBacklog", body).await
+    }
+    pub async fn device_poll_state(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("devicePollState", body).await
+    }
+    pub async fn reconnect_ok(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("reconnectOk", body).await
+    }
+    pub async fn sign_in_verdict(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("signInVerdict", body).await
+    }
+    pub async fn sign_in_spent(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("signInSpent", body).await
+    }
+    pub async fn rrule_next(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("rruleNext", body).await
+    }
 }

@@ -109,4 +109,17 @@ public extension HostClient {
     func officeWithin(_ body: some Encodable) async throws -> AgentesValue { try await call("officeWithin", body) }
     func routineMakeWay(_ body: some Encodable) async throws -> AgentesValue { try await call("routineMakeWay", body) }
     func devicePowerRefusal(_ body: some Encodable) async throws -> AgentesValue { try await call("devicePowerRefusal", body) }
+    func connectLinkCommands(_ body: some Encodable) async throws -> AgentesValue { try await call("connectLinkCommands", body) }
+    func connectLinkUsable(_ body: some Encodable) async throws -> AgentesValue { try await call("connectLinkUsable", body) }
+    func connectLinkState(_ body: some Encodable) async throws -> AgentesValue { try await call("connectLinkState", body) }
+    func profileHolder(_ body: some Encodable) async throws -> AgentesValue { try await call("profileHolder", body) }
+    func profileTake(_ body: some Encodable) async throws -> AgentesValue { try await call("profileTake", body) }
+    func viewerSlotFree(_ body: some Encodable) async throws -> AgentesValue { try await call("viewerSlotFree", body) }
+    func terminalSlotFree(_ body: some Encodable) async throws -> AgentesValue { try await call("terminalSlotFree", body) }
+    func streamBacklog(_ body: some Encodable) async throws -> AgentesValue { try await call("streamBacklog", body) }
+    func devicePollState(_ body: some Encodable) async throws -> AgentesValue { try await call("devicePollState", body) }
+    func reconnectOk(_ body: some Encodable) async throws -> AgentesValue { try await call("reconnectOk", body) }
+    func signInVerdict(_ body: some Encodable) async throws -> AgentesValue { try await call("signInVerdict", body) }
+    func signInSpent(_ body: some Encodable) async throws -> AgentesValue { try await call("signInSpent", body) }
+    func rruleNext(_ body: some Encodable) async throws -> AgentesValue { try await call("rruleNext", body) }
 }
