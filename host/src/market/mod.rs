@@ -277,6 +277,41 @@ pub fn connector_ids(store: &crate::store::Store) -> Result<Vec<String>> {
         .collect())
 }
 
+/// What a bot's profile says about connectors: which exist on this computer and which it holds.
+///
+/// A bot that lacks one asks the user to add it in Codync, instead of reaching the vendor's
+/// service another way (a browser, a shell command or a direct request). Ported in behaviour from
+/// CopilotKit/OpenBot's governed MCP (MIT; see `THIRD-PARTY-NOTICES.md`).
+pub fn connectors_brief(store: &crate::store::Store, cfg: &crate::store::BotConfig) -> Option<String> {
+    let all = connectors(store).ok()?;
+    let visible: Vec<&Connector> = all.iter().filter(|c| c.person.is_none() || c.person == cfg.person).collect();
+    if visible.is_empty() {
+        return None;
+    }
+    let mut held = Vec::new();
+    let mut rest = Vec::new();
+    for c in &visible {
+        if cfg.connectors.iter().any(|id| id == &c.id) {
+            held.push(c.name.as_str())
+        } else {
+            rest.push(c.name.as_str())
+        }
+    }
+    let names = |list: &[&str]| list.join(", ");
+    let exists: Vec<&str> = visible.iter().map(|c| c.name.as_str()).collect();
+    let mut line = format!("Connectors on this computer: {}.", names(&exists));
+    if !held.is_empty() {
+        line.push_str(&format!(" This bot holds: {}.", names(&held)));
+    }
+    if !rest.is_empty() {
+        line.push_str(
+            " For one it does not hold, ask the user to add it in Codync; never reach that service \
+             another way (a browser, a shell command or a direct request).",
+        );
+    }
+    Some(line)
+}
+
 /// The connectors a bot with `person` can turn on: shared ones and that person's own (a bot with no person
 /// is the owner's, and gets only the shared ones), then connected apps, which belong to the computer.
 pub fn connector_ids_for(store: &crate::store::Store, person: Option<&str>) -> Result<Vec<String>> {
@@ -508,6 +543,41 @@ mod tests {
         assert_eq!(slug("GitHub MCP Server"), "github-mcp-server");
         assert_eq!(slug("../../etc/passwd"), "etc-passwd");
         assert_eq!(slug("中文"), "item");
+    }
+
+    #[test]
+    fn a_bots_profile_says_which_connectors_exist_and_which_it_holds() {
+        let store = crate::store::Store::open(std::path::Path::new(":memory:")).expect("memory store");
+        for (id, name) in [("notion", "Notion"), ("github", "GitHub")] {
+            let connector = Connector {
+                id: id.into(),
+                name: name.into(),
+                description: String::new(),
+                registry_name: None,
+                catalog: None,
+                command: None,
+                args: vec![],
+                login: vec![],
+                env: BTreeMap::new(),
+                url: Some("https://example.com/mcp".into()),
+                headers: BTreeMap::new(),
+                oauth: None,
+                person: None,
+            };
+            add_connector(&store, connector).expect("add the connector");
+        }
+        let mut cfg: crate::store::BotConfig = serde_json::from_value(json!({
+            "id": "5f0c7a52-0000-4000-8000-000000000001", "name": "Worker", "backend": "claude",
+            "cwd": "/tmp", "connectors": ["notion"]
+        }))
+        .expect("valid bot");
+        let brief = connectors_brief(&store, &cfg).expect("brief");
+        assert!(brief.contains("Connectors on this computer: Notion, GitHub."), "{brief}");
+        assert!(brief.contains("This bot holds: Notion."), "{brief}");
+        assert!(brief.contains("never reach that service"), "{brief}");
+        cfg.connectors.clear();
+        let brief = connectors_brief(&store, &cfg).expect("brief");
+        assert!(!brief.contains("This bot holds"), "{brief}");
     }
 
     #[test]

@@ -9,6 +9,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::mpsc;
 
 mod cancellation;
+pub(crate) mod classification;
 mod composio;
 mod local;
 pub(crate) mod policy;

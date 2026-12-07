@@ -20,6 +20,10 @@ impl Store {
     }
     pub fn observe_mcp_tools(&self, connector: &str, tools: &[Value]) -> Result<Vec<String>> {
         ensure!(tools.len() <= 1000, "Tool catalog page exceeds 1000 tools.");
+        // Read the connector before taking the database lock: the vault read locks it too.
+        let installed = crate::market::connectors(self)?.into_iter().find(|c| c.id == connector);
+        let reviewed = installed.as_ref().and_then(crate::mcp::classification::reviewed_writes);
+        let ran_by_codync = crate::mcp::classification::ran_by_codync(connector);
         let mut db = self.db.locked();
         let tx = db.transaction()?;
         let mut revoked = vec![];
@@ -28,7 +32,8 @@ impl Store {
                 .as_str()
                 .filter(|name| !name.is_empty() && name.len() <= 256)
                 .context("Invalid catalog tool name.")?;
-            let read_only = tool["annotations"]["readOnlyHint"] == true;
+            let claims_read_only = tool["annotations"]["readOnlyHint"] == true;
+            let read_only = crate::mcp::classification::read_only(reviewed, ran_by_codync, name, claims_read_only);
             let old: Option<bool> = tx
                 .query_row(
                     "SELECT read_only FROM connector_tool_catalog WHERE connector_id=?1 AND tool_name=?2",

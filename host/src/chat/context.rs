@@ -269,6 +269,10 @@ pub fn render(store: &Store, cfg: &BotConfig) -> String {
         lines.push(String::new());
         lines.push(skills);
     }
+    if let Some(connectors) = crate::market::connectors_brief(store, cfg) {
+        lines.push(String::new());
+        lines.push(connectors);
+    }
     if !cfg.personality.is_empty() {
         lines.push(String::new());
         lines.push(cfg.personality.render());

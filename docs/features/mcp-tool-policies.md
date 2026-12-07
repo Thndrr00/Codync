@@ -7,11 +7,24 @@ This boundary does not sandbox independent tools/network access in an ACP harnes
 
 ## Exact approvals and defaults
 
-An explicit owner `allow`, `ask` or `deny` overrides the default. Otherwise,
-`readOnlyHint: true` observed in actual server metadata defaults to Allow;
-missing/false annotations default to Ask first. Caller arguments cannot supply
-those defaults. An annotation is a server trust choice, not proof of no effects;
-the owner may override it. Reset restores the observed server default.
+An explicit owner `allow`, `ask` or `deny` overrides the default. Otherwise the
+connector's origin decides, ported from `CopilotKit/OpenBot`'s governed MCP:
+
+- A connector installed from the shipped catalogue answers by its entry's
+  reviewed write list. A tool the entry names as a write asks first; any other
+  tool the server advertises is a read and defaults to Allow; a tool the server
+  has not advertised yet asks.
+- A custom server (a URL or command the user added, or the MCP Registry) has no
+  reviewed list: every tool it offers asks, whatever its own `readOnlyHint`
+  claims. An annotation is the server's word, not proof of no effects.
+- The Composio broker Codync runs itself is neither: its annotations are
+  Codync's own and are believed.
+
+Defaults never come from caller arguments, and the owner may override any of
+them. Reset restores the default above. The bot's profile lists the connectors
+on this computer and which ones it holds, and tells it to ask the user to add
+one it lacks instead of reaching that service through a browser, shell or
+direct request.
 
 The host saves exact arguments, tool, bot, connector and a one-hour expiration.
 Limits are 128 KiB per request and 100 unexpired pending/approved requests per bot.
