@@ -222,6 +222,10 @@ impl Services {
         if !matches!(parsed.scheme(), "http" | "https") {
             bail!("`url` must start with http:// or https://");
         }
+        // A sign-in in the address would be kept in plain text and shown to every paired phone.
+        if !parsed.username().is_empty() || parsed.password().is_some() {
+            bail!("Put the address without a user or password; each window signs in on its own page");
+        }
         let url = parsed.to_string();
         store.kv_set(&key(id, "url"), &url)?;
         // An address brings a cleared default back into use.
@@ -642,6 +646,10 @@ mod tests {
         let services = Services::new(&store);
         assert!(services.set_url(&store, "not-a-service", "https://x.test").is_err(), "unknown services are refused");
         assert!(services.set_url(&store, "gitea", "gitea.example.com").is_err(), "a bare host isn't an address");
+        assert!(
+            services.set_url(&store, "gitea", "https://me:secret@git.example.com").is_err(),
+            "a sign-in in the address would be stored in plain text and shown to every phone"
+        );
         assert!(services.set_url(&store, "gitea", "file:///etc/passwd").is_err(), "only http and https");
         services.set_url(&store, "gitea", " https://git.example.com/ ").expect("a real address");
         services.set_url(&store, "penpot", "https://design.example.com").expect("a real address");
