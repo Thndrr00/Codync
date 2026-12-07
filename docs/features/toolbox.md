@@ -5,9 +5,9 @@ that fit inside Codync and what each one costs. This feature turns that catalog 
 host knows: every entry, its license, how it enters, the document's verdict, and — for the entries that
 are a program — whether this computer has it and how to run it.
 
-A bot gets four tools: `list_tools`, to see what is installed and what it does, `run_tool`, to run
-one with arguments, and `start_tool`/`stop_tool` for the engines the host knows how to run. A person
-gets `codync-host tools`.
+A bot gets five tools: `list_tools`, to see what is installed and what it does, `run_tool`, to run
+one with arguments, `start_tool`/`stop_tool` for the engines the host knows how to run, and
+`dashboard_url` for where a running one answers. A person gets `codync-host tools`.
 
 Nothing is packaged yet. A tool runs only where the user installed it, found on `PATH` or in the
 `tools` folder beside the host; the modes that need a port, a crate or a service stay listed but not
@@ -44,6 +44,7 @@ process to every session.
 | `run_tool {tool, args?, folder?, stdin?, timeoutSeconds?}` | Runs one installed program with exactly those arguments in the bot's project (or `folder`, relative to it) and answers with its exit code, stdout, stderr and how long it took. |
 | `start_tool {tool}` | Starts an engine whose entry names a port (Ollama, Qdrant, Meilisearch, Node-RED, VictoriaMetrics, Syncthing, MinIO, ntfy, Mailpit) and waits until it answers, up to 45 s. Under Ask it waits on a card first. |
 | `stop_tool {tool}` | Stops one this host started, with everything it started. |
+| `dashboard_url {tool}` | Where a running engine's dashboard answers, and where the person opens it (Settings, Tools); it refuses when the engine isn't running. |
 
 A bot hears about them in one line of its instructions (`BRIEF`), next to dev servers: check the list
 before saying a format, a medium or a document can't be handled.

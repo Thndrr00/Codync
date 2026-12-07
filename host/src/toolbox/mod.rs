@@ -45,7 +45,7 @@ pub const DASHBOARD: &str = "dashboard_url";
 pub const TOOLS: [&str; 4] = [LIST, RUN, START, STOP];
 
 /// What every bot's instructions say about them.
-pub const BRIEF: &str = "Local tools: the user's computer has programs from Codync's open catalog (ffmpeg, ripgrep, jq, Tesseract, whisper.cpp and many more). list_tools shows what is installed and what it does; run_tool runs one with arguments and reads its output. Prefer them to writing the same thing by hand, and check list_tools before saying a format, a media file or a document can't be handled.";
+pub const BRIEF: &str = "Local tools: the user's computer has programs from Codync's open catalog (ffmpeg, ripgrep, jq, Tesseract, whisper.cpp and many more). list_tools shows what is installed and what it does; run_tool runs one with arguments and reads its output; start_tool and stop_tool run the engines that name a port, and dashboard_url says where a running one answers (the person opens it in Settings, Tools). Prefer them to writing the same thing by hand, and check list_tools before saying a format, a media file or a document can't be handled.";
 
 /// Most tools one listing returns.
 const MAX_LISTED: usize = 200;
