@@ -89,7 +89,7 @@ export const docSections: { title: string; pages: DocPage[] }[] = [
         slug: "services",
         title: "Your own services",
         description:
-          "Open your own Penpot, Gitea, Grafana and other self-hosted services in a window of Codync, with their own sign-in and update check.",
+          "Open your own Penpot, Gitea, Grafana and other self-hosted services in a window of Codync, with their own sign-in, update check and update line.",
       },
       {
         slug: "artifacts",
