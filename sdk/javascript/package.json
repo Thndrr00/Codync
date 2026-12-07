@@ -27,7 +27,7 @@
   "publishConfig": { "access": "public" },
   "scripts": {
     "test": "node --test",
-    "typecheck": "tsc --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext --lib ES2022,DOM index.d.ts"
+    "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": { "eventsource": "^4.0.0" },
   "devDependencies": { "typescript": "^5.7.0" },

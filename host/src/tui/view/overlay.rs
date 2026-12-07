@@ -217,6 +217,7 @@ pub(super) fn overlay(buf: &mut Buffer, area: Rect, app: &mut App, top: &Overlay
         Overlay::Network(n) => super::network::network(buf, area, n),
         Overlay::Rules(s) => super::rules::rules(buf, area, s),
         Overlay::Notifications(s) => super::notifications::notifications(buf, area, app, s),
+        Overlay::Webhooks(s) => super::webhooks::webhooks(buf, area, app, s),
         Overlay::Channels(s) => super::channels::channels(buf, area, s),
         Overlay::Beliefs(s) => super::beliefs::beliefs(buf, area, s),
         Overlay::Proposals(s) => super::proposals::proposals(buf, area, s),

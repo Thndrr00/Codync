@@ -1,8 +1,8 @@
 import { Observable } from '../lib/observable.ts'
 import type { HostClient } from '../client/host-client'
 
-export type EventKind = 'bot' | 'entry' | 'artifact'
-export const EVENT_KINDS: readonly EventKind[] = ['bot', 'entry', 'artifact']
+export type EventKind = 'bot' | 'entry' | 'artifact' | 'routine' | 'approval' | 'report'
+export const EVENT_KINDS: readonly EventKind[] = ['bot', 'entry', 'artifact', 'routine', 'approval', 'report']
 
 export interface EventDelivery {
   id: string
@@ -14,7 +14,18 @@ export interface EventDelivery {
   httpStatus: number | null
 }
 
-export interface EventWebhookStatus {
+export interface EventWebhook {
+  id: string
+  url: string
+  events: EventKind[]
+  secret: boolean
+  lastDelivery: EventDelivery | null
+}
+
+export interface EventWebhookList {
+  subscriptions: EventWebhook[]
+  kinds: EventKind[]
+  /** The first subscription, flat: what an app that knew only one webhook reads. */
   url: string | null
   events: EventKind[]
   secret: boolean
@@ -22,14 +33,20 @@ export interface EventWebhookStatus {
 }
 
 /**
- * The computer's one event webhook: where metadata-only events go, which kinds, and the last delivery.
- * The host keeps the signing secret in its vault and never returns it.
+ * The computer's event webhooks: one address and set of kinds per subscription, and each one's last
+ * delivery. The host keeps every signing secret in its vault and never returns it.
  */
 export class EventWebhookStore extends Observable {
-  status: EventWebhookStatus | null = null
+  subscriptions: EventWebhook[] = []
+  /** Every kind the host offers; falls back to the built-in list on an older host. */
+  kinds: EventKind[] = [...EVENT_KINDS]
   url = ''
   events = new Set<EventKind>(['entry'])
   secret = ''
+  /** The subscription being edited; null while adding a new one. */
+  editing: string | null = null
+  /** True while the form is for a subscription not saved yet, so a reload keeps what was typed. */
+  creating = false
   loading = false
   busy = false
   error: string | null = null
@@ -46,45 +63,94 @@ export class EventWebhookStore extends Observable {
     this.changed()
   }
 
-  /** A secret is needed the first time; an existing one is kept when the field is left empty. */
+  /** Starts a new subscription with the fields cleared. */
+  add() {
+    this.editing = null
+    this.creating = true
+    this.url = ''
+    this.secret = ''
+    this.events = new Set(['entry'])
+    this.error = null
+    this.changed()
+  }
+
+  /** Loads one saved subscription into the form. */
+  edit(subscription: EventWebhook) {
+    this.editing = subscription.id
+    this.creating = false
+    this.url = subscription.url
+    this.secret = ''
+    this.events = new Set(subscription.events)
+    this.error = null
+    this.changed()
+  }
+
+  /** Cancels the edit: the form shows the first subscription, or nothing to save. */
+  cancel() {
+    this.editing = null
+    this.creating = false
+    this.fill(this.subscriptions[0])
+    this.error = null
+    this.changed()
+  }
+
+  /** A secret is needed for a new one; an existing one is kept when the field is left empty. */
   get canSave(): boolean {
+    const saved = this.editing ? this.subscriptions.some((s) => s.id === this.editing) : false
     return !this.busy && this.url.trim() !== '' && this.events.size > 0
-      && (this.secret !== '' || this.status?.secret === true)
+      && (this.secret !== '' || saved)
   }
 
   async load() {
     this.loading = true; this.error = null; this.changed()
-    try { this.apply(await (await this.client()).call<EventWebhookStatus>('eventWebhooks', {})) }
-    catch (error) { this.error = message(error) }
+    try {
+      const answer = await (await this.client()).call<EventWebhookList>('eventWebhooks', {})
+      this.apply(answer)
+      if (this.editing && !this.subscriptions.some((s) => s.id === this.editing)) this.cancel()
+    } catch (error) { this.error = message(error) }
     finally { this.loading = false; this.changed() }
   }
 
   async save() {
     if (!this.canSave) return
-    const body: { url: string; events: EventKind[]; secret?: string } = {
-      url: this.url.trim(), events: EVENT_KINDS.filter((kind) => this.events.has(kind)),
+    const body: { id?: string; create?: boolean; url: string; events: EventKind[]; secret?: string } = {
+      url: this.url.trim(), events: this.kinds.filter((kind) => this.events.has(kind)),
     }
-    if (this.secret) body.secret = this.secret
-    await this.run(body)
+    if (this.editing) body.id = this.editing
+    else body.create = true    if (this.secret) body.secret = this.secret
+    await this.run(() => (this.client().then((c) => c.call<EventWebhookList>('setEventWebhook', body))))
   }
 
-  /** Removes the address and its secret; nothing more is sent. */
-  async remove() { await this.run({ url: '' }) }
+  /** Removes one subscription and its secret; nothing more is sent to it. */
+  async remove(id: string) { await this.run(() => this.client().then((c) => c.call<EventWebhookList>('deleteEventWebhook', { id }))) }
 
-  private async run(body: Record<string, unknown>) {
+  private async run(request: () => Promise<EventWebhookList>) {
     if (this.busy) return
+    const edited = this.editing
     this.busy = true; this.error = null; this.changed()
     try {
-      this.apply(await (await this.client()).call<EventWebhookStatus>('setEventWebhook', body))
+      this.apply(await request())
       this.secret = ''
+      this.creating = false
+      // An edited webhook stays on screen; a new one falls back to the first saved.
+      this.editing = edited && this.subscriptions.some((s) => s.id === edited) ? edited : null
+      if (edited && this.editing) this.fill(this.subscriptions.find((s) => s.id === edited))
+      else this.fill(this.subscriptions[0])
     } catch (error) { this.error = message(error) }
     finally { this.busy = false; this.changed() }
   }
 
-  private apply(status: EventWebhookStatus) {
-    this.status = status
-    this.url = status.url ?? ''
-    if (status.events.length) this.events = new Set(status.events)
+  private apply(answer: EventWebhookList) {
+    this.subscriptions = answer.subscriptions ?? []
+    if (answer.kinds?.length) this.kinds = answer.kinds
+    // Keep a new form's typed address while the list reloads.
+    if (this.editing === null && !this.creating) this.fill(this.subscriptions[0])
+  }
+
+  /** Shows one subscription in the form; an absent one clears the address and kinds. */
+  private fill(subscription: EventWebhook | undefined) {
+    this.url = subscription?.url ?? ''
+    this.events = new Set(subscription?.events.length ? subscription.events : ['entry'])
   }
 }
 

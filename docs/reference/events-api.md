@@ -34,18 +34,24 @@ Calls and reports share the same endpoint:
   `failed` and retried by the host. `retryProblemReport {id}` tries a failed report again now.
   `problemReports` lists the newest 20 kept on the computer.
 
-## Event webhook
+## Event webhooks
 
-One address per computer receives a signed POST for each live `bot`, `entry` or `artifact` event
-the owner selects. Only this computer may read or change it (`eventWebhooks`,
-`setEventWebhook` are local-only; a paired device gets 403). The desktop app sets it under
-**Settings → Diagnostics → Event webhook**.
+Each computer keeps **several** signed webhooks, one address and set of event kinds apiece. Only
+this computer may read or change them (`eventWebhooks`, `setEventWebhook` and `deleteEventWebhook`
+are local-only; a paired device gets 403). The desktop app manages them under
+**Settings → Diagnostics → Event webhooks**, and the terminal under its Event webhooks screen.
 
-- `eventWebhooks` → `{url, events, secret: boolean, lastDelivery}`. The secret is never returned.
-- `setEventWebhook {url, events, secret?}` saves it. HTTPS, or plain HTTP on this computer; no
-  credentials or fragment in the URL. The secret (32–256 bytes) is required the first time and is
-  kept in the encrypted vault; leave it out to keep the saved one. An empty `url` removes the
-  address, its secret and the delivery receipt.
+- `eventWebhooks` → `{subscriptions: [{id, url, events, secret: boolean, lastDelivery}], kinds,
+  url, events, secret, lastDelivery}`. `kinds` lists every kind a subscription may select, so a
+  client never hard-codes the catalogue. The `url`/`events`/`secret`/`lastDelivery` fields repeat
+  the **first** subscription, so a client that knew a single webhook keeps working.
+- `setEventWebhook {id?, url, events, secret?}` saves one. Leave `id` out to add a subscription;
+  pass it to edit that one. `events` is any of `bot`, `entry`, `artifact`, `routine`, `approval`
+  and `report`. HTTPS, or plain HTTP on this computer; no credentials or fragment in the URL, and
+  two subscriptions can't share an address. The secret (32–256 bytes) is required for a new one and
+  is kept in the encrypted vault; leave it out to keep the saved one. An empty `url` removes the
+  subscription it names (or the first), with its secret and receipt. At most eight per computer.
+- `deleteEventWebhook {id}` removes one and its secret.
 
 The body is metadata only, never message text, paths or credentials:
 
@@ -53,13 +59,26 @@ The body is metadata only, never message text, paths or credentials:
 {"version":1,"id":"<uuid>","event":"entry","at":1767225600000,"rev":4182,"entityId":"<entry id>","botId":"<bot id>"}
 ```
 
-Entry events fire once a message settles (the user's message, a final reply, a call line or confirmed call decisions); streaming updates, tool steps and internal entries are never sent. `X-Codync-Signature: sha256=<hex HMAC-SHA256 of the raw body>`.
-Delivery is live and best effort: three attempts (1 s, 2 s backoff), a five-second timeout, no
-redirects; a 4xx other than 408 or 429 stops the retries. Removing or changing the address stops
-outstanding retries. `lastDelivery` keeps the id, kind, rev, attempts, state and HTTP status, never
-the response body. A receiver that missed events reconciles with `/events?since=<rev>`, and drops
-an `id` it already processed. The host tests the delivery against a local receiver: the exact signed
-bytes, the retry after two 5xx answers, and the single attempt a 400 ends.
+`event` is one of:
+
+- `entry`: a message settles (the user's message, a final reply, a call line or confirmed call
+  decisions); streaming updates, tool steps and internal entries are never sent.
+- `bot` and `artifact`: the bot or artifact changed.
+- `approval`: an approval card is posted (`state` `pending`) or answered (`state` `answered`);
+  `entityId` is the card, and the card's own prompt never leaves the computer.
+- `routine`: a routine run ends. `entityId` is the run, `routineId` names its routine, and `state`
+  is the run's status (`succeeded`, `failed`, `interrupted`, `cancelled`).
+- `report`: a problem report changes state (`sending`, `sent`, `failed`), so a support automation
+  sees it without the report's text.
+
+`X-Codync-Signature: sha256=<hex HMAC-SHA256 of the raw body>` uses that subscription's secret.
+Delivery is live and best effort: three attempts (1 s, then 2 s backoff), a five-second timeout, no
+redirects; a 4xx other than 408 or 429 stops the retries. Removing or changing a subscription stops
+its outstanding retries. Each subscription keeps its own `lastDelivery` (id, kind, rev, attempts,
+state and HTTP status, never the response body). A receiver that missed events reconciles with
+`/events?since=<rev>`, and drops an `id` it already processed. The host tests delivery against a
+local HTTP receiver: the exact signed bytes, the retry after two 5xx answers, the backoff between
+attempts, and the single attempt a 400 ends.
 
 
 ## JavaScript SDK
@@ -76,11 +95,14 @@ const event = verifyEventWebhook(rawBody, request.headers['x-codync-signature'],
 
 `HostClient` refuses non-loopback origins and URLs with credentials, never retries a call, and
 keeps the `since` cursor across reconnects. Its typed methods cover search, call transcripts and
-notes, problem reports (including `retryProblemReport`), and the event webhook; `subscribe(...,
-{types})` filters the event names without losing the revision cursor. `verifyEventWebhook` checks the
-signature over the exact bytes, the body size and a five-minute clock window. `npm test` runs its
-Node tests and `npm run typecheck` checks `index.d.ts`; `npm pack --dry-run` shows the published
-files. The package README has examples for plugins and external automations.
+notes, problem reports (including `retryProblemReport`), and the event webhooks
+(`eventWebhooks`, `setEventWebhook` and `deleteEventWebhook`, one of several subscriptions at a
+time); `subscribe(..., {types})` filters the event names without losing the revision cursor.
+`eventKinds` lists `bot`, `entry`, `artifact`, `routine`, `approval` and `report`, the kinds a
+subscription may select. `verifyEventWebhook` checks the signature over the exact bytes, the body
+size, a five-minute clock window and a known event kind. `npm test` runs its Node tests, `npm run
+typecheck` checks `index.d.ts` against `tsconfig.json` (CI runs both), and `npm pack --dry-run`
+shows the published files. The package README has examples for plugins and external automations.
 
 ## Compatibility
 

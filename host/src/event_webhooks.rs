@@ -1,98 +1,263 @@
-//! Opt-in metadata-only event delivery for external automation.
+//! Opt-in metadata-only event delivery for external automation: several signed subscriptions per
+//! computer, each with its own address, event kinds, signing secret and delivery receipt.
 use crate::{hub::Hub, store::Store};
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{sync::Arc, time::Duration};
 
-const CONFIG: &str = "events.webhook.config";
-const SECRET: &str = "events.webhook.secret";
-const STATUS: &str = "events.webhook.status";
-const KINDS: &[&str] = &["bot", "entry", "artifact"];
+/// The saved subscriptions, as `[{"id","url","events"}]`.
+const SUBSCRIPTIONS: &str = "events.webhook.subscriptions";
+/// The single webhook an earlier host saved; read once and kept as the `default` subscription, so
+/// an upgrade never loses a configured address or its secret.
+const LEGACY_CONFIG: &str = "events.webhook.config";
+/// The kinds a subscription can ask for. The host names them so every client offers the same list.
+const KINDS: &[&str] = &["bot", "entry", "artifact", "routine", "approval", "report"];
+/// The first subscription keeps the earlier host's vault and receipt slots, so a saved secret is
+/// not re-encrypted (or read) merely to upgrade. Every other one has its own `<slot>.<id>`.
+const DEFAULT_ID: &str = "default";
 const ATTEMPTS: u32 = 3;
+const MAX_SUBSCRIPTIONS: usize = 8;
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
-struct Config {
+struct Subscription {
+    id: String,
     url: String,
     events: Vec<String>,
 }
 
+impl Subscription {
+    fn wants(&self, kind: &str) -> bool {
+        self.events.iter().any(|name| name == kind)
+    }
+}
+
 pub(crate) async fn call(hub: &Arc<Hub>, method: &str, body: &Value) -> Result<Value> {
-    if method == "eventWebhooks" {
-        return view(&hub.store);
+    match method {
+        "eventWebhooks" => view(&hub.store),
+        "setEventWebhook" => set(hub, body).await,
+        "deleteEventWebhook" => delete(hub, body),
+        other => bail!("Unknown event webhook method {other}"),
     }
-    ensure!(method == "setEventWebhook", "Unknown event webhook method");
+}
+
+/// The vault slot holding one subscription's signing secret.
+fn secret_slot(id: &str) -> String {
+    if id == DEFAULT_ID { "events.webhook.secret".into() } else { format!("events.webhook.secret.{id}") }
+}
+
+/// The receipt of one subscription's last delivery.
+fn status_slot(id: &str) -> String {
+    if id == DEFAULT_ID { "events.webhook.status".into() } else { format!("events.webhook.status.{id}") }
+}
+
+/// Every saved subscription, in the order the person added them. A host that upgraded from the
+/// single webhook reads it as `default`; nothing is written until the next save.
+fn saved(store: &Store) -> Result<Vec<Subscription>> {
+    if let Some(raw) = store.kv_get(SUBSCRIPTIONS) {
+        return serde_json::from_str(&raw).context("The saved event webhooks are unreadable");
+    }
+    let legacy = store
+        .kv_get(LEGACY_CONFIG)
+        .map(|raw| serde_json::from_str::<LegacyConfig>(&raw).context("The saved event webhook is unreadable"))
+        .transpose()?;
+    Ok(legacy
+        .map(|legacy| Subscription { id: DEFAULT_ID.into(), url: legacy.url, events: legacy.events })
+        .into_iter()
+        .collect())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LegacyConfig {
+    url: String,
+    events: Vec<String>,
+}
+
+fn write(store: &Store, subscriptions: &[Subscription]) -> Result<()> {
+    store.kv_set(SUBSCRIPTIONS, &serde_json::to_string(subscriptions)?)?;
+    // The single webhook an earlier host kept is now one row of this list.
+    store.kv_delete(LEGACY_CONFIG)
+}
+
+/// One subscription as the apps see it: never the secret itself, only whether one is saved.
+fn shown(store: &Store, subscription: &Subscription) -> Result<Value> {
+    let status: Option<Value> =
+        store.kv_get(&status_slot(&subscription.id)).map(|raw| serde_json::from_str(&raw)).transpose()?;
+    Ok(json!({
+        "id": subscription.id,
+        "url": subscription.url,
+        "events": subscription.events,
+        "secret": store.kv_get(&secret_slot(&subscription.id)).is_some(),
+        "lastDelivery": status,
+    }))
+}
+
+fn view(store: &Store) -> Result<Value> {
+    let subscriptions = saved(store)?;
+    let shown: Vec<Value> =
+        subscriptions.iter().map(|subscription| shown(store, subscription)).collect::<Result<_>>()?;
+    // The first subscription is repeated flat: an app from before several webhooks read exactly
+    // these fields, and it can still see (and remove) the one it saved.
+    let first = shown.first().cloned().unwrap_or(Value::Null);
+    Ok(json!({
+        "subscriptions": shown,
+        "kinds": KINDS,
+        "url": first["url"].clone(),
+        "events": first["events"].clone(),
+        "secret": first["secret"].clone(),
+        "lastDelivery": first["lastDelivery"].clone(),
+    }))
+}
+
+/// `setEventWebhook {id?, url, events, secret?, create?}`: saves a subscription. With `id` it edits
+/// that one; with `create` it adds a new one; with neither it edits the first saved subscription (or
+/// adds the first), which is exactly what a client that knew only one webhook expects. An empty
+/// `url` removes the one `id` names (or the first).
+async fn set(hub: &Arc<Hub>, body: &Value) -> Result<Value> {
     let url = body["url"].as_str().context("url is required")?.trim();
+    let mut subscriptions = saved(&hub.store)?;
+    let requested = body["id"].as_str().map(str::trim).filter(|id| !id.is_empty());
+    let create = body["create"].as_bool() == Some(true);
     if url.is_empty() {
-        hub.store.kv_delete(CONFIG)?;
-        hub.store.kv_delete(SECRET)?;
-        hub.store.kv_delete(STATUS)?;
+        // The earlier single webhook was "the" one to remove, so an app that never named an id
+        // removes the subscription it was shown.
+        let id = requested.map(str::to_owned).or_else(|| subscriptions.first().map(|s| s.id.clone()));
+        let Some(id) = id else { return view(&hub.store) };
+        ensure!(subscriptions.iter().any(|s| s.id == id), "That event webhook is not saved");
+        subscriptions.retain(|s| s.id != id);
+        write(&hub.store, &subscriptions)?;
+        clear(&hub.store, &id)?;
         return view(&hub.store);
     }
-    let config = checked_config(url, &body["events"])?;
-    let secret = match body.get("secret") {
-        Some(value) => {
-            let secret = value.as_str().context("secret must be a string")?;
-            ensure!(
-                (32..=256).contains(&secret.len()) && !secret.chars().any(char::is_control),
-                "Use a signing secret of 32–256 bytes without control characters"
-            );
-            Some(secret)
+    let (url, events) = checked(url, &body["events"])?;
+    let id = match requested {
+        Some(id) => {
+            ensure!(subscriptions.iter().any(|s| s.id == id), "That event webhook is not saved");
+            id.to_owned()
         }
-        None => None,
+        // No id and no `create`: edit the first, as a client from before several webhooks expects.
+        None if !create && !subscriptions.is_empty() => subscriptions[0].id.clone(),
+        None => {
+            ensure!(subscriptions.len() < MAX_SUBSCRIPTIONS, "Use at most {MAX_SUBSCRIPTIONS} event webhooks");
+            let id = uuid::Uuid::new_v4().to_string();
+            subscriptions.push(Subscription { id: id.clone(), url: url.clone(), events: events.clone() });
+            id
+        }
     };
-    if let Some(secret) = secret {
+    ensure!(
+        !subscriptions.iter().any(|s| s.id != id && s.url.eq_ignore_ascii_case(&url)),
+        "That address already has an event webhook; edit it instead"
+    );
+    if let Some(secret) = body.get("secret") {
+        let secret = secret.as_str().context("secret must be a string")?;
+        ensure!(
+            (32..=256).contains(&secret.len()) && !secret.chars().any(char::is_control),
+            "Use a signing secret of 32–256 bytes without control characters"
+        );
         crate::market::vault::unlock(hub.clone()).await.context("Unlocking event webhook credentials")?;
-        crate::market::vault::write(&hub.store, SECRET, secret)?;
+        crate::market::vault::write(&hub.store, &secret_slot(&id), secret)?;
     } else {
-        ensure!(hub.store.kv_get(SECRET).is_some(), "A signing secret is required");
+        ensure!(hub.store.kv_get(&secret_slot(&id)).is_some(), "A signing secret is required for a new event webhook");
     }
-    hub.store.kv_set(CONFIG, &serde_json::to_string(&config)?)?;
-    hub.store.kv_delete(STATUS)?;
+    if let Some(subscription) = subscriptions.iter_mut().find(|s| s.id == id) {
+        subscription.url = url;
+        subscription.events = events;
+    }
+    write(&hub.store, &subscriptions)?;
+    // The address or its selection changed: the earlier receipt no longer describes it.
+    hub.store.kv_delete(&status_slot(&id))?;
     view(&hub.store)
 }
 
-fn checked_config(url: &str, events: &Value) -> Result<Config> {
+/// `deleteEventWebhook {id}`: removes one subscription and its secret.
+fn delete(hub: &Arc<Hub>, body: &Value) -> Result<Value> {
+    let id = body["id"].as_str().context("id is required")?;
+    let subscriptions = saved(&hub.store)?;
+    ensure!(subscriptions.iter().any(|s| s.id == id), "That event webhook is not saved");
+    let kept: Vec<Subscription> = subscriptions.into_iter().filter(|s| s.id != id).collect();
+    write(&hub.store, &kept)?;
+    clear(&hub.store, id)?;
+    view(&hub.store)
+}
+
+fn clear(store: &Store, id: &str) -> Result<()> {
+    store.kv_delete(&status_slot(id))?;
+    store.kv_delete(&secret_slot(id))?;
+    Ok(())
+}
+
+/// The address and kinds of one subscription, checked before it is saved.
+fn checked(url: &str, events: &Value) -> Result<(String, Vec<String>)> {
     ensure!(url.len() <= 2048, "The webhook URL is too long");
     // The design checker names its own feature, so give this setting its own sentence.
     let url = crate::design::webhooks::checked_url(url).map_err(|_| {
         anyhow::anyhow!("Use an HTTPS address, or plain HTTP on this computer, without a password or #fragment")
     })?;
     let names: Vec<String> = serde_json::from_value(events.clone()).context("events must be an array of names")?;
-    ensure!(!names.is_empty() && names.len() <= KINDS.len(), "Select bot, entry or artifact events");
-    ensure!(names.iter().all(|name| KINDS.contains(&name.as_str())), "Select bot, entry or artifact events");
+    ensure!(!names.is_empty() && names.len() <= KINDS.len(), "Select at least one event kind");
+    ensure!(names.iter().all(|name| KINDS.contains(&name.as_str())), "Select one of the event kinds this host offers");
     let events = KINDS.iter().filter(|name| names.iter().any(|n| n == **name)).map(|s| (*s).to_owned()).collect();
-    Ok(Config { url, events })
+    Ok((url, events))
 }
 
-fn config(store: &Store) -> Result<Option<Config>> {
-    store.kv_get(CONFIG).map(|s| serde_json::from_str(&s).context("The saved event webhook is unreadable")).transpose()
-}
-
-fn view(store: &Store) -> Result<Value> {
-    let config = config(store)?;
-    let status: Option<Value> = store.kv_get(STATUS).map(|s| serde_json::from_str(&s)).transpose()?;
-    Ok(json!({"url":config.as_ref().map(|c| &c.url),
-        "events":config.as_ref().map(|c| c.events.clone()).unwrap_or_default(),
-        "secret":store.kv_get(SECRET).is_some(),"lastDelivery":status}))
+/// What kind a host event is for a subscription, or none when a webhook never carries it.
+fn kind(event: &Value) -> Option<&'static str> {
+    match event["type"].as_str()? {
+        "bot" => Some("bot"),
+        "artifact" => Some("artifact"),
+        "routine" => Some("routine"),
+        "report" => Some("report"),
+        "entry" => {
+            let entry = &event["entry"];
+            if entry["kind"] == "permission" {
+                // An approval card is its own kind: it needs a person, not a chat reader.
+                match entry["data"]["status"].as_str() {
+                    Some("pending" | "answered") => Some("approval"),
+                    _ => None,
+                }
+            } else {
+                Some("entry")
+            }
+        }
+        _ => None,
+    }
 }
 
 /// Never serialize the original event: it may contain messages, credentials or file paths.
 fn metadata(event: &Value) -> Option<Value> {
-    let kind = event["type"].as_str()?;
-    if !KINDS.contains(&kind) {
-        return None;
-    }
-    let entity = &event[kind];
+    let kind = kind(event)?;
+    let entity = match kind {
+        "bot" => &event["bot"],
+        "artifact" => &event["artifact"],
+        "routine" => &event["routine"],
+        "report" => &event["report"],
+        _ => &event["entry"],
+    };
     if kind == "entry" && !settled_message(entity) {
         return None;
     }
     let id = entity["id"].as_str()?;
     let rev = event["rev"].as_i64()?;
-    Some(json!({"version":1,"id":uuid::Uuid::new_v4().to_string(),"event":kind,
-        "at":crate::store::now_ms(),"rev":rev,"entityId":id,
-        "botId":if kind == "bot" { Some(id) } else { entity["botId"].as_str() }}))
+    let bot = if kind == "bot" { Some(id) } else { entity["botId"].as_str() };
+    let mut payload = json!({"version":1,"id":uuid::Uuid::new_v4().to_string(),"event":kind,
+        "at":crate::store::now_ms(),"rev":rev,"entityId":id,"botId":bot});
+    let state = match kind {
+        "approval" => entity["data"]["status"].as_str(),
+        "routine" | "report" => entity["state"].as_str(),
+        _ => None,
+    };
+    if let Some(state) = state {
+        payload["state"] = state.into();
+    }
+    // A run belongs to its routine; the id lets a receiver read the routine's history.
+    if kind == "routine"
+        && let Some(routine) = entity["routineId"].as_str()
+    {
+        payload["routineId"] = routine.into();
+    }
+    Some(payload)
 }
 
 /// Chat messages once they settle: the user's, a final reply, and call or decision notices.
@@ -111,7 +276,8 @@ fn settled_message(entry: &Value) -> bool {
     }
 }
 
-/// Best-effort live delivery, bounded by the hub's broadcast buffer. No event history is exported.
+/// Best-effort live delivery to every subscription that wants the event, bounded by the hub's
+/// broadcast buffer. No event history is exported.
 pub(crate) async fn run(hub: Arc<Hub>) {
     let mut events = hub.events.subscribe();
     loop {
@@ -124,36 +290,64 @@ pub(crate) async fn run(hub: Arc<Hub>) {
             }
         };
         let Some(payload) = metadata(&event) else { continue };
-        if let Err(error) = send(&hub, &payload).await {
+        if let Err(error) = fan_out(&hub, &payload).await {
             tracing::warn!(error = format!("{error:#}"), "event webhook delivery failed");
         }
     }
 }
 
-async fn send(hub: &Arc<Hub>, payload: &Value) -> Result<()> {
+/// Delivers one event to each subscription that selected its kind.
+pub(crate) async fn fan_out(hub: &Arc<Hub>, payload: &Value) -> Result<()> {
     let store = &hub.store;
-    let Some(config) = config(store)? else { return Ok(()) };
-    if !config.events.iter().any(|kind| payload["event"] == kind.as_str()) {
+    let kind = payload["event"].as_str().unwrap_or_default();
+    let wanted: Vec<Subscription> = saved(store)?.into_iter().filter(|s| s.wants(kind)).collect();
+    if wanted.is_empty() {
         return Ok(());
     }
     // After a restart the vault key is not cached until something unlocks it.
     crate::market::vault::unlock(hub.clone()).await.context("Unlocking event webhook credentials")?;
-    let secret = crate::market::vault::read(store, SECRET)?.context("The event signing secret is unavailable")?;
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(5))
         .redirect(reqwest::redirect::Policy::none())
         .build()?;
+    let delays = retry_delays();
+    for subscription in wanted {
+        let Some(secret) = crate::market::vault::read(store, &secret_slot(&subscription.id))
+            .with_context(|| format!("Reading the signing secret of {}", subscription.url))?
+        else {
+            tracing::warn!(url = subscription.url.as_str(), "event webhook has no signing secret; not delivered");
+            continue;
+        };
+        if let Err(error) = deliver(hub, &client, &subscription, &secret, payload, &delays).await {
+            tracing::warn!(
+                url = subscription.url.as_str(),
+                error = format!("{error:#}"),
+                "event webhook delivery failed"
+            );
+        }
+    }
+    Ok(())
+}
+
+async fn deliver(
+    hub: &Arc<Hub>,
+    client: &reqwest::Client,
+    subscription: &Subscription,
+    secret: &str,
+    payload: &Value,
+    delays: &[Duration],
+) -> Result<()> {
+    let store = &hub.store;
     // Disabling or replacing an endpoint stops its outstanding retries.
-    let saved = serde_json::to_string(&config)?;
-    let attempted =
-        post(&client, &config.url, &secret, payload, || store.kv_get(CONFIG).as_deref() == Some(saved.as_str())).await;
+    let unchanged = || saved(store).is_ok_and(|rows| rows.iter().any(|row| row == subscription));
+    let attempted = post(client, &subscription.url, secret, payload, delays, unchanged).await;
     if attempted.cancelled {
         // The address or the selection changed: this delivery no longer belongs to anyone.
         return Ok(());
     }
     // Keep no response body or URL in the receipt; either can contain private data.
     store.kv_set(
-        STATUS,
+        &status_slot(&subscription.id),
         &json!({"id":payload["id"],"at":crate::store::now_ms(),
         "event":payload["event"],"rev":payload["rev"],"attempts":attempted.attempts,
         "state":if attempted.delivered {"delivered"} else {"failed"},"httpStatus":attempted.status})
@@ -165,6 +359,11 @@ async fn send(hub: &Arc<Hub>, payload: &Value) -> Result<()> {
     bail!("Receiver did not accept the event (HTTP {:?})", attempted.status)
 }
 
+/// The waits between the first event and its two retries: one second, then two.
+fn retry_delays() -> Vec<Duration> {
+    (1..ATTEMPTS).map(|attempt| Duration::from_secs(u64::from(attempt))).collect()
+}
+
 struct Attempted {
     delivered: bool,
     status: Option<u16>,
@@ -173,13 +372,15 @@ struct Attempted {
     cancelled: bool,
 }
 
-/// Delivers one event with the retry policy, and answers what the last attempt saw. `may_continue` is
-/// asked before every attempt, so disabling or replacing the endpoint stops a retry already waiting.
+/// Delivers one event with the retry policy, and answers what the last attempt saw. `may_continue`
+/// is asked before every attempt, so disabling or replacing the endpoint stops a retry already
+/// waiting; `delays` is the wait after each failed attempt, in order.
 async fn post(
     client: &reqwest::Client,
     url: &str,
     secret: &str,
     payload: &Value,
+    delays: &[Duration],
     mut may_continue: impl FnMut() -> bool,
 ) -> Attempted {
     let body = payload.to_string();
@@ -205,10 +406,8 @@ async fn post(
         if !retryable(status) {
             break;
         }
-        if attempt < ATTEMPTS {
-            // A test does not wait three seconds for the same policy.
-            let seconds = if cfg!(test) { 0 } else { u64::from(attempt) };
-            tokio::time::sleep(Duration::from_secs(seconds)).await;
+        if let Some(delay) = delays.get(attempt as usize - 1).filter(|_| attempt < ATTEMPTS) {
+            tokio::time::sleep(*delay).await;
         }
     }
     Attempted { delivered: false, status, attempts, cancelled: false }
@@ -221,154 +420,4 @@ fn retryable(status: Option<u16>) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use tokio::io::AsyncWriteExt as _;
-    #[test]
-    fn payloads_contain_only_approved_metadata() {
-        let payload = metadata(&json!({"type":"entry","rev":4,"entry":{"id":"e","botId":"b","kind":"user",
-            "data":{"text":"private message","token":"secret","path":"/private"}}}))
-        .unwrap();
-        assert_eq!(payload["entityId"], "e");
-        assert_eq!(payload["botId"], "b");
-        let text = payload.to_string();
-        for private in ["private message", "secret", "/private", "data"] {
-            assert!(!text.contains(private));
-        }
-        assert!(metadata(&json!({"type":"call","rev":4,"call":"private"})).is_none());
-        assert!(
-            metadata(&json!({"type":"entry","rev":4,"entry":{"id":"e","kind":"user","data":{"internal":true}}}))
-                .is_none()
-        );
-        for (kind, data) in [("agent", json!({"text":"partial"})), ("tool", json!({})), ("notice", json!({"text":"x"}))]
-        {
-            let event = json!({"type":"entry","rev":5,"entry":{"id":"e","botId":"b","kind":kind,"data":data}});
-            assert!(metadata(&event).is_none(), "{kind} is not a settled message");
-        }
-        let reply = json!({"type":"entry","rev":6,"entry":{"id":"e","botId":"b","kind":"agent","data":{"final":true}}});
-        assert!(metadata(&reply).is_some());
-    }
-    #[test]
-    fn endpoints_and_filters_are_validated_before_saving() {
-        assert!(checked_config("http://127.0.0.1:9000/hook", &json!(["entry"])).is_ok());
-        let config = checked_config("https://example.com", &json!(["artifact", "bot", "bot"])).unwrap();
-        assert_eq!(config.events, vec!["bot", "artifact"], "each selected kind is kept once, in the catalog order");
-        for url in ["http://example.com", "https://user:password@example.com", "https://example.com/#fragment"] {
-            assert!(checked_config(url, &json!(["entry"])).is_err());
-        }
-        assert!(checked_config("https://example.com", &json!([])).is_err());
-        assert!(checked_config("https://example.com", &json!(["call"])).is_err());
-    }
-    #[test]
-    fn only_the_computer_owner_can_configure_external_delivery() {
-        use crate::api::devices::{Caller, permit};
-        use crate::store::Scope;
-        let device = Caller::Device { key: "phone".into(), scopes: vec![Scope::Control] };
-        for method in ["eventWebhooks", "setEventWebhook"] {
-            assert!(permit(&Caller::Local, method).is_ok());
-            assert!(permit(&device, method).is_err());
-        }
-    }
-
-    #[test]
-    fn a_refusal_the_receiver_means_is_not_retried() {
-        assert!(!retryable(Some(400)));
-        assert!(!retryable(Some(404)));
-        assert!(!retryable(Some(422)));
-        assert!(retryable(Some(408)));
-        assert!(retryable(Some(429)));
-        assert!(retryable(Some(500)));
-        assert!(retryable(None), "a connection error is tried again");
-    }
-
-    /// One signed delivery, with the receiver answering 500 twice and then 200.
-    #[tokio::test]
-    async fn delivery_retries_the_signed_body_until_the_receiver_accepts() {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let url = format!("http://{}/hook", listener.local_addr().unwrap());
-        let server = tokio::spawn(async move {
-            let mut requests = Vec::new();
-            for status in [500, 500, 200] {
-                let (mut socket, _) = listener.accept().await.unwrap();
-                let request = read_request(&mut socket).await;
-                let line = format!("HTTP/1.1 {status} X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-                socket.write_all(line.as_bytes()).await.unwrap();
-                requests.push(request);
-            }
-            requests
-        });
-        let secret = "a".repeat(32);
-        let payload = json!({"version":1,"id":"e1","event":"entry","at":1,"rev":2,"entityId":"x","botId":"b"});
-        let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
-        let attempted = post(&client, &url, &secret, &payload, || true).await;
-        assert!(attempted.delivered);
-        assert_eq!(attempted.attempts, 3);
-        assert_eq!(attempted.status, Some(200));
-        for request in server.await.unwrap() {
-            let (head, body) = request.split_once("\r\n\r\n").expect("a request");
-            let signature = head
-                .lines()
-                .find_map(|line| {
-                    let (name, value) = line.split_once(':')?;
-                    name.eq_ignore_ascii_case("x-codync-signature").then(|| value.trim())
-                })
-                .expect("the signature header");
-            assert_eq!(signature, crate::design::webhooks::signature(&secret, body.as_bytes()));
-            assert!(body.contains("\"id\":\"e1\""), "the metadata body is unchanged");
-        }
-    }
-
-    /// A 400 means the receiver will not take it: one attempt, no waiting.
-    #[tokio::test]
-    async fn a_definite_refusal_stops_after_one_attempt() {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let url = format!("http://{}/hook", listener.local_addr().unwrap());
-        let server = tokio::spawn(async move {
-            let (mut socket, _) = listener.accept().await.unwrap();
-            read_request(&mut socket).await;
-            socket
-                .write_all(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
-                .await
-                .unwrap();
-        });
-        let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
-        let payload = json!({"version":1,"id":"e2","event":"bot","at":1,"rev":1,"entityId":"b","botId":"b"});
-        let attempted = post(&client, &url, &"b".repeat(32), &payload, || true).await;
-        assert!(!attempted.delivered);
-        assert_eq!(attempted.attempts, 1);
-        assert_eq!(attempted.status, Some(400));
-        server.await.unwrap();
-    }
-
-    /// Reads one HTTP request, headers and body, so the test can check the exact bytes signed.
-    async fn read_request(socket: &mut tokio::net::TcpStream) -> String {
-        use tokio::io::AsyncReadExt as _;
-        let mut data = Vec::new();
-        let mut buffer = [0_u8; 4096];
-        loop {
-            let read = socket.read(&mut buffer).await.unwrap();
-            if read == 0 {
-                break;
-            }
-            data.extend_from_slice(&buffer[..read]);
-            let Some(start) = body_start(&data) else { continue };
-            let head = String::from_utf8_lossy(&data[..start]).to_string();
-            let length = head
-                .lines()
-                .find_map(|line| {
-                    line.to_ascii_lowercase()
-                        .strip_prefix("content-length:")
-                        .map(|value| value.trim().parse::<usize>().unwrap_or(0))
-                })
-                .unwrap_or(0);
-            if data.len() >= start + length {
-                break;
-            }
-        }
-        String::from_utf8_lossy(&data).into_owned()
-    }
-
-    fn body_start(data: &[u8]) -> Option<usize> {
-        data.windows(4).position(|window| window == b"\r\n\r\n").map(|at| at + 4)
-    }
-}
+mod tests;

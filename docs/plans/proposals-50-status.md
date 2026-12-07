@@ -48,8 +48,10 @@ La versión del proyecto es **2.56.0** en `host/Cargo.toml`, `apps/desktop/packa
 - **49 Accesibilidad/localización:** auditoría, RTL y catálogos; las cadenas nuevas del reporte/turno
   llegaron con `?` en varias lenguas y el árabe es parcial. Faltan las pasadas reales de
   VoiceOver/TalkBack/Dynamic Type.
-- **50 SDK/API:** OpenAPI enumera los métodos reales y el SDK ya no es privado; faltan el typecheck/CI
-  del SDK y las pruebas de entrega de webhooks contra un receptor real.
+- **50 SDK/API:** OpenAPI enumera los métodos reales y el SDK ya no es privado; tiene `tsconfig`,
+  `npm run typecheck`, `npm test` y CI propio, y los webhooks de eventos prueban la entrega real
+  (firma, reintento y backoff) contra un receptor HTTP local. Cada host admite varias suscripciones
+  y los seis tipos de evento (bot, entry, artifact, routine, approval, report) desde escritorio y TUI.
 - **37/38/40 Seguridad:** código corregido; el despliegue cloud (R2, `0008`/`0009`, `deploy:dev` y
   `deploy:main`) sigue siendo manual y los fallos de backup programado solo van al log del host.
 - Los teléfonos son de solo lectura en brand kits y en la edición del estudio; el escritorio conserva
@@ -68,7 +70,8 @@ Checklist de release y compatibilidad: [guía de release](../guides/release-chec
 ## Verificación hecha
 
 - `cargo fmt --check` pasa en `host/`.
-- `ACTIONS` 41/41 y el documento OpenAPI se parsea como JSON válido, sin métodos duplicados.
+- `ACTIONS` 42/42 y el documento OpenAPI se parsea como JSON válido, sin métodos duplicados y con
+  una fila por método.
 - No quedan marcadores de conflicto.
 - No se compiló, ni se ejecutaron tests, typecheck, Xcode, Gradle, simuladores ni apps.
 

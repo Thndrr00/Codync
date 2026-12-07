@@ -69,6 +69,7 @@ impl App {
             Action::Network => self.open_network(),
             Action::Rules => self.open_rules(),
             Action::Notifications => self.open_notifications(),
+            Action::Webhooks => self.open_webhooks(),
             Action::Channels => self.open_channels(),
             Action::Beliefs => self.open_beliefs(),
             Action::Proposals => self.open_proposals(),
@@ -212,6 +213,7 @@ impl App {
             Overlay::Network(n) => self.network_key(n, k),
             Overlay::Rules(s) => self.approval_rules_key(s, k),
             Overlay::Notifications(s) => self.notifications_key(s, k),
+            Overlay::Webhooks(s) => self.webhooks_key(s, k),
             Overlay::Channels(s) => self.channels_key(s, k),
             Overlay::Beliefs(s) => self.beliefs_key(s, k),
             Overlay::Proposals(s) => self.proposals_key(s, k),
@@ -366,6 +368,7 @@ impl App {
             "subscription" => self.open_subscription(),
             "brand" => self.open_brand_kits(),
             "team" => self.open_team(),
+            "webhooks" => self.open_webhooks(),
             "voice" => self.flash("Voice runs in the Codync apps; this terminal uses text."),
             "appearance" => self.flash("The terminal follows its own light or dark theme."),
             _ => {}

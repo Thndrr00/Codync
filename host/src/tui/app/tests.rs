@@ -161,6 +161,68 @@ async fn the_notification_sheet_reads_the_saved_document_and_pending_summary() {
 }
 
 #[tokio::test]
+async fn the_webhook_sheet_lists_edits_and_removes_one_subscription_at_a_time() {
+    use crate::tui::manage::{KINDS, Reply, WebhookMode};
+    use crossterm::event::{KeyCode, KeyEvent};
+    use ratatui::{Terminal, backend::TestBackend};
+    let mut app = test_app();
+    app.open_webhooks();
+    assert!(matches!(app.overlays.last(), Some(Overlay::Webhooks(_))), "the sheet opens");
+    // The host answers with two subscriptions: the list opens, the first selected.
+    let answer = json!({
+        "subscriptions": [
+            {"id": "one", "url": "https://example.com/one", "events": ["entry"], "secret": true, "lastDelivery": null},
+            {"id": "two", "url": "https://example.com/two", "events": ["approval", "report"], "secret": true,
+             "lastDelivery": {"state": "failed", "at": 1, "httpStatus": 500}}
+        ],
+        "kinds": KINDS,
+        "url": "https://example.com/one", "events": ["entry"], "secret": true, "lastDelivery": null
+    });
+    app.on_sheet_reply(Reply::Webhooks, Ok(answer));
+    let Some(Overlay::Webhooks(sheet)) = app.overlays.last() else { panic!("the sheet stays open") };
+    assert_eq!(sheet.mode, WebhookMode::List);
+    // Down selects the second; `e` opens its form, and its saved secret need not be retyped.
+    app.on_key(KeyEvent::from(KeyCode::Down));
+    app.on_key(KeyEvent::from(KeyCode::Char('e')));
+    let Some(Overlay::Webhooks(sheet)) = app.overlays.last() else { panic!("the sheet stays open") };
+    assert_eq!(sheet.mode, WebhookMode::Form);
+    assert_eq!(sheet.editing.as_deref(), Some("two"));
+    assert_eq!(sheet.url.text, "https://example.com/two");
+    assert!(sheet.can_save());
+    let mut terminal = Terminal::new(TestBackend::new(120, 34)).expect("terminal");
+    terminal.draw(|frame| crate::tui::view::draw(frame, &mut app)).expect("the webhook sheet draws");
+    let text: String = terminal.backend().buffer().content().iter().map(ratatui::buffer::Cell::symbol).collect();
+    assert!(text.contains("Event webhooks") && text.contains("Problem reports"), "{text}");
+    // Esc leaves the form for the list, and the next Esc closes the sheet.
+    app.on_key(KeyEvent::from(KeyCode::Esc));
+    assert!(matches!(app.overlays.last(), Some(Overlay::Webhooks(_))), "the list stays open");
+    app.on_key(KeyEvent::from(KeyCode::Esc));
+    assert!(app.overlays.is_empty());
+}
+
+#[tokio::test]
+async fn removing_a_webhook_asks_for_confirmation_first() {
+    use crate::tui::manage::{KINDS, Reply};
+    use crossterm::event::{KeyCode, KeyEvent};
+    let mut app = test_app();
+    app.open_webhooks();
+    app.on_sheet_reply(
+        Reply::Webhooks,
+        Ok(json!({
+            "subscriptions": [{"id": "one", "url": "https://example.com/one", "events": ["entry"], "secret": true}],
+            "kinds": KINDS
+        })),
+    );
+    app.on_key(KeyEvent::from(KeyCode::Char('x')));
+    let Some(Overlay::Webhooks(sheet)) = app.overlays.last() else { panic!("the sheet stays open") };
+    assert_eq!(sheet.confirm.as_deref(), Some("one"), "x asks before removing");
+    // Any key that is not `y` cancels the removal and leaves the webhook in place.
+    app.on_key(KeyEvent::from(KeyCode::Char('n')));
+    let Some(Overlay::Webhooks(sheet)) = app.overlays.last() else { panic!("the sheet stays open") };
+    assert!(sheet.confirm.is_none());
+}
+
+#[tokio::test]
 async fn the_rules_sheet_opens_edits_reorders_and_draws() {
     use crossterm::event::{KeyCode, KeyEvent};
     use ratatui::{Terminal, backend::TestBackend};

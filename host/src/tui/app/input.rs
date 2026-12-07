@@ -74,6 +74,11 @@ impl App {
                 super::super::manage::ReportField::Screenshot => Some(&mut s.screenshot),
                 _ => None,
             },
+            Overlay::Webhooks(s) => match s.field {
+                super::super::manage::WebhookField::Url => Some(&mut s.url),
+                super::super::manage::WebhookField::Secret => Some(&mut s.secret),
+                super::super::manage::WebhookField::Kind(_) => None,
+            },
             _ => None,
         }
     }

@@ -12,7 +12,8 @@ npm install @codync/host-client
 ```
 
 The package ships `index.mjs`, its `index.d.ts` types and this README; it is published from `sdk/javascript` in
-the Codync repository under Apache-2.0. `npm test` runs the Node tests and `npm run typecheck` checks the types.
+the Codync repository under Apache-2.0. `npm test` runs the Node tests, `npm run typecheck` checks the types against
+`tsconfig.json`, and CI (`.github/workflows/sdk.yml`) runs both plus `npm pack --dry-run` on every change.
 
 ```js
 import { HostClient, eventKinds, verifyEventWebhook } from '@codync/host-client'
@@ -24,7 +25,10 @@ const { entry } = await host.setCallNotes(botId, callEntryId, 'Ship on Friday.')
 const { reports } = await host.problemReports()
 const failed = reports.find((report) => report.state === 'failed')
 if (failed) await host.retryProblemReport(failed.id)
-await host.setEventWebhook({ url: 'https://example.com/hook', events: ['entry'], secret })
+// One of several webhooks per computer: a script watching approvals and finished routines.
+await host.setEventWebhook({ url: 'https://example.com/hook', events: ['approval', 'routine'], secret })
+const { subscriptions, kinds } = await host.eventWebhooks()
+await host.deleteEventWebhook(subscriptions[0].id)
 ```
 
 ## Events
@@ -43,7 +47,9 @@ const stream = host.subscribe((event) => apply(event), {
 
 `resync` always reaches the handler: drop local state and reconnect from 0. `hello.rev` is a watermark, not an
 applied event. `verifyEventWebhook` checks the exact raw body, the `X-Codync-Signature` header (`sha256=<hex>`), the
-body limit and a five-minute clock window before parsing; store processed ids to reject duplicate deliveries.
+body limit, a known kind and a five-minute clock window before parsing; store processed ids to reject duplicate
+deliveries. A webhook event carries metadata only, plus `state` for approvals, routines and reports and `routineId`
+for a routine run: read the entity by `entityId`.
 
 ## Safety
 

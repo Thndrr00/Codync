@@ -1,5 +1,5 @@
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
-export type EventKind = 'bot' | 'entry' | 'artifact'
+export type EventKind = 'bot' | 'entry' | 'artifact' | 'routine' | 'approval' | 'report'
 export type ProblemKind = 'problem' | 'crash'
 export type Platform = 'ios' | 'android' | 'macos' | 'linux' | 'windows' | 'other'
 
@@ -11,6 +11,10 @@ export interface WebhookEvent {
   rev: number
   entityId: string
   botId: string | null
+  /** An approval's card state, a routine run's status or a problem report's state. */
+  state?: string
+  /** A routine event only: the routine whose run ended. */
+  routineId?: string
 }
 export interface Delivery {
   id: string
@@ -21,7 +25,19 @@ export interface Delivery {
   state: 'delivered' | 'failed'
   httpStatus: number | null
 }
-export interface WebhookStatus {
+/** One saved webhook: its address, its kinds and its last delivery. The secret is never returned. */
+export interface Webhook {
+  id: string
+  url: string
+  events: EventKind[]
+  secret: boolean
+  lastDelivery: Delivery | null
+}
+export interface WebhookList {
+  subscriptions: Webhook[]
+  /** Every kind this host offers, in the order it lists them. */
+  kinds: EventKind[]
+  /** The first subscription, flat: what a client that knew only one webhook reads. */
   url: string | null
   events: EventKind[]
   secret: boolean
@@ -91,10 +107,22 @@ export interface ProblemReportBody {
 export interface SubmitProblemReportBody extends ProblemReportBody {
   consent: true
 }
+export interface SetEventWebhookBody {
+  /** The subscription to edit; absent edits the first or adds one with `create`. */
+  id?: string
+  /** Add a new subscription rather than edit the first. */
+  create?: boolean
+  /** Empty removes the subscription. */
+  url: string
+  events?: EventKind[]
+  /** Required for a new subscription; kept out of every answer. */
+  secret?: string
+}
 
 export interface Methods {
-  eventWebhooks: { request: Record<string, never>; response: WebhookStatus }
-  setEventWebhook: { request: { url: string; events?: EventKind[]; secret?: string }; response: WebhookStatus }
+  eventWebhooks: { request: Record<string, never>; response: WebhookList }
+  setEventWebhook: { request: SetEventWebhookBody; response: WebhookList }
+  deleteEventWebhook: { request: { id: string }; response: WebhookList }
   searchMessages: {
     request: { query: string; botIds: string[]; scope?: 'all' | 'main' | 'threads'; beforeSeq?: number; limit?: number }
     response: { results: SearchHit[]; next: number | null }
@@ -148,8 +176,9 @@ export class HostClient {
   problemReportPreview(body: ProblemReportBody, options?: { signal?: AbortSignal }): Promise<ProblemReportPreview>
   submitProblemReport(body: SubmitProblemReportBody, options?: { signal?: AbortSignal }): Promise<Methods['submitProblemReport']['response']>
   retryProblemReport(id: string, options?: { signal?: AbortSignal }): Promise<Methods['retryProblemReport']['response']>
-  eventWebhooks(options?: { signal?: AbortSignal }): Promise<WebhookStatus>
-  setEventWebhook(body: Methods['setEventWebhook']['request'], options?: { signal?: AbortSignal }): Promise<WebhookStatus>
+  eventWebhooks(options?: { signal?: AbortSignal }): Promise<WebhookList>
+  setEventWebhook(body: SetEventWebhookBody, options?: { signal?: AbortSignal }): Promise<WebhookList>
+  deleteEventWebhook(id: string, options?: { signal?: AbortSignal }): Promise<WebhookList>
   subscribe(onEvent: (event: HostEvent) => void, options?: SubscribeOptions): { close(): void; readonly revision: number }
 }
 export function verifyEventWebhook(body: string | Uint8Array, signature: string, secret: string, options?: { now?: number; toleranceMs?: number }): WebhookEvent
