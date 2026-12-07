@@ -41,7 +41,7 @@ Earlier F cards (0.58–0.65) are recorded in `docs/guides/openbot-gap-census.md
 - Member sign-in with Google, Microsoft or Okta over OpenID Connect, with the
   first administrator from a configured email list ([provider setup](../reference/sign-in-providers.md)).
 - A browser web client in `web/app/app` with a loopback bridge.
-- Per-person/bot Docker containers with gVisor when available and a local
+- Per-bot Docker containers with gVisor when available and a local
   fallback, plus Automatic Learning with approval before saving a fact.
 
 ## Out of scope, with reasons
