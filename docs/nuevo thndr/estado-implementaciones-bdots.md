@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Apps en su propio servidor de AppuBot (30 adiciones + UI en 4 clientes)
+
+`bdots_direct_apps.rs` añade 18 helpers puros y 12 constantes adaptados de
+`apps/desktop/src/main/core/services/directApps.ts` de **AppuBot** (Apache 2.0): el sufijo `_direct` de
+estas apps y su id, el nombre con que un bot llama a una herramienta (`PAYPAL_DIRECT__create_invoice`),
+de qué app es una herramienta, las palabras útiles de una tarea (sin palabras vacías ni cortas), la
+puntuación de una herramienta (su nombre pesa tres veces su descripción), la clasificación de
+herramientas con desempate por orden, la descripción en una línea, la fila de una herramienta y la de
+una app, qué app sustituye a una de Composio que no se puede conectar, si una app se puede usar ahora
+(abierta, o con tokens sin vencer), cuándo un token pide renovarse, si una lista de herramientas sigue
+fresca, el nombre de un archivo de respuesta guardado y qué pasa con una respuesta demasiado grande
+(datos, o vista previa y aviso). Incluye la tabla de las 13 apps y las dos que no piden inicio de
+sesión. El endpoint `botInsights` añade el campo `directapps`; la sección «App servers» se muestra en
+los cuatro clientes. Reutiliza `bdots_agent_input` y `bdots_desk`.
+
 ## Actualizaciones de CLIs de agente de AppuBot (25 adiciones + UI en 4 clientes)
 
 `bdots_provider_updates.rs` añade 15 helpers puros y 10 constantes adaptados de

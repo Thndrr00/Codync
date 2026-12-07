@@ -209,6 +209,7 @@ public struct BotInsights: Decodable, Sendable {
     public let groups: InsightGroups
     public let focusedwindow: InsightFocusedWindow
     public let agentupdates: InsightAgentUpdates
+    public let directapps: InsightDirectApps
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -349,6 +350,21 @@ public struct InsightAgentUpdates: Decodable, Sendable {
     public let via: String
     public let source: String
     public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of apps on their own servers.
+public struct InsightDirectApps: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let apps: Int
+    public let open: Int
+    public let tools: Int
+    public let ranked: Int
+    public let best: String
+    public let owned: String
+    public let slug: String
     public let summary: [InsightSummaryRow]
 }
 

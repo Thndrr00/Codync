@@ -102,6 +102,13 @@ import com.codync.android.design.*
                 row { ValueRow("Installed via", agentupdates.kind) }
                 row { ValueRow("Updates with", agentupdates.via) }
             }
+            val directapps = insights.directapps
+            CardSection("App servers") {
+                row { Text(directapps.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Apps", directapps.apps.toString()) }
+                row { ValueRow("No sign-in", directapps.open.toString()) }
+                row { ValueRow("Best tool", directapps.best.ifEmpty { "-" }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

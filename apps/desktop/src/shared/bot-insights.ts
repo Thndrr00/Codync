@@ -104,6 +104,20 @@ export interface InsightAgentUpdates {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightDirectApps {
+  headline: string
+  tone: string
+  icon: string
+  apps: number
+  open: number
+  tools: number
+  ranked: number
+  best: string
+  owned: string
+  slug: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -2965,6 +2979,7 @@ export interface BotInsights {
   groups: InsightGroups
   focusedwindow: InsightFocusedWindow
   agentupdates: InsightAgentUpdates
+  directapps: InsightDirectApps
   routines: InsightRoutine[]
   usage: {
     used: number

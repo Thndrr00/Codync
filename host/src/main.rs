@@ -76,6 +76,7 @@ mod bdots_dictation;
 mod bdots_diff;
 mod bdots_diff_card;
 mod bdots_digest;
+mod bdots_direct_apps;
 mod bdots_directory;
 mod bdots_doc_blocks;
 mod bdots_doc_sheets;

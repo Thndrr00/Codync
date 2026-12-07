@@ -165,6 +165,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let directapps = &data["directapps"];
+    if directapps.is_object() {
+        line(buf, &mut y, tr("App servers").into_owned(), t.bold.patch(t.panel));
+        let headline = directapps["headline"].as_str().unwrap_or("");
+        let apps = directapps["apps"].as_u64().unwrap_or(0);
+        let open = directapps["open"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} - {apps} apps - {open} open"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

@@ -5178,6 +5178,39 @@ fn provider_updates_view() -> Value {
     })
 }
 
+/// Apps on their own servers, from AppuBot.
+fn direct_apps_view() -> Value {
+    use crate::bdots_direct_apps as d;
+
+    let slugs: Vec<String> = d::DIRECT_APPS.iter().map(|(id, _, _, _)| d::direct_slug(id)).collect();
+    let tools: Vec<(String, String, String)> = vec![
+        ("paypal_direct".to_owned(), "create_invoice".to_owned(), "makes an invoice for a customer".to_owned()),
+        ("paypal_direct".to_owned(), "list_orders".to_owned(), "orders and their state".to_owned()),
+        ("wordpress_direct".to_owned(), "create_post".to_owned(), "writes a post".to_owned()),
+    ];
+    let words = d::task_words("create an invoice for Acme");
+    let ranked = d::rank_tools(&tools, &words, &d::task_words("PayPal"), d::SEARCH_TOOLS);
+    let best = ranked
+        .first()
+        .map(|index| d::described(&tools[*index].0, &tools[*index].1, &tools[*index].2))
+        .unwrap_or(Value::Null);
+    let open = d::DIRECT_APPS.iter().filter(|(id, _, _, _)| d::OPEN_APPS.contains(id)).count();
+    let paypal = d::app_row("paypal", "PayPal", "https://mcp.paypal.com/mcp", "paypal");
+    json!({
+        "headline": format!("{} · {} · {}", d::DIRECT_APPS.len(), open, d::SEARCH_TOOLS),
+        "tone": if d::is_usable(true, false, false, 0, None) { "good" } else { "secondary" },
+        "icon": "square.stack.3d.up",
+        "apps": d::DIRECT_APPS.len(),
+        "open": open,
+        "tools": tools.len(),
+        "ranked": ranked.len(),
+        "best": best["tool_slug"],
+        "owned": d::app_of_tool("PAYPAL_DIRECT__create_invoice", &slugs).unwrap_or(""),
+        "slug": paypal["slug"],
+        "summary": d::summary(d::DIRECT_APPS.len(), open, tools.len()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5440,6 +5473,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "groups": groups_view(),
         "focusedwindow": foreground_view(),
         "agentupdates": provider_updates_view(),
+        "directapps": direct_apps_view(),
         "description": description,
         "model": model,
         "provider": provider,

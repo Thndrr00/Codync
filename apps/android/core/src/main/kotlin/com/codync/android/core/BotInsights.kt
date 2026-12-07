@@ -212,6 +212,7 @@ data class BotInsights(
     val groups: InsightGroups = InsightGroups(),
     val focusedwindow: InsightFocusedWindow = InsightFocusedWindow(),
     val agentupdates: InsightAgentUpdates = InsightAgentUpdates(),
+    val directapps: InsightDirectApps = InsightDirectApps(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -286,6 +287,15 @@ data class InsightAgentUpdates(
     val agents: Long = 0, val available: Long = 0,
     val current: String = "", val latest: String = "", val kind: String = "",
     val via: String = "", val source: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of apps on their own servers. */
+@Serializable
+data class InsightDirectApps(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val apps: Long = 0, val open: Long = 0, val tools: Long = 0, val ranked: Long = 0,
+    val best: String = "", val owned: String = "", val slug: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 
