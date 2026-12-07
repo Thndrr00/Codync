@@ -486,6 +486,13 @@ internal class WorkspaceToolsModel(private val botId: String, private val store:
 
     fun closeTerminal(id: String) = prepare("terminal.close", buildJsonObject { put("tabId", id) })
 
+    /** Replays the whole scrollback for the selected terminal after a dropped stream or a restart. */
+    fun reconnectTerminal() {
+        val id = selectedTab ?: return
+        attach(id)
+        notice = "Reconnected"
+    }
+
     fun loadHealth() {
         if (!active()) return
         loading = true; error = null
