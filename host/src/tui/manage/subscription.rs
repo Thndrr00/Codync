@@ -184,6 +184,7 @@ impl App {
         self.sheet("subscriptionStatus", json!({}), Reply::Subscription);
         self.overlays.push(Overlay::Subscription(Subscription::idle()));
     }
+
     pub(in crate::tui) fn subscription_key(&mut self, mut s: Subscription, k: KeyEvent) -> Option<Overlay> {
         if s.busy {
             return Some(Overlay::Subscription(s));
