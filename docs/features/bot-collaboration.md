@@ -100,31 +100,56 @@ A bot made this way records its creator (`createdBy`, next to `createdAt`); clie
 The team surface (`host/src/teams/`) sits on top of the same messages; it adds no second transport and no per-client
 logic.
 
-- **Roles** (`teams/roles.rs`, `teamRoles` / `setTeamRole`): owner, editor, operator and reader, assigned per bot or
-  group to a paired device (`local` is always the owner). The powers are separate: chat, approve, change rules,
-  install extensions and view artifacts. A device with no role keeps the owner role it had before roles existed, so
-  the feature only takes powers away when the owner assigns a role. `teams::permit` runs in `api::dispatch` before a
-  route; refusals are 403 (`teams::Denied`). Creating or moving a card needs Chat; a reassignment is checked against
-  the card's current owner, never the destination, and an unassigned or `name@computer` card is checked at the lead.
-  Owner changes are audited (`audit.rs`), and a team action records the card it touched.
+- **Roles** (`teams/roles.rs`, `teamRoles` / `setTeamRole` / `setTeamRoles`): owner, editor, operator and reader,
+  assigned per bot or group to a paired device (`local` is always the owner). The powers are separate: chat, approve,
+  change rules, install extensions and view artifacts. A device with no role keeps the owner role it had before roles
+  existed, so the feature only takes powers away when the owner assigns a role. `teams::permit` runs in
+  `api::dispatch` before a route; refusals are 403 (`teams::Denied`). Creating or moving a card needs Chat; a
+  reassignment is checked against the card's current owner, never the destination, and an unassigned or
+  `name@computer` card is checked at the lead. Owner changes are audited (`audit.rs`), and a team action records the
+  card it touched.
+  - **Presets and batches** (`teamRoles` sends `presets`, `setTeamRoles` applies one): a batch is one owner decision
+    for several devices, checked once (`Guard::Owner`) and saved once. Its body is either
+    `{botId, assignments: [{actor, role}]}` (a role, or `clear` to restore the owner default) or
+    `{botId, preset, actors?}` (one of the four roles; no `actors` covers every paired device). The computer itself is
+    never a row a batch changes, at most 50 actors go in one call, and the audit log records it as
+    "A bot's roles changed in a batch". Clients show the same four presets in Team → Roles.
 - **Tasks** (`teams/tasks.rs`, `teamTasks` / `createTeamTask` / `updateTeamTask`): cards with a title, detail, owner,
   state (todo, doing, blocked, done), blocker, links to a conversation or routine, and evidence. A card created from
   a message posts a notice in that conversation so it keeps its place in the chat. Bots use the `team_task` tool
   (`list`, `create`, `move`, `evidence`, `assign`) through the existing `codync-team` MCP server.
+  - **Board views** (`teams/board.rs`, `teamBoardViews` / `saveTeamBoardView` / `deleteTeamBoardView`): a filter
+    (`query` over the title, detail and evidence; `owner`, including `unassigned`; and `state`), an order
+    (`updated`, `created`, `state`, `title`) and a direction. A named view belongs to the computer, so every client
+    signed in to it sees the same ones (up to 40). `teamTasks` takes a `view` and any explicit `query`, `owner`,
+    `state` or `sort`, which override the view for one look without changing it; with none the board keeps its own
+    order, blocked first then the most recently touched. A board whose views can't be read is an error, never a
+    silent unfiltered list.
 - **Handoffs** (`teams/handoff.rs`, `teamHandoffs` / `handoffTask`): a title and context package leave from the lead
   (or a named bot) to a target chosen by health, usage headroom, model match and open cards, or named explicitly
-  (`name@computer` reaches another computer). The request is the existing `message_bot`, so the reply returns to the
-  origin's chat; the host's assignment ledger and the transport's settle points update the card. The handoff's task
-  moves to doing, then to done with the result, blocked with the failure, or back to todo when cancelled, and keeps
-  the result as evidence.
+  (`name@computer` reaches another computer). `across: true` lets the automatic choice reach the user's other
+  computers: a bot there that answered last time is a candidate, ranked below a healthy local bot and above a busy
+  one. A remote computer advertises who it offers and whether it answers, not its queue, so its load reads as unknown
+  (a local bot's is its doing and blocked cards); the receiving host's own admission control still queues the work
+  behind whatever it is doing. The request is the existing `message_bot`, so the reply returns to the origin's chat;
+  the host's assignment ledger and the transport's settle points update the card. The handoff's task moves to doing,
+  then to done with the result, blocked with the failure, or back to todo when cancelled, and keeps the result as
+  evidence; a settle that arrives twice moves the card once. A card whose board can't be read is left alone, never
+  written over.
 - **Control room** (`teams/room.rs`, `teamOverview` / `teamAction`): the roster, groups, runtime, budgets, pending
   approvals, failed routine runs, tasks and handoffs as one answer, plus `pause`, `askSummary`, `reassign` and
   `clearBlocker`. `askSummary` starts an ordinary turn in the bot's chat; `pause` is the existing Stop. The desktop
   renders the live graph; iPhone, Android and the terminal UI show the summary and the safe actions.
+- **Audit** (`teams/audit.rs`, `teamAudit`): the team-related lines from the computer's security log (a role change, a
+  card change, a handoff, an intervention), newest first, each with the caller that made it (`by`, `local` for the
+  computer itself) and its `kind`. `teamAudit` filters by `kind`, `botId` (an owner or a handoff target), `by` and
+  `since`, and counts each kind; `teamOverview` carries the newest 30 unfiltered. A line recorded before callers were
+  told apart has no `by` and reads as the computer.
 
 ## Code and verification
 
-- `host/src/teams/`: roles, tasks, handoffs and the control room, with unit tests beside each module.
+- `host/src/teams/`: roles, tasks, handoffs, board views, the audit view and the control room, with unit tests beside
+  each module.
 - `apps/desktop/src/renderer/views/team/`, `apps/ios/Kit/Sources/CodyncUI/Team/`,
   `apps/android/app/src/main/kotlin/com/codync/android/TeamView.kt` and `host/src/tui/manage/team.rs`: the four
   clients, each rendering the same host answer. Model decoding and the shared board labels have unit tests in
