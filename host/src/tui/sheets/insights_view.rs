@@ -111,6 +111,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let toolkits = &data["toolkits"];
+    if toolkits.is_object() {
+        line(buf, &mut y, tr("Toolkits").into_owned(), t.bold.patch(t.panel));
+        let headline = toolkits["headline"].as_str().unwrap_or("");
+        let listed = toolkits["listed"].as_u64().unwrap_or(0);
+        let unlisted = toolkits["unlisted"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} - {listed} listed - {unlisted} unlisted"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

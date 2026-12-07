@@ -207,6 +207,7 @@ data class BotInsights(
     val inputsteps: InsightInputSteps = InsightInputSteps(),
     val mcpremote: InsightMcpRemote = InsightMcpRemote(),
     val composio: InsightComposio = InsightComposio(),
+    val toolkits: InsightToolkits = InsightToolkits(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -233,6 +234,15 @@ data class InsightComposio(
     val headline: String = "", val tone: String = "", val icon: String = "",
     val signedIn: Boolean = false, val tools: Long = 0, val text: String = "",
     val failed: Boolean = false, val expiresAt: Long? = null,
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed toolkit directory summary. */
+@Serializable
+data class InsightToolkits(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val listed: Long = 0, val unlisted: Long = 0, val categories: Long = 0,
+    val authKind: String = "", val signIn: String = "", val description: String? = null,
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

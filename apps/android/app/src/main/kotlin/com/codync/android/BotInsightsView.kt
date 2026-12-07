@@ -63,6 +63,14 @@ import com.codync.android.design.*
                 row { ValueRow("Tools", composio.tools.toString()) }
                 row { ValueRow("Answer", if (composio.failed) "Error" else composio.text) }
             }
+            val toolkits = insights.toolkits
+            CardSection("Toolkits") {
+                row { Text(toolkits.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Listed", toolkits.listed.toString()) }
+                row { ValueRow("Unlisted", toolkits.unlisted.toString()) }
+                row { ValueRow("Categories", toolkits.categories.toString()) }
+                row { ValueRow("Sign-in", toolkits.signIn) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
