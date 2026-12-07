@@ -11,10 +11,12 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 ### zh-Hant
 - 「電腦管理」新增「Codync Cloud」：查看雲端方案狀態、雲端電腦、方案限制與用量、帳單連結，以及從本機準備搬移設定；沒有訂閱時一切照常運作。
 - 建立雲端電腦失敗時會顯示提供者的一句話原因並可重試；方案到期或付款失敗不會影響本機電腦與它的 Bot。
+- 例行工作的「工具」更完整：套用排程調整前會先顯示「有什麼改變」的差異，套用後可以「復原」；管線步驟可以上下移動；範本可以依分類和搜尋篩選，並能直接開啟「擴充功能」；執行比較可匯出 CSV 或 JSON，還原輸出前會先確認。
 
 ### en-US
 - Computer management now includes Codync Cloud: the plan's state, the hosted computer, limits and usage, billing links, and preparing a setup bundle to move from a local computer. Without a subscription everything keeps working as before.
 - A failed cloud computer shows the provider's one-sentence reason and a Try again action; a lapsed or unpaid plan never stops a local computer or its bots.
+- Routine Tools shows what a reschedule batch changes before you apply it, with an Undo, lets you reorder pipeline steps, filters templates by category and search with a link to Extensions, exports a run comparison as CSV or JSON, and asks before restoring a run's output.
 
 ## 2.55.0
 

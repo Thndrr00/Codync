@@ -47,7 +47,12 @@ whole batch in one `applyPlan`, checking every routine's `updatedAt` first so a 
 overwrite an edit; later occurrences keep their saved schedule. A batch takes 1 to 100 routines, each
 listed once, and applies whole or not at all: if one routine is stale, running or no longer the
 bot's, none of the batch changes. The plan itself carries at most those 100 proposals and says when
-it left more for the next one, so the page never offers a batch the host would refuse. **Move a
+it left more for the next one, so the page never offers a batch the host would refuse. A plan shows
+**What changes** before it is applied: one `−` line with each routine's current next run and one `+`
+line with the proposed one, tinted like a run comparison. **Undo the reschedules** puts the last
+applied batch back, each routine's next run and bot included, and stays on the page until another
+change edits one of those routines: then the undo refuses ("a routine changed since the plan")
+rather than overwrite the edit, and the batch must be planned again. **Move a
 routine** changes its bot and future runs in the same way, and refuses while the routine is running,
 while a Routine Flow link would be left on the old bot, or when the destination isn't an agent bot.
 The planner never moves a run that has already started.
@@ -69,7 +74,10 @@ on any active or queued run cancels its pending steps; a step already running fi
 skip, and no automatic retry is queued for it. Links that would make a loop are refused when they are
 created, and a chain stops at 16 steps. Cross-bot links are allowed: the next routine runs on its own
 bot. The pipeline page lists the recent pipeline runs with their upstream routine and any skip
-reason.
+reason, and numbers each routine's links in the order they fire: **Move … up** and **Move … down**
+change that order without touching a link's condition or retries (a step's own outcome and retries
+stay with it). The order decides which link is created and recorded first when a run ends; the next
+steps still start together.
 
 ### Webhook inspector and replay
 
@@ -79,10 +87,13 @@ are stored as `[redacted]` and are never replayed. A body is kept whole up to 16
 non-text body is shown cut and can't be replayed. **Replay with the same key** reuses the delivery
 id, so a delivery already handled returns its first run; **Replay with a new key** sends a fresh
 `Idempotency-Key` and queues a new run. Replay skips the key check because the host already
-authenticated the original call and the user asked for it; the replayed call is recorded too. A call
-can only be replayed while its routine is still the bot's whose inspector shows it, so a routine
-that moved to another bot can't be run from the page that kept the old call. Calls to unknown routine
-ids are not kept, so probing can't fill the log.
+authenticated the original call and the user asked for it; the replayed call is recorded too. When a
+replay answers differently from the last call of the same routine with the same body, the page adds
+**What the replay answered differently**: the two responses line by line, `−` the earlier answer and
+`+` the replay's. It reads only the kept calls, so a redacted header never reaches the comparison.
+A call can only be replayed while its routine is still the bot's whose inspector shows it, so a
+routine that moved to another bot can't be run from the page that kept the old call. Calls to
+unknown routine ids are not kept, so probing can't fill the log.
 
 ### Templates
 
@@ -90,10 +101,14 @@ Five recipes install as ordinary routines: morning brief, test watch, dependency
 summary and cleanup report. Each takes the time (`HH:MM`), the bot to install on, an absolute folder
 and an optional model; the folder and model are filled into the template's instruction and the time
 becomes a cron in the computer's time zone (weekdays, Mondays, Fridays or Sundays where the recipe
-says so). **Preview next runs** shows the next three times it would run and the filled instruction
-before anything is saved. **Install** creates the routine through the same `saveRoutine` path as the
-editor, so the calendar, planner and pipelines see it immediately. A routine's `model` runs its turns
-on that model instead of the bot's and drops the bot's model options.
+says so). The page groups them by what they're for — Status and summaries, Tests and dependencies,
+Tidying up — and **Find a template** narrows the list by any part of a name or its summary, or to one
+group. Only the matching recipes are listed, each once under its group, with **Preview next runs**
+(the next three times it would run and the filled instruction, before anything is saved) and
+**Install**, which creates the routine through the same `saveRoutine` path as the editor, so the
+calendar, planner and pipelines see it immediately. **More recipes in Extensions** opens the
+marketplace, where ready-made bots and agents arrive with their own routines. A routine's `model`
+runs its turns on that model instead of the bot's and drops the bot's model options.
 
 ### Run comparison
 
@@ -101,9 +116,15 @@ The comparison page lists the bot's finished runs and shows two side by side: st
 tokens and cost, the artifacts each run created or changed (with their version) and the kept reply
 (up to 20,000 characters). **What changed** names the numbers and artifacts that moved and marks the
 reply's changed lines (`−` for the first run, `+` for the second), folding unchanged stretches. A run
-without a reported cost says so. **Restore** posts an older run's reply in the routine's chat as
-"Restored output of …" and sends it to the routine's outputs again; it does not rerun the task or
-rewrite history.
+without a reported cost says so. **Export all runs** writes every finished run on the page (up to 200)
+as **CSV**, one row per run with its id, routine, status, start and end, duration, tokens, cost,
+artifacts and reply length, or as **JSON** with the same fields; a spreadsheet's formula characters
+in a run id or artifact name are neutralized, as in the activity export. The export shows on the page
+and is saved by each client in its own way (a Save dialog on the desktop, the share sheet on iPhone
+and Android, `S` to a temporary file in the terminal). **Restore** asks first: its confirmation
+names what it will do, and only **Restore the output** then posts an older run's reply in the
+routine's chat as "Restored output of …" and sends it to the routine's outputs again; it does not
+rerun the task or rewrite history.
 
 
 ## Apple setup interface
@@ -304,7 +325,7 @@ All normal methods use the existing authenticated host API / authorized E2E chan
 |---|---|
 | `routines` | `botId` |
 | `routineCalendar` | `botId`, `from`, `to` in Unix ms (at most 60 days): the runs in the window, the definitions, and the clock occurrences still to come |
-| `routineWorkbench` | `botId`, optional `action` (`load`, `show`, `applyPlan`, `moveRoutine`, `connect`, `disconnect`, `cancelPipeline`, `replay`, `previewTemplate`, `installTemplate`, `compare`, `restoreOutput`), `values`; returns the host-built cards for the selected `section` (`planner`, `pipelines`, `webhooks`, `templates`, `compare`) |
+| `routineWorkbench` | `botId`, optional `action` (`load`, `show`, `applyPlan`, `undoPlan`, `moveRoutine`, `connect`, `disconnect`, `moveLinkUp`, `moveLinkDown`, `cancelPipeline`, `replay`, `searchTemplates`, `previewTemplate`, `installTemplate`, `compare`, `exportRuns`, `restoreOutput`), `values`; returns the host-built cards for the selected `section` (`planner`, `pipelines`, `webhooks`, `templates`, `compare`). An `applyPlan` remembers what it replaced for `undoPlan`; `exportRuns` takes `format` (`csv` or `json`) and returns a `pre` card with a `filename`; `restoreOutput` without `confirm: "true"` returns a card asking first |
 | `routineSchedule` | `triggers` + preferred `timeZone` to load, or `draft` to preview; returns hydrated form, validated triggers, summary, warning, next run |
 | `saveRoutine` | `botId`, optional `id`, `name`, `instruction`, `schedule` form or `triggers`, optional `enabled`, `timeoutSeconds` |
 | `setRoutineEnabled` | `botId`, `id`, `enabled` |
@@ -358,12 +379,16 @@ scheduled fire (`routines/runner.rs`), timezone calculation, invalid schedules, 
 persistence, pause/resume, bot ownership, bearer/HMAC checks, GitHub event mapping and
 the relay's hook registration, acks and retries. Routine tools add unit tests for the duration
 estimate, the 1–100 change cap, stale plans, a batch that applies whole or not at all and moves to
-agent bots only (`routines/planner.rs`), link conditions, retries, skips, loop refusal and cascade
-cancellation (`routines/pipeline.rs`), webhook redaction, record/recent per bot, replay with the same
-or a new key and a replay refused once the routine belongs to another bot (`routines/webhook_log.rs`),
-template parameters, next runs and installing as an ordinary routine (`routines/templates.rs`), and
-the run diff, changed numbers, bounded output, artifact tracking, tokens and cost, and restoring a
-reply into the chat or its thread (`routines/compare.rs`). `cloud/test/hooks.test.ts` covers the
+agent bots only, its diff and the one undo that an edit since cancels (`routines/planner.rs`), link
+conditions, retries, skips, loop refusal, cascade cancellation and moving a step in its order
+(`routines/pipeline.rs`), webhook redaction, record/recent per bot, replay with the same
+or a new key, a replay refused once the routine belongs to another bot, and a replay's response
+diff that never reads a secret (`routines/webhook_log.rs`),
+template parameters, search and categories, next runs and installing as an ordinary routine
+(`routines/templates.rs`), and
+the run diff, changed numbers, bounded output, artifact tracking, tokens and cost, restoring a
+reply into the chat or its thread, the CSV/JSON comparison export and its formula-safe cells
+(`routines/compare.rs`). `cloud/test/hooks.test.ts` covers the
 edge checks, queue limits, deduplication, ordering, retry and expiry; the cloud e2e
 (`npm run e2e`, step 5b) delivers through a real Worker and host, including a signed
 GitHub delivery queued while the host was down. Swift tests cover the wire model and
