@@ -116,8 +116,9 @@ CODYNC_OPS_TOKEN=… npm run backups:orphans -- --url https://dev-api.codync.dev
 ```
 
 The pass reads 1000 objects at a time, so `--repeat` (or a second run) catches a bigger bucket; it
-leaves anything written in the last hour alone (its row may still be on the way) and any object not
-named `computerId/bkp-…`. The 15-minute cron also removes one page on its own.
+leaves anything written in the last ten minutes alone (its upload may still be landing its row,
+and a retry must not find the ciphertext gone) and any object not named `computerId/bkp-…`. The
+15-minute cron also removes one page on its own.
 
 Tests: host `backup::tests` (weekly/daily next run, failure retry, import body), `backup::crypto`
 (seal/open), cloud `test/backups.test.ts` (store/list/delete, orphan sweep and its dry run, ops token),

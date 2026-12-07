@@ -114,8 +114,9 @@ describe("orphaned backup ciphertext", () => {
     const host = await claimedHost();
     const { key } = await uploaded(host);
     await env.BACKUPS!.delete(key);
-    const report = await sweepOrphanBackups(env, { dryRun: true, now: Date.now() + 2 * AN_HOUR });
-    expect(report.orphans.map((orphan) => orphan.key)).not.toContain(key);
+    // With no object to list, nothing is left to sweep: the row is untouched until the 90-day sweep.
+    await sweepOrphanBackups(env, { dryRun: false, now: Date.now() + 2 * AN_HOUR });
+    expect(await env.DB.prepare("SELECT 1 FROM backups WHERE id = ?").bind(key.split("/")[1]).first()).not.toBeNull();
   });
 
   it("finds a ciphertext with no row, and a dry run leaves it alone", async () => {
@@ -140,11 +141,20 @@ describe("orphaned backup ciphertext", () => {
     // A backup whose D1 insert hasn't landed yet (or just did): younger than the grace period.
     const inFlight = `${host.cid}/bkp-${crypto.randomUUID()}`;
     await env.BACKUPS!.put(inFlight, new TextEncoder().encode("still uploading"));
-    const report = await sweepOrphanBackups(env, { dryRun: false, now: Date.now() + AN_HOUR / 2 });
+    const report = await sweepOrphanBackups(env, { dryRun: true, now: Date.now() + 60_000 });
     const keys = report.orphans.map((entry) => entry.key);
     expect(keys).not.toContain(foreign);
     expect(keys).not.toContain(inFlight);
-    expect(await env.BACKUPS!.get(inFlight)).not.toBeNull();
+    expect(await env.BACKUPS!.get(inFlight), "a dry run removed nothing").not.toBeNull();
+  });
+
+  it("a real upload older than the grace period is not an orphan", async () => {
+    const host = await claimedHost();
+    const { id, key } = await uploaded(host);
+    const report = await sweepOrphanBackups(env, { dryRun: false, now: Date.now() + 2 * AN_HOUR });
+    expect(report.orphans.map((entry) => entry.key)).not.toContain(key);
+    expect(await env.BACKUPS!.get(key), "a row still names it").not.toBeNull();
+    expect(await env.DB.prepare("SELECT 1 FROM backups WHERE id = ?").bind(id).first()).not.toBeNull();
   });
 
   it("the operator's route needs the ops token", async () => {

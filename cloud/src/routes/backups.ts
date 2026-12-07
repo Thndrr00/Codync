@@ -151,15 +151,28 @@ export interface OrphanReport {
 export async function orphanBackups(c: Ctx): Promise<unknown> {
   const token = c.env.OPS_TOKEN;
   if (!token || c.req.headers.get("X-Codync-Ops") !== token) throw new ApiError("notFound");
-  const requested = c.raw.length ? JSON.parse(new TextDecoder().decode(c.raw)) as { dryRun?: unknown } : {};
+  let requested: { dryRun?: unknown } = {};
+  if (c.raw.length) {
+    try {
+      requested = JSON.parse(new TextDecoder().decode(c.raw)) as { dryRun?: unknown };
+    } catch {
+      throw new ApiError("badRequest", "The body isn't JSON");
+    }
+  }
+  // Anything but an explicit `{"dryRun": false}` lists and deletes nothing.
   const report = await sweepOrphanBackups(c.env, { dryRun: requested.dryRun !== false });
   return Response.json(report, { headers: { "Cache-Control": "no-store" } });
 }
 
 /** How many objects one sweep pass reads: R2 lists at most 1000, and a page keeps the run short. */
 const ORPHAN_PAGE = 1000;
-/** An upload writes its object before its row, so a pass leaves anything this new alone. */
-const ORPHAN_GRACE_MS = 60 * 60 * 1000;
+/**
+ * An upload writes its object before its row, so a pass leaves anything this new alone. It has to
+ * outlast the upload's own request (a 120 s timeout) many times over: a retry that lands after the
+ * first delete would find its ciphertext gone. Ten minutes is far longer than a 64 MiB upload takes,
+ * and the 15-minute cron still clears a bucket of leftovers within the hour.
+ */
+const ORPHAN_GRACE_MS = 10 * 60 * 1000;
 const OBJECT_KEY = /^([A-Za-z0-9_-]{1,64})\/(bkp-[A-Za-z0-9-]{1,64})$/;
 
 /**
