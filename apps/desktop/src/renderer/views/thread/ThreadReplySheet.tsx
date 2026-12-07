@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import type { Entry } from '@shared/models'
+import { quoteOf, type Entry } from '@shared/models'
 import { Button } from '../../components/Controls'
 import { ModalHeader, SheetPage } from '../../components/Overlay'
 import { HStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useStore } from '../../store/context'
 import { QuoteRow } from './ChatRows'
-import { quoteOf } from '@shared/models'
 import './edit-message.css'
 
 /**
