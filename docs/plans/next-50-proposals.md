@@ -1,8 +1,9 @@
 # Las próximas 50 propuestas de Codync
 
-Estado: **propuestas**, 2026-11-30. Revisa el estado real antes de empezar cada una: esta rama ya
-incluye la vista read-only del estudio OpenDesign, los proyectos de diseño compartidos en iPhone,
-Android y TUI, los backups del estudio y el explorador de archivos del escritorio.
+Estado: **implementadas en código, sin compilar**, 2026-12-01. Esta lista es el backlog cerrado: el
+trabajo se hizo en `feat/opendesign-integration` y su estado real vive en
+[estado de las 50 propuestas](proposals-50-status.md); las mejoras siguientes están en
+[las próximas 60 mejoras](next-59-improvements.md).
 
 Parte de implementación: [estado de las 50 propuestas](proposals-50-status.md).
 
