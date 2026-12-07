@@ -221,6 +221,21 @@ export interface InsightModelCatalog {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightGlobalDefaults {
+  headline: string
+  tone: string
+  icon: string
+  follows: number
+  fields: number
+  sameModel: boolean
+  mode: string
+  provider: string
+  kept: number
+  dropped: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3090,6 +3105,7 @@ export interface BotInsights {
   windowrows: InsightWindowRows
   memoryembed: InsightMemoryEmbed
   modelcatalog: InsightModelCatalog
+  globaldefaults: InsightGlobalDefaults
   routines: InsightRoutine[]
   usage: {
     used: number

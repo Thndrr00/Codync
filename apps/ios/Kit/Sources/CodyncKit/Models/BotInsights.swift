@@ -217,6 +217,7 @@ public struct BotInsights: Decodable, Sendable {
     public let windowrows: InsightWindowRows
     public let memoryembed: InsightMemoryEmbed
     public let modelcatalog: InsightModelCatalog
+    public let globaldefaults: InsightGlobalDefaults
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -482,6 +483,22 @@ public struct InsightModelCatalog: Decodable, Sendable {
     public let line: String
     public let version: String?
     public let own: Bool
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of what a bot takes from the settings.
+public struct InsightGlobalDefaults: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let follows: Int
+    public let fields: Int
+    public let sameModel: Bool
+    public let mode: String
+    public let provider: String
+    public let kept: Int
+    public let dropped: Int
+    public let line: String
     public let summary: [InsightSummaryRow]
 }
 

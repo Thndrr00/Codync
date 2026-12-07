@@ -98,6 +98,7 @@ mod bdots_frame_gate;
 mod bdots_fresh;
 mod bdots_fsm;
 mod bdots_github;
+mod bdots_global_defaults;
 mod bdots_greeting;
 mod bdots_groups;
 mod bdots_handoffs;

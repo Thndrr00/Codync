@@ -5414,6 +5414,47 @@ fn model_catalog_view() -> Value {
     })
 }
 
+/// What a bot takes from the settings, from AppuBot.
+fn global_defaults_view() -> Value {
+    use crate::bdots_global_defaults as g;
+
+    let settings = json!({
+        "defaultProviderId": "claude-code",
+        "defaultModelId": "opus",
+        "defaultEffort": "high",
+        "defaultFast": false,
+        "defaultModeId": "ask",
+    });
+    let bot = json!({
+        "providerId": "claude-code",
+        "modelId": "opus",
+        "effort": "high",
+        "fast": false,
+        "modelOptions": [],
+        "modeId": "ask",
+    });
+    let follows = g::follows_of(&bot, &settings);
+    let kept: Vec<String> = follows.iter().map(|key| (*key).to_owned()).collect();
+    let patch = g::global_patch(&["model", "mode"], &settings, "claude-code");
+    let mut own = bot.clone();
+    own["modelId"] = json!("sonnet");
+    let after = g::own_after(&kept, &[], &json!({"modelId": "sonnet"}), &own, &settings);
+    json!({
+        "headline": format!("{} · {}", follows.len(), g::followed_fields(&kept)),
+        "tone": if follows.len() == g::FOLLOWS.len() { "good" } else { "secondary" },
+        "icon": "slider.horizontal.2.square",
+        "follows": follows.len(),
+        "fields": g::followed_fields(&kept),
+        "sameModel": g::same_model(&bot, &settings),
+        "mode": patch["modeId"],
+        "provider": patch["providerId"],
+        "kept": after.len(),
+        "dropped": kept.len().saturating_sub(after.len()),
+        "line": g::follows_line(&kept),
+        "summary": g::summary(follows.len(), g::followed_fields(&kept), g::MODEL_FIELDS.len() + g::MODE_FIELDS.len()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5684,6 +5725,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "windowrows": computer_view(),
         "memoryembed": memory_embed_view(),
         "modelcatalog": model_catalog_view(),
+        "globaldefaults": global_defaults_view(),
         "description": description,
         "model": model,
         "provider": provider,

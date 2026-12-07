@@ -165,6 +165,14 @@ import com.codync.android.design.*
                 row { ValueRow("Route", modelcatalog.route) }
                 row { ValueRow("Read", modelcatalog.line) }
             }
+            val globaldefaults = insights.globaldefaults
+            CardSection("Global defaults") {
+                row { Text(globaldefaults.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Follows", globaldefaults.line) }
+                row { ValueRow("Fields", globaldefaults.fields.toString()) }
+                row { ValueRow("Kept", globaldefaults.kept.toString()) }
+                row { ValueRow("Own now", globaldefaults.dropped.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

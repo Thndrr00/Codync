@@ -220,6 +220,7 @@ data class BotInsights(
     val windowrows: InsightWindowRows = InsightWindowRows(),
     val memoryembed: InsightMemoryEmbed = InsightMemoryEmbed(),
     val modelcatalog: InsightModelCatalog = InsightModelCatalog(),
+    val globaldefaults: InsightGlobalDefaults = InsightGlobalDefaults(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -372,6 +373,16 @@ data class InsightModelCatalog(
     val models: Long = 0, val batches: Long = 0, val stale: Boolean = false,
     val defaultModel: String? = null, val route: String = "", val line: String = "",
     val version: String? = null, val own: Boolean = false,
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of what a bot takes from the settings. */
+@Serializable
+data class InsightGlobalDefaults(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val follows: Long = 0, val fields: Long = 0, val sameModel: Boolean = false,
+    val mode: String = "", val provider: String = "", val kept: Long = 0,
+    val dropped: Long = 0, val line: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

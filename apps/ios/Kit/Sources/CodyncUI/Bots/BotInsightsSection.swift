@@ -94,6 +94,10 @@ struct BotInsightsSection: View {
                     Text(modelcatalog.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Models")): \(modelcatalog.models)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Read")): \(modelcatalog.line)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let globaldefaults = insights.globaldefaults
+                    Text(globaldefaults.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text(globaldefaults.line).font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Own now")): \(globaldefaults.dropped)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

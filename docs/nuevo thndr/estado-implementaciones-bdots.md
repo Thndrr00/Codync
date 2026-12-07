@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Valores por defecto del bot de AppuBot (22 adiciones + UI en 4 clientes)
+
+`bdots_global_defaults.rs` añade 17 helpers puros y 5 constantes adaptados de
+`apps/desktop/src/main/core/services/globalDefaults.ts` de **AppuBot** (Apache 2.0): qué toma un bot de
+los ajustes y qué es suyo. Da las claves que puede seguir (`model`, `mode`) y los campos que cubre cada
+una, el texto de un campo sea cadena o booleano, si el modelo del bot es el de los ajustes (agente,
+modelo, esfuerzo, modo rápido y sin opciones propias), si sus permisos son el nivel de los ajustes, qué
+sigue un bot guardado sin `follows` (cada valor que ya era el de los ajustes, sin cambiar nada), el parche
+con los valores de los ajustes para un bot, el modo que un agente ofrece (el pedido si existe, si no
+`ask`), qué sigue tras un cambio a mano (lo vuelto a pedir se sigue; lo que el parche pone distinto pasa a
+ser suyo; una clave de una versión nueva se conserva), las claves que se recuperan al pedirlas, la línea
+que lee una fila, y los campos que un cambio dejaría en manos del bot. El endpoint `botInsights` añade el
+campo `globaldefaults`; la sección «Global defaults» se muestra en los cuatro clientes. Reutiliza
+`bdots_desk`.
+
 ## Catálogo de modelos de AppuBot (23 adiciones + UI en 4 clientes)
 
 `bdots_model_catalog.rs` añade 17 helpers puros y 6 constantes adaptados de
