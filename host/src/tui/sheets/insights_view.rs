@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let agentprofiles = &data["agentprofiles"];
+    if agentprofiles.is_object() {
+        line(buf, &mut y, tr("Agent profiles").into_owned(), t.bold.patch(t.panel));
+        let headline = agentprofiles["headline"].as_str().unwrap_or("");
+        let profiles = agentprofiles["profiles"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {profiles} profiles"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let msgsearch = &data["msgsearch"];
     if msgsearch.is_object() {
         line(buf, &mut y, tr("Chat search").into_owned(), t.bold.patch(t.panel));

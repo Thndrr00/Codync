@@ -124,6 +124,16 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Perfiles de agente de AppuBot (27 adiciones + UI en 4 clientes)
+
+`bdots_provider_profiles.rs` añade 19 helpers puros y 8 constantes adaptados de
+`apps/desktop/src/main/core/services/providerProfiles.ts` de **AppuBot** (Apache 2.0): carpetas de
+configuración que se vuelven agentes propios — ids hex de Synara, `~/.claude-work` y `~/.config/codex`,
+lo que deja un agente que corrió allí, el nombre y slug de un perfil, rutas expandidas (`~`, `$HOME`)
+tal como las escribe un arranque de shell, y carpetas que nunca son perfil. El endpoint `botInsights`
+añade el campo `agentprofiles`; la sección «Agent profiles» se muestra en los cuatro clientes.
+Reutiliza `bdots_desk`.
+
 ## Búsqueda en chats de AppuBot (23 adiciones + UI en 4 clientes)
 
 `bdots_message_search.rs` añade 14 helpers puros y 9 constantes adaptados de

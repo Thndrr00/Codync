@@ -4889,6 +4889,27 @@ fn message_search_view() -> Value {
     })
 }
 
+/// Agent profiles from AppuBot.
+fn agent_profiles_view() -> Value {
+    use crate::bdots_provider_profiles as p;
+
+    let rows = vec![
+        p::profile_row("claude-code", "work", "/home/ada/.claude-work", "folder"),
+        p::profile_row("codex", "work", "/home/ada/.claude-work", "folder"),
+    ];
+    let kept = p::dedupe(&rows);
+    json!({
+        "headline": format!("{} · {} · {}", p::VARS.len(), p::SHELL_FILES.len(), p::SLUG_MAX),
+        "tone": if !kept.is_empty() { "good" } else { "secondary" },
+        "icon": "person.2.badge.gearshape",
+        "profiles": kept.len(),
+        "claude": 1,
+        "codex": 0,
+        "slug": p::profile_slug("Work account"),
+        "summary": p::summary(kept.len(), 1, 0),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5138,6 +5159,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "docblocks": doc_blocks_view(),
         "voicetext": voice_text_view(),
         "msgsearch": message_search_view(),
+        "agentprofiles": agent_profiles_view(),
         "description": description,
         "model": model,
         "provider": provider,

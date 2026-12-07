@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val agentprofiles = insights.agentprofiles
+            CardSection("Agent profiles") {
+                row { Text(agentprofiles.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Profiles", agentprofiles.profiles.toString()) }
+                row { ValueRow("Claude", agentprofiles.claude.toString()) }
+                row { ValueRow("Slug", agentprofiles.slug) }
+            }
             val msgsearch = insights.msgsearch
             CardSection("Chat search") {
                 row { Text(msgsearch.headline, style = Type.subheadline.semibold, color = Palette.text) }

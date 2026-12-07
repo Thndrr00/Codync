@@ -199,8 +199,17 @@ data class BotInsights(
     val docblocks: InsightDocBlocks = InsightDocBlocks(),
     val voicetext: InsightVoiceText = InsightVoiceText(),
     val msgsearch: InsightMessageSearch = InsightMessageSearch(),
+    val agentprofiles: InsightAgentProfiles = InsightAgentProfiles(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed agent profile summary. */
+@Serializable
+data class InsightAgentProfiles(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val profiles: Int = 0, val claude: Int = 0, val codex: Int = 0, val slug: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed chat search summary. */

@@ -151,6 +151,7 @@ mod bdots_plugins;
 mod bdots_profile;
 mod bdots_prompt_actions;
 mod bdots_prompts;
+mod bdots_provider_profiles;
 mod bdots_providers;
 mod bdots_pure;
 mod bdots_quota;
