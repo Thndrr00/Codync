@@ -38,12 +38,22 @@ public extension View {
                       cancel: String? = "Cancel", inPlace: Bool = false,
                       actions: @escaping () -> [DialogAction]) -> some View {
         modifier(CodyncDialog(title: title, message: message, field: field, cancel: cancel, inPlace: inPlace,
-                              isPresented: isPresented, actions: actions))
+                              isPresented: isPresented, actions: actions, extra: { EmptyView() }))
+            .reviewInterruption(active: isPresented.wrappedValue)
+    }
+
+    /// A Codync dialog with a view of its own above the actions (a date picker, say), besides an optional `field`.
+    func codyncDialog<Extra: View>(_ title: String, isPresented: Binding<Bool>, message: String? = nil,
+                                   field: DialogField? = nil, cancel: String? = "Cancel", inPlace: Bool = false,
+                                   actions: @escaping () -> [DialogAction],
+                                   @ViewBuilder content: @escaping () -> Extra) -> some View {
+        modifier(CodyncDialog(title: title, message: message, field: field, cancel: cancel, inPlace: inPlace,
+                              isPresented: isPresented, actions: actions, extra: content))
             .reviewInterruption(active: isPresented.wrappedValue)
     }
 }
 
-private struct CodyncDialog: ViewModifier {
+private struct CodyncDialog<Extra: View>: ViewModifier {
     let title: String
     let message: String?
     let field: DialogField?
@@ -52,6 +62,7 @@ private struct CodyncDialog: ViewModifier {
     let inPlace: Bool
     @Binding var isPresented: Bool
     let actions: () -> [DialogAction]
+    @ViewBuilder let extra: () -> Extra
     /// Counts the dismissals: each opening of the in-place card is a fresh card, so one that closed
     /// and reopened before a redraw can't keep its `closed` flag.
     @State private var opening = 0
@@ -64,7 +75,7 @@ private struct CodyncDialog: ViewModifier {
                 .accessibilityHidden(isPresented)
                 .overlay {
                     if isPresented {
-                        DialogCard(title: title, message: message, field: field, cancel: cancel, actions: actions()) {
+                        DialogCard(title: title, message: message, field: field, cancel: cancel, actions: actions(), extra: extra) {
                             isPresented = false
                             opening += 1
                         }
@@ -82,18 +93,20 @@ private struct CodyncDialog: ViewModifier {
                 .animation(Motion.reduced(Motion.fade, reduceMotion), value: isPresented)
         } else {
             content.codyncOverlay(isPresented: $isPresented) { close in
-                DialogCard(title: title, message: message, field: field, cancel: cancel, actions: actions(), dismiss: close)
+                DialogCard(title: title, message: message, field: field, cancel: cancel, actions: actions(), extra: extra,
+                           dismiss: close)
             }
         }
     }
 }
 
-private struct DialogCard: View {
+private struct DialogCard<Extra: View>: View {
     let title: String
     let message: String?
     let field: DialogField?
     let cancel: String?
     let actions: [DialogAction]
+    @ViewBuilder let extra: () -> Extra
     let dismiss: () -> Void
     @FocusState private var typing: Bool
     /// Set once the card begins to close: a second tap or Return during the fade runs nothing.
@@ -124,6 +137,7 @@ private struct DialogCard: View {
                         .background(Palette.background, in: Capsule())
                         .task { typing = true }
                 }
+                extra()
                 VStack(spacing: 8) {
                     ForEach(actions) { action in
                         Button {

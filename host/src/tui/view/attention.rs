@@ -10,6 +10,9 @@ pub(super) fn attention(buf: &mut Buffer, area: Rect, app: &App, s: &Inbox) {
     if !s.failures.is_empty() {
         rows.push(("Couldn't finish".into(), s.failures.join(" · ")));
     }
+    if let Some(editor) = &s.snooze {
+        rows.push((format!("Snooze until {}▏", editor.text), "YYYY-MM-DD HH:MM · ↵ snooze · esc cancel".into()));
+    }
     for (i, item) in s.items.as_deref().unwrap_or_default().iter().enumerate() {
         let key = item["key"].as_str().unwrap_or_default();
         let mark = match (i == s.cursor, s.picked.contains(key)) {
@@ -27,7 +30,7 @@ pub(super) fn attention(buf: &mut Buffer, area: Rect, app: &App, s: &Inbox) {
                 .join(" · ");
         rows.push((format!("{mark} {}", item["title"].as_str().unwrap_or_default()), detail));
     }
-    if s.items.as_ref().is_some_and(Vec::is_empty) {
+    if s.items.as_ref().is_some_and(Vec::is_empty) && s.snooze.is_none() {
         let empty = if s.snoozed { "No snoozed items" } else { "Nothing needs you right now" };
         rows.push((empty.into(), "f changes the type · s shows snoozed".into()));
     }
@@ -39,6 +42,11 @@ pub(super) fn attention(buf: &mut Buffer, area: Rect, app: &App, s: &Inbox) {
         if s.snoozed { "Snoozed" } else { "Awake" },
         if app.attention.total > 0 { format!(" · {} waiting", app.attention.total) } else { String::new() }
     );
+    let footer = if s.snooze.is_some() {
+        " type a date and time · ↵ snooze · esc cancel"
+    } else {
+        " ↑↓ move · space pick · y approve · n reject · t retry · z snooze… · Z snooze 1d · w wake · f type · b bot · a age · s snoozed · ↵ open · esc"
+    };
     info_page(
         buf,
         area,
@@ -48,7 +56,7 @@ pub(super) fn attention(buf: &mut Buffer, area: Rect, app: &App, s: &Inbox) {
             error: s.error.as_deref(),
             loading: s.busy,
             scroll: s.cursor.saturating_sub(5),
-            footer: " ↑↓ move · space pick · y approve · n reject · t retry · z/Z snooze 1h/1d · w wake · f type · b bot · a age · s snoozed · ↵ open · esc",
+            footer,
         },
     );
 }

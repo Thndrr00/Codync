@@ -1,7 +1,8 @@
 //! The attention inbox (`W`): what waits on the user across this computer's bots, with batch actions, and the
 //! roster badge that counts it.
 
-use super::{After, App, Focus, Overlay};
+use super::{After, App, Editor, Focus, Overlay};
+use chrono::{Local, NaiveDate, NaiveTime, TimeZone};
 use crossterm::event::{KeyCode, KeyEvent};
 use serde_json::{Value, json};
 use std::collections::HashSet;
@@ -36,6 +37,8 @@ pub struct Inbox {
     pub snoozed: bool,
     /// What the last batch couldn't do.
     pub failures: Vec<String>,
+    /// The date and time a snooze ends, while the picker is open (`z`).
+    pub snooze: Option<Editor>,
 }
 
 impl Inbox {
@@ -72,6 +75,15 @@ impl Inbox {
         body
     }
 
+    /// The day and time a snooze ends, pre-filled for the picker: tomorrow at 09:00 local.
+    fn snooze_default(now: i64) -> String {
+        local_time(now).map_or_else(String::new, |at| {
+            let tomorrow = at.date_naive() + chrono::Days::new(1);
+            let time = NaiveTime::from_hms_opt(9, 0, 0).unwrap_or_default();
+            format!("{} {}", tomorrow.format("%Y-%m-%d"), time.format("%H:%M"))
+        })
+    }
+
     /// The items a batch acts on: the picked ones, or the one under the cursor.
     fn targets(&self) -> Vec<Value> {
         let items = self.items.as_deref().unwrap_or_default();
@@ -79,6 +91,47 @@ impl Inbox {
             items.iter().filter(|i| i["key"].as_str().is_some_and(|k| self.picked.contains(k))).cloned().collect();
         if picked.is_empty() { items.get(self.cursor).cloned().into_iter().collect() } else { picked }
     }
+}
+
+/// `now` (ms) as this computer's local wall-clock time.
+fn local_time(now: i64) -> Option<chrono::DateTime<Local>> {
+    Local.timestamp_millis_opt(now).single()
+}
+
+/// The moment a snooze typed as `YYYY-MM-DD HH:MM` (this computer's local time) ends, in ms; a bare `HH:MM` means
+/// today, or tomorrow when that has already passed. Refused when it is not after `now` or does not parse.
+pub fn snooze_until(text: &str, now: i64) -> Result<i64, String> {
+    let local = local_time(now).ok_or_else(|| "The time on this computer is unavailable.".to_owned())?;
+    let at =
+        parse_local(text.trim(), local).ok_or_else(|| "Use YYYY-MM-DD HH:MM, the computer's local time.".to_owned())?;
+    let millis = at.timestamp_millis();
+    if millis <= now {
+        return Err("Pick a time in the future.".into());
+    }
+    Ok(millis)
+}
+
+/// Parses a snooze date and time against `now`: a date and a time, a date alone (09:00), or a time alone (next
+/// occurrence today or tomorrow).
+fn parse_local(text: &str, now: chrono::DateTime<Local>) -> Option<chrono::DateTime<Local>> {
+    let (date_part, time_part) = text.split_once(' ').map_or((text, None), |(d, t)| (d, Some(t)));
+    let time = match time_part {
+        Some(time) => NaiveTime::parse_from_str(time.trim(), "%H:%M").ok()?,
+        None if date_part.contains(':') => NaiveTime::parse_from_str(date_part, "%H:%M").ok()?,
+        None => NaiveTime::from_hms_opt(9, 0, 0)?,
+    };
+    if date_part.contains(':') {
+        // A time alone: today, or tomorrow once it has passed.
+        let today = now.date_naive();
+        let at = Local.from_local_datetime(&today.and_time(time)).single()?;
+        return if at <= now {
+            Local.from_local_datetime(&(today + chrono::Days::new(1)).and_time(time)).single()
+        } else {
+            Some(at)
+        };
+    }
+    let date = NaiveDate::parse_from_str(date_part, "%Y-%m-%d").ok()?;
+    Local.from_local_datetime(&date.and_time(time)).single()
 }
 
 /// Whether every item in `items` offers `action` (a snoozed item only wakes).
@@ -115,9 +168,26 @@ impl App {
 
     pub(super) fn attention_key(&mut self, mut s: Box<Inbox>, key: KeyEvent) -> Option<Overlay> {
         if key.code == KeyCode::Esc {
+            if s.snooze.take().is_some() {
+                return Some(Overlay::Attention(s));
+            }
             return None;
         }
         if s.busy {
+            return Some(Overlay::Attention(s));
+        }
+        if let Some(mut editor) = s.snooze.take() {
+            match key.code {
+                KeyCode::Enter => {
+                    let text = editor.text.clone();
+                    let now = crate::store::now_ms();
+                    self.snooze_targets(&mut s, &text, now);
+                }
+                _ => {
+                    editor.key(key);
+                    s.snooze = Some(editor);
+                }
+            }
             return Some(Overlay::Attention(s));
         }
         let len = s.items.as_ref().map_or(0, Vec::len);
@@ -154,8 +224,12 @@ impl App {
             KeyCode::Char('t') => self.attention_batch(&mut s, "retry", None),
             KeyCode::Char('w') => self.attention_batch(&mut s, "wake", None),
             KeyCode::Char('z') => {
-                let until = crate::store::now_ms() + 3_600_000;
-                self.attention_batch(&mut s, "snooze", Some(until));
+                // A picker for any date and time, pre-filled with tomorrow at 09:00.
+                if offers(&s.targets(), "snooze", s.snoozed) {
+                    s.snooze = Some(Editor::with(&Inbox::snooze_default(crate::store::now_ms())));
+                } else {
+                    self.flash("Not every selected item takes that action");
+                }
             }
             KeyCode::Char('Z') => {
                 let until = crate::store::now_ms() + 86_400_000;
@@ -173,6 +247,18 @@ impl App {
             _ => {}
         }
         Some(Overlay::Attention(s))
+    }
+
+    /// The snooze picker's Enter: parses its `YYYY-MM-DD HH:MM` and snoozes the batch, or keeps the picker open with why
+    /// the time was refused.
+    fn snooze_targets(&mut self, s: &mut Inbox, text: &str, now: i64) {
+        match snooze_until(text, now) {
+            Ok(until) => self.attention_batch(s, "snooze", Some(until)),
+            Err(why) => {
+                s.error = Some(why);
+                s.snooze = Some(Editor::with(text));
+            }
+        }
     }
 
     fn reload_attention(&self, s: &mut Inbox) {
@@ -269,5 +355,33 @@ mod tests {
         assert_eq!(inbox.targets(), [json!({"key": "a"})]);
         inbox.kind = 5;
         assert_eq!(inbox.filter(), json!({"snoozed": false, "kinds": ["review"]}));
+    }
+
+    #[test]
+    fn a_typed_snooze_lands_on_a_chosen_date_and_time() {
+        // A fixed local wall time, built so the test does not depend on the machine's time zone offset.
+        let now = Local
+            .from_local_datetime(
+                &NaiveDate::from_ymd_opt(2026, 12, 7).unwrap().and_time(NaiveTime::from_hms_opt(10, 0, 0).unwrap()),
+            )
+            .single()
+            .expect("a local clock");
+        let now_ms = now.timestamp_millis();
+        let tomorrow = now.date_naive() + chrono::Days::new(1);
+        let want =
+            Local.from_local_datetime(&tomorrow.and_time(NaiveTime::from_hms_opt(9, 0, 0).unwrap())).single().unwrap();
+        assert_eq!(
+            snooze_until(&format!("{} 09:00", tomorrow.format("%Y-%m-%d")), now_ms),
+            Ok(want.timestamp_millis())
+        );
+        assert_eq!(
+            snooze_until(&tomorrow.format("%Y-%m-%d").to_string(), now_ms),
+            Ok(want.timestamp_millis()),
+            "a date alone is 09:00"
+        );
+        assert!(snooze_until("11:30", now_ms).is_ok_and(|until| until > now_ms && until - now_ms <= 86_400_000));
+        assert!(snooze_until("not a date", now_ms).is_err());
+        assert!(snooze_until(&now.format("%Y-%m-%d %H:%M").to_string(), now_ms).is_err(), "not the past");
+        assert_eq!(Inbox::snooze_default(now_ms), format!("{} 09:00", tomorrow.format("%Y-%m-%d")));
     }
 }

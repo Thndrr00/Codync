@@ -29,6 +29,12 @@ import kotlinx.coroutines.launch
     var age by remember { mutableStateOf(0L) }
     var snoozed by remember { mutableStateOf(false) }
     var applying by remember { mutableStateOf(false) }
+    var pickingSnooze by remember { mutableStateOf(false) }
+    // The moment a "Pick a date…" snooze ends; the number steppers change these and recompose.
+    val startSnooze = remember { java.util.Calendar.getInstance().apply { add(java.util.Calendar.HOUR_OF_DAY, 1) } }
+    var snoozeDay by remember { mutableStateOf(startSnooze.get(java.util.Calendar.DAY_OF_MONTH)) }
+    var snoozeHour by remember { mutableStateOf(startSnooze.get(java.util.Calendar.HOUR_OF_DAY)) }
+    var snoozeMinute by remember { mutableStateOf(startSnooze.get(java.util.Calendar.MINUTE)) }
     val bots = model.page.items.distinctBy(AttentionItem::botId).map { it.botId to it.botName }
     val selected = model.page.items.filter { it.key in picked }
     val actions = model.sharedActions(selected)
@@ -116,6 +122,10 @@ import kotlinx.coroutines.launch
                                 DropdownMenu({ listOf(
                                     MenuItem("For 1 hour", icon = "clock") { run(AttentionAction.Snooze, System.currentTimeMillis() + 3_600_000) },
                                     MenuItem("Until tomorrow", icon = "sunrise") { run(AttentionAction.Snooze, attentionSnoozeTomorrow()) },
+                                    MenuItem("Pick a date…", icon = "calendar") {
+                                        pickedAt.value = java.util.Calendar.getInstance().apply { add(java.util.Calendar.HOUR_OF_DAY, 1) }
+                                        pickingSnooze = true
+                                    },
                                 ) }, label = "Snooze") { Text("Snooze", style = Type.caption, color = Palette.text) }
                             }
                             SecondaryButton("Clear") { picked = emptySet() }
@@ -129,8 +139,7 @@ import kotlinx.coroutines.launch
                 CardSection {
                     row { Text(if (snoozed) "No snoozed items." else "Nothing needs you right now.", style = Type.subheadline, color = Palette.secondary) }
                 }
-            } else if (model.page.items.isNotEmpty()) {
-                CardSection {
+            } else if (model.page.items.isNotEmpty()) {                CardSection {
                     for (item in model.page.items) row {
                         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(
@@ -151,6 +160,50 @@ import kotlinx.coroutines.launch
                 }
             }
         }
+    }
+    // Snooze until a chosen date and time: the same three choices every client offers.
+    if (pickingSnooze) {
+        val at = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.DAY_OF_MONTH, snoozeDay)
+            set(java.util.Calendar.HOUR_OF_DAY, snoozeHour)
+            set(java.util.Calendar.MINUTE, snoozeMinute)
+            set(java.util.Calendar.SECOND, 0)
+        }
+        CodyncDialog(
+            title = "Snooze until when?",
+            isPresented = true,
+            onDismiss = { pickingSnooze = false },
+            field = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SnoozeStepper("Day", (1..31).map { it to it.toString() }, snoozeDay) { snoozeDay = it }
+                        SnoozeStepper("Hour", (0..23).map { it to "%02d".format(it) }, snoozeHour) { snoozeHour = it }
+                        SnoozeStepper("Minute", (0..59).map { it to "%02d".format(it) }, snoozeMinute) { snoozeMinute = it }
+                    }
+                    Text("${at.get(java.util.Calendar.YEAR)}-${"%02d".format(at.get(java.util.Calendar.MONTH) + 1)}-${"%02d".format(snoozeDay)} · ${"%02d".format(snoozeHour)}:${"%02d".format(snoozeMinute)}",
+                        style = Type.caption, color = Palette.secondary)
+                }
+            },
+            actions = {
+                listOf(
+                    DialogAction("Cancel") { pickingSnooze = false },
+                    DialogAction("Snooze") {
+                        // A pick in the past is refused: the dialog stays until a future time is chosen.
+                        if (at.timeInMillis > System.currentTimeMillis()) {
+                            run(AttentionAction.Snooze, at.timeInMillis)
+                            pickingSnooze = false
+                        }
+                    },
+                )
+            },
+        )
+    }
+}
+
+/** A labelled number in a Codync dialog: the day, hour or minute a snooze ends. */
+@Composable private fun SnoozeStepper(label: String, options: List<Pair<Int, String>>, value: Int, change: (Int) -> Unit) {
+    DropdownMenu({ options.map { MenuItem(it.second, selected = it.first == value) { change(it.first) } } }, label = label) {
+        Text("%02d".format(value), style = Type.body, color = Palette.text)
     }
 }
 
