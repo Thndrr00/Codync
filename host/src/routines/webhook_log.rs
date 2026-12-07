@@ -154,6 +154,21 @@ fn replay_headers(call: &Call, same_key: bool) -> hooks::Headers {
     headers
 }
 
+/// What a replay answered differently from the last call of the same routine with the same body:
+/// the responses line by line, `−` the earlier answer and `+` this one. `None` when this is the
+/// first such call or the answer is unchanged. Only kept (redacted) headers and the stored bodies
+/// are read, so nothing secret can reach the comparison.
+pub fn response_changes(hub: &Hub, bot: &str, call: &Call) -> Option<String> {
+    let previous = recent(hub, bot, MAX_CALLS)
+        .into_iter()
+        .filter(|c| c.id != call.id && c.routine_id == call.routine_id && c.body == call.body)
+        .filter(|c| c.at <= call.at)
+        .max_by_key(|c| c.at)?;
+    let before = serde_json::to_string_pretty(&previous.response).unwrap_or_default();
+    let after = serde_json::to_string_pretty(&call.response).unwrap_or_default();
+    super::compare::line_diff(&before, &after)
+}
+
 impl Routines {
     /// Sends call `call_id` (to one of `bot`'s routines) again. The host already checked who sent
     /// it, and the user asks for the replay, so it skips the key check. The routine must still be
@@ -307,6 +322,49 @@ mod tests {
         let calls = recent(&hub, "bot", 10);
         assert_eq!(calls.len(), 3);
         assert_eq!(calls[0].source, Source::Replay, "the replayed call is recorded too");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_replay_shows_what_its_response_changed_from_the_last_call() {
+        let (hub, dir) = hub("response-diff");
+        let sent = headers(&[("authorization", "Bearer secret"), ("idempotency-key", "d-1")]);
+        hub.routines.receive(&hub, "routine", &sent, b"{\"text\":\"one\"}").unwrap();
+        let first = recent(&hub, "bot", 10)[0].clone();
+        assert_eq!(response_changes(&hub, "bot", &first), None, "the first call has nothing to compare");
+        // The same body again, after the first run finished, starts a second run: the answer
+        // names a different run, which the diff shows.
+        hub.routines
+            .change(&hub.store, |s| {
+                s.runs[0].status = super::super::Status::Succeeded;
+                s.runs[0].finished_at = Some(now_ms());
+                Ok(())
+            })
+            .unwrap();
+        let again = headers(&[("authorization", "Bearer secret"), ("idempotency-key", "d-2")]);
+        hub.routines.receive(&hub, "routine", &again, b"{\"text\":\"one\"}").unwrap();
+        let last = recent(&hub, "bot", 10)[0].clone();
+        let diff = response_changes(&hub, "bot", &last).expect("the two answers differ");
+        assert!(diff.contains('\u{2212}'), "{diff}");
+        assert!(diff.contains('+'), "{diff}");
+        assert!(!diff.contains("secret"), "a body's own text is what is compared, not a key: {diff}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_response_diff_never_reads_a_secret_header() {
+        let (hub, dir) = hub("response-redaction");
+        let sent = headers(&[("authorization", "Bearer secret-key-value"), ("content-type", "application/json")]);
+        hub.routines.receive(&hub, "routine", &sent, b"{\"text\":\"x\"}").unwrap();
+        let call = recent(&hub, "bot", 10)[0].clone();
+        assert_eq!(call.headers["authorization"], "[redacted]", "the kept call redacts it");
+        assert!(!serde_json::to_string(&call).unwrap().contains("secret-key-value"));
+        // Nothing a diff could show comes from the secret: the kept call, and the page built from
+        // it, carry `[redacted]` where the header was.
+        let page = super::super::workbench_pages::webhooks(&hub, "bot");
+        let text = serde_json::to_string(&page).unwrap();
+        assert!(!text.contains("secret-key-value"), "the inspector page never shows the key");
+        assert!(text.contains("[redacted]"));
         let _ = std::fs::remove_dir_all(dir);
     }
 

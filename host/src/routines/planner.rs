@@ -1,10 +1,32 @@
 //! Load estimates use actual run durations, calendar deadlines and provider usage windows.
 use super::*;
 use anyhow::{Context, Result, ensure};
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 /// How many changes one batch may carry; a plan offers no more than this.
 const MAX_CHANGES: usize = 100;
+/// Where the batch last applied from one bot's page is kept, so it can be undone.
+const UNDO_KEY: &str = "routines.plannerUndo.v1";
+
+/// What one applied change replaced, so the batch can be undone while nothing else touched those
+/// routines. `applied_at` is the routine's `updatedAt` right after the change: any later edit makes
+/// the undo refuse rather than overwrite it.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Replaced {
+    pub routine_id: String,
+    pub name: String,
+    pub applied_at: i64,
+    /// The next runs the routine had before the batch.
+    pub next_runs: Vec<Option<i64>>,
+    /// The bot the routine belonged to before the batch.
+    pub bot_id: String,
+}
+
+fn undo_key(bot: &str) -> String {
+    format!("{UNDO_KEY}.{bot}")
+}
 
 pub(super) fn plan(hub: &Hub, bot: &str) -> Result<Value> {
     let now = now_ms();
@@ -118,12 +140,13 @@ fn estimate(state: &State, id: &str) -> i64 {
     durations.get(durations.len() / 2).copied().unwrap_or(5 * 60_000).clamp(60_000, 86_400_000)
 }
 
-pub(super) fn apply(hub: &Hub, bot: &str, changes: &Value) -> Result<()> {
+pub(super) fn apply(hub: &Hub, bot: &str, changes: &Value) -> Result<Vec<Replaced>> {
     let items = changes.as_array().context("changes must be a list")?;
     ensure!(!items.is_empty() && items.len() <= MAX_CHANGES, "choose 1 to {MAX_CHANGES} changes");
     let bots = hub.store.bots()?;
-    hub.routines.change(&hub.store, |state| {
+    let replaced = hub.routines.change(&hub.store, |state| {
         let mut seen = HashSet::new();
+        let mut changed = Vec::new();
         for item in items {
             let id = required(item, "routineId")?;
             ensure!(seen.insert(id), "duplicate routine in batch");
@@ -137,6 +160,13 @@ pub(super) fn apply(hub: &Hub, bot: &str, changes: &Value) -> Result<()> {
                 .find(|r| r.id == id && r.bot_id == bot && !r.deleted)
                 .context("routine not found")?;
             ensure!(item["updatedAt"].as_i64() == Some(routine.updated_at), "routine changed; refresh the plan");
+            let before = Replaced {
+                routine_id: routine.id.clone(),
+                name: routine.name.clone(),
+                applied_at: routine.updated_at,
+                next_runs: routine.next_runs.clone(),
+                bot_id: routine.bot_id.clone(),
+            };
             if let Some(target) = item["targetBotId"].as_str() {
                 ensure!(
                     bots.iter().any(|b| b.config.id == target
@@ -165,9 +195,69 @@ pub(super) fn apply(hub: &Hub, bot: &str, changes: &Value) -> Result<()> {
                 routine.next_runs[index] = Some(at);
             }
             routine.updated_at = now_ms().max(routine.updated_at + 1);
+            changed.push(Replaced { applied_at: routine.updated_at, ..before });
         }
-        Ok(())
-    })
+        Ok(changed)
+    })?;
+    Ok(replaced)
+}
+
+/// Remembers the batch just applied from `bot`'s page, so it can be undone.
+pub(super) fn remember(hub: &Hub, bot: &str, replaced: &[Replaced]) -> Result<()> {
+    if replaced.is_empty() {
+        return hub.store.kv_delete(&undo_key(bot));
+    }
+    hub.store.kv_set(&undo_key(bot), &serde_json::to_string(replaced)?)
+}
+
+/// What the batch would change, as lines a client tints like a diff: `−` what each routine has,
+/// `+` what it would get.
+pub(super) fn batch_diff(suggestions: &[Value]) -> String {
+    let mut lines =
+        vec![format!("{} run{} would move:", suggestions.len(), if suggestions.len() == 1 { "" } else { "s" })];
+    for suggestion in suggestions {
+        let name = suggestion["name"].as_str().unwrap_or("Routine");
+        lines.push(format!("\u{2212} {name}: {}", super::workbench::date(suggestion["from"].as_i64())));
+        lines.push(format!("+ {name}: {}", super::workbench::date(suggestion["to"].as_i64())));
+        if let Some(reason) = suggestion["reason"].as_str().filter(|r| !r.is_empty()) {
+            lines.push(format!("  {reason}"));
+        }
+    }
+    lines.join("\n")
+}
+
+/// Whether `bot`'s page has an applied plan that can still be undone.
+pub(super) fn has_undo(hub: &Hub, bot: &str) -> bool {
+    hub.store.kv_read(&undo_key(bot)).ok().flatten().is_some_and(|raw| !raw.is_empty() && raw != "[]")
+}
+
+impl Routines {
+    /// Undoes the batch last applied from `bot`'s page while nothing else touched those routines.
+    /// Returns the routines put back.
+    pub(super) fn undo_plan(&self, hub: &Hub, bot: &str) -> Result<Vec<String>> {
+        let Some(raw) = hub.store.kv_read(&undo_key(bot))? else {
+            anyhow::bail!("there is no applied plan to undo");
+        };
+        let replaced: Vec<Replaced> = serde_json::from_str(&raw).context("unreadable applied plan")?;
+        let restored = self.change(&hub.store, |state| {
+            // A routine edited since the batch keeps that edit: the whole undo is refused.
+            let moved: Vec<&Replaced> = replaced
+                .iter()
+                .filter(|r| state.routines.iter().any(|x| x.id == r.routine_id && x.updated_at != r.applied_at))
+                .collect();
+            ensure!(moved.is_empty(), "a routine changed since the plan; apply a new plan instead");
+            for entry in &replaced {
+                if let Some(routine) = state.routines.iter_mut().find(|r| r.id == entry.routine_id && !r.deleted) {
+                    routine.next_runs.clone_from(&entry.next_runs);
+                    routine.bot_id.clone_from(&entry.bot_id);
+                    routine.updated_at = now_ms().max(routine.updated_at + 1);
+                }
+            }
+            Ok(replaced.iter().map(|r| r.name.clone()).collect::<Vec<_>>())
+        })?;
+        hub.store.kv_delete(&undo_key(bot))?;
+        Ok(restored)
+    }
 }
 
 #[cfg(test)]
@@ -309,6 +399,54 @@ mod tests {
         assert_eq!(routine.bot_id, "other");
         assert!(routine.updated_at > 0);
         drop(state);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_plan_diff_marks_what_each_routine_gives_up_and_gets() {
+        let suggestions = vec![json!({"name": "Check", "from": 0, "to": 3_600_000, "reason": "1 overlapping run"})];
+        let diff = batch_diff(&suggestions);
+        assert!(diff.starts_with("1 run would move:"), "{diff}");
+        assert!(diff.contains("\u{2212} Check: 1970-01-01 00:00 UTC"), "{diff}");
+        assert!(diff.contains("+ Check: 1970-01-01 01:00 UTC"), "{diff}");
+        assert!(diff.contains("  1 overlapping run"), "{diff}");
+        assert_eq!(
+            batch_diff(&[json!({"name": "A"}), json!({"name": "B"})]).lines().next(),
+            Some("2 runs would move:")
+        );
+    }
+
+    #[test]
+    fn an_applied_plan_can_be_undone_once_while_nothing_else_edits_it() {
+        let (hub, dir) = hub("undo");
+        let at = now_ms() + 3_600_000;
+        let replaced =
+            apply(&hub, "bot", &json!([{"routineId": "routine", "updatedAt": 0, "to": at, "targetBotId": "other"}]))
+                .unwrap();
+        remember(&hub, "bot", &replaced).unwrap();
+        assert_eq!(next_runs(&hub, "routine"), [Some(at)], "the batch applied");
+        assert_eq!(hub.routines.undo_plan(&hub, "bot").unwrap(), vec!["Check".to_owned()]);
+        assert_eq!(next_runs(&hub, "routine"), [Some(60_000)], "the next run comes back");
+        assert_eq!(hub.routines.state.locked().routines[0].bot_id, "bot", "and its bot too");
+        assert!(hub.routines.undo_plan(&hub, "bot").is_err(), "the undo is used once");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn an_undo_is_refused_after_someone_edits_a_routine() {
+        let (hub, dir) = hub("undo-stale");
+        let at = now_ms() + 3_600_000;
+        let replaced = apply(&hub, "bot", &json!([{"routineId": "routine", "updatedAt": 0, "to": at}])).unwrap();
+        remember(&hub, "bot", &replaced).unwrap();
+        hub.routines
+            .change(&hub.store, |s| {
+                s.routines[0].updated_at += 5;
+                Ok(())
+            })
+            .unwrap();
+        let message = hub.routines.undo_plan(&hub, "bot").unwrap_err().to_string();
+        assert!(message.contains("apply a new plan instead"), "{message}");
+        assert_eq!(next_runs(&hub, "routine"), [Some(at)], "the refused undo changes nothing");
         let _ = std::fs::remove_dir_all(dir);
     }
 

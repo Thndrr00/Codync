@@ -52,20 +52,46 @@ pub(super) struct Said(Option<String>);
 pub fn call(hub: &Arc<Hub>, body: &Value) -> Result<Value> {
     let bot = required(body, "botId")?;
     ensure!(hub.store.bot(bot)?.is_some_and(|b| !b.deleted && !b.config.is_group()), "agent bot not found");
-    let values = &body["values"];
+    let mut values = body["values"].clone();
     let section = Section::parse(values["section"].as_str());
-    let said = act(hub, bot, body["action"].as_str().unwrap_or("load"), values)?;
-    page(hub, bot, section, values, &said)
+    let action = body["action"].as_str().unwrap_or("load");
+    // An export asks the page to show the file it made: the format rides on as `export`. Only
+    // the comparison section shows it, so the other pages keep their own state.
+    if action == "exportRuns"
+        && let Some(format) = values["format"].as_str()
+        && section == Section::Compare
+    {
+        values["export"] = format.into();
+    }
+    // A restore asks before it acts: the page shows the confirmation on the same visit.
+    if action == "restoreOutput" && values["confirm"].as_str() != Some("true") {
+        values["restoreConfirm"] = values["runId"].clone();
+    }
+    let said = act(hub, bot, action, &values)?;
+    page(hub, bot, section, &values, &said)
 }
 
 fn act(hub: &Arc<Hub>, bot: &str, action: &str, values: &Value) -> Result<Said> {
     let said = |text: String| -> Result<Said> { Ok(Said(Some(text))) };
     match action {
-        "load" | "show" | "compare" | "previewTemplate" => Ok(Said(None)),
+        "load" | "show" | "compare" | "exportRuns" | "previewTemplate" | "searchTemplates" => Ok(Said(None)),
         "applyPlan" => {
             let changes = &values["changes"];
-            planner::apply(hub, bot, changes)?;
-            said(format!("Rescheduled {} routines.", changes.as_array().map_or(0, Vec::len)))
+            let replaced = planner::apply(hub, bot, changes)?;
+            planner::remember(hub, bot, &replaced)?;
+            said(format!(
+                "Rescheduled {} routine{}. Undo is on the page until anything else edits them.",
+                replaced.len(),
+                if replaced.len() == 1 { "" } else { "s" }
+            ))
+        }
+        "undoPlan" => {
+            let names = hub.routines.undo_plan(hub, bot)?;
+            said(format!(
+                "Put {} routine{} back where they were.",
+                names.len(),
+                if names.len() == 1 { "" } else { "s" }
+            ))
         }
         "moveRoutine" => {
             let id = required(values, "routineId")?;
@@ -80,7 +106,8 @@ fn act(hub: &Arc<Hub>, bot: &str, action: &str, values: &Value) -> Result<Said> 
                 .context("routine not found")?;
             let changes =
                 json!([{"routineId": id, "updatedAt": updated_at, "targetBotId": required(values, "targetBotId")?}]);
-            planner::apply(hub, bot, &changes)?;
+            let replaced = planner::apply(hub, bot, &changes)?;
+            planner::remember(hub, bot, &replaced)?;
             said("Routine moved.".into())
         }
         "connect" => {
@@ -98,6 +125,11 @@ fn act(hub: &Arc<Hub>, bot: &str, action: &str, values: &Value) -> Result<Said> 
         "disconnect" => {
             hub.routines.disconnect(&hub.store, bot, required(values, "from")?, required(values, "to")?)?;
             said("Link removed.".into())
+        }
+        "moveLinkUp" | "moveLinkDown" => {
+            let up = action == "moveLinkUp";
+            hub.routines.reorder_link(&hub.store, bot, required(values, "from")?, required(values, "to")?, up)?;
+            said(if up { "Step moved earlier.".into() } else { "Step moved later.".into() })
         }
         "cancelPipeline" => {
             let count = hub.routines.cancel_pipeline(&hub.store, bot, required(values, "runId")?)?;
@@ -129,8 +161,18 @@ fn act(hub: &Arc<Hub>, bot: &str, action: &str, values: &Value) -> Result<Said> 
             said(format!("Installed {} on {}.", template.name, bot_name(hub, target)))
         }
         "restoreOutput" => {
-            hub.routines.restore_output(hub, bot, required(values, "runId")?)?;
-            said("Output restored in the chat and sent to the routine's outputs.".into())
+            let run_id = required(values, "runId")?;
+            // Restoring posts an older reply in the chat and re-sends it to the outputs; the page
+            // asks before doing it, and only a second, explicit tap restores.
+            if values["confirm"].as_str() != Some("true") {
+                // Nothing happens yet: the page carries the confirmation card (`page`).
+                let run = hub.routines.find_run(bot, run_id).context("run not found")?;
+                ensure!(run.output.is_some(), "this run kept no output to restore");
+                Ok(Said(None))
+            } else {
+                hub.routines.restore_output(hub, bot, run_id)?;
+                said("Output restored in the chat and sent to the routine's outputs.".into())
+            }
         }
         _ => bail!("unknown routine tools action"),
     }
@@ -140,6 +182,22 @@ fn page(hub: &Arc<Hub>, bot: &str, section: Section, values: &Value, said: &Said
     let mut cards = vec![picker(section)];
     if let Said(Some(text)) = said {
         cards.push(card("Done", text, vec![]));
+    }
+    // A restore asks first: its page carries the confirmation with the rest of it.
+    if let (Section::Compare, Some(run_id)) = (section, values["restoreConfirm"].as_str()) {
+        let mut asked = card(
+            "Restore this run's output?",
+            "It posts the reply in the routine's chat and sends it to the routine's outputs again. It does not rerun the task or rewrite history.",
+            vec![action(
+                "Restore the output",
+                "restoreOutput",
+                json!({"runId": run_id, "confirm": "true", "runA": values["runA"].clone(), "runB": values["runB"].clone()}),
+                vec![],
+            )],
+        );
+        // A confirmation the client shows as a dialog, if it has one.
+        asked["warn"] = true.into();
+        cards.push(asked);
     }
     match section {
         Section::Planner => cards.extend(planner_cards(hub, bot)?),
@@ -191,6 +249,17 @@ fn planner_cards(hub: &Arc<Hub>, bot: &str) -> Result<Vec<Value>> {
             "Reschedule batch",
             &detail,
             vec![action("Apply all reschedules", "applyPlan", json!({"changes": suggestions}), vec![])],
+        ));
+        // What the batch changes, tinted like a run comparison, so applying is not a blind tap.
+        let mut diff = card("What changes", &planner::batch_diff(suggestions), vec![]);
+        diff["diff"] = true.into();
+        cards.push(diff);
+    }
+    if planner::has_undo(hub, bot) {
+        cards.push(card(
+            "Undo",
+            "Put every routine this batch rescheduled or moved back where it was, with its next run as it was. An edit made since then cancels the undo.",
+            vec![action("Undo the reschedules", "undoPlan", json!({}), vec![])],
         ));
     }
     let listing = hub.routines.list(bot, |_| false);
