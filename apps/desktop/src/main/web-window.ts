@@ -1,6 +1,7 @@
 import { BrowserWindow, nativeTheme, shell } from 'electron'
 import { join } from 'node:path'
 import { localPage, sameOrigin } from './web-address'
+import { pageShortcut } from './page-shortcut'
 import { rememberBounds, restoreBounds } from './window-store'
 
 /**
@@ -67,14 +68,18 @@ export function pageWindow(options: PageWindowOptions): BrowserWindow {
     if (/^https?:/i.test(url)) void shell.openExternal(url)
     return { action: 'deny' }
   })
-  // There is no menu here, and a page the person is signed in to sometimes needs a reload.
+  // There is no menu here, and a page the person is signed in to sometimes needs a reload, a step
+  // back or a bigger text size; those are the only keys this window takes from the page.
   window.webContents.on('before-input-event', (event, input) => {
-    if (input.type !== 'keyDown') return
-    const modifier = process.platform === 'darwin' ? input.meta : input.control
-    if (modifier && input.key.toLowerCase() === 'r') {
-      event.preventDefault()
-      window.webContents.reload()
-    }
+    const action = pageShortcut(input, process.platform)
+    if (!action) return
+    event.preventDefault()
+    if (action === 'reload') window.webContents.reload()
+    else if (action === 'back' && window.webContents.canGoBack()) window.webContents.goBack()
+    else if (action === 'forward' && window.webContents.canGoForward()) window.webContents.goForward()
+    else if (action === 'zoomIn') window.webContents.setZoomLevel(Math.min(window.webContents.getZoomLevel() + 0.5, 3))
+    else if (action === 'zoomOut') window.webContents.setZoomLevel(Math.max(window.webContents.getZoomLevel() - 0.5, -3))
+    else if (action === 'zoomReset') window.webContents.setZoomLevel(0)
   })
   // The taskbar keeps the page's name while it sets its own document title.
   window.webContents.on('page-title-updated', (event) => event.preventDefault())
