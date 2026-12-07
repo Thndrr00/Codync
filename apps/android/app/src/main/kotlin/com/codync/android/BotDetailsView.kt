@@ -51,7 +51,7 @@ internal data class DetailsRequest(val tab: DetailsTab = DetailsTab.Details, val
  * A bot's details (iOS `BotDetailsView`): who it is, then its details, library and settings. Settings save as you edit.
  * `openArtifact`: an artifact picked in the Library, for the chat's viewer.
  */
-@Composable internal fun BotDetailsView(bot: Bot, request: DetailsRequest, state: AppState, store: AppStore, openArtifact: (OpenArtifact) -> Unit) {
+@Composable internal fun BotDetailsView(bot: Bot, request: DetailsRequest, state: AppState, store: AppStore, openArtifact: (OpenArtifact) -> Unit, openExtensions: () -> Unit = {}) {
     AnalyticsOnAppear(AnalyticsEvent.ScreenViewed(AnalyticsScreen.BotDetails))
     val dismiss = LocalDismissModal.current
     var tab by remember(request) { mutableStateOf(request.tab) }
@@ -81,7 +81,7 @@ internal data class DetailsRequest(val tab: DetailsTab = DetailsTab.Details, val
                             BotOverview(bot)
                             BotSettingsForm(state, store, draft, { draft = it }, FormPart.Often)
                             state.screen?.let { ComputerCard(it, draft.computer, online) { on -> draft = draft.copy(computer = on) } }
-                            RoutinesView(bot, state, store, routineId, leave = dismiss)
+                            RoutinesView(bot, state, store, routineId, leave = dismiss, openExtensions = openExtensions)
                             LaunchedEffect(Unit) { routineId = null }
                         }
                         DetailsTab.Apps -> BotAppsCard(bot.id, state, store)
