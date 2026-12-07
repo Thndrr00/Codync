@@ -11,10 +11,14 @@ a version without one gets a generic "Bug fixes and improvements" line. Delete o
 ### zh-Hant
 - 「電腦管理」新增「Codync Cloud」：查看雲端方案狀態、雲端電腦、方案限制與用量、帳單連結，以及從本機準備搬移設定；沒有訂閱時一切照常運作。
 - 建立雲端電腦失敗時會顯示提供者的一句話原因並可重試；方案到期或付款失敗不會影響本機電腦與它的 Bot。
+- 「電腦管理」→「服務」現在會顯示電腦是否仍需要設定 ComfyUI；桌面版可以下載並驗證 ComfyUI，校驗不符就不會保留。
+- 「擴充功能健康」可以一次測試所有連接器，失敗會自動重試兩次；憑證可設定到期日並在到期前收到提醒；外掛審查會顯示權限風險標籤，並可並排比對新舊版本的同一個檔案；代理轉接器會列出上游問題連結並可重新整理。
 
 ### en-US
 - Computer management now includes Codync Cloud: the plan's state, the hosted computer, limits and usage, billing links, and preparing a setup bundle to move from a local computer. Without a subscription everything keeps working as before.
 - A failed cloud computer shows the provider's one-sentence reason and a Try again action; a lapsed or unpaid plan never stops a local computer or its bots.
+- Computer management → Services now says when a computer still needs ComfyUI set up, and the desktop can download and verify ComfyUI before pointing it there.
+- Extension health can test every connector at once, retrying a failure twice; a credential can carry an expiry date with a reminder; a plugin review shows its permission risk and compares one file between two versions side by side; agent adapters list their upstream issues and can refresh.
 
 ## 2.55.0
 

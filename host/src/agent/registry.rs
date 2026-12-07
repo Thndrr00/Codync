@@ -54,19 +54,22 @@ pub(crate) fn set_cache(registry: Option<Value>) {
 
 pub async fn refresh_loop() {
     loop {
-        match fetch().await {
-            Ok(v) => {
-                if let Err(error) = tokio::fs::write(cache_file(), v.to_string()).await {
-                    tracing::warn!(%error, "couldn't cache the ACP registry");
-                }
-                *CACHE.locked() = Some(v);
-            }
-            Err(error) => {
-                tracing::info!(error = format!("{error:#}"), "ACP registry refresh failed; using the cached copy");
-            }
+        if let Err(error) = refresh_now().await {
+            tracing::info!(error = format!("{error:#}"), "ACP registry refresh failed; using the cached copy");
         }
         tokio::time::sleep(REFRESH_EVERY).await;
     }
+}
+
+/// Fetches the registry now and keeps the answer in memory and on disk. A failure leaves the cached
+/// copy in place, so a panel refresh works offline.
+pub(crate) async fn refresh_now() -> Result<()> {
+    let v = fetch().await?;
+    if let Err(error) = tokio::fs::write(cache_file(), v.to_string()).await {
+        tracing::warn!(%error, "couldn't cache the ACP registry");
+    }
+    *CACHE.locked() = Some(v);
+    Ok(())
 }
 
 async fn fetch() -> Result<Value> {

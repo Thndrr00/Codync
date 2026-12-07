@@ -4,14 +4,21 @@
 //! Approval is the only path to install a payload (`approvePlugin`), and this module never approves
 //! anything. A bot has no method that can approve a plugin or mark one reviewed: staging always
 //! records `approved: false`, and `approvePlugin` re-reads the folder and its digest first.
+//!
+//! The review carries a permission risk (`risk`): how much approval grants, in plain terms, so a
+//! reader can sort a queue by what a payload would do. `pluginFilePair` reads the same file from
+//! two versions (or one version's file beside its new one) so a client can show them side by side.
 
 use crate::market::plugins::{self, Kind, manifest, registry};
 use anyhow::{Context, Result};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+
+/// At most this much text is read for a side-by-side comparison.
+const MAX_PAIR_BYTES: usize = 256 * 1024;
 
 /// `pluginReviewQueue {}`: every installed payload still waiting for the owner.
 pub fn queue() -> Result<Value> {
@@ -53,6 +60,7 @@ pub fn review(id: &str, version: &str) -> Result<Value> {
             .collect::<Vec<_>>()
     );
     value["permissions"] = permissions(&held.manifest);
+    value["risk"] = risk(&held.manifest);
     value["approved"] = json!(held.approved);
     value["signature"] = json!(held.signature);
     value["sha256"] = json!(held.sha256);
@@ -79,7 +87,91 @@ pub fn diff(id: &str, from: &str, to: &str) -> Result<Value> {
             "from": permissions(&before.manifest),
             "to": permissions(&after.manifest),
         },
+        "risk": {
+            "from": risk(&before.manifest),
+            "to": risk(&after.manifest),
+        },
     }))
+}
+
+/// `pluginFilePair {id, path, from?, to}`: the same file in two versions, or the file beside the
+/// version's own, for a side-by-side comparison. Missing on either side reads as `null`, so a file
+/// the new version adds shows as an empty left side.
+pub fn file_pair(id: &str, path: &str, from: Option<&str>, to: &str) -> Result<Value> {
+    manifest::check_path(path)?;
+    let after = plugins::staged(id, to)?;
+    let before = match from.map(str::trim).filter(|from| !from.is_empty()) {
+        Some(from) => plugins::staged(id, from)?,
+        None => previous_version(id, to)
+            .and_then(|version| plugins::staged(id, &version).ok())
+            .with_context(|| format!("{id} {to} has no earlier version to compare with"))?,
+    };
+    let left = read_side(&before.dir, path);
+    let right = read_side(&after.dir, path);
+    let from_version = match from.map(str::trim).filter(|value| !value.is_empty()) {
+        Some(value) => value.to_owned(),
+        None => version_of(&before.dir, to),
+    };
+    Ok(json!({
+        "id": id,
+        "path": path,
+        "from": from_version,
+        "to": to,
+        "left": left,
+        "right": right,
+    }))
+}
+
+/// One side of the comparison: its text when the file is there and readable, with its size; `null`
+/// otherwise.
+fn read_side(dir: &Path, path: &str) -> Value {
+    let Ok(target) = manifest::inside(dir, path) else { return Value::Null };
+    let Ok(meta) = std::fs::metadata(&target) else { return Value::Null };
+    if !meta.is_file() {
+        return Value::Null;
+    }
+    let mut info = json!({"size": meta.len()});
+    if meta.len() as usize > MAX_PAIR_BYTES {
+        info["text"] = Value::Null;
+        info["truncated"] = json!(true);
+        return info;
+    }
+    match std::fs::read(&target) {
+        Ok(bytes) => match String::from_utf8(bytes) {
+            Ok(text) => {
+                info["text"] = json!(text);
+                info["truncated"] = json!(false);
+            }
+            Err(_) => {
+                info["text"] = Value::Null;
+                info["truncated"] = json!(false);
+                info["binary"] = json!(true);
+            }
+        },
+        Err(_) => return Value::Null,
+    }
+    info
+}
+
+/// The newest approved version of `id` before `to`, whose files the pair reads.
+fn previous_version(id: &str, to: &str) -> Option<String> {
+    let current = semver::Version::parse(to).ok();
+    let mut previous: Vec<registry::Entry> = registry::entries()
+        .ok()?
+        .into_iter()
+        .filter(|entry| entry.id == id && entry.installed && !entry.revoked && entry.version != to)
+        .filter(|entry| {
+            current.as_ref().is_none_or(|current| {
+                semver::Version::parse(&entry.version).is_ok_and(|candidate| candidate < current.clone())
+            })
+        })
+        .collect();
+    previous.sort_by_key(|entry| semver::Version::parse(&entry.version).ok());
+    previous.pop().map(|entry| entry.version)
+}
+
+fn version_of(dir: &Path, fallback: &str) -> String {
+    manifest::load(dir).map(|manifest| manifest.version).unwrap_or_else(|_| fallback.to_owned())
 }
 
 /// The queue's row and the review's head: no absolute path, no environment, no value.
@@ -98,6 +190,7 @@ fn summary(id: &str, version: &str) -> Result<Value> {
         "designSystem": public["designSystem"],
         "fileCount": files.len(),
         "permissions": permissions(&held.manifest),
+        "risk": risk(&held.manifest),
         "approved": held.approved,
     }))
 }
@@ -126,6 +219,42 @@ fn permissions(manifest: &manifest::Manifest) -> Value {
 struct FileInfo {
     size: u64,
     sha256: String,
+}
+
+/// How much approving a payload grants, in plain terms: `low`, `medium` or `high`, with the reasons.
+///
+/// A skill only adds instructions every bot reads, so it is low unless it declares capabilities
+/// beyond the one the manifest allows. A scenario or bundle creates bots, teams and routines beside
+/// their instructions, which is a bigger change to the computer: medium, or high when it also brings
+/// routines (they run on a schedule by themselves). An atom installs nothing and is low.
+fn risk(manifest: &manifest::Manifest) -> Value {
+    let declared: BTreeSet<&str> = manifest.od.capabilities.iter().map(String::as_str).collect();
+    let allowed: BTreeSet<&str> = manifest::CAPABILITIES.iter().copied().collect();
+    let outside = declared.difference(&allowed).copied().collect::<Vec<_>>();
+    let creates = matches!(manifest.od.kind, Kind::Scenario | Kind::Bundle);
+    let routines = creates && manifest.od.routines.as_deref().is_some_and(|path| !path.trim().is_empty());
+    let (level, reasons) = if !outside.is_empty() {
+        (
+            "high",
+            vec![format!(
+                "Declares capabilities Codync doesn't define ({}), so its review is about what those names may mean",
+                outside.join(", ")
+            )],
+        )
+    } else if routines {
+        (
+            "high",
+            vec![
+                "Creates bots, teams and a group".to_owned(),
+                "Installs routines that run on their own schedule".to_owned(),
+            ],
+        )
+    } else if creates {
+        ("medium", vec!["Creates bots, teams and a group, and turns its skills on for every bot".to_owned()])
+    } else {
+        ("low", vec!["Adds instruction folders every bot reads; creates nothing on its own".to_owned()])
+    };
+    json!({"level": level, "reasons": reasons})
 }
 
 fn file_map(root: &Path) -> Result<BTreeMap<String, FileInfo>> {
@@ -283,5 +412,48 @@ mod tests {
         let permissions = permissions(&held);
         assert_eq!(permissions["capabilities"], json!(["prompt:inject"]));
         assert!(permissions["actions"][0].as_str().is_some_and(|action| action.contains("skills")));
+    }
+
+    #[test]
+    fn a_skill_is_low_risk_and_a_scenario_with_routines_is_high() {
+        let dir = plugin_dir("review-me", "1.0.0");
+        let skill = manifest::load(&dir).expect("manifest");
+        assert_eq!(risk(&skill)["level"], "low");
+
+        let mut scenario = skill.clone();
+        scenario.od.kind = Kind::Scenario;
+        assert_eq!(risk(&scenario)["level"], "medium");
+        scenario.od.routines = Some("routines.json".into());
+        let value = risk(&scenario);
+        assert_eq!(value["level"], "high");
+        assert!(
+            value["reasons"]
+                .as_array()
+                .is_some_and(|reasons| reasons.iter().any(|r| r.as_str().is_some_and(|r| r.contains("schedule"))))
+        );
+    }
+
+    #[test]
+    fn a_capability_outside_the_manifest_is_high_risk() {
+        let dir = plugin_dir("review-me", "1.0.0");
+        let mut held = manifest::load(&dir).expect("manifest");
+        held.od.capabilities = vec!["prompt:inject".into(), "files:write".into()];
+        let value = risk(&held);
+        assert_eq!(value["level"], "high");
+        assert!(value["reasons"][0].as_str().is_some_and(|reason| reason.contains("files:write")));
+    }
+
+    #[test]
+    fn a_missing_side_of_a_pair_reads_as_null_and_a_binary_file_has_no_text() {
+        let dir = plugin_dir("review-me", "1.0.0");
+        std::fs::write(dir.join("blob.bin"), [0u8, 159, 146, 150]).expect("binary");
+        assert_eq!(read_side(&dir, "missing.md"), Value::Null);
+        let binary = read_side(&dir, "blob.bin");
+        assert_eq!(binary["text"], Value::Null);
+        assert_eq!(binary["binary"], true);
+        let text = read_side(&dir, "skill/SKILL.md");
+        assert_eq!(text["text"], "# Mode\n");
+        assert_eq!(text["truncated"], false);
+        assert!(manifest::check_path("../escape").is_err(), "a pair never reads outside the plugin");
     }
 }

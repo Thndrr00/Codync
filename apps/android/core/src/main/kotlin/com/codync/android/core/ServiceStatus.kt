@@ -11,6 +11,7 @@ import kotlinx.serialization.Serializable
     val port: Int? = null,
     val version: String? = null,
     val queue: ServiceQueue? = null,
+    val bootstrap: ServiceBootstrap? = null,
 ) {
     val stateLabel: String
         get() = when (state) {
@@ -19,6 +20,21 @@ import kotlinx.serialization.Serializable
             "missing" -> "Not installed"
             "error" -> "Not running"
             else -> "Stopped"
+        }
+}
+
+/** Where ComfyUI's first-run install stands (`comfyBootstrap*`); the install itself is a desktop action. */
+@Serializable data class ServiceBootstrap(
+    val phase: String = "idle",
+    val error: String? = null,
+    val needed: Boolean = false,
+) {
+    /** Whether a phone should say anything: no checkout yet, or why the last attempt stopped. */
+    val summary: String?
+        get() = when {
+            !error.isNullOrEmpty() -> error
+            needed -> "No checkout yet. Set it up from Settings on the computer."
+            else -> null
         }
 }
 

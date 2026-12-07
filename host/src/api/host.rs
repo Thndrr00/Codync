@@ -197,7 +197,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             crate::market::agent_sign_in::refresh(hub).await;
             json!({"backends": backends::list()})
         }
-        "acpAdapters" => crate::agent::adapters::panel(hub)?,
+        "acpAdapters" => crate::agent::adapters::panel_refreshed(hub, b["refresh"].as_bool().unwrap_or(false)).await?,
         "usage" => {
             if b["refresh"].as_bool().unwrap_or(false) {
                 usage::refresh(hub).await;
@@ -430,6 +430,17 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         "comfyModels" => hub.comfyui.models().await?,
         "comfyQueue" => hub.comfyui.queue().await?,
         "comfyBackups" => hub.comfyui.backups(),
+        "comfyBootstrap" => hub.comfyui.bootstrap_plan().await?,
+        "comfyBootstrapInstall" => {
+            hub.comfyui
+                .bootstrap_install(hub, b["path"].as_str(), b["installDependencies"].as_bool().unwrap_or(false))
+                .await?
+        }
+        "comfyBootstrapDependencies" => hub.comfyui.install_dependencies().await?,
+        "comfyBootstrapReset" => {
+            hub.comfyui.forget_bootstrap();
+            hub.comfyui.bootstrap_view()
+        }
         "backupComfy" => hub.comfyui.backup_now().await?,
         "comfyUpdate" => hub.comfyui.update_info().await,
         "comfyUpdateCheck" => hub.comfyui.update_check().await?,
@@ -487,6 +498,7 @@ async fn services_overview(hub: &Arc<Hub>) -> Value {
                 "port": comfy["port"],
                 "version": comfy["version"],
                 "queue": comfy["queue"],
+                "bootstrap": comfy["bootstrap"],
             },
         ],
     })

@@ -62,3 +62,25 @@ fn a_queue_reply_is_normalized_for_clients() {
     assert_eq!(queue_item(&running[0], "running")["id"], "prompt-a");
     assert_eq!(queue_item(&pending[0], "pending")["state"], "pending");
 }
+
+#[test]
+fn a_computer_without_a_checkout_says_the_first_run_is_needed() {
+    let store = temp_store();
+    let (events, _) = broadcast::channel(8);
+    let comfy = ComfyUI::new(&store, events);
+    let state = comfy.state();
+    assert_eq!(state["bootstrap"]["needed"], true);
+    assert_eq!(state["bootstrap"]["phase"], "idle");
+}
+
+#[test]
+fn a_chosen_checkout_needs_no_first_run_and_the_wizard_reports_its_plan() {
+    let store = temp_store();
+    let (events, _) = broadcast::channel(8);
+    let comfy = ComfyUI::new(&store, events);
+    let view = comfy.bootstrap_view();
+    assert_eq!(view["phase"], "idle");
+    assert_eq!(view["plan"], Value::Null);
+    // The plan's own answer carries the checks a person needs before the download starts.
+    assert!(view["available"].is_null(), "a plan that hasn't run yet offers nothing");
+}

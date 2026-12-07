@@ -34,6 +34,9 @@ impl Services {
                 let pending = queue["pending"].as_u64().unwrap_or(0);
                 rows.push(("Queue".into(), format!("{running} running · {pending} waiting")));
             }
+            if let Some(setup) = bootstrap_line(&service["bootstrap"]) {
+                rows.push(("Setup".into(), setup));
+            }
         }
         if rows.is_empty() {
             rows.push(("No services are configured on this computer yet".into(), String::new()));
@@ -76,4 +79,12 @@ fn state_label(state: &str) -> &'static str {
         "error" => "Not running",
         _ => "Stopped",
     }
+}
+
+/// The first-run install's line: no checkout yet, or why the last attempt stopped.
+fn bootstrap_line(bootstrap: &Value) -> Option<String> {
+    if let Some(error) = bootstrap["error"].as_str().filter(|error| !error.is_empty()) {
+        return Some(error.to_owned());
+    }
+    (bootstrap["needed"] == true).then(|| "No checkout yet; set it up in Settings on the computer".into())
 }

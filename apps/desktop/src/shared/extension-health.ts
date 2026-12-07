@@ -33,17 +33,33 @@ export interface ConnectorTest {
   status?: string | null
   toolCount?: number | null
   message?: string | null
+  /** How many tries the last test took, including retries. */
+  attempts?: number | null
 }
 
 export interface ConnectorTestAnswer {
   status?: string | null
   toolCount?: number | null
   test?: ConnectorTest | null
+  /** What one connector answered from `connectorTestAll`. */
+  ok?: boolean | null
+  message?: string | null
+}
+
+export interface ConnectorTestAll {
+  tested: number
+  passed: number
+  failed: number
+  results: Array<{ id: string; name: string; ok: boolean; test?: ConnectorTest | null; message?: string | null }>
 }
 
 export interface CredentialVault {
   items: CredentialReference[]
   count: number
+  /** Credentials expired or expiring soon. */
+  due?: number
+  /** Days before its date that a credential counts as expiring soon. */
+  soonDays?: number
 }
 
 export interface CredentialReference {
@@ -60,6 +76,23 @@ export interface CredentialReference {
   rotatable: boolean
   requiresValue: boolean
   testable: boolean
+  /** The date it stops working, when the person set one. */
+  expiry?: CredentialExpiry | null
+}
+
+export interface CredentialExpiry {
+  expiresAt: number
+  /** `expired`, `soon` (inside the soon window) or `fine`. */
+  state: 'expired' | 'soon' | 'fine' | string
+  daysLeft: number
+  note?: string | null
+}
+
+export interface CredentialReminders {
+  items: CredentialReference[]
+  expired: number
+  soon: number
+  soonDays: number
 }
 
 export interface CredentialTestAnswer {
@@ -88,6 +121,14 @@ export interface PluginReviewSummary {
   fileCount: number
   permissions: PluginPermissions
   approved: boolean
+  /** How much approving grants, in plain terms. */
+  risk?: PluginRisk | null
+}
+
+/** What approval grants: `low`, `medium` or `high`, with the reasons. */
+export interface PluginRisk {
+  level: 'low' | 'medium' | 'high' | string
+  reasons: string[]
 }
 
 export interface PluginPermissions {
@@ -107,12 +148,33 @@ export interface PluginReview extends PluginReviewSummary {
 export interface PluginReviewDiff {
   files?: { added: string[]; removed: string[]; changed: string[] } | null
   manifest?: { capabilitiesAdded: string[]; capabilitiesRemoved: string[] } | null
+  permissions?: { from: PluginPermissions; to: PluginPermissions } | null
+  risk?: { from: PluginRisk; to: PluginRisk } | null
+}
+
+/** One file from two versions (`pluginFilePair`), for a side-by-side comparison. */
+export interface PluginFilePair {
+  id: string
+  path: string
+  from: string | null
+  to: string
+  left: PluginFileSide | null
+  right: PluginFileSide | null
+}
+
+export interface PluginFileSide {
+  size: number
+  text?: string | null
+  truncated?: boolean
+  binary?: boolean
 }
 
 export interface AcpAdapterOverview {
   adapters: AcpAdapter[]
   checked: string
   workaroundsPath: string
+  /** Every issue the workaround table cites, once each, with the adapters it belongs to. */
+  upstreamIssues?: Array<{ url: string; adapters: string[] }>
 }
 
 export interface AcpAdapter {
@@ -124,7 +186,7 @@ export interface AcpAdapter {
   available: boolean
   signedIn: boolean
   health: { state: string; message: string }
-  workarounds: Array<{ defect: string; patch: string; upstream: string; dropWhen: string }>
-  upstreamIssues: Array<{ label: string; url: string | null }>
+  workarounds: Array<{ defect: string; patch: string; upstream: string; links?: string[]; dropWhen: string }>
+  upstreamIssues: Array<{ label: string; url: string | null; links?: string[] }>
   failures: Array<{ botId: string; botName: string; at: number; text: string }>
 }

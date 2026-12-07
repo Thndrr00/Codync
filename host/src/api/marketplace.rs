@@ -44,6 +44,10 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         "credentialRotate" => crate::credential_vault::rotate(hub, str_arg(&b, "id")?, b["value"].as_str()).await?,
         "credentialTest" => crate::credential_vault::test(hub, str_arg(&b, "id")?).await?,
         "credentialAudit" => crate::credential_vault::audit(hub),
+        "credentialReminders" => crate::credential_vault::reminders(&hub.store)?,
+        "credentialSetExpiry" => {
+            crate::credential_vault::set_expiry(hub, str_arg(&b, "id")?, b["expiresAt"].as_i64(), b["note"].as_str())?
+        }
         "credentialStatus" => market::passwords::status(&hub.store)?,
         "credentialLogins" => market::logins::list(&hub.store)?,
         "credentialSaveLogin" => {
@@ -69,6 +73,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         }
         "connectorHealth" => crate::connector_health::overview(hub)?,
         "connectorTest" => crate::connector_health::test(hub, str_arg(&b, "id")?).await?,
+        "connectorTestAll" => crate::connector_health::test_all(hub).await?,
         "setConnectorEnabled" => crate::connector_health::set_enabled(
             hub,
             str_arg(&b, "id")?,

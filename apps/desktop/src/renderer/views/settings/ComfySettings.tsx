@@ -8,6 +8,7 @@ import { Text } from '../../components/Text'
 import { lastPathComponent } from '../../lib/path'
 import { useTr } from '../../lib/use-language'
 import { StoreContext, useApp, useStore } from '../../store/context'
+import { ComfyBootstrapSheet } from './ComfyBootstrapSheet'
 import { ComfyUpdateSection } from './ComfyUpdateSection'
 import { errorText, thisMac } from './parts'
 
@@ -39,6 +40,7 @@ function ComfySettingsBody() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
+  const [wizard, setWizard] = useState(false)
   const [port, setPort] = useState(String(store.comfyui?.port ?? 8188))
   const online = store.connection.kind === 'online'
 
@@ -167,6 +169,19 @@ function ComfySettingsBody() {
       </CardSection>
 
       <CardSection title="Instance" footer={live?.url ?? tr('Set the install folder to choose where ComfyUI runs.')}>
+        {live?.path == null ? (
+          <div className="settings-row">
+            <HStack gap={8} grow className="settings-stack">
+              <Text>{tr('ComfyUI isn’t set up on this computer yet.')}</Text>
+              <Text size="caption" tone="secondary">
+                {tr('Codync can download it, check the release’s checksum and point this page at it.')}
+              </Text>
+            </HStack>
+            <Button disabled={!online} onClick={() => setWizard(true)}>
+              {tr('Set up ComfyUI…')}
+            </Button>
+          </div>
+        ) : null}
         <ValueRow label="Install folder" detail={live?.path ? lastPathComponent(live.path) : null}>
           <Button kind="secondary" disabled={!online} onClick={() => setPicking(true)}>
             {tr('Change…')}
@@ -246,10 +261,10 @@ function ComfySettingsBody() {
           }}
         />
       </Sheet>
+      <ComfyBootstrapSheet open={wizard} onClose={() => setWizard(false)} live={live} onLive={(state) => { setLive(state); void loadModels() }} />
     </CardForm>
   )
 }
-
 function stateLabel(state: string | null): string {
   switch (state) {
     case 'running':

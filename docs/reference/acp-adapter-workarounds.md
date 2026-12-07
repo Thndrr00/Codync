@@ -8,7 +8,10 @@ Codync uses that adapter, or replace it with another implementation.
 The table is also what **Settings → Health** and the terminal's **Extension health** show for
 each adapter (`acpAdapters` in `host/src/agent/adapters.rs`), together with the live registry version,
 health, upstream issue links and each agent's recent failures. A row changed here changes there in
-the same commit.
+the same commit. Each row's `upstream` is the issue as written here; the panel carries the address
+that label stands for (`links`), so the desktop, iPhone and Android pages open the real page, and its
+top-level `upstreamIssues` lists every address once with the adapters it belongs to. **Refresh**
+(`acpAdapters {refresh: true}`) re-detects the CLIs and fetches the registry before reading the panel.
 
 Last checked: **2026-11-02**. Versions in the ACP registry then: claude-acp 0.99.1, codex-acp 2.5.0, pi-acp 0.0.34,
 cursor 2026.10.22, gemini 0.66.0, github-copilot-cli 1.0.105, grok-build 1.0.73, kilo 7.8.18, opencode 2.2.5,

@@ -32,6 +32,12 @@ pub(super) async fn call(hub: &Arc<Hub>, method: &str, b: Value) -> Result<Contr
         "pluginReviewQueue" => crate::plugin_review::queue()?,
         "pluginReview" => crate::plugin_review::review(str_arg(&b, "id")?, str_arg(&b, "version")?)?,
         "pluginDiff" => crate::plugin_review::diff(str_arg(&b, "id")?, str_arg(&b, "from")?, str_arg(&b, "to")?)?,
+        "pluginFilePair" => crate::plugin_review::file_pair(
+            str_arg(&b, "id")?,
+            str_arg(&b, "path")?,
+            b["from"].as_str(),
+            str_arg(&b, "to")?,
+        )?,
         "installPlugin" => install(&b).await?,
         "approvePlugin" => approve(hub, &b).await?,
         "revokePlugin" => json!({"plugin": plugins::revoke(str_arg(&b, "id")?, b["version"].as_str())?}),
