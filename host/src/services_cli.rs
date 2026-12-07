@@ -127,3 +127,38 @@ fn check_line(entry: &Value) -> String {
         format!("\n      {version} · up to date")
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_service_with_an_address_is_checked_by_all() {
+        let state = json!({"services": {
+            "gitea": {"url": "https://git.example.com/"},
+            "penpot": {"url": null},
+            "omniroute": {"url": "http://127.0.0.1:20128/", "defaultUrl": "http://127.0.0.1:20128/"}
+        }});
+        let mut ids = ids_with_address(&state);
+        ids.sort();
+        assert_eq!(ids, vec!["gitea".to_owned(), "omniroute".to_owned()]);
+        // Nothing at all: no error, just an empty list the caller explains.
+        assert!(ids_with_address(&json!({"services": {}})).is_empty());
+    }
+
+    #[test]
+    fn a_row_says_what_the_last_check_found_or_why_it_failed() {
+        assert_eq!(
+            check_line(&json!({"version": "1.22.0", "latest": "1.23.0", "updateAvailable": true})),
+            "\n      1.22.0 → 1.23.0 · update available"
+        );
+        assert_eq!(
+            check_line(&json!({"version": "1.22.0", "latest": "1.22.0", "updateAvailable": false})),
+            "\n      1.22.0 · up to date"
+        );
+        // A service that doesn't say its version still shows the release it compares against.
+        assert_eq!(check_line(&json!({"latest": "5.3.1"})), "\n      latest 5.3.1");
+        assert_eq!(check_line(&json!({"error": "nothing answers"})), "\n      ! nothing answers");
+        assert_eq!(check_line(&json!({})), "");
+    }
+}
