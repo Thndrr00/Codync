@@ -84,3 +84,15 @@ branch accepts new messages; all states stay readable.
 `deleteRosterView {id}` removes one. Views are per authenticated device and capped at 20. A client that shows
 several computers saves one id to each, so its merged list is one row whose `count`s add up; the terminal UI
 uses the same methods for the host it runs on.
+
+### Across several computers
+
+Each computer keeps the authenticated device's list on its own (`roster-views.v1:<device>` in its `kv`), so a
+client that shows several computers saves the *same* `id` to all of them and merges the rows by `id`, adding
+their `count`s. When one computer refuses a save, the client keeps that `id` and retries with it, so a retry
+updates the computers it already reached instead of adding a second row. Deleting sends the same `id` to every
+computer; a computer without it is a no-op. The sync tests are `apps/desktop/src/renderer/lib/roster-views.test.ts`
+(save on two computers keeps one id; delete removes it everywhere; a failed save's retry keeps its id) and the
+host's `host/src/store/roster_views.rs` tests (a device's views stay private; replace by id; corrupt data is
+reported, not replaced).
+
