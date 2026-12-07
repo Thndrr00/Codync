@@ -34,8 +34,9 @@ Desktop's **Terminal** tab has tabs, live output, search, copy, reconnect, a sen
 close. **Snapshot first** makes `openTerminalTab` write the workspace snapshot before the shell
 starts. `reconnectTerminalTab` is the reconnect: it replays the host's scrollback from byte 0, so a
 dropped stream, a restarted host or a tab the client stopped polling leaves nothing missing, and the
-copy button a person pressed always copies what the host still holds. The terminal UI has the same
-list and keys: `n` new, `N` new after a snapshot, Enter attach, `R` reconnect, `i` type, Esc leave
-typing, `c` copy (with a "Copied" note), `r` read new output, `/` search, `x` close. iPhone and
-Android list tabs, show live output, search, copy and close with approval, and offer **Reconnect**,
+copy button a person pressed always copies what the host still holds: desktop, the terminal UI and
+both phones confirm a copy with a short **Copied** note and read the same cleaned text a search
+returns. The terminal UI has the same list and keys: `n` new, `N` new after a snapshot, Enter attach,
+`R` reconnect, `i` type, Esc leave typing, `c` copy, `r` read new output, `/` search, `x` close.
+iPhone and Android list tabs, show live output, search, copy, reconnect and close with approval,
 with a note that typing stays on the computer.

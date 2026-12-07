@@ -14,14 +14,14 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 檔案變更記錄可持續載入較舊的項目（「較舊的變更」），不再只顯示最近一百筆。
 - 快照可設定保留政策：保留最新幾份與可選的天數上限，並以一次審核的「立即清理」刪除超出政策的快照。
 - Git：建立 pull request 時會先說明分支是否已推送到 origin；尚未推送時必須先推送，才能開啟。
-- 終端機：重新連線會重播整段輸出，複製後會顯示提示。
+- 終端機：重新連線會重播整段輸出並顯示提示，複製後也會顯示提示。
 
 ### en-US
 - Files: an interrupted upload can be retried from the byte the computer already holds instead of starting over, and every client shows upload progress.
 - A file's change history now keeps loading older entries with **Older changes** instead of stopping at the last hundred.
 - Snapshots get a retention policy: keep the newest few and an optional age limit in days, with a reviewed **Clean up now** that removes everything outside it.
 - Git: opening a pull request says whether the branch is on origin yet; a branch that hasn't been pushed must be pushed first.
-- Terminals: reconnecting replays the whole output, and copying confirms with a note.
+- Terminals: reconnecting replays the whole output with a confirmation, and copying confirms with a note.
 
 ## 2.56.0
 
