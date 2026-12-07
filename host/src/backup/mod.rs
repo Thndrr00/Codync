@@ -448,21 +448,32 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
 async fn backup_now(hub: &Arc<Hub>, attempt: Attempt) -> Result<Value> {
     let _one = RUNNING.lock().await;
     let started = crate::store::now_ms();
+    // A missing account or cloud is a setting, not a flake: it is recorded but not retried in five
+    // minutes, so the log isn't filled while the schedule waits for the person to fix it.
+    let retryable = cloud_ready(hub);
     match upload(hub).await {
         Ok((record, next)) => Ok(json!({"record": record, "status": status(hub, &next)})),
         Err(error) => {
             // A failure is kept on the schedule so every app can show why the backup stopped and when
             // it is tried again; a person's own run also gets the error back as it happened.
             let mut schedule = read_schedule(hub);
-            schedule.failed(&error, started, attempt == Attempt::Schedule);
+            schedule.failed(&error, started, attempt == Attempt::Schedule && retryable);
             if let Err(saving) = save_schedule(hub, &schedule) {
                 tracing::warn!(error = format!("{saving:#}"), "couldn't record the failed backup");
             } else if attempt == Attempt::Schedule {
-                tracing::warn!(
-                    error = format!("{error:#}"),
-                    retry_at = schedule.retry_at,
-                    "scheduled cloud backup failed; it tries again later"
-                );
+                match schedule.retry_at {
+                    Some(retry_at) => {
+                        tracing::warn!(
+                            error = format!("{error:#}"),
+                            retry_at,
+                            "scheduled cloud backup failed; it tries again later"
+                        )
+                    }
+                    None => tracing::warn!(
+                        error = format!("{error:#}"),
+                        "scheduled cloud backup failed; it waits for the backup setting to be fixed"
+                    ),
+                }
             }
             Err(error)
         }

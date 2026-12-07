@@ -54,10 +54,11 @@ what the account has before the first preview.
 `revealBackupKey` answers `{ key, fingerprint, notice }`: the recovery code is the 32-byte key in
 base64url. Store it somewhere private; it is the only way to read backups if this computer's saved
 key is lost. `recoverBackupKey { key }` answers `{ keyFingerprint, checked }`: it checks the code
-against the newest backup the cloud lists (falling back to the cloud list when this computer holds
-none, so a new install can restore an old one) and saves it in the vault; `checked` says whether a
-backup proved it, which fails when the code is wrong. It needs the computer's credential store to
-open, so losing the whole system keychain is outside what a recovery code can repair. A paired device needs the control scope, like every other host method here; the code travels
+against this computer's newest backup, or the cloud's list when it holds none (so a new install can
+restore an old machine's backup), and saves it in the vault; `checked` says whether a backup proved
+it, and a wrong code against a real backup fails before anything is saved. It needs the computer's
+credential store to open, so losing the whole system keychain is outside what a recovery code can
+repair. A paired device needs the control scope, like every other host method here; the code travels
 only through the end-to-end encrypted channel. `keyFingerprint` is the first 16 hex characters of
 the key's SHA-256, so a person can compare the code they kept with what the computer shows.
 
