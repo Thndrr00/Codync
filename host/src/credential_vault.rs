@@ -266,13 +266,17 @@ fn expiry_key(id: &str) -> String {
     format!("vault.expiry.{id}")
 }
 
-/// `credentialRemind` and the daily loop: records the reminders that are due today. The loop waits a
-/// minute after the host starts, then every six hours; a credential is noticed once per day.
+/// The daily loop: records the reminders that are due today. The loop waits a minute after the host
+/// starts, then every six hours; a credential is noticed once per day. A locked keyring leaves the
+/// reminder for a later tick rather than failing the loop.
 pub async fn reminder_loop(hub: Arc<Hub>) {
     tokio::time::sleep(std::time::Duration::from_mins(1)).await;
     loop {
         let now = hub.clone();
-        if let Err(error) = tokio::task::spawn_blocking(move || remind(&now)).await {
+        let ready = now.clone();
+        if crate::market::vault::unlock(ready).await.is_ok()
+            && let Err(error) = tokio::task::spawn_blocking(move || remind(&now)).await
+        {
             tracing::warn!(error = format!("{error:#}"), "credential expiry reminders stopped for a tick");
         }
         tokio::time::sleep(std::time::Duration::from_hours(6)).await;
