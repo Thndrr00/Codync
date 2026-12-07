@@ -99,7 +99,16 @@ pub fn detail(method: &str, body: &Value) -> String {
                         .join(" ")
                 })
                 .unwrap_or_default();
-            format!("{} {assignments}", at("botId"))
+            let preset = at("preset");
+            if !preset.is_empty() {
+                let actors = body["actors"]
+                    .as_array()
+                    .map(|rows| rows.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(","))
+                    .unwrap_or_default();
+                format!("{} preset:{preset} {actors}", at("botId"))
+            } else {
+                format!("{} {assignments}", at("botId"))
+            }
         }
         // A card's title is the user's words, so the log names who it was for, never what it says.
         "createTeamTask" => {
@@ -217,6 +226,14 @@ mod tests {
             "t1 done owner b2"
         );
         assert_eq!(detail("handoffTask", &json!({"fromBotId": "b1", "toBotId": "b2"})), "b1 → b2");
+        assert_eq!(
+            detail("setTeamRoles", &json!({"botId": "b1", "preset": "reader", "actors": ["phone", "tablet"]})),
+            "b1 preset:reader phone,tablet"
+        );
+        assert_eq!(
+            detail("setTeamRoles", &json!({"botId": "b1", "assignments": [{"actor": "phone", "role": "editor"}]})),
+            "b1 phone:editor"
+        );
     }
 
     #[test]

@@ -84,7 +84,7 @@ fn row(line: &Value) -> Option<Value> {
 fn names_bot(line: &Value, bot: &str) -> bool {
     let detail = line["detail"].as_str().unwrap_or_default();
     detail.split_whitespace().any(|part| {
-        part == bot
+        part.split(',').any(|part| part == bot)
             || part.strip_prefix("owner ").is_some_and(|owner| owner == bot)
             || part.split_once(':').is_some_and(|(actor, _)| actor == bot)
     })
@@ -160,23 +160,23 @@ mod tests {
         line(&hub, ROLE_CHANGED, "builder phone reader", "phone");
         line(&hub, CARD_ADDED, "builder todo", "local");
         line(&hub, HANDED_OFF, "builder → reviewer", "local");
+        line(&hub, ROLES_CHANGED, "builder phone:editor,tablet:reader", "local");
         line(&hub, "A device paired", "phone", "local");
 
         let all = list(&hub, &json!({}));
         let lines = all["lines"].as_array().unwrap();
-        assert_eq!(lines.len(), 3, "a security line that isn't the team's is left out");
-        assert_eq!(lines[0]["action"], HANDED_OFF, "newest first");
-        assert_eq!(all["total"], 3);
+        assert_eq!(lines.len(), 4, "a security line that isn't the team's is left out");
+        assert_eq!(lines[0]["action"], ROLES_CHANGED, "newest first");
+        assert_eq!(all["total"], 4);
 
         let roles = list(&hub, &json!({"kind": "roles"}));
-        assert_eq!(roles["lines"].as_array().unwrap().len(), 1);
-        assert_eq!(roles["lines"][0]["by"], "phone");
+        assert_eq!(roles["lines"].as_array().unwrap().len(), 2);
 
         let by_phone = list(&hub, &json!({"by": "phone"}));
         assert_eq!(by_phone["lines"].as_array().unwrap().len(), 1);
 
         let builder = list(&hub, &json!({"botId": "builder"}));
-        assert_eq!(builder["lines"].as_array().unwrap().len(), 3);
+        assert_eq!(builder["lines"].as_array().unwrap().len(), 4);
         let reviewer = list(&hub, &json!({"botId": "reviewer"}));
         assert_eq!(reviewer["lines"].as_array().unwrap().len(), 1, "the handoff's target counts too");
         assert_eq!(reviewer["lines"][0]["action"], HANDED_OFF);
