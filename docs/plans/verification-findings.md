@@ -154,3 +154,20 @@ These were checked and **did not** reveal a mismatch:
 - **48 â€” Problem reports:** host/desktop/iPhone/Android exist; TUI sheet and mobile local-crash correlation are missing.
 - **49 â€” Accessibility/localization:** real VoiceOver/TalkBack/Dynamic Type passes were not run, and many new strings are missing from every non-English catalog (item 17).
 - **50 â€” SDK/API/webhooks:** signed webhooks and the JS SDK exist, but the SDK is private and the OpenAPI table does not cover all methods in its own enum (item 6).
+## Correcciones aplicadas
+
+- P0 roles: `ff916729f` (devolver el Result sin envolverlo).
+- P0 TUI analytics: `68a494771` (cubrir Subscription, Report y Notifications).
+- P1 permisos de panel/terminal/archivos: `5c80aa7ab`.
+- P1 notificaciones Android de un solo uso: `868c11c8c`.
+- Cloud backup: `7153182c1` (D1 antes que R2) y `fb910abb6` (0009 conserva filas sin dueño).
+- iOS categoría paused: `406d410bc`.
+- Pantallas TUI en analytics: `e6bbad427`.
+- Test OpenAPI: `d34224da8`.
+- Merges de cierre: `6baaac8f4` (multi-dispositivo), `ee540e111` (producto), `5ca9172ac` (managed cloud).
+- Rutinas 11/13/15: `84f504fa8`.
+- Estado final: `57204e5a1`.
+
+Siguen pendientes: traducciones con `?` en varias lenguas, árabe parcial, captura de crashes
+locales de móvil, adaptador/billing del proveedor cloud, CI del SDK y pruebas de entrega de webhooks.
+
