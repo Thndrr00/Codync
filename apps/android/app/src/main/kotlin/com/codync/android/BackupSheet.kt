@@ -15,7 +15,10 @@ import androidx.compose.ui.text.AnnotatedString
 import com.codync.android.core.AccountImportPreview
 import com.codync.android.core.AccountImportReport
 import com.codync.android.core.BackupKey
+import com.codync.android.core.BackupRecord
 import com.codync.android.core.BackupStatus
+import com.codync.android.core.RestoreStep
+import com.codync.android.core.restoreStep
 import com.codync.android.design.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -32,13 +35,24 @@ import java.util.Date
     var busy by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf("") }
     var preview by remember { mutableStateOf<AccountImportPreview?>(null) }
+    var previewId by remember { mutableStateOf<String?>(null) }
     var report by remember { mutableStateOf<AccountImportReport?>(null) }
     var resolution by remember { mutableStateOf("skip") }
     var cwd by remember { mutableStateOf(store.state.value.hello?.text("home").orEmpty()) }
     var revealed by remember { mutableStateOf<BackupKey?>(null) }
     var recovery by remember { mutableStateOf("") }
+    /** The backup a second tap deletes. */
+    var deleting by remember { mutableStateOf<BackupRecord?>(null) }
+    /** The recovery code proved a backup open, so the wizard may continue. */
+    var recovered by remember { mutableStateOf(false) }
     suspend fun load() {
-        try { status = store.backupStatus(); error = null }
+        try {
+            val recoveredStatus = store.backupStatus()
+            status = recoveredStatus
+            // A key is on file now: the step's "code opens it" note belongs to an earlier attempt.
+            if (recoveredStatus.keyFingerprint != null) recovered = false
+            error = null
+        }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { error = failure.message ?: "Couldn't read the backup status." }
     }
@@ -51,6 +65,37 @@ import java.util.Date
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { error = failure.message ?: "Couldn't save the schedule." }
         finally { busy = false }
+    }
+    suspend fun recover() {
+        val code = recovery.trim()
+        if (code.isEmpty()) return
+        busy = true
+        recovered = false
+        try {
+            recovered = store.recoverBackupKey(code).checked
+            recovery = ""
+            load()
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) { error = failure.message ?: "That recovery code didn't work." }
+        finally { busy = false }
+    }
+    suspend fun remove(record: BackupRecord) {
+        busy = true
+        deleting = null
+        try {
+            status = store.deleteBackup(record.id)
+            if (selected == record.id) pick("")
+            error = null
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) { error = failure.message ?: "Couldn't delete the backup." }
+        finally { busy = false }
+    }
+    /** Picks a backup: its old preview and report belong to another one. */
+    fun pick(id: String) {
+        selected = id
+        preview = null
+        previewId = null
+        report = null
     }
     LaunchedEffect(store) { load() }
     Column(Modifier.fillMaxSize().background(Palette.background)) {
@@ -65,6 +110,7 @@ import java.util.Date
                     }
                 }
             } else {
+                val step = now.restoreStep(selected, previewId)
                 CardSection("Schedule", tr(now.notice)) {
                     row { SwitchRow("Back up on a schedule", null, now.enabled, { on -> scope.launch { save(enabled = on) } }) }
                     row { ValueRow(tr("How often")) {
@@ -78,6 +124,14 @@ import java.util.Date
                     } }
                     now.lastRunAt?.let { row { Text(tr("Last backup") + ": " + time(it), style = Type.caption, color = Palette.secondary) } }
                     now.nextRunAt?.let { row { Text(tr("Next") + ": " + time(it), style = Type.caption, color = Palette.secondary) } }
+                    now.failure?.let { failure ->
+                        row { Text(tr("The last backup failed") + ": " + failure.reason, style = Type.caption, color = Palette.danger) }
+                        row {
+                            Text(failure.retryAt?.let { tr("Trying again") + ": " + time(it) }
+                                ?: tr("It is not on a schedule, so nothing will retry it."),
+                                style = Type.caption, color = Palette.secondary)
+                        }
+                    }
                     if (!now.cloudReady) row {
                         Text(tr("Sign in and keep this computer in your account, with the Codync cloud on, to back it up."),
                             style = Type.caption, color = Palette.danger)
@@ -105,8 +159,11 @@ import java.util.Date
                         }
                     }
                     for (record in now.backups) row {
-                        Row(Modifier.fillMaxWidth().plainButton { selected = record.id; preview = null; report = null }) {
-                            ValueRow(time(record.createdAt), value = Formatter.formatShortFileSize(context, record.size))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Row(Modifier.weight(1f).plainButton { pick(record.id) }) {
+                                ValueRow(time(record.createdAt), value = Formatter.formatShortFileSize(context, record.size))
+                            }
+                            IconButton(tr("Delete this backup"), "trash", enabled = !busy) { deleting = record }
                         }
                     }
                     error?.let { message -> row { Text(message, style = Type.body, color = Palette.danger) } }
@@ -115,19 +172,37 @@ import java.util.Date
                     if (now.backups.isEmpty()) row { Text(tr("No backups in the cloud yet."), color = Palette.secondary) }
                     else {
                         row { ValueRow(tr("Backup")) {
-                            ChoicePicker(selected, now.backups.map { it.id to time(it.createdAt) }, { selected = it; preview = null; report = null })
+                            ChoicePicker(selected, now.backups.map { it.id to time(it.createdAt) }, { pick(it) })
                         } }
-                        row { ValueRow(tr("When an item exists here")) {
-                            SegmentedChoice(resolution, listOf("skip" to tr("Keep what's here"), "keepBoth" to tr("Keep both")), { resolution = it })
-                        } }
-                        if (preview?.sections?.any { it.section == "bots" && it.imported > 0 } == true) row {
-                            PlainTextField(cwd, { cwd = it }, Modifier.fillMaxWidth(), prompt = tr("An absolute path on this computer"))
+                        when (step) {
+                            RestoreStep.Key -> {
+                                row { Text(tr("This computer needs your backup key before it can restore."),
+                                    style = Type.body, color = Palette.attention) }
+                                row { Text(tr("Paste the recovery code you kept; without it, nobody, not even Codync, can open these backups."),
+                                    style = Type.caption, color = Palette.secondary) }
+                                row { PlainTextField(recovery, { recovery = it }, Modifier.fillMaxWidth(), prompt = tr("Recovery code")) }
+                                row { SecondaryButton(tr("Use this recovery code"), enabled = recovery.isNotBlank() && !busy) {
+                                    scope.launch { recover() }
+                                } }
+                                if (recovered) row {
+                                    Text(tr("Key saved. You can preview the backup now."), style = Type.caption, color = Palette.secondary)
+                                }
+                            }
+                            RestoreStep.Preview, RestoreStep.Restore -> {
+                                row { ValueRow(tr("When an item exists here")) {
+                                    SegmentedChoice(resolution, listOf("skip" to tr("Keep what's here"), "keepBoth" to tr("Keep both")), { resolution = it })
+                                } }
+                                if (step == RestoreStep.Restore && preview?.sections?.any { it.section == "bots" && it.imported > 0 } == true) row {
+                                    PlainTextField(cwd, { cwd = it }, Modifier.fillMaxWidth(), prompt = tr("An absolute path on this computer"))
+                                }
+                            }
+                            RestoreStep.Choose -> Unit
                         }
                         row {
-                            SecondaryButton(tr("Preview"), enabled = selected.isNotBlank() && !busy) {
+                            SecondaryButton(tr("Preview"), enabled = step == RestoreStep.Preview && !busy) {
                                 scope.launch {
                                     busy = true
-                                    try { preview = store.previewBackup(selected, resolution, cwd); report = null; error = null }
+                                    try { preview = store.previewBackup(selected, resolution, cwd); previewId = selected; report = null; error = null }
                                     catch (cancelled: CancellationException) { throw cancelled }
                                     catch (failure: Exception) { error = failure.message ?: "Couldn't read the backup." }
                                     finally { busy = false }
@@ -136,10 +211,11 @@ import java.util.Date
                         }
                         row {
                             val needsFolder = preview?.sections?.any { it.section == "bots" && it.imported > 0 } == true && cwd.isBlank()
-                            PrimaryButton(if (busy) tr("Restoring…") else tr("Restore"), enabled = preview != null && !busy && !needsFolder) {
+                            PrimaryButton(if (busy) tr("Restoring…") else tr("Restore"),
+                                enabled = step == RestoreStep.Restore && !busy && !needsFolder) {
                                 scope.launch {
                                     busy = true
-                                    try { report = store.restoreBackup(selected, resolution, cwd); preview = null; error = null }
+                                    try { report = store.restoreBackup(selected, resolution, cwd); preview = null; previewId = null; error = null }
                                     catch (cancelled: CancellationException) { throw cancelled }
                                     catch (failure: Exception) { error = failure.message ?: "Couldn't restore the backup." }
                                     finally { busy = false }
@@ -167,6 +243,10 @@ import java.util.Date
                 CardSection("Backup key", now.keyFingerprint?.let { tr("Key fingerprint") + ": " + it }) {
                     row { Text(tr("This computer keeps the key. Without it, nobody, not even Codync, can open these backups."),
                         style = Type.caption, color = Palette.secondary) }
+                    if (now.keyFingerprint == null) row {
+                        Text(tr("No backup key on this computer yet. Back up once here, or enter the recovery code below."),
+                            style = Type.caption, color = Palette.attention)
+                    }
                     row { SecondaryButton(tr("Show recovery code")) {
                         scope.launch {
                             try { revealed = store.revealBackupKey() }
@@ -176,14 +256,11 @@ import java.util.Date
                     } }
                     row { PlainTextField(recovery, { recovery = it }, Modifier.fillMaxWidth(), prompt = tr("Recovery code")) }
                     row { SecondaryButton(tr("Use this recovery code"), enabled = recovery.isNotBlank() && !busy) {
-                        scope.launch {
-                            busy = true
-                            try { store.recoverBackupKey(recovery.trim()); recovery = ""; load() }
-                            catch (cancelled: CancellationException) { throw cancelled }
-                            catch (failure: Exception) { error = failure.message ?: "That recovery code didn't work." }
-                            finally { busy = false }
-                        }
+                        scope.launch { recover() }
                     } }
+                    if (recovered) row {
+                        Text(tr("The code opens your latest backup."), style = Type.caption, color = Palette.secondary)
+                    }
                 }
             }
         }
@@ -192,6 +269,13 @@ import java.util.Date
         revealed?.let { tr(it.notice) + "\n\n" + it.key }) {
         listOfNotNull(revealed?.let { key ->
             DialogAction("Copy code") { clipboard.setText(AnnotatedString(key.key)); revealed = null }
+        })
+    }
+    CodyncDialog("Delete this backup?", deleting != null, { deleting = null },
+        deleting?.let { time(it.createdAt) + " · " + Formatter.formatShortFileSize(context, it.size) + "\n"
+            + tr("The cloud keeps nothing of it afterwards. This cannot be undone.") }) {
+        listOfNotNull(deleting?.let { record ->
+            DialogAction(tr("Delete"), destructive = true) { scope.launch { remove(record) } }
         })
     }
 }
