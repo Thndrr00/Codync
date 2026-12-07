@@ -6,7 +6,7 @@ any left). tools/asc-submit.py reads the released version's section;
 a version without one gets a generic "Bug fixes and improvements" line. Delete old sections.
 -->
 
-## 2.57.0
+## 2.58.0
 
 ### zh-Hant
 - 通知規則現在可以依裝置微調：每個手機或電腦可各自選擇通知方式、安靜時段與每日摘要，且只影響該裝置；「跟隨共用規則」可清除。
