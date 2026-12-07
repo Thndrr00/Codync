@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Espacio y limpieza de AppuBot (24 adiciones + UI en 4 clientes)
+
+`bdots_storage.rs` añade 17 helpers puros y 7 constantes adaptados de
+`apps/desktop/src/main/core/services/storage.ts` de **AppuBot** (Apache 2.0): tamaño legible
+(`0 B`, `1.4 MB`, `12 GB`, hasta TB), cuenta de archivos con singular y plural, reconocimiento del log
+propio `appubot-YYYY-MM-DD.log` y la fecha que lleva, fecha límite según los días de conservación
+(`0` conserva todo), si un registro o un log están pasados, cuándo puede irse una carpeta sin registro
+(espera de un día), ids obsoletos, registros que se quedan (más nuevos primero, tope 5 000), fila de un
+espacio con su porcentaje, espera hasta el próximo barrido, frase del barrido («Freed 1.5 KB from 1
+file» / «Nothing to clean»), cuándo fue la última limpieza en palabras, si un cambio de ajustes acorta
+la conservación, y qué espacios merecen fila. El endpoint `botInsights` añade el campo `storage`; la
+sección «Storage» se muestra en los cuatro clientes. Reutiliza `bdots_agent_input`.
+
 ## Reglas de uso del ordenador de AppuBot (28 adiciones + UI en 4 clientes)
 
 `bdots_computer_rules.rs` añade 19 helpers puros y 9 constantes adaptados de

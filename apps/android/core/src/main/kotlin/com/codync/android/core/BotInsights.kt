@@ -208,6 +208,7 @@ data class BotInsights(
     val mcpremote: InsightMcpRemote = InsightMcpRemote(),
     val composio: InsightComposio = InsightComposio(),
     val computerrules: InsightComputerRules = InsightComputerRules(),
+    val storage: InsightStorage = InsightStorage(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -243,6 +244,16 @@ data class InsightComputerRules(
     val headline: String = "", val tone: String = "", val icon: String = "",
     val actions: Long = 0, val browsers: Long = 0, val app: String = "",
     val masked: String = "", val line: String = "", val wait: Long = 0,
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed storage summary. */
+@Serializable
+data class InsightStorage(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val spaces: Long = 0, val stale: Long = 0, val kept: Long = 0,
+    val freed: String = "", val share: Long = 0, val sweep: String = "",
+    val cleaned: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

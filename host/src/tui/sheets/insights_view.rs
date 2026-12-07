@@ -126,6 +126,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let storage = &data["storage"];
+    if storage.is_object() {
+        line(buf, &mut y, tr("Storage").into_owned(), t.bold.patch(t.panel));
+        let headline = storage["headline"].as_str().unwrap_or("");
+        let freed = storage["freed"].as_str().unwrap_or("");
+        let stale = storage["stale"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} - {freed} freed - {stale} old"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

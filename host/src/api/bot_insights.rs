@@ -5067,6 +5067,33 @@ fn computer_rules_view() -> Value {
     })
 }
 
+/// Storage use from AppuBot.
+fn storage_view() -> Value {
+    use crate::bdots_storage as s;
+
+    let now = 12 * s::DAY_MS;
+    let records =
+        vec![json!({"id": "f1", "createdAt": 11 * s::DAY_MS}), json!({"id": "f2", "createdAt": 2 * s::DAY_MS})];
+    let stale = s::stale_ids(&records, 7, now);
+    let kept = s::kept_records(&records, &stale);
+    let freed = 4 * 1_000_000;
+    let files = s::space_row("files", "/data/files", freed, kept.len() as u64, 8 * 1_000_000);
+    let logs = s::space_row("logs", "/data/logs", 4 * 1_000_000, 3, 8 * 1_000_000);
+    json!({
+        "headline": format!("{} · {}", files["size"], logs["size"]),
+        "tone": if stale.is_empty() { "good" } else { "attention" },
+        "icon": "internaldrive",
+        "spaces": 4,
+        "stale": stale.len(),
+        "kept": kept.len(),
+        "freed": s::human_bytes(freed),
+        "share": files["share"],
+        "sweep": s::sweep_line(freed, 3),
+        "cleaned": s::cleaned_line(Some(now - 3_600_000), now),
+        "summary": s::summary(kept.len() as u64, freed, Some(now - 3_600_000), now),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5325,6 +5352,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "mcpremote": mcp_remote_view(),
         "composio": composio_view(),
         "computerrules": computer_rules_view(),
+        "storage": storage_view(),
         "description": description,
         "model": model,
         "provider": provider,

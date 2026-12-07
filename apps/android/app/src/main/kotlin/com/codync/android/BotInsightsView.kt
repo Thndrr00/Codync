@@ -71,6 +71,14 @@ import com.codync.android.design.*
                 row { ValueRow("App", computerrules.app) }
                 row { ValueRow("Last step", computerrules.line) }
             }
+            val storage = insights.storage
+            CardSection("Storage") {
+                row { Text(storage.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Freed", storage.freed) }
+                row { ValueRow("Old files", storage.stale.toString()) }
+                row { ValueRow("Sweep", storage.sweep) }
+                row { ValueRow("Cleaned", storage.cleaned) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

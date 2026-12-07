@@ -184,6 +184,7 @@ mod bdots_sound;
 mod bdots_spend;
 mod bdots_spotify;
 mod bdots_state;
+mod bdots_storage;
 mod bdots_stream;
 mod bdots_subscriptions;
 mod bdots_tailscale;

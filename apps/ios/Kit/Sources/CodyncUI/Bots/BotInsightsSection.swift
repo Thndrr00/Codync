@@ -46,6 +46,10 @@ struct BotInsightsSection: View {
                     Text(computerrules.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Window actions")): \(computerrules.actions)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Last step")): \(computerrules.line)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let storage = insights.storage
+                    Text(storage.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Freed")): \(storage.freed)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Cleaned")): \(storage.cleaned)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

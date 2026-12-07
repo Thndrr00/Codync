@@ -47,6 +47,20 @@ export interface InsightComputerRules {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightStorage {
+  headline: string
+  tone: string
+  icon: string
+  spaces: number
+  stale: number
+  kept: number
+  freed: string
+  share: number
+  sweep: string
+  cleaned: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -2904,6 +2918,7 @@ export interface BotInsights {
   mcpremote: InsightMcpRemote
   composio: InsightComposio
   computerrules: InsightComputerRules
+  storage: InsightStorage
   routines: InsightRoutine[]
   usage: {
     used: number
