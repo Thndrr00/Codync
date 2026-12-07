@@ -178,16 +178,6 @@ impl NotificationSettings {
     pub fn device_rule(&self, device: &str) -> Option<&DeviceRuleOverride> {
         self.device_rules.iter().find(|rule| rule.device == device)
     }
-
-    /// Whether the device's override silences its system notifications entirely.
-    pub fn device_off(&self, device: &str) -> bool {
-        self.device_rule(device).is_some_and(|rule| rule.channel == "off")
-    }
-
-    /// Whether the device's override keeps its alerts in its own app only.
-    pub fn device_in_app(&self, device: &str) -> bool {
-        self.device_rule(device).is_some_and(|rule| rule.channel == "inApp")
-    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
