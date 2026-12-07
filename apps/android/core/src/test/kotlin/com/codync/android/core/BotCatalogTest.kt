@@ -25,5 +25,11 @@ class BotCatalogTest {
         assertEquals("Write plainly.", draft.description)
         assertEquals("red" to "hex", draft.avatarColor to draft.avatarShape)
         assertEquals("codex" to "gpt", draft.backend to draft.model)
+        assertEquals(null, draft.catalog)
+    }
+
+    @Test fun `a tenant profile's id goes to the host so it can apply the profile's kind and endpoint`() {
+        val tenant = BotProfile(id = "tenant-acme-writer", name = "Writer", avatarColor = "red", avatarShape = "hex")
+        assertEquals("tenant-acme-writer", BotDraft().from(tenant).catalog)
     }
 }

@@ -79,7 +79,15 @@ pub(super) async fn call(
 
 /// The marketplace agents this computer already has.
 fn installed_agents(hub: &Arc<Hub>) -> Result<Vec<String>> {
-    Ok(hub.store.bots()?.into_iter().filter(|b| !b.deleted).filter_map(|b| b.config.catalog).collect())
+    Ok(hub
+        .store
+        .bots()?
+        .into_iter()
+        .filter(|b| !b.deleted)
+        .filter_map(|b| b.config.catalog)
+        // A ready-made bot remembers the profile it came from too; only a marketplace agent is one.
+        .filter(|id| openbot::agent(id).is_ok())
+        .collect())
 }
 
 /// The marketplace skills this computer has.

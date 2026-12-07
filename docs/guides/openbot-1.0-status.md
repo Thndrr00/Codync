@@ -1,6 +1,6 @@
 # OpenBot (CopilotKit) 1.0 → Codync: status
 
-Reference: `github.com/CopilotKit/OpenBot` (MIT app), latest tag v1.0.3 (2026-11-14), plus the
+Reference: `github.com/CopilotKit/OpenBot` (MIT app), latest tag v1.1.1, plus the
 nightly `nightly-labs/openbot` 0.65.0 for the earlier F cards. This page tracks what came over and
 what is deliberately left out; it is not a roadmap promise.
 
@@ -22,6 +22,7 @@ what is deliberately left out; it is not a roadmap promise.
 | Routine safeguards: 15-minute floor, 20 enabled, pause after 10 failures | `host/src/routines/guardrails.rs` |
 | Component gallery and playground | `host/src/components` |
 | Declarative blocks (A2UI-style) | `host/src/declarative` |
+| Tenant packages as ready-made bots (`agents.yaml`, `agents/`) | `tools/import-openbot-tenant.mjs`, `host/src/market/openbot/tenant.rs` |
 | View state and named actions | `host/src/views` |
 | Dictation threads, local voice server, Supertonic, xAI, Groq | `host/src/voice` |
 | Commit co-author trailer | `host/src/chat/commit_coauthor.rs` |

@@ -366,6 +366,14 @@ pub async fn set_env(store: &Store, backend: &str, bot: Option<&str>, vars: &Map
     check(store, backend).await
 }
 
+/// Saves one value for a bot's own agent environment (never a proxied key), such as a tenant
+/// profile's AG-UI endpoint, without checking in with the agent.
+pub(crate) fn save_bot_value(store: &Store, backend: &str, bot: &str, name: &str, value: &str) -> Result<()> {
+    let mut vars = Map::new();
+    vars.insert(name.to_owned(), Value::String(value.to_owned()));
+    save_env(store, backend, Some(bot), &vars)
+}
+
 /// Only persist this scope's overrides. Copying the merged launch environment into a bot's
 /// vault slot would freeze inherited credentials and prevent later provider-key rotation.
 fn save_env(store: &Store, backend: &str, bot: Option<&str>, vars: &Map<String, Value>) -> Result<()> {

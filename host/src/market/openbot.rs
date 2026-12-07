@@ -8,6 +8,8 @@
 //! The reviewed connector catalogue is a different one, from `CopilotKit/OpenBot`: see
 //! `market::copilotkit`.
 
+pub mod tenant;
+
 use anyhow::{Context, Result, anyhow, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};

@@ -21,6 +21,12 @@ pub struct BotProfile {
     /// Offered as a suggestion on the New bot screen.
     #[serde(default)]
     pub featured: bool,
+    /// A tenant profile's role line (OpenBot's `title`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// The agent a bot from a remote tenant profile runs on (`agui`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backend: Option<String>,
 }
 
 /// A group chat led by a coordinator bot, with the catalog bots it hands work to.
@@ -44,7 +50,11 @@ pub struct Catalog {
 }
 
 static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("catalog.json")).expect("the bundled catalog is valid (checked by its tests)")
+    let mut catalog: Catalog = serde_json::from_str(include_str!("catalog.json"))
+        .expect("the bundled catalog is valid (checked by its tests)");
+    // Agents a team imported from an OpenBot tenant package sit beside Codync's own profiles.
+    catalog.bots.extend(super::openbot::tenant::bots());
+    catalog
 });
 
 pub fn catalog() -> &'static Catalog {
@@ -69,13 +79,15 @@ impl TeamProfile {
 impl BotProfile {
     /// The `createBot` body for this profile, on `backend`/`model` when the caller picked them.
     pub fn draft(&self, backend: Option<&str>, model: Option<&str>) -> Value {
+        let remote = self.backend.as_deref() == Some(crate::agui::BACKEND);
         json!({
             "name": self.name,
+            "title": self.title,
             "description": self.instructions,
             "avatarColor": self.avatar_color,
             "avatarShape": self.avatar_shape,
-            "backend": backend.unwrap_or_default(),
-            "model": model,
+            "backend": backend.or(self.backend.as_deref()).unwrap_or_default(),
+            "model": if remote { None } else { model },
         })
     }
 }
@@ -129,5 +141,16 @@ mod tests {
         assert_eq!(draft["description"], bot.instructions.as_str());
         assert!(draft["connectors"].is_null() && draft["skills"].is_null());
         assert_eq!(bot.draft(Some("codex"), Some("gpt-5")).get("model").and_then(Value::as_str), Some("gpt-5"));
+    }
+
+    #[test]
+    fn imported_tenant_profiles_join_the_ready_made_bots() {
+        let imported = crate::market::openbot::tenant::bots();
+        assert!(!imported.is_empty(), "the committed import ships a bot");
+        for profile in imported {
+            let listed = catalog().bots.iter().find(|bot| bot.id == profile.id).expect("a listed profile");
+            assert!(!listed.featured, "an import never takes over the New bot suggestions");
+            assert_eq!(listed.id, profile.id, "the profile's stable creation id is the card's id");
+        }
     }
 }

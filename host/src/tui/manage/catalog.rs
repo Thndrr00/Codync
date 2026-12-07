@@ -33,9 +33,10 @@ impl App {
 }
 
 /// A catalog bot as a new bot: its name, look and instructions; the host picks the agent and turns on every
-/// installed connector and skill, as for a bot made in the New bot dialog.
+/// installed connector and skill, as for a bot made in the New bot dialog. Its id lets the host apply what a
+/// ready-made tenant profile is (a remote agent's kind and endpoint).
 fn profile_body(p: &Value) -> Value {
-    json!({
+    let mut body = json!({
         "name": p["name"],
         "description": p["instructions"],
         "avatarColor": p["avatarColor"],
@@ -43,7 +44,12 @@ fn profile_body(p: &Value) -> Value {
         "cwd": "",
         "permission": "auto",
         "notify": true,
-    })
+    });
+    // Only a tenant profile's id means something to the host; Codync's own are not marketplace agents.
+    if let Some(id) = p["id"].as_str().filter(|id| id.starts_with(crate::market::openbot::tenant::PREFIX)) {
+        body["catalog"] = json!(id);
+    }
+    body
 }
 
 #[cfg(test)]
@@ -76,6 +82,16 @@ mod tests {
         let body = profile_body(&catalog()["bots"][0]);
         assert_eq!(body["description"], "Write plainly.");
         assert_eq!(body["avatarShape"], "hex");
+        assert!(body["catalog"].is_null(), "a Codync profile's id is not a marketplace agent");
         assert!(body["backend"].is_null() && body["connectors"].is_null() && body["skills"].is_null());
+    }
+
+    #[test]
+    fn a_tenant_profile_id_goes_to_the_host() {
+        let body = profile_body(&json!({
+            "id": "tenant-acme-writer", "name": "Writer", "instructions": "Write plainly.",
+            "avatarColor": "red", "avatarShape": "hex",
+        }));
+        assert_eq!(body["catalog"], "tenant-acme-writer");
     }
 }

@@ -41,7 +41,11 @@ name Composio as the broker and without the approvals clause). `host/src/agent/b
 (idempotent writes keyed by `Idempotency-Key`, 24 hours, from `api/openapi/common.yaml`).
 `host/src/agui/allowlist.rs` (private agent endpoints by name, from `AGENT_ENDPOINT_ALLOWED_HOSTS`:
 exact host or host:port, URL and wildcard entries refused, and cloud credential addresses never
-allowed).
+allowed). `tools/import-openbot-tenant.mjs`,
+`host/src/market/openbot/tenant.json` and `host/src/market/openbot/tenant.rs` (the tenant package's
+`agents.yaml`/`agents/` bot format, its `built-in`, `remote-ag-ui` and `remote-mastra` kinds, and the
+example package's two built-in prompts, from `docs/configuration.md` and `examples/fintech/`; the
+YAML reader is rewritten and reads no environment values).
 
 Source: https://github.com/CopilotKit/OpenBot
 
