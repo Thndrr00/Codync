@@ -27,6 +27,7 @@ pub enum ComputerResult {
     Approval,
     Resolved,
     Upload,
+    UploadResume,
     DownloadInfo,
     Download,
 }
@@ -38,6 +39,7 @@ pub enum ComputerMode {
     Path,
     Site,
     SnapshotLabel,
+    SnapshotRetention,
     Commit,
     Branch,
     Switch,
@@ -76,12 +78,15 @@ pub struct ComputerSheet {
     pub preview_image: Option<Value>,
     pub preview_path: String,
     pub history: Option<Value>,
+    pub history_path: String,
+    pub history_before: usize,
     pub scroll: u16,
     pub mode: ComputerMode,
     pub busy: bool,
     pub error: Option<String>,
     pub notice: Option<String>,
     pub snapshots: Vec<Value>,
+    pub snapshot_retention: Value,
     pub selected_snapshot: Option<String>,
     pub diff: Option<Value>,
     pub chosen: BTreeSet<String>,
@@ -98,6 +103,7 @@ pub struct ComputerSheet {
     pub health: Option<Value>,
     pub approval: Option<Value>,
     pub label: Editor,
+    pub retention: Editor,
     pub message: Editor,
     pub branch: Editor,
     pub pr_title: Editor,
@@ -109,10 +115,20 @@ pub struct ComputerSheet {
     download: Option<Download>,
     download_path: String,
     download_name: String,
-    request: u64,
+    /// The sheet's request counter, so a reply that lost a race is dropped instead of overwriting a newer one.
+    pub request: u64,
 }
 fn s<'a>(value: &'a Value, key: &str) -> &'a str {
     value[key].as_str().unwrap_or_default()
+}
+impl ComputerSheet {
+    /// The name and percent of an upload in flight, for the Files tab's header.
+    pub fn upload_progress(&self) -> Option<(String, u8)> {
+        let upload = self.upload.as_ref()?;
+        let total = upload.data.len();
+        let percent = if total == 0 { 100 } else { (upload.offset * 100 / total).min(100) };
+        Some((upload.path.clone(), u8::try_from(percent).unwrap_or(100)))
+    }
 }
 impl App {
     pub fn open_computer_panel(&mut self) {
@@ -135,12 +151,15 @@ impl App {
             preview_image: None,
             preview_path: String::new(),
             history: None,
+            history_path: String::new(),
+            history_before: 0,
             scroll: 0,
             mode: ComputerMode::Browse,
             busy: false,
             error: None,
             notice: None,
             snapshots: vec![],
+            snapshot_retention: Value::Null,
             selected_snapshot: None,
             diff: None,
             chosen: BTreeSet::new(),
@@ -157,6 +176,7 @@ impl App {
             health: None,
             approval: None,
             label: Editor::with("Manual snapshot"),
+            retention: Editor::default(),
             message: Editor::default(),
             branch: Editor::default(),
             pr_title: Editor::default(),
@@ -213,7 +233,14 @@ impl App {
         let Overlay::Computer(mut sheet) = self.overlays.remove(index) else { return };
         sheet.busy = false;
         match result {
-            Err(error) => sheet.error = Some(error),
+            Err(error) => {
+                if matches!(reply.2, ComputerResult::Upload) {
+                    // Keep the bytes in memory so `U` can resume from the byte the host holds.
+                    sheet.error = Some(format!("{error} · U retries the upload"));
+                } else {
+                    sheet.error = Some(error);
+                }
+            }
             Ok(value) => match reply.2 {
                 ComputerResult::State => {
                     if value["enabled"] != true || value["permissions"]["files"] != true {
@@ -231,6 +258,8 @@ impl App {
                     sheet.preview_image = None;
                     sheet.preview_path.clear();
                     sheet.history = None;
+                    sheet.history_path.clear();
+                    sheet.history_before = 0;
                 }
                 ComputerResult::Preview => {
                     if value["image"].as_bool() == Some(true) && !sheet.preview_path.is_empty() {
@@ -252,7 +281,21 @@ impl App {
                     sheet.preview_image = Some(value);
                     sheet.scroll = 0;
                 }
-                ComputerResult::History => sheet.history = Some(value),
+                ComputerResult::History => {
+                    let mut events = value["events"].as_array().cloned().unwrap_or_default();
+                    if sheet.history_before > 0 {
+                        // A later page appends to the list already on screen.
+                        if let Some(existing) = sheet.history.as_ref().and_then(|history| history["events"].as_array())
+                        {
+                            events = existing.iter().chain(events.iter()).cloned().collect();
+                        }
+                    }
+                    let mut merged = value.clone();
+                    merged["events"] = events.into();
+                    sheet.history_before =
+                        merged["next"].as_u64().and_then(|next| usize::try_from(next).ok()).unwrap_or(0);
+                    sheet.history = Some(merged);
+                }
                 ComputerResult::Changed | ComputerResult::Resolved => {
                     sheet.approval = None;
                     self.load_current(&mut sheet);
@@ -263,6 +306,9 @@ impl App {
                     sheet.cursor = 0;
                     sheet.diff = None;
                     sheet.chosen.clear();
+                    if let Some(retention) = value.get("retention").filter(|value| value.is_object()) {
+                        sheet.snapshot_retention = retention.clone();
+                    }
                 }
                 ComputerResult::Diff => {
                     let mut rows = Vec::new();
@@ -351,13 +397,17 @@ impl App {
                 }
                 ComputerResult::Upload => {
                     let finished = sheet.upload.as_ref().is_some_and(|upload| upload.offset >= upload.data.len());
-                    if finished {
+                    if value["done"].as_bool() == Some(true) && finished {
                         let path = sheet.upload.take().map(|upload| upload.path).unwrap_or_default();
                         sheet.notice = Some(format!("Uploaded {path}"));
                         self.load_current(&mut sheet);
                     } else {
                         self.send_upload(&mut sheet);
                     }
+                }
+                ComputerResult::UploadResume => {
+                    Self::resume_upload_reply(&mut sheet, &value);
+                    self.send_upload(&mut sheet);
                 }
                 ComputerResult::DownloadInfo => {
                     let path = sheet.download_path.clone();
@@ -489,6 +539,7 @@ impl App {
                     ComputerMode::Path => sheet.path.key(key),
                     ComputerMode::Site => sheet.site.key(key),
                     ComputerMode::SnapshotLabel => sheet.label.key(key),
+                    ComputerMode::SnapshotRetention => sheet.retention.key(key),
                     ComputerMode::Commit => sheet.message.key(key),
                     ComputerMode::Branch | ComputerMode::Switch => sheet.branch.key(key),
                     ComputerMode::PullRequest => sheet.pr_title.key(key),
@@ -543,6 +594,30 @@ impl App {
                     ComputerResult::Changed,
                 );
             }
+            ComputerMode::SnapshotRetention => {
+                let text = sheet.retention.text.trim().to_owned();
+                let mut parts = text.split_whitespace();
+                let Some(keep) = parts.next().and_then(|keep| keep.parse::<u64>().ok()) else {
+                    sheet.error = Some("Type the number of snapshots to keep, then an optional age in days".into());
+                    return;
+                };
+                let days = match parts.next() {
+                    None => Value::Null,
+                    Some(days) => match days.parse::<u64>() {
+                        Ok(days) => json!(days),
+                        Err(_) => {
+                            sheet.error = Some("The age limit is a whole number of days".into());
+                            return;
+                        }
+                    },
+                };
+                self.computer_request(
+                    sheet,
+                    "setSnapshotRetention",
+                    json!({"keep":keep,"days":days}),
+                    ComputerResult::Snapshots,
+                );
+            }
             ComputerMode::Commit => {
                 let message = sheet.message.text.clone();
                 self.computer_request(
@@ -577,7 +652,11 @@ impl App {
             ComputerMode::PullRequestBody => {
                 let title = sheet.pr_title.text.clone();
                 let body = sheet.pr_body.text.clone();
-                let base = if sheet.branch.text.trim().is_empty() { "main" } else { sheet.branch.text.trim() };
+                let base = if sheet.branch.text.trim().is_empty() {
+                    sheet.git.as_ref().and_then(|git| git["defaultBranch"].as_str()).unwrap_or("main").to_owned()
+                } else {
+                    sheet.branch.text.trim().to_owned()
+                };
                 self.computer_request(
                     sheet,
                     "prepareComputerAction",
@@ -645,6 +724,25 @@ impl App {
         upload.offset = end;
         self.computer_request(sheet, "uploadWorkspaceFile", body, ComputerResult::Upload);
     }
+
+    /// Asks the host where an interrupted upload stands, then continues from that byte.
+    fn resume_upload(&mut self, sheet: &mut ComputerSheet) {
+        let Some(upload) = &sheet.upload else { return };
+        let body = json!({"path":upload.path,"uploadId":upload.id,"offset":0,"data":"","done":false});
+        sheet.error = None;
+        sheet.notice = Some("Asking the host where to resume…".into());
+        self.computer_request(sheet, "uploadWorkspaceFile", body, ComputerResult::UploadResume);
+    }
+
+    /// Applies the host's `resume` answer: the bytes it already holds become the new offset.
+    fn resume_upload_reply(sheet: &mut ComputerSheet, value: &Value) {
+        let Some(upload) = &mut sheet.upload else { return };
+        match value["resume"].as_u64() {
+            Some(size) => upload.offset = usize::try_from(size).unwrap_or(upload.offset),
+            None => upload.offset = 0,
+        }
+        sheet.notice = Some(format!("Resuming {} at {} bytes", upload.path, upload.offset));
+    }
     fn computer_status_key(&mut self, sheet: &mut ComputerSheet, key: KeyEvent) {
         match key.code {
             KeyCode::Char('0'..='3') => {
@@ -706,8 +804,28 @@ impl App {
         }
     }
     fn computer_files_key(&mut self, sheet: &mut ComputerSheet, key: KeyEvent) {
-        if sheet.history.is_some() {
-            self.computer_scroll_key(sheet, key);
+        if let Some(history) = &sheet.history {
+            if key.code == KeyCode::Char('m') {
+                // The next page of older changes; the list already on screen stays.
+                if let Some(next) = history["next"].as_u64().and_then(|next| usize::try_from(next).ok()) {
+                    let path = if sheet.history_path.is_empty() {
+                        s(history, "path").to_owned()
+                    } else {
+                        sheet.history_path.clone()
+                    };
+                    sheet.history_before = next;
+                    self.computer_request(
+                        sheet,
+                        "workspaceFileHistory",
+                        json!({"path":path,"before":next}),
+                        ComputerResult::History,
+                    );
+                } else {
+                    sheet.notice = Some("That is the oldest change recorded".into());
+                }
+            } else {
+                self.computer_scroll_key(sheet, key);
+            }
             return;
         }
         if sheet.preview.is_some() || sheet.preview_image.is_some() {
@@ -717,6 +835,7 @@ impl App {
         match key.code {
             KeyCode::Char('/') => sheet.mode = ComputerMode::Path,
             KeyCode::Char('u') => sheet.mode = ComputerMode::UploadPath,
+            KeyCode::Char('U') if sheet.upload.is_some() => self.resume_upload(sheet),
             KeyCode::Up => sheet.cursor = sheet.cursor.saturating_sub(1),
             KeyCode::Down => sheet.cursor = (sheet.cursor + 1).min(sheet.rows.len().saturating_sub(1)),
             KeyCode::Char('n') => {
@@ -751,6 +870,8 @@ impl App {
                     } else {
                         format!("{}/{}", sheet.folder, s(row, "name"))
                     };
+                    sheet.history_path = path.clone();
+                    sheet.history_before = 0;
                     self.computer_request(sheet, "workspaceFileHistory", json!({"path":path}), ComputerResult::History);
                 }
             }
@@ -840,6 +961,21 @@ impl App {
         }
         match key.code {
             KeyCode::Char('c') => sheet.mode = ComputerMode::SnapshotLabel,
+            KeyCode::Char('k') => {
+                let keep = sheet.snapshot_retention["keep"].as_u64().unwrap_or(60);
+                let days = sheet.snapshot_retention["days"].as_u64();
+                sheet.retention = Editor::with(&match days {
+                    Some(days) => format!("{keep} {days}"),
+                    None => keep.to_string(),
+                });
+                sheet.mode = ComputerMode::SnapshotRetention;
+            }
+            KeyCode::Char('C') => self.computer_request(
+                sheet,
+                "prepareComputerAction",
+                json!({"action":"snapshot.cleanup"}),
+                ComputerResult::Approval,
+            ),
             KeyCode::Up => sheet.cursor = sheet.cursor.saturating_sub(1),
             KeyCode::Down => sheet.cursor = (sheet.cursor + 1).min(sheet.snapshots.len().saturating_sub(1)),
             KeyCode::Enter => {
@@ -912,7 +1048,22 @@ impl App {
                     ComputerResult::Opened,
                 );
             }
-            KeyCode::Char('c') => crate::tui::app::copy(&sheet.terminal_output),
+            KeyCode::Char('c') => {
+                crate::tui::app::copy(&sheet.terminal_output);
+                sheet.notice = Some("Copied the terminal output".into());
+            }
+            KeyCode::Char('R') => {
+                // Reconnect the whole tab: the host replays its scrollback, so a dropped stream or a
+                // restarted host leaves nothing missing.
+                if let Some(id) = sheet.terminal_tab.clone() {
+                    sheet.terminal_output.clear();
+                    sheet.terminal_since = 0;
+                    sheet.terminal_matches.clear();
+                    self.computer_request(sheet, "reconnectTerminalTab", json!({"tabId":id}), ComputerResult::Terminal);
+                } else {
+                    sheet.notice = Some("Choose a terminal first".into());
+                }
+            }
             KeyCode::Char('x') => {
                 if let Some(id) = sheet.terminal_tab.clone() {
                     self.computer_request(

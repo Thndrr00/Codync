@@ -188,3 +188,123 @@ async fn the_rules_sheet_opens_edits_reorders_and_draws() {
     app.on_key(KeyEvent::from(KeyCode::Esc));
     assert!(app.overlays.is_empty());
 }
+
+#[tokio::test]
+async fn m_in_a_files_history_asks_for_the_next_page_from_the_host() {
+    use crossterm::event::{KeyCode, KeyEvent};
+    let mut app = test_app();
+    app.bots.insert("b".into(), Bot::parse(&json!({"id": "b", "name": "Bot"})).expect("a bot"));
+    app.selected = Some("b".into());
+    app.open_computer_panel();
+    let Some(Overlay::Computer(mut sheet)) = app.overlays.pop() else { panic!("the sheet opens") };
+    sheet.tab = 1;
+    sheet.busy = false;
+    sheet.history_path = "notes.md".into();
+    sheet.history =
+        Some(json!({"path": "notes.md", "events": [{"action": "uploaded", "size": 1}], "total": 3, "next": 1}));
+    // `m` schedules a request; the page already on screen stays until the host answers.
+    if let Some(Overlay::Computer(back)) = app.computer_key(sheet, KeyEvent::from(KeyCode::Char('m'))) {
+        assert!(back.history.is_some(), "the page already on screen stays while the next one loads");
+        assert_eq!(back.history_before, 1, "the next page starts where the host said");
+        assert!(back.busy, "the sheet waits for the host's page");
+    }
+}
+
+#[tokio::test]
+async fn a_history_page_appends_older_events_and_stops_at_the_end() {
+    use crate::tui::manage::{ComputerReply, ComputerResult};
+    use crossterm::event::{KeyCode, KeyEvent};
+    let mut app = test_app();
+    app.bots.insert("b".into(), Bot::parse(&json!({"id": "b", "name": "Bot"})).expect("a bot"));
+    app.selected = Some("b".into());
+    app.open_computer_panel();
+    let Some(Overlay::Computer(mut sheet)) = app.overlays.pop() else { panic!("the sheet opens") };
+    sheet.tab = 1;
+    sheet.busy = false;
+    sheet.history_before = 1;
+    sheet.history_path = "notes.md".into();
+    sheet.history =
+        Some(json!({"path": "notes.md", "events": [{"action": "uploaded", "size": 6}], "total": 2, "next": 1}));
+    let scope = sheet.scope.clone();
+    // The client asked for the page after the one it already had (a second request on the sheet).
+    sheet.request = 2;
+    app.overlays.push(Overlay::Computer(sheet));
+    let reply = ComputerReply(scope, 2, ComputerResult::History);
+    app.computer_reply(
+        &reply,
+        Ok(json!({"path": "notes.md", "events": [{"action": "renamed", "size": 2}], "total": 2,
+        "next": Value::Null})),
+    );
+    let Some(Overlay::Computer(sheet)) = app.overlays.pop() else { panic!("the sheet stays open") };
+    let events = sheet.history.as_ref().and_then(|history| history["events"].as_array()).expect("the merged page");
+    assert_eq!(events.len(), 2, "the older page appends to the one on screen");
+    assert!(sheet.history.as_ref().and_then(|history| history["next"].as_u64()).is_none());
+    if let Some(Overlay::Computer(back)) = app.computer_key(sheet, KeyEvent::from(KeyCode::Char('m'))) {
+        assert_eq!(back.notice.as_deref(), Some("That is the oldest change recorded"));
+    }
+}
+
+#[tokio::test]
+async fn c_on_a_terminal_copies_the_output_and_says_so() {
+    use crossterm::event::{KeyCode, KeyEvent};
+    let mut app = test_app();
+    app.bots.insert("b".into(), Bot::parse(&json!({"id": "b", "name": "Bot"})).expect("a bot"));
+    app.selected = Some("b".into());
+    app.open_computer_panel();
+    let Some(Overlay::Computer(mut sheet)) = app.overlays.pop() else { panic!("the sheet opens") };
+    sheet.tab = 4;
+    sheet.busy = false;
+    sheet.terminal_tab = Some("t1".into());
+    sheet.terminal_output = "hello".into();
+    if let Some(Overlay::Computer(back)) = app.computer_key(sheet, KeyEvent::from(KeyCode::Char('c'))) {
+        assert_eq!(back.notice.as_deref(), Some("Copied the terminal output"));
+    }
+}
+
+#[tokio::test]
+async fn shift_r_reconnects_the_terminal_from_the_hosts_scrollback() {
+    use crossterm::event::{KeyCode, KeyEvent};
+    let mut app = test_app();
+    app.bots.insert("b".into(), Bot::parse(&json!({"id": "b", "name": "Bot"})).expect("a bot"));
+    app.selected = Some("b".into());
+    app.open_computer_panel();
+    let Some(Overlay::Computer(mut sheet)) = app.overlays.pop() else { panic!("the sheet opens") };
+    sheet.tab = 4;
+    sheet.busy = false;
+    sheet.terminal_tab = Some("t1".into());
+    sheet.terminal_output = "stale".into();
+    if let Some(Overlay::Computer(back)) = app.computer_key(sheet, KeyEvent::from(KeyCode::Char('R'))) {
+        assert!(back.terminal_output.is_empty(), "reconnect asks for the whole buffer again");
+        assert_eq!(back.terminal_tab.as_deref(), Some("t1"));
+    }
+}
+
+#[tokio::test]
+async fn k_opens_the_retention_field_prefilled_with_the_saved_policy() {
+    use crossterm::event::{KeyCode, KeyEvent};
+    let mut app = test_app();
+    app.bots.insert("b".into(), Bot::parse(&json!({"id": "b", "name": "Bot"})).expect("a bot"));
+    app.selected = Some("b".into());
+    app.open_computer_panel();
+    let Some(Overlay::Computer(mut sheet)) = app.overlays.pop() else { panic!("the sheet opens") };
+    sheet.tab = 2;
+    sheet.busy = false;
+    sheet.snapshot_retention = json!({"keep": 12, "days": 30, "archiveBytes": 40});
+    if let Some(Overlay::Computer(back)) = app.computer_key(sheet, KeyEvent::from(KeyCode::Char('k'))) {
+        assert_eq!(back.mode, crate::tui::manage::ComputerMode::SnapshotRetention);
+        assert_eq!(back.retention.text, "12 30");
+    } else {
+        panic!("the sheet stays open");
+    }
+}
+
+#[test]
+fn tui_copy_and_host_search_read_the_same_terminal_text() {
+    // The TUI's copy and the host's terminal search must agree on what one terminal says, or a
+    // person copies a line search cannot find (or the reverse).
+    let raw = "\u{1b}[32mhello\u{1b}[0m\r\nworld\r\n";
+    let copied: String = raw.chars().filter(|c| !c.is_control() || *c == '\n' || *c == '\t').collect();
+    let searched = crate::computer::shells::visible_text(raw);
+    assert_eq!(copied.lines().collect::<Vec<_>>(), searched.lines().collect::<Vec<_>>());
+    assert_eq!(copied, "hello\nworld\n");
+}
