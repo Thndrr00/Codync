@@ -40,6 +40,8 @@ pub const LIST: &str = "list_tools";
 pub const RUN: &str = "run_tool";
 pub const START: &str = "start_tool";
 pub const STOP: &str = "stop_tool";
+/// Where an engine's dashboard answers once it is running.
+pub const DASHBOARD: &str = "dashboard_url";
 pub const TOOLS: [&str; 4] = [LIST, RUN, START, STOP];
 
 /// What every bot's instructions say about them.
@@ -263,16 +265,27 @@ pub fn tools() -> Vec<Value> {
             },
             "annotations": {"readOnlyHint": false, "destructiveHint": true},
         }),
+        json!({
+            "name": DASHBOARD,
+            "description": "The address an engine's dashboard answers on, once it is running, and where the person opens it in Codync (Settings, Tools). Use it after start_tool so the person can look instead of you guessing a port.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"tool": {"type": "string", "description": "The engine's id from list_tools, e.g. qdrant."}},
+                "required": ["tool"],
+            },
+            "annotations": {"readOnlyHint": true},
+        }),
     ]
 }
 
-/// A bot's call: `list_tools`, `run_tool`, `start_tool` or `stop_tool`.
+/// A bot's call: the catalog's list and run, an engine's start and stop, and its dashboard.
 pub async fn call(hub: &Arc<Hub>, caller: &str, name: &str, args: &Value) -> Result<Value> {
     match name {
         LIST => list(hub, args).await,
         RUN => run_tool(hub, caller, args).await,
         START => start_tool(hub, caller, args).await,
         STOP => stop_tool(hub, args).await,
+        DASHBOARD => dashboard_tool(hub, args).await,
         _ => bail!("unknown tool"),
     }
 }
@@ -298,6 +311,21 @@ async fn start_tool(hub: &Arc<Hub>, caller: &str, args: &Value) -> Result<Value>
     let detail = format!("{}\nport {}\ndata in Codync's folder for it", tool.name, tool.port.unwrap_or(0));
     crate::chat::manage::approve(hub, &cfg, format!("Start {}", tool.name), detail).await?;
     hub.toolbox.engines.start(tool).await
+}
+
+/// Its dashboard's address, when it is up, so a bot can hand the person the link to open here.
+async fn dashboard_tool(hub: &Arc<Hub>, args: &Value) -> Result<Value> {
+    let tool = named(args)?;
+    let state = hub.toolbox.engines.state(tool);
+    if state["running"] != true {
+        bail!("{} isn't running, so it has no dashboard to open.", tool.name);
+    }
+    Ok(json!({
+        "tool": tool.id,
+        "url": state["url"],
+        // A window is the app's job: the person opens it from Settings, Tools, where it is one click.
+        "where": "Settings, Tools",
+    }))
 }
 
 async fn stop_tool(hub: &Arc<Hub>, args: &Value) -> Result<Value> {
