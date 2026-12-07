@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { BackupCadence, BackupKey, BackupKeyRecovered, BackupRecord, BackupStatus } from '@shared/backup'
 import type { AccountImportPreview, AccountImportReport } from '@shared/account-archive'
-import { Button, CardSection, ChoicePicker, Spinner, Switch, ValueRow } from '../../components/Controls'
+import { Button, CardSection, ChoicePicker, IconButton, Spinner, Switch, ValueRow } from '../../components/Controls'
 import { Dialog } from '../../components/Overlay'
 import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
@@ -266,9 +266,8 @@ export function BackupSection({ store }: { store: BotStore }) {
             {status.backups.length ? (
               status.backups.map((record) => (
                 <ValueRow key={record.id} label={recordLine(record, tr)}>
-                  <Button kind="secondary" disabled={busy || !online} onClick={() => setDeleting(record)}>
-                    {tr('Delete')}
-                  </Button>
+                  <IconButton title="Delete this backup" icon="trash" disabled={busy || !online}
+                    onClick={() => setDeleting(record)} />
                 </ValueRow>
               ))
             ) : null}
