@@ -42,6 +42,10 @@ struct BotInsightsSection: View {
                     Text(composio.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Signed in")): \(composio.signedIn ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Answer")): \(composio.failed ? L10n.tr("Error") : composio.text)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let computerrules = insights.computerrules
+                    Text(computerrules.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Window actions")): \(computerrules.actions)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Last step")): \(computerrules.line)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

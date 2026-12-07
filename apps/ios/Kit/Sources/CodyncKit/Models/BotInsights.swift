@@ -204,6 +204,7 @@ public struct BotInsights: Decodable, Sendable {
     public let inputsteps: InsightInputSteps
     public let mcpremote: InsightMcpRemote
     public let composio: InsightComposio
+    public let computerrules: InsightComputerRules
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -269,6 +270,20 @@ public struct InsightComposio: Decodable, Sendable {
     public let text: String
     public let failed: Bool
     public let expiresAt: Int?
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed computer-use summary.
+public struct InsightComputerRules: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let actions: Int
+    public let browsers: Int
+    public let app: String
+    public let masked: String
+    public let line: String
+    public let wait: Int
     public let summary: [InsightSummaryRow]
 }
 

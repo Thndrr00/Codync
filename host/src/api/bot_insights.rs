@@ -5041,6 +5041,32 @@ fn composio_view() -> Value {
     })
 }
 
+/// Computer-use rules from AppuBot.
+fn computer_rules_view() -> Value {
+    use crate::bdots_computer_rules as c;
+
+    let click = json!({"type": "click", "x": 10.0, "y": 20.0, "app": "Safari"});
+    let secret = json!({"type": "type", "secret": true, "text": "hunter2"});
+    let apps = vec![
+        json!({"name": "Safari", "running": true, "bundle_id": "com.apple.Safari"}),
+        json!({"name": "Notes", "running": false}),
+    ];
+    let found = c::find_running_app(&apps, "safari", "darwin").unwrap_or(Value::Null);
+    let browsers = c::BROWSERS.iter().filter(|name| c::is_browser_app(name, "darwin")).count();
+    json!({
+        "headline": format!("{} · {} · {}", c::AGENT_DIM, c::WAIT_FOR_MAX_MS, c::SETTLE.len()),
+        "tone": if c::is_pressable("darwin", "AXButton") { "good" } else { "secondary" },
+        "icon": "hand.point.up.left",
+        "actions": c::NEEDS_WINDOW.len(),
+        "browsers": browsers,
+        "app": found["name"].clone(),
+        "masked": c::masked(&secret)["text"],
+        "line": c::summarize_action(&click),
+        "wait": c::wait_ms(None),
+        "summary": c::summary(c::NEEDS_WINDOW.len(), browsers, c::wait_ms(None)),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5298,6 +5324,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "inputsteps": input_recorder_view(),
         "mcpremote": mcp_remote_view(),
         "composio": composio_view(),
+        "computerrules": computer_rules_view(),
         "description": description,
         "model": model,
         "provider": provider,

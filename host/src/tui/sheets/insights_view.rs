@@ -111,6 +111,21 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let computerrules = &data["computerrules"];
+    if computerrules.is_object() {
+        line(buf, &mut y, tr("Computer use").into_owned(), t.bold.patch(t.panel));
+        let headline = computerrules["headline"].as_str().unwrap_or("");
+        let actions = computerrules["actions"].as_u64().unwrap_or(0);
+        let browsers = computerrules["browsers"].as_u64().unwrap_or(0);
+        line(
+            buf,
+            &mut y,
+            format!("{headline} - {actions} window actions - {browsers} browsers"),
+            t.text.patch(t.panel),
+        );
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

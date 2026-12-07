@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Reglas de uso del ordenador de AppuBot (28 adiciones + UI en 4 clientes)
+
+`bdots_computer_rules.rs` añade 19 helpers puros y 9 constantes adaptados de
+`apps/desktop/src/main/core/services/computerHelpers.ts` de **AppuBot** (Apache 2.0): qué acciones solo
+pueden apuntar a una ventana (ratón en segundo plano), cuáles son teclado; tiempos de asentamiento por
+acción y huecos entre pasos de un lote; modificadores normalizados (`cmd`/`option`) y su nombre por
+sistema (en Windows y Linux Cmd es Ctrl, Option es Alt, Meta es Win o Super); `detail` como objeto;
+ajuste de una captura sin deformarla; qué apps son navegador (nombres de macOS y de proceso en
+Windows/Linux); roles de contenido web, de campo de texto y de elemento pulsable por sistema; argumentos
+de apertura de una app con URL; la app en ejecución que un nombre designa; acciones con secreto
+enmascaradas; y qué lee cada acción en el registro («Clicked at 10,21», «Typed "…"», «Dragged from 1,2 to
+3,4», «Scrolled up», «Copied to the clipboard»). El endpoint `botInsights` añade el campo
+`computerrules`; la sección «Computer use» se muestra en los cuatro clientes. Reutiliza
+`bdots_agent_input` y `bdots_desk`.
+
 ## Composio de AppuBot (30 adiciones + UI en 4 clientes)
 
 `bdots_composio.rs` añade 21 helpers puros y 9 constantes adaptados de

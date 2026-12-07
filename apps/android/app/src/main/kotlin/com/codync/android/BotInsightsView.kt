@@ -63,6 +63,14 @@ import com.codync.android.design.*
                 row { ValueRow("Tools", composio.tools.toString()) }
                 row { ValueRow("Answer", if (composio.failed) "Error" else composio.text) }
             }
+            val computerrules = insights.computerrules
+            CardSection("Computer use") {
+                row { Text(computerrules.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Window actions", computerrules.actions.toString()) }
+                row { ValueRow("Browsers", computerrules.browsers.toString()) }
+                row { ValueRow("App", computerrules.app) }
+                row { ValueRow("Last step", computerrules.line) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
