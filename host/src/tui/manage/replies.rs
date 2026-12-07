@@ -339,6 +339,7 @@ impl App {
                 } else {
                     "Provisioning tried again"
                 });
+            }
             Reply::Webhooks => {
                 for o in &mut self.overlays {
                     if let Overlay::Webhooks(s) = o {
