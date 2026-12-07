@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val voicetext = insights.voicetext
+            CardSection("Voice text") {
+                row { Text(voicetext.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Words", voicetext.words.toString()) }
+                row { ValueRow("Seconds", voicetext.seconds.toString()) }
+                row { ValueRow("Spoken", voicetext.spoken) }
+            }
             val docblocks = insights.docblocks
             CardSection("Document blocks") {
                 row { Text(docblocks.headline, style = Type.subheadline.semibold, color = Palette.text) }

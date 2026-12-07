@@ -197,8 +197,17 @@ data class BotInsights(
     val sidethreads: InsightSideThreads = InsightSideThreads(),
     val slidelayout: InsightSlideLayout = InsightSlideLayout(),
     val docblocks: InsightDocBlocks = InsightDocBlocks(),
+    val voicetext: InsightVoiceText = InsightVoiceText(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed voice text summary. */
+@Serializable
+data class InsightVoiceText(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val words: Int = 0, val seconds: Long = 0, val spoken: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed document block summary. */

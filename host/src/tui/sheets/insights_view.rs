@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let voicetext = &data["voicetext"];
+    if voicetext.is_object() {
+        line(buf, &mut y, tr("Voice text").into_owned(), t.bold.patch(t.panel));
+        let headline = voicetext["headline"].as_str().unwrap_or("");
+        let words = voicetext["words"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {words} words"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let docblocks = &data["docblocks"];
     if docblocks.is_object() {
         line(buf, &mut y, tr("Document blocks").into_owned(), t.bold.patch(t.panel));

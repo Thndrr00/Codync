@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let voicetext = insights.voicetext
+                    Text(voicetext.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Words")): \(voicetext.words)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Seconds")): \(voicetext.seconds)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let docblocks = insights.docblocks
                     Text(docblocks.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Blocks")): \(docblocks.blocks)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -4856,6 +4856,22 @@ fn doc_blocks_view() -> Value {
     })
 }
 
+/// Voice text from AppuBot.
+fn voice_text_view() -> Value {
+    use crate::bdots_voice_text as v;
+
+    let spoken = v::spell_numbers("Call at 3:30 pm, it costs $45 and 12% more");
+    json!({
+        "headline": format!("{} · {} · {}", v::LETTERS_MAX, v::SCALES.len(), v::CURRENCY.len()),
+        "tone": if !v::has_digits(&spoken) { "good" } else { "secondary" },
+        "icon": "waveform",
+        "words": v::word_count(&spoken),
+        "seconds": v::seconds(&spoken),
+        "spoken": v::voice_row("Call at 3:30 pm", &spoken)["spoken"],
+        "summary": v::summary(v::word_count(&spoken), 0, v::seconds(&spoken)),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5103,6 +5119,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "sidethreads": side_threads_view(),
         "slidelayout": slide_layout_view(),
         "docblocks": doc_blocks_view(),
+        "voicetext": voice_text_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -194,6 +194,7 @@ public struct BotInsights: Decodable, Sendable {
     public let sidethreads: InsightSideThreads
     public let slidelayout: InsightSlideLayout
     public let docblocks: InsightDocBlocks
+    public let voicetext: InsightVoiceText
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -223,6 +224,17 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed voice text summary.
+public struct InsightVoiceText: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let words: Int
+    public let seconds: Int
+    public let spoken: String
     public let summary: [InsightSummaryRow]
 }
 

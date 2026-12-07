@@ -124,6 +124,16 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Texto para voz de AppuBot (26 adiciones + UI en 4 clientes)
+
+`bdots_voice_text.rs` añade 19 helpers puros y 7 constantes adaptados de
+`apps/desktop/src/main/core/services/kokoroText.ts` de **AppuBot** (Apache 2.0): números a palabras
+(hasta billones, dígito a dígito pasada la escala), años ("nineteen ninety"), ordinales ingleses
+(incluidos `twelfth`/`twentieth`), decimales, dinero por moneda, horas (`9:00` → "nine o'clock",
+`10:05` → "ten oh five"), porcentajes, siglas leídas letra a letra y nombres unidos partidos
+("GitHub" → "Git Hub"). El endpoint `botInsights` añade el campo `voicetext`; la sección «Voice text»
+se muestra en los cuatro clientes. Reutiliza `bdots_desk` y `bdots_agent_input`.
+
 ## Bloques de documento de AppuBot (23 adiciones + UI en 4 clientes)
 
 `bdots_doc_blocks.rs` añade 19 helpers puros y 4 constantes adaptados de
