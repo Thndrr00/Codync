@@ -25,11 +25,24 @@ impl RoutineTools {
             .cloned()
             .collect()
     }
+
+    /// The card the page made and the person can save with `S`, if it made one (a run export).
+    pub fn export(&self) -> Option<(String, String)> {
+        let card = self.data.as_ref()?.get("cards")?.as_array()?.iter().find(|c| c["pre"] == true)?;
+        let name = card["filename"].as_str()?;
+        Some((name.to_owned(), text(card, "detail")))
+    }
+
     pub fn rows(&self) -> Vec<(String, String)> {
         let mut rows = Vec::new();
         let mut index = 0;
         for card in self.data.as_ref().into_iter().flat_map(|d| d["cards"].as_array().into_iter().flatten()) {
-            push(&mut rows, text(card, "title"), &text(card, "detail"));
+            // A card that asks first says so where the page shows its heading.
+            let title = match (card["warn"] == true, text(card, "title")) {
+                (true, title) => format!("! {title}"),
+                (false, title) => title,
+            };
+            push(&mut rows, &title, &text(card, "detail"));
             for column in card["columns"].as_array().into_iter().flatten() {
                 push(&mut rows, text(column, "title"), &text(column, "detail"));
             }
@@ -152,12 +165,31 @@ impl App {
                         } else {
                             (index + options.len() - 1) % options.len()
                         };
-                        tools.values.insert(text(field, "key"), options[next]["value"].clone());
+                        let key = text(field, "key");
+                        tools.values.insert(key.clone(), options[next]["value"].clone());
+                        // A chooser that acts on its own (the tool picker) opens on the arrow, as the apps click it.
+                        if action.is_some_and(|a| a["submitOnChange"] == true) {
+                            let mut values = action.and_then(|a| a["values"].as_object().cloned()).unwrap_or_default();
+                            values.insert(key, options[next]["value"].clone());
+                            let name = action.map_or(Value::Null, |a| a["name"].clone());
+                            self.sheet(
+                                "routineWorkbench",
+                                json!({"botId":tools.bot,"action":name,"values":values}),
+                                Reply::RoutineTools,
+                            );
+                            tools.busy = true;
+                        }
                     }
                 }
             }
             KeyCode::Enter if !tools.busy => {
                 if let Some(action) = action {
+                    // The marketplace link leaves the page for Extensions; Esc there comes back here.
+                    if action["name"].as_str() == Some("openMarketplace") {
+                        self.overlays.push(Overlay::RoutineTools(tools));
+                        self.open_market();
+                        return None;
+                    }
                     let mut values = action["values"].as_object().cloned().unwrap_or_default();
                     for f in fields.into_iter().flatten() {
                         values.insert(
@@ -186,6 +218,15 @@ impl App {
                     Reply::RoutineTools,
                 );
                 tools.busy = true;
+            }
+            // The page's export: a file the person can print to keep, as the apps save it.
+            KeyCode::Char('s' | 'S') if field.is_none() && tools.export().is_some() => {
+                let (name, body) = tools.export().unwrap_or_default();
+                let path = std::env::temp_dir().join(&name);
+                match std::fs::write(&path, body) {
+                    Ok(()) => self.flash(&format!("Saved {name} to {}", path.display())),
+                    Err(error) => self.flash(&format!("Couldn't save {name}: {error}")),
+                }
             }
             KeyCode::Char(c) if field.is_some() => tools.draft.insert(&c.to_string()),
             KeyCode::Backspace => {
