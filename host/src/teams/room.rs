@@ -193,11 +193,11 @@ pub fn overview(hub: &Hub, caller: &Caller, _b: &Value) -> Result<Value> {
         "audit": super::audit::list(hub, &json!({"limit": 30}))["lines"].clone(),
         "budgets": hub.budget.status(crate::store::now_ms()),
         "usage": usage_rows(hub),
-        "controls": controls(),
+        "controls": control_rows(),
     }))
 }
 
-fn controls() -> Value {
+fn control_rows() -> Value {
     json!([
         {"id": "pause", "label": "Pause", "icon": "pause.fill", "detail": "Stop the running turn.", "needs": "bot"},
         {"id": "askSummary", "label": "Ask for a summary", "icon": "text.bubble", "detail": "The bot answers in its chat.", "needs": "bot"},
@@ -207,7 +207,7 @@ fn controls() -> Value {
 }
 
 pub fn controls(_hub: &Hub, _caller: &Caller) -> Result<Value> {
-    Ok(json!({"controls": controls()}))
+    Ok(json!({"controls": control_rows()}))
 }
 
 pub fn action(hub: &Arc<Hub>, caller: &Caller, b: &Value) -> Result<Value> {
@@ -273,7 +273,7 @@ mod tests {
 
     #[test]
     fn controls_name_what_each_action_needs() {
-        let controls = controls();
+        let controls = control_rows();
         let rows = controls.as_array().unwrap();
         assert!(rows.iter().any(|row| row["id"] == "pause" && row["needs"] == "bot"));
         assert!(rows.iter().any(|row| row["id"] == "reassign" && row["needs"] == "task"));
