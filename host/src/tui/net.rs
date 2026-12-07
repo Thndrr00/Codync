@@ -26,6 +26,34 @@ const SLOW: [&str; 8] = [
     "importConnectors",
 ];
 
+/// Writes a person starts once: each carries a key, so a repeat under it replays the first answer
+/// instead of running twice (docs/reference/api-http.md).
+const WRITES: [&str; 14] = [
+    "send",
+    "createBot",
+    "installConnector",
+    "installMarketApp",
+    "installAgent",
+    "installSkill",
+    "installTeam",
+    "respondPermission",
+    "answerScreenRequest",
+    "decideAccessRequest",
+    "decidePairing",
+    "runRoutine",
+    "saveRoutine",
+    "saveRoutineWithOutputs",
+];
+
+/// The key for `method`: a chat message reuses its nonce, which its retry keeps; the other writes
+/// get a fresh one. Reads carry none, so they behave exactly as before.
+fn idempotency_key(method: &str, body: &Value) -> Option<String> {
+    if method == "send" {
+        return body["clientNonce"].as_str().filter(|nonce| !nonce.is_empty()).map(str::to_owned);
+    }
+    WRITES.contains(&method).then(|| uuid::Uuid::new_v4().to_string())
+}
+
 pub const NOT_INSTALLED: &str = "The Codync host isn't set up on this computer yet.";
 
 /// How long a command keeps trying while the host can't be reached (it is restarting, say).
@@ -68,11 +96,13 @@ impl Client {
         }
         let token = self.token().ok_or(NOT_INSTALLED)?;
         let started = std::time::Instant::now();
+        let key = idempotency_key(method, body);
         let res = loop {
-            let sent = crate::http()
-                .post(format!("{}/api/{method}", self.base))
-                .bearer_auth(&token)
-                .json(body)
+            let mut request = crate::http().post(format!("{}/api/{method}", self.base)).bearer_auth(&token).json(body);
+            if let Some(key) = &key {
+                request = request.header("Idempotency-Key", key.as_str());
+            }
+            let sent = request
                 .timeout(Duration::from_secs(if SLOW.contains(&method) {
                     11 * 60
                 } else if method == "hermesEnvironmentHealth" {
@@ -406,6 +436,16 @@ mod tests {
         let _ = socket.read(&mut [0; 4096]).await.unwrap();
         socket.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\n{}").await.unwrap();
         assert_eq!(call.await.unwrap(), Ok(serde_json::json!({})));
+    }
+
+    #[test]
+    fn a_write_carries_a_key_and_a_message_reuses_its_nonce() {
+        let nonce = serde_json::json!({"clientNonce": "n1"});
+        assert_eq!(super::idempotency_key("send", &nonce).as_deref(), Some("n1"));
+        assert_eq!(super::idempotency_key("send", &serde_json::json!({})), None);
+        assert_eq!(super::idempotency_key("history", &serde_json::json!({})), None);
+        assert!(super::idempotency_key("createBot", &serde_json::json!({})).is_some());
+        assert!(super::idempotency_key("saveRoutine", &serde_json::json!({})).is_some());
     }
 
     #[test]

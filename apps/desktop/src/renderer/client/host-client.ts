@@ -41,10 +41,30 @@ export class HostError extends Error {
   }
 }
 
+/** Writes a person starts once from the UI: `call` gives each a key, so a repeat under the same key
+ * replays the first answer instead of running twice (docs/reference/api-http.md). A chat message
+ * passes its own nonce instead, which survives the retry of that message. */
+const IDEMPOTENT_WRITES = new Set([
+  'send',
+  'createBot',
+  'installConnector',
+  'installMarketApp',
+  'installAgent',
+  'installSkill',
+  'installTeam',
+  'respondPermission',
+  'answerScreenRequest',
+  'decideAccessRequest',
+  'decidePairing',
+  'runRoutine',
+  'saveRoutine',
+  'saveRoutineWithOutputs',
+])
+
 export interface HostTransport {
   /** How it reaches the host, shown in the thread header. */
   readonly route?: HostRoute
-  call(method: string, body: unknown, timeoutMs: number): Promise<unknown>
+  call(method: string, body: unknown, timeoutMs: number, idempotencyKey?: string): Promise<unknown>
   /** Each element is one event's JSON (what SSE puts after `data:`). */
   stream(path: string, onData: (line: string) => void, onEnd: (error: HostError | null) => void): () => void
 }
@@ -57,9 +77,9 @@ export class LoopbackTransport implements HostTransport {
     private token: string,
   ) {}
 
-  async call(method: string, body: unknown, timeoutMs: number) {
+  async call(method: string, body: unknown, timeoutMs: number, idempotencyKey?: string) {
     try {
-      return await window.codync.host.call(this.baseURL, this.token, method, body, timeoutMs)
+      return await window.codync.host.call(this.baseURL, this.token, method, body, timeoutMs, idempotencyKey)
     } catch (e) {
       const error = e as CallError
       throw new HostError(error.status ?? 0, error.status === 401 ? trNow("This device isn't allowed on that computer anymore.") : error.message)
@@ -82,9 +102,9 @@ export class ChannelTransport implements HostTransport {
     private signKey: string,
   ) {}
 
-  async call(method: string, body: unknown, timeoutMs: number) {
+  async call(method: string, body: unknown, timeoutMs: number, idempotencyKey?: string) {
     try {
-      return await window.codync.channel.call(this.computerId, this.signKey, method, body, timeoutMs)
+      return await window.codync.channel.call(this.computerId, this.signKey, method, body, timeoutMs, idempotencyKey)
     } catch (e) {
       throw channelError(e as CallError)
     }
@@ -290,8 +310,9 @@ export class HostClient {
 
   constructor(readonly transport: HostTransport) {}
 
-  call<T>(method: string, body: unknown = {}, timeoutMs = 20_000): Promise<T> {
-    return this.transport.call(method, body, timeoutMs) as Promise<T>
+  call<T>(method: string, body: unknown = {}, timeoutMs = 20_000, idempotencyKey?: string): Promise<T> {
+    const key = idempotencyKey ?? (IDEMPOTENT_WRITES.has(method) ? crypto.randomUUID() : undefined)
+    return this.transport.call(method, body, timeoutMs, key) as Promise<T>
   }
 
   /** Catch-up since `since`, then live updates. */
@@ -354,7 +375,7 @@ export class HostClient {
   /** `pasted`: what the user pasted rather than typed, which memory never takes as their own words. `replyTo`: the
    * chat message this one replies to. `threadId`: a document's side conversation it goes to. */
   async send(botId: string, text: string, clientNonce: string, attachments: string[] | null, pasted: string[] = [], replyTo: string | null = null, threadId: string | null = null, call: string | null = null) {
-    return (await this.call<{ entry: Entry }>('send', { botId, text, clientNonce, attachments, ...(pasted.length ? { pasted } : {}), ...(replyTo ? { replyTo } : {}), ...(threadId ? { threadId } : {}), ...(call ? { call } : {}) })).entry
+    return (await this.call<{ entry: Entry }>('send', { botId, text, clientNonce, attachments, ...(pasted.length ? { pasted } : {}), ...(replyTo ? { replyTo } : {}), ...(threadId ? { threadId } : {}), ...(call ? { call } : {}) }, 20_000, clientNonce || undefined)).entry
   }
 
   /** Bytes per `upload` call: base64 of it stays well under the channel's 1 MiB message. */

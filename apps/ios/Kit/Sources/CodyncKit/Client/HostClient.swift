@@ -76,6 +76,15 @@ public struct HostClient: Sendable {
         return try Self.decoder.decode(T.self, from: data)
     }
 
+    /// A write a person starts once: the same key replays its first answer instead of running again
+    /// (docs/reference/api-http.md). A chat message passes its `clientNonce`, which its retry reuses.
+    public func keyedCall<T: Decodable>(_ method: String, _ body: some Encodable = Empty(), key: String,
+                                        timeout: TimeInterval = 20) async throws -> T {
+        let data = try await transport.call(method, body: try Self.encoder.encode(body), timeout: timeout,
+                                            idempotencyKey: key)
+        return try Self.decoder.decode(T.self, from: data)
+    }
+
     /// Catch-up since `since`, then live updates.
     public func events(since: Int64, client: String) -> AsyncThrowingStream<HostEvent, Error> {
         map(transport.stream(.events(since: since, client: client)), Self.parseEvent)
@@ -266,7 +275,7 @@ public extension HostClient {
     /// Creates a group chat (or returns the one these bots already share).
     func createGroup(_ draft: GroupDraft) async throws -> Bot {
         struct Res: Decodable { var bot: Bot }
-        let res: Res = try await call("createBot", draft)
+        let res: Res = try await keyedCall("createBot", draft, key: UUID().uuidString)
         return res.bot
     }
 
@@ -278,7 +287,7 @@ public extension HostClient {
 
     func createBot(_ draft: BotDraft) async throws -> Bot {
         struct Res: Decodable { var bot: Bot }
-        let res: Res = try await call("createBot", draft)
+        let res: Res = try await keyedCall("createBot", draft, key: UUID().uuidString)
         return res.bot
     }
 
@@ -372,7 +381,7 @@ public extension HostClient {
         struct Res: Decodable { var entry: Entry }
         let body = Body(botId: botId, text: text, clientNonce: clientNonce, replyTo: replyTo, attachments: attachments,
                         pasted: pasted?.isEmpty == false ? pasted : nil, call: call, threadId: threadId)
-        let res: Res = try await self.call("send", body)
+        let res: Res = try await keyedCall("send", body, key: clientNonce)
         return res.entry
     }
 
@@ -481,7 +490,8 @@ public extension HostClient {
 
     func respondPermission(entryId: String, optionId: String?, values: [String: JSONValue]? = nil) async throws {
         struct Body: Encodable { var entryId: String; var optionId: String?; var values: [String: JSONValue]? }
-        let _: Empty = try await call("respondPermission", Body(entryId: entryId, optionId: optionId, values: values))
+        let _: Empty = try await keyedCall("respondPermission", Body(entryId: entryId, optionId: optionId, values: values),
+                                           key: UUID().uuidString)
     }
 
     /// What a view shows (`chat:<botId>`, `routine:<botId>`): card K4. `baseRev` is the version this
@@ -568,7 +578,7 @@ public extension HostClient {
     func answerScreenRequest(id: String, allow: Bool) async throws -> ScreenState {
         struct Body: Encodable { var id: String; var allow: Bool }
         struct Res: Decodable { var screen: ScreenState }
-        let res: Res = try await call("answerScreenRequest", Body(id: id, allow: allow))
+        let res: Res = try await keyedCall("answerScreenRequest", Body(id: id, allow: allow), key: UUID().uuidString)
         return res.screen
     }
 

@@ -141,7 +141,7 @@ class NotificationActionWorker(context: Context, parameters: WorkerParameters) :
                 } else {
                     connected.call("send", buildJsonObject {
                         put("botId", action.botId); put("text", action.reply.orEmpty()); put("clientNonce", action.nonce)
-                    })
+                    }, idempotencyKey = action.nonce)
                 }
             }
             Result.success()

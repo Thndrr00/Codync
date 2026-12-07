@@ -186,13 +186,13 @@ export interface CodyncBridge {
     install(): void
     restart(): void
     /** POST /api/<method> on a loopback host. Rejects with a `CallError`. */
-    call(baseURL: string, token: string, method: string, body: unknown, timeoutMs: number): Promise<unknown>
+    call(baseURL: string, token: string, method: string, body: unknown, timeoutMs: number, idempotencyKey?: string): Promise<unknown>
     /** SSE on a loopback host: each `data:` line, then `onEnd` (with an error when it failed). */
     stream(url: string, token: string, onData: (line: string) => void, onEnd: (error: CallError | null) => void): () => void
   }
   /** An account computer over the relay's encrypted channel, with the same calls and streams as `host`. */
   channel: {
-    call(computerId: string, signKey: string, method: string, body: unknown, timeoutMs: number): Promise<unknown>
+    call(computerId: string, signKey: string, method: string, body: unknown, timeoutMs: number, idempotencyKey?: string): Promise<unknown>
     /** `path`: `/events?…` or `/term/{id}`, as on a loopback host. */
     stream(computerId: string, signKey: string, path: string, onData: (line: string) => void, onEnd: (error: CallError | null) => void): () => void
   }

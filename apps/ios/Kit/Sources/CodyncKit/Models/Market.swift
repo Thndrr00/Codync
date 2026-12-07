@@ -330,7 +330,7 @@ public extension HostClient {
     @discardableResult
     func installConnector(registryName: String, option: String, inputs: [String: String]) async throws -> InstalledConnector {
         struct Body: Encodable { var registryName: String; var option: String; var inputs: [String: String] }
-        let res: Installed = try await call("installConnector", Body(registryName: registryName, option: option, inputs: inputs), timeout: 45)
+        let res: Installed = try await keyedCall("installConnector", Body(registryName: registryName, option: option, inputs: inputs), key: UUID().uuidString, timeout: 45)
         return res.connector
     }
 
@@ -342,9 +342,9 @@ public extension HostClient {
             var name: String; var command: String?; var args: [String]; var url: String?
             var env: [String: String]; var headers: [String: String]; var catalog: String?; var description: String?
         }
-        let res: Installed = try await call("installConnector",
+        let res: Installed = try await keyedCall("installConnector",
             Body(name: name, command: command, args: args, url: url, env: env, headers: headers, catalog: catalog, description: description),
-            timeout: 45)
+            key: UUID().uuidString, timeout: 45)
         return res.connector
     }
 
@@ -366,7 +366,7 @@ public extension HostClient {
     /// Adds the agent's bot with its look, instructions, skills and routines.
     func installAgent(_ id: String) async throws -> Bot {
         struct Response: Decodable { var bot: Bot }
-        let res: Response = try await call("installAgent", ["id": id], timeout: 120)
+        let res: Response = try await keyedCall("installAgent", ["id": id], key: UUID().uuidString, timeout: 120)
         return res.bot
     }
 
@@ -385,7 +385,7 @@ public extension HostClient {
     @discardableResult
     func installMarketApp(_ id: String, values: [String: String]) async throws -> InstalledConnector {
         struct Body: Encodable { var id: String; var values: [String: String] }
-        let res: Installed = try await call("installMarketApp", Body(id: id, values: values), timeout: 45)
+        let res: Installed = try await keyedCall("installMarketApp", Body(id: id, values: values), key: UUID().uuidString, timeout: 45)
         return res.connector
     }
 

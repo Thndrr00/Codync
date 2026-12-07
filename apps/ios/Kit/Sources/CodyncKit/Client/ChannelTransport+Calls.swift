@@ -7,6 +7,11 @@ extension ChannelTransport {
         try await perform(method, body: body, timeout: timeout)
     }
 
+    /// The key goes up with the call, so a channel that reconnects and sends it again still asks once.
+    public nonisolated func call(_ method: String, body: Data, timeout: TimeInterval, idempotencyKey: String) async throws -> Data {
+        try await perform(method, body: body, timeout: timeout, idempotencyKey: idempotencyKey)
+    }
+
     private func nextId() -> UInt32 {
         nextRequestId = nextRequestId == .max ? 1 : nextRequestId + 1
         return nextRequestId
@@ -52,10 +57,10 @@ extension ChannelTransport {
         }
     }
 
-    func perform(_ method: String, body: Data, timeout: TimeInterval) async throws -> Data {
+    func perform(_ method: String, body: Data, timeout: TimeInterval, idempotencyKey: String? = nil) async throws -> Data {
         let started = ContinuousClock.now
         do {
-            let data = try await send(method, body: body, timeout: timeout)
+            let data = try await send(method, body: body, timeout: timeout, idempotencyKey: idempotencyKey)
             SupportLog.info(.network, "\(method) \(elapsed(since: started))ms")
             return data
         } catch {
@@ -70,11 +75,13 @@ extension ChannelTransport {
         return Int(Double(parts.seconds) * 1_000 + Double(parts.attoseconds) / 1e15)
     }
 
-    private func send(_ method: String, body: Data, timeout: TimeInterval) async throws -> Data {
+    private func send(_ method: String, body: Data, timeout: TimeInterval, idempotencyKey: String? = nil) async throws -> Data {
         try await ready(within: timeout)
         let b: Any = body.isEmpty ? NSNull() : try JSONSerialization.jsonObject(with: body, options: .fragmentsAllowed)
         let id = nextId()
-        let payload = try JSONSerialization.data(withJSONObject: ["id": id, "m": method, "b": b] as [String: Any])
+        var request: [String: Any] = ["id": id, "m": method, "b": b]
+        if let idempotencyKey, !idempotencyKey.isEmpty { request["ik"] = idempotencyKey }
+        let payload = try JSONSerialization.data(withJSONObject: request)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (c: CheckedContinuation<Data, Error>) in
                 calls[id] = c

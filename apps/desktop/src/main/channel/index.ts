@@ -75,10 +75,18 @@ function openStream(account: AccountService, sender: WebContents, id: string, co
 }
 
 export function registerChannels(account: AccountService) {
-  ipcMain.handle('channel:call', async (_e, computerId: string, signKey: string, method: string, body: unknown, timeoutMs: number) => {
+  ipcMain.handle('channel:call', async (
+    _e,
+    computerId: string,
+    signKey: string,
+    method: string,
+    body: unknown,
+    timeoutMs: number,
+    idempotencyKey?: string,
+  ) => {
     try {
       const channel = await channelFor(account, computerId, signKey)
-      return { ok: true, value: await channel.call(method, body, timeoutMs) }
+      return { ok: true, value: await channel.call(method, body, timeoutMs, idempotencyKey) }
     } catch (error) {
       const e = error as Partial<ChannelError>
       return { ok: false, error: typeof e?.status === 'number' ? e : unreachable() }

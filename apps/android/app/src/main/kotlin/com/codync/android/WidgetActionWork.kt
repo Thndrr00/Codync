@@ -72,7 +72,7 @@ class WidgetActionWorker(context: Context, parameters: WorkerParameters) : Corou
                     put("botId", action.botId); put("entryId", action.entryId.orEmpty()); put("optionId", action.optionId.orEmpty())
                 }) else connected.call("send", buildJsonObject {
                     put("botId", action.botId); put("text", action.reply.orEmpty()); put("clientNonce", action.nonce)
-                })
+                }, idempotencyKey = action.nonce)
             }
             action.entryId?.let { WidgetStore.sent(applicationContext, it) }
             // The widgets learn the outcome from a fresh read, not from this answer.

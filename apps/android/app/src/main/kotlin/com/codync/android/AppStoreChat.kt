@@ -158,7 +158,7 @@ internal suspend fun AppStore.deliver(send: PendingSend) {
         for ((file, id) in send.files.zip(ids)) {
             withContext(Dispatchers.IO) { attachments.cache(id, file) }
         }
-        val result = connection.call("send", send.body(ids))
+        val result = connection.call("send", send.body(ids), idempotencyKey = send.nonce)
         val entry = Entry.decode(result.jsonObject.getValue("entry").jsonObject)
         withContext(Dispatchers.IO) { requireNotNull(database).receive(listOf(entry)) }
         releaseUploads(send.files)

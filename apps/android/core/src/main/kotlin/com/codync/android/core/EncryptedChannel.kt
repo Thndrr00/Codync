@@ -1,6 +1,7 @@
 package com.codync.android.core
 
 import java.io.IOException
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
@@ -45,6 +46,14 @@ sealed interface LinkState {
 }
 
 class HostError(val status: Int, override val message: String) : IOException(message)
+
+/** Writes a person starts once from the UI: each carries a fresh key, so a repeat replays its
+ * first answer instead of running twice (docs/reference/api-http.md). */
+private val IDEMPOTENT_WRITES = setOf(
+    "send", "createBot", "installConnector", "installMarketApp", "installAgent", "installSkill",
+    "installTeam", "respondPermission", "answerScreenRequest", "decideAccessRequest", "decidePairing",
+    "runRoutine", "saveRoutine", "saveRoutineWithOutputs",
+)
 
 /** One encrypted connection; its owner decides when to reconnect and when to retire it. */
 class EncryptedChannel internal constructor(
@@ -221,16 +230,22 @@ class EncryptedChannel internal constructor(
         }
     }
 
-    suspend fun call(method: String, body: JsonElement = JsonNull, timeoutMillis: Long = 20_000): JsonElement {
+    suspend fun call(method: String, body: JsonElement = JsonNull, timeoutMillis: Long = 20_000, idempotencyKey: String? = null): JsonElement {
         val started = System.nanoTime()
         var failure: Throwable? = null
         val id = nextId()
+        // A write a person starts once carries a key, so a repeat replays its first answer
+        // (docs/reference/api-http.md). A chat message passes its nonce instead.
+        val key = idempotencyKey ?: if (method in IDEMPOTENT_WRITES) UUID.randomUUID().toString() else null
         try {
             awaitReady(timeoutMillis)
             require(!pairing || method == "pair") { "A pairing channel only accepts pair" }
             val result = CompletableDeferred<JsonElement>()
             calls[id] = result
-            val request = buildJsonObject { put("id", id); put("m", method); put("b", body) }
+            val request = buildJsonObject {
+                put("id", id); put("m", method); put("b", body)
+                if (key != null) put("ik", key)
+            }
             sendInner(request)
             val response = deadline(timeoutMillis, "The computer didn't respond in time. Check the result before retrying.") { result.await() }
             return response

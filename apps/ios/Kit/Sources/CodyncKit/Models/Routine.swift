@@ -201,7 +201,7 @@ extension HostClient {
 
     public func routineAction(_ method: String, botId: String, id: String, enabled: Bool? = nil) async throws {
         struct Body: Encodable { let botId: String; let id: String; let enabled: Bool? }
-        let _: Empty = try await call(method, Body(botId: botId, id: id, enabled: enabled))
+        let _: Empty = try await keyedCall(method, Body(botId: botId, id: id, enabled: enabled), key: UUID().uuidString)
     }
 
     /// Runs a failed run's work again, with the event it had.
@@ -238,9 +238,9 @@ extension HostClient {
             let thread: Bool
         }
         struct Response: Decodable { let routine: Routine }
-        let response: Response = try await call(outputs == nil ? "saveRoutine" : "saveRoutineWithOutputs", Body(botId: botId, id: id, name: name,
+        let response: Response = try await keyedCall(outputs == nil ? "saveRoutine" : "saveRoutineWithOutputs", Body(botId: botId, id: id, name: name,
             instruction: instruction, triggers: triggers, timeoutSeconds: timeoutSeconds,
-            missedPolicy: missedPolicy, limitPolicy: limitPolicy, outputs: outputs, ifOutputs: ifOutputs, thread: thread))
+            missedPolicy: missedPolicy, limitPolicy: limitPolicy, outputs: outputs, ifOutputs: ifOutputs, thread: thread), key: UUID().uuidString)
         return response.routine
     }
 }
