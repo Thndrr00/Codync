@@ -120,14 +120,18 @@ fn not_omniroute() -> anyhow::Error {
     )
 }
 
-async fn key_works(key: &str) -> Option<bool> {
-    let request = reqwest::Client::new()
+/// The gateway's model list, with the key. It is local, so a slow answer counts as a down one.
+async fn gateway_models(key: &str) -> reqwest::Result<reqwest::Response> {
+    reqwest::Client::new()
         .get(format!("{BASE_URL}/v1/models"))
         .bearer_auth(key)
         .timeout(Duration::from_secs(5))
         .send()
-        .await;
-    request.ok().map(|response| response.status().is_success())
+        .await
+}
+
+async fn key_works(key: &str) -> Option<bool> {
+    gateway_models(key).await.ok().map(|response| response.status().is_success())
 }
 
 /// What the OmniRoute card shows, without ever carrying the key: installed, running (the host started
@@ -176,6 +180,52 @@ pub async fn status(hub: &Arc<Hub>) -> Result<Value> {
         "keyWorks": works,
         "error": error,
     }))
+}
+
+/// Most ids the model picker shows; a gateway with hundreds of models is still usable.
+const MAX_MODELS: usize = 500;
+
+/// The ids this OmniRoute offers, for a bot's model picker. A missing key or a gateway that can't
+/// answer comes back as an `error` beside an empty list, never as a failed call: the card then keeps
+/// its text input.
+pub async fn models(hub: &Arc<Hub>) -> Result<Value> {
+    let saved = match crate::market::vault::unlock(hub.clone()).await.and_then(|()| key(&hub.store)) {
+        Ok(key) => key,
+        Err(e) => return Ok(json!({"models": [], "error": format!("{e:#}")})),
+    };
+    let Some(key) = saved else {
+        return Ok(json!({"models": [], "error": "Set the OmniRoute key first."}));
+    };
+    let response = match gateway_models(&key).await {
+        Ok(response) => response,
+        Err(e) => {
+            return Ok(json!({"models": [], "error": format!("OmniRoute didn't answer: {}", e.without_url())}));
+        }
+    };
+    if !response.status().is_success() {
+        return Ok(json!({"models": [], "error": format!("OmniRoute answered {}.", response.status())}));
+    }
+    let body: Value = match response.json().await {
+        Ok(body) => body,
+        Err(e) => {
+            return Ok(
+                json!({"models": [], "error": format!("OmniRoute's model list isn't readable: {}", e.without_url())}),
+            );
+        }
+    };
+    let mut ids: Vec<String> = body["data"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| entry["id"].as_str())
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+        .map(str::to_owned)
+        .collect();
+    ids.sort_unstable();
+    ids.dedup();
+    ids.truncate(MAX_MODELS);
+    Ok(json!({"models": ids, "auto": true}))
 }
 
 /// Saves a key the person pasted from OmniRoute's dashboard (Endpoints), then reports the new state.

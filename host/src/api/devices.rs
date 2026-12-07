@@ -60,6 +60,8 @@ const LOCAL_ONLY: &[&str] = &[
     // OmniRoute's gateway key is entered on the computer itself; phones only choose whether a bot uses it.
     "setOmniRouteKey",
     "clearOmniRouteKey",
+    // Listing its models asks the gateway with that key, so it is a computer-only look too.
+    "omnirouteModels",
     // An export file is a path on this computer.
     "previewImport",
     "importBots",
@@ -320,6 +322,7 @@ mod tests {
         assert!(permit(&both, "setServiceUrl").is_err(), "addresses are set on the computer");
         assert!(permit(&both, "omnirouteStatus").is_ok(), "phones see whether the gateway runs, never its key");
         assert!(permit(&both, "setOmniRouteKey").is_err(), "the gateway key is typed on the computer");
+        assert!(permit(&both, "omnirouteModels").is_err(), "the model list is fetched with that key");
         assert!(permit(&both, "clearOmniRouteKey").is_err());
         assert!(permit(&both, "screenOffer").is_ok());
         assert!(permit(&both, "screenPrepare").is_ok());

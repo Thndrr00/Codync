@@ -763,6 +763,11 @@ export class BotStore extends BotSync {
     return (await this.ready()).call('omnirouteStatus', {}, 30_000)
   }
 
+  /** The model ids that OmniRoute offers; empty with a reason when it has no key or doesn't answer. */
+  async omnirouteModels(): Promise<import('@shared/models').OmniRouteModels> {
+    return (await this.ready()).call('omnirouteModels', {}, 30_000)
+  }
+
   /** Saves the gateway key in this computer's vault; only the computer may do this. */
   async setOmniRouteKey(key: string): Promise<import('@shared/models').OmniRouteStatus> {
     return (await this.ready()).call('setOmniRouteKey', { key }, 30_000)

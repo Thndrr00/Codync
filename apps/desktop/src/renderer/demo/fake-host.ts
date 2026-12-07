@@ -361,6 +361,9 @@ export class FakeHost {
           installed: true, answering: false, running: false, starting: false, external: false,
           port: 20128, url: 'http://127.0.0.1:20128', keySaved: false, keyWorks: null, error: null,
         }
+      case 'omnirouteModels':
+        // No key in the demo, so the card says what to do and keeps its text input.
+        return { models: [], error: 'Set the OmniRoute key first.' }
       case 'servicesStatus':
         return this.services
       case 'setServiceUrl': {

@@ -33,6 +33,9 @@ export function OmniRouteCard({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [models, setModels] = useState<string[]>([])
+  const [modelsError, setModelsError] = useState<string | null>(null)
+  const [loadingModels, setLoadingModels] = useState(false)
   const poll = useRef<ReturnType<typeof setTimeout> | null>(null)
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const mounted = useRef(true)
@@ -87,6 +90,23 @@ export function OmniRouteCard({
     { id: 'onQuota', label: tr('On quota') },
   ]
 
+  // The gateway lists what it really offers; a failure keeps the text input and says why beside it.
+  const loadModels = async () => {
+    setLoadingModels(true)
+    setModelsError(null)
+    try {
+      const result = await store.omnirouteModels()
+      if (!mounted.current) return
+      setModels(result.models)
+      setModelsError(result.error ?? null)
+    } catch (reason) {
+      if (!mounted.current) return
+      setModels([])
+      setModelsError(reason instanceof Error ? reason.message : String(reason))
+    }
+    setLoadingModels(false)
+  }
+
   const engine = (() => {
     if (!status) return tr('Checking this computer…')
     if (!status.installed && !status.answering) return tr('OmniRoute is not installed on this computer.')
@@ -140,14 +160,46 @@ export function OmniRouteCard({
       {settings.mode !== 'off' ? (
         <>
           <Field label={tr('Model or combo')} detail={tr('The model OmniRoute routes to. Empty uses auto.')}>
-            <input
-              className="field-box"
-              value={settings.model ?? ''}
-              placeholder="auto"
-              spellCheck={false}
-              aria-label={tr('Model or combo')}
-              onChange={(event) => update({ model: event.target.value.trim() || null })}
-            />
+            <HStack gap={6}>
+              {models.length ? (
+                <select
+                  className="field-box"
+                  value={settings.model ?? 'auto'}
+                  aria-label={tr('Model or combo')}
+                  onChange={(event) => update({ model: event.target.value === 'auto' ? null : event.target.value })}
+                >
+                  <option value="auto">auto</option>
+                  {settings.model && settings.model !== 'auto' && !models.includes(settings.model) ? (
+                    <option value={settings.model}>{settings.model}</option>
+                  ) : null}
+                  {models.map((id) => (
+                    <option key={id} value={id}>
+                      {id}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  className="field-box"
+                  value={settings.model ?? ''}
+                  placeholder="auto"
+                  spellCheck={false}
+                  aria-label={tr('Model or combo')}
+                  onChange={(event) => update({ model: event.target.value.trim() || null })}
+                />
+              )}
+              <IconButton
+                title={tr('Load models')}
+                icon="arrow.clockwise"
+                disabled={loadingModels || busy}
+                onClick={() => void loadModels()}
+              />
+            </HStack>
+            {modelsError ? (
+              <Text size="caption" tone="attention">
+                {modelsError}
+              </Text>
+            ) : null}
           </Field>
 
           <SwitchRow
