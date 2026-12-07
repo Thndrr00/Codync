@@ -9,11 +9,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.codync.android.design.*
 
-/** Snapshots of the workspace: take one, compare it, and restore exactly the files picked. */
+/** Snapshots of the workspace: take one, compare it, restore exactly the files picked, and set retention. */
 @Composable internal fun WorkspaceSnapshotsScreen(model: WorkspaceToolsModel) {
     var label by remember { mutableStateOf("") }
     var chosen by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var keep by remember { mutableStateOf("") }
+    var days by remember { mutableStateOf("") }
     LaunchedEffect(model) { model.loadSnapshots() }
+    LaunchedEffect(model.retention) {
+        keep = (model.retention?.keep ?: 60).toString()
+        days = model.retention?.days?.toString() ?: ""
+    }
     CardSection("Snapshots", footer = "A snapshot skips .git, dependencies and build output and lives outside the workspace. Restoring first takes a “Before restore” snapshot.") {
         row {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -23,6 +29,23 @@ import com.codync.android.design.*
                     label = ""
                     model.createSnapshot(value)
                 }
+            }
+        }
+        row {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Retention", style = Type.caption, color = Palette.secondary)
+                Box(Modifier.width(96.dp)) { PlainInput(keep, { keep = it }, "Newest kept") }
+                Box(Modifier.width(96.dp)) { PlainInput(days, { days = it }, "Age in days") }
+                SecondaryButton("Save", enabled = !model.busy && keep.toIntOrNull() != null) {
+                    model.saveRetention(keep.toIntOrNull() ?: 60, days.trim().toIntOrNull())
+                }
+                SecondaryButton("Clean up now", enabled = !model.busy) { model.cleanUpSnapshots() }
+            }
+        }
+        model.retention?.let { retention ->
+            row {
+                Text("Keeping the newest ${retention.keep}${retention.days?.let { ", nothing older than $it days" } ?: ""}",
+                    style = Type.caption2, color = Palette.tertiary)
             }
         }
         for (snapshot in model.snapshots) {

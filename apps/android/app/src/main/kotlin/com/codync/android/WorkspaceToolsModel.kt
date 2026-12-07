@@ -36,12 +36,13 @@ internal fun workspaceFileTooLarge(size: Long) = size > WORKSPACE_FILE_LIMIT
     val at: Long, val path: String, val from: String? = null, val action: String, val size: Long,
     val sha256: String? = null, val actor: String,
 )
-@Serializable internal data class WorkspaceHistory(val path: String, val name: String, val events: List<WorkspaceHistoryEvent>)
+@Serializable internal data class WorkspaceHistory(val path: String, val name: String, val events: List<WorkspaceHistoryEvent>, val next: Int? = null, val total: Int? = null)
 @Serializable internal data class WorkspaceSnapshot(
     val id: String, val label: String, val reason: String, val createdAt: Long, val files: Int,
     val bytes: Long, val archiveBytes: Long = 0, val skipped: Int = 0,
 )
-@Serializable internal data class WorkspaceSnapshots(val snapshots: List<WorkspaceSnapshot>)
+@Serializable internal data class WorkspaceSnapshots(val snapshots: List<WorkspaceSnapshot>, val retention: SnapshotRetention? = null)
+@Serializable internal data class SnapshotRetention(val keep: Int = 60, val days: Int? = null, val archiveBytes: Long? = null)
 @Serializable internal data class WorkspaceDiffRow(val path: String, val size: Long)
 @Serializable internal data class WorkspaceSnapshotDiff(
     val snapshotId: String, val added: List<WorkspaceDiffRow> = emptyList(),
@@ -56,6 +57,7 @@ internal fun workspaceFileTooLarge(size: Long) = size > WORKSPACE_FILE_LIMIT
     val available: Boolean, val repository: Boolean, val message: String? = null, val branch: String? = null,
     val branches: List<GitBranch> = emptyList(), val status: List<GitStatusRow> = emptyList(), val clean: Boolean = true,
     val lastCommit: GitCommitSummary? = null, val remote: String? = null, val repositoryName: String? = null,
+    val remoteBranches: List<String>? = null, val defaultBranch: String? = null,
     val githubConfigured: Boolean = false, val ahead: Int? = null, val behind: Int? = null,
 )
 @Serializable internal data class GitLog(val commits: List<GitCommit> = emptyList())
@@ -105,7 +107,10 @@ internal class WorkspaceToolsModel(private val botId: String, private val store:
     var info by mutableStateOf<WorkspaceInfo?>(null); private set
     var previewImage by mutableStateOf<ByteArray?>(null); private set
     var history by mutableStateOf<List<WorkspaceHistoryEvent>>(emptyList()); private set
+    var historyNext by mutableStateOf<Int?>(null); private set
+    var historyTotal by mutableStateOf(0); private set
     var snapshots by mutableStateOf<List<WorkspaceSnapshot>>(emptyList()); private set
+    var retention by mutableStateOf<SnapshotRetention?>(null); private set
     var diff by mutableStateOf<WorkspaceSnapshotDiff?>(null); private set
     var selectedSnapshot by mutableStateOf<String?>(null); private set
     var git by mutableStateOf<GitPanel?>(null); private set
@@ -125,6 +130,9 @@ internal class WorkspaceToolsModel(private val botId: String, private val store:
     var notice by mutableStateOf<String?>(null); private set
     var uploadName by mutableStateOf<String?>(null); private set
     var uploadProgress by mutableStateOf(0f); private set
+    var uploadFailure by mutableStateOf<String?>(null); private set
+    private var uploadJob: Triple<String, String, ByteArray>? = null
+    private var historyTarget: String = ""
     private var terminalSince = 0
     private var sequence = 0
 
@@ -186,9 +194,27 @@ internal class WorkspaceToolsModel(private val botId: String, private val store:
 
     fun loadHistory(target: String) {
         if (!active()) return
+        historyTarget = target
+        history = emptyList(); historyNext = null; historyTotal = 0
+        appendHistoryPage(target, 0)
+    }
+
+    /** Older changes append to the list already on screen. */
+    fun loadOlderHistory() {
+        val next = historyNext ?: return
+        if (historyTarget.isEmpty()) return
+        appendHistoryPage(historyTarget, next)
+    }
+
+    private fun appendHistoryPage(target: String, before: Int) {
         scope.launch {
-            try { history = WireJson.decodeFromJsonElement<WorkspaceHistory>(call("workspaceFileHistory", buildJsonObject { put("path", target) })).events }
-            catch (cancelled: CancellationException) { throw cancelled }
+            try {
+                val body = buildJsonObject { put("path", target); if (before > 0) put("before", before) }
+                val answer = WireJson.decodeFromJsonElement<WorkspaceHistory>(call("workspaceFileHistory", body))
+                history = if (before == 0) answer.events else history + answer.events
+                historyNext = answer.next
+                historyTotal = answer.total ?: history.size
+            } catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) { fail(failure) }
         }
     }
@@ -203,13 +229,30 @@ internal class WorkspaceToolsModel(private val botId: String, private val store:
             error = "A workspace file is at most 100 MiB."
             return
         }
-        busy = true; error = null; uploadName = name; uploadProgress = 0f
+        uploadJob = Triple(java.util.UUID.randomUUID().toString().replace("-", ""), join(name), data)
+        runUpload(name)
+    }
+
+    /** Retries the failed upload from the byte the host already holds. */
+    fun retryUpload() {
+        val job = uploadJob ?: return
+        if (!active() || busy || uploadFailure == null) return
+        uploadProgress = 0f
+        runUpload(job.second.substringAfterLast('/'))
+    }
+
+    fun dismissUpload() {
+        uploadJob = null; uploadName = null; uploadProgress = 0f; uploadFailure = null
+    }
+
+    private fun runUpload(name: String) {
+        val (id, target, data) = uploadJob ?: return
+        busy = true; error = null; uploadName = name; uploadFailure = null
         scope.launch {
-            val target = join(name)
-            val id = java.util.UUID.randomUUID().toString().replace("-", "")
             try {
-                var offset = 0
-                do {
+                var offset = resumePosition(id, target)
+                uploadProgress = if (data.isEmpty()) 1f else offset.toFloat() / data.size
+                while (offset < data.size) {
                     val end = minOf(offset + 384 * 1024, data.size)
                     val part = data.copyOfRange(offset, end)
                     call("uploadWorkspaceFile", buildJsonObject {
@@ -218,13 +261,28 @@ internal class WorkspaceToolsModel(private val botId: String, private val store:
                     }, 60_000)
                     offset = end
                     uploadProgress = if (data.isEmpty()) 1f else offset.toFloat() / data.size
-                } while (offset < data.size)
+                }
+                if (data.isEmpty()) {
+                    call("uploadWorkspaceFile", buildJsonObject {
+                        put("path", target); put("uploadId", id); put("offset", 0)
+                        put("data", ""); put("done", true)
+                    }, 60_000)
+                }
                 notice = "Uploaded $name"
+                uploadJob = null
                 load(this@WorkspaceToolsModel.path)
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (failure: Exception) { fail(failure) }
-            finally { uploadName = null; busy = false }
+            catch (failure: Exception) { uploadFailure = failure.message ?: "The upload failed."; fail(failure) }
+            finally { uploadName = null; uploadProgress = 0f; busy = false }
         }
+    }
+
+    /** The byte the host already holds for this upload id, so a retry continues instead of restarting. */
+    private suspend fun resumePosition(id: String, target: String): Int {
+        val answer = call("uploadWorkspaceFile", buildJsonObject {
+            put("path", target); put("uploadId", id); put("offset", 0); put("data", ""); put("done", false)
+        }, 60_000)
+        return answer["resume"]?.jsonPrimitive?.intOrNull ?: 0
     }
 
     fun download(target: String, name: String) {
@@ -275,12 +333,39 @@ internal class WorkspaceToolsModel(private val botId: String, private val store:
         if (!active()) return
         loading = true; error = null
         scope.launch {
-            try { snapshots = WireJson.decodeFromJsonElement<WorkspaceSnapshots>(call("workspaceSnapshots", timeoutMillis = 60_000)).snapshots }
-            catch (cancelled: CancellationException) { throw cancelled }
+            try {
+                val answer = WireJson.decodeFromJsonElement<WorkspaceSnapshots>(call("workspaceSnapshots", timeoutMillis = 60_000))
+                snapshots = answer.snapshots
+                retention = answer.retention
+            } catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) { fail(failure) }
             finally { loading = false }
         }
     }
+
+    /** Saves the retention policy; the host prunes at once and answers the new list. */
+    fun saveRetention(keep: Int, days: Int?) {
+        if (!active() || busy) return
+        busy = true; error = null
+        scope.launch {
+            try {
+                val value = call("setSnapshotRetention", buildJsonObject {
+                    put("keep", keep)
+                    if (days != null) put("days", days) else put("days", JsonNull)
+                }, 120_000)
+                val answer = WireJson.decodeFromJsonElement<WorkspaceSnapshots>(value)
+                snapshots = answer.snapshots
+                retention = answer.retention
+                selectedSnapshot = null; diff = null
+                notice = "Retention saved"
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) { fail(failure) }
+            finally { busy = false }
+        }
+    }
+
+    /** A reviewed cleanup of every archive outside the current policy. */
+    fun cleanUpSnapshots() = prepare("snapshot.cleanup", buildJsonObject {})
 
     fun createSnapshot(label: String) {
         if (!active() || busy) return
@@ -338,6 +423,15 @@ internal class WorkspaceToolsModel(private val botId: String, private val store:
     fun checkout(name: String) = prepare("git.checkout", buildJsonObject { put("name", name) })
     fun push() = prepare("git.push", buildJsonObject {})
     fun pullRequest(title: String, body: String, base: String) = prepare("git.pullRequest", buildJsonObject { put("title", title); put("body", body); put("base", base) })
+
+    /** Branches a pull request can target: the host's default first, then what origin has. */
+    fun pullRequestBases(panel: GitPanel): List<String> {
+        val names = LinkedHashSet(panel.remoteBranches ?: emptyList())
+        panel.branches.filter { !it.current }.forEach { names.add(it.name) }
+        panel.branch?.let { names.remove(it) }
+        val default = panel.defaultBranch
+        return (if (default != null && !names.contains(default)) listOf(default) else emptyList()) + names.take(8)
+    }
 
     fun loadTabs() {
         if (!active()) return

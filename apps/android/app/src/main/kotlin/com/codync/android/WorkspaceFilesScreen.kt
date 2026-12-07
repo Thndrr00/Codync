@@ -76,6 +76,17 @@ import kotlinx.coroutines.withContext
                 }
             }
         }
+        model.uploadFailure?.let { failure ->
+            row {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(failure, style = Type.caption, color = Palette.danger)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SecondaryButton("Retry", enabled = !model.busy) { model.retryUpload() }
+                        SecondaryButton("Dismiss") { model.dismissUpload() }
+                    }
+                }
+            }
+        }
         row {
             Text(if (model.path.isEmpty()) "/" else "/${model.path}", style = Type.caption, color = Palette.secondary)
         }
@@ -124,6 +135,11 @@ import kotlinx.coroutines.withContext
                     if (model.preview?.binary == true && model.previewImage == null) Text("This file is binary; download it to open it.", style = Type.caption, color = Palette.secondary)
                     if (model.preview?.truncated == true) Text("Preview cut at 128 KiB.", style = Type.caption2, color = Palette.tertiary)
                     if (historyFor == info.name) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Change history", style = Type.caption.semibold, color = Palette.text, modifier = Modifier.weight(1f))
+                            Text("${model.history.size} of ${model.historyTotal}", style = Type.caption2, color = Palette.tertiary)
+                            if (model.historyNext != null) SecondaryButton("Older changes") { model.loadOlderHistory() }
+                        }
                         if (model.history.isEmpty()) Text("No changes recorded for this file yet.", style = Type.caption2, color = Palette.tertiary)
                         for (event in model.history) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
