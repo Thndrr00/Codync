@@ -191,6 +191,9 @@ function ServicesSettingsBody() {
     }
   }
 
+  /** Where an update all got to, so a batch over several minutes says which one it is on. */
+  const [updateProgress, setUpdateProgress] = useState<{ done: number; all: number; name: string } | null>(null)
+
   /** One after another, so two containers that share a host don't update at once. */
   const runAll = async () => {
     setUpdating('*')
@@ -198,7 +201,8 @@ function ServicesSettingsBody() {
     const lines: string[] = []
     try {
       const client = await store.ready()
-      for (const { id, title } of updatable) {
+      for (const [index, { id, title }] of updatable.entries()) {
+        setUpdateProgress({ done: index, all: updatable.length, name: title })
         try {
           const answer = await client.call<UpdateAnswer>('serviceUpdate', { service: id }, 640_000)
           const result = answer.timedOut
@@ -210,10 +214,12 @@ function ServicesSettingsBody() {
         } catch (e) {
           lines.push(`${title}: ${errorText(e)}`)
         }
+        setUpdateProgress({ done: index + 1, all: updatable.length, name: title })
       }
       setOutput({ title: tr('Updates'), text: lines.join('\n') })
     } finally {
       setUpdating(null)
+      setUpdateProgress(null)
     }
   }
 
@@ -250,7 +256,14 @@ function ServicesSettingsBody() {
           </Button>
           {updatable.length > 0 ? (
             <Button kind="secondary" disabled={updating !== null || !online} onClick={() => setConfirmAll(true)}>
-              {updating === '*' ? tr('Updating…') : tr('Update all')}
+              {updateProgress
+                ? tr('Updating {name} ({done} of {all})…')
+                    .replace('{name}', updateProgress.name)
+                    .replace('{done}', String(updateProgress.done + 1))
+                    .replace('{all}', String(updateProgress.all))
+                : updating === '*'
+                  ? tr('Updating…')
+                  : tr('Update all')}
             </Button>
           ) : null}
           {checkingAll ? <Spinner size={14} /> : null}
