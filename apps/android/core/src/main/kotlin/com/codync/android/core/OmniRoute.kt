@@ -42,3 +42,11 @@ data class OmniRouteStatus(
     val keyWorks: Boolean? = null,
     val error: String? = null,
 )
+
+/** The model ids the local OmniRoute offers, for a bot's picker; never its key. */
+@Serializable
+data class OmniRouteModels(
+    val models: List<String> = emptyList(),
+    /** Why there is no list (no key, gateway down); the card keeps its text field. */
+    val error: String? = null,
+)

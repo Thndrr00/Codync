@@ -44,3 +44,16 @@ public struct OmniRouteStatus: Codable, Hashable, Sendable {
     public var keyWorks: Bool?
     public var error: String?
 }
+
+/// The model ids the local OmniRoute offers, for a bot's picker; never its key.
+public struct OmniRouteModels: Codable, Hashable, Sendable {
+    public var models: [String]
+    /// Why there is no list (no key, gateway down); the card keeps its text field. An older host
+    /// doesn't send it, so decoding treats a missing value as nil.
+    public var error: String?
+
+    public init(models: [String], error: String? = nil) {
+        self.models = models
+        self.error = error
+    }
+}

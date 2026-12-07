@@ -2,23 +2,31 @@ package com.codync.android
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.codync.android.core.BotDraft
 import com.codync.android.core.LinkState
 import com.codync.android.core.OMNIROUTE_AGENTS
 import com.codync.android.core.OmniRouteMode
 import com.codync.android.core.OmniRouteStatus
+import com.codync.android.design.ChoicePicker
 import com.codync.android.design.Palette
+import com.codync.android.design.SecondaryButton
 import com.codync.android.design.SegmentedChoice
+import com.codync.android.design.Spinner
 import com.codync.android.design.Type
 import com.codync.android.design.tr
+import kotlinx.coroutines.launch
 
 /**
  * The local OmniRoute gateway as one explicit three-way choice (desktop `OmniRouteCard`). The key and
@@ -30,6 +38,33 @@ internal fun OmniRouteRows(state: AppState, store: AppStore, draft: BotDraft, ch
     val supported = draft.backend in OMNIROUTE_AGENTS
     var status by remember(state.generation, state.computer?.id) { mutableStateOf<OmniRouteStatus?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
+    var models by remember { mutableStateOf(emptyList<String>()) }
+    var modelsError by remember { mutableStateOf<String?>(null) }
+    var loadingModels by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    // The gateway lists what it offers; a failure keeps the text field and says why.
+    fun loadModels() {
+        if (loadingModels) return
+        loadingModels = true
+        modelsError = null
+        scope.launch {
+            try {
+                val answer = store.omnirouteModels()
+                models = answer.models
+                modelsError = answer.error
+                // A saved combo the gateway no longer lists would otherwise fall back to auto silently.
+                val saved = settings.model
+                if (answer.models.isNotEmpty() && saved != null && saved !in answer.models) {
+                    modelsError = tr("The saved model “{model}” is not in the list any more.").replace("{model}", saved)
+                }
+            } catch (error: Exception) {
+                models = emptyList()
+                modelsError = error.message
+            } finally {
+                loadingModels = false
+            }
+        }
+    }
 
     LaunchedEffect(state.generation, state.computer?.id) {
         if (state.actualConnection !is LinkState.Ready) return@LaunchedEffect
@@ -75,9 +110,33 @@ internal fun OmniRouteRows(state: AppState, store: AppStore, draft: BotDraft, ch
 
         if (settings.mode != OmniRouteMode.Off) {
             Field("Model or combo", "The model OmniRoute routes to. Empty uses auto.") {
-                FieldBox(settings.model.orEmpty(),
-                    { change(draft.copy(omniroute = settings.copy(model = it.trim().ifBlank { null }))) },
-                    "auto", 1, 1, capitalize = false)
+                if (models.isNotEmpty()) {
+                    ChoicePicker(
+                        settings.model ?: "auto",
+                        listOf("auto" to "auto") + models.map { it to it },
+                        { picked ->
+                            modelsError = null
+                            change(draft.copy(omniroute = settings.copy(model = picked.takeUnless { it == "auto" })))
+                        },
+                        label = tr("Model or combo"),
+                    )
+                } else {
+                    FieldBox(settings.model.orEmpty(),
+                        { change(draft.copy(omniroute = settings.copy(model = it.trim().ifBlank { null }))) },
+                        "auto", 1, 1, capitalize = false)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (loadingModels) {
+                        Spinner()
+                    } else {
+                        // The gateway knows its own ids; asking it beats typing one from 1,400.
+                        SecondaryButton(tr("Load models"), enabled = !loadingModels) { loadModels() }
+                    }
+                    if (models.isNotEmpty()) {
+                        SecondaryButton(tr("Type it")) { models = emptyList(); modelsError = null }
+                    }
+                }
+                modelsError?.let { Text(it, style = Type.caption, color = Palette.warning) }
             }
             SwitchRow("Start it when needed", "The host starts OmniRoute the first time a routed turn needs it.",
                 settings.autostart) { on -> change(draft.copy(omniroute = settings.copy(autostart = on))) }

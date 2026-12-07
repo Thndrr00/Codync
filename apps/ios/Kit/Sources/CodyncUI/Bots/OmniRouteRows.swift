@@ -8,6 +8,9 @@ struct OmniRouteRows: View {
     @Environment(BotStore.self) private var model
     @State private var status: OmniRouteStatus?
     @State private var failure: String?
+    @State private var models: [String] = []
+    @State private var modelsError: String?
+    @State private var loadingModels = false
 
     private var settings: OmniRouteSettings { draft.omniroute ?? OmniRouteSettings() }
     private var supported: Bool { OmniRouteSettings.supported(draft.backend) }
@@ -43,18 +46,52 @@ struct OmniRouteRows: View {
             }
 
             if settings.mode != .off {
-                TextField(L10n.tr("Model or combo"), text: Binding(
-                    get: { settings.model ?? "" },
-                    set: { text in
-                        let trimmed = text.trimmingCharacters(in: .whitespaces)
-                        draft.omniroute = OmniRouteSettings(mode: settings.mode, model: trimmed.isEmpty ? nil : trimmed,
-                                                             autostart: settings.autostart)
+                if models.isEmpty {
+                    TextField(L10n.tr("Model or combo"), text: Binding(
+                        get: { settings.model ?? "" },
+                        set: { text in
+                            let trimmed = text.trimmingCharacters(in: .whitespaces)
+                            draft.omniroute = OmniRouteSettings(mode: settings.mode, model: trimmed.isEmpty ? nil : trimmed,
+                                                                 autostart: settings.autostart)
+                        }
+                    ), prompt: Text("auto"))
+                        .textFieldStyle(.plain)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 11)
+                        .background(Palette.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                } else {
+                    // The gateway's own ids; "auto" keeps its habit of letting OmniRoute choose.
+                    HStack(spacing: 8) {
+                        ChoicePicker(selection: settings.model ?? "auto", options: [("auto", "auto")]
+                            + models.map { (id: $0, label: $0) }) { picked in
+                            modelsError = nil
+                            draft.omniroute = OmniRouteSettings(mode: settings.mode,
+                                                                model: picked == "auto" ? nil : picked,
+                                                                autostart: settings.autostart)
+                        }
+                        Spacer(minLength: 0)
                     }
-                ), prompt: Text("auto"))
-                    .textFieldStyle(.plain)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 11)
-                    .background(Palette.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                HStack(spacing: 8) {
+                    if loadingModels {
+                        Spinner()
+                    } else {
+                        Button(L10n.tr("Load models")) { Task { await loadModels() } }
+                            .buttonStyle(SecondaryButtonStyle())
+                            .controlSize(.small)
+                    }
+                    if !models.isEmpty {
+                        Button(L10n.tr("Type it")) {
+                            models = []
+                            modelsError = nil
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .controlSize(.small)
+                    }
+                }
+                if let modelsError {
+                    Text(modelsError).font(.caption).foregroundStyle(Palette.warning)
+                }
 
                 SwitchRow(L10n.tr("Start it when needed"),
                           detail: L10n.tr("The host starts OmniRoute the first time a routed turn needs it."),
@@ -96,6 +133,26 @@ struct OmniRouteRows: View {
                 draft.omniroute = OmniRouteSettings(mode: next, model: settings.model, autostart: settings.autostart)
             }
         )
+    }
+
+    private func loadModels() async {
+        guard !loadingModels else { return }
+        loadingModels = true
+        modelsError = nil
+        do {
+            let answer = try await model.omnirouteModels()
+            models = answer.models
+            modelsError = answer.error
+            // A saved combo the gateway no longer lists would otherwise fall back to auto silently.
+            if let saved = settings.model, !answer.models.isEmpty, !answer.models.contains(saved) {
+                modelsError = L10n.tr("The saved model “{model}” is not in the list any more.")
+                    .replacingOccurrences(of: "{model}", with: saved)
+            }
+        } catch {
+            models = []
+            modelsError = error.localizedDescription
+        }
+        loadingModels = false
     }
 
     private var stateLine: String {
