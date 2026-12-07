@@ -382,13 +382,14 @@ impl App {
                     }
                 }
             }
-            Reply::Backup | Reply::BackupRan => {
+            Reply::Backup | Reply::BackupRan | Reply::BackupDeleted => {
                 let status = if v.get("status").is_some() { v["status"].clone() } else { v.clone() };
                 for o in &mut self.overlays {
                     if let Overlay::Backup(s) = o {
                         s.status = Some(status.clone());
                         s.busy = false;
                         s.error = None;
+                        s.delete_confirm = false;
                         if backup_ran {
                             s.preview = None;
                             s.report = None;
@@ -764,6 +765,7 @@ impl App {
             }
             Reply::Backup
             | Reply::BackupRan
+            | Reply::BackupDeleted
             | Reply::BackupPreview
             | Reply::BackupRestored
             | Reply::BackupKeyRevealed
@@ -772,6 +774,7 @@ impl App {
                     if let Overlay::Backup(s) = o {
                         s.busy = false;
                         s.confirm = false;
+                        s.delete_confirm = false;
                         s.typing = false;
                         s.error = Some(e.clone());
                     }

@@ -39,6 +39,14 @@ const KEEP: usize = 14;
 const MAX_BACKUP_BYTES: usize = 64 * 1024 * 1024;
 const NOTICE: &str = "Backups leave this computer encrypted. This computer keeps the key; the cloud can't read them.";
 const RESTORE_NOTICE: &str = "Restoring writes into this computer. Nothing changes until you review the preview.";
+/// A scheduled run that failed is tried again this long after it, doubling per failure up to the cap:
+/// a cloud that is down for a while is retried without hammering it every few minutes.
+const RETRY_AFTER_MS: i64 = 5 * 60 * 1000;
+const RETRY_MAX_MS: i64 = 60 * 60 * 1000;
+/// How much of a failure's text the schedule keeps: the reason, not a whole log.
+const MAX_ERROR_CHARS: usize = 400;
+/// Opening a backup never makes a key: a computer whose vault lost its key asks for the recovery code.
+const NO_KEY: &str = "This computer doesn't have your backup key. Enter the recovery code first.";
 /// One upload at a time, so a manual run and the schedule can't race the history.
 static RUNNING: std::sync::LazyLock<tokio::sync::Mutex<()>> = std::sync::LazyLock::new(|| tokio::sync::Mutex::new(()));
 
@@ -60,12 +68,35 @@ pub struct Schedule {
     /// ISO weekday: 1 is Monday, 7 is Sunday.
     pub weekday: u8,
     pub last_run_at: Option<i64>,
+    /// Why the last run failed, kept for `backupStatus.lastError` until a run works.
+    pub last_error: Option<String>,
+    pub last_error_at: Option<i64>,
+    /// When the loop tries a failed scheduled run again; `None` once a run works.
+    pub retry_at: Option<i64>,
+    /// Runs failed since the last one that worked: what the retry delay counts.
+    pub failed_attempts: u32,
 }
 
 impl Default for Schedule {
     fn default() -> Self {
-        Self { enabled: false, cadence: Cadence::Daily, hour: 3, weekday: 1, last_run_at: None }
+        Self {
+            enabled: false,
+            cadence: Cadence::Daily,
+            hour: 3,
+            weekday: 1,
+            last_run_at: None,
+            last_error: None,
+            last_error_at: None,
+            retry_at: None,
+            failed_attempts: 0,
+        }
     }
+}
+
+/// The wait after the `attempt`-th failure in a row: five minutes, then ten, twenty and so on, up to an hour.
+fn retry_delay(attempt: u32) -> i64 {
+    let doublings = u32::from(attempt.clamp(1, 5) - 1);
+    RETRY_AFTER_MS.saturating_mul(1i64 << doublings).min(RETRY_MAX_MS)
 }
 
 impl Schedule {
@@ -109,18 +140,61 @@ impl Schedule {
         if !self.enabled {
             return false;
         }
+        // A failed scheduled run waits for its retry and then is due again; the daily or weekly
+        // interval itself is measured from the last run that worked, so a cloud that comes back is
+        // not a day late. A failed manual run leaves no retry and changes nothing here.
+        if let Some(retry) = self.retry_at {
+            return retry <= now;
+        }
         match self.last_run_at {
             Some(last) => self.next_run_at(last).is_some_and(|next| next <= now),
             None => self.passed_today(now),
         }
     }
 
-    /// The next run a client should show: now while one is due, else the next scheduled occurrence.
+    /// The next run a client should show: a pending retry, now while one is due, else the next occurrence.
     fn upcoming(&self, now: i64) -> Option<i64> {
+        if !self.enabled {
+            return None;
+        }
+        if let Some(retry) = self.retry_at {
+            return Some(retry);
+        }
         if self.due(now) {
             return Some(now);
         }
         self.next_run_at(self.last_run_at.unwrap_or(now))
+    }
+
+    /// Records a failed run: why, when, and when the loop tries it again. Only the schedule's own
+    /// failures retry; a person's manual run just gets the error back and leaves a scheduled retry alone.
+    fn failed(&mut self, error: &anyhow::Error, now: i64, scheduled: bool) {
+        self.failed_attempts = self.failed_attempts.saturating_add(1);
+        self.last_error = Some(describe(error));
+        self.last_error_at = Some(now);
+        if scheduled {
+            self.retry_at = self.enabled.then(|| now.saturating_add(retry_delay(self.failed_attempts)));
+        }
+    }
+
+    /// Records a run that worked: its time clears the error and the retry it was waiting for.
+    fn worked(&mut self, at: i64) {
+        self.last_run_at = Some(at);
+        self.last_error = None;
+        self.last_error_at = None;
+        self.retry_at = None;
+        self.failed_attempts = 0;
+    }
+}
+
+/// A failure's reason for a person: the context chain, cut to one line's worth.
+fn describe(error: &anyhow::Error) -> String {
+    let text = format!("{error:#}");
+    let one_line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if one_line.chars().count() <= MAX_ERROR_CHARS {
+        one_line
+    } else {
+        one_line.chars().take(MAX_ERROR_CHARS - 1).chain(std::iter::once('…')).collect()
     }
 }
 
@@ -164,15 +238,22 @@ pub fn start(hub: &Arc<Hub>) {
         async move {
             loop {
                 tokio::time::sleep(std::time::Duration::from_secs(300)).await;
-                let schedule = read_schedule(&hub);
-                if schedule.due(crate::store::now_ms())
-                    && let Err(error) = backup_now(&hub).await
-                {
-                    tracing::warn!(error = format!("{error:#}"), "scheduled cloud backup failed");
+                if !read_schedule(&hub).due(crate::store::now_ms()) {
+                    continue;
                 }
+                // The failure is recorded (and its retry scheduled) where it happens; nothing else to do here.
+                let _ = backup_now(&hub, Attempt::Schedule).await;
             }
         }
     });
+}
+
+/// Who asked for a backup: a failed scheduled run is tried again on its own; a person's `runBackup`
+/// waits for them and never retries.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Attempt {
+    Schedule,
+    Person,
 }
 
 fn read_schedule(hub: &Hub) -> Schedule {
@@ -184,6 +265,10 @@ fn read_schedule(hub: &Hub) -> Schedule {
             Schedule::default()
         }
     }
+}
+
+fn save_schedule(hub: &Hub, schedule: &Schedule) -> Result<()> {
+    hub.store.kv_set(SCHEDULE, &serde_json::to_string(schedule)?)
 }
 
 fn read_history(hub: &Hub) -> Vec<Record> {
@@ -265,6 +350,9 @@ fn status(hub: &Hub, schedule: &Schedule) -> Value {
         "weekday": schedule.weekday,
         "lastRunAt": schedule.last_run_at,
         "nextRunAt": schedule.upcoming(now),
+        "lastError": schedule.last_error,
+        "lastErrorAt": schedule.last_error_at,
+        "retryAt": schedule.retry_at,
         "keyFingerprint": key_fingerprint(hub),
         "cloudReady": cloud_ready(hub),
         "backups": read_history(hub),
@@ -297,15 +385,17 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
                 .ok()
                 .filter(|day| (1..=7).contains(day))
                 .context("Choose a weekday from 1 (Monday) to 7 (Sunday)")?;
-            let next = Schedule { enabled, cadence, hour, weekday, ..schedule };
-            hub.store.kv_set(SCHEDULE, &serde_json::to_string(&next)?)?;
+            // Turning the schedule back on appears to fix nothing: the last failure stays until a run works.
+            let mut next = Schedule { enabled, cadence, hour, weekday, ..schedule };
+            if !enabled {
+                next.retry_at = None;
+            }
+            save_schedule(hub, &next)?;
             Ok(status(hub, &next))
         }
-        "runBackup" => backup_now(hub).await,
+        "runBackup" => backup_now(hub, Attempt::Person).await,
         "backupList" => {
-            let answer = cloud::backup_list(hub).await?;
-            let records: Vec<Record> =
-                answer["backups"].as_array().into_iter().flatten().filter_map(Record::from_cloud).collect();
+            let records = list_records(hub).await?;
             save_history(hub, &records)?;
             Ok(status(hub, &schedule))
         }
@@ -338,22 +428,48 @@ pub async fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
             vault::unlock(hub.clone()).await?;
             let code = b["key"].as_str().context("Paste the recovery code")?;
             let key = wire::unb64_n::<32>(code.trim()).context("That isn't a Codync backup recovery code")?;
-            // When a backup is here, prove the code opens it before replacing the saved key.
-            let latest = read_history(hub).into_iter().max_by_key(|record| record.created_at);
-            if let Some(latest) = latest {
+            // Prove the code opens this computer's newest backup before replacing the saved key. A
+            // computer with no backups listed yet (a new install restoring an old one) checks against
+            // the cloud's list instead; with nothing anywhere, the code is taken as typed.
+            let newest = newest_backup(hub).await;
+            if let Some(latest) = newest {
                 let sealed = cloud::backup_get(hub, &latest.id).await?;
                 crypto::open(&key, &sealed).context("That recovery code doesn't open your latest backup")?;
             }
             vault::write(&hub.store, KEY, &wire::b64(&key))?;
-            Ok(json!({"keyFingerprint": fingerprint(&key)}))
+            Ok(json!({"keyFingerprint": fingerprint(&key), "checked": newest.is_some()}))
         }
         other => bail!("unknown backup method {other}"),
     }
 }
 
-/// Builds, seals and uploads one backup; also updates the schedule's last run.
-async fn backup_now(hub: &Arc<Hub>) -> Result<Value> {
+/// Builds, seals and uploads one backup; also moves the schedule's last run (and clears a failure).
+async fn backup_now(hub: &Arc<Hub>, attempt: Attempt) -> Result<Value> {
     let _one = RUNNING.lock().await;
+    let started = crate::store::now_ms();
+    match upload(hub).await {
+        Ok((record, next)) => Ok(json!({"record": record, "status": status(hub, &next)})),
+        Err(error) => {
+            // A failure is kept on the schedule so every app can show why the backup stopped and when
+            // it is tried again; a person's own run also gets the error back as it happened.
+            let mut schedule = read_schedule(hub);
+            schedule.failed(&error, started, attempt == Attempt::Schedule);
+            if let Err(saving) = save_schedule(hub, &schedule) {
+                tracing::warn!(error = format!("{saving:#}"), "couldn't record the failed backup");
+            } else if attempt == Attempt::Schedule {
+                tracing::warn!(
+                    error = format!("{error:#}"),
+                    retry_at = schedule.retry_at,
+                    "scheduled cloud backup failed; it tries again later"
+                );
+            }
+            Err(error)
+        }
+    }
+}
+
+/// One upload, with the history and schedule it leaves behind.
+async fn upload(hub: &Arc<Hub>) -> Result<(Record, Schedule)> {
     if !cloud_ready(hub) {
         bail!("Cloud backup needs this computer in a Codync account with the cloud on");
     }
@@ -399,16 +515,51 @@ async fn backup_now(hub: &Arc<Hub>) -> Result<Value> {
         }
     }
     // A schedule change may have landed while this upload ran; keep it and only move its last run.
-    let next = Schedule { last_run_at: Some(record.created_at), ..read_schedule(hub) };
-    hub.store.kv_set(SCHEDULE, &serde_json::to_string(&next)?)?;
-    Ok(json!({"record": record, "status": status(hub, &next)}))
+    let mut next = read_schedule(hub);
+    next.worked(record.created_at);
+    if let Err(error) = save_schedule(hub, &next) {
+        tracing::warn!(error = format!("{error:#}"), "couldn't record the backup's last run");
+    }
+    Ok((record, next))
+}
+
+/// The cloud's list of this computer's backups, newest first.
+async fn list_records(hub: &Arc<Hub>) -> Result<Vec<Record>> {
+    let answer = cloud::backup_list(hub).await?;
+    Ok(answer["backups"].as_array().into_iter().flatten().filter_map(Record::from_cloud).collect())
+}
+
+/// This computer's newest backup: the one it knows locally, else the newest the cloud lists. A cloud
+/// that is unreachable or not set up answers `None`, so a check that cannot run never blocks a code.
+/// A cloud list it reads also refreshes the local history, so the next restore sees the backups a
+/// fresh install has never downloaded.
+async fn newest_backup(hub: &Arc<Hub>) -> Option<Record> {
+    if let Some(local) = read_history(hub).into_iter().max_by_key(|record| record.created_at) {
+        return Some(local);
+    }
+    match list_records(hub).await {
+        Ok(records) => {
+            if let Err(error) = save_history(hub, &records) {
+                tracing::warn!(error = format!("{error:#}"), "couldn't save the cloud's backup list");
+            }
+            records.into_iter().max_by_key(|record| record.created_at)
+        }
+        Err(error) => {
+            tracing::info!(error = format!("{error:#}"), "no cloud list to check a backup code against");
+            None
+        }
+    }
 }
 
 /// Downloads and opens the backup a request names; `archive` is the portable account it holds.
+///
+/// A restore never makes a key: on a computer whose vault no longer has it, the ciphertext could not
+/// open anyway, so the answer asks for the recovery code instead of saving a new, useless key.
 async fn open_backup(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
     let id = b["id"].as_str().context("Choose a backup to restore")?;
     vault::unlock(hub.clone()).await?;
-    let key = backup_key(hub)?;
+    let stored = vault::read(&hub.store, KEY)?.context(NO_KEY)?;
+    let key = wire::unb64_n::<32>(stored.trim()).context("the saved backup key is unreadable")?;
     let sealed = cloud::backup_get(hub, id).await?;
     let plain = crypto::open(&key, &sealed)?;
     serde_json::from_slice(&plain).context("The backup doesn't hold a readable account file")
@@ -443,7 +594,14 @@ mod tests {
 
     #[test]
     fn a_weekly_schedule_runs_on_its_weekday_at_its_hour() {
-        let schedule = Schedule { enabled: true, cadence: Cadence::Weekly, hour: 4, weekday: 3, last_run_at: None };
+        let schedule = Schedule {
+            enabled: true,
+            cadence: Cadence::Weekly,
+            hour: 4,
+            weekday: 3,
+            last_run_at: None,
+            ..Schedule::default()
+        };
         let monday = Local.with_ymd_and_hms(2026, 11, 30, 12, 0, 0).unwrap();
         let next = schedule.next_run_at(monday.timestamp_millis()).unwrap();
         let next = Local.timestamp_millis_opt(next).single().unwrap();
@@ -454,7 +612,14 @@ mod tests {
 
     #[test]
     fn a_daily_schedule_moves_to_tomorrow_after_its_hour() {
-        let schedule = Schedule { enabled: true, cadence: Cadence::Daily, hour: 3, weekday: 1, last_run_at: None };
+        let schedule = Schedule {
+            enabled: true,
+            cadence: Cadence::Daily,
+            hour: 3,
+            weekday: 1,
+            last_run_at: None,
+            ..Schedule::default()
+        };
         let today = Local.with_ymd_and_hms(2026, 11, 30, 5, 0, 0).unwrap();
         let next = schedule.next_run_at(today.timestamp_millis()).unwrap();
         assert!(next > today.timestamp_millis());
@@ -468,7 +633,14 @@ mod tests {
 
     #[test]
     fn a_schedule_that_never_ran_is_due_once_its_hour_has_passed() {
-        let schedule = Schedule { enabled: true, cadence: Cadence::Daily, hour: 3, weekday: 1, last_run_at: None };
+        let schedule = Schedule {
+            enabled: true,
+            cadence: Cadence::Daily,
+            hour: 3,
+            weekday: 1,
+            last_run_at: None,
+            ..Schedule::default()
+        };
         let before = Local.with_ymd_and_hms(2026, 11, 30, 2, 59, 0).unwrap();
         let after = Local.with_ymd_and_hms(2026, 11, 30, 3, 0, 0).unwrap();
         assert!(!schedule.due(before.timestamp_millis()));
@@ -479,7 +651,14 @@ mod tests {
     fn a_never_run_schedule_at_a_passed_hour_does_not_wait_for_tomorrow() {
         // Enabled at 23:00 for an 03:00 backup: today's occurrence passed long ago, so it runs now instead
         // of waiting a whole day. The next run after that moves to tomorrow.
-        let schedule = Schedule { enabled: true, cadence: Cadence::Daily, hour: 3, weekday: 1, last_run_at: None };
+        let schedule = Schedule {
+            enabled: true,
+            cadence: Cadence::Daily,
+            hour: 3,
+            weekday: 1,
+            last_run_at: None,
+            ..Schedule::default()
+        };
         let late = Local.with_ymd_and_hms(2026, 11, 30, 23, 0, 0).unwrap().timestamp_millis();
         assert!(schedule.due(late));
         assert_eq!(schedule.upcoming(late), Some(late));
@@ -491,7 +670,14 @@ mod tests {
 
     #[test]
     fn a_never_run_weekly_schedule_waits_for_its_weekday() {
-        let schedule = Schedule { enabled: true, cadence: Cadence::Weekly, hour: 4, weekday: 3, last_run_at: None };
+        let schedule = Schedule {
+            enabled: true,
+            cadence: Cadence::Weekly,
+            hour: 4,
+            weekday: 3,
+            last_run_at: None,
+            ..Schedule::default()
+        };
         let monday = Local.with_ymd_and_hms(2026, 11, 30, 12, 0, 0).unwrap();
         let wednesday_before = Local.with_ymd_and_hms(2026, 12, 2, 3, 59, 0).unwrap();
         let wednesday_after = Local.with_ymd_and_hms(2026, 12, 2, 4, 0, 0).unwrap();
@@ -505,9 +691,94 @@ mod tests {
     #[test]
     fn a_missed_run_is_due_at_the_next_loop() {
         let ran = Local.with_ymd_and_hms(2026, 11, 28, 3, 0, 0).unwrap().timestamp_millis();
-        let schedule = Schedule { enabled: true, cadence: Cadence::Daily, hour: 3, weekday: 1, last_run_at: Some(ran) };
+        let schedule = Schedule {
+            enabled: true,
+            cadence: Cadence::Daily,
+            hour: 3,
+            weekday: 1,
+            last_run_at: Some(ran),
+            ..Schedule::default()
+        };
         let now = Local.with_ymd_and_hms(2026, 11, 30, 9, 0, 0).unwrap().timestamp_millis();
         assert!(schedule.due(now));
+    }
+
+    #[test]
+    fn a_failed_scheduled_run_records_why_and_comes_back_later() {
+        let ran = Local.with_ymd_and_hms(2026, 11, 30, 3, 0, 0).unwrap().timestamp_millis();
+        let mut schedule = Schedule {
+            enabled: true,
+            cadence: Cadence::Daily,
+            hour: 3,
+            weekday: 1,
+            last_run_at: Some(ran),
+            ..Schedule::default()
+        };
+        let failed_at = ran + 60_000;
+        let error = anyhow::anyhow!("the Codync cloud is unreachable");
+        schedule.failed(&error, failed_at, true);
+        assert_eq!(schedule.last_error.as_deref(), Some("the Codync cloud is unreachable"));
+        assert_eq!(schedule.last_error_at, Some(failed_at));
+        assert_eq!(schedule.retry_at, Some(failed_at + RETRY_AFTER_MS), "five minutes, not the next night");
+        assert!(!schedule.due(failed_at), "not before its retry");
+        assert!(schedule.due(failed_at + RETRY_AFTER_MS));
+        assert_eq!(schedule.upcoming(failed_at), Some(failed_at + RETRY_AFTER_MS));
+
+        // The second failure waits twice as long, and a success clears everything.
+        schedule.failed(&error, failed_at + RETRY_AFTER_MS, true);
+        assert_eq!(schedule.retry_at, Some(failed_at + RETRY_AFTER_MS + 2 * RETRY_AFTER_MS));
+        schedule.worked(failed_at + 2 * RETRY_AFTER_MS);
+        assert_eq!((schedule.last_error.as_deref(), schedule.retry_at, schedule.failed_attempts), (None, None, 0));
+        assert_eq!(schedule.last_run_at, Some(failed_at + 2 * RETRY_AFTER_MS));
+    }
+
+    #[test]
+    fn a_manual_failure_is_shown_but_waits_for_no_retry() {
+        let mut schedule = Schedule { enabled: true, ..Schedule::default() };
+        schedule.failed(&anyhow::anyhow!("This account is too large for a cloud backup"), 1_000, false);
+        assert_eq!(schedule.last_error_at, Some(1_000));
+        assert!(schedule.last_error.is_some(), "the person's run explains itself in the status");
+        assert_eq!(schedule.retry_at, None, "only the schedule retries itself");
+        assert_eq!(schedule.failed_attempts, 1);
+    }
+
+    #[test]
+    fn a_manual_failure_leaves_a_scheduled_retry_alone() {
+        let mut schedule = Schedule { enabled: true, ..Schedule::default() };
+        schedule.failed(&anyhow::anyhow!("offline"), 1_000, true);
+        let retry = schedule.retry_at;
+        assert!(retry.is_some());
+        schedule.failed(&anyhow::anyhow!("still offline"), 2_000, false);
+        assert_eq!(schedule.retry_at, retry, "the schedule's own retry stays");
+        assert_eq!(schedule.last_error_at, Some(2_000), "the newest failure is what everyone reads");
+    }
+
+    #[test]
+    fn a_retry_delay_doubles_up_to_an_hour() {
+        assert_eq!(
+            [1, 2, 3, 4, 5, 9].map(retry_delay),
+            [300_000, 600_000, 1_200_000, 2_400_000, RETRY_MAX_MS, RETRY_MAX_MS]
+        );
+    }
+
+    #[test]
+    fn a_failure_reason_is_one_line_and_bounded() {
+        let long = anyhow::anyhow!("{}\nsecond line", "x".repeat(MAX_ERROR_CHARS * 2));
+        let text = describe(&long);
+        assert!(!text.contains('\n'), "the reason stays one line: {text}");
+        assert_eq!(text.chars().count(), MAX_ERROR_CHARS);
+        assert!(text.ends_with('…'));
+        assert_eq!(describe(&anyhow::anyhow!("short reason")), "short reason");
+    }
+
+    #[test]
+    fn turning_the_schedule_off_drops_a_pending_retry() {
+        let mut schedule = Schedule { enabled: true, ..Schedule::default() };
+        schedule.failed(&anyhow::anyhow!("offline"), 1_000, true);
+        assert!(schedule.retry_at.is_some(), "a failed scheduled run waits for its retry");
+        let off = Schedule { enabled: false, retry_at: None, ..schedule };
+        assert_eq!(off.upcoming(1_000), None, "a disabled schedule shows no next run");
+        assert_eq!(off.last_error.as_deref(), Some("offline"), "the last failure is still shown");
     }
 
     #[test]
