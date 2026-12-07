@@ -205,6 +205,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let screencontrol = &data["screencontrol"];
+    if screencontrol.is_object() {
+        line(buf, &mut y, tr("Screen control").into_owned(), t.bold.patch(t.panel));
+        let headline = screencontrol["headline"].as_str().unwrap_or("");
+        let via = screencontrol["via"].as_str().unwrap_or("");
+        let held = screencontrol["held"].as_bool().unwrap_or(false);
+        line(buf, &mut y, format!("{headline} - {via} - held {held}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

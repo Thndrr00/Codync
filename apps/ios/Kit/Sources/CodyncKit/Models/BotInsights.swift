@@ -213,6 +213,7 @@ public struct BotInsights: Decodable, Sendable {
     public let pairgrants: InsightPairGrants
     public let outsideapi: InsightOutsideApi
     public let linkedcomputer: InsightLinkedComputer
+    public let screencontrol: InsightScreenControl
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -416,6 +417,22 @@ public struct InsightLinkedComputer: Decodable, Sendable {
     public let refused: Bool
     public let inbox: String
     public let file: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of who has the live view's control.
+public struct InsightScreenControl: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let held: Bool
+    public let mine: Bool
+    public let canTake: Bool
+    public let via: String
+    public let left: Int
+    public let idle: Int
+    public let refused: Bool
+    public let text: String
     public let summary: [InsightSummaryRow]
 }
 

@@ -163,6 +163,21 @@ export interface InsightLinkedComputer {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightScreenControl {
+  headline: string
+  tone: string
+  icon: string
+  held: boolean
+  mine: boolean
+  canTake: boolean
+  via: string
+  left: number
+  idle: number
+  refused: boolean
+  text: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3028,6 +3043,7 @@ export interface BotInsights {
   pairgrants: InsightPairGrants
   outsideapi: InsightOutsideApi
   linkedcomputer: InsightLinkedComputer
+  screencontrol: InsightScreenControl
   routines: InsightRoutine[]
   usage: {
     used: number

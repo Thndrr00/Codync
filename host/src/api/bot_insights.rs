@@ -5290,6 +5290,45 @@ fn linked_computer_view() -> Value {
     })
 }
 
+/// The live view's Watching / Take control, from AppuBot.
+fn screen_control_view() -> Value {
+    use crate::bdots_screen_control as s;
+
+    let key = s::holder_key("gateway", 3);
+    let mine = s::view_state(Some(&key), &key, 1_000, Some(61_000));
+    let other = s::view_state(Some("conn:9"), &key, 1_000, Some(61_000));
+    let held = json!({
+        "id": s::hold_id(1),
+        "name": "Ana",
+        "via": "gateway",
+        "since": 1_000,
+        "expiresAt": 61_000,
+    });
+    let shown = s::control(
+        s::hold_id(1).as_str(),
+        held["name"].as_str().unwrap_or(""),
+        held["via"].as_str().unwrap_or(""),
+        1_000,
+        61_000,
+        2_000,
+    );
+    let refusal = s::take_key(Some("conn:9"), &key, "Bo");
+    json!({
+        "headline": format!("{} · {}", s::control_line(Some(&key), Some("Ana")), s::CONTROL_IDLE_MS),
+        "tone": s::control_tone(true, mine["mine"].as_bool().unwrap_or(false)),
+        "icon": s::control_icon(true, mine["mine"].as_bool().unwrap_or(false)),
+        "held": true,
+        "mine": mine["mine"],
+        "canTake": other["canTake"],
+        "via": shown["via"],
+        "left": shown["left"],
+        "idle": s::CONTROL_IDLE_MS,
+        "refused": refusal.is_err(),
+        "text": refusal.err().unwrap_or_default(),
+        "summary": s::summary(true, shown["via"].as_str().unwrap_or(""), shown["left"].as_u64().unwrap_or(0)),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5556,6 +5595,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "pairgrants": pair_grants_view(),
         "outsideapi": outside_api_view(),
         "linkedcomputer": linked_computer_view(),
+        "screencontrol": screen_control_view(),
         "description": description,
         "model": model,
         "provider": provider,

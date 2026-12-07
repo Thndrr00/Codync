@@ -133,6 +133,14 @@ import com.codync.android.design.*
                 row { ValueRow("Allowed", linkedcomputer.allowed.toString()) }
                 row { ValueRow("Largest", "${linkedcomputer.max / 1048576} MB") }
             }
+            val screencontrol = insights.screencontrol
+            CardSection("Screen control") {
+                row { Text(screencontrol.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Held", if (screencontrol.held) "Yes" else "No") }
+                row { ValueRow("Mine", if (screencontrol.mine) "Yes" else "No") }
+                row { ValueRow("Via", screencontrol.via) }
+                row { ValueRow("Idle limit", "${screencontrol.idle / 1000} s") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

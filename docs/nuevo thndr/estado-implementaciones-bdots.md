@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Control de pantalla de AppuBot (22 adiciones + UI en 4 clientes)
+
+`bdots_screen_control.rs` añade 19 helpers puros y 3 constantes adaptados de
+`apps/desktop/src/main/core/services/screenControl.ts` de **AppuBot** (Apache 2.0): el testigo del
+visor en vivo. Quién tiene el control y cómo se lee el intento de tomarlo (con el motivo del rechazo),
+si una clave es del que lo tiene, el nuevo plazo tras cada entrada, si un cambio de plazo merece avisar
+a los visores, lo que queda y si caducó, el objeto que un visor pinta (nombre, canal, desde, restante),
+el estado «libre / mío / de otro» con si puede tomarlo, la línea y el icono y el color del estado, si
+bloquea los pasos de los bots, las claves de canal (`conn:3`, `vnc:7`) y su lectura, y el id de cada
+turno. El endpoint `botInsights` añade el campo `screencontrol`; la sección «Screen control» se muestra
+en los cuatro clientes. Reutiliza `bdots_pair_grants::time_left` para «59 s / 2 min» en vez de repetir
+el formateador.
+
 ## Computadora enlazada de AppuBot (30 adiciones + UI en 4 clientes)
 
 `bdots_linked_computer.rs` añade 21 helpers puros y 9 constantes adaptados de

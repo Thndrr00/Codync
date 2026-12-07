@@ -216,6 +216,7 @@ data class BotInsights(
     val pairgrants: InsightPairGrants = InsightPairGrants(),
     val outsideapi: InsightOutsideApi = InsightOutsideApi(),
     val linkedcomputer: InsightLinkedComputer = InsightLinkedComputer(),
+    val screencontrol: InsightScreenControl = InsightScreenControl(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -329,6 +330,16 @@ data class InsightLinkedComputer(
     val allowed: Long = 0, val kind: String = "", val inside: Boolean = false,
     val max: Long = 0, val refused: Boolean = false,
     val inbox: String = "", val file: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of who has the live view's control. */
+@Serializable
+data class InsightScreenControl(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val held: Boolean = false, val mine: Boolean = false, val canTake: Boolean = false,
+    val via: String = "", val left: Long = 0, val idle: Long = 0,
+    val refused: Boolean = false, val text: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

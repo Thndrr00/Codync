@@ -175,6 +175,7 @@ mod bdots_review;
 mod bdots_router;
 mod bdots_routines;
 mod bdots_rrule;
+mod bdots_screen_control;
 mod bdots_search;
 mod bdots_search_extra;
 mod bdots_secret_cleanup;
