@@ -248,6 +248,15 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     if method == "conversationOutline" {
         return crate::chat::outline::call(hub, &b).await;
     }
+    if crate::chat::slash::METHODS.contains(&method) {
+        return crate::chat::slash::call(hub, method, &b);
+    }
+    if crate::chat::templates::METHODS.contains(&method) {
+        return crate::chat::templates::call(hub, method, &b);
+    }
+    if crate::chat::edits::METHODS.contains(&method) {
+        return crate::chat::edits::call(hub, method, &b);
+    }
     if roster_views::METHODS.contains(&method) {
         return roster_views::call(hub, caller, method, &b);
     }
