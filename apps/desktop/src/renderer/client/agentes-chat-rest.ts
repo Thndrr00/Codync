@@ -70,5 +70,12 @@ export function agentesChatRest(host: HostClient) {
     messagePreview(body: Body = {}) { return host.call<unknown>('messagePreview', body) },
     fileGate(body: Body = {}) { return host.call<unknown>('fileGate', body) },
     approvalCover(body: Body = {}) { return host.call<unknown>('approvalCover', body) },
+    cronNext(body: Body = {}) { return host.call<unknown>('cronNext', body) },
+    tokenVerdict(body: Body = {}) { return host.call<unknown>('tokenVerdict', body) },
+    loopStopped(body: Body = {}) { return host.call<unknown>('loopStopped', body) },
+    laterDelay(body: Body = {}) { return host.call<unknown>('laterDelay', body) },
+    wakeVerdict(body: Body = {}) { return host.call<unknown>('wakeVerdict', body) },
+    roomClear(body: Body = {}) { return host.call<unknown>('roomClear', body) },
+    roomRank(body: Body = {}) { return host.call<unknown>('roomRank', body) },
   }
 }

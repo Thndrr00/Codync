@@ -194,4 +194,25 @@ impl Client {
     pub async fn approval_cover(&self, body: &Value) -> Result<Value, String> {
         self.agentes_call("approvalCover", body).await
     }
+    pub async fn cron_next(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("cronNext", body).await
+    }
+    pub async fn token_verdict(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("tokenVerdict", body).await
+    }
+    pub async fn loop_stopped(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("loopStopped", body).await
+    }
+    pub async fn later_delay(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("laterDelay", body).await
+    }
+    pub async fn wake_verdict(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("wakeVerdict", body).await
+    }
+    pub async fn room_clear(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("roomClear", body).await
+    }
+    pub async fn room_rank(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("roomRank", body).await
+    }
 }

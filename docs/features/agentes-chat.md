@@ -111,6 +111,12 @@ rules, decay unneeded memory, keep agent-facing notices out of channel previews,
 may read from a file, and match "approve always" rules by action. No build was run at the author's
 request.
 
+A seventh pass added five more host rules: `chat/{cron,run_tool_token,autonomy_brakes,wake_intent,
+room_queue}.rs`. They compute a five-field cron's next fire, verify a runner tool token with one
+reason, cap unrequested wakes, score the signals that wake a standby computer, and rank turns on a
+shared machine. Each has tests, an API method and the same named bridge in all four clients. No
+build was run at the author's request.
+
 Not taken from this pass: catalog/Storybook tooling, CI and picture-sealing, product analytics,
 onboarding, billing, roles/tenancy, right hand, live files/office, server push and canvas screens.
 The KPI number extractor (`caa9b3c9e7`) and the global job-lane slots (`24cc431a06`) were also left

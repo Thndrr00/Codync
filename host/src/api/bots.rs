@@ -78,6 +78,43 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         "listOpenItems" | "dismissOpenItem" | "listBookmarks" | "saveBookmark" | "deleteBookmark" => {
             crate::chat::open_items::api_call(hub, method, &b)?
         }
+        "cronNext" => crate::chat::cron::from_body(&b),
+        "tokenVerdict" => json!({"verdict": crate::chat::run_tool_token::verify(
+            b["prefixOk"] == true,
+            b["known"] == true,
+            b["revoked"] == true,
+            b["machineOk"] == true,
+            b["expired"] == true,
+            b["state"].as_str().unwrap_or("running"),
+            b["waitingMachine"] == true,
+            b["isTask"] == true,
+            b["taskExists"] == true,
+            b["taskEnded"] == true,
+        )}),
+        "loopStopped" => json!({"stopped": crate::chat::autonomy_brakes::loop_stopped(
+            usize::try_from(b["attempts"].as_u64().unwrap_or(0)).unwrap_or(usize::MAX)
+        )}),
+        "laterDelay" => json!({"ms": crate::chat::autonomy_brakes::later_delay(
+            usize::try_from(b["looks"].as_u64().unwrap_or(0)).unwrap_or(usize::MAX)
+        )}),
+        "wakeVerdict" => crate::chat::wake_intent::verdict(
+            b["score"].as_i64().unwrap_or(0),
+            &b["signals"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_str()).collect::<Vec<_>>())
+                .unwrap_or_default(),
+            b["launched"] == true,
+            b["appRecent"] == true,
+        ),
+        "roomClear" => json!({"clear": crate::chat::room_queue::room_is_clear(
+            b["freeBytes"].as_u64().unwrap_or(0),
+            b["recentAsks"].as_u64().unwrap_or(0),
+        )}),
+        "roomRank" => json!({"rank": crate::chat::room_queue::rank(
+            b["personWaiting"] == true,
+            b["recentRequest"] == true,
+            b["waitedLong"] == true,
+        )}),
         "imageSize" => crate::chat::image_size::from_body(&b),
         "routinePause" => crate::chat::routine_state::paused(str_arg(&b, "reason")?),
         "routineCatchUp" => json!({"verdict": crate::chat::routine_state::catch_up(

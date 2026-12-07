@@ -92,4 +92,11 @@ public extension HostClient {
     func messagePreview(_ body: some Encodable) async throws -> AgentesValue { try await call("messagePreview", body) }
     func fileGate(_ body: some Encodable) async throws -> AgentesValue { try await call("fileGate", body) }
     func approvalCover(_ body: some Encodable) async throws -> AgentesValue { try await call("approvalCover", body) }
+    func cronNext(_ body: some Encodable) async throws -> AgentesValue { try await call("cronNext", body) }
+    func tokenVerdict(_ body: some Encodable) async throws -> AgentesValue { try await call("tokenVerdict", body) }
+    func loopStopped(_ body: some Encodable) async throws -> AgentesValue { try await call("loopStopped", body) }
+    func laterDelay(_ body: some Encodable) async throws -> AgentesValue { try await call("laterDelay", body) }
+    func wakeVerdict(_ body: some Encodable) async throws -> AgentesValue { try await call("wakeVerdict", body) }
+    func roomClear(_ body: some Encodable) async throws -> AgentesValue { try await call("roomClear", body) }
+    func roomRank(_ body: some Encodable) async throws -> AgentesValue { try await call("roomRank", body) }
 }
