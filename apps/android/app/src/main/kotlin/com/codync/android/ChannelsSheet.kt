@@ -198,7 +198,7 @@ import kotlinx.coroutines.launch
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FieldBox(text, { text = it }, "Channel memory: what the bot should know", 2, 4, fill = Palette.bubbleUser, capitalize = false)
         when {
-            saving -> Text(tr("Saving�"), style = Type.caption, color = Palette.secondary)
+            saving -> Text(tr("Saving…"), style = Type.caption, color = Palette.secondary)
             text.trim() != value.trim() -> SecondaryButton("Save memory") {
                 saving = true
                 scope.launch { try { save(text.trim()) } finally { saving = false } }

@@ -373,7 +373,7 @@ fn write_kit(folder: &Path, kit: Kit) -> Result<PathBuf> {
         let mut fonts = String::new();
         for font in &kit.fonts {
             fonts.push_str(&format!(
-                "{} â€” {}\n",
+                "{} — {}\n",
                 font.family,
                 if font.available { "installed".to_owned() } else { format!("not installed; use {}", font.fallback) }
             ));

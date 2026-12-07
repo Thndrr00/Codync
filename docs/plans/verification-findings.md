@@ -32,9 +32,9 @@ No equivalent missing-import or array-count mismatch was proven in Rust/desktop/
 3. **`host/src/teams/roles.rs:240-304` + `host/src/api/mod.rs:80` — role checks are bypassed by unmapped mutating methods.**
    - Why wrong: `permit()` returns `Ok(())` for any method not in `needed()`. `deleteBot` (`host/src/api/bots.rs:312`) is not mapped, and `updateBot` (`host/src/api/bots.rs:211`) is only mapped when the body contains rules/instructions. An explicitly assigned `reader` can therefore delete a bot or change its folder/model/cwd, because `target()`/`needed()` return `None` and the call is allowed.
    - Exact fix: deny by default for mutating methods, or add explicit mappings:
-     - `deleteBot`, `createBot`, non-rule `updateBot` fields ⇒ Owner-only (new admin power or explicit `role == Owner` check).
-     - `saveRoutine`, `runRoutine`, `deleteRoutine` ⇒ `ChangeRules`.
-     - connector/service/terminal/workspace mutations ⇒ `InstallExtensions`/Owner as appropriate.
+     - `deleteBot`, `createBot`, non-rule `updateBot` fields → Owner-only (new admin power or explicit `role == Owner` check).
+     - `saveRoutine`, `runRoutine`, `deleteRoutine` → `ChangeRules`.
+     - connector/service/terminal/workspace mutations → `InstallExtensions`/Owner as appropriate.
      Add regression tests proving a `reader` cannot call `deleteBot` or change `cwd`.
 
 ### P1 data loss
@@ -104,7 +104,7 @@ No equivalent missing-import or array-count mismatch was proven in Rust/desktop/
     - Exact fix: when `!client`, set a distinct offline/error state (for example `{ error: 'Connect to this computer to see the security center' }`) and render it; keep the existing `online` effect to retry.
 
 16. **`apps/desktop/src/renderer/views/BotRoster.tsx:221`, `ChatWindow.tsx:482`, `shared/models.ts:229` — pre-existing mojibake.**
-    - Why wrong: visible strings/comments contain double-encoded text (`Â·`, `Stoppingâ€¦`, `ÃƒÂ¢...`), which renders badly in menus and docs.
+    - Why wrong: visible strings/comments contain double-encoded text (for example a broken middle dot, `Stopping…` and a mangled emoji sequence), which renders badly in menus and docs.
     - Note: `git blame` attributes these to `cf5728beb` in the base (`257a8fd8a`), so they are **not introduced by this integration branch**. If the review is expected to include the integrated app rather than only the branch diff, fix them separately; otherwise leave them out of this change.
 
 ---
@@ -160,14 +160,14 @@ These were checked and **did not** reveal a mismatch:
 - P0 TUI analytics: `68a494771` (cubrir Subscription, Report y Notifications).
 - P1 permisos de panel/terminal/archivos: `5c80aa7ab`.
 - P1 notificaciones Android de un solo uso: `868c11c8c`.
-- Cloud backup: `7153182c1` (D1 antes que R2) y `fb910abb6` (0009 conserva filas sin due�o).
-- iOS categor�a paused: `406d410bc`.
+- Cloud backup: `7153182c1` (D1 antes que R2) y `fb910abb6` (0009 conserva filas sin dueño).
+- iOS categoría paused: `406d410bc`.
 - Pantallas TUI en analytics: `e6bbad427`.
 - Test OpenAPI: `d34224da8`.
 - Merges de cierre: `6baaac8f4` (multi-dispositivo), `ee540e111` (producto), `5ca9172ac` (managed cloud).
 - Rutinas 11/13/15: `84f504fa8`.
 - Estado final: `57204e5a1`.
 
-Siguen pendientes: traducciones con `?` en varias lenguas, �rabe parcial, captura de crashes
-locales de m�vil, adaptador/billing del proveedor cloud, CI del SDK y pruebas de entrega de webhooks.
+Siguen pendientes: traducciones con `?` en varias lenguas, árabe parcial, captura de crashes
+locales de móvil, adaptador/billing del proveedor cloud, CI del SDK y pruebas de entrega de webhooks.
 
