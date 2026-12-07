@@ -1,11 +1,10 @@
-#!/usr/bin/env node --experimental-strip-types
 // Cloud backup maintenance by hand (docs/guides/environments-and-deployment.md): finds, and with
 // `--delete`, removes ciphertext in the backups bucket that no `backups` row names. It talks to the
 // real bucket and database through the Worker's local `wrangler dev` (or a deployed URL), never R2
 // directly, so the same code path the 15-minute sweep uses is what runs.
 //
-//   node --experimental-strip-types tools/backups-orphans.ts --url http://127.0.0.1:8787 --dry-run
-//   node --experimental-strip-types tools/backups-orphans.ts --url https://dev-api.codync.dev --delete
+//   CODYNC_OPS_TOKEN=… npm run backups:orphans -- --url http://127.0.0.1:8787 --dry-run
+//   CODYNC_OPS_TOKEN=… npm run backups:orphans -- --url https://dev-api.codync.dev --delete
 //
 // The pass reads the first 1000 objects, so a bucket with more needs `--repeat` (or several runs)
 // until `more` is false. `--dry-run` is the default; `--delete` must be explicit.
