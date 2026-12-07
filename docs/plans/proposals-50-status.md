@@ -55,6 +55,16 @@ La versión del proyecto es **2.56.0** en `host/Cargo.toml`, `apps/desktop/packa
 - Los teléfonos son de solo lectura en brand kits y en la edición del estudio; el escritorio conserva
   las acciones.
 
+## Mejoras posteriores (31-50)
+
+- **Servicios 41-45** ya en esta rama: bootstrap de ComfyUI con checksum, `test all` con reintentos,
+  caducidad y metadatos de credenciales, riesgo y diff lado a lado de plugins, y enlaces upstream de
+  adaptadores ACP.
+- **Diseño 46-50** en curso: historial de brand kits, diff de tokens, anotaciones móviles, vista
+  previa de colecciones y búsqueda en el estudio.
+
+Checklist de release y compatibilidad: [guía de release](../guides/release-checklist.md).
+
 ## Verificación hecha
 
 - `cargo fmt --check` pasa en `host/`.
