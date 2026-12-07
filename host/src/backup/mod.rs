@@ -158,7 +158,8 @@ impl Schedule {
             return None;
         }
         if let Some(retry) = self.retry_at {
-            return Some(retry);
+            // A retry whose time has passed is due now; the loop picks it up within five minutes.
+            return Some(retry.max(now));
         }
         if self.due(now) {
             return Some(now);
@@ -166,13 +167,13 @@ impl Schedule {
         self.next_run_at(self.last_run_at.unwrap_or(now))
     }
 
-    /// Records a failed run: why, when, and when the loop tries it again. Only the schedule's own
-    /// failures retry; a person's manual run just gets the error back and leaves a scheduled retry alone.
+    /// Records a failed run: why, when, and, for the schedule's own run, when it tries again. A
+    /// person's manual run just gets the error back and leaves the schedule's retry and backoff alone.
     fn failed(&mut self, error: &anyhow::Error, now: i64, scheduled: bool) {
-        self.failed_attempts = self.failed_attempts.saturating_add(1);
         self.last_error = Some(describe(error));
         self.last_error_at = Some(now);
         if scheduled {
+            self.failed_attempts = self.failed_attempts.saturating_add(1);
             self.retry_at = self.enabled.then(|| now.saturating_add(retry_delay(self.failed_attempts)));
         }
     }
@@ -739,18 +740,28 @@ mod tests {
         assert_eq!(schedule.last_error_at, Some(1_000));
         assert!(schedule.last_error.is_some(), "the person's run explains itself in the status");
         assert_eq!(schedule.retry_at, None, "only the schedule retries itself");
-        assert_eq!(schedule.failed_attempts, 1);
+        assert_eq!(schedule.failed_attempts, 0, "a manual run doesn't change the schedule's backoff");
     }
 
     #[test]
-    fn a_manual_failure_leaves_a_scheduled_retry_alone() {
+    fn a_manual_failure_leaves_a_scheduled_retry_and_its_backoff_alone() {
         let mut schedule = Schedule { enabled: true, ..Schedule::default() };
         schedule.failed(&anyhow::anyhow!("offline"), 1_000, true);
         let retry = schedule.retry_at;
-        assert!(retry.is_some());
+        assert_eq!(schedule.failed_attempts, 1);
         schedule.failed(&anyhow::anyhow!("still offline"), 2_000, false);
         assert_eq!(schedule.retry_at, retry, "the schedule's own retry stays");
+        assert_eq!(schedule.failed_attempts, 1, "the next scheduled retry is not pushed further out");
         assert_eq!(schedule.last_error_at, Some(2_000), "the newest failure is what everyone reads");
+    }
+
+    #[test]
+    fn a_retry_whose_hour_has_come_shows_as_now() {
+        let mut schedule = Schedule { enabled: true, ..Schedule::default() };
+        schedule.failed(&anyhow::anyhow!("offline"), 1_000, true);
+        let retry = schedule.retry_at.unwrap();
+        assert_eq!(schedule.upcoming(retry + 60_000), Some(retry + 60_000), "a due retry is now, not the past");
+        assert_eq!(schedule.upcoming(retry), Some(retry));
     }
 
     #[test]
@@ -770,7 +781,6 @@ mod tests {
         assert!(text.ends_with('…'));
         assert_eq!(describe(&anyhow::anyhow!("short reason")), "short reason");
     }
-
     #[test]
     fn turning_the_schedule_off_drops_a_pending_retry() {
         let mut schedule = Schedule { enabled: true, ..Schedule::default() };

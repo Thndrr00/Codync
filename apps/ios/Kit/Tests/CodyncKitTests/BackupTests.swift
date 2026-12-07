@@ -1,7 +1,6 @@
 import Foundation
 import Testing
 import CodyncKit
-@testable import CodyncUI
 
 struct BackupTests {
     @Test func statusKeepsTheScheduleKeyAndRecords() throws {

@@ -46,7 +46,8 @@ public struct BackupKey: Codable, Sendable {
 /// `recoverBackupKey`: which key is saved, and whether a backup proved it opens.
 public struct BackupKeyRecovered: Codable, Sendable {
     public let keyFingerprint: String
-    public let checked: Bool
+    /// `false` when the host didn't check (an older host, or a fresh install with nothing to check).
+    public var checked: Bool = false
 }
 
 /// `runBackup`'s answer.
