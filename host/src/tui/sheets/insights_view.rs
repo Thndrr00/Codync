@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let inputsteps = &data["inputsteps"];
+    if inputsteps.is_object() {
+        line(buf, &mut y, tr("Input steps").into_owned(), t.bold.patch(t.panel));
+        let headline = inputsteps["headline"].as_str().unwrap_or("");
+        let steps = inputsteps["steps"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} - {steps} steps"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

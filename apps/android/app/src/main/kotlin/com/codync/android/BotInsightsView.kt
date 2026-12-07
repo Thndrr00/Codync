@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val inputsteps = insights.inputsteps
+            CardSection("Input steps") {
+                row { Text(inputsteps.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Steps", inputsteps.steps.toString()) }
+                row { ValueRow("Typed", inputsteps.typed) }
+                row { ValueRow("Clicks", inputsteps.count.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

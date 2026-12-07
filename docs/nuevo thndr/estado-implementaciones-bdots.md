@@ -124,6 +124,16 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Grabación de entrada de AppuBot (33 adiciones + UI en 4 clientes)
+
+`bdots_input_recorder.rs` añade 21 helpers puros y 12 constantes adaptados de
+`apps/desktop/src/main/core/services/inputRecorder.ts` de **AppuBot** (Apache 2.0): caracteres de un
+teclado US (Shift y Bloq Mayús), nombres de tecla de la ayuda, modificadores en el orden de Windows
+(`win`/`cmd`/`super`), conteo de doble y triple clic por tiempo y distancia, arrastre (>5 puntos), unión
+del texto tecleado (0,6 s) y del desplazamiento (0,3 s), su dirección, y por qué un Wayland no deja
+grabar. El endpoint `botInsights` añade el campo `inputsteps`; la sección «Input steps» se muestra en
+los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Energía de AppuBot (33 adiciones + UI en 4 clientes)
 
 `bdots_power.rs` añade 23 helpers puros y 10 constantes adaptados de

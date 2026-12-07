@@ -201,6 +201,7 @@ public struct BotInsights: Decodable, Sendable {
     public let freeday: InsightFreeDay
     public let tailnet: InsightTailnet
     public let powerlid: InsightPowerLid
+    public let inputsteps: InsightInputSteps
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -230,6 +231,17 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed input recording summary.
+public struct InsightInputSteps: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let steps: Int
+    public let typed: String
+    public let count: Int
     public let summary: [InsightSummaryRow]
 }
 

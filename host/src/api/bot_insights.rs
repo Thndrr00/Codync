@@ -4984,6 +4984,23 @@ fn power_lid_view() -> Value {
     })
 }
 
+/// Input recorder from AppuBot.
+fn input_recorder_view() -> Value {
+    use crate::bdots_input_recorder as r;
+
+    let previous = json!({"button": 1, "x": 10.0, "y": 20.0, "ts": 1_000, "count": 1});
+    let count = r::next_click_count(Some(&previous), 1, 10.0, 20.0, 1_400);
+    json!({
+        "headline": format!("{} · {} · {}", count, r::TYPED_PAUSE_MS, r::DRAG_MIN),
+        "tone": if r::linux_session_problem(Some("x11"), false, Some(":0")).is_none() { "good" } else { "secondary" },
+        "icon": "cursorarrow.click",
+        "steps": 2,
+        "typed": r::char_for(0x001e, true, false).unwrap_or_default(),
+        "count": count,
+        "summary": r::summary(2, 1, 0),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5238,6 +5255,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "freeday": free_day_view(),
         "tailnet": tailnet_view(),
         "powerlid": power_lid_view(),
+        "inputsteps": input_recorder_view(),
         "description": description,
         "model": model,
         "provider": provider,

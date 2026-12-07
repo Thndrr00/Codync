@@ -204,8 +204,17 @@ data class BotInsights(
     val freeday: InsightFreeDay = InsightFreeDay(),
     val tailnet: InsightTailnet = InsightTailnet(),
     val powerlid: InsightPowerLid = InsightPowerLid(),
+    val inputsteps: InsightInputSteps = InsightInputSteps(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed input recording summary. */
+@Serializable
+data class InsightInputSteps(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val steps: Long = 0, val typed: String = "", val count: Long = 0,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed power summary. */
