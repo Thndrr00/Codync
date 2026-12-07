@@ -155,6 +155,8 @@ function ServicesSettingsBody() {
 
   /** How many instances the batch covers, for the progress in its button. */
   const toBeChecked = SERVICES.filter(({ id }) => services[id]?.url).length
+  const updates = SERVICES.filter(({ id }) => services[id]?.updateAvailable).length
+  const failures = SERVICES.filter(({ id }) => services[id]?.error && services[id]?.url).length
 
   const updateValue = (id: string) => updateDrafts[id] ?? services[id]?.update ?? ''
   const saveUpdate = (id: string) => {
@@ -220,10 +222,22 @@ function ServicesSettingsBody() {
       <CardSection
         title="Services"
         accessory={
-          <Text size="caption" tone="tertiary">
-            {configured}/{SERVICES.length}
-            {listed.length !== SERVICES.length ? ` · ${tr('{n} shown').replace('{n}', String(listed.length))}` : ''}
-          </Text>
+          <HStack gap={8} align="center">
+            {updates > 0 ? (
+              <Text size="caption" tone="attention">
+                {updates === 1 ? tr('1 update') : tr('{n} updates').replace('{n}', String(updates))}
+              </Text>
+            ) : null}
+            {failures > 0 ? (
+              <Text size="caption" tone="danger">
+                {failures === 1 ? tr('1 failed check') : tr('{n} failed checks').replace('{n}', String(failures))}
+              </Text>
+            ) : null}
+            <Text size="caption" tone="tertiary">
+              {configured}/{SERVICES.length}
+              {listed.length !== SERVICES.length ? ` · ${tr('{n} shown').replace('{n}', String(listed.length))}` : ''}
+            </Text>
+          </HStack>
         }
         footer="Your own instances, self-hosted or hosted. Each opens in a window of Codync; the addresses stay on this computer. Codync checks the version and the latest release, and with an update command it applies the new version from here."
       >
