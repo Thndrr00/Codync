@@ -1,5 +1,6 @@
 package com.codync.android
 
+import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -159,7 +160,10 @@ internal fun LazyListScope.serviceItems(
 private fun updateLine(service: ServiceEntry): String {
     service.error?.let { return it }
     val when_ = service.checkedAt?.let {
-        " · " + tr("checked") + " " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it))
+        val absolute = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it))
+        // The relative form answers "did it run today?"; the absolute one compares across machines.
+        val relative = DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+        " · " + tr("checked") + " " + absolute + " (" + relative + ")"
     }.orEmpty()
     return when {
         service.version != null && service.latest != null ->
