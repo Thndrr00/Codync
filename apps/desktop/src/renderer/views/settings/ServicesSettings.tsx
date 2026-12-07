@@ -475,6 +475,6 @@ function updateDetail(live: ServiceState | undefined, tr: (text: string) => stri
   }
   if (live.latest) return `${tr('latest release')} ${live.latest}${checked}`
   if (live.version) return `${live.version}${checked}`
-  if (when) return `${tr('checked; this instance does not say its version')} · ${when}`
+  if (when) return `${tr('checked; this instance does not say its version')}${checked}`
   return tr('not checked yet')
 }
