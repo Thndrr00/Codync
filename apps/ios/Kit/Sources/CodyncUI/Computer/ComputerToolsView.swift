@@ -67,7 +67,13 @@ struct ComputerToolsView: View {
 }
 
 func approvalDetail(_ approval: WorkspaceApproval) -> String {
-    approval.kind.hasPrefix("file.") || approval.kind == "snapshot.restore" || approval.kind == "cleanup" || approval.kind.hasPrefix("git.") || approval.kind == "terminal.close"
+    approval.kind == "snapshot.cleanup"
+        || approval.kind.hasPrefix("file.")
+        || approval.kind == "snapshot.restore"
+        || approval.kind == "snapshot.delete"
+        || approval.kind == "cleanup"
+        || approval.kind.hasPrefix("git.")
+        || approval.kind == "terminal.close"
         ? L10n.tr("Review the summary, then approve. Nothing has changed yet.")
         : L10n.tr("Nothing has changed yet.")
 }
