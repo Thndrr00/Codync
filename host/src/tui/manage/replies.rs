@@ -629,19 +629,26 @@ impl App {
     /// Saves the routine in the open form to this terminal's offline queue, so the next
     /// reconnect reconciles it (and its nonce maps to one routine on the computer).
     fn queue_routine_form_offline(&mut self) {
-        let Some(Overlay::Routine(f)) = self.overlays.iter().rev().find(|o| matches!(o, Overlay::Routine(_))) else {
-            return;
-        };
-        let (bot, name) = (f.bot.clone(), f.name.text.trim().to_owned());
+        let saved = self.overlays.iter().rev().find_map(|o| match o {
+            Overlay::Routine(f) => Some((
+                f.bot.clone(),
+                f.name.text.trim().to_owned(),
+                f.instruction.text.trim().to_owned(),
+                f.original.clone(),
+                f.id.clone(),
+            )),
+            _ => None,
+        });
+        let Some((bot, name, instruction, original, id)) = saved else { return };
         if name.is_empty() {
             return;
         }
-        let mut body = json!({"botId": f.bot, "name": name, "instruction": f.instruction.text.trim()});
-        if f.original.is_array() {
-            body["triggers"] = f.original.clone();
+        let mut body = json!({"botId": bot, "name": name, "instruction": instruction});
+        if original.is_array() {
+            body["triggers"] = original;
         }
-        if let Some(id) = &f.id {
-            body["id"] = id.clone().into();
+        if let Some(id) = id {
+            body["id"] = id.into();
         }
         let nonce = uuid::Uuid::new_v4().to_string();
         body["clientNonce"] = nonce.clone().into();

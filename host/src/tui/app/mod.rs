@@ -487,9 +487,11 @@ impl App {
             .flatten()
             .filter_map(|result| serde_json::from_value(result.clone()).ok())
             .collect();
+        // A snapshot of the queue, so each result can remove from it while replaying.
+        let queued = self.offline.queue().all().to_vec();
         let mut conflicts = Vec::new();
         for result in results {
-            let Some(operation) = self.offline.queue().all().iter().find(|op| op.id == result.id).cloned() else {
+            let Some(operation) = queued.iter().find(|op| op.id == result.id).cloned() else {
                 continue;
             };
             match result.status.as_str() {
