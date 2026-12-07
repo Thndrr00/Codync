@@ -16,6 +16,8 @@
 //! email to a member (`enterprise::member_from_email`) and exchanges it for a session at the
 //! computer; it never mints a role.
 
+pub(crate) mod signin;
+
 use crate::LockExt;
 use crate::api::devices::Caller;
 use crate::hub::Hub;
@@ -26,13 +28,27 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 
 /// The methods this module answers.
-pub const METHODS: [&str; 6] =
-    ["inviteMember", "memberSessions", "revokeMemberSession", "memberProfile", "memberSignIn", "acceptMemberInvite"];
+pub const METHODS: [&str; 11] = [
+    "inviteMember",
+    "memberSessions",
+    "revokeMemberSession",
+    "memberProfile",
+    "memberSignIn",
+    "acceptMemberInvite",
+    "signInSettings",
+    "setSignInProvider",
+    "setSignInAdmins",
+    "memberSignInStart",
+    "memberSignInResult",
+];
 
 /// Longest a session device's platform label may be.
 const MAX_PLATFORM_CHARS: usize = 20;
 
 pub async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: &Value) -> Result<Value> {
+    if signin::METHODS.contains(&method) {
+        return signin::call(hub, caller, method, b).await;
+    }
     match method {
         "inviteMember" => invite(hub, caller, b).await,
         "memberSessions" => sessions(hub, caller),

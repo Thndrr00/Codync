@@ -46,6 +46,7 @@ pub fn router(hub: Arc<Hub>) -> Router {
         .route("/ingest/hook", post(hook))
         .route("/channel", get(channel))
         .route("/oauth/callback", get(oauth_callback))
+        .route("/signin/callback", get(signin_callback))
         .layer(axum::middleware::from_fn(super::rebinding::guard))
         .layer(axum::middleware::from_fn_with_state(hub.port, super::origin::guard));
     Router::new()
@@ -351,13 +352,45 @@ async fn oauth_callback(
         Ok(c) => (format!("{} is connected", c.name), "You can close this tab and go back to Codync.".to_owned()),
         Err(e) => ("Sign-in didn't finish".to_owned(), format!("{e:#}")),
     };
+    message_page(&title, &detail)
+}
+
+/// `GET /signin/callback`: where a member's Google, Microsoft or Okta consent returns when
+/// the browser runs on this computer. No bearer token: the one-time `state` (and the
+/// host-held PKCE verifier) authenticate, exactly like a connector's callback.
+async fn signin_callback(
+    State(hub): State<Arc<Hub>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    Query(q): Query<OAuthCallback>,
+) -> Response {
+    if !is_loopback(peer.ip()) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let error = q.error_description.or(q.error);
+    let result = crate::members::signin::finish(
+        &hub,
+        q.state.as_deref().unwrap_or_default(),
+        q.code.as_deref(),
+        q.iss.as_deref(),
+        error.as_deref(),
+    )
+    .await;
+    let (title, detail) = match &result {
+        Ok(()) => ("You're signed in".to_owned(), "You can close this tab and go back to Codync.".to_owned()),
+        Err(e) => ("Sign-in didn't finish".to_owned(), format!("{e:#}")),
+    };
+    message_page(&title, &detail)
+}
+
+/// The small page a browser callback shows: a title, a sentence, nothing else.
+fn message_page(title: &str, detail: &str) -> Response {
     let escape = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
     axum::response::Html(format!(
         "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width\"><title>Codync</title>\
          <body style=\"font:16px system-ui;margin:20vh auto;max-width:28em;padding:0 16px;text-align:center\">\
          <h2>{}</h2><p>{}</p></body>",
-        escape(&title),
-        escape(&detail)
+        escape(title),
+        escape(detail)
     ))
     .into_response()
 }
