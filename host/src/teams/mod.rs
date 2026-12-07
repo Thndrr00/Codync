@@ -20,7 +20,7 @@ use crate::store::Store;
 use anyhow::Result;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::sync::Arc;
 
 /// Reads a JSON value kept under `key`; a missing key is the value's default.
@@ -44,6 +44,7 @@ pub const METHODS: &[&str] = &[
     "updateTeamTask",
     "teamHandoffs",
     "handoffTask",
+    "handoffClose",
     "teamControls",
     "teamAction",
 ];
@@ -70,6 +71,11 @@ pub async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: &Value) -> R
         "updateTeamTask" => tasks::update(hub, caller, b),
         "teamHandoffs" => handoff::list(hub, b),
         "handoffTask" => handoff::send(hub, caller, b).await,
+        "handoffClose" => {
+            handoff::close_handoff(hub, b)?;
+            // Every client reloads the team after a close; answer with the new room.
+            room::overview(hub, caller, &json!({}))
+        }
         "teamOverview" => room::overview(hub, caller, b),
         "teamControls" => room::controls(hub, caller),
         "teamAction" => room::action(hub, caller, b),

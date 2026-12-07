@@ -187,6 +187,7 @@ pub(super) const METHODS: &str = r##"[
   "getMcpToolSettings",
   "githubStatus",
   "handoffChecklist",
+  "handoffClose",
   "hello",
   "history",
   "hostHealth",

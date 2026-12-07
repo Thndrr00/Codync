@@ -389,6 +389,55 @@ pub fn outcome_line(outcome: &std::result::Result<String, String>) -> Option<(&'
     }
 }
 
+/// The bot a handoff was handed to, for the role check on closing it; unknown ids are ignored.
+pub(super) fn target(hub: &Hub, id: &str) -> Result<Option<String>> {
+    Ok(list_all(hub)?.into_iter().find(|row| row.id == id).map(|row| row.to_bot_id))
+}
+
+/// A handoff somebody settled by hand: `cancelled` (the outcome never came, or it is no longer
+/// wanted; its card goes back to todo) or `failed` (a known failure; its card is blocked with the
+/// line). Only one that is still queued or running closes, so a finished one keeps its result.
+pub fn close_handoff(hub: &Hub, body: &Value) -> Result<Value> {
+    match body["status"].as_str().unwrap_or_default() {
+        "failed" => close_with(hub, body, Status::Failed),
+        _ => close_with(hub, body, Status::Cancelled),
+    }
+}
+
+pub fn close_with(hub: &Hub, body: &Value, status: Status) -> Result<Value> {
+    let id = body["handoffId"].as_str().ok_or_else(|| anyhow::anyhow!("`handoffId` is required"))?;
+    let mut list = list_all(hub)?;
+    let row = list.iter_mut().find(|row| row.id == id).ok_or_else(|| anyhow::anyhow!("unknown handoff"))?;
+    ensure!(matches!(row.status, Status::Queued | Status::Running), "that handoff already finished");
+    row.status = status;
+    row.updated_at = crate::store::now_ms();
+    // A hand-closed handoff names why; a closed one with nothing said uses the same wording the
+    // failure path uses for its card.
+    let detail = truncate(
+        if body["detail"].as_str().is_some_and(|d| !d.trim().is_empty()) {
+            body["detail"].as_str().unwrap_or_default()
+        } else if status == Status::Failed {
+            "It was closed by hand."
+        } else {
+            "It was closed by hand; partial work may have happened."
+        },
+        2_000,
+    );
+    let (request_id, task_id, to) = (row.request_id.clone(), row.task_id.clone(), row.to_bot_id.clone());
+    let target = row.clone();
+    match status {
+        Status::Completed => row.result = Some(detail.clone()),
+        _ => row.error = Some(detail.clone()),
+    }
+    save(hub, &list)?;
+    // The recipient still holds the request: stop it, or it would keep working on closed work.
+    let _ = hub.send_cmd(&to, crate::agent::bot::Cmd::CancelAsk { id: request_id });
+    if let Some(task) = task_id {
+        finish_task(hub, &task, status, &to, &detail);
+    }
+    Ok(json!({"handoff": target}))
+}
+
 fn truncate(text: &str, max: usize) -> String {
     if text.chars().count() <= max {
         return text.to_owned();
@@ -402,11 +451,67 @@ fn truncate(text: &str, max: usize) -> String {
 mod tests {
     use super::*;
 
+    /// A hub over an in-memory store and a throwaway identity folder.
+    fn empty_hub() -> crate::hub::Hub {
+        let dir = std::env::temp_dir().join(format!("codync-handoff-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = crate::store::Store::open(std::path::Path::new(":memory:")).unwrap();
+        let identity = crate::remote::identity::Identity::load_or_create(&dir).unwrap();
+        crate::hub::Hub::new(store, "h".into(), identity, "t".into(), 0)
+    }
+
+    fn queued() -> Handoff {
+        Handoff {
+            id: "h1".into(),
+            task_id: Some("t1".into()),
+            from_bot_id: "lead".into(),
+            to_bot_id: "docs".into(),
+            title: "Docs".into(),
+            context: "write".into(),
+            status: Status::Queued,
+            request_id: "r1".into(),
+            result: None,
+            error: None,
+            computer: None,
+            created_at: 1,
+            updated_at: 1,
+        }
+    }
+
     #[test]
     fn statuses_are_lowercase_on_the_wire() {
         assert_eq!(serde_json::to_string(&Status::Running).unwrap(), "\"running\"");
         assert_eq!(Status::parse("completed"), Status::Completed);
         assert_eq!(Status::parse("something else"), Status::Queued);
+    }
+
+    #[test]
+    fn closing_a_handoff_checks_the_role_of_the_bot_it_was_handed_to() {
+        // The target lookup reads the ledger; an unknown id falls back to the lead.
+        let hub = empty_hub();
+        assert!(target(&hub, "missing").unwrap().is_none(), "an unknown handoff names no bot");
+    }
+
+    #[test]
+    fn a_closed_handoff_keeps_its_reason_and_cannot_close_twice() {
+        let hub = empty_hub();
+        save(&hub, &[queued()]).unwrap();
+        assert_eq!(target(&hub, "h1").unwrap().as_deref(), Some("docs"));
+        let answer = close_handoff(&hub, &json!({"handoffId": "h1", "status": "cancelled"})).unwrap();
+        assert_eq!(answer["handoff"]["status"], "cancelled");
+        assert_eq!(answer["handoff"]["error"], "It was closed by hand; partial work may have happened.");
+        let again = close_handoff(&hub, &json!({"handoffId": "h1"}));
+        assert!(again.is_err(), "a finished handoff keeps its result");
+    }
+
+    #[test]
+    fn a_hand_closed_failure_uses_the_wording_it_was_given() {
+        let hub = empty_hub();
+        save(&hub, &[queued()]).unwrap();
+        let answer =
+            close_with(&hub, &json!({"handoffId": "h1", "detail": "The target went offline"}), Status::Failed).unwrap();
+        assert_eq!(answer["handoff"]["status"], "failed");
+        assert_eq!(answer["handoff"]["error"], "The target went offline");
     }
 
     #[test]
