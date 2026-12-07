@@ -125,6 +125,14 @@ import com.codync.android.design.*
                 row { ValueRow("MCP", if (outsideapi.mcp) "On" else "Off") }
                 row { ValueRow("Address", outsideapi.url) }
             }
+            val linkedcomputer = insights.linkedcomputer
+            CardSection("Linked computer") {
+                row { Text(linkedcomputer.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Linked", if (linkedcomputer.linked) "Yes" else "No") }
+                row { ValueRow("Computer", linkedcomputer.name.ifEmpty { "-" }) }
+                row { ValueRow("Allowed", linkedcomputer.allowed.toString()) }
+                row { ValueRow("Largest", "${linkedcomputer.max / 1048576} MB") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

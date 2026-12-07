@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Computadora enlazada de AppuBot (30 adiciones + UI en 4 clientes)
+
+`bdots_linked_computer.rs` añade 21 helpers puros y 9 constantes adaptados de
+`apps/desktop/src/main/core/services/macFiles.ts` de **AppuBot** (Apache 2.0): si un ordenador propio
+está enlazado y cómo se muestra su estado, el nombre de un archivo que llega en una cabecera
+(`%20` decodificado y saneado), si una ruta cae dentro de una carpeta tal como la lee el ordenador que
+la presta (uno de Windows acepta ambas barras y cualquier mayúscula), el texto de «no se pudo
+alcanzar», el tipo y las palabras de un rechazo (401, 404 sin código, 403, 413), el aviso de versión
+antigua según lo que se pidió, el tope de 100 MiB por archivo, por qué una carpeta no acepta cambios,
+qué cubre una llamada de control, las respuestas ofrecidas al permiso (la pantalla no tiene «una vez»),
+cómo se lee lo que contestó la persona, qué se recuerda por chat y la pregunta exacta que se hace.
+El endpoint `botInsights` añade el campo `linkedcomputer`; la sección «Linked computer» se muestra en
+los cuatro clientes. **Reutiliza `bdots_files`** (`is_under`, `safe_name`) y `bdots_storage`
+(`human_bytes`); no repite esas reglas.
+
 ## API exterior de AppuBot (30 adiciones + UI en 4 clientes)
 
 `bdots_outside_api.rs` añade 20 helpers puros y 10 constantes adaptados de

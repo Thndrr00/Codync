@@ -215,6 +215,7 @@ data class BotInsights(
     val directapps: InsightDirectApps = InsightDirectApps(),
     val pairgrants: InsightPairGrants = InsightPairGrants(),
     val outsideapi: InsightOutsideApi = InsightOutsideApi(),
+    val linkedcomputer: InsightLinkedComputer = InsightLinkedComputer(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -317,6 +318,17 @@ data class InsightOutsideApi(
     val keys: Long = 0, val mcp: Boolean = false, val tailscale: Boolean = false,
     val isPublic: Boolean = false, val url: String = "", val hint: String = "",
     val hash: String = "", val idle: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the linked computer. */
+@Serializable
+data class InsightLinkedComputer(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val linked: Boolean = false, val name: String = "", val since: Long = 0,
+    val allowed: Long = 0, val kind: String = "", val inside: Boolean = false,
+    val max: Long = 0, val refused: Boolean = false,
+    val inbox: String = "", val file: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

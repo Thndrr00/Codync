@@ -5261,6 +5261,35 @@ fn outside_api_view() -> Value {
     })
 }
 
+/// The other computer's files, from AppuBot.
+fn linked_computer_view() -> Value {
+    use crate::bdots_linked_computer as l;
+
+    let link = json!({"linkId": "l1", "name": "Ana's iMac", "connectId": "c1", "connectKey": "k1", "token": "t1", "since": 1_000});
+    let status = l::link_status(Some(&link));
+    let allowed = l::remember_allow(&[], "run", "chat");
+    let kind = l::control_kind("run");
+    let folder = "/Users/ana/Docs";
+    let inside = l::in_folder("/Users/ana/Docs/report.pdf", folder);
+    let refusal = l::size_refusal(l::MAC_FILE_MAX_BYTES + 1);
+    json!({
+        "headline": format!("{} · {} · {}", status["name"], l::CONTROL_KINDS.len(), l::ALLOW_OPTIONS.len()),
+        "tone": if l::is_linked(Some(&link)) { "good" } else { "secondary" },
+        "icon": "laptopcomputer.and.arrow.down",
+        "linked": l::is_linked(Some(&link)),
+        "name": status["name"],
+        "since": status["since"],
+        "allowed": allowed.len(),
+        "kind": kind,
+        "inside": inside,
+        "max": l::MAC_FILE_MAX_BYTES,
+        "refused": refusal.is_some(),
+        "inbox": l::inbox_dir("/bot"),
+        "file": l::link_file("/data"),
+        "summary": l::summary(l::is_linked(Some(&link)), allowed.len(), inside),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5526,6 +5555,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "directapps": direct_apps_view(),
         "pairgrants": pair_grants_view(),
         "outsideapi": outside_api_view(),
+        "linkedcomputer": linked_computer_view(),
         "description": description,
         "model": model,
         "provider": provider,

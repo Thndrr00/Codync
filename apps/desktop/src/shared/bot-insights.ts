@@ -146,6 +146,23 @@ export interface InsightOutsideApi {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightLinkedComputer {
+  headline: string
+  tone: string
+  icon: string
+  linked: boolean
+  name: string
+  since: number
+  allowed: number
+  kind: string
+  inside: boolean
+  max: number
+  refused: boolean
+  inbox: string
+  file: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3010,6 +3027,7 @@ export interface BotInsights {
   directapps: InsightDirectApps
   pairgrants: InsightPairGrants
   outsideapi: InsightOutsideApi
+  linkedcomputer: InsightLinkedComputer
   routines: InsightRoutine[]
   usage: {
     used: number

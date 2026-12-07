@@ -212,6 +212,7 @@ public struct BotInsights: Decodable, Sendable {
     public let directapps: InsightDirectApps
     public let pairgrants: InsightPairGrants
     public let outsideapi: InsightOutsideApi
+    public let linkedcomputer: InsightLinkedComputer
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -397,6 +398,24 @@ public struct InsightOutsideApi: Decodable, Sendable {
     public let hint: String
     public let hash: String
     public let idle: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the linked computer.
+public struct InsightLinkedComputer: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let linked: Bool
+    public let name: String
+    public let since: Int
+    public let allowed: Int
+    public let kind: String
+    public let inside: Bool
+    public let max: Int
+    public let refused: Bool
+    public let inbox: String
+    public let file: String
     public let summary: [InsightSummaryRow]
 }
 

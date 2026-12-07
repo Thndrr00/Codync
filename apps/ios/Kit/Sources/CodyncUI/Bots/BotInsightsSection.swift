@@ -74,6 +74,10 @@ struct BotInsightsSection: View {
                     Text(outsideapi.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Keys")): \(outsideapi.keys)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("MCP")): \(outsideapi.mcp ? L10n.tr("On") : L10n.tr("Off"))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let linkedcomputer = insights.linkedcomputer
+                    Text(linkedcomputer.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Linked")): \(linkedcomputer.linked ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Computer")): \(linkedcomputer.name.isEmpty ? "-" : linkedcomputer.name)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
