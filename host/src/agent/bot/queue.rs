@@ -43,10 +43,10 @@ impl Actor {
             }
             Cmd::BotRequest(request) => self.enqueue(Queued::BotRequest(request), done_tx).await,
             Cmd::CancelAsk { id } => {
-                self.queue.retain(
-                    |q| !matches!(q, Queued::BotRequest(request) if request.expects_reply() && request.id() == id),
-                );
-                if self.active_request.as_ref().is_some_and(|request| request.expects_reply() && request.id() == id) {
+                // A deferred handoff and a bounded ask both close this way: drop the queued request,
+                // and stop the turn if it is the one running.
+                self.queue.retain(|q| !matches!(q, Queued::BotRequest(request) if request.id() == id));
+                if self.active_request.as_ref().is_some_and(|request| request.id() == id) {
                     self.hub.team.cancel_from(&self.cfg.id);
                     self.stop_requested = true;
                     // An expired ask cannot keep the queue blocked even if its harness ignores cancellation.

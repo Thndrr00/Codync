@@ -22,6 +22,8 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Snapshots get a retention policy: keep the newest few and an optional age limit in days, with a reviewed **Clean up now** that removes everything outside it.
 - Git: opening a pull request says whether the branch is on origin yet; a branch that hasn't been pushed must be pushed first.
 - Terminals: reconnecting replays the whole output with a confirmation, and copying confirms with a note.
+- 「團隊」畫面的交接項目現在可以手動關閉：在 iPhone 與 Android 上點「關閉交接」，其卡片會回到待辦，接收的 Bot 停止處理。
+- Handoffs on the Team screen can now be closed by hand: on iPhone and Android, tap Close handoff and its card returns to To do while the receiving bot stops working on it.
 
 ## 2.56.0
 

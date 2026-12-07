@@ -338,6 +338,18 @@ fn target(hub: &Hub, method: &str, body: &Value) -> Result<Option<Target>> {
             Some(bot) => Target::Bot(bot.to_owned()),
             None => lead_target(hub)?,
         }),
+        // Closing a handoff is checked against the bot it was handed to: its assignee ends it. An
+        // unreadable ledger is an error, never a silent fallback to the lead.
+        "handoffClose" => {
+            let handed_to = match body["handoffId"].as_str() {
+                Some(id) => super::handoff::target(hub, id)?,
+                None => None,
+            };
+            Some(match handed_to {
+                Some(bot) => Target::Bot(bot),
+                None => lead_target(hub)?,
+            })
+        }
         // This computer keeps no role of its own, so what changes it is judged against its lead bot,
         // or every bot when it has none yet.
         "createBot"
@@ -412,7 +424,9 @@ impl Update {
 /// The guard a method puts on the caller, when a role can take that right away.
 fn requirement(method: &str, body: &Value) -> Option<Guard> {
     match method {
-        "send" | "handoffTask" | "createTeamTask" | "updateTeamTask" | "stop" => Some(Guard::Power(Power::Chat)),
+        "send" | "handoffTask" | "handoffClose" | "createTeamTask" | "updateTeamTask" | "stop" => {
+            Some(Guard::Power(Power::Chat))
+        }
         "answerQuestions" | "respondPermission" | "teamAction" => Some(Guard::Power(Power::Approve)),
         // A bot's rules are the editor's; its folder, model and lifetime are the owner's. Changing
         // both at once needs the owner, so one call never splits the check.
@@ -577,6 +591,7 @@ mod tests {
         assert_eq!(requirement("createTeamTask", &json!({})), Some(Guard::Power(Power::Chat)));
         assert_eq!(requirement("updateTeamTask", &json!({})), Some(Guard::Power(Power::Chat)));
         assert_eq!(requirement("handoffTask", &json!({})), Some(Guard::Power(Power::Chat)));
+        assert_eq!(requirement("handoffClose", &json!({})), Some(Guard::Power(Power::Chat)));
         assert_eq!(requirement("teamAction", &json!({})), Some(Guard::Power(Power::Approve)));
         assert_eq!(local("builder".into()), Some("builder".into()));
         assert_eq!(local("builder@desk".into()), None, "a remote card is checked at the lead");

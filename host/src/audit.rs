@@ -46,6 +46,7 @@ pub fn action(method: &str) -> Option<&'static str> {
         "revokePlugin" => "A plugin was revoked",
         "setTeamRole" => "A bot's role changed",
         "handoffTask" => "Work was handed to another bot",
+        "handoffClose" => "A handoff was closed",
         "teamAction" => "The team was intervened in",
         _ => return None,
     })
@@ -91,6 +92,7 @@ pub fn detail(method: &str, body: &Value) -> String {
         "credentialSetExpiry" => at("id"),
         "setTeamRole" => format!("{} {} {}", at("botId"), at("actor"), at("role")),
         "handoffTask" => format!("{} → {}", at("fromBotId"), at("toBotId")),
+        "handoffClose" => format!("{} {}", at("handoffId"), at("status")),
         "teamAction" => {
             let target = [at("botId"), at("taskId")].into_iter().find(|value| !value.is_empty()).unwrap_or_default();
             format!("{} {target}", at("action"))

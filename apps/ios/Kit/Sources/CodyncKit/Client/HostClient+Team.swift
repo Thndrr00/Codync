@@ -58,4 +58,10 @@ extension HostClient {
         struct Body: Encodable { var action: String; var botId, taskId: String? }
         return try await call("teamAction", Body(action: action, botId: botId, taskId: taskId), timeout: 30)
     }
+
+    /// Closes a handoff by hand; `cancelled` moves its card back to todo, `failed` blocks it with a line.
+    public func handoffClose(handoffId: String, status: String = "cancelled") async throws -> TeamOverview {
+        struct Body: Encodable { var handoffId, status: String }
+        return try await call("handoffClose", Body(handoffId: handoffId, status: status), timeout: 30)
+    }
 }

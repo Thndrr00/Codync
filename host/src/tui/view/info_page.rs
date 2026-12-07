@@ -1,8 +1,10 @@
 //! A read-only list page shared by the studio overview and the shared design projects: a title,
-//! label/detail rows, a loading or error line, and a footer.
+//! label/detail rows, a loading or error line, and a footer. A list whose rows can be acted on
+//! passes its own style per row.
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
+use ratatui::style::Style;
 
 use super::super::l10n::tr;
 use super::buffer::{centered, frame_box, hline, put};
@@ -18,6 +20,10 @@ pub(super) struct InfoPage<'a> {
 }
 
 pub(super) fn info_page(buf: &mut Buffer, area: Rect, page: InfoPage<'_>) {
+    page_with_styles(buf, area, page, &[]);
+}
+
+pub(super) fn page_with_styles(buf: &mut Buffer, area: Rect, page: InfoPage<'_>, styles: &[Option<Style>]) {
     let t = theme();
     let r = centered(area, 90, 30);
     let title = tr(page.title);
@@ -41,7 +47,12 @@ pub(super) fn info_page(buf: &mut Buffer, area: Rect, page: InfoPage<'_>) {
     let first = page.scroll.min(page.rows.len().saturating_sub(room));
     for (offset, (label, detail)) in page.rows.iter().enumerate().skip(first).take(room) {
         let y = body.y + (offset - first) as u16;
-        if detail.is_empty() {
+        if let Some(style) = styles.get(offset).copied().flatten() {
+            put(buf, body.x, y, body.width, &format!(" {}", tr(label)), style);
+            if !detail.is_empty() {
+                put(buf, body.x + 30, y, body.width.saturating_sub(30), detail, style);
+            }
+        } else if detail.is_empty() {
             put(buf, body.x, y, body.width, &format!(" {}", tr(label)), t.bold.patch(t.panel));
         } else {
             put(buf, body.x, y, 30, &format!(" {}", tr(label)), t.secondary.patch(t.panel));

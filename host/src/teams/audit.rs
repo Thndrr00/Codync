@@ -5,7 +5,8 @@
 use crate::hub::Hub;
 use serde_json::Value;
 
-const ACTIONS: [&str; 3] = ["A bot's role changed", "Work was handed to another bot", "The team was intervened in"];
+const ACTIONS: [&str; 4] =
+    ["A bot's role changed", "Work was handed to another bot", "A handoff was closed", "The team was intervened in"];
 const LIMIT: usize = 30;
 
 pub fn recent(hub: &Hub) -> Vec<Value> {

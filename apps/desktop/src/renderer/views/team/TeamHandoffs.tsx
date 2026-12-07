@@ -4,7 +4,7 @@ import { HStack, Spacer, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
 import type { BotStore } from '../../store/bot-store'
-import { HANDOFF_LABELS, nameOf, sendHandoff, type RunAction, type TeamHandoff, type TeamOverview } from './team'
+import { HANDOFF_LABELS, closeHandoff, nameOf, sendHandoff, type RunAction, type TeamHandoff, type TeamOverview } from './team'
 
 /** Handing work to another bot or computer with a context package. */
 export function TeamHandoffs({ data, store, busy, run }: { data: TeamOverview; store: BotStore; busy: string | null; run: RunAction }) {
@@ -47,15 +47,16 @@ export function TeamHandoffs({ data, store, busy, run }: { data: TeamOverview; s
         <Text as="div" size="callout" tone="tertiary">{tr('No handoffs yet.')}</Text>
       ) : (
         <VStack gap={8}>
-          {data.handoffs.map((handoff) => <HandoffRow key={handoff.id} handoff={handoff} data={data} />)}
+          {data.handoffs.map((handoff) => <HandoffRow key={handoff.id} handoff={handoff} data={data} store={store} busy={busy} run={run} />)}
         </VStack>
       )}
     </VStack>
   )
 }
 
-function HandoffRow({ handoff, data }: { handoff: TeamHandoff; data: TeamOverview }) {
+function HandoffRow({ handoff, data, store, busy, run }: { handoff: TeamHandoff; data: TeamOverview; store: BotStore; busy: string | null; run: RunAction }) {
   const tr = useTr()
+  const open = handoff.status === 'queued' || handoff.status === 'running'
   return (
     <article className={`team-card handoff ${handoff.status}`}>
       <HStack gap={8} align="center">
@@ -69,6 +70,11 @@ function HandoffRow({ handoff, data }: { handoff: TeamHandoff; data: TeamOvervie
       </Text>
       <Text size="caption" tone="tertiary" lines={2}>{handoff.result ?? handoff.error ?? handoff.context}</Text>
       {handoff.taskId ? <Text size="caption" tone="tertiary">{tr('Task')} · {data.tasks.find((task) => task.id === handoff.taskId)?.title ?? handoff.taskId}</Text> : null}
+      {open ? (
+        <Button kind="secondary" disabled={busy !== null} onClick={() => void run(`close-${handoff.id}`, () => closeHandoff(store, handoff.id))}>
+          {tr('Close handoff')}
+        </Button>
+      ) : null}
     </article>
   )
 }

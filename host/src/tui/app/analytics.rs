@@ -144,10 +144,7 @@ mod tests {
         app.seen.opened = true;
         let surfaces = [
             (Overlay::Privacy(crate::tui::manage::Privacy { data: None, error: None, scroll: 0 }), Screen::Settings),
-            (
-                Overlay::Team(crate::tui::manage::Team { data: None, error: None, scroll: 0, pick: 0, draft: None }),
-                Screen::Team,
-            ),
+            (Overlay::Team(crate::tui::manage::Team::idle()), Screen::Team),
             (
                 Overlay::Attention(Box::new(super::super::attention::Inbox {
                     items: None,

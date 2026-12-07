@@ -93,8 +93,8 @@ pub use security_center::SecurityCenter;
 pub use services::Services;
 pub use skill::SkillSheet;
 pub use studio::Studio;
-pub use subscription::Subscription;
-pub use team::Team;
+pub use subscription::{Confirm, Subscription};
+pub use team::{Focus, ROLES, Team};
 pub use when::complete_zone;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -234,6 +234,10 @@ pub enum Reply {
     Privacy,
     SecurityCenter,
     Subscription,
+    /// Provisioning was retried (`retrySubscriptionProvisioning`): the status it answered.
+    SubscriptionRetried,
+    /// A setup bundle was prepared (`prepareSubscriptionMigration`): the status it answered.
+    SubscriptionPrepared,
     /// A preview of importing an account file (`previewAccountImport`).
     AccountArchive,
     /// The account file was written to this path (`exportAccount`).

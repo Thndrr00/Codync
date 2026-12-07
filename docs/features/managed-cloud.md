@@ -84,8 +84,9 @@ provider and backend are still owner decisions.
 - iPhone / Android: **Manage computers → Codync Cloud** on the computer's card
   (`SubscriptionView.swift`, `SubscriptionSheet.kt`); read-only plus **See plans**, **Manage
   billing** and **Try again**.
-- Terminal UI: `^k` → **Codync Cloud** shows the same status and links; it does not provision or
-  prepare a bundle.
+- Terminal UI: `^k` → **Codync Cloud** shows the same status and links. When the host allows it, `p` retries
+  provisioning and `m` prepares the setup bundle, each after a confirmation; the terminal records the bundle but
+  never writes the export file (the desktop saves it with the account-archive dialogs).
 - Every client has loading, error with retry, no-subscription, provisioning, active, past-due,
   canceled and failed renderings. Nothing on the computer list or pairing changes without a plan.
 
@@ -114,4 +115,5 @@ Older hosts answer "unknown method"; clients show the error with a retry. Additi
 Tests: host `subscription::tests` (free default, normalization, grace and lapse, provisioning with a
 fake adapter, migration counts, links, JSON names), `remote::cloud` (a cloud entitlement applies, a
 partial one is ignored), desktop `subscription.test.ts`, iPhone `SubscriptionTests`, Android
-`SubscriptionTest`.
+`SubscriptionTest`. The terminal's two actions and their confirmations are covered by
+`host/src/tui/manage/subscription.rs` and `host/src/tui/app/team_tests.rs`.

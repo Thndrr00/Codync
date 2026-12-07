@@ -692,4 +692,6 @@ pub(in crate::tui) fn test_app() -> App {
 }
 
 #[cfg(test)]
+mod team_tests;
+#[cfg(test)]
 mod tests;

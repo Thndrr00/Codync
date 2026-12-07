@@ -111,16 +111,23 @@ logic.
   state (todo, doing, blocked, done), blocker, links to a conversation or routine, and evidence. A card created from
   a message posts a notice in that conversation so it keeps its place in the chat. Bots use the `team_task` tool
   (`list`, `create`, `move`, `evidence`, `assign`) through the existing `codync-team` MCP server.
-- **Handoffs** (`teams/handoff.rs`, `teamHandoffs` / `handoffTask`): a title and context package leave from the lead
+- **Handoffs** (`teams/handoff.rs`, `teamHandoffs` / `handoffTask` / `handoffClose`): a title and context package leave from the lead
   (or a named bot) to a target chosen by health, usage headroom, model match and open cards, or named explicitly
   (`name@computer` reaches another computer). The request is the existing `message_bot`, so the reply returns to the
   origin's chat; the host's assignment ledger and the transport's settle points update the card. The handoff's task
   moves to doing, then to done with the result, blocked with the failure, or back to todo when cancelled, and keeps
-  the result as evidence.
+  the result as evidence. `handoffClose {handoffId, status?, detail?}` settles a queued or running handoff by hand
+  (`cancelled`, the default, returns its card to todo; `failed` blocks it with the line); it stops the recipient's
+  request and is checked against the role the handoff was handed to.
 - **Control room** (`teams/room.rs`, `teamOverview` / `teamAction`): the roster, groups, runtime, budgets, pending
   approvals, failed routine runs, tasks and handoffs as one answer, plus `pause`, `askSummary`, `reassign` and
   `clearBlocker`. `askSummary` starts an ordinary turn in the bot's chat; `pause` is the existing Stop. The desktop
   renders the live graph; iPhone, Android and the terminal UI show the summary and the safe actions.
+- **In the terminal UI** (`host/src/tui/manage/team.rs`, `view/team.rs`): the same answers, plus the actions the apps
+  offer there. `T` (or `^k team`) opens the room; the cursor steps through bots, cards, handoffs and device role rows.
+  `p` pauses, `s` asks for a summary, `h` sends a handoff, `t` writes a card, `e` edits the card under the cursor or
+  changes the role on a device row (a device on this computer stays the owner), and `x` closes a handoff after `y`.
+  Roles and cards go through `setTeamRole` / `createTeamTask` / `updateTeamTask`; closing a handoff is `handoffClose`.
 
 ## Code and verification
 
@@ -130,7 +137,8 @@ logic.
   clients, each rendering the same host answer. Model decoding and the shared board labels have unit tests in
   `host/src/tui/manage/team.rs`, `apps/desktop/src/renderer/views/team/team.test.ts`,
   `apps/ios/Kit/Tests/CodyncKitTests/TeamTests.swift` and
-  `apps/android/core/src/test/kotlin/com/codync/android/core/TeamTest.kt`.
+  `apps/android/core/src/test/kotlin/com/codync/android/core/TeamTest.kt`. The terminal's role picker, card editing,
+  handoff close and empty/error/refresh states are covered by `host/src/tui/app/team_tests.rs`.
 - `host/src/chat/team/remote.rs` and `directory.rs`: requests to and from other computers, and `list_bots`;
   `host/tests/network_e2e.rs` runs two hosts in one network.
 

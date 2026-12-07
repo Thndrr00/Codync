@@ -220,6 +220,12 @@ export async function sendHandoff(
   return answer.handoff
 }
 
+/** Closes a handoff by hand; `cancelled` returns its card to todo, `failed` blocks it with a line. */
+export async function closeHandoff(store: BotStore, handoffId: string, status: 'cancelled' | 'failed' = 'cancelled'): Promise<TeamOverview> {
+  const client = await store.ready()
+  return client.call<TeamOverview>('handoffClose', { handoffId, status }, 30_000)
+}
+
 export async function teamAction(
   store: BotStore,
   action: TeamControl['id'],
