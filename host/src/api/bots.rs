@@ -426,6 +426,18 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 for id in uploads {
                     attachments.push(crate::chat::uploads::resolve(&root, id)?.1);
                 }
+                // The same limits every client showed before it uploaded: refused here too.
+                let sizes: Vec<(String, u64)> = attachments
+                    .iter()
+                    .map(|meta| {
+                        let name = meta["name"].as_str().unwrap_or("file").to_owned();
+                        let size = meta["size"].as_u64().unwrap_or(0);
+                        (name, size)
+                    })
+                    .collect();
+                if let Some(problem) = crate::chat::uploads::limits_problem(&sizes) {
+                    anyhow::bail!(problem);
+                }
             }
             let mut data = json!({"text": text, "clientNonce": nonce, "attachments": attachments});
             // What the user pasted rather than typed: memory never takes it as the user's own words.

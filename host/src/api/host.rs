@@ -192,6 +192,8 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 "joinAccount": join_account.is_some(),
                 // Shells out to `tailscale`: keep it off the async workers.
                 "urls": tokio::task::spawn_blocking(move || crate::service::addresses(port)).await?,
+                // One set of attachment limits for every client (files, size and total).
+                "attachmentLimits": crate::chat::uploads::limits(),
             })
         }
         "refreshBackends" => {

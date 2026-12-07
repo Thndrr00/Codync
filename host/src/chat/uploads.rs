@@ -11,6 +11,36 @@ use std::path::{Path, PathBuf};
 
 /// Largest file accepted.
 pub const MAX_FILE: u64 = 100 * 1024 * 1024;
+/// Files one message may carry.
+pub const MAX_FILES: usize = 20;
+/// The most one message's files may weigh together.
+pub const MAX_TOTAL: u64 = 256 * 1024 * 1024;
+
+/// The limits every client shows and enforces before it uploads anything.
+pub fn limits() -> Value {
+    json!({
+        "maxFileSize": MAX_FILE,
+        "maxFiles": MAX_FILES,
+        "maxTotal": MAX_TOTAL,
+    })
+}
+
+/// Why a set of picked files can't all be attached, in the words every client shows. `files` are
+/// `(name, bytes)`, in the order they were picked: the first file over [`MAX_FILE`] is named, then
+/// too many files, then the running total. `None` means the set fits.
+pub fn limits_problem(files: &[(String, u64)]) -> Option<String> {
+    if let Some((name, _)) = files.iter().find(|(_, size)| *size > MAX_FILE) {
+        return Some(format!("{name} is larger than 100 MB."));
+    }
+    if files.len() > MAX_FILES {
+        return Some(format!("A message carries at most {MAX_FILES} files."));
+    }
+    let total: u64 = files.iter().map(|(_, size)| *size).sum();
+    if total > MAX_TOTAL {
+        return Some(format!("These files weigh more than {} MB together.", MAX_TOTAL / 1024 / 1024));
+    }
+    None
+}
 
 /// Inside a personal workspace, so reading an upload needs no extra approval.
 /// A group (no workspace) keeps its members' shared files in its data folder.
@@ -126,5 +156,17 @@ mod tests {
         assert!(path.starts_with(root));
         assert_eq!(path_of(root, &done), Some(path));
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn limits_name_the_first_problem() {
+        let file = |name: &str, size: u64| (name.to_owned(), size);
+        assert_eq!(limits_problem(&[file("a", 10), file("b", 20)]), None);
+        assert_eq!(limits_problem(&[file("big.bin", MAX_FILE + 1)]).unwrap(), "big.bin is larger than 100 MB.");
+        let many: Vec<(String, u64)> = (0..=MAX_FILES).map(|i| file(&format!("f{i}"), 1)).collect();
+        assert_eq!(limits_problem(&many).unwrap(), "A message carries at most 20 files.");
+        let heavy = vec![file("a", MAX_FILE), file("b", MAX_FILE), file("c", MAX_FILE)];
+        assert_eq!(limits_problem(&heavy).unwrap(), "These files weigh more than 256 MB together.");
+        assert_eq!(limits()["maxFiles"], MAX_FILES);
     }
 }
