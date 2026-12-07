@@ -75,7 +75,7 @@ export function registerServices(host: HostController, chatWindow: () => Browser
     }
     // The other session was chosen meanwhile: the window starts again with this one.
     if (existing && !existing.window.isDestroyed()) existing.window.destroy()
-    const window = pageWindow({ title: service.title, partition })
+    const window = pageWindow({ title: service.title, partition, remember: `service:${id}` })
     const origin = new URL(url).origin
     lockNavigation(window, origin)
     pages.set(id, { window, origin, partition })
@@ -113,7 +113,14 @@ export function registerServices(host: HostController, chatWindow: () => Browser
       existing.focus()
       return true
     }
-    const window = pageWindow({ title, width: 1100, height: 760, minWidth: 640, minHeight: 420 })
+    const window = pageWindow({
+      title,
+      width: 1100,
+      height: 760,
+      minWidth: 640,
+      minHeight: 420,
+      remember: `dashboard:${url.host}`,
+    })
     lockDashboard(window)
     window.on('closed', () => dashboards.delete(key))
     window.loadURL(key).catch(() => {

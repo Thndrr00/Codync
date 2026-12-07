@@ -1,6 +1,7 @@
 import { BrowserWindow, nativeTheme, shell } from 'electron'
 import { join } from 'node:path'
 import { localPage, sameOrigin } from './web-address'
+import { rememberBounds, restoreBounds } from './window-store'
 
 /**
  * The windows that show a page from outside Codync: a service of the person's own, or an engine's
@@ -16,13 +17,18 @@ interface PageWindowOptions {
   height?: number
   minWidth?: number
   minHeight?: number
+  /** Keeps this window's size and place between runs, under this key. */
+  remember?: string
 }
 
 /** A window of Codync that shows a page: hidden until it is ready, never its own menu, links out. */
 export function pageWindow(options: PageWindowOptions): BrowserWindow {
+  // The window opens where it was last time, when that screen still exists.
+  const saved = options.remember ? restoreBounds(options.remember) : null
   const window = new BrowserWindow({
-    width: options.width ?? 1280,
-    height: options.height ?? 820,
+    width: saved?.width ?? options.width ?? 1280,
+    height: saved?.height ?? options.height ?? 820,
+    ...(saved ? { x: saved.x, y: saved.y } : {}),
     minWidth: options.minWidth ?? 720,
     minHeight: options.minHeight ?? 480,
     title: options.title,
@@ -35,6 +41,25 @@ export function pageWindow(options: PageWindowOptions): BrowserWindow {
       ...(options.partition ? { partition: options.partition } : {}),
     },
   })
+  if (options.remember) {
+    const key = options.remember
+    // A maximized window's bounds are the screen's; the restored one is what a person expects.
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const save = () => {
+      if (window.isMaximized() || window.isFullScreen()) return
+      rememberBounds(key, window.getNormalBounds())
+    }
+    const later = () => {
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(save, 400)
+    }
+    window.on('resized', later)
+    window.on('moved', later)
+    window.on('close', () => {
+      if (timer) clearTimeout(timer)
+      save()
+    })
+  }
   window.on('ready-to-show', () => window.show())
   window.webContents.setIgnoreMenuShortcuts(true)
   // A link inside the page (its docs, its help) goes to the system browser.
