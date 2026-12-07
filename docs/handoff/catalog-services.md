@@ -83,7 +83,7 @@ Las dos tienen el mismo `catalog.toml` (hash idéntico) y árbol limpio. No se h
   confirmación y límite de 10 minutos; no hay rollback, auditoría ni actualización programada.
 - La actualización solo funciona si el servicio tiene comando guardado.
 - En el teléfono, Services es de solo lectura; el comando y la actualización son locales.
-- El TUI no tiene páginas de Tools/Services; usa `codync-host tools`.
+- El TUI no tiene páginas de Tools/Services; usa `codync-host tools` y `codync-host services`.
 - Un host anterior a estos cambios no conoce los métodos del catálogo; la app muestra el aviso.
 
 ## Al fusionar
