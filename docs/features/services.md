@@ -75,11 +75,14 @@ codync-host services clear gitea       # forget it and what was known of it
 codync-host services update gitea      # run the update line saved for it
 codync-host services update all        # every one with a newer release and a line
 codync-host services auto gitea off    # stop it checking by itself
+codync-host services doctor            # one verdict per service: ok, update, stale or an error
 codync-host services list --json       # the host's answer, as it is
 ```
 
 A check asks the instance its version and the project its latest release, exactly as the app does;
-a row that cannot be reached says why instead of hiding it.
+a row that cannot be reached says why instead of hiding it. `doctor` turns that into one verdict per
+configured service — `ok`, `update`, `stale` (not checked in a week) or an error — and exits non-zero
+when any of them is unreachable, so a cron job can watch the machine.
 
 ## Updates
 

@@ -59,6 +59,12 @@ enum Action {
         /// `on` or `off`.
         state: String,
     },
+    /// A one-line verdict per service: reachable, stale, or has a newer release.
+    Doctor {
+        /// The host's answer as it is.
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 pub async fn run(args: ServicesArgs) -> Result<()> {
@@ -196,7 +202,77 @@ pub async fn run(args: ServicesArgs) -> Result<()> {
             print(&state);
             Ok(())
         }
+        Action::Doctor { json } => {
+            let state = local_call_for(port, "servicesStatus", json!({}), Duration::from_secs(30)).await?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&diagnose(&state))?);
+                return Ok(());
+            }
+            let lines = diagnose(&state);
+            let Some(rows) = lines.as_array() else {
+                println!("This computer didn't answer with its services.");
+                return Ok(());
+            };
+            for row in rows {
+                let mark = match row["state"].as_str().unwrap_or_default() {
+                    "ok" => "✓",
+                    "update" => "↑",
+                    "stale" => "·",
+                    _ => "!",
+                };
+                println!(
+                    "{mark} {:<16} {}",
+                    row["id"].as_str().unwrap_or_default(),
+                    row["detail"].as_str().unwrap_or_default()
+                );
+            }
+            let broken = rows.iter().filter(|row| row["state"] == "error").count();
+            // A script wants to know: anything unreachable makes the command fail.
+            if broken > 0 {
+                anyhow::bail!("{broken} of {} services need attention", rows.len());
+            }
+            Ok(())
+        }
     }
+}
+
+/// How long a check stops being "recent": past it, doctor says the row is stale.
+const STALE: i64 = 7 * 24 * 60 * 60 * 1000;
+
+/// One verdict per configured service: `error`, `update`, `stale` or `ok`, with the reason.
+fn diagnose(state: &Value) -> Value {
+    let day = crate::store::now_ms();
+    let rows: Vec<Value> = state["services"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(_, entry)| entry["url"].is_string())
+        .map(|(id, entry)| {
+            let name = entry["name"].as_str().unwrap_or(id);
+            let (state, detail) = if let Some(error) = entry["error"].as_str() {
+                ("error", format!("{name}: {error}"))
+            } else if entry["updateAvailable"] == true {
+                let versions = match (entry["version"].as_str(), entry["latest"].as_str()) {
+                    (Some(version), Some(latest)) => format!("{version} → {latest}"),
+                    (None, Some(latest)) => format!("→ {latest}"),
+                    _ => String::new(),
+                };
+                ("update", format!("{name}: {versions} · update available"))
+            } else {
+                match entry["checkedAt"].as_i64() {
+                    Some(checked) if day - checked <= STALE => {
+                        ("ok", format!("{name}: checked {} day(s) ago", (day - checked) / (24 * 60 * 60 * 1000)))
+                    }
+                    Some(checked) => {
+                        ("stale", format!("{name}: not checked in {} days", (day - checked) / (24 * 60 * 60 * 1000)))
+                    }
+                    None => ("stale", format!("{name}: not checked yet")),
+                }
+            };
+            json!({"id": id, "state": state, "detail": detail})
+        })
+        .collect();
+    json!({"services": rows})
 }
 
 /// The services that have an address: the ones a check can reach.
@@ -282,6 +358,41 @@ mod tests {
         assert_eq!(ids, vec!["gitea".to_owned(), "omniroute".to_owned()]);
         // Nothing at all: no error, just an empty list the caller explains.
         assert!(ids_with_address(&json!({"services": {}})).is_empty());
+    }
+
+    #[test]
+    fn doctor_names_what_is_wrong_and_what_is_merely_old() {
+        let day = 24 * 60 * 60 * 1000;
+        let now = crate::store::now_ms();
+        let state = json!({"services": {
+            "gitea": {"name": "Gitea", "url": "https://git.example.com/", "checkedAt": now, "error": null,
+                "updateAvailable": false, "version": "1.22.0", "latest": "1.22.0"},
+            "forgejo": {"name": "Forgejo", "url": "https://code.example.com/", "checkedAt": now, "error": null,
+                "updateAvailable": true, "version": "1.22.0", "latest": "1.23.0"},
+            "penpot": {"name": "Penpot", "url": "https://design.example.com/", "checkedAt": now - 30 * day,
+                "error": null, "updateAvailable": false},
+            "outline": {"name": "Outline", "url": "https://docs.example.com/", "checkedAt": null, "error": null,
+                "updateAvailable": false},
+            "adguard-home": {"name": "AdGuard Home", "url": "https://dns.example.com/", "checkedAt": now,
+                "error": "nothing answers", "updateAvailable": false},
+            // No address: not a row doctor judges.
+            "penpot-copy": {"name": "Penpot", "url": null}
+        }});
+        let rows = diagnose(&state);
+        let rows = rows["services"].as_array().unwrap();
+        let by_id = |id: &str| rows.iter().find(|row| row["id"] == id).unwrap();
+        assert_eq!(by_id("gitea")["state"], "ok");
+        assert_eq!(by_id("forgejo")["state"], "update");
+        assert!(by_id("forgejo")["detail"].as_str().unwrap().contains("1.22.0 → 1.23.0"));
+        assert_eq!(by_id("penpot")["state"], "stale");
+        assert!(by_id("penpot")["detail"].as_str().unwrap().contains("30 days"));
+        assert_eq!(by_id("outline")["state"], "stale");
+        assert!(by_id("outline")["detail"].as_str().unwrap().contains("not checked yet"));
+        assert_eq!(by_id("adguard-home")["state"], "error");
+        assert!(by_id("adguard-home")["detail"].as_str().unwrap().contains("nothing answers"));
+        assert!(rows.iter().all(|row| row["id"] != "penpot-copy"), "an unconfigured service is not judged");
+        // Nothing configured is not a failure.
+        assert_eq!(diagnose(&json!({"services": {}}))["services"].as_array().unwrap().len(), 0);
     }
 
     #[test]
