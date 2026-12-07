@@ -15,10 +15,10 @@ public enum AgentesValue: Decodable, Sendable {
         let box = try decoder.singleValueContainer()
         if box.decodeNil() {
             self = .null
-        } else if let value = try? box.decode(Bool.self) {
-            self = .bool(value)
         } else if let value = try? box.decode(Double.self) {
             self = .number(value)
+        } else if let value = try? box.decode(Bool.self) {
+            self = .bool(value)
         } else if let value = try? box.decode(String.self) {
             self = .string(value)
         } else if let value = try? box.decode([AgentesValue].self) {
@@ -99,4 +99,14 @@ public extension HostClient {
     func wakeVerdict(_ body: some Encodable) async throws -> AgentesValue { try await call("wakeVerdict", body) }
     func roomClear(_ body: some Encodable) async throws -> AgentesValue { try await call("roomClear", body) }
     func roomRank(_ body: some Encodable) async throws -> AgentesValue { try await call("roomRank", body) }
+    func keyLineRetry(_ body: some Encodable) async throws -> AgentesValue { try await call("keyLineRetry", body) }
+    func rateLimited(_ body: some Encodable) async throws -> AgentesValue { try await call("rateLimited", body) }
+    func followDue(_ body: some Encodable) async throws -> AgentesValue { try await call("followDue", body) }
+    func followMaySchedule(_ body: some Encodable) async throws -> AgentesValue { try await call("followMaySchedule", body) }
+    func followVerdict(_ body: some Encodable) async throws -> AgentesValue { try await call("followVerdict", body) }
+    func consultExpires(_ body: some Encodable) async throws -> AgentesValue { try await call("consultExpires", body) }
+    func consultChainOk(_ body: some Encodable) async throws -> AgentesValue { try await call("consultChainOk", body) }
+    func officeWithin(_ body: some Encodable) async throws -> AgentesValue { try await call("officeWithin", body) }
+    func routineMakeWay(_ body: some Encodable) async throws -> AgentesValue { try await call("routineMakeWay", body) }
+    func devicePowerRefusal(_ body: some Encodable) async throws -> AgentesValue { try await call("devicePowerRefusal", body) }
 }

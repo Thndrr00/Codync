@@ -77,5 +77,15 @@ export function agentesChatRest(host: HostClient) {
     wakeVerdict(body: Body = {}) { return host.call<unknown>('wakeVerdict', body) },
     roomClear(body: Body = {}) { return host.call<unknown>('roomClear', body) },
     roomRank(body: Body = {}) { return host.call<unknown>('roomRank', body) },
+    keyLineRetry(body: Body = {}) { return host.call<unknown>('keyLineRetry', body) },
+    rateLimited(body: Body = {}) { return host.call<unknown>('rateLimited', body) },
+    followDue(body: Body = {}) { return host.call<unknown>('followDue', body) },
+    followMaySchedule(body: Body = {}) { return host.call<unknown>('followMaySchedule', body) },
+    followVerdict(body: Body = {}) { return host.call<unknown>('followVerdict', body) },
+    consultExpires(body: Body = {}) { return host.call<unknown>('consultExpires', body) },
+    consultChainOk(body: Body = {}) { return host.call<unknown>('consultChainOk', body) },
+    officeWithin(body: Body = {}) { return host.call<unknown>('officeWithin', body) },
+    routineMakeWay(body: Body = {}) { return host.call<unknown>('routineMakeWay', body) },
+    devicePowerRefusal(body: Body = {}) { return host.call<unknown>('devicePowerRefusal', body) },
   }
 }

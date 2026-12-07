@@ -57,7 +57,7 @@ fn owned(values: &[Value]) -> Vec<String> {
 pub fn from_body(body: &Value) -> Value {
     let appended = body["appended"].as_array().cloned().unwrap_or_default();
     let landed = owned(&body["landed"].as_array().cloned().unwrap_or_default());
-    decision(&appended, &landed, body["openedAt"].as_i64().unwrap_or(crate::store::now_ms()))
+    decision(&appended, &landed, body["openedAt"].as_i64().unwrap_or_else(crate::store::now_ms))
 }
 
 #[cfg(test)]

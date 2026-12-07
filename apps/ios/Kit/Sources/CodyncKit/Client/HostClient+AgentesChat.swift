@@ -7,14 +7,14 @@ public struct PresenceStatus: Decodable, Sendable {
     public let until: Int64?
 }
 
-public struct SetupStep: Decodable, Sendable, Identifiable {
+public struct AgentesSetupStep: Decodable, Sendable, Identifiable {
     public let id: String
     public let done: Bool
     public let label: String
 }
 
 public struct SetupChecklist: Decodable, Sendable {
-    public let steps: [SetupStep]
+    public let steps: [AgentesSetupStep]
     public let done: Int
     public let total: Int
     public let complete: Bool
@@ -178,13 +178,15 @@ public struct SavepointEventAnswer: Decodable, Sendable {
 public extension HostClient {
     func presence(botId: String) async throws -> PresenceStatus? {
         struct Res: Decodable { var status: PresenceStatus? }
-        return try await call("botPresence", ["botId": botId]).status
+        let res: Res = try await call("botPresence", ["botId": botId])
+        return res.status
     }
 
     func setPresence(botId: String, status: String, until: Int64? = nil) async throws -> PresenceStatus? {
         struct Body: Encodable { let botId: String; let status: String; let until: Int64? }
         struct Res: Decodable { var status: PresenceStatus? }
-        return try await call("botPresence", Body(botId: botId, status: status, until: until)).status
+        let res: Res = try await call("botPresence", Body(botId: botId, status: status, until: until))
+        return res.status
     }
 
     func setup(botId: String) async throws -> SetupChecklist {

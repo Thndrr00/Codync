@@ -117,6 +117,13 @@ reason, cap unrequested wakes, score the signals that wake a standby computer, a
 shared machine. Each has tests, an API method and the same named bridge in all four clients. No
 build was run at the author's request.
 
+An eighth pass added six more host rules: `chat/{key_line,follow_through,consultation,office_limits,
+routine_firing,device_power}.rs`. They serialize runs parked on one API key, bound self-returns,
+expire agent consultations, cap Office parsing, serialize routine runs and refuse simulator power
+with stable codes. Each has tests, an API method and the same named bridge in all four clients.
+A bridge audit also fixed four real build errors: a Swift `SetupStep` redeclaration, two Swift
+generic-inference failures, and two missing Kotlin imports (`decodeFromJsonElement`, `add`).
+
 Not taken from this pass: catalog/Storybook tooling, CI and picture-sealing, product analytics,
 onboarding, billing, roles/tenancy, right hand, live files/office, server push and canvas screens.
 The KPI number extractor (`caa9b3c9e7`) and the global job-lane slots (`24cc431a06`) were also left

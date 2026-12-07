@@ -31,7 +31,8 @@ pub fn unmention(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for (at, ch) in chars.iter().enumerate() {
         let next_is_word = chars.get(at + 1).is_some_and(|c| c.is_alphanumeric() || *c == '_');
-        if *ch != '@' || !next_is_word {
+        let part_of_email = at > 0 && chars[at - 1].is_alphanumeric();
+        if *ch != '@' || !next_is_word || part_of_email {
             out.push(*ch);
         }
     }

@@ -78,6 +78,50 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         "listOpenItems" | "dismissOpenItem" | "listBookmarks" | "saveBookmark" | "deleteBookmark" => {
             crate::chat::open_items::api_call(hub, method, &b)?
         }
+        "keyLineRetry" => json!({"retryAt": crate::chat::key_line::retry_at(
+            crate::store::now_ms(),
+            b["aheadAt"].as_i64(),
+            b["callOut"] == true,
+            b["person"] == true,
+        )}),
+        "rateLimited" => json!({"limited": crate::chat::key_line::rate_limited(
+            u16::try_from(b["status"].as_u64().unwrap_or(0)).unwrap_or(0),
+            b["retryable"] == true,
+        )}),
+        "followDue" => json!({"valid": crate::chat::follow_through::valid_due(
+            b["due"].as_i64().unwrap_or(0),
+            crate::store::now_ms(),
+        )}),
+        "followMaySchedule" => json!({"allowed": crate::chat::follow_through::may_schedule(
+            usize::try_from(b["runCount"].as_u64().unwrap_or(0)).unwrap_or(usize::MAX),
+            usize::try_from(b["conversationCount"].as_u64().unwrap_or(0)).unwrap_or(usize::MAX),
+        )}),
+        "followVerdict" => json!({"verdict": crate::chat::follow_through::verdict(
+            b["probability"].as_f64(),
+            b["choice"].as_str(),
+        )}),
+        "consultExpires" => json!({"expired": crate::chat::consultation::expired(
+            b["state"].as_str().unwrap_or("working"),
+            b["since"].as_i64().unwrap_or(0),
+            crate::store::now_ms(),
+        )}),
+        "consultChainOk" => json!({"ok": crate::chat::consultation::chain_ok(
+            usize::try_from(b["depth"].as_u64().unwrap_or(0)).unwrap_or(usize::MAX)
+        )}),
+        "officeWithin" => json!({"within": crate::chat::office_limits::within(
+            str_arg(&b, "kind")?,
+            b["value"].as_u64().unwrap_or(0),
+        )}),
+        "routineMakeWay" => json!({"verdict": crate::chat::routine_firing::make_way(
+            b["state"].as_str().unwrap_or("queued"),
+            b["silentMs"].as_i64().unwrap_or(0),
+        )}),
+        "devicePowerRefusal" => json!({"refusal": crate::chat::device_power::refusal(
+            b["protocolOk"] == true,
+            b["simulator"] == true,
+            b["toolMissing"] == true,
+            b["busy"] == true,
+        )}),
         "cronNext" => crate::chat::cron::from_body(&b),
         "tokenVerdict" => json!({"verdict": crate::chat::run_tool_token::verify(
             b["prefixOk"] == true,
@@ -171,7 +215,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             b["hashed"].as_str(),
             str_arg(&b, "suppliedHash")?,
             b["tries"].as_u64().unwrap_or(0),
-            b["now"].as_i64().unwrap_or(crate::store::now_ms()),
+            b["now"].as_i64().unwrap_or_else(crate::store::now_ms),
             b["sentAt"].as_i64().unwrap_or(0),
         )}),
         "missionLimits" => crate::chat::mission_limits::table(),
@@ -276,7 +320,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         )}),
         "arrivesNow" => json!({"now": crate::chat::chat_scroll::arrives_now(
             b["createdAt"].as_i64(),
-            b["openedAt"].as_i64().unwrap_or(crate::store::now_ms()),
+            b["openedAt"].as_i64().unwrap_or_else(crate::store::now_ms),
         )}),
         "savepointEvent" => crate::chat::savepoint_event::event(&b),
         "waitingOnYou" => crate::chat::waiting_on_you::list(
@@ -296,7 +340,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             b["visible"].as_bool().unwrap_or(true),
             b["focused"].as_bool().unwrap_or(true),
             b["pointerOver"].as_bool().unwrap_or(false),
-            b["lastInput"].as_i64().unwrap_or(crate::store::now_ms()),
+            b["lastInput"].as_i64().unwrap_or_else(crate::store::now_ms),
             crate::store::now_ms(),
         ),
         "outageNotice" => crate::chat::outage_notice::notice(

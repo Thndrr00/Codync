@@ -15,7 +15,7 @@ pub fn clean(text: &str) -> String {
         let cp = *ch as u32;
         let tag = (0xE0000..=0xE007F).contains(&cp);
         let flag_tag =
-            cp >= 0xE0020 && cp <= 0xE007E && chars.get(at.wrapping_sub(1)).is_some_and(|c| *c == '\u{1F3F4}');
+            (0xE0020..=0xE007E).contains(&cp) && chars.get(at.wrapping_sub(1)).is_some_and(|c| *c == '\u{1F3F4}');
         let bidi = (0x202A..=0x202E).contains(&cp) || (0x2066..=0x2069).contains(&cp);
         if !bidi && !tag || flag_tag {
             out.push(*ch);
@@ -34,7 +34,6 @@ pub fn neutralize(source: &str, text: &str, max: usize) -> Value {
         let close = format!("</{marker}");
         body = body.replace(&open, "[marker removed]").replace(&close, "[marker removed]");
     }
-    let mut body = body;
     if body.chars().count() > max {
         let cut: String = body.chars().take(max).collect();
         let extra = body.chars().count() - max;

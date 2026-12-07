@@ -215,4 +215,34 @@ impl Client {
     pub async fn room_rank(&self, body: &Value) -> Result<Value, String> {
         self.agentes_call("roomRank", body).await
     }
+    pub async fn key_line_retry(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("keyLineRetry", body).await
+    }
+    pub async fn rate_limited(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("rateLimited", body).await
+    }
+    pub async fn follow_due(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("followDue", body).await
+    }
+    pub async fn follow_may_schedule(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("followMaySchedule", body).await
+    }
+    pub async fn follow_verdict(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("followVerdict", body).await
+    }
+    pub async fn consult_expires(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("consultExpires", body).await
+    }
+    pub async fn consult_chain_ok(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("consultChainOk", body).await
+    }
+    pub async fn office_within(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("officeWithin", body).await
+    }
+    pub async fn routine_make_way(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("routineMakeWay", body).await
+    }
+    pub async fn device_power_refusal(&self, body: &Value) -> Result<Value, String> {
+        self.agentes_call("devicePowerRefusal", body).await
+    }
 }

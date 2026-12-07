@@ -29,7 +29,7 @@ pub fn verify(
     } else {
         match state {
             "waiting_input" if waiting_machine => "bridge.reconnecting",
-            "waiting" => "bridge.run_waiting",
+            "waiting_input" | "waiting" => "bridge.run_waiting",
             "running" => "ok",
             _ => "bridge.run_ended",
         }
