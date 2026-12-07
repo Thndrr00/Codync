@@ -70,7 +70,7 @@ export function PromptTemplates({ botId, insert, close }: { botId: string; inser
     setValues({})
     setPreview(null)
     // The host fills what it knows (`{{bot}}`, `{{date}}`) and names the required variables still empty.
-    void run(template, {})
+    await run(template, {})
   }
 
   const save = async () => {

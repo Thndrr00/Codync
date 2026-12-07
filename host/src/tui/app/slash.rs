@@ -237,7 +237,11 @@ mod tests {
     }
 
     fn names(app: &super::App) -> Vec<String> {
-        app.slash_commands().into_iter().filter(|c| c.name != "replies").map(|c| c.name).collect()
+        app.slash_commands()
+            .into_iter()
+            .filter(|c| !["replies", "template"].contains(&c.name.as_str()))
+            .map(|c| c.name)
+            .collect()
     }
 
     fn key(code: KeyCode) -> KeyEvent {
@@ -286,7 +290,7 @@ mod tests {
         let mut app = app_with(&json!({"id": "b", "name": "Bot", "skills": ["pdf"], "fastModeSupport": "offered"}));
         app.drafts.insert("b".into(), super::Editor::with("/"));
         assert!(app.slash_key(key(KeyCode::Up)), "up wraps to the last row");
-        assert_eq!(app.slash_selected(3), 2);
+        assert_eq!(app.slash_selected(4), 3);
         assert!(app.slash_key(key(KeyCode::Enter)), "Return on a skill fills it in");
         assert_eq!(app.draft().text, "/pdf ");
         assert!(names(&app).is_empty(), "the list closes once the name is done");
