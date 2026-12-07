@@ -25,6 +25,7 @@ import { UsageSection } from './UsageLimits'
 import { ThemePaletteSection } from './ThemePaletteSection'
 import { ChatAppearanceSection } from './ChatAppearanceSection'
 import { EnterpriseSection } from './EnterpriseSection'
+import { SignInProvidersSection } from './SignInProvidersSection'
 import { PeopleSection } from './PeopleSection'
 import { DiagnosticsButton } from './DiagnosticsButton'
 import { GettingStartedSection } from './GettingStartedSection'
@@ -232,6 +233,7 @@ function GeneralSettings({ onExtensions, onAccess }: { onExtensions?: () => void
         <SwitchRow title="Show agent logos" detail="Marks each bot with its agent's logo when your bots use more than one agent." on={agentLogos} onChange={setAgentLogos} />
       </CardSection>
       <EnterpriseSection />
+      <SignInProvidersSection />
       <PeopleSection />
       <ServerSettingsSection />
       <ChatAppearanceSection />

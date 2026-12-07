@@ -21,6 +21,22 @@ interface Saved {
   expiresAt: number
 }
 
+/** One configured OpenID Connect provider, as the sign-in sheet offers it. */
+interface SignInProvider {
+  provider: string
+  name: string
+}
+
+interface StartedSignIn {
+  url: string
+  state: string
+}
+
+interface SignInResult {
+  status: 'pending' | 'done'
+  session?: MemberSignedIn
+}
+
 function saved(): Saved | null {
   try {
     const raw = localStorage.getItem(STORAGE)
@@ -35,10 +51,11 @@ function saved(): Saved | null {
 
 /**
  * Signing in as a member on this computer (docs/features/people.md): redeem the invitation code the
- * owner gave you, or the company email your directory invited. The host answers with a member
- * session token, and every call after that acts as that person: their bots, chats and connectors,
- * and nothing of the owner's. The token is a session on the computer's own API, so ending it in
- * People revokes it here too.
+ * owner gave you, use the company email your directory invited, or continue with one of the
+ * configured Google, Microsoft or Okta providers, which opens the browser and waits for the host.
+ * The host answers with a member session token, and every call after that acts as that person:
+ * their bots, chats and connectors, and nothing of the owner's. The token is a session on the
+ * computer's own API, so ending it in People revokes it here too.
  */
 export function MemberSignInSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const tr = useTr()
@@ -51,6 +68,8 @@ export function MemberSignInSheet({ open, onClose }: { open: boolean; onClose: (
   const [profile, setProfile] = useState<MemberProfile | null>(null)
   const [computer, setComputer] = useState('')
   const [connectors, setConnectors] = useState<string[]>([])
+  const [providers, setProviders] = useState<SignInProvider[]>([])
+  const [waiting, setWaiting] = useState<string | null>(null)
 
   const owner = () => {
     const local = app.host.local
@@ -85,6 +104,20 @@ export function MemberSignInSheet({ open, onClose }: { open: boolean; onClose: (
       setSession(null)
       setProfile(null)
     })
+  }, [open, app])
+
+  // Only the providers this computer configured: a deployment with none offers no button.
+  useEffect(() => {
+    if (!open) {
+      setWaiting(null)
+      return
+    }
+    const local = owner()
+    if (!local) return
+    void new LoopbackTransport(local.baseURL, local.token)
+      .call('signInSettings', {}, 20_000)
+      .then((answer) => setProviders((answer as { providers?: SignInProvider[] }).providers ?? []))
+      .catch(() => setProviders([]))
   }, [open, app])
 
   const start = async (found: MemberSignedIn) => {
@@ -128,6 +161,56 @@ export function MemberSignInSheet({ open, onClose }: { open: boolean; onClose: (
     }
     setBusy(false)
   }
+  /** Opens the provider's page and waits for the host to finish the sign-in. */
+  const signInWith = async (provider: string) => {
+    const local = owner()
+    if (!local) return
+    setBusy(true)
+    setError(null)
+    try {
+      const started = await new LoopbackTransport(local.baseURL, local.token).call(
+        'memberSignInStart',
+        { provider, name: tr('Codync desktop'), platform: PLATFORM },
+        20_000,
+      ) as StartedSignIn
+      window.codync.app.openExternal(started.url)
+      setWaiting(started.state)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason))
+    }
+    setBusy(false)
+  }
+  // The browser finishes the sign-in; this asks the host for its answer until it has one.
+  useEffect(() => {
+    if (!open || !waiting) return
+    let cancelled = false
+    const poll = async () => {
+      const local = owner()
+      if (!local) return
+      const transport = new LoopbackTransport(local.baseURL, local.token)
+      while (!cancelled) {
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+        if (cancelled) return
+        try {
+          const answer = await transport.call('memberSignInResult', { state: waiting }, 20_000) as SignInResult
+          if (answer.status === 'done' && answer.session) {
+            await start(answer.session)
+            setError(null)
+            setWaiting(null)
+            return
+          }
+        } catch (reason) {
+          setError(reason instanceof Error ? reason.message : String(reason))
+          setWaiting(null)
+          return
+        }
+      }
+    }
+    void poll()
+    return () => {
+      cancelled = true
+    }
+  }, [open, waiting, app])
   const signOut = () => {
     localStorage.removeItem(STORAGE)
     setSession(null)
@@ -167,6 +250,33 @@ export function MemberSignInSheet({ open, onClose }: { open: boolean; onClose: (
         </VStack>
       ) : (
         <VStack gap={10} className="settings-stack">
+          {providers.length ? (
+            <VStack gap={6} className="settings-stack">
+              <Text size="caption" tone="secondary">
+                {tr('Sign in with your company account.')}
+              </Text>
+              <HStack gap={6} wrap>
+                {providers.map((item) => (
+                  <Button
+                    key={item.provider}
+                    kind="secondary"
+                    disabled={busy || waiting !== null}
+                    onClick={() => void signInWith(item.provider)}
+                  >
+                    {item.name}
+                  </Button>
+                ))}
+              </HStack>
+              {waiting ? (
+                <HStack gap={6}>
+                  <Text size="caption" tone="secondary">
+                    {tr('Finish signing in in your browser, then come back.')}
+                  </Text>
+                  <Button kind="secondary" onClick={() => setWaiting(null)}>{tr('Cancel')}</Button>
+                </HStack>
+              ) : null}
+            </VStack>
+          ) : null}
           <Text size="caption" tone="secondary">
             {tr('Paste the invitation code the owner gave you. It works once, and this app then acts as you.')}
           </Text>
