@@ -4910,6 +4910,27 @@ fn agent_profiles_view() -> Value {
     })
 }
 
+/// Teach mode from AppuBot.
+fn teach_view() -> Value {
+    use crate::bdots_teach as t;
+
+    let events = vec![
+        json!({"kind": "click", "x": 10.0, "y": 20.0, "count": 1, "ax": {"title": "Send", "role": "button"}}),
+        json!({"kind": "typed", "text": "hello"}),
+        json!({"kind": "key", "key": "s", "modifiers": ["cmd"]}),
+    ];
+    let steps = t::steps_of(&events);
+    json!({
+        "headline": format!("{} · {} · {}", steps.len(), t::MAX_EVENTS, t::MAX_SHOTS),
+        "tone": if !steps.is_empty() { "good" } else { "secondary" },
+        "icon": "hand.point.up.left",
+        "steps": steps.len(),
+        "shots": t::shots_of(&events, t::MAX_SHOTS).len(),
+        "place": t::taught_on(false, false, "Mac"),
+        "summary": t::summary(steps.len(), 0, events.len()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5160,6 +5181,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "voicetext": voice_text_view(),
         "msgsearch": message_search_view(),
         "agentprofiles": agent_profiles_view(),
+        "teachsteps": teach_view(),
         "description": description,
         "model": model,
         "provider": provider,

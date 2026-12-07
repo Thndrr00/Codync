@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let teachsteps = &data["teachsteps"];
+    if teachsteps.is_object() {
+        line(buf, &mut y, tr("Teach mode").into_owned(), t.bold.patch(t.panel));
+        let headline = teachsteps["headline"].as_str().unwrap_or("");
+        let steps = teachsteps["steps"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {steps} steps"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let agentprofiles = &data["agentprofiles"];
     if agentprofiles.is_object() {
         line(buf, &mut y, tr("Agent profiles").into_owned(), t.bold.patch(t.panel));

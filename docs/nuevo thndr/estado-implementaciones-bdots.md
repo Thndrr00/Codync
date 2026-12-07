@@ -124,6 +124,16 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Modo enseñar de AppuBot (25 adiciones + UI en 4 clientes)
+
+`bdots_teach.rs` añade 14 helpers puros y 11 constantes adaptados de
+`apps/desktop/src/main/core/services/teach.ts` de **AppuBot** (Apache 2.0): una grabación convertida en
+pasos legibles (clic/doble/triple con su etiqueta y rol, clic derecho con modificadores, arrastre con
+origen y destino, texto escrito, teclas, desplazamiento), muestreo de capturas, dónde se dio la demo
+(equipo, servidor propio o computer a través de su pantalla), si un toque es clic o arrastre y si una
+tirada de texto se une a la anterior. El endpoint `botInsights` añade el campo `teachsteps`; la sección
+«Teach mode» se muestra en los cuatro clientes. Reutiliza `bdots_desk` y `bdots_agent_input`.
+
 ## Perfiles de agente de AppuBot (27 adiciones + UI en 4 clientes)
 
 `bdots_provider_profiles.rs` añade 19 helpers puros y 8 constantes adaptados de

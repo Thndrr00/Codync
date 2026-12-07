@@ -200,8 +200,17 @@ data class BotInsights(
     val voicetext: InsightVoiceText = InsightVoiceText(),
     val msgsearch: InsightMessageSearch = InsightMessageSearch(),
     val agentprofiles: InsightAgentProfiles = InsightAgentProfiles(),
+    val teachsteps: InsightTeach = InsightTeach(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed teach mode summary. */
+@Serializable
+data class InsightTeach(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val steps: Int = 0, val shots: Int = 0, val place: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed agent profile summary. */
