@@ -61,6 +61,21 @@ export interface InsightStorage {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightGroups {
+  headline: string
+  tone: string
+  icon: string
+  members: number
+  mentions: number
+  answering: number
+  lead: string
+  paused: boolean
+  tile: number
+  preview: string
+  reply: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -2919,6 +2934,7 @@ export interface BotInsights {
   composio: InsightComposio
   computerrules: InsightComputerRules
   storage: InsightStorage
+  groups: InsightGroups
   routines: InsightRoutine[]
   usage: {
     used: number

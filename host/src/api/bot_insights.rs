@@ -5094,6 +5094,37 @@ fn storage_view() -> Value {
     })
 }
 
+/// Group rooms from AppuBot.
+fn groups_view() -> Value {
+    use crate::bdots_groups as g;
+
+    let members = vec![
+        json!({"id": "b1", "name": "Ada", "chief": true}),
+        json!({"id": "b2", "name": "Bo", "chief": false}),
+        json!({"id": "b3", "name": "Lead Scout", "chief": false}),
+    ];
+    let lead = g::group_lead(&members, None);
+    let text = "@Bo take the logs, @everyone else stands by";
+    let named = g::mentioned(&members, text);
+    let answering = g::recipients("user", None, &named, &members, lead.as_ref());
+    let tile = g::tile_layout(members.len(), 100.0);
+    let reply = g::reply_text(&[json!({"type": "text", "text": "On it."})], None);
+    json!({
+        "headline": format!("{} · {} · {}", members.len(), g::HOPS_MAX, g::strip_no_reply("On it.\nNO_REPLY")),
+        "tone": if g::is_paused(g::HOPS_MAX) { "attention" } else { "good" },
+        "icon": "person.3",
+        "members": members.len(),
+        "mentions": named.len(),
+        "answering": answering.len(),
+        "lead": lead.clone().map(|lead| lead["name"].clone()).unwrap_or_default(),
+        "paused": g::is_paused(2),
+        "tile": tile["avatar"].clone(),
+        "preview": g::preview("bot", Some("Ada"), "On  it."),
+        "reply": reply,
+        "summary": g::summary(members.len(), named.len(), 2),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5353,6 +5384,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "composio": composio_view(),
         "computerrules": computer_rules_view(),
         "storage": storage_view(),
+        "groups": groups_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -96,6 +96,7 @@ mod bdots_fresh;
 mod bdots_fsm;
 mod bdots_github;
 mod bdots_greeting;
+mod bdots_groups;
 mod bdots_handoffs;
 mod bdots_health;
 mod bdots_history;

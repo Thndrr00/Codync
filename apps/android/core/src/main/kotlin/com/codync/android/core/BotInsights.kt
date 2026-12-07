@@ -209,6 +209,7 @@ data class BotInsights(
     val composio: InsightComposio = InsightComposio(),
     val computerrules: InsightComputerRules = InsightComputerRules(),
     val storage: InsightStorage = InsightStorage(),
+    val groups: InsightGroups = InsightGroups(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -254,6 +255,16 @@ data class InsightStorage(
     val spaces: Long = 0, val stale: Long = 0, val kept: Long = 0,
     val freed: String = "", val share: Long = 0, val sweep: String = "",
     val cleaned: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed group room summary. */
+@Serializable
+data class InsightGroups(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val members: Long = 0, val mentions: Long = 0, val answering: Long = 0,
+    val lead: String = "", val paused: Boolean = false, val tile: Long = 0,
+    val preview: String = "", val reply: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

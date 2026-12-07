@@ -136,6 +136,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let groups = &data["groups"];
+    if groups.is_object() {
+        line(buf, &mut y, tr("Group room").into_owned(), t.bold.patch(t.panel));
+        let headline = groups["headline"].as_str().unwrap_or("");
+        let members = groups["members"].as_u64().unwrap_or(0);
+        let lead = groups["lead"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{headline} - {members} members - lead {lead}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

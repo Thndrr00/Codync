@@ -206,6 +206,7 @@ public struct BotInsights: Decodable, Sendable {
     public let composio: InsightComposio
     public let computerrules: InsightComputerRules
     public let storage: InsightStorage
+    public let groups: InsightGroups
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -300,6 +301,22 @@ public struct InsightStorage: Decodable, Sendable {
     public let share: Int
     public let sweep: String
     public let cleaned: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed group room summary.
+public struct InsightGroups: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let members: Int
+    public let mentions: Int
+    public let answering: Int
+    public let lead: String
+    public let paused: Bool
+    public let tile: Int
+    public let preview: String
+    public let reply: String
     public let summary: [InsightSummaryRow]
 }
 

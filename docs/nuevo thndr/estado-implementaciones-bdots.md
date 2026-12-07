@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Salas de bots de AppuBot (29 adiciones + UI en 4 clientes)
+
+`bdots_groups.rs` añade 20 helpers puros y 9 constantes adaptados de `packages/chat-core/src/groups.ts`
+y `apps/desktop/src/main/core/services/groups.ts` de **AppuBot** (Apache 2.0): el silencio (`NO_REPLY`,
+también vestido como `**NO_REPLY**` o `(NO REPLY)`, quitado de una respuesta larga sin tocar frases como
+«the bank sent no reply»), la reacción de vuelta (`🙏` ante una queja), el jefe de la sala (el elegido,
+si no el primer `chief`), quién nombra un mensaje con `@Nombre` (el nombre más largo primero, `@everyone`
+y `@all`), sus enlaces de mención fuera del código, quién responde (los nombrados; del usuario al jefe o
+todos; de un miembro al jefe; del jefe a nadie; nunca el autor), la pausa tras el tope de saltos, cómo
+se nombra al autor, la vista previa de la sala, el título de un hilo, la lista de miembros con el jefe
+marcado, el texto que recibe un miembro con las reglas, la unión de varios mensajes en un turno, el
+prefacio de un mensaje entre bots, el texto de una respuesta (solo sus partes de texto) y la posición de
+los avatares en el mosaico (polígono regular). El endpoint `botInsights` añade el campo `groups`; la
+sección «Group room» se muestra en los cuatro clientes. Reutiliza `bdots_agent_input` y `bdots_desk`.
+
 ## Espacio y limpieza de AppuBot (24 adiciones + UI en 4 clientes)
 
 `bdots_storage.rs` añade 17 helpers puros y 7 constantes adaptados de

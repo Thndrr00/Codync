@@ -50,6 +50,10 @@ struct BotInsightsSection: View {
                     Text(storage.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Freed")): \(storage.freed)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Cleaned")): \(storage.cleaned)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let groups = insights.groups
+                    Text(groups.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Members")): \(groups.members)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Lead")): \(groups.lead)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -79,6 +79,14 @@ import com.codync.android.design.*
                 row { ValueRow("Sweep", storage.sweep) }
                 row { ValueRow("Cleaned", storage.cleaned) }
             }
+            val groups = insights.groups
+            CardSection("Group room") {
+                row { Text(groups.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Members", groups.members.toString()) }
+                row { ValueRow("Lead", groups.lead) }
+                row { ValueRow("Mentions", groups.mentions.toString()) }
+                row { ValueRow("Paused", if (groups.paused) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
