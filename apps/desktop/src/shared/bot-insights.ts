@@ -22,6 +22,18 @@ export interface InsightMcpRemote {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightComposio {
+  headline: string
+  tone: string
+  icon: string
+  signedIn: boolean
+  tools: number
+  text: string
+  failed: boolean
+  expiresAt: number | null
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -2877,6 +2889,7 @@ export interface BotInsights {
   powerlid: InsightPowerLid
   inputsteps: InsightInputSteps
   mcpremote: InsightMcpRemote
+  composio: InsightComposio
   routines: InsightRoutine[]
   usage: {
     used: number

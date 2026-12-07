@@ -56,6 +56,13 @@ import com.codync.android.design.*
                 row { ValueRow("Signed in", mcpremote.signedIn.toString()) }
                 row { ValueRow("Secure", if (mcpremote.secure) "Yes" else "No") }
             }
+            val composio = insights.composio
+            CardSection("Composio") {
+                row { Text(composio.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Signed in", if (composio.signedIn) "Yes" else "No") }
+                row { ValueRow("Tools", composio.tools.toString()) }
+                row { ValueRow("Answer", if (composio.failed) "Error" else composio.text) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

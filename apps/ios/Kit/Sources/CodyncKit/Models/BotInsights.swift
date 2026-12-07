@@ -203,6 +203,7 @@ public struct BotInsights: Decodable, Sendable {
     public let powerlid: InsightPowerLid
     public let inputsteps: InsightInputSteps
     public let mcpremote: InsightMcpRemote
+    public let composio: InsightComposio
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -255,6 +256,19 @@ public struct InsightMcpRemote: Decodable, Sendable {
     public let tools: Int
     public let signedIn: Int
     public let secure: Bool
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed Composio connection summary.
+public struct InsightComposio: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let signedIn: Bool
+    public let tools: Int
+    public let text: String
+    public let failed: Bool
+    public let expiresAt: Int?
     public let summary: [InsightSummaryRow]
 }
 

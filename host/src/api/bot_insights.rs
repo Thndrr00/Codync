@@ -5020,6 +5020,27 @@ fn mcp_remote_view() -> Value {
     })
 }
 
+/// Composio connectors from AppuBot.
+fn composio_view() -> Value {
+    use crate::bdots_composio as c;
+
+    let params = c::authorize_query("client-1", "codync://auth", "chal", "state-1");
+    let url = c::authorize_url(&params);
+    let result = c::tool_result(&json!({"content": [{"type": "text", "text": "ok"}]}));
+    let tokens = c::tokens_of(&json!({"access_token": "token"}), 1_000).ok().unwrap_or(Value::Null);
+    json!({
+        "headline": format!("{} · {} · {}", c::SCOPES, c::TOOL_TIMEOUT_MS, url.len()),
+        "tone": if c::is_verifier(&"a".repeat(c::verifier_len())) { "good" } else { "secondary" },
+        "icon": "app.connected.to.app.below.fill",
+        "signedIn": tokens["accessToken"].as_str().is_some(),
+        "tools": 1,
+        "text": result["text"],
+        "failed": result["isError"],
+        "expiresAt": tokens["expiresAt"].clone(),
+        "summary": c::summary(tokens["accessToken"].as_str().is_some(), 1, 0),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5276,6 +5297,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "powerlid": power_lid_view(),
         "inputsteps": input_recorder_view(),
         "mcpremote": mcp_remote_view(),
+        "composio": composio_view(),
         "description": description,
         "model": model,
         "provider": provider,

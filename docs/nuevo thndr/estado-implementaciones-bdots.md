@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Composio de AppuBot (30 adiciones + UI en 4 clientes)
+
+`bdots_composio.rs` añade 21 helpers puros y 9 constantes adaptados de
+`apps/desktop/src/main/core/services/composioConnect.ts` de **AppuBot** (Apache 2.0): la cuenta de
+Composio como un solo servidor MCP tras OAuth estándar. Codifica componentes de URL, valida el
+verificador PKCE y su longitud, arma el alta como cliente público, la consulta de autorización con
+`S256`, `resource` y los cuatro ámbitos, y los formularios de canje y renovación; también las
+cabeceras MCP con token y sesión, los cuerpos `initialize`/`initialized`/`tools/call`, el texto de un
+fallo HTTP con su detalle, el resultado de una herramienta (texto y error), cuándo reiniciar una
+sesión terminada una sola vez, el tope de sesiones guardadas y los tokens con una hora por defecto.
+El endpoint `botInsights` añade el campo `composio`; la sección «Composio» se muestra en los cuatro
+clientes. **Reutiliza `bdots_mcp_remote`** (`authorize_params`, `tokens_of`, `account_of`,
+`PROTOCOL_VERSION`) y `bdots_desk`; no duplica el protocolo.
+
 ## MCP remoto de AppuBot (29 adiciones + UI en 4 clientes)
 
 `bdots_mcp_remote.rs` añade 21 helpers puros y 8 constantes adaptados de

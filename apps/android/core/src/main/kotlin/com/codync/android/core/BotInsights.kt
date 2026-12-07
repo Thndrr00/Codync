@@ -206,6 +206,7 @@ data class BotInsights(
     val powerlid: InsightPowerLid = InsightPowerLid(),
     val inputsteps: InsightInputSteps = InsightInputSteps(),
     val mcpremote: InsightMcpRemote = InsightMcpRemote(),
+    val composio: InsightComposio = InsightComposio(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -223,6 +224,15 @@ data class InsightInputSteps(
 data class InsightMcpRemote(
     val headline: String = "", val tone: String = "", val icon: String = "",
     val servers: Long = 0, val tools: Long = 0, val signedIn: Long = 0, val secure: Boolean = false,
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed Composio connection summary. */
+@Serializable
+data class InsightComposio(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val signedIn: Boolean = false, val tools: Long = 0, val text: String = "",
+    val failed: Boolean = false, val expiresAt: Long? = null,
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

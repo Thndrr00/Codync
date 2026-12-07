@@ -101,6 +101,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let composio = &data["composio"];
+    if composio.is_object() {
+        line(buf, &mut y, tr("Composio").into_owned(), t.bold.patch(t.panel));
+        let headline = composio["headline"].as_str().unwrap_or("");
+        let signed_in = composio["signedIn"].as_bool().unwrap_or(false);
+        let tools = composio["tools"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} - {signed_in} - {tools} tools"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

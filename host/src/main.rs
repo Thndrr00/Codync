@@ -54,6 +54,7 @@ mod bdots_cloud_export;
 mod bdots_cloud_files;
 mod bdots_cloud_pages;
 mod bdots_cmd_policy;
+mod bdots_composio;
 mod bdots_connectors;
 mod bdots_connstate;
 mod bdots_connstate_extra;
