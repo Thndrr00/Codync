@@ -74,16 +74,16 @@ internal data class OpenRoutine(val botId: String, val routineId: String)
  * One endless conversation with a bot or a group, as iOS `ThreadView`: only deliberate messages
  * show; tool calls and thinking live in "Full conversation". A thread opens over it as a sheet.
  */
-@Composable fun ChatScreen(state: AppState, store: AppStore, edit: (Bot) -> Unit) {
+@Composable fun ChatScreen(state: AppState, store: AppStore, edit: (Bot) -> Unit, onExtensions: (() -> Unit)? = null) {
     val bot = state.bots.firstOrNull { it.id == state.selectedBot } ?: return
     key(state.contextId, state.generation, bot.id) {
         BotAccentTheme(bot.avatarColor.takeIf { bot.kind != "group" }) {
-            ThreadView(bot, state, store, edit)
+            ThreadView(bot, state, store, edit, onExtensions)
         }
     }
 }
 
-@Composable private fun ThreadView(bot: Bot, state: AppState, store: AppStore, edit: (Bot) -> Unit) {
+@Composable private fun ThreadView(bot: Bot, state: AppState, store: AppStore, edit: (Bot) -> Unit, onExtensions: (() -> Unit)?) {
     AnalyticsOnAppear(AnalyticsEvent.ScreenViewed(AnalyticsScreen.Chat))
     val context = LocalContext.current
     var confirmNewSession by remember { mutableStateOf(false) }
@@ -226,7 +226,7 @@ internal data class OpenRoutine(val botId: String, val routineId: String)
     }
     CodyncSheet(details, { details = null }) { request ->
         val shown = state.bots.firstOrNull { it.id == (request.botId ?: bot.id) }
-        if (shown != null) BotDetailsView(shown, request, state, store) { viewing = it }
+        if (shown != null) BotDetailsView(shown, request, state, store) { viewing = it } { onExtensions?.invoke() }
     }
     ArtifactLayer(viewing) { open ->
         state.bots.firstOrNull { it.id == open.botId }?.let { owner -> ArtifactViewer(open, owner, state, store, { viewing = null }, { viewing = it }) }

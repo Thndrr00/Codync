@@ -284,6 +284,26 @@ impl Routines {
         })
     }
 
+    /// Moves the link from `from` to `to` one place earlier (`up`) or later in the order its
+    /// routine's links fire. Only the order on the page changes; conditions and retries stay.
+    pub fn reorder_link(&self, store: &Store, bot: &str, from: &str, to: &str, up: bool) -> Result<()> {
+        self.change(store, |s| {
+            let r = s
+                .routines
+                .iter_mut()
+                .find(|r| r.id == from && r.bot_id == bot && !r.deleted)
+                .context("routine not found")?;
+            let index = r.pipeline.iter().position(|l| l.routine_id == to).context("these routines are not linked")?;
+            let target = if up { index.checked_sub(1) } else { (index + 1 < r.pipeline.len()).then_some(index + 1) };
+            // The first link can't go up and the last can't go down: there it stays.
+            if let Some(target) = target {
+                r.pipeline.swap(index, target);
+                r.updated_at = now_ms();
+            }
+            Ok(())
+        })
+    }
+
     /// Cancels the queued steps of the pipeline that run `run_id` (one of `bot`'s) started, and
     /// the run itself while it is queued; a step already running finishes, and its links then
     /// skip. Returns how many runs it cancelled.
@@ -456,6 +476,40 @@ mod tests {
         let too_many = Link { routine_id: "b".into(), when: Condition::Succeeded, text: String::new(), retries: 9 };
         assert!(routines.connect(&store, "bot", "a", too_many).unwrap_err().to_string().contains("at most 5"));
         assert!(routines.state.locked().routines[0].pipeline.is_empty(), "a refused link is not saved");
+    }
+
+    #[test]
+    fn a_link_moves_in_the_order_its_routine_fires_them() {
+        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let routines = Routines::default();
+        let mut root = routine();
+        root.id = "root".into();
+        root.pipeline = vec![
+            Link { routine_id: "a".into(), when: Condition::Succeeded, text: String::new(), retries: 0 },
+            Link { routine_id: "b".into(), when: Condition::Failed, text: String::new(), retries: 1 },
+            Link { routine_id: "c".into(), when: Condition::Finished, text: String::new(), retries: 2 },
+        ];
+        routines
+            .change(&store, |st| {
+                st.routines.push(root);
+                Ok(())
+            })
+            .unwrap();
+        let order = || -> Vec<String> {
+            routines.state.locked().routines[0].pipeline.iter().map(|l| l.routine_id.clone()).collect()
+        };
+        routines.reorder_link(&store, "bot", "root", "b", true).unwrap();
+        assert_eq!(order(), ["b", "a", "c"], "up swaps with the link before it");
+        routines.reorder_link(&store, "bot", "root", "b", false).unwrap();
+        assert_eq!(order(), ["a", "b", "c"]);
+        routines.reorder_link(&store, "bot", "root", "a", true).unwrap();
+        assert_eq!(order(), ["a", "b", "c"], "the first link can't go up");
+        routines.reorder_link(&store, "bot", "root", "c", false).unwrap();
+        assert_eq!(order(), ["a", "b", "c"], "the last link can't go down");
+        // A condition, retries and the rest of the link stay with the step.
+        let b = routines.state.locked().routines[0].pipeline[1].clone();
+        assert_eq!((b.when, b.retries), (Condition::Failed, 1));
+        assert!(routines.reorder_link(&store, "bot", "root", "gone", true).is_err());
     }
 
     #[test]

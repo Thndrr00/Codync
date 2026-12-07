@@ -9,6 +9,8 @@ pub struct Template {
     pub name: &'static str,
     /// What it does, shown on its card.
     pub summary: &'static str,
+    /// The group the templates page lists it under (`Category::ALL`).
+    pub category: Category,
     /// The cron days field: `*` every day, `1-5` weekdays, `1` Mondays…
     pub days: &'static str,
     /// `{folder}` is replaced with the folder parameter.
@@ -16,11 +18,44 @@ pub struct Template {
     pub default_time: &'static str,
 }
 
+/// The groups the templates page sorts its recipes into.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Category {
+    Overview,
+    Quality,
+    Maintenance,
+}
+
+impl Category {
+    pub const ALL: [Self; 3] = [Self::Overview, Self::Quality, Self::Maintenance];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Overview => "overview",
+            Self::Quality => "quality",
+            Self::Maintenance => "maintenance",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Overview => "Status and summaries",
+            Self::Quality => "Tests and dependencies",
+            Self::Maintenance => "Tidying up",
+        }
+    }
+
+    pub fn parse(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|c| c.id() == id)
+    }
+}
+
 pub const TEMPLATES: &[Template] = &[
     Template {
         id: "morningBrief",
         name: "Morning brief",
         summary: "Every day: what changed in the folder since yesterday, and what is left to do.",
+        category: Category::Overview,
         days: "*",
         instruction: "Review {folder}: the commits and changed files since yesterday and the open TODO notes. Send a short brief: what changed, what is unfinished, what needs me. Change nothing.",
         default_time: "08:30",
@@ -29,6 +64,7 @@ pub const TEMPLATES: &[Template] = &[
         id: "testWatch",
         name: "Test watch",
         summary: "Weekdays: run the project's tests and report only what fails.",
+        category: Category::Quality,
         days: "1-5",
         instruction: "In {folder}, run the project's test suite with its usual command. If everything passes, return exactly (pass). Otherwise list each failing test with the likely cause. Do not change any file.",
         default_time: "12:00",
@@ -37,6 +73,7 @@ pub const TEMPLATES: &[Template] = &[
         id: "dependencyCheck",
         name: "Dependency check",
         summary: "Mondays: outdated and vulnerable dependencies, with the upgrade each needs.",
+        category: Category::Quality,
         days: "1",
         instruction: "In {folder}, list the outdated dependencies and any known vulnerabilities, using the package manager's own commands. Group them by risk and say which upgrades are safe. Do not upgrade anything.",
         default_time: "09:00",
@@ -45,6 +82,7 @@ pub const TEMPLATES: &[Template] = &[
         id: "weeklySummary",
         name: "Weekly summary",
         summary: "Fridays: a summary of the week's work in the folder.",
+        category: Category::Overview,
         days: "5",
         instruction: "Summarize this week's work in {folder}: the commits, the files that changed most, and what is still in progress. Keep it to one screen.",
         default_time: "17:00",
@@ -53,11 +91,28 @@ pub const TEMPLATES: &[Template] = &[
         id: "cleanupReport",
         name: "Cleanup report",
         summary: "Sundays: the largest and oldest temporary files in the folder, without deleting them.",
+        category: Category::Maintenance,
         days: "0",
         instruction: "In {folder}, find build outputs, caches and temporary files that take the most space or haven't changed in 30 days. Report them with their sizes. Delete nothing.",
         default_time: "10:00",
     },
 ];
+
+/// The templates that match `query` (name, summary or id, any case) and `category` when one is
+/// chosen. An empty query lists all of a category.
+pub fn matching(query: &str, category: Option<Category>) -> Vec<&'static Template> {
+    let query = query.trim().to_lowercase();
+    TEMPLATES
+        .iter()
+        .filter(|t| category.is_none_or(|c| t.category == c))
+        .filter(|t| {
+            query.is_empty()
+                || t.name.to_lowercase().contains(&query)
+                || t.summary.to_lowercase().contains(&query)
+                || t.id.to_lowercase().contains(&query)
+        })
+        .collect()
+}
 
 /// A template filled in: what `save` takes.
 pub struct Filled {
@@ -161,6 +216,22 @@ mod tests {
             assert!(t.instruction.contains("{folder}"), "{}", t.id);
             time(t.default_time).unwrap();
         }
+    }
+
+    #[test]
+    fn templates_search_by_name_and_group_by_category() {
+        // An empty query in one group lists only that group.
+        let quality = matching("", Some(Category::Quality));
+        assert_eq!(quality.iter().map(|t| t.id).collect::<Vec<_>>(), ["testWatch", "dependencyCheck"]);
+        // A query matches the name, the summary or the id, any case, across groups.
+        assert_eq!(matching("CLEANUP", None).iter().map(|t| t.id).collect::<Vec<_>>(), ["cleanupReport"]);
+        assert_eq!(matching("week", None).iter().map(|t| t.id).collect::<Vec<_>>(), ["weeklySummary"]);
+        assert_eq!(matching("tests", None).iter().map(|t| t.id).collect::<Vec<_>>(), ["testWatch"]);
+        assert!(matching("nonsense", None).is_empty());
+        assert!(Category::ALL.iter().all(|c| Category::parse(c.id()) == Some(*c)));
+        assert_eq!(Category::parse("unknown"), None);
+        // Every template belongs to one of the groups the page offers.
+        assert!(TEMPLATES.iter().all(|t| Category::ALL.contains(&t.category)));
     }
 
     #[test]

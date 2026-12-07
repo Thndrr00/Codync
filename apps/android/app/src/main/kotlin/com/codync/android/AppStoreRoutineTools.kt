@@ -11,6 +11,11 @@ import kotlinx.serialization.json.*
     val actions: List<RoutineToolAction>,
     val columns: List<RoutineToolColumn> = emptyList(),
     val diff: Boolean = false,
+    /** The detail is a file kept whole (an export), saved as `filename`. */
+    val pre: Boolean = false,
+    val filename: String? = null,
+    /** The card asks before it acts. */
+    val warn: Boolean = false,
 )
 @Serializable internal data class RoutineToolColumn(val title: String, val detail: String)
 @Serializable internal data class RoutineToolAction(

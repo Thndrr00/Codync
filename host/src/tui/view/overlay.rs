@@ -176,7 +176,7 @@ pub(super) fn overlay(buf: &mut Buffer, area: Rect, app: &mut App, top: &Overlay
                     error: t.error.as_deref(),
                     loading: t.busy,
                     scroll: t.scroll,
-                    footer: " ↑↓ action · tab field · ←→ choice · type value · enter apply · PgUp/PgDn scroll · F5 refresh · esc back",
+                    footer: " ↑↓ action · tab field · ←→ choice · type value · enter apply · S save export · PgUp/PgDn scroll · F5 refresh · esc back",
                 },
             );
         }

@@ -294,9 +294,10 @@ export interface CodyncBridge {
     /** Asks for another agent's folder and reads the few files that matter; null when cancelled. */
     pick(): Promise<AgentFolder | null>
   }
-  /** Account archive files: one portable JSON file the person picks. */
+  /** Text files: one portable JSON file the person picks, or a run export in CSV or JSON. */
   archive: {
-    /** Saves `text` where the person points the Save dialog; null when cancelled. */
+    /** Saves `text` where the person points the Save dialog, with the extension `name` carries;
+     * null when cancelled. */
     save(name: string, text: string): Promise<string | null>
     /** Reads the JSON the person picked; null when cancelled. */
     open(): Promise<{ name: string; text: string } | null>

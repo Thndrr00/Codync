@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
  * `initialId`: open on that routine's editor (a run's notice in the chat was tapped). `leave` goes back to the chat once a
  * request to the bot is in the composer.
  */
-@Composable fun RoutinesView(bot: Bot, state: AppState, store: AppStore, initialId: String?, leave: () -> Unit) {
+@Composable fun RoutinesView(bot: Bot, state: AppState, store: AppStore, initialId: String?, leave: () -> Unit, openExtensions: () -> Unit = {}) {
     val online = state.actualConnection is LinkState.Ready
     val listing = state.routines[bot.id]
     val busy = "routines:${bot.id}" in state.busy
@@ -87,7 +87,7 @@ import kotlinx.coroutines.launch
         }
         SegmentedChoice(mode, listOf("list" to tr("List"), "tools" to tr("Tools"), "flow" to tr("Flow"), "calendar" to tr("Calendar")), { mode = it })
         when (mode) {
-            "tools" -> RoutineToolsView(bot.id, store, online)
+            "tools" -> RoutineToolsView(bot.id, store, online, openExtensions)
             "flow" -> RoutineFlowView(bot, state, store)
             "calendar" -> RoutineCalendarView(bot, store)
             else -> {

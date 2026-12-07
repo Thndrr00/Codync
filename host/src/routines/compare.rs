@@ -11,6 +11,8 @@ const MAX_OUTPUT: usize = 20_000;
 const MAX_ARTIFACTS: usize = 20;
 /// How many lines of each reply the line diff compares.
 const MAX_DIFF_LINES: usize = 400;
+/// How many runs the comparison export lists: the same page's rows, bounded.
+const RUNS_EXPORT_MAX: usize = 200;
 
 /// An artifact a run created or changed, as it stood when the run ended.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -59,6 +61,13 @@ pub(super) fn duration_text(ms: i64) -> String {
     } else {
         format!("{}h {}m", seconds / 3600, seconds % 3600 / 60)
     }
+}
+
+/// A spreadsheet cell: quoted, its own quotes doubled, and a leading formula character neutralized
+/// so a spreadsheet program doesn't evaluate a run id or an artifact name.
+fn cell(value: &str) -> String {
+    let prefix = if value.starts_with(['=', '+', '-', '@', '\t', '\r', '\n']) { "'" } else { "" };
+    format!("\"{prefix}{}\"", value.replace('"', "\"\""))
 }
 
 pub(super) fn status_text(status: Status) -> &'static str {
@@ -264,6 +273,57 @@ impl Routines {
             .take(limit)
             .cloned()
             .collect()
+    }
+
+    /// `bot`'s comparison page as a spreadsheet: one row per finished run, so a run's numbers can
+    /// be charted or kept outside Codync. Cells are quoted and formula-safe like the activity export.
+    pub fn comparison_csv(&self, bot: &str) -> String {
+        const HEADER: &str =
+            "runId,routineId,status,startedAt,finishedAt,durationMs,tokens,cost,currency,artifacts,outputChars";
+        let mut text = String::from(HEADER);
+        text.push_str("\r\n");
+        for run in self.comparable_runs(bot, RUNS_EXPORT_MAX) {
+            let cells = [
+                cell(&run.id),
+                cell(&run.routine_id),
+                cell(status_text(run.status)),
+                run.started_at.map(|at| at.to_string()).unwrap_or_default(),
+                run.finished_at.map(|at| at.to_string()).unwrap_or_default(),
+                duration_ms(&run).map(|ms| ms.to_string()).unwrap_or_default(),
+                run.tokens.map(|t| t.to_string()).unwrap_or_default(),
+                run.cost.map(|c| format!("{c:.6}")).unwrap_or_default(),
+                cell(run.cost_currency.as_deref().unwrap_or_default()),
+                cell(&run.artifacts.iter().map(|a| a.title.as_str()).collect::<Vec<_>>().join("; ")),
+                cell(&run.output.as_deref().map_or(0, |o| o.chars().count()).to_string()),
+            ];
+            text.push_str(&cells.join(","));
+            text.push_str("\r\n");
+        }
+        text
+    }
+
+    /// The same rows as JSON: a list of run summaries, the shape the page shows.
+    pub fn comparison_json(&self, bot: &str) -> Value {
+        let rows: Vec<Value> = self
+            .comparable_runs(bot, RUNS_EXPORT_MAX)
+            .iter()
+            .map(|run| {
+                json!({
+                    "id": run.id,
+                    "routineId": run.routine_id,
+                    "status": status_text(run.status),
+                    "startedAt": run.started_at,
+                    "finishedAt": run.finished_at,
+                    "durationMs": duration_ms(run),
+                    "tokens": run.tokens,
+                    "cost": run.cost,
+                    "currency": run.cost_currency,
+                    "artifacts": run.artifacts,
+                    "outputCharacters": run.output.as_deref().map_or(0, |o| o.chars().count()),
+                })
+            })
+            .collect();
+        json!({"runs": rows})
     }
 
     pub fn find_run(&self, bot: &str, id: &str) -> Option<Run> {
@@ -477,6 +537,36 @@ mod tests {
         assert_eq!(thread.len(), 1);
         assert!(thread[0].data["text"].as_str().unwrap().contains("threaded reply"));
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_comparison_exports_its_runs_as_csv_and_json() {
+        let (hub, dir) = hub("export");
+        let mut run = finished("=cmd(\"x\")", 1_000, 120);
+        run.cost = Some(0.0123);
+        run.cost_currency = Some("EUR".into());
+        let id = keep(&hub, run);
+        let csv = hub.routines.comparison_csv("bot");
+        assert!(csv.starts_with(
+            "runId,routineId,status,startedAt,finishedAt,durationMs,tokens,cost,currency,artifacts,outputChars\r\n"
+        ));
+        assert!(csv.contains(&format!("\"{id}\"")), "{csv}");
+        assert!(csv.contains("\"0.012300\""), "the cost is a number, not a formatted string: {csv}");
+        assert!(csv.contains("\"EUR\""), "{csv}");
+        let json = hub.routines.comparison_json("bot");
+        let rows = json["runs"].as_array().unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["id"], id.as_str());
+        assert_eq!(rows[0]["tokens"], 120);
+        assert!(hub.routines.comparison_csv("other").lines().count() == 1, "another bot's page is empty");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn an_export_cell_neutralizes_a_formula_and_quotes_its_quotes() {
+        assert_eq!(cell("plain"), "\"plain\"");
+        assert_eq!(cell("say \"hi\""), "\"say \"\"hi\"\"\"");
+        assert_eq!(cell("=1+1"), "\"'=1+1\"");
     }
 
     #[test]

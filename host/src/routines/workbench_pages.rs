@@ -70,23 +70,45 @@ pub(super) fn pipelines(hub: &Arc<Hub>, bot: &str) -> Result<Vec<Value>> {
         if links.is_empty() {
             continue;
         }
+        // Each step numbered: the order is the order they run in, and can be changed below it.
         let detail = links
             .iter()
-            .map(|l| l.describe(names.get(&l.routine_id).map_or("a removed routine", String::as_str)))
-            .collect::<Vec<_>>()
-            .join("\n");
-        let actions = links
-            .iter()
-            .map(|l| {
-                let target = names.get(&l.routine_id).map_or("removed routine", String::as_str);
-                action(
-                    &format!("Remove link to {target}"),
-                    "disconnect",
-                    json!({"from": id, "to": l.routine_id}),
-                    vec![],
+            .enumerate()
+            .map(|(i, l)| {
+                format!(
+                    "{}. {}",
+                    i + 1,
+                    l.describe(names.get(&l.routine_id).map_or("a removed routine", String::as_str))
                 )
             })
-            .collect();
+            .collect::<Vec<_>>()
+            .join("\n");
+        let mut actions = Vec::new();
+        for (index, link) in links.iter().enumerate() {
+            let target = names.get(&link.routine_id).map_or("removed routine", String::as_str);
+            if index > 0 {
+                actions.push(action(
+                    &format!("Move {target} up"),
+                    "moveLinkUp",
+                    json!({"from": id, "to": link.routine_id, "up": "true"}),
+                    vec![],
+                ));
+            }
+            if index + 1 < links.len() {
+                actions.push(action(
+                    &format!("Move {target} down"),
+                    "moveLinkDown",
+                    json!({"from": id, "to": link.routine_id, "up": "false"}),
+                    vec![],
+                ));
+            }
+            actions.push(action(
+                &format!("Remove link to {target}"),
+                "disconnect",
+                json!({"from": id, "to": link.routine_id}),
+                vec![],
+            ));
+        }
         cards.push(card(&format!("Pipeline: {name}"), &detail, actions));
     }
     if cards.is_empty() {
@@ -163,7 +185,7 @@ pub(super) fn webhooks(hub: &Arc<Hub>, bot: &str) -> Vec<Value> {
         )];
     }
     let names = routine_names(hub, bot);
-    calls
+    let mut cards: Vec<Value> = calls
         .iter()
         .map(|c| {
             let name = names.get(&c.routine_id).map_or("Removed routine", String::as_str);
@@ -192,7 +214,23 @@ pub(super) fn webhooks(hub: &Arc<Hub>, bot: &str) -> Vec<Value> {
             };
             card(&format!("{} \u{b7} {name} \u{b7} {}", date(Some(c.at)), c.outcome), &detail, actions)
         })
-        .collect()
+        .collect();
+    // A replayed call that answered differently from the delivery it repeated: the two answers,
+    // line by line. Only the kept (redacted) calls are read.
+    if let Some(replayed) = calls.iter().find(|c| c.source == webhook_log::Source::Replay)
+        && let Some(diff) = webhook_log::response_changes(hub, bot, replayed)
+    {
+        let mut changed = card(
+            "What the replay answered differently",
+            &format!(
+                "Compared with the last call of the same routine with the same body (\u{2212} before, + now):\n{diff}"
+            ),
+            vec![],
+        );
+        changed["diff"] = true.into();
+        cards.push(changed);
+    }
+    cards
 }
 
 pub(super) fn templates(hub: &Arc<Hub>, bot: &str, values: &Value) -> Result<Vec<Value>> {
@@ -222,7 +260,53 @@ pub(super) fn templates(hub: &Arc<Hub>, bot: &str, values: &Value) -> Result<Vec
             vec![],
         ));
     }
-    for t in templates::TEMPLATES {
+    // The search and category the page narrows its recipes with; a search is a form, so it
+    // stays open on the page (the client types into a field, `search`).
+    let query = values["search"].as_str().unwrap_or_default();
+    let category = values["category"].as_str().and_then(templates::Category::parse);
+    let filters = vec![
+        choice("", "Every category"),
+        choice("overview", templates::Category::Overview.label()),
+        choice("quality", templates::Category::Quality.label()),
+        choice("maintenance", templates::Category::Maintenance.label()),
+    ];
+    let current = category.map_or("", templates::Category::id);
+    cards.push(card(
+        "Find a template",
+        "Type part of a name or what it does, or pick a category. Every recipe takes the time, bot, folder and optional model below.",
+        vec![action(
+            "Search templates",
+            "searchTemplates",
+            json!({"template": values["template"].clone(), "time": values["time"].clone()}),
+            vec![
+                field("search", "Search (name or what it does)", query, vec![]),
+                field("category", "Category", current, filters),
+            ],
+        )],
+    ));
+    // The marketplace's ready-made agents bring their own routines; this is the way there.
+    cards.push(card(
+        "More recipes in Extensions",
+        "The Extensions marketplace's ready-made bots and agents arrive with the routines they were built for, and can be changed here afterwards.",
+        vec![action("Open Extensions", "openMarketplace", json!({}), vec![])],
+    ));
+    let found = templates::matching(query, category);
+    if found.is_empty() {
+        cards.push(card(
+            "No templates match",
+            "Nothing matches that search. Clear it, or pick another category.",
+            vec![action("Clear the search", "searchTemplates", json!({"search": "", "category": ""}), vec![])],
+        ));
+        return Ok(cards);
+    }
+    // A category heading names each group once, in the page's order.
+    let mut listed: Option<templates::Category> = None;
+    for t in found {
+        if listed != Some(t.category) {
+            // A generic detail: the host's card text is the same language for every client.
+            cards.push(card(t.category.label(), "", vec![]));
+            listed = Some(t.category);
+        }
         // The template just previewed keeps what was typed for it.
         let typed = |key: &str, default: &'static str| -> String {
             if values["template"] == t.id {
@@ -237,6 +321,8 @@ pub(super) fn templates(hub: &Arc<Hub>, bot: &str, values: &Value) -> Result<Vec
             field("folder", "Folder (full path)", &typed("folder", ""), vec![]),
             field("model", "Model (empty for the bot's)", &typed("model", ""), vec![]),
         ];
+        // Remember the search on the card's own action, so a preview or install keeps the list
+        // narrowed and does not silently widen it back to every recipe.
         cards.push(card(
             t.name,
             t.summary,
@@ -244,10 +330,15 @@ pub(super) fn templates(hub: &Arc<Hub>, bot: &str, values: &Value) -> Result<Vec
                 action(
                     "Preview next runs",
                     "previewTemplate",
-                    json!({"template": t.id, "preview": true}),
+                    json!({"template": t.id, "preview": true, "search": query, "category": current}),
                     fields.clone(),
                 ),
-                action("Install", "installTemplate", json!({"template": t.id}), fields),
+                action(
+                    "Install",
+                    "installTemplate",
+                    json!({"template": t.id, "search": query, "category": current}),
+                    fields,
+                ),
             ],
         ));
     }
@@ -256,29 +347,62 @@ pub(super) fn templates(hub: &Arc<Hub>, bot: &str, values: &Value) -> Result<Vec
 
 pub(super) fn compare(hub: &Arc<Hub>, bot: &str, values: &Value) -> Vec<Value> {
     let runs = hub.routines.comparable_runs(bot, RUNS_LISTED);
+    let mut cards = Vec::new();
+    // The export just asked for: a file the client offers to save or copy. It works with a
+    // single finished run too, so it comes before the two-run requirement.
+    if let Some(format) = values["export"].as_str() {
+        let (text, label, extension) = match format {
+            "json" => (hub.routines.comparison_json(bot).to_string(), "JSON", "json"),
+            _ => (hub.routines.comparison_csv(bot), "CSV", "csv"),
+        };
+        let mut out = card(&format!("Exported runs as {label}"), &text, vec![]);
+        // Kept whole: the client saves it as a file rather than wrapping it.
+        out["pre"] = true.into();
+        out["filename"] = format!("runs-{bot}.{extension}").into();
+        cards.push(out);
+    }
     if runs.len() < 2 {
-        return vec![card(
+        cards.push(card(
             "Compare runs",
             "Two finished runs are needed to compare. They appear here as routines run.",
             vec![],
-        )];
+        ));
+        return cards;
     }
     let names = routine_names(hub, bot);
     let list: Vec<Value> = runs.iter().map(|r| choice(&r.id, &run_label(r, &names))).collect();
     let (first, second) = (values["runA"].as_str(), values["runB"].as_str());
-    let mut cards = vec![card(
+    // The export covers every finished run on the page, not only the two chosen.
+    cards.push(card(
         "Compare runs",
-        "Choose two runs: their output, artifacts, duration, tokens and cost side by side, with what changed.",
-        vec![action(
-            "Compare",
-            "compare",
-            json!({}),
-            vec![
-                field("runA", "First run", first.unwrap_or(runs[1].id.as_str()), list.clone()),
-                field("runB", "Second run", second.unwrap_or(runs[0].id.as_str()), list),
-            ],
-        )],
-    )];
+        "Choose two runs: their output, artifacts, duration, tokens and cost side by side, with what changed. Their saved numbers export as CSV or JSON.",
+        vec![
+            action(
+                "Compare",
+                "compare",
+                json!({}),
+                vec![
+                    field("runA", "First run", first.unwrap_or(runs[1].id.as_str()), list.clone()),
+                    field("runB", "Second run", second.unwrap_or(runs[0].id.as_str()), list),
+                ],
+            ),
+            // Every finished run on the page as a file, for a spreadsheet or a script.
+            action(
+                "Export all runs",
+                "exportRuns",
+                json!({
+                    "runA": first.unwrap_or(runs[1].id.as_str()),
+                    "runB": second.unwrap_or(runs[0].id.as_str()),
+                }),
+                vec![field(
+                    "format",
+                    "Format",
+                    "csv",
+                    vec![choice("csv", "CSV (a spreadsheet)"), choice("json", "JSON")],
+                )],
+            ),
+        ],
+    ));
     let (Some(a), Some(b)) =
         (first.and_then(|id| hub.routines.find_run(bot, id)), second.and_then(|id| hub.routines.find_run(bot, id)))
     else {

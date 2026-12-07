@@ -14,6 +14,7 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - 建立雲端電腦失敗時會顯示提供者的一句話原因並可重試；方案到期或付款失敗不會影響本機電腦與它的 Bot。
 - 「電腦管理」→「服務」現在會顯示電腦是否仍需要設定 ComfyUI；桌面版可以下載並驗證 ComfyUI，校驗不符就不會保留。
 - 「擴充功能健康」可以一次測試所有連接器，失敗會自動重試兩次；憑證可設定到期日並在到期前收到提醒；外掛審查會顯示權限風險標籤，並可並排比對新舊版本的同一個檔案；代理轉接器會列出上游問題連結並可重新整理。
+- 例行工作的「工具」更完整：套用排程調整前會先顯示「有什麼改變」的差異，套用後可以「復原」；管線步驟可以上下移動；範本可以依分類和搜尋篩選，並能直接開啟「擴充功能」；執行比較可匯出 CSV 或 JSON，還原輸出前會先確認。
 
 ### en-US
 - Computer management now includes Codync Cloud: the plan's state, the hosted computer, limits and usage, billing links, and preparing a setup bundle to move from a local computer. Without a subscription everything keeps working as before.
@@ -21,6 +22,7 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - Computer management → Services now says when a computer still needs ComfyUI set up, and the desktop can download and verify ComfyUI before pointing it there.
 - Extension health can test every connector at once, retrying a failure twice; a credential can carry an expiry date with a reminder; a plugin review shows its permission risk and compares one file between two versions side by side; agent adapters list their upstream issues and can refresh.
 - Encrypted cloud backup now says why a scheduled backup failed and when it tries again, lets you delete a backup after confirming, and asks for the recovery code before restoring on a computer that doesn't have the key yet.
+- Routine Tools shows what a reschedule batch changes before you apply it, with an Undo, lets you reorder pipeline steps, filters templates by category and search with a link to Extensions, exports a run comparison as CSV or JSON, and asks before restoring a run's output.
 
 ## 2.55.0
 
