@@ -34,6 +34,10 @@ struct BotInsightsSection: View {
                     Text(inputsteps.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Steps")): \(inputsteps.steps)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Clicks")): \(inputsteps.count)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let mcpremote = insights.mcpremote
+                    Text(mcpremote.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Servers")): \(mcpremote.servers)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Tools")): \(mcpremote.tools)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

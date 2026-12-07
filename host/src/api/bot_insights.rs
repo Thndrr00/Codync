@@ -5001,6 +5001,25 @@ fn input_recorder_view() -> Value {
     })
 }
 
+/// Remote MCP connectors from AppuBot.
+fn mcp_remote_view() -> Value {
+    use crate::bdots_mcp_remote as r;
+
+    let page = json!({"tools": [{"name": "search", "description": "Find things", "inputSchema": {"type": "object"}}], "nextCursor": "page-2"});
+    let tools = r::tools_of(&page);
+    let row = r::server_row("https://api.example.com/mcp", tools.len(), true);
+    json!({
+        "headline": format!("{} · {} · {}", r::PROTOCOL_VERSION, r::CALL_TIMEOUT_MS, r::TOOL_TIMEOUT_MS),
+        "tone": if r::safe_url("https://api.example.com/mcp", false).is_ok() { "good" } else { "secondary" },
+        "icon": "point.3.connected.trianglepath.dotted",
+        "servers": 1,
+        "tools": tools.len(),
+        "signedIn": 1,
+        "secure": row["https"],
+        "summary": r::summary(1, tools.len(), 1),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5256,6 +5275,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "tailnet": tailnet_view(),
         "powerlid": power_lid_view(),
         "inputsteps": input_recorder_view(),
+        "mcpremote": mcp_remote_view(),
         "description": description,
         "model": model,
         "provider": provider,

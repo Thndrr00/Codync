@@ -202,6 +202,7 @@ public struct BotInsights: Decodable, Sendable {
     public let tailnet: InsightTailnet
     public let powerlid: InsightPowerLid
     public let inputsteps: InsightInputSteps
+    public let mcpremote: InsightMcpRemote
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -242,6 +243,18 @@ public struct InsightInputSteps: Decodable, Sendable {
     public let steps: Int
     public let typed: String
     public let count: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed remote MCP connector summary.
+public struct InsightMcpRemote: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let servers: Int
+    public let tools: Int
+    public let signedIn: Int
+    public let secure: Bool
     public let summary: [InsightSummaryRow]
 }
 

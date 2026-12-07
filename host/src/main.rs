@@ -119,6 +119,7 @@ mod bdots_mail_plan;
 mod bdots_mailtext;
 mod bdots_markdown;
 mod bdots_mcp_bridge;
+mod bdots_mcp_remote;
 mod bdots_md_tables;
 mod bdots_media;
 mod bdots_memory;

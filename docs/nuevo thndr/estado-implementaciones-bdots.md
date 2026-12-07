@@ -124,6 +124,17 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## MCP remoto de AppuBot (29 adiciones + UI en 4 clientes)
+
+`bdots_mcp_remote.rs` añade 21 helpers puros y 8 constantes adaptados de
+`apps/desktop/src/main/core/services/mcpRemote.ts` de **AppuBot** (Apache 2.0): lectura de los
+parámetros de `WWW-Authenticate`, direcciones well-known del recurso y del emisor (RFC 8414 y OpenID),
+listas de strings, direcciones solo https (loopback para pruebas), respuesta JSON o SSE de JSON-RPC,
+tokens con vencimiento y cuenta del `id_token`, método de autenticación del cliente, parámetros de
+autorización con PKCE, ámbitos pedidos, páginas de `tools/list`, texto de una herramienta y fila del
+servidor. El endpoint `botInsights` añade el campo `mcpremote`; la sección «Remote MCP» se muestra en
+los cuatro clientes. Reutiliza `bdots_agent_input` y `bdots_desk`.
+
 ## Grabación de entrada de AppuBot (33 adiciones + UI en 4 clientes)
 
 `bdots_input_recorder.rs` añade 21 helpers puros y 12 constantes adaptados de

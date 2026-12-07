@@ -11,6 +11,17 @@ export interface InsightInputSteps {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightMcpRemote {
+  headline: string
+  tone: string
+  icon: string
+  servers: number
+  tools: number
+  signedIn: number
+  secure: boolean
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -2865,6 +2876,7 @@ export interface BotInsights {
   tailnet: InsightTailnet
   powerlid: InsightPowerLid
   inputsteps: InsightInputSteps
+  mcpremote: InsightMcpRemote
   routines: InsightRoutine[]
   usage: {
     used: number

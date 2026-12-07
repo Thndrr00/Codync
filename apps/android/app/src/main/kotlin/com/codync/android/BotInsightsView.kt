@@ -48,6 +48,14 @@ import com.codync.android.design.*
                 row { ValueRow("Typed", inputsteps.typed) }
                 row { ValueRow("Clicks", inputsteps.count.toString()) }
             }
+            val mcpremote = insights.mcpremote
+            CardSection("Remote MCP") {
+                row { Text(mcpremote.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Servers", mcpremote.servers.toString()) }
+                row { ValueRow("Tools", mcpremote.tools.toString()) }
+                row { ValueRow("Signed in", mcpremote.signedIn.toString()) }
+                row { ValueRow("Secure", if (mcpremote.secure) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -205,6 +205,7 @@ data class BotInsights(
     val tailnet: InsightTailnet = InsightTailnet(),
     val powerlid: InsightPowerLid = InsightPowerLid(),
     val inputsteps: InsightInputSteps = InsightInputSteps(),
+    val mcpremote: InsightMcpRemote = InsightMcpRemote(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -214,6 +215,14 @@ data class BotInsights(
 data class InsightInputSteps(
     val headline: String = "", val tone: String = "", val icon: String = "",
     val steps: Long = 0, val typed: String = "", val count: Long = 0,
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed remote MCP connector summary. */
+@Serializable
+data class InsightMcpRemote(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val servers: Long = 0, val tools: Long = 0, val signedIn: Long = 0, val secure: Boolean = false,
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

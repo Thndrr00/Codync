@@ -91,6 +91,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let mcpremote = &data["mcpremote"];
+    if mcpremote.is_object() {
+        line(buf, &mut y, tr("Remote MCP").into_owned(), t.bold.patch(t.panel));
+        let headline = mcpremote["headline"].as_str().unwrap_or("");
+        let servers = mcpremote["servers"].as_u64().unwrap_or(0);
+        let tools = mcpremote["tools"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} - {servers} servers - {tools} tools"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));
