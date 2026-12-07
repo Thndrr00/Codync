@@ -176,7 +176,7 @@ mod tests {
         assert_eq!(preview.title, "4 updates from your bots");
         assert_eq!(preview.lines, ["fourth", "third", "second"]);
         let one = DigestPreviewView::of(&[item("Builder", "done", "Finished")]);
-        assert_eq!(one.title, "Builder · 1 updates");
+        assert_eq!(one.title, "Builder · 1 update");
         assert_eq!(one.lines, ["done"]);
         assert_eq!(DigestPreviewView::of(&[]), DigestPreviewView { title: String::new(), lines: Vec::new() });
     }
