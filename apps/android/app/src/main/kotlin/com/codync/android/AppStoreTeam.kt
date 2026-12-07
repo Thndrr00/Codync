@@ -84,5 +84,12 @@ internal suspend fun AppStore.teamAction(
     if (taskId != null) put("taskId", taskId)
 }))
 
+/** Closes a handoff by hand (`cancelled` moves its card back to todo); the new room comes back. */
+internal suspend fun AppStore.handoffClose(handoffId: String, status: String = "cancelled"): TeamOverview =
+    WireJson.decodeFromJsonElement(hostQuery("handoffClose", buildJsonObject {
+        put("handoffId", handoffId)
+        put("status", status)
+    }))
+
 @Serializable private data class TaskAnswer(val task: TeamTask)
 @Serializable private data class HandoffAnswer(val handoff: TeamHandoff)

@@ -367,6 +367,14 @@ private fun botName(data: TeamOverview, id: String): String =
         }
         for (handoff in data.handoffs) {
             row { TeamHandoffRow(handoff, data) }
+            // A handoff nobody settled can be closed by hand; its card goes back to todo.
+            if (handoff.status == "queued" || handoff.status == "running") {
+                row {
+                    SecondaryButton(tr("Close handoff"), enabled = !busy) {
+                        act { store.handoffClose(handoff.id) }
+                    }
+                }
+            }
         }
     }
 }

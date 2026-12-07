@@ -48,6 +48,15 @@ struct TeamHandoffView: View {
                         Text(L10n.tr("Task") + " · " + (data.tasks.first { $0.id == taskId }?.title ?? taskId))
                             .font(.caption2).foregroundStyle(Palette.tertiary)
                     }
+                    if handoff.status == "queued" || handoff.status == "running" {
+                        Button(L10n.tr("Close handoff")) {
+                            Task {
+                                await perform { client in _ = try await client.handoffClose(handoffId: handoff.id) }
+                            }
+                        }
+                        .buttonStyle(.secondary)
+                        .disabled(busy)
+                    }
                 }
                 .padding(.vertical, 2)
             }

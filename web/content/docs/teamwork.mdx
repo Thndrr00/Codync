@@ -111,7 +111,7 @@ Every computer has a **Team** screen for its lead bot:
 
 - **Desktop:** the **Team** icon in the rail, or **Team** in the search palette.
 - **iPhone and Android:** **Settings → Team**.
-- **Terminal UI:** `T`, or **Team** in the `^k` palette. On the team screen, `h` writes a handoff and `t` a task card; `Tab` moves between fields, the arrows pick a target, and `Enter` sends.
+- **Terminal UI:** `^k team`, or **Team** in the `^k` palette. The cursor steps through bots, cards, handoffs and the role rows; `Tab` picks a bot, `h` writes a handoff, `t` a card, `e` edits the card under the cursor or opens the role picker on a device row, and `x` closes a handoff after `y`. `Tab` moves between fields, the arrows pick a target or choose a role, and `Enter` sends or saves.
 
 The desktop **Control room** shows the team as a live graph; every client shows what each bot is working on, today's
 budgets and what is blocked (an approval, a failed routine run or a blocked task). **Pause** stops the running turn;
@@ -126,7 +126,9 @@ goes. A card made from a message also appears in that chat.
 healthiest one: free first, then one under its usage limit, matching the requested model, with the fewest open cards.
 The receiving bot works in its own chat and its reply returns to the origin. Its card follows the result: **Done** with
 the reply, **Blocked** with the failure, or back to **To do** if the handoff was stopped. Use `name@computer` to hand
-work to a bot in your [network](/docs/teamwork#bots-on-your-other-computers).
+work to a bot in your [network](/docs/teamwork#bots-on-your-other-computers). A handoff whose result never came, or
+that you no longer want, can be **closed by hand** on every client (the terminal's `x`, then `y`): its card goes back
+to **To do** and the receiving bot stops working on it.
 
 **Roles** answer "who can do what" for each bot or group. A role belongs to a paired device:
 
