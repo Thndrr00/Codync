@@ -88,12 +88,33 @@ work unchanged.
 1. Create or edit a bot and set **Agent** to **AG-UI agent**.
 2. Open **Extensions** on that computer, choose **AG-UI agent**, and save:
    - **Endpoint URL** (`CODYNC_AGUI_URL`): the URL that accepts `POST` with a `RunAgentInput` and answers with
-     `text/event-stream`. HTTPS anywhere; HTTP only on `localhost` or a loopback IP, and no credentials, query or
-     fragment in the URL. The same rules as the local voice server.
-   - **Access token** (`CODYNC_AGUI_TOKEN`, optional): sent as `Authorization: Bearer`.
+     `text/event-stream`. HTTPS anywhere; HTTP on `localhost`, a loopback IP, or a private address listed under
+     **Allowed agent endpoints**; and no credentials, query or fragment in the URL.
+   - **Access token** (`CODYNC_AGUI_TOKEN`, optional): sent as `Authorization: Bearer`. Write-only: saving a
+     new value replaces it, a saved value is never returned by an API method or written to the transcript.
 3. The values are kept in the host vault (`setAgentEnv`, slot `agent-env:agui`) and handed to the adapter's
    process on every start; they never reach a client. Saving them starts a running bot's adapter again, so a
    change reaches the next turn.
+
+**Private endpoints by name**
+
+A private address (RFC 1918, CGNAT or unique-local IPv6, `*.local`, `*.internal`, or a name with no dot) is
+refused unless **Settings > Allowed agent endpoints** lists it exactly. Link-local and reserved addresses,
+cloud metadata among them, are never agent endpoints. The list follows OpenBot's
+`AGENT_ENDPOINT_ALLOWED_HOSTS`:
+
+- an entry is a host or a `host:port`; a host alone covers every port on that host, and `host:port` pins that one;
+- matching is exact: no wildcards, no suffixes (`example.com` never matches `evil-example.com` or
+  `sub.example.com`);
+- an entry written as a URL, or containing `*`, is refused at save time, and the refusal names the entry;
+- the list covers agent endpoints only, not browsing;
+- the addresses that hold Codync's own cloud credentials (both built-in clouds and the one this computer
+  uses) can never be listed, whatever the list says.
+
+The list lives in the same `serverSettings` document every client reads and writes (`allowedAgentEndpoints`).
+The host validates it on save, hands it to `agui-acp` in the adapter's environment, and the adapter validates
+the endpoint again for every run, so a changed list applies from the next run (changing it restarts the AG-UI
+adapters). Redirects are still never followed, so the bearer token cannot be forwarded elsewhere.
 
 The adapter advertises those two fields as an `env_var` ACP auth method, which is why they appear in the agent's
 own settings. If no URL is saved, the first turn fails with a message naming the setting.
@@ -137,7 +158,9 @@ than one run on one `threadId`.
 - `Mapper`: streamed text start/delta/end, a new segment closing the old one, tool start/args/end/result,
   approval options and answer body, `RUN_FINISHED`, `RUN_ERROR`, and a stopped run;
 - SSE framing (`data:` line, blank line, escaped newlines) and chunking at character boundaries;
-- the endpoint validator (HTTPS, loopback HTTP, no credentials/query/fragment);
+- the endpoint validator (HTTPS, loopback HTTP, no credentials/query/fragment) and the allow list (exact host,
+  pinned port, a host covering every port, suffix look-alikes, URL and wildcard entries, cloud addresses, and
+  loopback unchanged);
 - the remote SSE parser across arbitrary chunks, CRLF, comments, multi-line `data:` and `[DONE]`;
 - the shim's initialize auth methods and approval-option normalization.
 

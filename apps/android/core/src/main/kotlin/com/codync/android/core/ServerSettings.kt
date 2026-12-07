@@ -10,6 +10,8 @@ data class ServerSettings(
     /** Claude agents load the person's own `~/.claude` (CLAUDE.md, skills, agents, hooks, plugins). Off by default. */
     val claudeUserSetup: Boolean = false,
     val remoteControl: RemoteControl = RemoteControl(),
+    /** Private AG-UI agent hosts: a host covers every port, a host:port pins one. */
+    val allowedAgentEndpoints: List<String> = emptyList(),
 )
 
 @Serializable

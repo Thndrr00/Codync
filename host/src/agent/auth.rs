@@ -147,6 +147,16 @@ pub fn saved_value(store: &Store, backend: &str, name: &str) -> Result<Option<St
 /// harness needs to start (and [`env`]'s grants).
 pub fn launch_env(store: &Store, backend: &str, bot: Option<&str>) -> Result<(Vec<(String, String)>, Grants)> {
     let (mut env, grants) = env(store, backend, bot)?;
+    // The AG-UI adapter checks its endpoint on every run, so it needs the current list and the
+    // addresses that can never be one. Ours replace any key of the same name saved by hand.
+    if backend == crate::agui::BACKEND {
+        let settings = crate::server_settings::Settings::load(store);
+        env.retain(|(key, _)| {
+            key.as_str() != crate::agui::endpoint::ALLOWED_ENV && key.as_str() != crate::agui::endpoint::CLOUD_ENV
+        });
+        env.push((crate::agui::endpoint::ALLOWED_ENV.into(), settings.allowed_agent_endpoints.join(",")));
+        env.push((crate::agui::endpoint::CLOUD_ENV.into(), crate::agui::allowlist::cloud_hosts(store).join(",")));
+    }
     backends::apply_process_env(backend, &mut env);
     Ok((env, grants))
 }
@@ -371,7 +381,8 @@ fn save_env(store: &Store, backend: &str, bot: Option<&str>, vars: &Map<String, 
             && k == crate::agui::endpoint::URL_ENV
             && let Some(url) = value
         {
-            crate::agui::endpoint::parse_endpoint(url, "The AG-UI endpoint URL")?;
+            let allowed = crate::agui::allowlist::Allowed::for_store(store)?;
+            crate::agui::endpoint::parse_endpoint(url, "The AG-UI endpoint URL", &allowed)?;
         }
         changes.push((k.clone(), value.map(str::to_owned)));
     }

@@ -9,6 +9,7 @@ what is deliberately left out; it is not a roadmap promise.
 | OpenBot capability | Codync home |
 | --- | --- |
 | AG-UI agents (server and provider) | `host/src/agui`, backend `agui` |
+| Private AG-UI endpoints by name: exact host or host:port, URL and wildcard entries refused, cloud addresses never allowed, checked on save and on every run | `host/src/agui/allowlist.rs`, Settings > Allowed agent endpoints |
 | A2A between computers | `host/src/a2a`, network letters |
 | Channels: Slack, Teams, Signal, Matrix, Discord, Telegram, WhatsApp | `host/src/{slack,teams,signal,matrix,discord,telegram,whatsapp}` |
 | Native channel approvals (Block Kit, Adaptive Cards, components, keyboards, numbered) | `host/src/channels/render.rs` |

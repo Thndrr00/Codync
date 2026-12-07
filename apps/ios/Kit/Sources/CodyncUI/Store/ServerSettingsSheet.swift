@@ -1,4 +1,5 @@
 import CodyncKit
+import Foundation
 import SwiftUI
 
 extension BotStore {
@@ -24,6 +25,7 @@ extension BotStore {
 struct ServerSettingsSheet: View {
     @Environment(BotStore.self) private var store
     @State private var settings: ServerSettings?
+    @State private var hosts = ""
     @State private var error: String?
     @State private var busy = false
     @State private var closed: Int?
@@ -45,7 +47,8 @@ struct ServerSettingsSheet: View {
                                     get: { settings.responseStyle.rawValue },
                                     set: { save(ServerSettings(responseStyle: .init(rawValue: $0) ?? .natural,
                                                                claudeUserSetup: settings.claudeUserSetup,
-                                                               remoteControl: settings.remoteControl)) }
+                                                               remoteControl: settings.remoteControl,
+                                                               allowedAgentEndpoints: settings.allowedAgentEndpoints)) }
                                 ), options: [
                                     (id: "natural", label: L10n.tr("Natural")),
                                     (id: "classic", label: L10n.tr("Classic")),
@@ -65,10 +68,34 @@ struct ServerSettingsSheet: View {
                                     set: { on in
                                         save(ServerSettings(responseStyle: settings.responseStyle,
                                                             claudeUserSetup: on,
-                                                            remoteControl: settings.remoteControl))
+                                                            remoteControl: settings.remoteControl,
+                                                            allowedAgentEndpoints: settings.allowedAgentEndpoints))
                                     }
                                 )
                             )
+                        }
+
+                        CardSection(
+                            "Allowed agent endpoints",
+                            footer: "Private addresses an AG-UI agent may run at. List a host, or host:port to pin one port; a host alone covers every port. Matching is exact: no wildcards or suffixes. The list covers agent endpoints only, and the addresses holding Codync cloud credentials can never be listed."
+                        ) {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text(L10n.tr("One host per line, such as agents.internal or 10.0.0.42:9000."))
+                                    .font(.caption).foregroundStyle(Palette.secondary)
+                                TextField("agents.internal", text: $hosts, axis: .vertical)
+                                    .textInputAutocapitalization(.never)
+                                    .autocorrectionDisabled()
+                                    .fieldBox()
+                                HStack {
+                                    Button(L10n.tr("Save list")) { saveHosts() }
+                                        .buttonStyle(.secondary)
+                                        .disabled(busy)
+                                    if settings.allowedAgentEndpoints.isEmpty {
+                                        Text(L10n.tr("No private addresses are allowed. AG-UI agents can still run at public HTTPS addresses and on this computer."))
+                                            .font(.caption).foregroundStyle(Palette.secondary)
+                                    }
+                                }
+                            }
                         }
 
                         CardSection(
@@ -83,7 +110,8 @@ struct ServerSettingsSheet: View {
                                         next.access = .init(rawValue: value) ?? .everyone
                                         save(ServerSettings(responseStyle: settings.responseStyle,
                                                             claudeUserSetup: settings.claudeUserSetup,
-                                                            remoteControl: next))
+                                                            remoteControl: next,
+                                                            allowedAgentEndpoints: settings.allowedAgentEndpoints))
                                     }
                                 ), options: [
                                     (id: "everyone", label: L10n.tr("Every device")),
@@ -101,7 +129,8 @@ struct ServerSettingsSheet: View {
                                         next.askOnHost = on
                                         save(ServerSettings(responseStyle: settings.responseStyle,
                                                             claudeUserSetup: settings.claudeUserSetup,
-                                                            remoteControl: next))
+                                                            remoteControl: next,
+                                                            allowedAgentEndpoints: settings.allowedAgentEndpoints))
                                     }
                                 )
                             )
@@ -121,7 +150,11 @@ struct ServerSettingsSheet: View {
             }
         }
         .background(Palette.background)
-        .task { settings = try? await store.serverSettings() }
+        .task {
+            guard let loaded = try? await store.serverSettings() else { return }
+            settings = loaded
+            hosts = loaded.allowedAgentEndpoints.joined(separator: "\n")
+        }
         .codyncDialog(
             L10n.tr("Stop all remote control?"),
             isPresented: $confirmingStop,
@@ -142,18 +175,32 @@ struct ServerSettingsSheet: View {
         return template.replacingOccurrences(of: "{count}", with: String(closed))
     }
 
-    private func save(_ next: ServerSettings) {
+    private func save(_ next: ServerSettings, syncHosts: Bool = false) {
         guard !busy else { return }
         busy = true
         error = nil
         Task {
             do {
-                settings = try await store.setServerSettings(next)
+                let saved = try await store.setServerSettings(next)
+                settings = saved
+                if syncHosts {
+                    hosts = saved.allowedAgentEndpoints.joined(separator: "\n")
+                }
             } catch {
                 self.error = error.localizedDescription
             }
             busy = false
         }
+    }
+
+    private func saveHosts() {
+        let entries = hosts
+            .components(separatedBy: CharacterSet(charactersIn: "\n,"))
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        var next = settings ?? ServerSettings()
+        next.allowedAgentEndpoints = entries
+        save(next, syncHosts: true)
     }
 
     private func stopAll() {

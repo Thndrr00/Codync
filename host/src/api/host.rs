@@ -57,8 +57,12 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         "serverSettings" => crate::server_settings::Settings::load(&hub.store).to_json(),
         "setServerSettings" => {
             let mut settings = crate::server_settings::Settings::load(&hub.store);
+            let before = settings.allowed_agent_endpoints.clone();
             settings.apply(&b)?;
             settings.save(&hub.store)?;
+            if settings.allowed_agent_endpoints != before {
+                crate::agui::restart_adapters(hub, None)?;
+            }
             let _ = hub.events.send(json!({"type": "serverSettings", "settings": settings.to_json()}));
             json!({"settings": settings.to_json()})
         }
@@ -354,19 +358,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                     let status = crate::agent::auth::set_env(&hub.store, backend, b["botId"].as_str(), vars).await?;
                     // The AG-UI adapter reads its endpoint from this environment, so its process starts again.
                     if backend == crate::agui::BACKEND {
-                        let targets: Vec<String> = match b["botId"].as_str() {
-                            Some(id) => vec![id.to_owned()],
-                            None => hub
-                                .store
-                                .bots()?
-                                .into_iter()
-                                .filter(|row| !row.deleted && !row.config.is_group() && row.config.backend == backend)
-                                .map(|row| row.config.id)
-                                .collect(),
-                        };
-                        for id in targets {
-                            let _ = hub.send_cmd(&id, crate::agent::bot::Cmd::RestartAgent);
-                        }
+                        crate::agui::restart_adapters(hub, b["botId"].as_str())?;
                     }
                     status
                 }

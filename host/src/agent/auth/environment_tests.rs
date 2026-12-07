@@ -1,6 +1,29 @@
 use super::*;
 
 #[test]
+fn an_agui_authorization_header_is_never_returned_by_the_names_api() {
+    let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+    *store.secret_key.locked() = Some(zeroize::Zeroizing::new(vec![7; 32]));
+    let vars = json!({
+        crate::agui::endpoint::URL_ENV: "http://localhost:8000/agui",
+        crate::agui::endpoint::TOKEN_ENV: "secret-token-value",
+    });
+    save_env(&store, crate::agui::BACKEND, None, vars.as_object().unwrap()).unwrap();
+    let names = env_names(&store, crate::agui::BACKEND, "bot").unwrap();
+    assert!(
+        names["inherited"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|name| name.as_str() == Some(crate::agui::endpoint::TOKEN_ENV))
+    );
+    assert!(!names.to_string().contains("secret-token-value"), "only names leave the host: {names}");
+    let environment: BTreeMap<_, _> =
+        launch_env(&store, crate::agui::BACKEND, Some("bot")).unwrap().0.into_iter().collect();
+    assert_eq!(environment[crate::agui::endpoint::TOKEN_ENV], "secret-token-value");
+}
+
+#[test]
 fn hermes_environment_overrides_reuse_rotating_provider_credentials_without_copying_them() {
     let store = Store::open(std::path::Path::new(":memory:")).unwrap();
     *store.secret_key.locked() = Some(zeroize::Zeroizing::new(vec![7; 32]));

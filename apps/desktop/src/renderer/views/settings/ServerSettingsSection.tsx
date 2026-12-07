@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Button, CardSection, ChoicePicker, ValueRow } from '../../components/Controls'
 import { Dialog } from '../../components/Overlay'
+import { HStack, VStack } from '../../components/Stack'
+import { Text } from '../../components/Text'
 import { useModel } from '../../lib/observable'
 import { useTr } from '../../lib/use-language'
 import { useApp } from '../../store/context'
@@ -21,10 +23,13 @@ export function ServerSettingsSection() {
   const [error, setError] = useState<string | null>(null)
   const [closed, setClosed] = useState<number | null>(null)
   const [confirmingStop, setConfirmingStop] = useState(false)
+  const [hosts, setHosts] = useState('')
   useEffect(() => {
     void local?.refreshServerSettings()
   }, [local])
   const settings = local?.serverSettings
+  const savedHosts = settings?.allowedAgentEndpoints.join('\n') ?? ''
+  useEffect(() => setHosts(savedHosts), [savedHosts])
   if (!settings) return null
   const save = async (patch: Partial<ServerSettings>) => {
     setError(null)
@@ -33,6 +38,10 @@ export function ServerSettingsSection() {
     } catch (e) {
       setError(errorText(e))
     }
+  }
+  const saveHosts = async () => {
+    const entries = hosts.split(/[\n,]/).map((host) => host.trim()).filter(Boolean)
+    await save({ allowedAgentEndpoints: entries })
   }
   const stopAll = async () => {
     setError(null)
@@ -74,6 +83,38 @@ export function ServerSettingsSection() {
           on={settings.claudeUserSetup}
           onChange={(claudeUserSetup) => void save({ claudeUserSetup })}
         />
+      </CardSection>
+
+      <CardSection
+        title={tr('Allowed agent endpoints')}
+        footer={tr(
+          'Private addresses an AG-UI agent may run at. List a host, or host:port to pin one port; a host alone covers every port. Matching is exact: no wildcards or suffixes. The list covers agent endpoints only, and the addresses holding Codync cloud credentials can never be listed.',
+        )}
+      >
+        <VStack gap={8} className="settings-stack">
+          <Text size="caption" tone="secondary">
+            {tr('One host per line, such as agents.internal or 10.0.0.42:9000.')}
+          </Text>
+          <textarea
+            className="field-box"
+            rows={3}
+            value={hosts}
+            placeholder={'agents.internal\n10.0.0.42:9000'}
+            aria-label={tr('Allowed agent endpoints')}
+            spellCheck={false}
+            onChange={(event) => setHosts(event.target.value)}
+          />
+          <HStack gap={10}>
+            <Button kind="secondary" onClick={() => void saveHosts()}>
+              {tr('Save list')}
+            </Button>
+            {settings.allowedAgentEndpoints.length === 0 ? (
+              <Text size="caption" tone="secondary">
+                {tr('No private addresses are allowed. AG-UI agents can still run at public HTTPS addresses and on this computer.')}
+              </Text>
+            ) : null}
+          </HStack>
+        </VStack>
       </CardSection>
 
       <CardSection

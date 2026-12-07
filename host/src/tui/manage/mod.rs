@@ -71,6 +71,8 @@ pub const REACTIONS: [&str; 6] = ["👍", "❤️", "😂", "🎉", "👀", "✅
 /// Replies to the sheets' commands.
 #[derive(Clone)]
 pub enum Reply {
+    /// This computer's settings, for the allowed agent endpoints form (`/allowed-endpoints`).
+    AllowedEndpoints,
     Computer(computer::ComputerReply),
     McpTools(mcp_tools::McpReply),
     N8n(n8n::N8nReply),
@@ -402,6 +404,8 @@ pub enum Submit {
         config: Value,
     },
     AgentEnv(String),
+    /// The private hosts an AG-UI agent may run at (`allowedAgentEndpoints`).
+    AllowedEndpoints,
     Connection(Box<super::connections::Connection>),
     Connector(Value),
     /// A catalogue app and the sheet's values, as `installMarketApp` takes them.

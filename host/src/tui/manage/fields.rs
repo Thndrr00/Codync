@@ -81,6 +81,12 @@ impl App {
                     f.error = Some(error.to_string());
                 }
             },
+            Submit::AllowedEndpoints => {
+                let text = f.inputs.first().map(|input| input.ed.text.clone()).unwrap_or_default();
+                let entries: Vec<&str> =
+                    text.split(['\n', ',']).map(str::trim).filter(|entry| !entry.is_empty()).collect();
+                self.sheet("setServerSettings", json!({"allowedAgentEndpoints": entries}), Reply::FieldsSaved);
+            }
             Submit::Connection(_) => self.submit_connection(f, &values),
             Submit::AgentEnv(backend) => {
                 if values.is_empty() {
@@ -174,6 +180,35 @@ impl App {
                 self.sheet("renameSection", json!({"from": from, "to": to}), Reply::FieldsSaved);
             }
         }
+    }
+}
+
+/// The private AG-UI agent hosts this computer allows: one per line, a host or host:port.
+pub fn allowed_endpoint_fields(saved: &str) -> Fields {
+    let empty = saved.trim().is_empty();
+    let note = if empty {
+        "No private addresses are allowed. AG-UI agents can still run at public HTTPS addresses and on this computer. Add one per line: a host, or host:port to pin one port. Matching is exact, with no wildcards or suffixes."
+    } else {
+        "Private addresses an AG-UI agent may run at: one per line, a host or host:port to pin one port. A host alone covers every port. Matching is exact, with no wildcards or suffixes. The list covers agent endpoints only, and the addresses holding Codync cloud credentials can never be listed."
+    };
+    Fields {
+        title: "Allowed agent endpoints".into(),
+        note: note.into(),
+        choices: vec![],
+        choice: 0,
+        inputs: vec![Input {
+            name: "hosts".into(),
+            label: "Hosts".into(),
+            secret: false,
+            required: false,
+            multiline: true,
+            placeholder: "agents.internal\n10.0.0.42:9000".into(),
+            ed: Editor::with(saved),
+        }],
+        cursor: 0,
+        error: None,
+        saving: false,
+        submit: Submit::AllowedEndpoints,
     }
 }
 

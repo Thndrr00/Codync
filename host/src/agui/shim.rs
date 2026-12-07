@@ -156,8 +156,9 @@ impl Peer {
             "role": "user",
             "content": text,
         }));
-        let (endpoint, token) = endpoint::from_env().map_err(Rpc::from)?;
         for _ in 0..=MAX_APPROVALS {
+            // Read again for every run: a changed endpoint or allowed list applies without a restart.
+            let (endpoint, token) = endpoint::from_env().map_err(Rpc::from)?;
             let messages = session.locked().messages.clone();
             let input = remote::run_input(&session_id, &uuid::Uuid::new_v4().to_string(), &messages, &json!({}));
             let mut run = remote::Run::start(&endpoint, token.as_deref(), &input).await.map_err(Rpc::from)?;

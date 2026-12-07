@@ -582,7 +582,8 @@ public extension HostClient {
         return res.screen
     }
 
-    /// This computer's server settings: Personality, the Claude Code setup switch and the remote control policy.
+    /// This computer's server settings: Personality, the Claude Code setup switch, the remote control policy
+    /// and the private agent endpoints it allows.
     public func serverSettings() async throws -> ServerSettings {
         try await call("serverSettings")
     }

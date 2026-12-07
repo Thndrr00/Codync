@@ -40,7 +40,7 @@ pub enum Policy {
 
 /// What an address is, from most to least reachable.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Reach {
+pub(crate) enum Reach {
     Public,
     /// Loopback, private networks, CGNAT (Tailscale), unique local IPv6.
     Private,
@@ -48,7 +48,7 @@ enum Reach {
     Forbidden,
 }
 
-fn reach(ip: IpAddr) -> Reach {
+pub(crate) fn reach(ip: IpAddr) -> Reach {
     match ip {
         IpAddr::V4(ip) => reach_v4(ip),
         IpAddr::V6(ip) => reach_v6(ip),

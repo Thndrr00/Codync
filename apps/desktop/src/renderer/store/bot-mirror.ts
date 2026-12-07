@@ -34,6 +34,7 @@ export interface ServerSettings {
   responseStyle: 'natural' | 'classic'
   claudeUserSetup: boolean
   remoteControl: { access: 'everyone' | 'admins' | 'owner'; askOnHost: boolean }
+  allowedAgentEndpoints: string[]
 }
 
 /** The first host where the user picks the lead and may delete it. */

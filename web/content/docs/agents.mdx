@@ -99,8 +99,10 @@ When Hermes asks you to choose between answers, Codync shows the choices for you
 
 A bot can also run an agent that lives somewhere else and speaks [AG-UI](https://docs.ag-ui.com) instead of ACP. Set the bot's **Agent** to **AG-UI agent**, then open **Extensions** on that computer, choose **AG-UI agent**, and save the endpoint:
 
-- **Endpoint URL:** the address that accepts an AG-UI run and streams its events. Use HTTPS; HTTP works only for a server on this computer (`localhost` or a loopback address).
-- **Access token:** optional, sent as `Authorization: Bearer`.
+- **Endpoint URL:** the address that accepts an AG-UI run and streams its events. Use HTTPS; HTTP works for a server on this computer (`localhost` or a loopback address), or at a private address you list.
+- **Access token:** optional, sent as `Authorization: Bearer`, and write-only: Codync never shows a saved token again.
+
+A private address (a home or office network IP, or a name like `agents.internal`) is refused unless you list it under **Settings > Allowed agent endpoints**. List a host, or `host:port` to pin one port; a host alone covers every port. Matching is exact, with no wildcards or suffixes, and the hosts that hold Codync's own cloud credentials can never be listed. Saving the list with a URL or a `*` is refused, and the message names the entry.
 
 Both values stay in the host's vault on the computer and are given to the bot's adapter each time it starts. The bot streams the remote agent's text and tool calls into its chat like any other agent, and an approval the remote agent asks for appears as a normal Codync approval card. The remote agent's own tools run there; Codync's tools are not available to it, and the bot's model settings do not apply. You can also save the same two variables for one bot only, under that bot's **Agent** settings.
 

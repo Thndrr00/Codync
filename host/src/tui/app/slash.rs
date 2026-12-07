@@ -29,6 +29,8 @@ pub enum SlashAction {
     /// Claude agents load the person's own `~/.claude`; `ClaudeSetupOff` leaves it out (the default).
     ClaudeSetupOn,
     ClaudeSetupOff,
+    /// The private hosts an AG-UI agent may run at (`serverSettings`).
+    AllowedEndpoints,
     Skill,
 }
 
@@ -57,6 +59,7 @@ impl SlashCommand {
             | SlashAction::Classic
             | SlashAction::ClaudeSetupOn
             | SlashAction::ClaudeSetupOff
+            | SlashAction::AllowedEndpoints
             | SlashAction::DevServers => format!("{} · {}", self.title, self.detail),
         }
     }
@@ -164,9 +167,10 @@ impl App {
         commands
     }
 
-    /// Server settings that a `/command` sets: the update style and the Claude Code setup switch. They
-    /// are offered once the person types something after `/`, so the first list stays short.
-    fn personality_commands() -> Vec<SlashCommand> {
+    /// Server settings that a `/command` sets: the update style, the Claude Code setup switch and the
+    /// private hosts an AG-UI agent may run at. They are offered once the person types something after
+    /// `/`, so the first list stays short.
+    fn server_commands() -> Vec<SlashCommand> {
         vec![
             SlashCommand {
                 name: "natural".into(),
@@ -192,6 +196,12 @@ impl App {
                 title: "Don't use my Claude Code setup".into(),
                 detail: "Claude agents send a shorter prompt without your ~/.claude setup (the default).".into(),
                 action: SlashAction::ClaudeSetupOff,
+            },
+            SlashCommand {
+                name: "allowed-endpoints".into(),
+                title: "Allowed agent endpoints".into(),
+                detail: "Private hosts an AG-UI agent may run at: a host, or host:port to pin one port.".into(),
+                action: SlashAction::AllowedEndpoints,
             },
         ]
     }
@@ -222,7 +232,7 @@ impl App {
         let mut commands: Vec<SlashCommand> = self.built_in();
         // The server settings appear once something is typed after `/`, so the first list stays short.
         if !query.is_empty() {
-            commands.extend(Self::personality_commands());
+            commands.extend(Self::server_commands());
         }
         commands.extend(skills);
         let taken: Vec<String> = commands.iter().map(|c| c.name.clone()).collect();
@@ -266,8 +276,7 @@ impl App {
     /// Returns whether it did.
     pub(super) fn built_in_command(&mut self, text: &str) -> bool {
         let Some(name) = text.strip_prefix('/') else { return false };
-        let Some(command) = self.built_in().into_iter().chain(Self::personality_commands()).find(|c| c.name == name)
-        else {
+        let Some(command) = self.built_in().into_iter().chain(Self::server_commands()).find(|c| c.name == name) else {
             return false;
         };
         self.run_slash(&command);
@@ -342,6 +351,10 @@ impl App {
                 } else {
                     "Claude agents leave your Claude Code setup out"
                 });
+                String::new()
+            }
+            SlashAction::AllowedEndpoints => {
+                self.sheet("serverSettings", json!({}), crate::tui::manage::Reply::AllowedEndpoints);
                 String::new()
             }
             SlashAction::Skill => format!("/{} ", command.name),

@@ -1094,15 +1094,20 @@ export class BotStore extends BotSync {
   async refreshServerSettings() {
     if (this.retired || !this.client) return
     try {
-      this.serverSettings = await this.client.call<ServerSettings>('serverSettings', {})
+      const settings = await this.client.call<ServerSettings>('serverSettings', {})
+      // An older host has no allowed list yet.
+      this.serverSettings = { ...settings, allowedAgentEndpoints: settings.allowedAgentEndpoints ?? [] }
       this.changed()
     } catch {}
   }
 
-  /** Changes the response style, the Claude Code setup switch or the remote control policy. */
+  /**
+   * Changes the response style, the Claude Code setup switch, the remote control policy or the
+   * allowed agent endpoints.
+   */
   async setServerSettings(patch: Partial<ServerSettings>) {
     const saved = await (await this.ready()).call<{ settings: ServerSettings }>('setServerSettings', patch)
-    this.serverSettings = saved.settings
+    this.serverSettings = { ...saved.settings, allowedAgentEndpoints: saved.settings.allowedAgentEndpoints ?? [] }
     this.changed()
   }
 

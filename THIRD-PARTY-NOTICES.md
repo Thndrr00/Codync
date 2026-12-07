@@ -39,6 +39,9 @@ name Composio as the broker and without the approvals clause). `host/src/agent/b
 (the credential inspection behind a tool call's caution) is a port of the server's
 `content-governance.ts`. `host/src/api/idempotency.rs` and `host/src/store/idempotency.rs`
 (idempotent writes keyed by `Idempotency-Key`, 24 hours, from `api/openapi/common.yaml`).
+`host/src/agui/allowlist.rs` (private agent endpoints by name, from `AGENT_ENDPOINT_ALLOWED_HOSTS`:
+exact host or host:port, URL and wildcard entries refused, and cloud credential addresses never
+allowed).
 
 Source: https://github.com/CopilotKit/OpenBot
 

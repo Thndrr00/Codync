@@ -95,7 +95,7 @@ pub struct RemoteControl {
     pub ask_on_host: bool,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
     #[serde(default)]
@@ -105,6 +105,9 @@ pub struct Settings {
     pub claude_user_setup: bool,
     #[serde(default)]
     pub remote_control: RemoteControl,
+    /// Private AG-UI agent hosts the person allows: a host covers every port, a host:port pins one.
+    #[serde(default)]
+    pub allowed_agent_endpoints: Vec<String>,
 }
 
 impl Settings {
@@ -132,6 +135,15 @@ impl Settings {
         if let Some(ask) = remote["askOnHost"].as_bool() {
             settings.remote_control.ask_on_host = ask;
         }
+        if let Some(entries) = value["allowedAgentEndpoints"].as_array() {
+            settings.allowed_agent_endpoints = entries
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::trim)
+                .filter(|entry| !entry.is_empty())
+                .map(str::to_owned)
+                .collect();
+        }
         settings
     }
 
@@ -150,6 +162,21 @@ impl Settings {
             let remote = remote.as_object().ok_or_else(|| anyhow::anyhow!("remoteControl must be an object."))?;
             self.apply_remote(remote)?;
         }
+        if let Some(value) = body.get("allowedAgentEndpoints").filter(|v| !v.is_null()) {
+            let entries = value
+                .as_array()
+                .ok_or_else(|| anyhow::anyhow!("allowedAgentEndpoints must be a list of hosts."))?
+                .iter()
+                .map(|entry| {
+                    entry
+                        .as_str()
+                        .map(str::to_owned)
+                        .ok_or_else(|| anyhow::anyhow!("Each allowed agent endpoint must be a host name or host:port."))
+                })
+                .collect::<Result<Vec<_>>>()?;
+            self.allowed_agent_endpoints =
+                crate::agui::allowlist::validate(&entries, &crate::agui::allowlist::builtin_cloud_hosts())?;
+        }
         Ok(())
     }
 
@@ -167,7 +194,14 @@ impl Settings {
     }
 
     pub fn save(&self, store: &Store) -> Result<()> {
-        store.kv_set(KEY, &serde_json::to_string(&self.to_json())?)
+        // A custom cloud is known only here, so the never-allowed list is checked once more on save.
+        let allowed = crate::agui::allowlist::validate(
+            &self.allowed_agent_endpoints,
+            &crate::agui::allowlist::cloud_hosts(store),
+        )?;
+        let mut value = self.to_json();
+        value["allowedAgentEndpoints"] = json!(allowed);
+        store.kv_set(KEY, &serde_json::to_string(&value)?)
     }
 
     pub fn to_json(&self) -> Value {
@@ -178,6 +212,7 @@ impl Settings {
                 "access": self.remote_control.access.as_str(),
                 "askOnHost": self.remote_control.ask_on_host,
             },
+            "allowedAgentEndpoints": &self.allowed_agent_endpoints,
         })
     }
 
@@ -221,6 +256,7 @@ mod tests {
         assert!(!settings.claude_user_setup, "the person's Claude Code setup stays off until they turn it on");
         assert_eq!(settings.remote_control.access, RemoteAccess::Everyone);
         assert!(!settings.remote_control.ask_on_host);
+        assert!(settings.allowed_agent_endpoints.is_empty());
         assert!(Settings::load(&store()) == Settings::default(), "no document reads as the defaults");
     }
 
@@ -249,6 +285,34 @@ mod tests {
         assert!(settings.apply(&json!({"responseStyle": "poetic"})).is_err());
         assert!(settings.apply(&json!({"remoteControl": {"access": "friends"}})).is_err());
         assert_eq!(settings.response_style, ResponseStyle::Natural, "a refused patch changes nothing");
+    }
+
+    #[test]
+    fn the_allowed_agent_endpoints_list_round_trips_in_settings() {
+        let store = store();
+        let mut settings = Settings::default();
+        settings.apply(&json!({"allowedAgentEndpoints": ["10.0.0.42:9000", "agents.internal"]})).unwrap();
+        settings.save(&store).unwrap();
+        assert_eq!(Settings::load(&store).allowed_agent_endpoints.join(","), "10.0.0.42:9000,agents.internal");
+        assert_eq!(settings.to_json()["allowedAgentEndpoints"], json!(["10.0.0.42:9000", "agents.internal"]));
+    }
+
+    #[test]
+    fn a_url_a_wildcard_or_a_cloud_address_is_refused_naming_the_entry() {
+        let store = store();
+        for entry in ["https://agents.internal", "*.internal", "api.codync.dev"] {
+            let mut settings = Settings::default();
+            let error = settings
+                .apply(&json!({"allowedAgentEndpoints": [entry]}))
+                .expect_err("the entry is refused")
+                .to_string();
+            assert!(error.contains(entry), "the refusal names the entry: {error}");
+        }
+        // A custom cloud is known only to the store, so the list is checked again on save.
+        store.kv_set("test_cloud_url", "https://relay.internal").unwrap();
+        let settings = Settings { allowed_agent_endpoints: vec!["relay.internal".into()], ..Settings::default() };
+        let error = settings.save(&store).expect_err("a cloud address is refused on save").to_string();
+        assert!(error.contains("relay.internal"), "the refusal names the entry: {error}");
     }
 
     #[test]

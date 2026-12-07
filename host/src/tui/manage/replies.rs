@@ -16,6 +16,16 @@ impl App {
             }
         };
         match r {
+            Reply::AllowedEndpoints => {
+                let saved = v["allowedAgentEndpoints"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                self.overlays.push(Overlay::Fields(Box::new(super::fields::allowed_endpoint_fields(&saved))));
+            }
             Reply::HermesEnvironment { bot, revision } => {
                 if let Some(Overlay::Fields(f)) = self.overlays.last_mut()
                     && matches!(&f.submit, super::Submit::HermesRuntime {bot: saved, revision: saved_revision, ..} if saved == &bot && saved_revision == &revision)
@@ -433,6 +443,7 @@ impl App {
             return;
         }
         match r {
+            Reply::AllowedEndpoints => self.flash(&e),
             // An older host has no catalog: the Bots and Teams tabs stay empty.
             Reply::Catalog => {}
             Reply::Accounts { scope, .. } => {

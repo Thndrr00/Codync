@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.codync.android.core.ServerSettings
 import com.codync.android.design.*
 
@@ -19,6 +21,7 @@ import com.codync.android.design.*
 @Composable
 internal fun ServerSettingsSheet(store: AppStore) {
     var settings by remember { mutableStateOf<ServerSettings?>(null) }
+    var hosts by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var confirmingStop by remember { mutableStateOf(false) }
@@ -56,7 +59,10 @@ internal fun ServerSettingsSheet(store: AppStore) {
     }
     LaunchedEffect(Unit) {
         runCatching { store.serverSettings() }
-            .onSuccess { settings = it }
+            .onSuccess {
+                settings = it
+                hosts = it.allowedAgentEndpoints.joinToString("\n")
+            }
             .onFailure { error = it.message }
     }
     Column(Modifier.fillMaxSize().background(Palette.background)) {
@@ -95,6 +101,35 @@ internal fun ServerSettingsSheet(store: AppStore) {
                                     style = Type.caption,
                                     color = Palette.secondary,
                                 )
+                            }
+                        }
+                    }
+                }
+                CardSection(
+                    "Allowed agent endpoints",
+                    footer = "Private addresses an AG-UI agent may run at. List a host, or host:port to pin one port; a host alone covers every port. Matching is exact: no wildcards or suffixes. The list covers agent endpoints only, and the addresses holding Codync cloud credentials can never be listed.",
+                ) {
+                    row {
+                        Column(Modifier.fillMaxWidth()) {
+                            Text(
+                                tr("One host per line, such as agents.internal or 10.0.0.42:9000."),
+                                style = Type.caption,
+                                color = Palette.secondary,
+                            )
+                            FieldBox(hosts, { hosts = it }, "agents.internal", 3, 6, capitalize = false)
+                            Row(Modifier.fillMaxWidth()) {
+                                SecondaryButton(tr("Save list"), enabled = !busy) {
+                                    val entries = hosts.split('\n', ',').map { it.trim() }.filter { it.isNotEmpty() }
+                                    save(current.copy(allowedAgentEndpoints = entries))
+                                }
+                                if (current.allowedAgentEndpoints.isEmpty()) {
+                                    Text(
+                                        tr("No private addresses are allowed. AG-UI agents can still run at public HTTPS addresses and on this computer."),
+                                        style = Type.caption,
+                                        color = Palette.secondary,
+                                        modifier = Modifier.padding(start = 12.dp),
+                                    )
+                                }
                             }
                         }
                     }

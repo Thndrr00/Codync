@@ -6,6 +6,7 @@ pub mod channel;
 pub mod claim;
 pub mod cloud;
 mod cloud_url;
+pub(crate) use cloud_url::credential_host as cloud_credential_host;
 pub mod crypto;
 pub mod discovery;
 pub mod identity;

@@ -33,11 +33,28 @@ public struct ServerSettings: Codable, Sendable, Equatable {
     public var responseStyle: ResponseStyle
     public var claudeUserSetup: Bool
     public var remoteControl: RemoteControl
+    /// Private AG-UI agent hosts: a host covers every port, a host:port pins one. An older host
+    /// without the setting reads as none.
+    public var allowedAgentEndpoints: [String]
 
     public init(responseStyle: ResponseStyle = .natural, claudeUserSetup: Bool = false,
-                remoteControl: RemoteControl = RemoteControl()) {
+                remoteControl: RemoteControl = RemoteControl(),
+                allowedAgentEndpoints: [String] = []) {
         self.responseStyle = responseStyle
         self.claudeUserSetup = claudeUserSetup
         self.remoteControl = remoteControl
+        self.allowedAgentEndpoints = allowedAgentEndpoints
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case responseStyle, claudeUserSetup, remoteControl, allowedAgentEndpoints
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        responseStyle = try container.decodeIfPresent(ResponseStyle.self, forKey: .responseStyle) ?? .natural
+        claudeUserSetup = try container.decodeIfPresent(Bool.self, forKey: .claudeUserSetup) ?? false
+        remoteControl = try container.decodeIfPresent(RemoteControl.self, forKey: .remoteControl) ?? RemoteControl()
+        allowedAgentEndpoints = try container.decodeIfPresent([String].self, forKey: .allowedAgentEndpoints) ?? []
     }
 }
