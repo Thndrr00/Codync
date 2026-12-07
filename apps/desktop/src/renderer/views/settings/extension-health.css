@@ -1,0 +1,45 @@
+/* Extension health: the plugin risk badge and the side-by-side file comparison. */
+
+.health-risk {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: var(--caption-size, 11px);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.health-risk.low {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+
+.health-risk.medium {
+  background: color-mix(in srgb, var(--warning) 18%, transparent);
+  color: var(--warning);
+}
+
+.health-risk.high {
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+  color: var(--danger);
+}
+
+.health-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.health-pair-text {
+  margin: 0;
+  padding: 8px;
+  max-height: 260px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--background);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
