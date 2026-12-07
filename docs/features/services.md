@@ -24,6 +24,10 @@ keeps it cleared, and **Use the default** in Settings puts it back.
 | Host | `service.<id>.url`, `.cleared`, `.auth`, `.auto`, `.update`, `.version`, `.latest` and `.checked` in `kv` (`.cleared` marks a known default the person removed, so it isn't restored); `servicesStatus`, `setServiceUrl`, `setServiceOption`, `serviceCheck`, `setServiceUpdate` and `serviceUpdate` in `host/src/api/host.rs`, `host/src/services.rs`. `codync-host services` lists the same state in a terminal and `services check all` asks every instance |
 | App | `apps/desktop/src/shared/services.ts` (the one list), `main/services.ts` (the windows), `views/settings/ServicesSettings.tsx`, `views/AppRail.tsx`; phones: `apps/ios/Kit/Sources/CodyncUI/Marketplace/ServiceBrowser.swift` and `apps/android/app/src/main/kotlin/com/codync/android/ServiceBrowser.kt` (the in-app page) |
 
+A service's window also opens from a link: `codync://services/<id>` (or `codync-dev://…` in the dev app)
+is routed by `main/service-link.ts` before the sign-in flow, and **Copy link** in Settings puts it in the
+clipboard.
+
 `hello` carries `services` — one entry per service with `name`, `url`, `defaultUrl` (the address this
 computer knows when the person hasn't typed one), `auth`, `autoUpdate`, `version`, `latest`,
 `checkedAt`, `error` and `updateAvailable` — so the rail and Settings know them as soon as a window
