@@ -27,12 +27,15 @@ enum Target {
 #[derive(Clone)]
 pub enum Pending {
     TestConnector(String),
+    TestAllConnectors,
     ToggleConnector(String, bool),
     Reinstall(String),
     TestCredential(String),
     Rotate(String, Option<String>),
+    SetExpiry(String, Option<i64>),
     Approve(String, String),
     Revoke(String, String),
+    RefreshAdapters,
 }
 
 #[derive(Clone)]
@@ -40,6 +43,7 @@ pub enum HealthMode {
     Browse,
     Confirm(Pending, String),
     Rotate(String, Editor),
+    Expiry(String, Editor),
 }
 
 struct Row {
@@ -58,8 +62,11 @@ impl Health {
         match &self.mode {
             HealthMode::Confirm(_, prompt) => format!(" {prompt} y confirm · esc cancel"),
             HealthMode::Rotate(_, editor) => format!(" New value: {} · enter save · esc cancel", editor.text),
+            HealthMode::Expiry(_, editor) => {
+                format!(" Expiry (YYYY-MM-DD, empty clears): {} · enter save · esc cancel", editor.text)
+            }
             HealthMode::Browse => {
-                " ↑↓ select · t test · x on/off · i reinstall · o rotate · a approve · v revoke · r refresh · esc close"
+                " ↑↓ select · t test · T test all · x on/off · i reinstall · o rotate · e expiry · A refresh adapters · a approve · v revoke · r refresh · esc close"
                     .into()
             }
         }
@@ -80,17 +87,34 @@ impl Health {
             if let Some(failure) = item.get("lastFailure").filter(|failure| failure.is_object()) {
                 detail.push_str(&format!(" · {}: {}", text(failure, "kind"), text(failure, "message")));
             }
+            if let Some(attempts) = item["lastTest"]["attempts"].as_u64().filter(|attempts| *attempts > 1) {
+                detail.push_str(&format!(" · {attempts} test tries"));
+            }
             rows.push(Row { label: text(item, "name").to_owned(), detail, target: Some(Target::Connector(id)) });
         }
         rows.push(Row { label: "Credentials".into(), detail: "references only".into(), target: None });
         for item in data["credentials"]["items"].as_array().into_iter().flatten() {
             let id = text(item, "id").to_owned();
-            let detail = format!(
-                "{} · {}{}",
+            let mut detail = format!(
+                "{} · {}",
                 text(item, "serviceName"),
                 if item["requiresValue"] == true { "needs a new value" } else { "rotates here" },
-                if item["updatedAt"].is_number() { " · updated" } else { "" }
             );
+            if item["updatedAt"].is_number() {
+                detail.push_str(" · updated");
+            }
+            if let Some(expiry) = item.get("expiry").filter(|expiry| expiry.is_object()) {
+                let days = expiry["daysLeft"].as_i64().unwrap_or(0);
+                detail.push_str(&match text(expiry, "state") {
+                    "expired" => format!(" · expired {} days ago", days.abs()),
+                    "soon" => format!(" · expires in {days} days"),
+                    _ => format!(" · expires in {days} days"),
+                });
+                let note = text(expiry, "note");
+                if !note.is_empty() {
+                    detail.push_str(&format!(" ({note})"));
+                }
+            }
             rows.push(Row { label: text(item, "label").to_owned(), detail, target: Some(Target::Credential(id)) });
         }
         let activity = data["credentialAudit"]["lines"].as_array().map_or(0, Vec::len);
@@ -112,17 +136,18 @@ impl Health {
         for item in data["plugins"]["items"].as_array().into_iter().flatten() {
             let target = Target::Plugin { id: text(item, "id").to_owned(), version: text(item, "version").to_owned() };
             let detail = format!(
-                "{} · {} · {} files · {}",
+                "{} · {} · {} files · risk {}: {}",
                 text(item, "kind"),
                 text(item, "version"),
                 item["fileCount"].as_u64().unwrap_or(0),
-                item["permissions"]["actions"]
+                text(&item["risk"], "level"),
+                item["risk"]["reasons"]
                     .as_array()
                     .into_iter()
                     .flatten()
                     .filter_map(Value::as_str)
                     .collect::<Vec<_>>()
-                    .join(" ")
+                    .join("; "),
             );
             rows.push(Row { label: text(item, "title").to_owned(), detail, target: Some(target) });
             if let Some(diff) = item.get("diff").filter(|diff| diff.is_object()) {
@@ -174,6 +199,13 @@ impl Health {
                     format!("{} · {} · {upstream}", text(workaround, "patch"), text(workaround, "dropWhen"))
                 };
                 rows.push(Row { label: format!("  {}", text(workaround, "defect")), detail, target: None });
+                for link in workaround["links"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+                    rows.push(Row {
+                        label: format!("    {link}"),
+                        detail: "opens in the desktop app".into(),
+                        target: None,
+                    });
+                }
             }
             for failure in adapter["failures"].as_array().into_iter().flatten() {
                 rows.push(Row {
@@ -261,6 +293,24 @@ impl App {
                 }
                 return Some(Overlay::Health(health));
             }
+            HealthMode::Expiry(id, mut editor) => {
+                match key.code {
+                    KeyCode::Esc => health.mode = HealthMode::Browse,
+                    KeyCode::Enter => {
+                        let raw = editor.text.trim();
+                        // An empty line clears the date; a full date sets it.
+                        match if raw.is_empty() { Some(None) } else { parse_day(raw).map(Some) } {
+                            Some(at) => self.run_health(&mut health, Pending::SetExpiry(id, at)),
+                            None => health.error = Some("Type a date like 2027-03-31, or leave it empty.".into()),
+                        }
+                    }
+                    _ => {
+                        editor.key(key);
+                        health.mode = HealthMode::Expiry(id, editor);
+                    }
+                }
+                return Some(Overlay::Health(health));
+            }
             HealthMode::Browse => {}
         }
         if health.busy {
@@ -277,11 +327,17 @@ impl App {
                 health.data = None;
                 health.error = None;
             }
-            KeyCode::Char('t' | 'c') | KeyCode::Enter => match health.target() {
+            KeyCode::Char('t') => match health.target() {
                 Some(Target::Connector(id)) => self.run_health(&mut health, Pending::TestConnector(id)),
                 Some(Target::Credential(id)) => self.run_health(&mut health, Pending::TestCredential(id)),
                 Some(Target::Plugin { .. }) | None => {}
             },
+            KeyCode::Char('c') | KeyCode::Enter => match health.target() {
+                Some(Target::Connector(id)) => self.run_health(&mut health, Pending::TestConnector(id)),
+                Some(Target::Credential(id)) => self.run_health(&mut health, Pending::TestCredential(id)),
+                Some(Target::Plugin { .. }) | None => {}
+            },
+            KeyCode::Char('T') => self.run_health(&mut health, Pending::TestAllConnectors),
             KeyCode::Char('x') => {
                 if let Some(Target::Connector(id)) = health.target() {
                     let enabled = health.connector(&id).is_some_and(|item| item["enabled"] == true);
@@ -304,6 +360,18 @@ impl App {
                     }
                 }
             }
+            KeyCode::Char('e') => {
+                if let Some(Target::Credential(id)) = health.target() {
+                    let current = health
+                        .credential(&id)
+                        .and_then(|item| item["expiry"]["expiresAt"].as_i64())
+                        .map(date_text)
+                        .unwrap_or_default();
+                    let mut editor = Editor::with(&current);
+                    health.mode = HealthMode::Expiry(id, editor);
+                }
+            }
+            KeyCode::Char('A') => self.run_health(&mut health, Pending::RefreshAdapters),
             KeyCode::Char('a') => {
                 if let Some(Target::Plugin { id, version }) = health.target() {
                     health.mode = HealthMode::Confirm(
@@ -328,17 +396,47 @@ impl App {
         health.mode = HealthMode::Browse;
         let (method, body) = match pending {
             Pending::TestConnector(id) => ("connectorTest", json!({"id":id})),
+            Pending::TestAllConnectors => ("connectorTestAll", json!({})),
             Pending::ToggleConnector(id, enabled) => ("setConnectorEnabled", json!({"id":id,"enabled":enabled})),
             Pending::Reinstall(id) => ("reinstallConnector", json!({"id":id})),
             Pending::TestCredential(id) => ("credentialTest", json!({"id":id})),
             Pending::Rotate(id, value) => ("credentialRotate", json!({"id":id,"value":value})),
+            Pending::SetExpiry(id, at) => ("credentialSetExpiry", json!({"id":id,"expiresAt":at})),
             Pending::Approve(id, version) => ("approvePlugin", json!({"id":id,"version":version})),
             Pending::Revoke(id, version) => ("revokePlugin", json!({"id":id,"version":version})),
+            Pending::RefreshAdapters => ("acpAdapters", json!({"refresh":true})),
         };
         self.sheet(method, body, Reply::HealthAction);
     }
 }
 
+/// A date typed as `YYYY-MM-DD`, at noon UTC that day, in milliseconds.
+fn parse_day(raw: &str) -> Option<i64> {
+    let day = chrono::NaiveDate::parse_from_str(raw, "%Y-%m-%d").ok()?;
+    let noon = day.and_hms_opt(12, 0, 0)?;
+    Some(noon.and_utc().timestamp_millis())
+}
+
+/// A date shown the way it is typed: `YYYY-MM-DD`.
+fn date_text(milliseconds: i64) -> String {
+    chrono::DateTime::from_timestamp_millis(milliseconds)
+        .map(|at| at.format("%Y-%m-%d").to_string())
+        .unwrap_or_default()
+}
+
 fn text<'a>(value: &'a Value, key: &str) -> &'a str {
     value[key].as_str().unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_typed_date_round_trips_and_a_bad_one_is_refused() {
+        let at = parse_day("2027-03-31").expect("a date");
+        assert_eq!(date_text(at), "2027-03-31");
+        assert!(parse_day("March 31").is_none());
+        assert!(parse_day("31/03/2027").is_none());
+    }
 }

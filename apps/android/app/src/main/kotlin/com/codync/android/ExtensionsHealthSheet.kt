@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,24 +28,23 @@ import com.codync.android.core.ConnectorHealthOverview
 import com.codync.android.core.CredentialAuditLine
 import com.codync.android.core.CredentialReference
 import com.codync.android.core.CredentialVault
-import com.codync.android.core.PluginReview
 import com.codync.android.core.PluginReviewQueue
 import com.codync.android.core.PluginReviewSummary
+import com.codync.android.core.PluginRisk
 import com.codync.android.design.CardForm
 import com.codync.android.design.CardSection
 import com.codync.android.design.CodyncSheet
 import com.codync.android.design.IconButton
 import com.codync.android.design.ModalHeader
 import com.codync.android.design.Palette
-import com.codync.android.design.PrimaryButton
 import com.codync.android.design.SecondaryButton
 import com.codync.android.design.Spinner
 import com.codync.android.design.Symbol
 import com.codync.android.design.Type
 import com.codync.android.design.ValueRow
+import com.codync.android.design.pill
 import com.codync.android.design.semibold
-import com.codync.android.design.tr
-import kotlinx.coroutines.CancellationException
+import com.codync.android.design.trimport kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Extension health on Android (iOS `ExtensionsHealthView`): connectors, vault references, plugin review and adapters. */
@@ -60,7 +60,9 @@ import kotlinx.coroutines.launch
     var busy by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
     var rotating by remember { mutableStateOf<CredentialReference?>(null) }
+    var expiring by remember { mutableStateOf<CredentialReference?>(null) }
     var reviewing by remember { mutableStateOf<PluginReviewSummary?>(null) }
+    var reminderCount by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
     fun reload() { attempt++ }
@@ -84,6 +86,7 @@ import kotlinx.coroutines.launch
         queue = store.loadPluginReviewQueue()
         adapters = store.loadAcpAdapters()
         audit = runCatching { store.credentialAudit().lines }.getOrDefault(emptyList())
+        reminderCount = runCatching { store.credentialReminders()?.items?.size ?: 0 }.getOrDefault(0)
         unavailable = listOfNotNull(
             if (connectors == null) "Connectors" else null,
             if (vault == null) "Credentials" else null,
@@ -128,9 +131,9 @@ import kotlinx.coroutines.launch
                     }
                 }
                 connectorSections(store, connectors, busy, ::act)
-                credentialSection(store, vault, audit, busy, onRotate = { rotating = it }, ::act)
+                credentialSection(store, vault, audit, reminderCount, busy, onRotate = { rotating = it }, onExpiry = { expiring = it }, ::act)
                 pluginSection(queue?.items.orEmpty(), onReview = { reviewing = it })
-                adapterSection(adapters?.adapters.orEmpty())
+                adapterSection(store, adapters?.adapters.orEmpty(), ::reload)
             }
         }
     }
@@ -138,6 +141,11 @@ import kotlinx.coroutines.launch
     CodyncSheet(rotating != null, { rotating = null }) {
         rotating?.let { item ->
             RotateCredentialSheet(store, item, onClose = { rotating = null }, onChanged = ::reload)
+        }
+    }
+    CodyncSheet(expiring != null, { expiring = null }) {
+        expiring?.let { item ->
+            CredentialExpirySheet(store, item, onClose = { expiring = null }, onChanged = ::reload)
         }
     }
     CodyncSheet(reviewing != null, { reviewing = null }) {
@@ -157,13 +165,29 @@ import kotlinx.coroutines.launch
         }
         return
     }
+    CardSection(footer = "Each connector is tested in turn; a failure is retried twice before it counts, so a slow server doesn't read as broken.") {
+        row {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("{count} connectors installed").replace("{count}", items.size.toString()), Modifier.weight(1f),
+                    style = Type.body, color = Palette.text)
+                SecondaryButton(if (busy == "test-all") tr("Testing all…") else tr("Test all"), enabled = busy == null) {
+                    act("test-all") { store.testAllConnectors() }
+                }
+            }
+        }
+    }
     for (connector in items) {
         CardSection(connector.name, footer = connector.failureLine) {
             row { ValueRow("State", value = if (connector.enabled) tr("On") else tr("Off")) }
             row { ValueRow("Sign-in", value = connector.authLabel) }
             row { ValueRow("Tools", value = connector.toolCount.toString()) }
             val lastOk = connector.lastTest?.ok
-            if (lastOk != null) row { ValueRow("Last test", value = if (lastOk) tr("Passed") else tr("Failed")) }
+            if (lastOk != null) row {
+                val attempts = connector.lastTest?.attempts ?: 1
+                val line = if (attempts > 1) "${if (lastOk) tr("Passed") else tr("Failed")} · ${tr("tries")} $attempts"
+                    else if (lastOk) tr("Passed") else tr("Failed")
+                ValueRow("Last test", value = line)
+            }
             if (connector.tools.isNotEmpty()) row {
                 Text(connector.tools.take(6).joinToString(" · ") { it.tool }, style = Type.caption, color = Palette.secondary)
             }
@@ -180,7 +204,7 @@ import kotlinx.coroutines.launch
                     }
                 }
             }
-            if (busy == "test-${connector.id}" || busy == "toggle-${connector.id}" || busy == "reinstall-${connector.id}") {
+            if (busy == "test-${connector.id}" || busy == "toggle-${connector.id}" || busy == "reinstall-${connector.id}" || busy == "test-all") {
                 row { Spinner(12.dp) }
             }
         }
@@ -188,9 +212,14 @@ import kotlinx.coroutines.launch
 }
 
 @Composable private fun credentialSection(store: AppStore, vault: CredentialVault?, audit: List<CredentialAuditLine>,
-    busy: String?, onRotate: (CredentialReference) -> Unit, act: (String, suspend () -> Unit) -> Unit) {
+    reminderCount: Int, busy: String?, onRotate: (CredentialReference) -> Unit, onExpiry: (CredentialReference) -> Unit,
+    act: (String, suspend () -> Unit) -> Unit) {
     if (vault == null) return
-    CardSection("Credentials", footer = "References only. Values stay encrypted on the computer; replace a connector's value where the connector uses it.") {
+    CardSection("Credentials", footer = "References only. Values stay encrypted on the computer; replace a connector's value where the connector uses it. An expiry is a reminder; it changes nothing about the value.") {
+        if (reminderCount > 0) row {
+            Text(tr("{count} due · expired or expiring soon").replace("{count}", reminderCount.toString()),
+                style = Type.caption, color = Palette.danger)
+        }
         if (vault.items.isEmpty()) row {
             Text(tr("No saved credentials yet."), style = Type.body, color = Palette.secondary)
         }
@@ -200,6 +229,14 @@ import kotlinx.coroutines.launch
                     Column(Modifier.weight(1f)) {
                         Text(item.label, style = Type.body, color = Palette.text)
                         Text(item.serviceName, style = Type.caption, color = Palette.secondary)
+                        item.expiryLine?.let { line ->
+                            Text(line, style = Type.caption,
+                                color = when (item.expiry?.state) {
+                                    "expired" -> Palette.danger
+                                    "soon" -> Palette.warning
+                                    else -> Palette.tertiary
+                                })
+                        }
                     }
                     ButtonRow {
                         SecondaryButton(tr("Test"), enabled = busy == null) {
@@ -208,6 +245,9 @@ import kotlinx.coroutines.launch
                         SecondaryButton(tr("Rotate"), enabled = busy == null) {
                             if (item.requiresValue) onRotate(item)
                             else act("rotate-${item.id}") { store.rotateCredential(item.id) }
+                        }
+                        SecondaryButton(tr("Expiry…"), enabled = busy == null) {
+                            onExpiry(item)
                         }
                     }
                 }
@@ -230,7 +270,10 @@ import kotlinx.coroutines.launch
         for (item in items) row {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(item.title, style = Type.body, color = Palette.text)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        item.risk?.let { risk -> RiskPill(risk) }
+                        Text(item.title, style = Type.body, color = Palette.text)
+                    }
                     Text("${item.kind} · ${item.version} · ${item.fileCount} files", style = Type.caption, color = Palette.secondary)
                     Text(item.permissions.actions.joinToString(" "), style = Type.caption, color = Palette.secondary)
                 }
@@ -240,9 +283,30 @@ import kotlinx.coroutines.launch
     }
 }
 
-@Composable private fun adapterSection(items: List<AcpAdapter>) {
+/** The pending-approval risk as a colored pill. */
+@Composable internal fun RiskPill(risk: PluginRisk) {
+    val color = when (risk.level) {
+        "high" -> Palette.danger
+        "medium" -> Palette.warning
+        else -> Palette.secondary
+    }
+    Text(risk.label, style = Type.caption, color = color,
+        modifier = Modifier.pill(color.copy(alpha = 0.16f)).padding(horizontal = 7.dp, vertical = 1.dp))
+}
+
+@Composable private fun adapterSection(store: AppStore, items: List<AcpAdapter>, reload: () -> Unit) {
     if (items.isEmpty()) return
+    val scope = rememberCoroutineScope()
+    var refreshing by remember { mutableStateOf(false) }
     CardSection("Agent adapters", footer = "Full workaround details and upstream issues are on the desktop and in the terminal.") {
+        row {
+            SecondaryButton(if (refreshing) tr("Refreshing…") else tr("Refresh adapters"), enabled = !refreshing) {
+                refreshing = true
+                scope.launch {
+                    try { store.refreshAcpAdapters(); reload() } finally { refreshing = false }
+                }
+            }
+        }
         for (adapter in items) row {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(Modifier.fillMaxWidth()) {
@@ -251,133 +315,15 @@ import kotlinx.coroutines.launch
                 }
                 Text("${adapter.versionLine} · ${adapter.workarounds.size} workarounds · ${adapter.upstreamIssues.size} upstream issues",
                     style = Type.caption, color = Palette.secondary)
+                for (issue in adapter.upstreamIssues) {
+                    val links = issue.links.orEmpty().ifEmpty { listOfNotNull(issue.url) }
+                    for (link in links) {
+                        Text(link, style = Type.caption, color = Palette.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
                 adapter.failures.firstOrNull()?.let { failure ->
                     Text("${failure.botName}: ${failure.text}", style = Type.caption, color = Palette.danger, maxLines = 2,
                         overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-    }
-}
-
-/** Replaces a provider value or rotates a secret Codync owns; the typed value never comes back. */
-@Composable private fun RotateCredentialSheet(store: AppStore, item: CredentialReference, onClose: () -> Unit,
-    onChanged: () -> Unit) {
-    var value by remember(item.id) { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxSize().background(Palette.background)) {
-        ModalHeader("Rotate ${item.label}", trailing = { IconButton("Close", "xmark", action = onClose) })
-        CardForm {
-            CardSection(item.serviceName, footer = "Paste the provider's new value. It is stored encrypted on the computer and is never shown again.") {
-                row {
-                    PlainInput(value, { value = it }, "New value", secret = true)
-                }
-                row {
-                    PrimaryButton(if (busy) tr("Saving…") else tr("Save new value"), enabled = !busy && value.isNotBlank()) {
-                        busy = true; error = null
-                        scope.launch {
-                            try {
-                                store.rotateCredential(item.id, value)
-                                value = ""
-                                onChanged()
-                                onClose()
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (failure: Exception) {
-                                error = failure.message ?: "The credential wasn't replaced."
-                            } finally { busy = false }
-                        }
-                    }
-                }
-            }
-            error?.let { message -> CardSection { row { Text(message, style = Type.body, color = Palette.danger) } } }
-        }
-    }
-}
-
-/** The permissions, files, update diff and approve/revoke of one staged plugin. */
-@Composable private fun PluginReviewSheet(store: AppStore, item: PluginReviewSummary, onClose: () -> Unit,
-    onChanged: () -> Unit) {
-    var review by remember(item.id, item.version) { mutableStateOf<PluginReview?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(item.id, item.version) {
-        review = runCatching { store.pluginReview(item.id, item.version) }.onFailure { error = it.message }.getOrNull()
-    }
-    Column(Modifier.fillMaxSize().background(Palette.background)) {
-        ModalHeader(item.title, trailing = { IconButton("Close", "xmark", action = onClose) })
-        CardForm {
-            val current = review
-            if (current == null) {
-                CardSection(footer = error) {
-                    row {
-                        if (error == null) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Spinner(12.dp); Spacer(Modifier.width(10.dp))
-                                Text(tr("Reading the plugin…"), style = Type.body, color = Palette.secondary)
-                            }
-                        } else {
-                            Text(tr("The review isn't available."), style = Type.body, color = Palette.secondary)
-                        }
-                    }
-                }
-            } else {
-                CardSection("Permissions", footer = current.permissions.files) {
-                    for (action in current.permissions.actions) row { Text("• $action", style = Type.caption, color = Palette.text) }
-                    row { Text(current.permissions.capabilities.joinToString(" · "), style = Type.caption, color = Palette.secondary) }
-                }
-                CardSection("Files", footer = "${current.files.size} files, read only. Nothing in a plugin is executed.") {
-                    for (file in current.files.take(20)) row { Text("${file.path} · ${file.size} bytes", style = Type.caption, color = Palette.text) }
-                    if (current.files.size > 20) row {
-                        Text(tr("And more files in the review on the desktop."), style = Type.caption, color = Palette.secondary)
-                    }
-                }
-                val diff = current.diff
-                if (diff != null) {
-                    CardSection("Changes since ${current.diffFrom ?: "the previous version"}") {
-                        val files = diff.files
-                        if (files != null) row {
-                            Text("+ ${files.added.size} · ~ ${files.changed.size} · − ${files.removed.size}", style = Type.caption, color = Palette.secondary)
-                        }
-                        val manifest = diff.manifest
-                        if (manifest != null) {
-                            if (manifest.capabilitiesAdded.isNotEmpty()) row {
-                                Text("New permissions: ${manifest.capabilitiesAdded.joinToString(", ")}", style = Type.caption, color = Palette.danger)
-                            }
-                            if (manifest.capabilitiesRemoved.isNotEmpty()) row {
-                                Text("Removed permissions: ${manifest.capabilitiesRemoved.joinToString(", ")}", style = Type.caption, color = Palette.text)
-                            }
-                        }
-                    }
-                }
-                CardSection {
-                    row {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PrimaryButton(if (busy) tr("Working…") else tr("Approve"), enabled = !busy && !current.approved) {
-                                busy = true; error = null
-                                scope.launch {
-                                    try { store.approvePluginReview(item); onChanged(); onClose() }
-                                    catch (cancelled: CancellationException) { throw cancelled }
-                                    catch (failure: Exception) { error = failure.message ?: "The plugin wasn't approved." }
-                                    finally { busy = false }
-                                }
-                            }
-                            SecondaryButton(tr("Revoke"), enabled = !busy) {
-                                busy = true; error = null
-                                scope.launch {
-                                    try { store.revokePluginReview(item); onChanged(); onClose() }
-                                    catch (cancelled: CancellationException) { throw cancelled }
-                                    catch (failure: Exception) { error = failure.message ?: "The plugin wasn't revoked." }
-                                    finally { busy = false }
-                                }
-                            }
-                        }
-                    }
-                    val message = error
-                    if (message != null) row { Text(message, style = Type.caption, color = Palette.danger) }
                 }
             }
         }

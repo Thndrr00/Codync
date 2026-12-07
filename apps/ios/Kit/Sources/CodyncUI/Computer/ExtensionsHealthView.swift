@@ -16,7 +16,9 @@ public struct ExtensionsHealthView: View {
     @State private var unavailable: [String] = []
     @State private var busy: String?
     @State private var rotating: CredentialReference?
+    @State private var expiring: CredentialReference?
     @State private var reviewing: PluginReviewSummary?
+    @State private var reminderCount = 0
 
     public init() {}
 
@@ -58,6 +60,9 @@ public struct ExtensionsHealthView: View {
         .codyncSheet(item: $rotating) { item in
             RotateCredentialSheet(item: item, onClose: { rotating = nil }) { await load(refreshAgents: false) }
         }
+        .codyncSheet(item: $expiring) { item in
+            CredentialExpirySheet(item: item, onClose: { expiring = nil }) { await load(refreshAgents: false) }
+        }
         .codyncSheet(item: $reviewing) { item in
             PluginReviewSheet(item: item, onClose: { reviewing = nil }) { await load(refreshAgents: false) }
         }
@@ -70,13 +75,24 @@ public struct ExtensionsHealthView: View {
                     Text(L10n.tr("No connectors are installed.")).foregroundStyle(Palette.secondary)
                 }
             } else {
+                CardSection(footer: "Each connector is tested in turn; a failure is retried twice before it counts, so a slow server doesn't read as broken.") {
+                    HStack {
+                        Text(L10n.tr("{count} connectors installed").replacingOccurrences(of: "{count}", with: String(connectors.count)))
+                        Spacer()
+                        Button(busy == "test-all" ? L10n.tr("Testing all…") : L10n.tr("Test all")) {
+                            act("test-all") { _ = try await store.testAllConnectors() }
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .disabled(busy != nil)
+                    }
+                }
                 ForEach(connectors) { connector in
                     CardSection(connector.name, footer: connector.failureLine) {
                         ValueRow("State", value: connector.enabled ? L10n.tr("On") : L10n.tr("Off"))
                         ValueRow("Sign-in", value: connector.authLabel)
                         ValueRow("Tools", value: "\(connector.toolCount)")
                         if let lastTest = connector.lastTest, let ok = lastTest.ok {
-                            ValueRow("Last test", value: ok ? L10n.tr("Passed") : L10n.tr("Failed"))
+                            ValueRow("Last test", value: lastTestLine(ok: ok, attempts: lastTest.attempts))
                         }
                         if !connector.tools.isEmpty {
                             Text(connector.tools.prefix(6).map(\.tool).joined(separator: " · "))
@@ -101,7 +117,7 @@ public struct ExtensionsHealthView: View {
                             .buttonStyle(SecondaryButtonStyle())
                             .disabled(busy != nil)
                         }
-                        if busy == "test-\(connector.id)" || busy == "toggle-\(connector.id)" || busy == "reinstall-\(connector.id)" {
+                        if busy == "test-\(connector.id)" || busy == "toggle-\(connector.id)" || busy == "reinstall-\(connector.id)" || busy == "test-all" {
                             Spinner()
                         }
                     }
@@ -110,8 +126,18 @@ public struct ExtensionsHealthView: View {
         }
     }
 
+    private func lastTestLine(ok: Bool, attempts: Int?) -> String {
+        let passed = ok ? L10n.tr("Passed") : L10n.tr("Failed")
+        guard let attempts, attempts > 1 else { return passed }
+        return "\(passed) · \(L10n.tr("tries")) \(attempts)"
+    }
+
     @ViewBuilder private var credentialSection: some View {
-        CardSection("Credentials", footer: "References only. Values stay encrypted on the computer, and a connector's value is replaced where the connector uses it.") {
+        CardSection("Credentials", footer: "References only. Values stay encrypted on the computer, and a connector's value is replaced where the connector uses it. An expiry is a reminder; it changes nothing about the value.") {
+            if reminderCount > 0 {
+                Text(L10n.tr("{count} due · expired or expiring in the next 14 days").replacingOccurrences(of: "{count}", with: String(reminderCount)))
+                    .font(.caption).foregroundStyle(Palette.danger)
+            }
             if credentials.isEmpty {
                 Text(L10n.tr("No saved credentials yet.")).foregroundStyle(Palette.secondary)
             } else {
@@ -123,9 +149,15 @@ public struct ExtensionsHealthView: View {
                                 Text(item.serviceName).font(.caption).foregroundStyle(Palette.secondary)
                             }
                             Spacer()
-                            if let updated = item.updatedAt {
+                            if let expiry = item.expiry, expiry.state != "fine" {
+                                Text(expiry.state == "expired" ? L10n.tr("Expired") : L10n.tr("Soon"))
+                                    .font(.caption).foregroundStyle(expiry.state == "expired" ? Palette.danger : Palette.warning)
+                            } else if let updated = item.updatedAt {
                                 Text(dateText(updated)).font(.caption).foregroundStyle(Palette.tertiary)
                             }
+                        }
+                        if let line = item.expiryLine {
+                            Text(line).font(.caption).foregroundStyle(Palette.secondary)
                         }
                         HStack(spacing: 8) {
                             Button(L10n.tr("Test")) {
@@ -142,6 +174,9 @@ public struct ExtensionsHealthView: View {
                             }
                             .buttonStyle(SecondaryButtonStyle())
                             .disabled(busy != nil)
+                            Button(L10n.tr("Expiry…")) { expiring = item }
+                                .buttonStyle(SecondaryButtonStyle())
+                                .disabled(busy != nil)
                         }
                     }
                 }
@@ -164,7 +199,10 @@ public struct ExtensionsHealthView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(item.title)
+                                HStack(spacing: 6) {
+                                    if let risk = item.risk { RiskBadge(risk: risk) }
+                                    Text(item.title)
+                                }
                                 Text("\(item.kind) · \(item.version) · \(item.fileCount) files").font(.caption).foregroundStyle(Palette.secondary)
                             }
                             Spacer()
@@ -182,6 +220,9 @@ public struct ExtensionsHealthView: View {
     @ViewBuilder private var adapterSection: some View {
         if !adapters.isEmpty {
             CardSection("Agent adapters", footer: "Full workaround details and upstream issues are on the desktop and in the terminal.") {
+                Button(L10n.tr("Refresh adapters")) { Task { await load(refreshAgents: true) } }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .disabled(loading)
                 ForEach(adapters) { adapter in
                     VStack(alignment: .leading, spacing: 3) {
                         HStack {
@@ -191,6 +232,14 @@ public struct ExtensionsHealthView: View {
                         }
                         Text("\(adapter.versionLine) · \(adapter.workarounds.count) workarounds · \(adapter.upstreamIssues.count) upstream issues")
                             .font(.caption).foregroundStyle(Palette.secondary)
+                        ForEach(adapter.upstreamIssues) { issue in
+                            let links = issue.links ?? (issue.url.map { [$0] } ?? [])
+                            ForEach(Array(links.enumerated()), id: \.offset) { _, link in
+                                if let url = URL(string: link) {
+                                    Link(L10n.tr("Open issue"), destination: url).font(.caption)
+                                }
+                            }
+                        }
                         if let failure = adapter.failures.first {
                             Text("\(failure.botName): \(failure.text)").font(.caption).foregroundStyle(Palette.danger).lineLimit(2)
                         }
@@ -207,12 +256,14 @@ public struct ExtensionsHealthView: View {
         async let vaultTask = store.loadCredentialVault()
         async let pluginTask = store.loadPluginReviewQueue()
         async let adapterTask = refreshAgents ? store.refreshAcpAdapters() : store.loadAcpAdapters()
+        let reminders = await store.credentialReminders()
         let health = await connectorTask
         let vault = await vaultTask
         let queue = await pluginTask
         let panel = await adapterTask
         connectors = health?.items
         credentials = vault?.items ?? []
+        reminderCount = reminders?.items.count ?? 0
         plugins = queue?.items ?? []
         adapters = panel?.adapters ?? []
         unavailable = [
@@ -291,6 +342,8 @@ private struct PluginReviewSheet: View {
     let onClose: () -> Void
     let onChanged: () async -> Void
     @State private var review: PluginReview?
+    @State private var pair: PluginFilePair?
+    @State private var pairingPath: String?
     @State private var busy = false
     @State private var error: String?
 
@@ -300,18 +353,42 @@ private struct PluginReviewSheet: View {
             CardForm {
                 if let review {
                     CardSection("Permissions", footer: review.permissions.files) {
+                        if let risk = review.risk {
+                            Text(risk.label)
+                                .font(.caption).foregroundStyle(riskColor(risk.level))
+                        }
                         ForEach(review.permissions.actions, id: \.self) { action in
                             Text("• \(action)").font(.caption)
                         }
                         Text(review.permissions.capabilities.joined(separator: " · "))
                             .font(.caption).foregroundStyle(Palette.secondary)
+                        ForEach(review.risk?.reasons ?? [], id: \.self) { reason in
+                            Text("• \(reason)").font(.caption).foregroundStyle(Palette.secondary)
+                        }
                     }
-                    CardSection("Files", footer: "\(review.files.count) files, read only. Nothing in a plugin is executed.") {
+                    CardSection("Files", footer: "\(review.files.count) files, read only. Nothing in a plugin is executed. Select a file to compare it with the previous version.") {
                         ForEach(review.files.prefix(20), id: \.path) { file in
-                            Text("\(file.path) · \(file.size) bytes").font(.caption)
+                            Button {
+                                openPair(file.path)
+                            } label: {
+                                HStack {
+                                    Text("\(file.path) · \(file.size) bytes").font(.caption)
+                                    Spacer()
+                                    if pairingPath == file.path { Spinner() }
+                                }
+                            }
+                            .buttonStyle(.plain)
                         }
                         if review.files.count > 20 {
                             Text(L10n.tr("And more files in the review on the desktop.")).font(.caption).foregroundStyle(Palette.secondary)
+                        }
+                    }
+                    if let pair {
+                        CardSection("\(pair.path) · \(pair.from ?? L10n.tr("previous")) → \(pair.to)", footer: "The first column is the earlier version; the second is what you would approve.") {
+                            HStack(alignment: .top, spacing: 10) {
+                                PairSideColumn(side: pair.left, label: pair.from ?? L10n.tr("Not in this version"))
+                                PairSideColumn(side: pair.right, label: pair.to)
+                            }
                         }
                     }
                     if let diff = review.diff, let from = review.diffFrom {
@@ -321,6 +398,10 @@ private struct PluginReviewSheet: View {
                                 ForEach(files.added + files.changed, id: \.self) { path in
                                     Text(path).font(.caption).foregroundStyle(Palette.secondary)
                                 }
+                            }
+                            if let change = diff.risk, change.from.level != change.to.level {
+                                Text("\(L10n.tr("Risk")): \(change.from.label) → \(change.to.label)")
+                                    .font(.caption).foregroundStyle(riskColor(change.to.level))
                             }
                             if let manifest = diff.manifest {
                                 if !manifest.capabilitiesAdded.isEmpty {
@@ -357,6 +438,16 @@ private struct PluginReviewSheet: View {
         catch { self.error = error.localizedDescription }
     }
 
+    private func openPair(_ path: String) {
+        pairingPath = path
+        error = nil
+        Task {
+            defer { pairingPath = nil }
+            do { pair = try await store.pluginFilePair(id: item.id, path: path, from: nil, to: item.version) }
+            catch { self.error = error.localizedDescription }
+        }
+    }
+
     private func change(approve: Bool) {
         busy = true
         error = nil
@@ -368,6 +459,113 @@ private struct PluginReviewSheet: View {
                 onClose()
             } catch { self.error = error.localizedDescription }
         }
+    }
+}
+
+/// One column of a side-by-side comparison: the text, or why there is none.
+private struct PairSideColumn: View {
+    let side: PluginFileSide?
+    let label: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(.caption).foregroundStyle(Palette.secondary)
+            if let side {
+                Text("\(side.size) bytes").font(.caption2).foregroundStyle(Palette.tertiary)
+                if side.binary == true {
+                    Text(L10n.tr("A binary file, not shown.")).font(.caption).foregroundStyle(Palette.tertiary)
+                } else if side.truncated == true {
+                    Text(L10n.tr("Larger than 256 KB, not shown.")).font(.caption).foregroundStyle(Palette.tertiary)
+                } else {
+                    Text(side.text ?? "")
+                        .font(.system(.caption2, design: .monospaced))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                Text(L10n.tr("Not in this version.")).font(.caption).foregroundStyle(Palette.tertiary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The date a credential stops working; an empty picker clears it.
+private struct CredentialExpirySheet: View {
+    @Environment(BotStore.self) private var store
+    let item: CredentialReference
+    let onClose: () -> Void
+    let onSaved: () async -> Void
+    @State private var hasDate: Bool
+    @State private var day: Date
+    @State private var busy = false
+    @State private var error: String?
+
+    init(item: CredentialReference, onClose: @escaping () -> Void, onSaved: @escaping () async -> Void) {
+        self.item = item
+        self.onClose = onClose
+        self.onSaved = onSaved
+        let existing = item.expiry.map { Date(timeIntervalSince1970: TimeInterval($0.expiresAt) / 1000) }
+        _hasDate = State(initialValue: existing != nil)
+        _day = State(initialValue: existing ?? Date().addingTimeInterval(90 * 86_400))
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ModalHeader("\(item.label) expiry") {}
+            CardForm {
+                CardSection(item.serviceName, footer: "Codync reminds you once a day from fourteen days before the date, in the credential activity list. The value is not changed.") {
+                    Toggle(isOn: $hasDate) {
+                        Text(L10n.tr("Has an expiry date"))
+                    }
+                    if hasDate {
+                        DatePicker(L10n.tr("Expires"), selection: $day, displayedComponents: .date)
+                            .datePickerStyle(.compact)
+                    }
+                    Button(busy ? L10n.tr("Saving…") : L10n.tr("Save expiry")) { save() }
+                        .buttonStyle(PrimaryButtonStyle())
+                        .disabled(busy)
+                }
+                if let error { CardSection { Text(error).foregroundStyle(Palette.danger) } }
+            }
+        }
+        .background(Palette.background)
+    }
+
+    private func save() {
+        busy = true
+        error = nil
+        // Noon, local time, on the chosen day: the reminder counts days either side of it.
+        let noon = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day
+        let expiresAt = hasDate ? Int64(noon.timeIntervalSince1970 * 1000) : nil
+        Task {
+            defer { busy = false }
+            do {
+                _ = try await store.setCredentialExpiry(item.id, expiresAt: expiresAt)
+                await onSaved()
+                onClose()
+            } catch { self.error = error.localizedDescription }
+        }
+    }
+}
+
+private func riskColor(_ level: String) -> Color {
+    switch level {
+    case "high": Palette.danger
+    case "medium": Palette.warning
+    default: Palette.secondary
+    }
+}
+
+/// The pending-approval risk: a colored pill.
+private struct RiskBadge: View {
+    let risk: PluginRisk
+
+    var body: some View {
+        Text(risk.label)
+            .font(.caption2).fontWeight(.semibold)
+            .padding(.horizontal, 7).padding(.vertical, 1)
+            .background(riskColor(risk.level).opacity(0.16), in: Capsule())
+            .foregroundStyle(riskColor(risk.level))
     }
 }
 
