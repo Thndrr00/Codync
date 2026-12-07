@@ -49,7 +49,7 @@ A **session** is a way of acting as a person until it is revoked:
 | Kind | How it starts | Ends |
 | --- | --- | --- |
 | Paired device (`kind: "device"`) | The member scans the invitation QR | `revokeMemberSession`, `revokeDevice`, or removing the person |
-| Signed-in session (`kind: "session"`) | `acceptMemberInvite` at the computer, or `memberSignIn` | `revokeMemberSession`, or signing out |
+| Signed-in session (`kind: "session"`) | `acceptMemberInvite` at the computer, `memberSignIn`, or a Google/Microsoft/Okta sign-in | `revokeMemberSession`, or signing out |
 | Invitation (`kind: "invite"`) | `inviteMember` | Redemption, expiry, `revokeMemberSession`, or removing the person |
 
 `memberSessions` lists them for the owner (and, for an admin, the members and their own session):
@@ -70,6 +70,17 @@ login exchange `memberSignIn` turns it into a session at the computer. It never 
 role: the email has to have been invited already, and the domain has to be one the owner named. The
 exchange is a loopback call, made by the desktop app after the provider verified the email; it trusts
 a client that already holds this computer's token, exactly as that token's owner does.
+
+### Provider sign-in
+
+Settings → Sign-in providers configures Google, Microsoft or Okta directly
+([provider setup](../reference/sign-in-providers.md)). The member consents in their browser, the
+provider returns to this computer's `/signin/callback`, and the host finds the person by verified
+email and opens the same session an invitation does. The first administrator comes from the
+configured administrator emails: an address there is created if needed and is an admin at every
+sign-in, since the list is read again each time. Everyone else must already be a person (invited,
+SCIM-provisioned or added in People); an unknown email is refused. The client secret is kept in the
+vault and is never returned.
 
 SCIM provisioning (`/scim/v2/Users`) now writes to `people`: creating a user creates a member person,
 updating one renames them, and deleting one removes them exactly as Settings does. It never grants an
@@ -150,9 +161,10 @@ chat.
   member role, remove one, and assign a paired device from the row. **Invite a member** shows the
   one-time code and the invitation link (or QR) to hand over. **Member sessions** lists invitations,
   paired phones and signed-in apps with **End session**. **Sign in as a member on this computer**
-  takes the invitation code or the company email and opens that member's own view (their connectors,
-  and who they are), which the host scopes. Extensions shows a person badge on each connector (or
-  **Shared**), and a member's view says **Shared** and **Mine**.
+  takes the invitation code, the company email, or one of the configured Google, Microsoft or Okta
+  providers (its button opens the browser and the sheet waits for the session), then opens that
+  member's own view (their connectors, and who they are), which the host scopes. Extensions shows a
+  person badge on each connector (or **Shared**), and a member's view says **Shared** and **Mine**.
 - **iPhone and Android:** Computer management → People, with the same actions: people and roles,
   **Invite a member** (the code and link), **Member sessions** with **End session**, and assigning a
   device. **Sign in as a member** on Computer management scans the invitation with the normal pairing

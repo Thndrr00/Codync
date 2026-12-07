@@ -26,6 +26,7 @@ Source review, a passing build, local integration tests and production acceptanc
 | Open bots in a browser | [Web client](features/web-client.md) |
 | Reproduce or check something on Windows (UTM VM) | [Windows testing](guides/windows-testing.md) |
 | Set up accounts, approvals or desktop SSH | [Accounts and SSH](guides/accounts-and-ssh.md) |
+| Set up member sign-in with Google, Microsoft or Okta | [Sign-in providers](reference/sign-in-providers.md), [People](features/people.md) |
 | Check connectors against live services | [Connector verification](guides/connector-verification.md) |
 | Change transport or cryptography | [Remote protocol](reference/remote-relay.md) and [shared vectors](reference/fixtures/README.md) |
 | Call the host from a client | [HTTP API: calls and failures](reference/api-http.md) |

@@ -4,7 +4,7 @@ A company can let its people sign in with the provider it already runs, and conn
 
 Codync accepts any OpenID Connect provider, such as Microsoft Entra ID, Okta or Google Workspace. Enter the issuer address and the client id from the provider's application, plus the email domains allowed. Codync fetches the provider's `/.well-known/openid-configuration` and refuses an issuer whose discovery is missing or broken, then keeps the endpoints it answered.
 
-**Today**, the saved configuration and endpoints are shown here, and the account owner signs in as before; the redirect between the provider and a Codync account is still handled by Codync's cloud account page. Treat this as the company's record of the provider, not a per-member switch yet.
+Members can also sign in with Google, Microsoft or Okta directly. Under **Settings → Sign-in providers** on the computer, save each provider's client id, client secret and issuer (Google and Microsoft have a default issuer; Okta's is your own address), and register the callback address the screen shows, `http://127.0.0.1:<host port>/signin/callback`, with that provider. The member sign-in sheet offers only the providers saved there. An address on the administrator list signs in as an administrator every time; everyone else must already be a person on the computer.
 
 ## SCIM
 
