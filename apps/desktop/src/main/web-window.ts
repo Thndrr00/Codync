@@ -2,7 +2,7 @@ import { BrowserWindow, nativeTheme, shell } from 'electron'
 import { join } from 'node:path'
 import { localPage, sameOrigin } from './web-address'
 import { pageShortcut } from './page-shortcut'
-import { rememberBounds, restoreBounds } from './window-store'
+import { rememberBounds, rememberZoom, restoreBounds, restoreZoom } from './window-store'
 
 /**
  * The windows that show a page from outside Codync: a service of the person's own, or an engine's
@@ -44,6 +44,8 @@ export function pageWindow(options: PageWindowOptions): BrowserWindow {
   })
   if (options.remember) {
     const key = options.remember
+    // The text size someone chose for this page is part of how they left it.
+    window.webContents.setZoomLevel(restoreZoom(key))
     // A maximized window's bounds are the screen's; the restored one is what a person expects.
     let timer: ReturnType<typeof setTimeout> | null = null
     const save = () => {
@@ -56,6 +58,8 @@ export function pageWindow(options: PageWindowOptions): BrowserWindow {
     }
     window.on('resized', later)
     window.on('moved', later)
+    // A pinch or Ctrl+wheel in the page changes the same level; keep that too.
+    window.webContents.on('zoom-changed', () => rememberZoom(key, window.webContents.getZoomLevel()))
     window.on('close', () => {
       if (timer) clearTimeout(timer)
       save()
@@ -80,6 +84,7 @@ export function pageWindow(options: PageWindowOptions): BrowserWindow {
     else if (action === 'zoomIn') window.webContents.setZoomLevel(Math.min(window.webContents.getZoomLevel() + 0.5, 3))
     else if (action === 'zoomOut') window.webContents.setZoomLevel(Math.max(window.webContents.getZoomLevel() - 0.5, -3))
     else if (action === 'zoomReset') window.webContents.setZoomLevel(0)
+    if (action.startsWith('zoom') && options.remember) rememberZoom(options.remember, window.webContents.getZoomLevel())
   })
   // The taskbar keeps the page's name while it sets its own document title.
   window.webContents.on('page-title-updated', (event) => event.preventDefault())
