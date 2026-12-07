@@ -73,4 +73,40 @@ class TeamTest {
         assertEquals("Stopped", TeamHandoffStatus.Cancelled.title)
         assertNull(TeamTask(id = "t", title = "Task").botId)
     }
+
+    @Test fun `an audit line keeps who changed it and the host's kind`() {
+        val line = WireJson.decodeFromString<TeamAuditLine>(
+            """{"at": 3, "action": "A bot's role changed", "detail": "builder phone reader", "by": "phone", "kind": "roles"}""",
+        )
+        assertEquals("phone", line.by)
+        assertEquals("roles", line.kind)
+        // A line from before callers were recorded decodes with no author, never an error.
+        val old = WireJson.decodeFromString<TeamAuditLine>(
+            """{"at": 1, "action": "A bot's role changed", "detail": "builder phone reader"}""",
+        )
+        assertNull(old.by)
+        assertNull(old.kind)
+    }
+
+    @Test fun `a board filter is active only when it narrows the board`() {
+        assertTrue(!TeamBoardFilter().isActive)
+        assertTrue(!TeamBoardFilter(query = "   ").isActive)
+        assertTrue(TeamBoardFilter(query = "login").isActive)
+        assertTrue(TeamBoardFilter(owner = "builder").isActive)
+        assertTrue(TeamBoardFilter(state = "blocked").isActive)
+    }
+
+    @Test fun `a saved view round trips its filter order and direction`() {
+        val view = WireJson.decodeFromString<TeamBoardView>(
+            """{"id": "v1", "name": "Mine", "filter": {"query": "docs", "owner": "builder", "state": "todo"},
+               "sort": "title", "createdAt": 1, "updatedAt": 2}""",
+        )
+        assertEquals("builder", view.filter.owner)
+        assertEquals("title", view.sort)
+        assertNull(view.descending)
+        val reversed = WireJson.decodeFromString<TeamBoardView>(
+            """{"id": "v2", "name": "Old", "filter": {}, "sort": "created", "descending": false, "createdAt": 1, "updatedAt": 2}""",
+        )
+        assertEquals(false, reversed.descending)
+    }
 }

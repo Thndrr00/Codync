@@ -180,6 +180,44 @@ data class TeamAuditLine(
     val at: Long = 0,
     val action: String,
     val detail: String = "",
+    /** The device key that made the change; `local` for this computer, null in older lines. */
+    val by: String? = null,
+    /** `roles`, `cards`, `handoffs` or `interventions`, as the host classifies the line. */
+    val kind: String? = null,
+)
+
+@Serializable
+data class TeamRolePreset(
+    val role: String,
+    val label: String = "",
+    val summary: String = "",
+    val powers: TeamPowers = TeamPowers(),
+)
+
+@Serializable
+data class TeamBoardFilter(
+    val query: String = "",
+    val owner: String? = null,
+    val state: String? = null,
+) {
+    val isActive: Boolean get() = query.isNotBlank() || owner != null || state != null
+}
+
+@Serializable
+data class TeamBoardView(
+    val id: String,
+    val name: String,
+    val filter: TeamBoardFilter = TeamBoardFilter(),
+    val sort: String = "updated",
+    val descending: Boolean? = null,
+    val createdAt: Long = 0,
+    val updatedAt: Long = 0,
+)
+
+@Serializable
+data class TeamBoardSortOption(
+    val id: String,
+    val descending: Boolean = false,
 )
 
 @Serializable
@@ -193,6 +231,7 @@ data class TeamOverview(
     val handoffs: List<TeamHandoff> = emptyList(),
     val roles: List<TeamRoleBot> = emptyList(),
     val roleMatrix: List<TeamMatrixRow> = emptyList(),
+    val rolePresets: List<TeamRolePreset> = emptyList(),
     val audit: List<TeamAuditLine> = emptyList(),
     val controls: List<TeamControl> = emptyList(),
     val usage: List<TeamUsageRow> = emptyList(),
