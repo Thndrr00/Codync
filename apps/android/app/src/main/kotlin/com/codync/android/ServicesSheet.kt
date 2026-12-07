@@ -74,6 +74,7 @@ import kotlinx.coroutines.CancellationException
                         }
                         service.port?.let { port -> row { ValueRow("Port", value = port.toString()) } }
                         service.queue?.let { queue -> row { ValueRow("Queue", value = queue.summary) } }
+                        service.bootstrap?.summary?.let { setup -> row { ValueRow("Setup", value = setup) } }
                     }
                 }
                 current != null -> CardSection(footer = "No services are configured on this computer yet.") {

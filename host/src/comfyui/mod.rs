@@ -25,6 +25,7 @@ use tokio::process::Command;
 use tokio::sync::broadcast;
 
 mod backup;
+mod bootstrap;
 mod models;
 mod update;
 
@@ -75,6 +76,8 @@ pub struct ComfyUI {
     previous: Mutex<Option<String>>,
     /// One update, backup or rollback at a time.
     maintenance: tokio::sync::Mutex<()>,
+    /// The first-run install's last phase, error and plan.
+    bootstrap: Mutex<bootstrap::Bootstrap>,
 }
 
 impl ComfyUI {
@@ -93,6 +96,7 @@ impl ComfyUI {
             events,
             previous: Mutex::new(store.kv_get(KV_PREVIOUS).filter(|commit| !commit.trim().is_empty())),
             maintenance: tokio::sync::Mutex::default(),
+            bootstrap: Mutex::default(),
         }
     }
 
@@ -109,6 +113,18 @@ impl ComfyUI {
             "path": settings.path.as_ref().map(|p| p.to_string_lossy().into_owned()),
             "version": settings.path.as_deref().and_then(installed_version),
             "backup": backup::newest(),
+            "bootstrap": self.bootstrap_summary(),
+        })
+    }
+
+    /// The first-run install as the services card shows it: whether a checkout is present and the
+    /// last install's phase, without the whole plan.
+    fn bootstrap_summary(&self) -> Value {
+        let state = self.bootstrap.locked();
+        json!({
+            "phase": state.phase.name(),
+            "error": state.error,
+            "needed": self.settings.locked().path.is_none(),
         })
     }
 
@@ -402,19 +418,8 @@ fn check_install(path: &Path) -> Result<()> {
 
 /// The Python that runs this checkout: its own virtualenv first, then the computer's.
 fn python_for(path: &Path) -> Result<PathBuf> {
-    let candidates: Vec<PathBuf> = if cfg!(windows) {
-        vec![
-            path.join(".venv/Scripts/python.exe"),
-            path.join("venv/Scripts/python.exe"),
-            path.join("python_embeded/python.exe"),
-        ]
-    } else {
-        vec![path.join(".venv/bin/python"), path.join("venv/bin/python"), path.join("python/bin/python3")]
-    };
-    for candidate in candidates {
-        if candidate.is_file() {
-            return Ok(candidate);
-        }
+    if let Some(python) = existing_venv_python(path) {
+        return Ok(python);
     }
     for name in ["python3", "python"] {
         if let Some(found) = backends::which(name) {
@@ -427,6 +432,34 @@ fn python_for(path: &Path) -> Result<PathBuf> {
         return Ok(found);
     }
     bail!("ComfyUI needs Python, and Codync couldn't find it. Install Python or create a .venv in the ComfyUI folder.")
+}
+
+/// An existing Python among a checkout's virtualenvs.
+fn existing_venv_python(path: &Path) -> Option<PathBuf> {
+    venv_candidates(path).into_iter().find(|candidate| candidate.is_file())
+}
+
+/// Where a checkout's `.venv` keeps its Python once `install_dependencies` made it.
+fn venv_python(path: &Path) -> PathBuf {
+    if cfg!(windows) { path.join(".venv/Scripts/python.exe") } else { path.join(".venv/bin/python") }
+}
+
+/// The Pythons a checkout may already have: `.venv`, `venv`, a portable embedded build.
+fn venv_candidates(path: &Path) -> [PathBuf; 3] {
+    if cfg!(windows) {
+        [
+            path.join(".venv/Scripts/python.exe"),
+            path.join("venv/Scripts/python.exe"),
+            path.join("python_embeded/python.exe"),
+        ]
+    } else {
+        [path.join(".venv/bin/python"), path.join("venv/bin/python"), path.join("python/bin/python3")]
+    }
+}
+
+/// The computer's Python, as the first-run wizard names it: installed or missing.
+fn python_name() -> Option<String> {
+    ["python3", "python"].into_iter().find_map(backends::which).map(|python| python.to_string_lossy().into_owned())
 }
 
 fn installed_version(path: &Path) -> Option<String> {

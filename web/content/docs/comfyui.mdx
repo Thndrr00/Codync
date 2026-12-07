@@ -1,13 +1,20 @@
-ComfyUI is the image and video graph editor Codync runs for you, the way it runs n8n and OpenDesign. Point Codync at your ComfyUI folder and it starts the editor on this computer, keeps it on if you ask, and shows its models, queue, backups and updates in one place.
+ComfyUI is the image and video graph editor Codync runs for you, the way it runs n8n and OpenDesign. Point Codync at your ComfyUI folder and it starts the editor on this computer, keeps it on if you ask, and shows its models, queue, backups and updates in one place. If you don't have ComfyUI yet, Codync can download and check a fresh copy for you.
 
-Your checkout, Python environment and models stay yours. Codync installs nothing and never moves or deletes a model file.
+After that, your checkout, Python environment and models stay yours. Codync never moves or deletes a model file.
 
 ## What you need
 
-- A ComfyUI folder with `main.py` and the `comfy` package.
-- Python: the folder's own `.venv` or `venv` if it has one, otherwise `python3` on the computer (or `python` / `py` on Windows).
+- A ComfyUI folder with `main.py` and the `comfy` package, or let the setup below download one.
+- Python 3.10 or newer: the folder's own `.venv` or `venv` if it has one, otherwise `python3` on the computer (or `python` / `py` on Windows).
+- Git, only if you let Codync download ComfyUI for you.
 
-## Set it up
+## Set up ComfyUI for me
+
+If this computer has no ComfyUI yet, **Settings → ComfyUI** shows **Set up ComfyUI…**. It tells you what it will download — the newest ComfyUI release — and how it checks it (the release's git commit, or the checksum of a pinned archive) before anything is kept. Choose the folder (or keep the suggested one, `~/.codync/comfyui/ComfyUI`), and turn on **Also install its Python packages** if you want Codync to create its `.venv` and install what ComfyUI needs (this downloads several GB). Then choose **Download and set up**.
+
+A progress list shows each step: checking the release, cloning or downloading, verifying, putting it in place, and installing packages. If a step fails, nothing broken is left in your folder, and Codync tells you what stopped it.
+
+## Use your own folder
 
 ComfyUI is a desktop feature. Its settings are in **Settings → ComfyUI**.
 
@@ -21,7 +28,7 @@ ComfyUI is a desktop feature. Its settings are in **Settings → ComfyUI**.
 
 The **Models** section lists the folders under `<your ComfyUI>/models` and how many files each has. **Queue** shows what is generating now and what waits, read from ComfyUI itself.
 
-On iPhone, Android and the terminal, **Computer management → Services** shows ComfyUI's state, version, port and live queue, read-only. Starting, stopping and updates stay in Settings on the computer.
+On iPhone, Android and the terminal, **Computer management → Services** shows ComfyUI's state, version, port, its live queue and whether it still needs a first-run setup, read-only. Starting, stopping and the download stay in Settings on the computer.
 
 ## Backups and updates
 

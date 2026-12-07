@@ -231,6 +231,13 @@ export function normalizeComfy(raw: ComfyState | undefined): ComfyState | null {
     version: raw.version ?? null,
     queue: raw.queue ?? undefined,
     backup: raw.backup ?? null,
+    bootstrap: raw.bootstrap
+      ? {
+          phase: raw.bootstrap.phase ?? 'idle',
+          error: raw.bootstrap.error ?? null,
+          needed: raw.bootstrap.needed ?? raw.path == null,
+        }
+      : undefined,
   }
 }
 

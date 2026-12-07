@@ -40,6 +40,9 @@ public struct ServicesView: View {
                                 if let queue = service.queue {
                                     ValueRow("Queue", value: queue.summary)
                                 }
+                                if let bootstrap = service.bootstrap?.summary {
+                                    ValueRow("Setup", value: bootstrap)
+                                }
                             }
                         }
                     }

@@ -703,6 +703,38 @@ export interface ComfyState {
   queue?: ComfyQueue
   /** The newest backup kept beside this computer's data. */
   backup: ComfyBackup | null
+  /** The first-run install's last phase; `needed` when no checkout is chosen yet. */
+  bootstrap?: ComfyBootstrapState
+}
+
+/** The first-run install (`comfyBootstrap*`): a plan of what it would put here, then its phases. */
+export interface ComfyBootstrapState {
+  phase: string
+  error: string | null
+  needed: boolean
+}
+
+export interface ComfyBootstrapPlan {
+  phase: string
+  error: string | null
+  plan: unknown
+  updatedAt: number | null
+  available?: boolean
+  message?: string
+  method?: 'git' | 'archive'
+  checksum?: string
+  requiresGit?: boolean
+  target?: string
+  defaultTarget?: string
+  release?: {
+    tag: string
+    version: string
+    commit: string | null
+    page: string | null
+    tarball: string | null
+  }
+  checks?: { git: boolean; python: string | null }
+  requirements?: string[]
 }
 
 export interface ComfyQueue {

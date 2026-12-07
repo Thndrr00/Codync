@@ -11,6 +11,8 @@ public struct ServiceStatus: Codable, Hashable, Identifiable, Sendable {
     public var version: String?
     /// ComfyUI's queue, when the host reports one.
     public var queue: ServiceQueue?
+    /// ComfyUI's first-run install: needed, its phase and the last error. Absent on older hosts.
+    public var bootstrap: ServiceBootstrap?
 
     public var stateLabel: String {
         switch state {
@@ -20,6 +22,22 @@ public struct ServiceStatus: Codable, Hashable, Identifiable, Sendable {
         case "error": "Not running"
         default: "Stopped"
         }
+    }
+}
+
+/// Where ComfyUI's first-run install stands (`comfyBootstrap*`); the install itself is a desktop
+/// action, since it writes this computer's folders.
+public struct ServiceBootstrap: Codable, Hashable, Sendable {
+    public var phase: String
+    public var error: String?
+    public var needed: Bool
+
+    /// One sentence for a phone: whether the computer still has to download ComfyUI, or what the
+    /// last attempt ran into.
+    public var summary: String? {
+        if let error, !error.isEmpty { return error }
+        guard needed else { return nil }
+        return L10n.tr("No checkout yet. Set it up from Settings on the computer.")
     }
 }
 
