@@ -49,6 +49,16 @@ export const outlineIcon: Record<OutlineTurnStatus, string> = {
   done: 'checkmark.circle', working: 'circle.dotted', queued: 'clock', error: 'exclamationmark.triangle',
 }
 
+/** Whether `turn` holds `needle` (a case-insensitive match in its title, a tool, an artifact or an error). */
+export function outlineMatches(turn: OutlineTurn, needle: string): boolean {
+  const query = needle.trim().toLowerCase()
+  if (!query) return true
+  if (turn.title.toLowerCase().includes(query)) return true
+  if (turn.tools.some((tool) => tool.kind.toLowerCase().includes(query) || tool.title.toLowerCase().includes(query))) return true
+  if (turn.artifacts.some((artifact) => artifact.title.toLowerCase().includes(query))) return true
+  return turn.errors.some((error) => error.toLowerCase().includes(query))
+}
+
 /** `1:05`, `12:03`, `1:02:03`: the time one turn or the whole conversation took. */
 export function outlineDuration(ms: number): string {
   const seconds = Math.max(0, Math.floor(ms / 1000))

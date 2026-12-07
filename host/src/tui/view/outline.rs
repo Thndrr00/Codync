@@ -1,4 +1,4 @@
-//! The conversation outline overlay (`O`).
+//! The conversation outline overlay (`O`). `/` opens a search that narrows the turns; Enter jumps to one.
 
 use super::super::app::{App, outline::Outline};
 use super::info_page::{InfoPage, info_page};
@@ -23,7 +23,14 @@ pub(super) fn outline(buf: &mut Buffer, area: Rect, app: &App, s: &Outline) {
             ),
         ));
     }
-    for (i, turn) in s.turns.as_deref().unwrap_or_default().iter().enumerate() {
+    if s.searching || !s.query.text.trim().is_empty() {
+        rows.push((
+            format!("Search · {}▏", s.query.text),
+            if s.searching { "type · ↵ jump to the match · esc close search".into() } else { String::new() },
+        ));
+    }
+    let shown = s.shown();
+    for (i, turn) in shown.iter().enumerate() {
         let number = turn["turn"].as_i64().unwrap_or_default();
         let mark = if i == s.cursor { "> " } else { "  " };
         if i == s.cursor {
@@ -72,12 +79,19 @@ pub(super) fn outline(buf: &mut Buffer, area: Rect, app: &App, s: &Outline) {
     }
     if s.turns.as_ref().is_some_and(Vec::is_empty) {
         rows.push(("No turns yet".into(), String::new()));
+    } else if shown.is_empty() && !s.query.text.trim().is_empty() {
+        rows.push((format!("No turns match “{}”", s.query.text.trim()), String::new()));
     }
     let title = format!(
         "Outline · {}{}",
         app.bots.get(&s.bot).map_or("This bot", |bot| bot.name.as_str()),
         if app.attention.total > 0 { format!(" · {} waiting", app.attention.total) } else { String::new() }
     );
+    let footer = if s.searching {
+        " type to search · ↵ jump to the first match · esc close search"
+    } else {
+        " ↑↓ move · / search · space fold · ↵ jump to the turn · r refresh · esc"
+    };
     info_page(
         buf,
         area,
@@ -87,7 +101,7 @@ pub(super) fn outline(buf: &mut Buffer, area: Rect, app: &App, s: &Outline) {
             error: s.error.as_deref(),
             loading: s.busy,
             scroll: focus_row.saturating_sub(1),
-            footer: " ↑↓ move · space fold · ↵ jump to the turn · r refresh · esc",
+            footer,
         },
     );
 }

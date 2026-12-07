@@ -86,6 +86,9 @@ private fun searchRows(answer: GlobalSearchAnswer): List<PaletteRow> = buildList
 internal fun AppStore.clearFocusEntry() = mutableState.update { it.copy(focusEntry = null) }
 internal fun AppStore.clearOpenRoutine() = mutableState.update { it.copy(openRoutine = null) }
 
+/** A message the chat should place in view, as the command palette and the outline do; the chat clears it. */
+internal fun AppStore.focusEntry(entryId: String) = mutableState.update { it.copy(focusEntry = entryId) }
+
 internal fun AppStore.runSearchAction(action: SearchAction, context: Context) {
     if (action.kind == "openSettings") {
         mutableState.update {
