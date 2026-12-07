@@ -77,6 +77,12 @@ impl Backup {
             rows.push(("Restore".into(), "tab backup · b keep both · F7 preview · F8 restore · y confirms".into()));
             rows.push(("Recovery".into(), "F9 show code · F10 type a code · Enter use it".into()));
             rows.push(("Delete".into(), "F4 delete the chosen backup · y confirms".into()));
+            if self.needs_key() {
+                rows.push((
+                    "Restore needs the key".into(),
+                    "this computer has none: press F10 and enter the recovery code first".into(),
+                ));
+            }
         } else if self.error.is_none() {
             rows.push(("Reading the backup status…".into(), String::new()));
         }
@@ -142,6 +148,11 @@ impl Backup {
     /// The chosen backup, when there is one to delete.
     fn chosen(&self) -> Option<Value> {
         self.status.as_ref()?.get("backups")?.as_array()?.get(self.selected)?.get("id").cloned()
+    }
+
+    /// This computer has no backup key yet, so a preview or restore would ask for the code first.
+    fn needs_key(&self) -> bool {
+        self.status.as_ref().is_some_and(|status| status["keyFingerprint"].is_null())
     }
 }
 
@@ -266,7 +277,10 @@ impl App {
                 s.delete_confirm = false;
             }
             KeyCode::F(7) => {
-                if let Some(mut body) = s.body() {
+                // Without a key the preview would ask for the code: say so here instead of a broken call.
+                if s.needs_key() {
+                    s.error = Some("Enter the recovery code first (F10)".into());
+                } else if let Some(mut body) = s.body() {
                     if let Some(home) = dirs::home_dir() {
                         body["cwd"] = home.to_string_lossy().into_owned().into();
                     }
@@ -402,5 +416,14 @@ mod tests {
     fn with_no_backups_there_is_nothing_to_delete() {
         let s = screen(json!({"enabled": true, "cloudReady": true, "keyFingerprint": "abcd", "backups": []}));
         assert!(s.chosen().is_none(), "an empty list offers no delete");
+    }
+
+    #[test]
+    fn a_computer_without_a_key_says_to_enter_the_code_first() {
+        let rows = screen(json!({"enabled": true, "cloudReady": true, "keyFingerprint": null, "backups": []})).rows();
+        let hint = rows.iter().find(|(label, _)| label == "Restore needs the key").expect("the hint is shown");
+        assert!(hint.1.contains("F10"), "{}", hint.1);
+        let with_key = screen(json!({"enabled": true, "cloudReady": true, "keyFingerprint": "abcd", "backups": []}));
+        assert!(!with_key.rows().iter().any(|(label, _)| label == "Restore needs the key"));
     }
 }
