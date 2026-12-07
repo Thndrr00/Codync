@@ -193,6 +193,7 @@ public struct BotInsights: Decodable, Sendable {
     public let docsheets: InsightDocSheets
     public let sidethreads: InsightSideThreads
     public let slidelayout: InsightSlideLayout
+    public let docblocks: InsightDocBlocks
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -222,6 +223,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed document block summary.
+public struct InsightDocBlocks: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let blocks: Int
+    public let charts: Int
+    public let images: Int
+    public let fixed: String
     public let summary: [InsightSummaryRow]
 }
 

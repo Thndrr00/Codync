@@ -30,6 +30,10 @@ struct BotInsightsSection: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
+                    let docblocks = insights.docblocks
+                    Text(docblocks.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Blocks")): \(docblocks.blocks)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Images")): \(docblocks.images)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let slidelayout = insights.slidelayout
                     Text(slidelayout.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Slides")): \(slidelayout.slides)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -124,6 +124,16 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Bloques de documento de AppuBot (23 adiciones + UI en 4 clientes)
+
+`bdots_doc_blocks.rs` añade 19 helpers puros y 4 constantes adaptados de
+`apps/desktop/src/main/core/documents/model.ts` de **AppuBot** (Apache 2.0): saltos de página
+(`<!-- pagebreak -->`, `\pagebreak`, `\newpage`), cerca de gráfico, encabezados 1–6, reglas
+horizontales, marcadores de lista con su número y sangría, casillas `[ ]`/`[x]`, lo que empieza cada
+línea, rutas Windows de imágenes, unión de textos con el mismo estilo, imágenes que nombra el documento
+y validación de un gráfico JSON. El endpoint `botInsights` añade el campo `docblocks`; la sección
+«Document blocks» se muestra en los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Disposición de diapositivas de AppuBot (30 adiciones + UI en 4 clientes)
 
 `bdots_slide_layout.rs` añade 20 helpers puros y 10 constantes adaptados de

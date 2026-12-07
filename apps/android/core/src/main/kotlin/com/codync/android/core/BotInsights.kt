@@ -196,8 +196,17 @@ data class BotInsights(
     val docsheets: InsightDocSheets = InsightDocSheets(),
     val sidethreads: InsightSideThreads = InsightSideThreads(),
     val slidelayout: InsightSlideLayout = InsightSlideLayout(),
+    val docblocks: InsightDocBlocks = InsightDocBlocks(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed document block summary. */
+@Serializable
+data class InsightDocBlocks(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val blocks: Int = 0, val charts: Int = 0, val images: Int = 0, val fixed: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed slide layout summary. */

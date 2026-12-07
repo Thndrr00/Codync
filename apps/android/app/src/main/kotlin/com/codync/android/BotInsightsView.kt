@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val docblocks = insights.docblocks
+            CardSection("Document blocks") {
+                row { Text(docblocks.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Blocks", docblocks.blocks.toString()) }
+                row { ValueRow("Charts", docblocks.charts.toString()) }
+                row { ValueRow("Images", docblocks.images.toString()) }
+            }
             val slidelayout = insights.slidelayout
             CardSection("Slide layout") {
                 row { Text(slidelayout.headline, style = Type.subheadline.semibold, color = Palette.text) }

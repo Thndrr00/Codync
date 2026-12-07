@@ -4835,6 +4835,27 @@ fn slide_layout_view() -> Value {
     })
 }
 
+/// Document blocks from AppuBot.
+fn doc_blocks_view() -> Value {
+    use crate::bdots_doc_blocks as d;
+
+    let blocks = vec![
+        json!({"kind": "heading", "level": 1, "runs": [{"text": "Quarterly"}]}),
+        json!({"kind": "paragraph", "runs": [{"text": "Body"}]}),
+    ];
+    let fix = d::fix_windows_image("![a](C:\\Pics\\logo.png)");
+    json!({
+        "headline": format!("{} · {} · {}", d::KINDS.len(), d::HEADING_MAX, d::CHART_LANG),
+        "tone": if d::kind_ok("heading") { "good" } else { "secondary" },
+        "icon": "doc.plaintext",
+        "blocks": blocks.len(),
+        "charts": d::chart_count(&blocks),
+        "images": d::image_sources(&blocks).len(),
+        "fixed": fix,
+        "summary": d::summary(blocks.len(), 0, 0),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5081,6 +5102,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "docsheets": doc_sheets_view(),
         "sidethreads": side_threads_view(),
         "slidelayout": slide_layout_view(),
+        "docblocks": doc_blocks_view(),
         "description": description,
         "model": model,
         "provider": provider,
