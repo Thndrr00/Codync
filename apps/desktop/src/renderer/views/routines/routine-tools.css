@@ -6,3 +6,8 @@
 .routine-tools-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .routine-tools-columns pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 @media (max-width: 600px) { .routine-tools-columns { grid-template-columns: 1fr; } }
+
+/* A file the page made (a run export), kept whole for saving. */
+.routine-tools-file { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--text-caption, inherit); max-height: 280px; overflow: auto; }
+/* A card that asks before it acts. */
+.routine-tools-warn { border-inline-start: 2px solid var(--danger, #d9534f); padding-inline-start: 10px; }

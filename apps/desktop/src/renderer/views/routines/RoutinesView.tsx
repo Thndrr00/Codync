@@ -22,7 +22,7 @@ interface EditorTarget {
 }
 
 /** The routine list in the details panel (and the routines sheet); a row opens its editor. */
-export function RoutinesView({ botId, initialId, onClose }: { botId: string; initialId: string | null; onClose?: () => void }) {
+export function RoutinesView({ botId, initialId, onClose, onExtensions }: { botId: string; initialId: string | null; onClose?: () => void; onExtensions?: () => void }) {
   const tr = useTr()
   const store = useStore()
   const [routines, setRoutines] = useState<Routine[]>([])
@@ -130,7 +130,7 @@ export function RoutinesView({ botId, initialId, onClose }: { botId: string; ini
         // The canvas needs room: the details column is too narrow for a graph.
         if (next === 'flow') setCanvasOpen(true)
       }} />
-      {view === 'tools' ? <RoutineToolsView botId={botId} /> : view === 'flow' ? <RoutineFlowView botId={botId} onExpand={() => setCanvasOpen(true)} /> : view === 'calendar' ? (
+      {view === 'tools' ? <RoutineToolsView botId={botId} onIntent={(intent) => { if (intent === 'marketplace') onExtensions?.() }} /> : view === 'flow' ? <RoutineFlowView botId={botId} onExpand={() => setCanvasOpen(true)} /> : view === 'calendar' ? (
         <RoutineCalendarView botId={botId} />
       ) : (
         <>
