@@ -43,6 +43,9 @@ pub fn action(method: &str) -> Option<&'static str> {
         "approvePlugin" => "A plugin was approved",
         "revokePlugin" => "A plugin was revoked",
         "setTeamRole" => "A bot's role changed",
+        "setTeamRoles" => "A bot's roles changed in a batch",
+        "createTeamTask" => "A team card was added",
+        "updateTeamTask" => "A team card changed",
         "handoffTask" => "Work was handed to another bot",
         "teamAction" => "The team was intervened in",
         _ => return None,
@@ -86,6 +89,34 @@ pub fn detail(method: &str, body: &Value) -> String {
             format!("{} {}", if body["enabled"] == true { "on" } else { "off" }, at("id"))
         }
         "setTeamRole" => format!("{} {} {}", at("botId"), at("actor"), at("role")),
+        "setTeamRoles" => {
+            let assignments = body["assignments"]
+                .as_array()
+                .map(|rows| {
+                    rows.iter()
+                        .filter_map(|row| Some(format!("{}:{}", row["actor"].as_str()?, row["role"].as_str()?)))
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                })
+                .unwrap_or_default();
+            format!("{} {assignments}", at("botId"))
+        }
+        // A card's title is the user's words, so the log names who it was for, never what it says.
+        "createTeamTask" => {
+            let owner = at("botId");
+            let state = at("state");
+            [owner.as_str(), state.as_str()].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ")
+        }
+        "updateTeamTask" => {
+            let mut parts = vec![at("taskId")];
+            if !at("state").is_empty() {
+                parts.push(at("state"));
+            }
+            if !at("botId").is_empty() {
+                parts.push(format!("owner {}", at("botId")));
+            }
+            parts.join(" ")
+        }
         "handoffTask" => format!("{} → {}", at("fromBotId"), at("toBotId")),
         "teamAction" => {
             let target = [at("botId"), at("taskId")].into_iter().find(|value| !value.is_empty()).unwrap_or_default();
@@ -105,10 +136,11 @@ pub fn detail(method: &str, body: &Value) -> String {
     .collect()
 }
 
-/// Adds one line; a body with nothing safe to say still records the action.
-pub fn record(hub: &Hub, method: &str, body: &Value) {
+/// Adds one line; a body with nothing safe to say still records the action. `by` is the caller
+/// (a device key, or `local`), so a reader can tell who decided it, not only which ids it named.
+pub fn record(hub: &Hub, method: &str, body: &Value, by: Option<&str>) {
     let Some(action) = action(method) else { return };
-    if let Err(error) = append(hub, action, &detail(method, body)) {
+    if let Err(error) = append(hub, action, &detail(method, body), by) {
         tracing::warn!(error = format!("{error:#}"), "audit line was not saved");
     }
 }
@@ -122,11 +154,15 @@ pub(crate) fn lines(hub: &Hub) -> Vec<Value> {
     read(hub)
 }
 
-fn append(hub: &Hub, action: &str, detail: &str) -> Result<()> {
+fn append(hub: &Hub, action: &str, detail: &str, by: Option<&str>) -> Result<()> {
     let mut lines = read(hub);
     let now = crate::store::now_ms();
     lines.retain(|line| line["at"].as_i64().is_some_and(|at| now - at <= KEEP_MS));
-    lines.push(json!({"at": now, "action": action, "detail": detail}));
+    let mut line = json!({"at": now, "action": action, "detail": detail});
+    if let Some(by) = by.filter(|by| !by.is_empty()) {
+        line["by"] = json!(by);
+    }
+    lines.push(line);
     if lines.len() > MAX {
         let drop = lines.len() - MAX;
         lines.drain(0..drop);
@@ -171,5 +207,37 @@ mod tests {
             detail("setSecurityAllowlist", &json!({"hosts": ["127.0.0.1", "nas.local"]})),
             "127.0.0.1, nas.local"
         );
+        // A card's title is the user's words: the log keeps who it was for, never what it says.
+        assert_eq!(
+            detail("createTeamTask", &json!({"title": "Fix the login", "botId": "b1", "state": "todo"})),
+            "b1 todo"
+        );
+        assert_eq!(
+            detail("updateTeamTask", &json!({"taskId": "t1", "state": "done", "botId": "b2"})),
+            "t1 done owner b2"
+        );
+        assert_eq!(detail("handoffTask", &json!({"fromBotId": "b1", "toBotId": "b2"})), "b1 → b2");
+    }
+
+    #[test]
+    fn a_recorded_line_keeps_who_decided_it() {
+        let dir = std::env::temp_dir().join(format!("codync-audit-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = crate::store::Store::open(&dir.join("t.db")).unwrap();
+        let hub = Hub::new(
+            store,
+            "h".into(),
+            crate::remote::identity::Identity::load_or_create(&dir).unwrap(),
+            "t".into(),
+            0,
+        );
+        record(&hub, "setTeamRole", &json!({"botId": "b1", "actor": "phone", "role": "reader"}), Some("phone"));
+        // A caller that names no device (an older route) still records the action.
+        record(&hub, "teamAction", &json!({"action": "pause", "botId": "b1"}), None);
+        let lines = list(&hub);
+        let rows = lines["lines"].as_array().unwrap();
+        assert_eq!(rows[1]["by"], "phone");
+        assert!(rows[0].get("by").is_none());
+        std::fs::remove_dir_all(dir).ok();
     }
 }
