@@ -143,7 +143,12 @@ private enum class Root { Loading, Welcome, Pairing, Tabs }
                     requestedTab = requestedTab,
                     requestedTabToken = requestedTabToken,
                 ) {
-                    ChatScreen(state, store) { bot -> if (bot.kind == "group") groupEditor = GroupDraft.from(bot) else editor = BotDraft.from(bot) }
+                    ChatScreen(state, store, edit = { bot -> if (bot.kind == "group") groupEditor = GroupDraft.from(bot) else editor = BotDraft.from(bot) },
+                        onExtensions = {
+                            // The routine tools' marketplace link: this computer's Extensions tab.
+                            requestedTab = AppTab.Extensions
+                            requestedTabToken++
+                        })
                 }
             }
         }
