@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { BackupCadence, BackupKey, BackupRecord, BackupStatus } from '@shared/backup'
+import type { BackupCadence, BackupKey, BackupKeyRecovered, BackupRecord, BackupStatus } from '@shared/backup'
 import type { AccountImportPreview, AccountImportReport } from '@shared/account-archive'
 import { Button, CardSection, ChoicePicker, Spinner, Switch, ValueRow } from '../../components/Controls'
 import { Dialog } from '../../components/Overlay'
@@ -8,6 +8,7 @@ import { Text } from '../../components/Text'
 import { useModel } from '../../lib/observable'
 import type { BotStore } from '../../store/bot-store'
 import { useTr } from '../../lib/use-language'
+import { backupFailure, restoreStep } from '../../lib/backup-status'
 import { errorText, liveClient } from './parts'
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -22,18 +23,25 @@ export function BackupSection({ store }: { store: BotStore }) {
   const [busy, setBusy] = useState(false)
   const [selected, setSelected] = useState('')
   const [preview, setPreview] = useState<AccountImportPreview | null>(null)
+  const [previewId, setPreviewId] = useState<string | null>(null)
   const [report, setReport] = useState<AccountImportReport | null>(null)
   const [resolution, setResolution] = useState<'skip' | 'keepBoth'>('skip')
   const [cwd, setCwd] = useState(store.hello?.home ?? '')
   const [revealed, setRevealed] = useState<BackupKey | null>(null)
   const [recovery, setRecovery] = useState('')
+  // The backup a delete asks about, and the one the recovery-code step saved for.
+  const [deleting, setDeleting] = useState<BackupRecord | null>(null)
+  const [recovered, setRecovered] = useState(false)
   const online = store.connection.kind === 'online'
 
   const load = useCallback(async () => {
     const client = liveClient(store)
     if (!client) return
     try {
-      setStatus(await client.call<BackupStatus>('backupStatus', {}, 30_000))
+      const loaded = await client.call<BackupStatus>('backupStatus', {}, 30_000)
+      setStatus(loaded)
+      // A key is on file now: an earlier step's "code opens it" note no longer applies.
+      if (loaded.keyFingerprint) setRecovered(false)
       setError(null)
     } catch (e) {
       setError(errorText(e))
@@ -105,6 +113,7 @@ export function BackupSection({ store }: { store: BotStore }) {
           180_000,
         ),
       )
+      setPreviewId(selected)
       setReport(null)
       setError(null)
     } catch (e) {
@@ -127,6 +136,7 @@ export function BackupSection({ store }: { store: BotStore }) {
         ),
       )
       setPreview(null)
+      setPreviewId(null)
       setError(null)
     } catch (e) {
       setError(errorText(e))
@@ -150,8 +160,10 @@ export function BackupSection({ store }: { store: BotStore }) {
     const client = liveClient(store)
     if (!client || !recovery.trim()) return
     setBusy(true)
+    setRecovered(false)
     try {
-      await client.call('recoverBackupKey', { key: recovery.trim() }, 120_000)
+      const answer = await client.call<BackupKeyRecovered>('recoverBackupKey', { key: recovery.trim() }, 120_000)
+      setRecovered(answer.checked)
       setRecovery('')
       await load()
     } catch (e) {
@@ -161,11 +173,35 @@ export function BackupSection({ store }: { store: BotStore }) {
     }
   }
 
+  const remove = async (record: BackupRecord) => {
+    const client = liveClient(store)
+    if (!client) return
+    setBusy(true)
+    try {
+      setStatus(await client.call<BackupStatus>('deleteBackup', { id: record.id }, 60_000))
+      if (selected === record.id) {
+        setSelected('')
+        setPreview(null)
+        setPreviewId(null)
+        setReport(null)
+      }
+      setError(null)
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      setBusy(false)
+      setDeleting(null)
+    }
+  }
+
   const backupOptions = (status?.backups ?? []).map((record) => ({
     id: record.id,
     label: `${new Date(record.createdAt).toLocaleString()} · ${formatSize(record.size)}`,
   }))
-  const needsFolder = preview?.sections.some((section) => section.section === 'bots' && section.imported > 0) === true && !cwd.trim()
+  const step = restoreStep(status, selected, previewId)
+  const needsFolder = step === 'restore' && preview?.sections.some((section) => section.section === 'bots' && section.imported > 0) === true && !cwd.trim()
+  const failure = backupFailure(status, (at) => new Date(at).toLocaleString())
+  const backupKeyMissing = status !== null && !status.keyFingerprint
 
   return (
     <>
@@ -204,6 +240,16 @@ export function BackupSection({ store }: { store: BotStore }) {
                 : tr('No backup yet.')}
               {status.nextRunAt ? ` · ${tr('Next')}: ${new Date(status.nextRunAt).toLocaleString()}` : ''}
             </Text>
+            {failure ? (
+              <VStack className="settings-stack">
+                <Text tone="danger">{`${tr('The last backup failed')}: ${failure.reason}`}</Text>
+                <Text size="caption" tone="secondary">
+                  {failure.retry
+                    ? `${tr('Trying again')}: ${failure.retry}`
+                    : tr('It is not on a schedule, so nothing will retry it.')}
+                </Text>
+              </VStack>
+            ) : null}
             <HStack gap={8}>
               <Button kind="primary" disabled={busy || !online || !status.cloudReady} onClick={() => void run()}>
                 {busy ? tr('Working…') : tr('Back up now')}
@@ -218,7 +264,13 @@ export function BackupSection({ store }: { store: BotStore }) {
               </Text>
             ) : null}
             {status.backups.length ? (
-              status.backups.map((record) => <Text key={record.id} size="caption" tone="secondary">{recordLine(record, tr)}</Text>)
+              status.backups.map((record) => (
+                <ValueRow key={record.id} label={recordLine(record, tr)}>
+                  <Button kind="secondary" disabled={busy || !online} onClick={() => setDeleting(record)}>
+                    {tr('Delete')}
+                  </Button>
+                </ValueRow>
+              ))
             ) : null}
           </>
         )}
@@ -231,28 +283,62 @@ export function BackupSection({ store }: { store: BotStore }) {
         ) : (
           <>
             <ValueRow label="Backup">
-              <ChoicePicker selection={selected} options={backupOptions} onChange={setSelected} />
-            </ValueRow>
-            <ValueRow label="When an item exists here">
-              <Switch on={resolution === 'keepBoth'} onChange={(on) => setResolution(on ? 'keepBoth' : 'skip')}>
-                {tr('Keep both')}
-              </Switch>
-            </ValueRow>
-            {preview?.sections.some((section) => section.section === 'bots' && section.imported > 0) ? (
-              <input
-                className="settings-field"
-                aria-label={tr('Folder for new bots')}
-                placeholder={tr('An absolute path on this computer')}
-                value={cwd}
-                spellCheck={false}
-                onChange={(e) => setCwd(e.target.value)}
+              <ChoicePicker
+                selection={selected}
+                options={backupOptions}
+                onChange={(id) => {
+                  setSelected(id)
+                  setPreview(null)
+                  setPreviewId(null)
+                  setReport(null)
+                }}
               />
-            ) : null}
+            </ValueRow>
+            {step === 'key' ? (
+              <VStack className="settings-stack">
+                <Text tone="attention">{tr('This computer needs your backup key before it can restore.')}</Text>
+                <Text size="caption" tone="secondary">
+                  {tr('Paste the recovery code you kept; without it, nobody, not even Codync, can open these backups.')}
+                </Text>
+                <HStack gap={8}>
+                  <input
+                    className="settings-field"
+                    aria-label={tr('Recovery code')}
+                    placeholder={tr('Paste the code')}
+                    value={recovery}
+                    spellCheck={false}
+                    onChange={(e) => setRecovery(e.target.value)}
+                  />
+                  <Button kind="secondary" disabled={!recovery.trim() || busy || !online} onClick={() => void recover()}>
+                    {tr('Use it')}
+                  </Button>
+                </HStack>
+                {recovered ? <Text size="caption" tone="secondary">{tr('Key saved. You can preview the backup now.')}</Text> : null}
+              </VStack>
+            ) : (
+              <>
+                <ValueRow label="When an item exists here">
+                  <Switch on={resolution === 'keepBoth'} onChange={(on) => setResolution(on ? 'keepBoth' : 'skip')}>
+                    {tr('Keep both')}
+                  </Switch>
+                </ValueRow>
+                {step === 'restore' && preview?.sections.some((section) => section.section === 'bots' && section.imported > 0) ? (
+                  <input
+                    className="settings-field"
+                    aria-label={tr('Folder for new bots')}
+                    placeholder={tr('An absolute path on this computer')}
+                    value={cwd}
+                    spellCheck={false}
+                    onChange={(e) => setCwd(e.target.value)}
+                  />
+                ) : null}
+              </>
+            )}
             <HStack gap={8}>
-              <Button kind="secondary" disabled={!selected || busy || !online} onClick={() => void previewBackup()}>
+              <Button kind="secondary" disabled={step !== 'preview' || busy || !online} onClick={() => void previewBackup()}>
                 {tr('Preview')}
               </Button>
-              <Button kind="primary" disabled={!preview || busy || needsFolder} onClick={() => void restore()}>
+              <Button kind="primary" disabled={step !== 'restore' || busy || needsFolder} onClick={() => void restore()}>
                 {busy ? tr('Restoring…') : tr('Restore')}
               </Button>
             </HStack>
@@ -290,6 +376,9 @@ export function BackupSection({ store }: { store: BotStore }) {
         <Text size="caption" tone="secondary">
           {tr('This computer keeps the key. Without it, nobody, not even Codync, can open these backups.')}
         </Text>
+        {backupKeyMissing ? (
+          <Text tone="attention">{tr('No backup key on this computer yet. Back up once here, or enter the recovery code below.')}</Text>
+        ) : null}
         <Button kind="secondary" disabled={!online} onClick={() => void reveal()}>{tr('Show recovery code')}</Button>
         <ValueRow label="Use a recovery code">
           <HStack gap={8}>
@@ -306,6 +395,9 @@ export function BackupSection({ store }: { store: BotStore }) {
             </Button>
           </HStack>
         </ValueRow>
+        {recovered ? (
+          <Text size="caption" tone="secondary">{tr('The code opens your latest backup.')}</Text>
+        ) : null}
       </CardSection>
 
       <Dialog
@@ -314,6 +406,14 @@ export function BackupSection({ store }: { store: BotStore }) {
         message={`${tr(revealed?.notice ?? '')}\n\n${revealed?.key ?? ''}`}
         actions={revealed ? [{ title: 'Copy code', action: () => { if (revealed) window.codync.app.copy(revealed.key) } }] : []}
         onClose={() => setRevealed(null)}
+      />
+
+      <Dialog
+        open={deleting !== null}
+        title={tr('Delete this backup?')}
+        message={deleting ? `${new Date(deleting.createdAt).toLocaleString()} · ${formatSize(deleting.size)}\n${tr('The cloud keeps nothing of it afterwards. This cannot be undone.')}` : undefined}
+        actions={[{ title: 'Delete', destructive: true, action: () => { if (deleting) void remove(deleting) } }]}
+        onClose={() => setDeleting(null)}
       />
     </>
   )

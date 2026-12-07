@@ -18,6 +18,12 @@ export interface BackupStatus {
   weekday: number
   lastRunAt: number | null
   nextRunAt: number | null
+  /** Why the last backup failed, kept until one works (`null` once it does). */
+  lastError: string | null
+  /** When that failure happened. */
+  lastErrorAt: number | null
+  /** When a failed scheduled run is tried again. */
+  retryAt: number | null
   keyFingerprint: string | null
   cloudReady: boolean
   backups: BackupRecord[]
@@ -29,4 +35,10 @@ export interface BackupKey {
   key: string
   fingerprint: string
   notice: string
+}
+
+/** `recoverBackupKey`'s answer: which key is saved, and whether a backup proved it opens. */
+export interface BackupKeyRecovered {
+  keyFingerprint: string
+  checked: boolean
 }
