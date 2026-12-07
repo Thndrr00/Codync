@@ -181,6 +181,7 @@ mod bdots_spotify;
 mod bdots_state;
 mod bdots_stream;
 mod bdots_subscriptions;
+mod bdots_tailscale;
 mod bdots_teach;
 mod bdots_telegram;
 mod bdots_text;

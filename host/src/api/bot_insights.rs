@@ -4948,6 +4948,25 @@ fn free_day_view() -> Value {
     })
 }
 
+/// Tailscale from AppuBot.
+fn tailnet_view() -> Value {
+    use crate::bdots_tailscale as t;
+
+    let raw = json!({"BackendState": "Running", "Self": {"TailscaleIPs": ["100.1.1.1"], "DNSName": "mac.ts.net."}});
+    let status = t::status_of(&raw, true);
+    let hosts = t::host_candidates(&status, &["192.168.1.20".to_owned()]);
+    json!({
+        "headline": format!("{} · {} · {}", t::status_label(&status), hosts.len(), t::CACHE_MS / 1_000),
+        "tone": if status["running"].as_bool() == Some(true) { "good" } else { "secondary" },
+        "icon": "network",
+        "hosts": hosts.len(),
+        "tailnet": hosts.iter().filter(|(_, kind)| *kind != "lan").count(),
+        "lan": hosts.iter().filter(|(_, kind)| *kind == "lan").count(),
+        "dns": status["dnsName"].as_str().unwrap_or(""),
+        "summary": t::summary(hosts.len(), 1, 1),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5200,6 +5219,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "agentprofiles": agent_profiles_view(),
         "teachsteps": teach_view(),
         "freeday": free_day_view(),
+        "tailnet": tailnet_view(),
         "description": description,
         "model": model,
         "provider": provider,

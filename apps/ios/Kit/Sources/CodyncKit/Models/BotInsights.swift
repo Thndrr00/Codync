@@ -199,6 +199,7 @@ public struct BotInsights: Decodable, Sendable {
     public let agentprofiles: InsightAgentProfiles
     public let teachsteps: InsightTeach
     public let freeday: InsightFreeDay
+    public let tailnet: InsightTailnet
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -228,6 +229,18 @@ public struct InsightConnExtra: Decodable, Sendable {
     public let providers: [String]
     public let selected: Int
     public let rows: Int
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed tailnet summary.
+public struct InsightTailnet: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let hosts: Int
+    public let tailnet: Int
+    public let lan: Int
+    public let dns: String
     public let summary: [InsightSummaryRow]
 }
 

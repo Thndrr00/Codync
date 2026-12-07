@@ -202,8 +202,17 @@ data class BotInsights(
     val agentprofiles: InsightAgentProfiles = InsightAgentProfiles(),
     val teachsteps: InsightTeach = InsightTeach(),
     val freeday: InsightFreeDay = InsightFreeDay(),
+    val tailnet: InsightTailnet = InsightTailnet(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed tailnet summary. */
+@Serializable
+data class InsightTailnet(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val hosts: Int = 0, val tailnet: Int = 0, val lan: Int = 0, val dns: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed free day summary. */

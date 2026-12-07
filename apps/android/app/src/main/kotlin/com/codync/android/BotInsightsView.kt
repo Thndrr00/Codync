@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val tailnet = insights.tailnet
+            CardSection("Tailnet") {
+                row { Text(tailnet.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Hosts", tailnet.hosts.toString()) }
+                row { ValueRow("Tailnet", tailnet.tailnet.toString()) }
+                row { ValueRow("DNS", tailnet.dns) }
+            }
             val freeday = insights.freeday
             CardSection("Free day") {
                 row { Text(freeday.headline, style = Type.subheadline.semibold, color = Palette.text) }

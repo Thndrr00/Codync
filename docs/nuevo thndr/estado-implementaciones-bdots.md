@@ -124,6 +124,16 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Tailscale de AppuBot (26 adiciones + UI en 4 clientes)
+
+`bdots_tailscale.rs` añade 18 helpers puros y 8 constantes adaptados de
+`apps/desktop/src/main/core/services/tailscale.ts` de **AppuBot** (Apache 2.0): estado del `tailscale
+status` (en marcha, IPs, MagicDNS sin punto final, tailnet, cuenta), direcciones (normalizar `::ffff:` y
+la zona, loopback, rangos 100.64/10 y fd7a:115c:a1e0::/48, LAN privadas, link-local), direcciones LAN
+útiles ordenadas por interfaz, y los hosts que un teléfono debe probar (Tailscale primero solo si corre).
+El endpoint `botInsights` añade el campo `tailnet`; la sección «Tailnet» se muestra en los cuatro
+clientes. Reutiliza `bdots_desk`.
+
 ## Día gratis de AppuBot (29 adiciones + UI en 4 clientes)
 
 `bdots_promo.rs` añade 20 helpers puros y 9 constantes adaptados de

@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let tailnet = &data["tailnet"];
+    if tailnet.is_object() {
+        line(buf, &mut y, tr("Tailnet").into_owned(), t.bold.patch(t.panel));
+        let headline = tailnet["headline"].as_str().unwrap_or("");
+        let hosts = tailnet["hosts"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {hosts} hosts"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let freeday = &data["freeday"];
     if freeday.is_object() {
         line(buf, &mut y, tr("Free day").into_owned(), t.bold.patch(t.panel));
