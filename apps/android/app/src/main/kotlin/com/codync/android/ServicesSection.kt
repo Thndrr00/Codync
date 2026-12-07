@@ -44,13 +44,22 @@ internal fun LazyListScope.serviceItems(
     check: (String?) -> Unit,
 ) {
     val configured = services.orEmpty().filter { it.url != null || it.defaultUrl != null }
+    // Most in need first: a newer release, then a failed check, then an address, then a default only.
+    val ordered = configured.sortedBy {
+        when {
+            it.updateAvailable -> 0
+            it.error != null -> 1
+            it.url != null -> 2
+            else -> 3
+        }
+    }
     val updates = configured.count { it.updateAvailable }
     val failures = configured.count { it.error != null }
     val needle = query.trim().lowercase()
     val shown = if (needle.isEmpty()) {
-        configured
+        ordered
     } else {
-        configured.filter {
+        ordered.filter {
             it.name.lowercase().contains(needle) || (it.url ?? it.defaultUrl.orEmpty()).lowercase().contains(needle)
         }
     }
@@ -120,7 +129,7 @@ internal fun LazyListScope.serviceItems(
         }
         return
     }
-    for (service in shown) {
+    for (service in ordered) {
         item(key = "service:${service.id}") {
             val address = service.url ?: service.defaultUrl
             CardSection(title = service.name, footer = null) {

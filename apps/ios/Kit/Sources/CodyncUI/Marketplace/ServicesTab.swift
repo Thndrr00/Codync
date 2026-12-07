@@ -21,9 +21,23 @@ struct ServicesTab: View {
         catalog?.services.filter { $0.url != nil } ?? []
     }
 
-    /// Rows worth showing: one with an address, or one this computer knows by default.
+    /// Rows worth showing: one with an address, or one this computer knows by default, most in need first.
     private var listed: [ServiceCatalog.Service] {
-        catalog?.services.filter { $0.url != nil || $0.defaultUrl != nil } ?? []
+        let rows = catalog?.services.filter { $0.url != nil || $0.defaultUrl != nil } ?? []
+        // The sort is not stable on its own, so the catalog's order comes in as the tie-breaker.
+        return rows.enumerated()
+            .sorted { lhs, rhs in
+                let (a, b) = (need(lhs.element), need(rhs.element))
+                return a == b ? lhs.offset < rhs.offset : a < b
+            }
+            .map(\.element)
+    }
+
+    /// 0: a newer release; 1: a failed check; 2: an address; 3: only the default the computer knows.
+    private func need(_ service: ServiceCatalog.Service) -> Int {
+        if service.updateAvailable { return 0 }
+        if service.error != nil { return 1 }
+        return service.url != nil ? 2 : 3
     }
 
     private var shown: [ServiceCatalog.Service] {
