@@ -6,6 +6,7 @@
 use crate::local_api::local_call_for;
 use anyhow::Result;
 use clap::Subcommand;
+use futures::StreamExt as _;
 use serde_json::{Value, json};
 use std::time::Duration;
 
@@ -71,10 +72,30 @@ pub async fn run(args: ServicesArgs) -> Result<()> {
                 println!("No service has an address yet. Set one in Settings, Services, in the app.");
                 return Ok(());
             }
+            // Each check asks the instance and the project, so a batch is worth a few at a time.
+            const CHECKING_AT_ONCE: usize = 4;
+            let checks = futures::stream::iter(
+                ids.into_iter()
+                    .map(|id| local_call_for(port, "serviceCheck", json!({ "service": id }), Duration::from_secs(60))),
+            )
+            .buffer_unordered(CHECKING_AT_ONCE)
+            .collect::<Vec<Result<Value>>>()
+            .await;
             let mut last = Value::Null;
-            for id in ids {
-                // Each check asks the instance and the project; a slow one must not cut the next.
-                last = local_call_for(port, "serviceCheck", json!({ "service": id }), Duration::from_secs(60)).await?;
+            let mut failure = None;
+            for outcome in checks {
+                match outcome {
+                    Ok(state) => last = state,
+                    Err(error) => {
+                        failure.get_or_insert(error);
+                    }
+                }
+            }
+            // Every check failed: say why instead of printing an empty answer.
+            if !last["services"].is_object()
+                && let Some(error) = failure
+            {
+                return Err(error);
             }
             if json {
                 println!("{}", serde_json::to_string_pretty(&last)?);
