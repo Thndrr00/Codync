@@ -96,10 +96,27 @@ The repository is public, so its whole history counts as published. Last scan: 2
 | `0004_android_devices.sql` | 2026-11-01 | 2026-11-01 | dev `00003428-00000000-00005115-cc5e0e1311eab7918b2c9470a0e71611`, main `00000509-00063149-00005115-8caa0ba65c5566a0616c65bafa82e27f` |
 | `0005_pairing_codes.sql` | 2026-11-01 | 2026-11-02 | dev not recorded, main `00000519-0005d251-00005117-8acfe05ed62b5a5d6a6a8e47e17c98b9` (also before `0006`) |
 | `0006_signed_out_devices.sql` | 2026-11-02 | 2026-11-02 | dev not recorded, main as `0005` |
+| `0007_artifact_links.sql` | not applied | not applied | — |
+| `0008_backups.sql` | not recorded | not recorded | — |
+| `0009_backups_owner.sql` | not recorded | not recorded | — |
+| `0010_backups_owner.sql` | pending | pending | — |
 
 `0007_artifact_links.sql` adds the `artifact_links` table for public artifact links; it is additive and was **not
 applied to either environment** as part of this change (no deployment was run). `0005` adds the `pairing_codes`
 table (short codes like `QRTX-4821`) and `0006` adds `devices.signed_out_at`; both are additive. On main, right after the 2.36.0 merge, the counts were unchanged (2381 devices, 3233 computers, 534 grants, 739 access requests) with a clean `foreign_key_check`. The main Worker got its `DEVICE_CERT_KEY` secret (from `.env.production`, the public half matching `host/src/environment.rs`) before `deploy:main`; every new route then answered 401 without credentials.
+
+`0008_backups.sql` created the `backups` table for encrypted cloud backups (proposal 37); `0009_backups_owner.sql`
+rebuilds it with the owner backfilled from each backup's computer and adds the account-scoped index, keeping a
+backup whose computer had no account then (empty owner) so the sweep can remove it with its ciphertext later (D1
+never re-runs an applied migration, so `0009` is what repairs a database that only got `0008`).
+
+`0010_backups_owner.sql` finishes that story without a rebuild: it backfills the owner on the empty-owner rows
+whose computer has joined an account since `0009`, so listing and the sweep see them as the account's, and adds
+`backups_age(created_at)` (the 90-day sweep) and `backups_owner(owner_user_id, created_at)` (an account's list
+when a computer is removed). The three backup migrations must reach each environment before
+`deploy:dev`/`deploy:main` (see [encrypted cloud backup](../features/cloud-backup.md#deploying-the-cloud-side)).
+The operator's orphan cleanup (`/internal/backups/orphans`) needs the `OPS_TOKEN` secret; unset, the route
+answers 404.
 
 `0002` lets `computers.platform` be `windows` (Windows hosts register with `std::env::consts::OS`). SQLite can't change a CHECK, so it rebuilds `computers` together with `access_requests` and `grants`, the tables that reference it: dropping a referenced table while foreign keys are enforced would count every referencing row as a violation. Live schemas matched `0001` beforehand; row counts were unchanged afterwards (dev 24 computers, 8 grants, 14 access requests; main 101, 38, 48) with no orphaned rows. A signed `POST /v1/host/register` with `platform: "windows"` returned 200 on both (the probe rows were deleted). Main's Worker answered with the previous version for about 20 seconds after `deploy`.
 

@@ -23,6 +23,8 @@ export default defineConfig(async () => ({
           CLERK_WEBHOOK_SECRET: `whsec_${randomBytes(24).toString("base64")}`,
           // Public artifact links sign their capability tokens with this throwaway key.
           ARTIFACT_LINK_KEY: randomBytes(32).toString("base64"),
+          // The operator's maintenance route (`/internal/backups/orphans`) checks this header.
+          OPS_TOKEN: randomBytes(24).toString("base64"),
           DEVICE_CERT_KEY: JSON.stringify(cert.privateKey.export({ format: "jwk" })),
           TEST_DEVICE_CERT_PUB: cert.publicKey.export({ format: "jwk" }).x!,
         },

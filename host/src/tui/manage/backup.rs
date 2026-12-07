@@ -14,6 +14,8 @@ pub struct Backup {
     pub selected: usize,
     /// The restore waits for `y`.
     pub confirm: bool,
+    /// The delete waits for `y`.
+    pub delete_confirm: bool,
     /// Keep both sides of a restore conflict instead of what is here.
     pub keep_both: bool,
     /// The recovery code field has the keys.
@@ -48,6 +50,17 @@ impl Backup {
                 "Key fingerprint".into(),
                 status["keyFingerprint"].as_str().unwrap_or("not created yet").into(),
             ));
+            if let Some(reason) = status["lastError"].as_str().filter(|reason| !reason.is_empty()) {
+                let at = status["lastErrorAt"].as_i64().map(|at| format!("{} · ", when(Some(at))));
+                rows.push(("Last backup failed".into(), format!("{}{reason}", at.unwrap_or_default())));
+                rows.push((
+                    "Trying again".into(),
+                    status["retryAt"]
+                        .as_i64()
+                        .map(|at| when(Some(at)))
+                        .unwrap_or_else(|| "not retried: fix the backup setting first, or back up now".into()),
+                ));
+            }
             for (index, record) in status["backups"].as_array().into_iter().flatten().enumerate() {
                 rows.push((
                     format!("{} {}", if index == self.selected { ">" } else { " " }, text(record, "id")),
@@ -63,6 +76,13 @@ impl Backup {
             ));
             rows.push(("Restore".into(), "tab backup · b keep both · F7 preview · F8 restore · y confirms".into()));
             rows.push(("Recovery".into(), "F9 show code · F10 type a code · Enter use it".into()));
+            rows.push(("Delete".into(), "F4 delete the chosen backup · y confirms".into()));
+            if self.needs_key() {
+                rows.push((
+                    "Restore needs the key".into(),
+                    "this computer has none: press F10 and enter the recovery code first".into(),
+                ));
+            }
         } else if self.error.is_none() {
             rows.push(("Reading the backup status…".into(), String::new()));
         }
@@ -109,6 +129,9 @@ impl Backup {
         if self.confirm {
             rows.push(("Restore this backup?".into(), "y confirms; any other key cancels".into()));
         }
+        if self.delete_confirm {
+            rows.push(("Delete this backup?".into(), "y deletes it from the cloud; any other key cancels".into()));
+        }
         rows
     }
 
@@ -120,6 +143,16 @@ impl Backup {
             "sections": ["bots", "routines", "memory", "artifacts", "settings"],
             "resolution": if self.keep_both { "keepBoth" } else { "skip" },
         }))
+    }
+
+    /// The chosen backup, when there is one to delete.
+    fn chosen(&self) -> Option<Value> {
+        self.status.as_ref()?.get("backups")?.as_array()?.get(self.selected)?.get("id").cloned()
+    }
+
+    /// This computer has no backup key yet, so a preview or restore would ask for the code first.
+    fn needs_key(&self) -> bool {
+        self.status.as_ref().is_some_and(|status| status["keyFingerprint"].is_null())
     }
 }
 
@@ -153,6 +186,7 @@ impl App {
             scroll: 0,
             selected: 0,
             confirm: false,
+            delete_confirm: false,
             keep_both: false,
             typing: false,
             recovery: Editor::default(),
@@ -181,6 +215,7 @@ impl App {
         }
         match k.code {
             KeyCode::Esc if s.confirm => s.confirm = false,
+            KeyCode::Esc if s.delete_confirm => s.delete_confirm = false,
             KeyCode::Esc => return None,
             KeyCode::Char('e') => {
                 if let Some(status) = &s.status {
@@ -234,22 +269,31 @@ impl App {
                 self.call("backupList", json!({}), After::Sheet(Reply::Backup));
                 s.busy = true;
             }
+            KeyCode::F(4) if s.chosen().is_some() => s.delete_confirm = true,
             KeyCode::Char('b') => {
                 s.keep_both = !s.keep_both;
                 s.preview = None;
                 s.confirm = false;
+                s.delete_confirm = false;
             }
             KeyCode::F(7) => {
-                if let Some(mut body) = s.body() {
+                // Without a key the preview would ask for the code: say so here instead of a broken call.
+                if s.needs_key() {
+                    s.error = Some("Enter the recovery code first (F10)".into());
+                } else if let Some(mut body) = s.body() {
                     if let Some(home) = dirs::home_dir() {
                         body["cwd"] = home.to_string_lossy().into_owned().into();
                     }
                     self.call("previewBackup", body, After::Sheet(Reply::BackupPreview));
                     s.busy = true;
                     s.confirm = false;
+                    s.delete_confirm = false;
                 }
             }
-            KeyCode::F(8) if s.preview.is_some() => s.confirm = true,
+            KeyCode::F(8) if s.preview.is_some() => {
+                s.confirm = true;
+                s.delete_confirm = false;
+            }
             KeyCode::Char('y') if s.confirm => {
                 s.confirm = false;
                 if let Some(mut body) = s.body() {
@@ -260,7 +304,17 @@ impl App {
                     s.busy = true;
                 }
             }
-            KeyCode::Char('y') => s.confirm = false,
+            KeyCode::Char('y') if s.delete_confirm => {
+                s.delete_confirm = false;
+                if let Some(id) = s.chosen() {
+                    self.call("deleteBackup", json!({ "id": id }), After::Sheet(Reply::BackupDeleted));
+                    s.busy = true;
+                }
+            }
+            KeyCode::Char('y') => {
+                s.confirm = false;
+                s.delete_confirm = false;
+            }
             KeyCode::F(9) => {
                 self.call("revealBackupKey", json!({}), After::Sheet(Reply::BackupKeyRevealed));
                 s.busy = true;
@@ -272,6 +326,9 @@ impl App {
             KeyCode::Tab => {
                 let count = s.status.as_ref().and_then(|v| v["backups"].as_array()).map_or(0, Vec::len);
                 s.selected = if count == 0 { 0 } else { (s.selected + 1) % count };
+                // The chosen backup changed: an open confirmation was for the other one.
+                s.confirm = false;
+                s.delete_confirm = false;
             }
             KeyCode::Down | KeyCode::Char('j') => s.scroll = (s.scroll + 1).min(s.rows().len().saturating_sub(1)),
             KeyCode::Up | KeyCode::Char('k') => s.scroll = s.scroll.saturating_sub(1),
@@ -287,6 +344,24 @@ impl App {
 mod tests {
     use super::*;
 
+    fn screen(status: Value) -> Backup {
+        Backup {
+            status: Some(status),
+            preview: None,
+            report: None,
+            error: None,
+            scroll: 0,
+            selected: 0,
+            confirm: false,
+            delete_confirm: false,
+            keep_both: false,
+            typing: false,
+            recovery: Editor::default(),
+            revealed: None,
+            busy: false,
+        }
+    }
+
     #[test]
     fn the_schedule_body_changes_one_field_and_keeps_the_rest() {
         let status = json!({"enabled": false, "cadence": "weekly", "hour": 4, "weekday": 2});
@@ -294,5 +369,61 @@ mod tests {
         assert_eq!(body["enabled"], true);
         assert_eq!(body["cadence"], "weekly");
         assert_eq!(body["hour"], 4);
+    }
+
+    #[test]
+    fn a_failed_schedule_shows_why_and_when_it_retries() {
+        let rows = screen(json!({
+            "enabled": true, "cadence": "daily", "hour": 3, "weekday": 1, "cloudReady": true,
+            "keyFingerprint": "abcd", "backups": [],
+            "lastError": "the Codync cloud is unreachable", "lastErrorAt": 1_700_000_000_000i64,
+            "retryAt": 1_700_000_300_000i64
+        }))
+        .rows();
+        let failed = rows.iter().find(|(label, _)| label == "Last backup failed").expect("the failure is listed");
+        assert!(failed.1.contains("the Codync cloud is unreachable"), "{}", failed.1);
+        let retry = rows.iter().find(|(label, _)| label == "Trying again").expect("the retry is listed");
+        assert!(!retry.1.is_empty(), "a retry shows when it is due");
+    }
+
+    #[test]
+    fn a_manual_failure_says_nothing_retries_it() {
+        let rows = screen(json!({
+            "enabled": false, "cadence": "daily", "hour": 3, "weekday": 1, "cloudReady": true,
+            "keyFingerprint": "abcd", "backups": [], "lastError": "This account is too large for a cloud backup",
+            "lastErrorAt": 1_700_000_000_000i64
+        }))
+        .rows();
+        let retry = rows.iter().find(|(label, _)| label == "Trying again").expect("the row says so");
+        assert!(retry.1.contains("not retried"), "{}", retry.1);
+    }
+
+    #[test]
+    fn deleting_asks_first_and_names_the_chosen_backup() {
+        let mut s = screen(json!({
+            "enabled": true, "cloudReady": true, "keyFingerprint": "abcd",
+            "backups": [{"id": "bkp-1", "size": 1, "createdAt": 1}, {"id": "bkp-2", "size": 2, "createdAt": 2}]
+        }));
+        s.selected = 1;
+        assert_eq!(s.chosen().and_then(|id| id.as_str().map(str::to_owned)), Some("bkp-2".to_owned()));
+        // Before `y` the confirm row is absent; after it the screen asks.
+        assert!(!s.rows().iter().any(|(label, _)| label == "Delete this backup?"));
+        s.delete_confirm = true;
+        assert!(s.rows().iter().any(|(label, _)| label == "Delete this backup?"), "a second tap deletes");
+    }
+
+    #[test]
+    fn with_no_backups_there_is_nothing_to_delete() {
+        let s = screen(json!({"enabled": true, "cloudReady": true, "keyFingerprint": "abcd", "backups": []}));
+        assert!(s.chosen().is_none(), "an empty list offers no delete");
+    }
+
+    #[test]
+    fn a_computer_without_a_key_says_to_enter_the_code_first() {
+        let rows = screen(json!({"enabled": true, "cloudReady": true, "keyFingerprint": null, "backups": []})).rows();
+        let hint = rows.iter().find(|(label, _)| label == "Restore needs the key").expect("the hint is shown");
+        assert!(hint.1.contains("F10"), "{}", hint.1);
+        let with_key = screen(json!({"enabled": true, "cloudReady": true, "keyFingerprint": "abcd", "backups": []}));
+        assert!(!with_key.rows().iter().any(|(label, _)| label == "Restore needs the key"));
     }
 }

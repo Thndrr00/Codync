@@ -20,6 +20,7 @@ else a generic "Bug fixes and improvements" line. Delete old sections.
 - A failed cloud computer shows the provider's one-sentence reason and a Try again action; a lapsed or unpaid plan never stops a local computer or its bots.
 - Computer management → Services now says when a computer still needs ComfyUI set up, and the desktop can download and verify ComfyUI before pointing it there.
 - Extension health can test every connector at once, retrying a failure twice; a credential can carry an expiry date with a reminder; a plugin review shows its permission risk and compares one file between two versions side by side; agent adapters list their upstream issues and can refresh.
+- Encrypted cloud backup now says why a scheduled backup failed and when it tries again, lets you delete a backup after confirming, and asks for the recovery code before restoring on a computer that doesn't have the key yet.
 
 ## 2.55.0
 

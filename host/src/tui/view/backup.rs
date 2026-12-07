@@ -17,7 +17,7 @@ pub(super) fn backup(buf: &mut Buffer, area: Rect, _app: &App, s: &Backup) {
             error: s.error.as_deref(),
             loading: s.busy && s.status.is_none(),
             scroll: s.scroll,
-            footer: " e on/off | c daily/weekly | h hour | w weekday | F5 back up | F6 list | tab backup | F7 preview | F8 restore | F9 code | F10 use code | esc close",
+            footer: " e on/off | c daily/weekly | h hour | w weekday | F4 delete | F5 back up | F6 list | tab backup | F7 preview | F8 restore | F9 code | F10 use code | esc close",
         },
     );
 }

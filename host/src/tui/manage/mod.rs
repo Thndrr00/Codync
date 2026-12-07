@@ -241,6 +241,8 @@ pub enum Reply {
     AccountImported,
     /// The backup schedule and its cloud list (`backupStatus`, `backupList`, `setBackupSchedule`).
     Backup,
+    /// A backup was deleted (`deleteBackup`); the answer is the new status.
+    BackupDeleted,
     /// A backup was uploaded (`runBackup`).
     BackupRan,
     /// What restoring a backup would do (`previewBackup`).

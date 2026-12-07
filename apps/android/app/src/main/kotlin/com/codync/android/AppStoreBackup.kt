@@ -3,6 +3,7 @@ package com.codync.android
 import com.codync.android.core.AccountImportPreview
 import com.codync.android.core.AccountImportReport
 import com.codync.android.core.BackupKey
+import com.codync.android.core.BackupKeyRecovered
 import com.codync.android.core.BackupRun
 import com.codync.android.core.BackupStatus
 import com.codync.android.core.WireJson
@@ -29,12 +30,14 @@ internal suspend fun AppStore.previewBackup(id: String, resolution: String, cwd:
 internal suspend fun AppStore.restoreBackup(id: String, resolution: String, cwd: String): AccountImportReport =
     WireJson.decodeFromJsonElement(hostQuery("restoreBackup", restoreBody(id, resolution, cwd), timeoutMillis = 180_000))
 
+internal suspend fun AppStore.deleteBackup(id: String): BackupStatus =
+    WireJson.decodeFromJsonElement(hostQuery("deleteBackup", buildJsonObject { put("id", id) }, timeoutMillis = 60_000))
+
 internal suspend fun AppStore.revealBackupKey(): BackupKey =
     WireJson.decodeFromJsonElement(hostQuery("revealBackupKey", buildJsonObject {}))
 
-internal suspend fun AppStore.recoverBackupKey(key: String) {
-    hostQuery("recoverBackupKey", buildJsonObject { put("key", key) }, timeoutMillis = 120_000)
-}
+internal suspend fun AppStore.recoverBackupKey(key: String): BackupKeyRecovered =
+    WireJson.decodeFromJsonElement(hostQuery("recoverBackupKey", buildJsonObject { put("key", key) }, timeoutMillis = 120_000))
 
 private fun restoreBody(id: String, resolution: String, cwd: String) = buildJsonObject {
     put("id", id)

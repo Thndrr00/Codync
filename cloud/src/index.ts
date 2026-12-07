@@ -26,6 +26,8 @@ export interface Env {
   BACKUP_LIMITER?: RateLimit;
   /** HMAC key for public artifact links; a Worker secret, never returned or stored in D1. */
   ARTIFACT_LINK_KEY?: string;
+  /** Operator token for `/internal/*` maintenance routes; unset, those routes answer 404. */
+  OPS_TOKEN?: string;
   DB: D1Database;
   RELAY: DurableObjectNamespace<ComputerRelay>;
   /** Workers Rate Limiting binding for new computer registrations. */
@@ -73,6 +75,8 @@ const routes: [string, RegExp, Handler][] = [
   ["GET", /^\/v1\/host\/backups$/, api.listBackups],
   ["GET", new RegExp(`^/v1/host/backups/${LINK}$`), api.downloadBackup],
   ["DELETE", new RegExp(`^/v1/host/backups/${LINK}$`), api.deleteBackup],
+  // An operator's backup sweep (dry run by default), reached through the terminal tool only.
+  ["POST", /^\/internal\/backups\/orphans$/, api.orphanBackups],
   // The only public artifact route: no listing, no account, the capability token alone.
   ["GET", new RegExp(`^/v1/share/${LINK}$`), api.sharedArtifact],
   ["GET", /^\/v1\/health$/, api.health],
@@ -148,7 +152,14 @@ export default {
 
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
     if (controller.cron === RELEASE_GATE_CRON) await nudgeReleaseGate(env);
-    else if (controller.cron === SWEEP_CRON) await api.sweep(env, Date.now());
-    else throw new Error(`unknown cron ${controller.cron}`);
+    else if (controller.cron === SWEEP_CRON) {
+      await api.sweep(env, Date.now());
+      // An upload that failed after its object landed leaves a ciphertext no row names; a page per
+      // sweep keeps that from growing without a separate job.
+      const orphans = await api.sweepOrphanBackups(env, { dryRun: false });
+      if (orphans.orphans.length) {
+        console.log("swept orphaned backups", { count: orphans.orphans.length, more: orphans.more });
+      }
+    } else throw new Error(`unknown cron ${controller.cron}`);
   },
 } satisfies ExportedHandler<Env>;
