@@ -122,6 +122,7 @@ mod bdots_md_tables;
 mod bdots_media;
 mod bdots_memory;
 mod bdots_memoryctx;
+mod bdots_message_search;
 mod bdots_mini_bots;
 mod bdots_missions;
 mod bdots_mochi_desktop;

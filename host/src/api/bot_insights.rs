@@ -4872,6 +4872,23 @@ fn voice_text_view() -> Value {
     })
 }
 
+/// Message search from AppuBot.
+fn message_search_view() -> Value {
+    use crate::bdots_message_search as s;
+
+    let query = s::fts_query("pay the invoice");
+    let parsed = s::parse_snippet(&format!("before {}invoice{} after", s::MARK_ON, s::MARK_OFF));
+    json!({
+        "headline": format!("{} · {} · {}", query.clone().unwrap_or_default(), s::WORDS_MAX, s::DEFAULT_LIMIT),
+        "tone": if query.is_some() { "good" } else { "secondary" },
+        "icon": "magnifyingglass",
+        "hits": 1,
+        "words": query.as_deref().map(|q| q.matches('*').count()).unwrap_or(0),
+        "snippet": parsed["snippet"],
+        "summary": s::summary(1, 3, false),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5120,6 +5137,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "slidelayout": slide_layout_view(),
         "docblocks": doc_blocks_view(),
         "voicetext": voice_text_view(),
+        "msgsearch": message_search_view(),
         "description": description,
         "model": model,
         "provider": provider,

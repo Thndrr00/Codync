@@ -41,6 +41,13 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Skills", insights.skills.total.toString()) }
             }
+            val msgsearch = insights.msgsearch
+            CardSection("Chat search") {
+                row { Text(msgsearch.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Hits", msgsearch.hits.toString()) }
+                row { ValueRow("Words", msgsearch.words.toString()) }
+                row { ValueRow("Excerpt", msgsearch.snippet) }
+            }
             val voicetext = insights.voicetext
             CardSection("Voice text") {
                 row { Text(voicetext.headline, style = Type.subheadline.semibold, color = Palette.text) }

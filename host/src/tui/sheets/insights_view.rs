@@ -82,6 +82,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         }
     }
 
+    let msgsearch = &data["msgsearch"];
+    if msgsearch.is_object() {
+        line(buf, &mut y, tr("Chat search").into_owned(), t.bold.patch(t.panel));
+        let headline = msgsearch["headline"].as_str().unwrap_or("");
+        let hits = msgsearch["hits"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} · {hits} hits"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let voicetext = &data["voicetext"];
     if voicetext.is_object() {
         line(buf, &mut y, tr("Voice text").into_owned(), t.bold.patch(t.panel));

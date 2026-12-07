@@ -198,8 +198,17 @@ data class BotInsights(
     val slidelayout: InsightSlideLayout = InsightSlideLayout(),
     val docblocks: InsightDocBlocks = InsightDocBlocks(),
     val voicetext: InsightVoiceText = InsightVoiceText(),
+    val msgsearch: InsightMessageSearch = InsightMessageSearch(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+)
+
+/** A host-computed chat search summary. */
+@Serializable
+data class InsightMessageSearch(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val hits: Int = 0, val words: Int = 0, val snippet: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed voice text summary. */

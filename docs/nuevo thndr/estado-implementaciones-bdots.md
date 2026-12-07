@@ -124,6 +124,15 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Búsqueda en chats de AppuBot (23 adiciones + UI en 4 clientes)
+
+`bdots_message_search.rs` añade 14 helpers puros y 9 constantes adaptados de
+`apps/desktop/src/main/core/services/messageSearch.ts` de **AppuBot** (Apache 2.0): consulta FTS5 por
+palabras con prefijo, extracto con sus rangos de coincidencia, texto que se indexa (Markdown quitado y
+recortado a 20 000 caracteres), qué chats se buscan (todos menos los de grupo), orden y pendientes del
+pase de indexado y límite de resultados. El endpoint `botInsights` añade el campo `msgsearch`; la
+sección «Chat search» se muestra en los cuatro clientes. Reutiliza `bdots_desk` y `bdots_agent_input`.
+
 ## Texto para voz de AppuBot (26 adiciones + UI en 4 clientes)
 
 `bdots_voice_text.rs` añade 19 helpers puros y 7 constantes adaptados de
