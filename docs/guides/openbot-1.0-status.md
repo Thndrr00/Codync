@@ -14,6 +14,7 @@ what is deliberately left out; it is not a roadmap promise.
 | Native channel approvals (Block Kit, Adaptive Cards, components, keyboards, numbered) | `host/src/channels/render.rs` |
 | Policy: named CEL rules, deny before allow, fail closed, presets, what-if | `host/src/policy` |
 | Governed MCP: the reviewed catalogue decides which tools are writes; a custom server's own read-only hint is never believed; a bot is told which connectors exist and which it holds | `host/src/mcp/classification.rs`, `host/src/market/mod.rs` |
+| API failures as RFC 9457 problem details, keeping the sentence older clients show | `host/src/api/problem.rs` |
 | People, roles, device binding, member-scoped MCP | `host/src/people.rs` |
 | Invites, sessions and member sign-in | in progress |
 | Routine safeguards: 15-minute floor, 20 enabled, pause after 10 failures | `host/src/routines/guardrails.rs` |

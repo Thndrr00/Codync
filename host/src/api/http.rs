@@ -162,7 +162,13 @@ struct ApiError(StatusCode, String);
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        (self.0, Json(json!({"error": self.1}))).into_response()
+        let body = super::problem::body(self.0, &self.1);
+        let mut response = (self.0, Json(body)).into_response();
+        response.headers_mut().insert(
+            axum::http::header::CONTENT_TYPE,
+            axum::http::HeaderValue::from_static(super::problem::CONTENT_TYPE),
+        );
+        response
     }
 }
 

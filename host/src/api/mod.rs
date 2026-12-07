@@ -25,6 +25,7 @@ mod network;
 mod openai;
 mod openai_keys;
 mod origin;
+mod problem;
 mod rebinding;
 mod remote;
 mod roster;
