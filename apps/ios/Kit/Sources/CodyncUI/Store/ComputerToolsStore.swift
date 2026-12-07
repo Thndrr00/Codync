@@ -50,7 +50,6 @@ public final class ComputerToolsStore {
     public private(set) var terminalSince = 0
     private var uploadJob: (id: String, target: String, data: Data)?
     private var historyPath: String?
-
     public init(botId: String, store: BotStore) {
         self.botId = botId
         self.store = store
@@ -455,6 +454,13 @@ public final class ComputerToolsStore {
         } catch {
             self.error = message(error)
         }
+    }
+
+    /// Replays the whole scrollback for the selected terminal after a dropped stream or a restart.
+    public func reconnectTerminal() async {
+        guard let id = selectedTab else { return }
+        await attach(id)
+        notice = "Reconnected"
     }
 
     public func attach(_ id: String) async {

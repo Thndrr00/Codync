@@ -38,7 +38,7 @@ struct ComputerTerminalView: View {
                     Button("Copy output") { UIPasteboard.general.string = model.terminalOutput }
                         .buttonStyle(SecondaryButtonStyle())
                     IconButton("Reconnect", systemImage: "arrow.clockwise") {
-                        if let id = model.selectedTab { Task { await model.attach(id) } }
+                        Task { await model.reconnectTerminal() }
                     }
                     Text(model.terminalAlive ? "running" : model.terminalExit.map { "exited \($0)" } ?? "ended")
                         .font(.caption2).foregroundStyle(Palette.tertiary)
