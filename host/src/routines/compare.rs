@@ -551,14 +551,16 @@ mod tests {
             "runId,routineId,status,startedAt,finishedAt,durationMs,tokens,cost,currency,artifacts,outputChars\r\n"
         ));
         assert!(csv.contains(&format!("\"{id}\"")), "{csv}");
-        assert!(csv.contains("\"0.012300\""), "the cost is a number, not a formatted string: {csv}");
-        assert!(csv.contains("\"EUR\""), "{csv}");
+        // Numbers stay bare so a spreadsheet reads them as numbers; text is quoted.
+        assert!(csv.contains("\"Succeeded\""), "{csv}");
+        assert!(csv.contains(",0.012300,\"EUR\""), "the cost is a number, not a formatted string: {csv}");
+        assert!(csv.contains(",1000,2000,1000,120,"), "the times, duration and tokens are numbers: {csv}");
         let json = hub.routines.comparison_json("bot");
         let rows = json["runs"].as_array().unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0]["id"], id.as_str());
         assert_eq!(rows[0]["tokens"], 120);
-        assert!(hub.routines.comparison_csv("other").lines().count() == 1, "another bot's page is empty");
+        assert_eq!(hub.routines.comparison_csv("other").lines().count(), 1, "another bot's page is empty");
         let _ = std::fs::remove_dir_all(dir);
     }
 
