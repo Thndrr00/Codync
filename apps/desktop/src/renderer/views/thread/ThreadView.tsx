@@ -28,6 +28,8 @@ import { RoutineNotice } from './RoutineNotice'
 import { Composer } from './Composer'
 import { ChatSidePanel } from './ChatSidePanel'
 import { BranchesView } from './BranchesView'
+import { EditMessageSheet } from './EditMessageSheet'
+import { ThreadReplySheet } from './ThreadReplySheet'
 import { ConversationOutline } from './ConversationOutline'
 import { DetailsPanel, type DetailsTab } from './DetailsPanel'
 import { useNewMessageCount } from './new-message-counter'
@@ -62,6 +64,10 @@ export const ThreadView = memo(function ThreadView({ botId, focus }: { botId: st
   const [outlineOpen, setOutlineOpen] = useState(false)
   const [replyTo, setReplyTo] = useState<Entry | null>(null)
   const cancelReply = useCallback(() => setReplyTo(null), [])
+  /** The message whose edit history is open (`EditMessageSheet`). */
+  const [editingMessage, setEditingMessage] = useState<Entry | null>(null)
+  /** The message a thread reply answers (`ThreadReplySheet`). */
+  const [threadReply, setThreadReply] = useState<Entry | null>(null)
   const [botChat, setBotChat] = useState<string | null>(null)
   /** The voice call whose conversation is open (its line's entry id). */
   const [callLine, setCallLine] = useState<string | null>(null)
@@ -244,7 +250,7 @@ export const ThreadView = memo(function ThreadView({ botId, focus }: { botId: st
           </button>
         </div>
         {/* An update card takes the composer's place, so there's nothing to reply with. */}
-        <Transcript botId={botId} openTrace={openTrace} onReply={store.mismatch ? undefined : setReplyTo} openForward={store.mismatch ? undefined : openForward} openFile={openFile} openRoutine={presentRoutine} openAgent={presentAgent} openBotChat={setBotChat} openApp={setActiveApp} openArtifact={openArtifact} openCall={setCallLine} openThread={setThreadRoot} />
+        <Transcript botId={botId} openTrace={openTrace} onReply={store.mismatch ? undefined : setReplyTo} onEdit={store.mismatch ? undefined : setEditingMessage} onReplyInThread={store.mismatch ? undefined : setThreadReply} openForward={store.mismatch ? undefined : openForward} openFile={openFile} openRoutine={presentRoutine} openAgent={presentAgent} openBotChat={setBotChat} openApp={setActiveApp} openArtifact={openArtifact} openCall={setCallLine} openThread={setThreadRoot} />
         <div className="composer-dock" ref={dock}>
           <div className="composer-fade" />
           {store.mismatch ? (
@@ -332,6 +338,13 @@ export const ThreadView = memo(function ThreadView({ botId, focus }: { botId: st
       <Sheet open={branchesOpen} onClose={() => setBranchesOpen(false)} width={620} height={620}>
         {branchesOpen ? <BranchesView botId={botId} close={() => setBranchesOpen(false)} /> : null}
       </Sheet>
+      <Sheet open={editingMessage !== null} onClose={() => setEditingMessage(null)} width={560} height={560}>
+        {editingMessage ? <EditMessageSheet entry={editingMessage} close={() => setEditingMessage(null)} /> : null}
+      </Sheet>
+      <Sheet open={threadReply !== null} onClose={() => setThreadReply(null)} width={480} height={420}>
+        {threadReply ? <ThreadReplySheet entry={threadReply} close={() => setThreadReply(null)}
+          onOpened={(rootId) => { setThreadReply(null); setThreadRoot(rootId) }} /> : null}
+      </Sheet>
       <Sheet open={outlineOpen} onClose={() => setOutlineOpen(false)} width={560} height={620}>
         {outlineOpen ? <ConversationOutline botId={botId} close={() => setOutlineOpen(false)} jump={jumpToEntry} /> : null}
       </Sheet>
@@ -406,7 +419,7 @@ function ConnectionSubtitle() {
 /** The messages: every loaded message, brought to the newest as it changes while the reader is at the bottom. */
 const PAGE = 40
 
-const Transcript = memo(function Transcript({ botId, openTrace, onReply, openForward, openFile, openRoutine, openAgent, openBotChat, openApp, openArtifact, openCall, openThread }: { botId: string; openTrace: () => void; onReply?: (e: Entry) => void; openForward?: (e: Entry) => void; openFile?: (e: Entry, file: SharedFile) => void; openRoutine: (id: string | null) => void; openAgent: (botId: string) => void; openBotChat: (peerId: string) => void; openApp?: (app: BotApp) => void; openArtifact: (artifactId: string) => void; openCall: (lineId: string) => void; openThread: (rootId: string) => void }) {
+const Transcript = memo(function Transcript({ botId, openTrace, onReply, onEdit, onReplyInThread, openForward, openFile, openRoutine, openAgent, openBotChat, openApp, openArtifact, openCall, openThread }: { botId: string; openTrace: () => void; onReply?: (e: Entry) => void; onEdit?: (e: Entry) => void; onReplyInThread?: (e: Entry) => void; openForward?: (e: Entry) => void; openFile?: (e: Entry, file: SharedFile) => void; openRoutine: (id: string | null) => void; openAgent: (botId: string) => void; openBotChat: (peerId: string) => void; openApp?: (app: BotApp) => void; openArtifact: (artifactId: string) => void; openCall: (lineId: string) => void; openThread: (rootId: string) => void }) {
   const store = useStore()
   const tr = useTr()
   const bot = store.bots.get(botId) ?? null
@@ -540,7 +553,7 @@ const Transcript = memo(function Transcript({ botId, openTrace, onReply, openFor
           {items.length === 0 && bot ? <div className="transcript-intro">{isGroup(bot) ? <GroupIntroCard group={bot} /> : <IntroCard bot={bot} />}</div> : null}
           {items.map((item) => (
             <div key={item.id} data-chat-entry={item.id} className={arrivals.has(item.id) ? rowIn(item) : undefined}>
-              <Row item={item} chat={bot} openTrace={openTrace} onReply={onReply} openForward={openForward} openFile={openFile} openRoutine={openRoutine} openAgent={openAgent} openBotChat={openBotChat} openApp={openApp} openArtifact={openArtifact} openCall={openCall} openThread={openThread} />
+              <Row item={item} chat={bot} openTrace={openTrace} onReply={onReply} onEdit={onEdit} onReplyInThread={onReplyInThread} openForward={openForward} openFile={openFile} openRoutine={openRoutine} openAgent={openAgent} openBotChat={openBotChat} openApp={openApp} openArtifact={openArtifact} openCall={openCall} openThread={openThread} />
             </div>
           ))}
           {bot ? <SharedWorkspaceNotice bot={bot} /> : null}
@@ -566,7 +579,7 @@ const Transcript = memo(function Transcript({ botId, openTrace, onReply, openFor
   )
 })
 
-function Row({ item, chat, openTrace, onReply, openForward, openFile, openRoutine, openAgent, openBotChat, openApp, openArtifact, openCall, openThread }: { item: ChatItem; chat: Bot | null; openTrace: () => void; onReply?: (e: Entry) => void; openForward?: (e: Entry) => void; openFile?: (e: Entry, file: SharedFile) => void; openRoutine: (id: string | null) => void; openAgent: (botId: string) => void; openBotChat: (peerId: string) => void; openApp?: (app: BotApp) => void; openArtifact: (artifactId: string) => void; openCall: (lineId: string) => void; openThread: (rootId: string) => void }) {
+function Row({ item, chat, openTrace, onReply, onEdit, onReplyInThread, openForward, openFile, openRoutine, openAgent, openBotChat, openApp, openArtifact, openCall, openThread }: { item: ChatItem; chat: Bot | null; openTrace: () => void; onReply?: (e: Entry) => void; onEdit?: (e: Entry) => void; onReplyInThread?: (e: Entry) => void; openForward?: (e: Entry) => void; openFile?: (e: Entry, file: SharedFile) => void; openRoutine: (id: string | null) => void; openAgent: (botId: string) => void; openBotChat: (peerId: string) => void; openApp?: (app: BotApp) => void; openArtifact: (artifactId: string) => void; openCall: (lineId: string) => void; openThread: (rootId: string) => void }) {
   if (item.kind === 'separator') {
     return <TimeSeparator date={item.date} />
   }
@@ -575,7 +588,7 @@ function Row({ item, chat, openTrace, onReply, openForward, openFile, openRoutin
   if (e.kind === 'notice' && e.data.routineId) return <RoutineNotice entry={e} open={() => openRoutine(e.data.routineId!)} />
   if (e.kind === 'notice' && e.data.call) return <div className="chat-row notice"><VStack gap={8}><CallLineRow entry={e} open={() => openCall(e.id)} />{window.codync.platform === 'win32' && e.data.source === 'voice_receipt' ? <VoiceReceipt entry={e} /> : null}</VStack></div>
 
-  return <ChatRow entry={e} groupStart={item.groupStart} chat={chat} openTrace={openTrace} onReply={onReply} onForward={openForward} onOpenFile={openFile} openAgent={openAgent} openApp={openApp} openArtifact={openArtifact} openThread={openThread} />
+  return <ChatRow entry={e} groupStart={item.groupStart} chat={chat} openTrace={openTrace} onReply={onReply} onEdit={onEdit} onReplyInThread={onReplyInThread} onForward={openForward} onOpenFile={openFile} openAgent={openAgent} openApp={openApp} openArtifact={openArtifact} openThread={openThread} />
 }
 
 /** Warns when other bots are actively working in the same project workspace (N16). */

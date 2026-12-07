@@ -48,6 +48,7 @@ import { BotSync, sleep } from './bot-sync'
 import { DocumentsStore } from './documents-store'
 import type { VoiceTranscript } from '../lib/voice-transcript'
 import type { Branch } from '../lib/branches'
+import type { HostSlashCommand, MessageVersion, PromptPreview, PromptTemplate, PromptTemplateDraft, ResolvedSlashCommand } from '@shared/slash'
 import type { Outline } from '../lib/outline'
 import { createAppShareLink } from '../lib/app-links'
 
@@ -74,7 +75,6 @@ export interface SendOptions {
   form?: Record<string, unknown> | null
 }
 
-/** Anything larger is refused by the computer. */
 export const MAX_FILE_SIZE = 100 * 1024 * 1024
 
 export const QUICK_REACTIONS = ['👍', '❤️', '😊', '🎉', '👀', '✅']
@@ -1125,6 +1125,72 @@ export class BotStore extends BotSync {
   /** Sends a message on to another chat; the host copies its files and marks it forwarded. */
   async forward(entryId: string, botId: string) {
     await (await this.ready()).call('forward', { entryId, botId })
+  }
+
+  /** Edits one of the user's own messages; the computer keeps the version it had. */
+  async editMessage(botId: string, entryId: string, text: string): Promise<Entry> {
+    const { entry } = await (await this.ready()).call<{ entry: Entry }>('editMessage', { botId, entryId, text })
+    this.upsert(entry)
+    this.changed()
+    return entry
+  }
+
+  /** The versions of one of the user's messages, newest first. */
+  async messageEdits(botId: string, entryId: string): Promise<{ current: number; versions: MessageVersion[]; chars: number }> {
+    return (await this.ready()).call('messageEdits', { botId, entryId })
+  }
+
+  /** What changed from one version of a message to another (`-` removed, `+` added). */
+  async messageEditDiff(botId: string, entryId: string, from: number, to: number): Promise<string> {
+    const { diff } = await (await this.ready()).call<{ diff: string }>('messageEditDiff', { botId, entryId, from, to })
+    return diff
+  }
+
+  /** Saves an old version of a message as its newest text. */
+  async restoreMessage(botId: string, entryId: string, version: number): Promise<Entry> {
+    const { entry } = await (await this.ready()).call<{ entry: Entry }>('restoreMessage', { botId, entryId, version })
+    this.upsert(entry)
+    this.changed()
+    return entry
+  }
+
+  /** The `/` commands of one chat with the arguments each takes (a host older than 2.59 has none). */
+  async slashCommands(botId: string): Promise<HostSlashCommand[]> {
+    try {
+      const { commands } = await (await this.ready()).call<{ commands: HostSlashCommand[] }>('slashCommands', { botId })
+      return commands
+    } catch {
+      return []
+    }
+  }
+
+  /** Checks a draft that starts with `/` before it is sent: the command, its argument, and what the agent reads for a skill. */
+  async resolveSlashCommand(botId: string, text: string): Promise<ResolvedSlashCommand> {
+    return (await this.ready()).call('resolveSlashCommand', { botId, text })
+  }
+
+  /** The prompt templates of this bot's project, each with the variables its text still names. */
+  async promptTemplates(botId: string): Promise<{ project: string; templates: PromptTemplate[] }> {
+    return (await this.ready()).call('promptTemplates', { botId })
+  }
+
+  async savePromptTemplate(botId: string, draft: PromptTemplateDraft): Promise<PromptTemplate> {
+    const { template } = await (await this.ready()).call<{ template: PromptTemplate }>('savePromptTemplate', { botId, ...draft })
+    return template
+  }
+
+  async deletePromptTemplate(botId: string, id: string): Promise<void> {
+    await (await this.ready()).call('deletePromptTemplate', { botId, id })
+  }
+
+  /** A template's text with what it has filled, and the required variables still empty. */
+  async previewPromptTemplate(botId: string, id: string, values: Record<string, string>): Promise<PromptPreview> {
+    return (await this.ready()).call('previewPromptTemplate', { botId, id, values })
+  }
+
+  /** Answers a message in a thread of its own (a branch); a follow-up reply joins the same open thread. */
+  async replyInThread(botId: string, entryId: string, text: string, name?: string) {
+    return (await this.ready()).call<{ branch: Branch; entry: Entry }>('replyInThread', { botId, entryId, text, name, color: '' })
   }
 
   /** Turns a model off or back on in the picker. */

@@ -1,7 +1,7 @@
 import { FileDownloadCard } from './FileDownloadCard'
 import { ArtifactCard } from '../library/ArtifactCard'
 import { memo, useRef, useState } from 'react'
-import { groupBotReactions, isGroup, isReplyable, isWorking, type Bot, type BotApp, type Entry, type ReplyQuote } from '@shared/models'
+import { groupBotReactions, isEditable, isGroup, isReplyable, isWorking, type Bot, type BotApp, type Entry, type ReplyQuote } from '@shared/models'
 import { BotAvatar } from '../../components/Avatar'
 import { ComputerCard } from '../../components/ComputerCard'
 import { Button, IconButton } from '../../components/Controls'
@@ -47,13 +47,17 @@ function hasForwardable(entry: Entry) {
 }
 
 /** One chat-visible entry, with what can be done to it. */
-export const ChatRow = memo(function ChatRow({ entry, groupStart, chat, openTrace, onReply, onOpenFile, onForward, openAgent, openApp, openArtifact, openThread }: {
+export const ChatRow = memo(function ChatRow({ entry, groupStart, chat, openTrace, onReply, onReplyInThread, onEdit, onOpenFile, onForward, openAgent, openApp, openArtifact, openThread }: {
   entry: Entry
   groupStart: boolean
   chat: Bot | null
   openTrace: () => void
   /** Quotes this message in the composer; absent where the computer can't take replies. */
   onReply?: (e: Entry) => void
+  /** Answers this message in a thread of its own (`replyInThread`); absent where the computer can't. */
+  onReplyInThread?: (e: Entry) => void
+  /** Opens this message's edit history; present for the user's own messages. */
+  onEdit?: (e: Entry) => void
   /** Opens a shared file in its own tab; absent where there is no room for it. */
   onOpenFile?: (e: Entry, file: import('@shared/models').SharedFile) => void
   /** Sends this message on to another chat; absent where the computer can't forward. */
@@ -69,14 +73,22 @@ export const ChatRow = memo(function ChatRow({ entry, groupStart, chat, openTrac
 }) {
   const host = useStore()
   const reply = onReply && (isReplyable(entry) || entry.data.memberQuestion) ? () => onReply(entry) : undefined
+  const replyInThread = onReplyInThread && isReplyable(entry) ? () => onReplyInThread(entry) : undefined
+  const edit = onEdit && isEditable(entry) ? () => onEdit(entry) : undefined
   const forward = onForward && hasForwardable(entry) ? () => onForward(entry) : undefined
   switch (entry.kind) {
     case 'user':
       return (
         <VStack align="flex-end" gap={4} className={groupStart ? 'chat-row group-start' : 'chat-row'}>
-          <UserBubble entry={entry} botWorking={!!chat && isWorking(chat)} reply={reply} forward={forward} />
+          <UserBubble entry={entry} botWorking={!!chat && isWorking(chat)} reply={reply} replyInThread={replyInThread} edit={edit} forward={forward} />
           {entry.data.routineThread && openThread ? (
             <button className="thread-link press" onClick={() => openThread(entry.id)}>
+              {entry.threadUnread ? <span className="thread-dot" aria-hidden /> : null}
+              {entry.threadUnread ? `${entry.threadUnread} ` : ''}Open the thread
+            </button>
+          ) : null}
+          {entry.data.branchThread && openThread ? (
+            <button className="thread-link press" onClick={() => openThread(entry.data.branchThread!)}>
               {entry.threadUnread ? <span className="thread-dot" aria-hidden /> : null}
               {entry.threadUnread ? `${entry.threadUnread} ` : ''}Open the thread
             </button>
@@ -88,7 +100,7 @@ export const ChatRow = memo(function ChatRow({ entry, groupStart, chat, openTrac
       return (
         <VStack align="flex-start" gap={4} className={groupStart ? 'chat-row group-start' : 'chat-row'}>
           {chat && isGroup(chat) && groupStart ? <AuthorLabel botId={entry.data.author} /> : null}
-          <AgentBubble entry={entry} openTrace={openTrace} reply={reply} forward={forward} openFile={onOpenFile} openArtifact={openArtifact} />
+          <AgentBubble entry={entry} openTrace={openTrace} reply={reply} replyInThread={replyInThread} forward={forward} openFile={onOpenFile} openArtifact={openArtifact} />
           <VStack gap={4} className={chat && isGroup(chat) ? 'chat-row-indent' : undefined}>
             <ReactionsRow entry={entry} />
           </VStack>
@@ -112,7 +124,15 @@ export const ChatRow = memo(function ChatRow({ entry, groupStart, chat, openTrac
       if (entry.data.chiefIncident) return <div className="chat-row group-start"><ChiefIncidentNotice entry={entry} /></div>
       if (entry.data.botApp) return <div className="chat-row group-start"><BotAppNotice entry={entry} openApp={openApp} /></div>
       if (entry.data.agentSwitch) return <div className="chat-row notice"><AgentSwitchNotice entry={entry} carried={entry.data.agentSwitch.carried} /></div>
-      return <div className="chat-row notice"><NoticeRow entry={entry} addFallback={entry.data.addFallback && openAgent ? () => openAgent(entry.data.author ?? entry.botId) : undefined} undo={entry.data.memoryUndo && !entry.data.memoryUndo.undone ? () => void host.undoMemoryChange(entry) : undefined} /></div>
+      return <div className="chat-row notice">
+        <NoticeRow entry={entry} addFallback={entry.data.addFallback && openAgent ? () => openAgent(entry.data.author ?? entry.botId) : undefined} undo={entry.data.memoryUndo && !entry.data.memoryUndo.undone ? () => void host.undoMemoryChange(entry) : undefined} />
+        {entry.data.branchThread && openThread ? (
+          <button className="thread-link press" onClick={() => openThread(entry.data.branchThread!)}>
+            {entry.threadUnread ? <span className="thread-dot" aria-hidden /> : null}
+            {entry.threadUnread ? `${entry.threadUnread} ` : ''}Open the thread
+          </button>
+        ) : null}
+      </div>
   }
 })
 
@@ -321,7 +341,7 @@ export function TimeSeparator({ date }: { date: number }) {
 
 const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
-export function UserBubble({ entry, botWorking, reply, forward }: { entry: Entry; botWorking: boolean; reply?: () => void; forward?: () => void }) {
+export function UserBubble({ entry, botWorking, reply, replyInThread, edit, forward }: { entry: Entry; botWorking: boolean; reply?: () => void; replyInThread?: () => void; edit?: () => void; forward?: () => void }) {
   const store = useStore()
   const [hovering, setHovering] = useState(false)
   const status = entry.data.status
@@ -337,8 +357,10 @@ export function UserBubble({ entry, botWorking, reply, forward }: { entry: Entry
             items={() => [
               { title: 'Copy', icon: 'square.on.square', action: copy },
             { title: 'Quote', icon: 'text.quote', action: () => quoteEntry(store, entry) },
+              ...(edit ? [{ title: 'Edit', icon: 'pencil', action: edit }] : []),
               { title: 'Bookmark', icon: 'bookmark', action: () => void store.saveBookmark(entry.botId, entry.id, entry.data.text ?? '', '', entry.data.author ?? 'user', entry.threadId ?? null) },
               ...(reply ? [{ title: 'Reply', icon: 'arrowshape.turn.up.left', action: reply }] : []),
+              ...(replyInThread ? [{ title: 'Reply in a thread', icon: 'text.bubble', action: replyInThread }] : []),
               ...(forward ? [{ title: 'Send to a channel…', icon: 'arrowshape.turn.up.right', action: forward }] : []),
               { title: 'Delete', icon: 'trash', destructive: true, action: () => void store.deleteEntry(entry.id) },
             ]}
@@ -346,6 +368,7 @@ export function UserBubble({ entry, botWorking, reply, forward }: { entry: Entry
             {entry.data.forwardedFrom ? <ForwardedRow forwarded={entry.data.forwardedFrom} /> : null}
             {entry.data.replyTo ? <QuoteRow quote={entry.data.replyTo} /> : null}
             {entry.data.text}
+            {entry.data.editedAt ? <Text as="span" size="caption2" tone="tertiary" className="edited-mark"> (edited)</Text> : null}
           </Bubble>
         ) : null}
         {status && status !== 'sent' ? <UserStatus entry={entry} botWorking={botWorking} hovering={hovering} /> : null}
@@ -379,7 +402,7 @@ function UserStatus({ entry, botWorking, hovering }: { entry: Entry; botWorking:
   }
 }
 
-export function AgentBubble({ entry, openTrace, reply, forward, openFile, openArtifact }: { entry: Entry; openTrace: () => void; reply?: () => void; forward?: () => void; openFile?: (e: Entry, file: import('@shared/models').SharedFile) => void; openArtifact?: (artifactId: string) => void }) {
+export function AgentBubble({ entry, openTrace, reply, replyInThread, forward, openFile, openArtifact }: { entry: Entry; openTrace: () => void; reply?: () => void; replyInThread?: () => void; forward?: () => void; openFile?: (e: Entry, file: import('@shared/models').SharedFile) => void; openArtifact?: (artifactId: string) => void }) {
   const store = useStore()
   const [hovering, setHovering] = useState(false)
   const copy = () => entry.data.text && window.codync.app.copy(entry.data.text)
@@ -393,6 +416,7 @@ export function AgentBubble({ entry, openTrace, reply, forward, openFile, openAr
             { title: 'Copy', icon: 'square.on.square', action: copy },
               { title: 'Quote', icon: 'text.quote', action: () => quoteEntry(store, entry) },
               ...(reply ? [{ title: 'Reply', icon: 'arrowshape.turn.up.left', action: reply }] : []),
+              ...(replyInThread ? [{ title: 'Reply in a thread', icon: 'text.bubble', action: replyInThread }] : []),
               ...(forward ? [{ title: 'Send to a channel…', icon: 'arrowshape.turn.up.right', action: forward }] : []),
               { title: 'Delete', icon: 'trash', destructive: true, action: () => void store.deleteEntry(entry.id) },
             { title: 'Show what it did', icon: 'list.bullet', action: openTrace },

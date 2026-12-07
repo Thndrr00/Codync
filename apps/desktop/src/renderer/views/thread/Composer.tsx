@@ -16,19 +16,21 @@ import { useModel } from '../../lib/observable'
 import { useTr } from '../../lib/use-language'
 import { useStore } from '../../store/context'
 import { MAX_FILE_SIZE, type OutgoingFile } from '../../store/bot-store'
-import { pickedFilesError } from '@shared/files'
+import { attachmentLimitProblem, pickedFilesError } from '@shared/files'
 import { pluginsFor } from '../marketplace/plugins'
 import { pastedFiles, readPicked } from './composer-files'
 import { composerEnter } from './composer-keyboard'
 import { CommandMenu, useCommandMenu } from './CommandMenu'
 import { SavedReplies } from './SavedReplies'
+import { PromptTemplates } from './PromptTemplates'
 import { ComposerAttachment } from './ComposerAttachment'
 import { QuoteRow } from './ChatRows'
 import { insertCodeBlock, wrapInCode, type ComposerEdit } from './composer-edits'
 import { useDictation } from './dictation-platform'
 import { DictationEngineMenu } from './DictationEngineMenu'
-import { builtInCommand, slashCommands, slashQuery, type SlashCommand } from './slash-commands'
+import { argumentCommands, builtInCommand, slashCommands, slashQuery, type SlashCommand } from './slash-commands'
 import { useVoiceShortcut } from './voice-shortcut-keys'
+import type { HostSlashCommand } from '@shared/slash'
 
 type Trailing = 'interrupt' | 'stop' | 'call' | 'send'
 
@@ -70,6 +72,8 @@ function DestinationComposer({ botId, thread, reply, about, cancelReply, onCall,
   const setDraft = (text: string) => drafts.set(draftKey, text)
   const [files, setFiles] = useState<OutgoingFile[]>([])
   const [repliesOpen, setRepliesOpen] = useState(false)
+  const [templatesOpen, setTemplatesOpen] = useState(false)
+  const [catalog, setCatalog] = useState<HostSlashCommand[]>([])
   const [voiceSettings, setVoiceSettings] = useState(false)
   const dictation = useDictation((change) => drafts.set(draftKey, change(drafts.get(draftKey))), () => setVoiceSettings(true))
   const field = useRef<HTMLTextAreaElement>(null)
@@ -154,12 +158,24 @@ function DestinationComposer({ botId, thread, reply, about, cancelReply, onCall,
 
   const slash = slashQuery(draft)
   const commands = slash === null ? [] : slashCommands(bot, slash, plugins.installedSkills, members)
+  // The host names each command's arguments (`/fast on`, `/template Review`); its catalog is read once per chat.
+  useEffect(() => {
+    if (!bot) return
+    let live = true
+    void store.slashCommands(botId).then((list) => { if (live) setCatalog(list) })
+    return () => { live = false }
+  }, [store, botId, bot])
+  // An argument being typed (`/fast o`): the host's values for it, filtered.
+  const argument = slash === null ? argumentCommands(catalog, draft) : null
 
   const run = (command: SlashCommand) => {
     if (!bot) return
     switch (command.action.kind) {
       case 'replies':
         setRepliesOpen(true)
+        break
+      case 'template':
+        setTemplatesOpen(true)
         break
       case 'fast':
         if (isGroup(bot)) {
@@ -181,13 +197,23 @@ function DestinationComposer({ botId, thread, reply, about, cancelReply, onCall,
 
   const append = (incoming: PickedFile[]) => {
     if (!canAttach) return
+    const limits = store.hello?.attachmentLimits ?? undefined
     const accepted: OutgoingFile[] = []
+    const refused: string[] = []
     for (const f of incoming) {
-      if (f.data.length > MAX_FILE_SIZE) {
-        store.setError(`${f.name} is larger than 100 MB.`)
+      const size = f.data.length
+      if (size > (limits?.maxFileSize ?? MAX_FILE_SIZE)) {
+        refused.push(f.name)
         continue
       }
       accepted.push({ id: crypto.randomUUID(), name: f.name, data: f.data })
+    }
+    if (refused.length) store.setError(pickedFilesError(refused))
+    // The same count and total every client enforces before uploading, named once.
+    const problem = attachmentLimitProblem([...files, ...accepted].map((f) => ({ name: f.name, size: f.data.length })), limits)
+    if (problem) {
+      store.setError(problem)
+      return
     }
     setFiles((list) => [...list, ...accepted])
   }
@@ -213,6 +239,16 @@ function DestinationComposer({ botId, thread, reply, about, cancelReply, onCall,
     return { start: el ? el.selectionStart : draft.length, end: el ? el.selectionEnd : draft.length }
   }
 
+  /** Sends the draft as it stands (or `text`), after the host checked a leading `/` command. */
+  const deliver = (text: string) => {
+    store.send(text, botId, { files, pasted: pasted.current, replyTo: reply ? quoteOf(reply) : about && artifactQuote(about), thread })
+    cancelReply?.()
+    pasted.current = []
+    setDraft('')
+    setFiles([])
+    field.current?.focus()
+  }
+
   const submit = () => {
     const command = files.length ? null : builtInCommand(bot, draft, members)
     if (!command && !canSend) return
@@ -220,12 +256,23 @@ function DestinationComposer({ botId, thread, reply, about, cancelReply, onCall,
     dictation.cancel()
     if (command) return run(command)
     if (!canSend || terminal) return
-    store.send(draft, botId, { files, pasted: pasted.current, replyTo: reply ? quoteOf(reply) : about && artifactQuote(about), thread })
-    cancelReply?.()
-    pasted.current = []
-    setDraft('')
-    setFiles([])
-    field.current?.focus()
+    // A message that starts with `/` is checked on the host first (`resolveSlashCommand`): an unknown
+    // command, a missing argument or a bad value is refused before anything is sent. `/template <name>`
+    // opens the project's prompt picker on that template instead of sending.
+    if (/^\/\S/.test(draft.trim())) {
+      void store.resolveSlashCommand(botId, draft).then(
+        (answer) => {
+          if (answer.command === 'template' && answer.templateId) {
+            setTemplatesOpen(true)
+            return
+          }
+          deliver(draft)
+        },
+        (error: unknown) => store.setError(error instanceof Error ? error.message : String(error)),
+      )
+      return
+    }
+    deliver(draft)
   }
   useVoiceShortcut(dictation, draft, submit, () => field.current?.focus())
 
@@ -256,6 +303,17 @@ function DestinationComposer({ botId, thread, reply, about, cancelReply, onCall,
             <button key={m.id} className="press mention" onClick={() => mention(m)}>
               <BotAvatar bot={m} size={18} animated={false} />
               <Text size="subheadline" tone="text">{m.name}</Text>
+            </button>
+          ))}
+        </div>
+      </ComposerReveal>
+      <ComposerReveal open={argument !== null}>
+        <div className="mentions" role="listbox" aria-label={tr('Arguments')}>
+          {(argument?.values ?? []).map((value) => (
+            <button key={value} className="press mention" role="option" aria-selected={false}
+              onClick={() => { setDraft(`${draft.slice(0, draft.length - argument!.partial.length)}${value} `); field.current?.focus() }}>
+              <Icon name="chevron.right" size={11} color="var(--secondary)" />
+              <Text size="subheadline" tone="text">{value}</Text>
             </button>
           ))}
         </div>
@@ -389,6 +447,9 @@ function DestinationComposer({ botId, thread, reply, about, cancelReply, onCall,
       </div>
       <Sheet open={repliesOpen} onClose={() => setRepliesOpen(false)}>
         <SavedReplies botId={botId} draft={draft} close={() => setRepliesOpen(false)} insert={(text) => { setDraft(slashQuery(draft) !== null ? text : draft + text); field.current?.focus() }} />
+      </Sheet>
+      <Sheet open={templatesOpen} onClose={() => setTemplatesOpen(false)}>
+        <PromptTemplates botId={botId} close={() => setTemplatesOpen(false)} insert={(text) => { setDraft(draft.trim().startsWith('/') ? text : draft ? `${draft}\n${text}` : text); field.current?.focus() }} />
       </Sheet>
       <Sheet open={voiceSettings} onClose={() => setVoiceSettings(false)}>
         <VoiceChatSettingsView />

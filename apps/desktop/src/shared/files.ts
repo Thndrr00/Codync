@@ -1,7 +1,27 @@
-import type { SharedFile } from './models'
+import type { AttachmentLimits, SharedFile } from './models'
 
 export const FILE_CHUNK_SIZE = 384 * 1024
 export const FILE_LIMIT = 100 * 1024 * 1024
+
+/** What every client uses until its host announces its own limits. */
+export const DEFAULT_ATTACHMENT_LIMITS: AttachmentLimits = { maxFileSize: FILE_LIMIT, maxFiles: 20, maxTotal: 256 * 1024 * 1024 }
+
+/**
+ * Why these files can't all go with one message, in the words every client shows: the first file over
+ * the limit is named, then too many files, then their total. null when they fit.
+ */
+export function attachmentLimitProblem(
+  files: { name: string; size: number }[],
+  limits: AttachmentLimits = DEFAULT_ATTACHMENT_LIMITS,
+): string | null {
+  const megabytes = Math.round(limits.maxFileSize / 1024 / 1024)
+  const big = files.find((file) => file.size > limits.maxFileSize)
+  if (big) return `${big.name} is larger than ${megabytes} MB.`
+  if (files.length > limits.maxFiles) return `A message carries at most ${limits.maxFiles} files.`
+  const total = files.reduce((sum, file) => sum + file.size, 0)
+  if (total > limits.maxTotal) return `These files weigh more than ${Math.round(limits.maxTotal / 1024 / 1024)} MB together.`
+  return null
+}
 
 /** What to tell someone when a picker left files behind, in the same words on every screen. */
 export function pickedFilesError(rejected: string[]): string | null {

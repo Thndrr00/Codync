@@ -477,6 +477,12 @@ export interface EntryData {
   status?: string
   clientNonce?: string
   title?: string
+  /** user: the text this message answered before its author edited it (`editMessage`). */
+  editedFrom?: string
+  /** user: when its last edit was saved, epoch ms. */
+  editedAt?: number
+  /** notice: the branch a reply-in-thread row opens (`branchThread` is its `threadId`). */
+  branchThread?: string
   toolKind?: string
   /** tool: whether it's the bot's own bookkeeping (composing its message, keeping its memory), left out of the
    * working steps; a host older than 2.25.0 leaves it out, and the steps then leave out the call too. */
@@ -570,6 +576,11 @@ export function quoteOf(e: Entry): ReplyQuote {
   const quote: ReplyQuote = { id: e.id, author: e.kind === 'user' ? 'user' : (e.data.author ?? e.botId), text: (e.data.text || names).slice(0, 500) }
   if (e.data.artifact) quote.artifact = e.data.artifact.id
   return quote
+}
+
+/** Whether a message can be edited: the user's own, in this chat or a branch of it (never a local echo). */
+export function isEditable(e: Entry): boolean {
+  return !isInternalEntry(e) && !e.id.startsWith('local-') && e.kind === 'user'
 }
 
 export interface UsageWindow {
@@ -798,6 +809,14 @@ export interface Hello {
   cloud?: string | null
   /** Product analytics on this computer: on unless its owner turned it off. */
   analytics?: boolean
+  /** What one message may carry, in bytes; absent on a host older than 2.59.0 (clients then use 100 MB / 20 files / 256 MB). */
+  attachmentLimits?: AttachmentLimits
+}
+
+export interface AttachmentLimits {
+  maxFileSize: number
+  maxFiles: number
+  maxTotal: number
 }
 
 export interface PairingInfo {

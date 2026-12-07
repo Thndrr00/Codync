@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { groupFastMode } from '../../../shared/fast-mode.ts'
 import { normalizeBot } from '../../../shared/models.ts'
-import { builtInCommand, returnRuns, slashCommands as allSlashCommands, slashQuery } from './slash-commands.ts'
+import type { HostSlashCommand } from '../../../shared/slash.ts'
+import { argumentCommands, builtInCommand, returnRuns, slashCommands as allSlashCommands, slashQuery } from './slash-commands.ts'
 
-const slashCommands = (...args: Parameters<typeof allSlashCommands>) => allSlashCommands(...args).filter((c) => c.name !== 'replies')
+const slashCommands = (...args: Parameters<typeof allSlashCommands>) => allSlashCommands(...args).filter((c) => !['replies', 'template'].includes(c.name))
 
 const installed = [
   { id: 'pdf', name: 'PDF', description: 'PDFs' },
@@ -65,10 +66,27 @@ test('Return runs the highlighted command, but sends a skill already typed out',
   assert.equal(returnRuns(pdf!, '/pdf'), false)
 })
 
-test('saved replies can be opened from slash or the send button without an agent turn', () => {
+test('saved replies and prompt templates open from slash or the send button without an agent turn', () => {
   const bot = normalizeBot({ id: 'b', fastModeSupport: 'unsupported' })
   const replies = allSlashCommands(bot, 'repl', []).find((c) => c.name === 'replies')
   assert.equal(replies?.action.kind, 'replies')
   assert.equal(builtInCommand(bot, '/replies')?.action.kind, 'replies')
   assert.equal(returnRuns(replies!, '/replies'), true)
+  assert.equal(builtInCommand(bot, '/template')?.action.kind, 'template')
+  assert.equal(returnRuns(builtInCommand(bot, '/template')!, '/template'), false, 'the picker always opens')
+})
+
+test('an argument completes with the host\'s own values for that command', () => {
+  const catalog: HostSlashCommand[] = [
+    { name: 'fast', title: 'Fast mode', detail: '', kind: 'builtin', args: [{ name: 'state', placeholder: 'on or off', required: false, values: ['on', 'off'] }] },
+    { name: 'template', title: 'Prompt template', detail: '', kind: 'builtin', args: [{ name: 'name', placeholder: 'a prompt template', required: true, values: ['Review', 'Ship'] }] },
+    { name: 'replies', title: 'Saved replies', detail: '', kind: 'builtin', args: [{ name: 'query', placeholder: 'part of a name', required: false, values: [] }] },
+  ]
+  assert.deepEqual(argumentCommands(catalog, '/fast '), null, 'nothing yet after the space')
+  assert.deepEqual(argumentCommands(catalog, '/fast o'), { command: catalog[0]!, partial: 'o', values: ['on', 'off'] })
+  assert.deepEqual(argumentCommands(catalog, '/fast of')?.values, ['off'])
+  assert.deepEqual(argumentCommands(catalog, '/template s')?.values, ['Ship'])
+  assert.equal(argumentCommands(catalog, '/template'), null, 'still the bare command')
+  assert.equal(argumentCommands(catalog, '/replies x'), null, 'no listed values')
+  assert.equal(argumentCommands(catalog, '/unknown x'), null)
 })

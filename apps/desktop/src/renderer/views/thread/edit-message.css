@@ -1,0 +1,58 @@
+/* Editing a message: its text, its version history and a line diff, in the sheet's own column. */
+
+.edit-message,
+.thread-reply-sheet {
+  gap: 10px;
+}
+
+.edit-message-field,
+.thread-reply-field,
+.prompt-template-field {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+.edit-message-field:focus,
+.thread-reply-field:focus,
+.prompt-template-field:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.edit-message-history,
+.prompt-template-fill,
+.prompt-template-save,
+.prompt-template-preview {
+  padding-top: 6px;
+  border-top: 1px solid var(--hairline);
+}
+
+.edit-message-version {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.edit-message-diff-text {
+  margin: 0;
+  max-height: 260px;
+  overflow: auto;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.edited-mark {
+  margin-left: 3px;
+}

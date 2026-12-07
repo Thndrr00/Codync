@@ -1,0 +1,35 @@
+/* The prompt templates of a project: the list, the fill form with its preview, and the editor. */
+
+.prompt-templates {
+  gap: 12px;
+}
+
+.prompt-template-row {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.prompt-template-field {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+.prompt-template-field:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.prompt-template-preview-text {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
