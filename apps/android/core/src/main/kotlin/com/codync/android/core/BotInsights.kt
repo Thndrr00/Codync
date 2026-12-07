@@ -211,6 +211,7 @@ data class BotInsights(
     val storage: InsightStorage = InsightStorage(),
     val groups: InsightGroups = InsightGroups(),
     val focusedwindow: InsightFocusedWindow = InsightFocusedWindow(),
+    val agentupdates: InsightAgentUpdates = InsightAgentUpdates(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -275,6 +276,16 @@ data class InsightFocusedWindow(
     val headline: String = "", val tone: String = "", val icon: String = "",
     val app: String = "", val title: String = "", val own: Boolean = false,
     val answer: Long = 0, val apps: Long = 0, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of agent CLI updates. */
+@Serializable
+data class InsightAgentUpdates(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val agents: Long = 0, val available: Long = 0,
+    val current: String = "", val latest: String = "", val kind: String = "",
+    val via: String = "", val source: String = "", val line: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

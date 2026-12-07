@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Actualizaciones de CLIs de agente de AppuBot (25 adiciones + UI en 4 clientes)
+
+`bdots_provider_updates.rs` añade 15 helpers puros y 10 constantes adaptados de
+`apps/desktop/src/main/core/services/providerUpdates.ts` de **AppuBot** (Apache 2.0): orden de versiones
+con prerelease (`2.0.0-beta.1` < `2.0.0`, partes numéricas antes que palabras, metadatos `+build`
+ignorados) que delega en `bdots_app_update::compare_versions` cuando ninguna lleva prerelease, si una
+versión es más nueva, cómo se instaló un CLI (`app`, `brew-cask`, `brew-formula`, `npm`, `other`, con
+rutas de Windows plegadas), la tabla de los cuatro CLIs con su paquete de npm, su nombre de Homebrew y
+su actualizador propio, el comando que actualiza (brew, propio o npm) con su etiqueta, de dónde se lee
+la última versión (cask, formula o npm) y su campo, el valor de un campo anidado (`versions.stable`), si
+una entrada de caché sigue fresca, el final de la salida de una actualización y su última línea, y la
+frase del estado («2.0.14 → 2.0.15», «Up to date (2.0.15)», «Not checked yet»). El endpoint
+`botInsights` añade el campo `agentupdates`; la sección «Agent updates» se muestra en los cuatro
+clientes. Reutiliza `bdots_app_update`, `bdots_agent_input` y `bdots_desk`.
+
 ## Ventana en primer plano de AppuBot (22 adiciones + UI en 4 clientes)
 
 `bdots_foreground.rs` añade 15 helpers puros y 7 constantes adaptados de

@@ -89,6 +89,21 @@ export interface InsightFocusedWindow {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightAgentUpdates {
+  headline: string
+  tone: string
+  icon: string
+  agents: number
+  available: number
+  current: string
+  latest: string
+  kind: string
+  via: string
+  source: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -2949,6 +2964,7 @@ export interface BotInsights {
   storage: InsightStorage
   groups: InsightGroups
   focusedwindow: InsightFocusedWindow
+  agentupdates: InsightAgentUpdates
   routines: InsightRoutine[]
   usage: {
     used: number

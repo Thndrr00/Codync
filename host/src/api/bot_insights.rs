@@ -5150,6 +5150,34 @@ fn foreground_view() -> Value {
     })
 }
 
+/// Agent CLI updates from AppuBot.
+fn provider_updates_view() -> Value {
+    use crate::bdots_provider_updates as u;
+
+    let bin = "/opt/homebrew/bin/claude";
+    let kind = u::install_kind(bin, &[]);
+    let command = u::update_command("claude", kind, bin).unwrap_or(Value::Null);
+    let source = u::latest_source("claude", kind).unwrap_or(Value::Null);
+    let latest = "2.0.15";
+    let current = "2.0.14";
+    let available = u::is_newer(Some(latest), Some(current));
+    let agents = u::CLI_UPDATES.len();
+    json!({
+        "headline": format!("{} · {} · {}", u::check_line(available, Some(current), Some(latest)), kind, u::CLI_UPDATES.len()),
+        "tone": if available { "attention" } else { "good" },
+        "icon": "arrow.triangle.2.circlepath",
+        "agents": agents,
+        "available": usize::from(available),
+        "current": current,
+        "latest": latest,
+        "kind": kind,
+        "via": command["label"],
+        "source": source["url"],
+        "line": u::check_line(available, Some(current), Some(latest)),
+        "summary": u::summary(agents, usize::from(available), command["label"].as_str().unwrap_or("")),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5411,6 +5439,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "storage": storage_view(),
         "groups": groups_view(),
         "focusedwindow": foreground_view(),
+        "agentupdates": provider_updates_view(),
         "description": description,
         "model": model,
         "provider": provider,

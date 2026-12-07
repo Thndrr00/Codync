@@ -94,6 +94,14 @@ import com.codync.android.design.*
                 row { ValueRow("Title", focusedwindow.title.ifEmpty { "-" }) }
                 row { ValueRow("Own window", if (focusedwindow.own) "Yes" else "No") }
             }
+            val agentupdates = insights.agentupdates
+            CardSection("Agent updates") {
+                row { Text(agentupdates.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Current", agentupdates.current) }
+                row { ValueRow("Latest", agentupdates.latest) }
+                row { ValueRow("Installed via", agentupdates.kind) }
+                row { ValueRow("Updates with", agentupdates.via) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

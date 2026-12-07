@@ -58,6 +58,10 @@ struct BotInsightsSection: View {
                     Text(focusedwindow.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("App")): \(focusedwindow.app.isEmpty ? "-" : focusedwindow.app)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Title")): \(focusedwindow.title.isEmpty ? "-" : focusedwindow.title)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let agentupdates = insights.agentupdates
+                    Text(agentupdates.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Latest")): \(agentupdates.latest)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Updates with")): \(agentupdates.via)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
