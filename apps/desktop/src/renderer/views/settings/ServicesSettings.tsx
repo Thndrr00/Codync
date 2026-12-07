@@ -9,6 +9,7 @@ import { useTr } from '../../lib/use-language'
 import { StoreContext, useApp, useStore } from '../../store/context'
 import { errorText, thisMac } from './parts'
 import { isDefaultAddress, serviceRows } from './service-order'
+import { updateLine } from './update-line'
 import { ago } from '../../lib/relative-time'
 import { mapLimit } from '../../lib/map-limit'
 
@@ -477,17 +478,15 @@ function ServicesSettingsBody() {
 /** What the last check found: both versions, whether one is newer, when it ran, or why it failed. */
 function updateDetail(live: ServiceState | undefined, tr: (text: string) => string): string {
   if (!live) return ''
-  if (live.error) return live.error
   const when = live.checkedAt ? new Date(live.checkedAt).toLocaleString() : null
   const relative = relativeAgo(live.checkedAt, tr)
-  const checked = when ? ` · ${tr('checked')} ${relative ? `${when} (${relative})` : when}` : ''
-  if (live.version && live.latest) {
-    return live.updateAvailable
-      ? `${live.version} → ${live.latest} · ${tr('update available')}${checked}`
-      : `${live.version} · ${tr('up to date')}${checked}`
-  }
-  if (live.latest) return `${tr('latest release')} ${live.latest}${checked}`
-  if (live.version) return `${live.version}${checked}`
-  if (when) return `${tr('checked; this instance does not say its version')}${checked}`
-  return tr('not checked yet')
+  return updateLine(live, {
+    when: when ? (relative ? `${when} (${relative})` : when) : null,
+    checked: tr('checked'),
+    updateAvailable: tr('update available'),
+    upToDate: tr('up to date'),
+    latestRelease: tr('latest release'),
+    noVersion: tr('checked; this instance does not say its version'),
+    notChecked: tr('not checked yet'),
+  })
 }
