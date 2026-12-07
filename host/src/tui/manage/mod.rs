@@ -53,6 +53,7 @@ mod skill;
 mod studio;
 mod subscription;
 mod team;
+mod webhooks;
 mod when;
 
 pub use account_archive::AccountArchive;
@@ -94,6 +95,7 @@ pub use skill::SkillSheet;
 pub use studio::Studio;
 pub use subscription::Subscription;
 pub use team::Team;
+pub use webhooks::{KINDS, WebhookField, WebhookMode, Webhooks, kind_label};
 pub use when::complete_zone;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -256,6 +258,8 @@ pub enum Reply {
     BrandKits,
     /// The team screen (`teamOverview` and safe `teamAction`s).
     Team,
+    /// The computer's event webhooks (`eventWebhooks`, `setEventWebhook`, `deleteEventWebhook`).
+    Webhooks,
     /// A task or handoff was written: the team screen reads again.
     TeamChanged,
     /// The reports this computer kept (`problemReports`).

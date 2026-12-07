@@ -321,6 +321,17 @@ impl App {
                     }
                 }
             }
+            Reply::Webhooks => {
+                for o in &mut self.overlays {
+                    if let Overlay::Webhooks(s) = o {
+                        let added = s.expect_new;
+                        s.expect_new = false;
+                        s.data = Some(v.clone());
+                        s.settle(added);
+                        s.confirm = None;
+                    }
+                }
+            }
             Reply::SecurityRevoked => {
                 self.sheet("securityCenter", json!({}), Reply::SecurityCenter);
             }
@@ -741,6 +752,14 @@ impl App {
             Reply::Subscription => {
                 for o in &mut self.overlays {
                     if let Overlay::Subscription(s) = o {
+                        s.error = Some(e.clone());
+                    }
+                }
+            }
+            Reply::Webhooks => {
+                for o in &mut self.overlays {
+                    if let Overlay::Webhooks(s) = o {
+                        s.busy = false;
                         s.error = Some(e.clone());
                     }
                 }
