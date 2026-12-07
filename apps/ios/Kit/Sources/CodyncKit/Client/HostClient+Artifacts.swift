@@ -84,11 +84,15 @@ public extension HostClient {
         return res.artifact
     }
 
-    /// Where the artifact is in the user's review (`setArtifactApproval`).
-    func setArtifactApproval(botId: String, artifactId: String, approval: ArtifactApproval) async throws -> Artifact {
+    /// Where the artifact is in the user's review (`setArtifactApproval`). `note` is what you say with the verdict
+    /// ("looks good", "check the pricing"); the bot reads it in its chat.
+    func setArtifactApproval(botId: String, artifactId: String, approval: ArtifactApproval, note: String? = nil) async throws -> Artifact {
+        struct Body: Encodable { let botId: String; let artifactId: String; let approval: String; let note: String? }
         struct Res: Decodable { var artifact: Artifact }
+        let trimmed = note?.trimmingCharacters(in: .whitespacesAndNewlines)
         let res: Res = try await call("setArtifactApproval",
-                                      ["botId": botId, "artifactId": artifactId, "approval": approval.rawValue])
+                                      Body(botId: botId, artifactId: artifactId, approval: approval.rawValue,
+                                           note: (trimmed?.isEmpty ?? true) ? nil : trimmed))
         return res.artifact
     }
 

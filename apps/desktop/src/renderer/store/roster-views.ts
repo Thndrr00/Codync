@@ -37,7 +37,6 @@ export class RosterViewsModel extends Observable {
   get loaded(): boolean {
     return this.sources.every((source) => source.loaded)
   }
-
   /** Every view, merged by id across the computers shown, with its badge summed. */
   get views(): RosterView[] {
     return mergeRosterViews(...this.sources.map((source) => source.views))

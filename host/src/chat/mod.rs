@@ -54,6 +54,7 @@ pub mod recap;
 pub mod remotion;
 pub mod replies;
 pub mod review_room;
+pub mod saved_replies;
 pub mod scratchpad;
 pub mod skill_proposals;
 pub mod skills;

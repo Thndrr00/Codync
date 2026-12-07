@@ -231,6 +231,60 @@ async fn every_unapproved_state_blocks_exports_and_links_before_work_starts() {
 }
 
 #[tokio::test]
+async fn an_approval_note_reaches_the_bot_and_the_activity_ring() {
+    let hub = fixture();
+    let (artifact, _) = published(&hub);
+    let mut events = hub.events.subscribe();
+    let before = hub.store.history("bot", i64::MAX, 100).unwrap().len();
+    api(
+        &hub,
+        "setArtifactApproval",
+        &json!({"botId":"bot", "artifactId":artifact.id, "approval":"approved", "note":"Looks right"}),
+    )
+    .await
+    .unwrap();
+
+    // The event carries the note, and a notice in the bot's own chat names it.
+    let event = events.try_recv().unwrap();
+    assert_eq!(event["note"], "Looks right");
+    let history = hub.store.history("bot", i64::MAX, 100).unwrap();
+    assert!(history.len() > before, "the bot got a line about the verdict");
+    let notice = history.iter().find(|e| e.kind == "notice").expect("a notice");
+    assert!(notice.data["text"].as_str().unwrap().contains("Looks right"));
+
+    // The project's activity ring keeps it under `note`.
+    let activity = crate::design::activity::call(&hub.store, "designActivity", &json!({})).unwrap();
+    let approval = activity["activity"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["kind"] == "approval" && entry["artifactId"] == artifact.id)
+        .expect("an approval was recorded");
+    assert_eq!(approval["note"], "Looks right");
+
+    // A note over the state it already has still reaches the bot, and a too-long one is refused.
+    api(
+        &hub,
+        "setArtifactApproval",
+        &json!({"botId":"bot", "artifactId":artifact.id, "approval":"approved", "note":"second look"}),
+    )
+    .await
+    .unwrap();
+    let history = hub.store.history("bot", i64::MAX, 100).unwrap();
+    assert!(history.iter().any(|e| e.kind == "notice" && e.data["text"].as_str().unwrap().contains("second look")));
+    let too_long = "x".repeat(2001);
+    assert!(
+        api(
+            &hub,
+            "setArtifactApproval",
+            &json!({"botId":"bot", "artifactId":artifact.id, "approval":"approved", "note": too_long}),
+        )
+        .await
+        .is_err()
+    );
+}
+
+#[tokio::test]
 async fn the_review_room_compares_the_revision_with_the_version_it_replaced() {
     let hub = fixture();
     let (artifact, _) = published(&hub);

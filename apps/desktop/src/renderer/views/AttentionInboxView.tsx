@@ -2,11 +2,12 @@ import { useState } from 'react'
 import type { Entry } from '@shared/models'
 import { Button, ChipChoice, ChoicePicker, DropdownMenu, IconButton, Spinner, Switch } from '../components/Controls'
 import { Icon } from '../components/Icon'
-import { ModalHeader, SheetPage } from '../components/Overlay'
+import { Dialog, ModalHeader, SheetPage } from '../components/Overlay'
 import { HStack, VStack } from '../components/Stack'
 import { Text } from '../components/Text'
-import { attentionActionLabels, attentionAges, attentionKinds, sharedActions, snoozeUntil, type AttentionAction, type AttentionKind } from '../lib/attention'
+import { attentionActionLabels, attentionAges, attentionKinds, defaultSnoozeInput, sharedActions, snoozeUntil, type AttentionAction, type AttentionKind } from '../lib/attention'
 import { useModel } from '../lib/observable'
+import { useTr } from '../lib/use-language'
 import type { AttentionInbox, AttentionRow } from '../store/attention-inbox'
 import { useApp } from '../store/context'
 import { relativeTime } from './thread/chat-items'
@@ -17,8 +18,11 @@ const rowKey = (row: AttentionRow) => `${row.store.computer.id}:${row.item.key}`
 /** The unified attention inbox: what waits on the user across every bot and computer, with batch actions. */
 export function AttentionInboxView({ inbox, close }: { inbox: AttentionInbox; close: () => void }) {
   const app = useApp()
+  const tr = useTr()
   useModel(inbox)
   const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [snoozeAt, setSnoozeAt] = useState('')
+  const [pickingSnooze, setPickingSnooze] = useState(false)
   const rows = inbox.rows
   const selected = rows.filter((row) => picked.has(rowKey(row)))
   const actions = sharedActions(selected.map((row) => row.item), inbox.filter.snoozed)
@@ -31,6 +35,13 @@ export function AttentionInboxView({ inbox, close }: { inbox: AttentionInbox; cl
   }
   const run = async (action: AttentionAction, until?: number) => {
     if (await inbox.act(action, selected, until)) setPicked(new Set())
+  }
+  const chooseSnooze = () => {
+    // `datetime-local` reads local wall time; the host wants epoch milliseconds.
+    const at = new Date(snoozeAt).getTime()
+    if (!Number.isFinite(at) || at <= Date.now()) return
+    setPickingSnooze(false)
+    void run('snooze', at)
   }
   const open = async ({ store, item }: AttentionRow) => {
     app.select({ computerId: store.computer.id, botId: item.botId })
@@ -64,8 +75,14 @@ export function AttentionInboxView({ inbox, close }: { inbox: AttentionInbox; cl
         {actions.includes('snooze') ? <DropdownMenu title="Snooze" items={() => [
           { title: 'For 1 hour', icon: 'clock', action: () => void run('snooze', snoozeUntil('hour', new Date())) },
           { title: 'Until tomorrow', icon: 'sunrise', action: () => void run('snooze', snoozeUntil('tomorrow', new Date())) },
+          { title: 'Pick a date…', icon: 'calendar', action: () => { setSnoozeAt(defaultSnoozeInput(new Date())); setPickingSnooze(true) } },
         ]}><Text>Snooze</Text></DropdownMenu> : null}
       </HStack> : null}
+      <Dialog open={pickingSnooze} title={tr('Snooze until when?')} cancel="Cancel"
+        onClose={() => setPickingSnooze(false)} actions={[{ title: 'Snooze', action: chooseSnooze }]}>
+        <input type="datetime-local" className="schedule-input schedule-time" value={snoozeAt} min={defaultSnoozeInput(new Date())}
+          aria-label={tr('Snooze until')} data-autofocus onChange={(e) => setSnoozeAt(e.target.value)} />
+      </Dialog>
       {inbox.loading && !rows.length ? <Spinner /> : null}
       {!inbox.loading && !rows.length && !errors.length ? <Text tone="secondary">{inbox.filter.snoozed ? 'No snoozed items.' : 'Nothing needs you right now.'}</Text> : null}
       <VStack gap={6}>

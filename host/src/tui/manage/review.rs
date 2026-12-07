@@ -1,6 +1,7 @@
 //! The review inbox (`reviewItems`): every artifact waiting for the user's look (a draft, in review or with changes
-//! requested), newest first, with the bot that made it and its age. `a` or `↵` approves the one selected and `o` opens
-//! its review room (`review_room`); a new version of an approved artifact comes back here as a draft.
+//! requested), newest first, with the bot that made it and its age. `a` or `↵` approves the one selected, `m` approves
+//! it with a note the bot reads, and `o` opens its review room (`review_room`); a new version of an approved artifact
+//! comes back here as a draft.
 
 use crossterm::event::{KeyCode, KeyEvent};
 use serde_json::{Value, json};
@@ -16,19 +17,62 @@ pub struct Review {
     pub busy: bool,
     /// The review room open over the list, if any.
     pub room: Option<super::ReviewRoom>,
+    /// The note being typed with the current verdict: `Some` while the box is open, with the approval it goes with.
+    pub note: Option<(String, String)>,
 }
 
 impl App {
     /// The Review page: every bot's artifacts waiting for the user, across the computer.
     pub(in crate::tui) fn open_review(&mut self) {
         self.sheet("reviewItems", json!({}), Reply::Review);
-        self.overlays.push(Overlay::Review(Review { items: None, cursor: 0, error: None, busy: false, room: None }));
+        self.overlays.push(Overlay::Review(Review {
+            items: None,
+            cursor: 0,
+            error: None,
+            busy: false,
+            room: None,
+            note: None,
+        }));
     }
 
     pub(in crate::tui) fn review_key(&mut self, mut r: Review, k: KeyEvent) -> Option<Overlay> {
         if let Some(mut room) = r.room.take() {
             if self.review_room_key(&mut room, k) {
                 r.room = Some(room);
+            }
+            return Some(Overlay::Review(r));
+        }
+        if let Some((approval, mut note)) = r.note.take() {
+            match k.code {
+                KeyCode::Esc => {}
+                KeyCode::Enter => {
+                    let Some(item) = r.items.as_ref().and_then(|items| items.get(r.cursor)).cloned() else {
+                        return Some(Overlay::Review(r));
+                    };
+                    let (bot, artifact) = (
+                        item["botId"].as_str().unwrap_or_default().to_owned(),
+                        item["artifactId"].as_str().unwrap_or_default().to_owned(),
+                    );
+                    if bot.is_empty() || artifact.is_empty() {
+                        return Some(Overlay::Review(r));
+                    }
+                    r.busy = true;
+                    r.error = None;
+                    self.call(
+                        "setArtifactApproval",
+                        json!({"botId": bot, "artifactId": artifact, "approval": approval, "note": note}),
+                        After::Sheet(Reply::Changed),
+                    );
+                }
+                KeyCode::Backspace => {
+                    note.pop();
+                    r.note = Some((approval, note));
+                }
+                KeyCode::Char(c) => {
+                    note.push(c);
+                    r.note = Some((approval, note));
+                }
+                _ => r.note = Some((approval, note)),
             }
             return Some(Overlay::Review(r));
         }
@@ -42,13 +86,18 @@ impl App {
             KeyCode::Esc | KeyCode::Char('q') => return None,
             KeyCode::Down | KeyCode::Char('j') => r.cursor = (r.cursor + 1).min(n.saturating_sub(1)),
             KeyCode::Up | KeyCode::Char('k') => r.cursor = r.cursor.saturating_sub(1),
-            KeyCode::Enter | KeyCode::Char('a' | 'c' | 's' | 'd') if !r.busy => {
+            KeyCode::Enter | KeyCode::Char('a' | 'c' | 's' | 'd' | 'm') if !r.busy => {
                 let approval = match k.code {
                     KeyCode::Char('c') => "changes_requested",
                     KeyCode::Char('s') => "in_review",
                     KeyCode::Char('d') => "draft",
                     _ => "approved",
                 };
+                // `m` opens a note box first; an empty note is the same as the plain key.
+                if k.code == KeyCode::Char('m') {
+                    r.note = Some((approval.to_owned(), String::new()));
+                    return Some(Overlay::Review(r));
+                }
                 let Some(item) = current else { return Some(Overlay::Review(r)) };
                 let (bot, artifact) = (
                     item["botId"].as_str().unwrap_or_default().to_owned(),

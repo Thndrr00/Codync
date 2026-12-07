@@ -809,9 +809,18 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
             refresh_card(hub, &artifact);
             Ok(json!({"artifact": artifact}))
         }
+        // A note ("looks good", "check the pricing") reaches the bot with the verdict: its chat line, the project's
+        // activity and the `artifactApproval` event all carry it. `note` is at most 2,000 characters.
         "setArtifactApproval" => {
             let approval = Approval::parse(b["approval"].as_str())?;
-            artifact = set_approval(hub, bot, id, approval, "You")?;
+            let note = b["note"].as_str().map(str::trim).filter(|note| !note.is_empty());
+            if let Some(note) = note {
+                ensure!(
+                    note.chars().count() <= MAX_APPROVAL_NOTE,
+                    "the note must be at most {MAX_APPROVAL_NOTE} characters"
+                );
+            }
+            artifact = set_approval_with_note(hub, bot, id, approval, "You", note)?;
             Ok(json!({"artifact": artifact}))
         }
         // One slide of a deck, by its position in `slides` (0-based): the deck is approved once every slide is.
@@ -833,7 +842,7 @@ pub async fn api(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Value> {
             put(hub, &mut artifact)?;
             refresh_card(hub, &artifact);
             if artifact.approval != before {
-                approval_changed(hub, &artifact, "You");
+                approval_changed(hub, &artifact, "You", None);
             }
             Ok(json!({"artifact": artifact}))
         }
@@ -975,6 +984,8 @@ fn artifact_project(hub: &Hub, artifact: &Artifact) -> Option<String> {
 
 /// Longest annotation note, in characters.
 const MAX_ANNOTATION: usize = 1000;
+/// Longest note a person leaves with an approval verdict, in characters.
+const MAX_APPROVAL_NOTE: usize = 2000;
 /// Longest annotation selector, in characters.
 const MAX_SELECTOR: usize = 500;
 
@@ -1049,42 +1060,56 @@ fn refresh_card(hub: &Hub, artifact: &Artifact) {
 }
 
 /// Changes where the artifact is in the user's review: saves it, tells the apps and records it. Returns the
-/// artifact as it is now; asking for the state it already has changes nothing.
+/// artifact as it is now; asking for the state it already has changes nothing. `note` is what the person said with
+/// the decision (a reviewer's "looks good" or what to change); it reaches the bot in its chat and the project's
+/// activity, and is left out of both when empty.
 pub fn set_approval(hub: &Arc<Hub>, bot: &str, id: &str, approval: Approval, actor: &str) -> Result<Artifact> {
+    set_approval_with_note(hub, bot, id, approval, actor, None)
+}
+
+/// [`set_approval`] with the note the person left. A note on the state the artifact already has is still recorded,
+/// since the person may have meant to say something new.
+pub fn set_approval_with_note(
+    hub: &Arc<Hub>,
+    bot: &str,
+    id: &str,
+    approval: Approval,
+    actor: &str,
+    note: Option<&str>,
+) -> Result<Artifact> {
+    let note = note.map(str::trim).filter(|note| !note.is_empty());
     let mut artifact = get(&hub.store, bot, id).context("unknown artifact")?;
     ensure!(artifact.is_public(), "artifact is not yet published");
-    if artifact.approval == approval {
+    if artifact.approval == approval && note.is_none() {
         return Ok(artifact);
     }
+    let before = artifact.approval;
     artifact.approval = approval;
     put(hub, &mut artifact)?;
     refresh_card(hub, &artifact);
-    approval_changed(hub, &artifact, actor);
+    if artifact.approval != before {
+        approval_changed(hub, &artifact, actor, note);
+    } else if let Some(note) = note {
+        // The same state, said again with a note: it still reaches the bot and the activity ring.
+        announce_approval(hub, &artifact, Some(note));
+        record_approval(hub, &artifact, actor, note);
+    }
     Ok(artifact)
 }
 
 /// What follows an approval the user changed: its own event, a notice in the bot's chat when that bot has
 /// notifications on, and an entry in the project's activity.
-fn approval_changed(hub: &Hub, artifact: &Artifact, actor: &str) {
+fn approval_changed(hub: &Hub, artifact: &Artifact, actor: &str, note: Option<&str>) {
     let _ = hub.events.send(json!({
         "type": "artifactApproval",
         "botId": artifact.bot_id.as_str(),
         "artifactId": artifact.id.as_str(),
         "title": artifact.title.as_str(),
         "approval": artifact.approval,
+        "note": note,
     }));
-    announce_approval(hub, artifact);
-    let recorded = crate::design::activity::record_artifact(
-        &hub.store,
-        crate::design::activity::Kind::Approval,
-        actor,
-        &artifact.bot_id,
-        &artifact.id,
-        &artifact.title,
-    );
-    if let Err(error) = recorded {
-        tracing::warn!(artifact = artifact.id.as_str(), error = format!("{error:#}"), "couldn't record the approval");
-    }
+    announce_approval(hub, artifact, note);
+    record_approval(hub, artifact, actor, note);
     if artifact.approval == Approval::Approved {
         crate::design::webhooks::notify(
             &hub.store,
@@ -1095,8 +1120,24 @@ fn approval_changed(hub: &Hub, artifact: &Artifact, actor: &str) {
     }
 }
 
+/// Records the verdict in the project's activity ring, with the note when there was one.
+fn record_approval(hub: &Hub, artifact: &Artifact, actor: &str, note: Option<&str>) {
+    let recorded = crate::design::activity::record_artifact_with_note(
+        &hub.store,
+        crate::design::activity::Kind::Approval,
+        actor,
+        &artifact.bot_id,
+        &artifact.id,
+        &artifact.title,
+        note,
+    );
+    if let Err(error) = recorded {
+        tracing::warn!(artifact = artifact.id.as_str(), error = format!("{error:#}"), "couldn't record the approval");
+    }
+}
+
 /// A line in the artifact's own chat, on the bot's settings: a bot told not to notify is left alone.
-fn announce_approval(hub: &Hub, artifact: &Artifact) {
+fn announce_approval(hub: &Hub, artifact: &Artifact, note: Option<&str>) {
     let Ok(Some(row)) = hub.store.bot(&artifact.bot_id) else { return };
     if row.deleted || row.config.notify == Some(false) {
         return;
@@ -1107,7 +1148,10 @@ fn announce_approval(hub: &Hub, artifact: &Artifact) {
         Approval::ChangesRequested => "changes requested",
         Approval::Draft => "sent back to draft",
     };
-    let text = format!("Artifact {verdict}: {}", artifact.title);
+    let mut text = format!("Artifact {verdict}: {}", artifact.title);
+    if let Some(note) = note {
+        text.push_str(&format!("\n\n{note}"));
+    }
     hub.add_entry(
         &Lane::main(&artifact.bot_id),
         EntryKind::Notice,

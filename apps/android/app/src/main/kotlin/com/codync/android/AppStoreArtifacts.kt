@@ -97,11 +97,14 @@ fun AppStore.pinArtifact(botId: String, id: String, pinned: Boolean) = action("p
     updateArtifacts { it.upsert(Artifact.decode(response.getValue("artifact"))) }
 }
 
-/** Where the artifact is in the user's review (`setArtifactApproval`); approving it takes it off the review list. */
-fun AppStore.setArtifactApproval(botId: String, id: String, approval: ArtifactApproval) = action("artifact-approval:$id") {
+/** Where the artifact is in the user's review (`setArtifactApproval`); approving it takes it off the review list.
+ *  `note` is what you say with the verdict; the bot reads it in its chat. */
+fun AppStore.setArtifactApproval(botId: String, id: String, approval: ArtifactApproval, note: String? = null) = action("artifact-approval:$id") {
     val owner = artifactOwner(id, botId)
+    val trimmed = note?.trim()?.takeIf { it.isNotEmpty() }
     val response = ready().call("setArtifactApproval", buildJsonObject {
         put("botId", owner); put("artifactId", id); put("approval", approval.wire)
+        trimmed?.let { put("note", it) }
     }).jsonObject
     val updated = Artifact.decode(response.getValue("artifact"))
     mutableState.update { state ->

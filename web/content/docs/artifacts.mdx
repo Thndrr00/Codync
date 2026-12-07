@@ -100,7 +100,10 @@ command that adds it and offers another format instead. Exporting doesn't change
 
 Artifacts have four review states: Draft, In review, Approved and Changes requested.
 Use the artifact review inbox to approve, send for review or request changes.
-HTML, PDF and PNG exports (including ZIP collection exports) and new public links
+Every review inbox lets you attach a **note** to your verdict: what you liked, or what
+to change. It is optional, and it reaches the bot in its chat and stays in the project's
+activity, so the next revision knows what you meant. HTML, PDF and PNG exports
+(including ZIP collection exports) and new public links
 require approval of the current revision. A new revision after approval returns to
 Draft; a new revision after requested changes goes back to In review, ready for another
 look. Restoring an older version returns to Draft and clears slide approvals.
@@ -119,7 +122,8 @@ before this revision as answered. **Approve** approves this revision. **Request 
 marks it Changes requested and sends the bot one message with your note and the open
 comments; the bot's next revision of the same artifact comes back to the room In review.
 Requesting changes needs a note or at least one open comment. The iPhone app keeps the
-inbox's Approve and Request changes buttons without the room.
+inbox's Approve and Request changes buttons without the room, and every inbox (desktop,
+iPhone, Android, terminal) takes an optional note with the verdict.
 
 
 ## Smart collections

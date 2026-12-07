@@ -11,6 +11,8 @@ public struct AttentionInboxView: View {
     @State private var age: Int64 = 0
     @State private var snoozed = false
     @State private var applying = false
+    @State private var snoozePicker = false
+    @State private var snoozeAt = Date().addingTimeInterval(3_600)
     private let open: (BotStore, AttentionItem) -> Void
 
     public init(stores: [BotStore], open: @escaping (BotStore, AttentionItem) -> Void) {
@@ -68,6 +70,17 @@ public struct AttentionInboxView: View {
             }
         }
         .background(Palette.background)
+        .codyncDialog("Snooze until when?", isPresented: $snoozePicker) {
+            [DialogAction("Snooze") {
+                let until = Int64(snoozeAt.timeIntervalSince1970 * 1000)
+                Task { await run(.snooze, until: until) }
+            }]
+        } content: {
+            DatePicker("Until", selection: $snoozeAt, in: Date().addingTimeInterval(60)..., displayedComponents: [.date, .hourAndMinute])
+                .datePickerStyle(.compact)
+                .labelsHidden()
+                .accessibilityLabel("Snooze until")
+        }
         .task {
             await model.refresh()
             while !Task.isCancelled {
@@ -128,6 +141,10 @@ public struct AttentionInboxView: View {
                 DropdownMenu {
                     MenuItem("For 1 hour", icon: "clock") { Task { await run(.snooze, until: AttentionItem.snoozeUntil(hour: true)) } }
                     MenuItem("Until tomorrow", icon: "sunrise") { Task { await run(.snooze, until: AttentionItem.snoozeUntil(hour: false)) } }
+                    MenuItem("Pick a date…", icon: "calendar") {
+                        snoozeAt = Date().addingTimeInterval(3_600)
+                        withAnimation(Motion.layout) { snoozePicker = true }
+                    }
                 } label: {
                     Text("Snooze").font(.subheadline)
                 }

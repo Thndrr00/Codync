@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.codync.android.design.*
+import com.codync.android.core.ArtifactApproval
 import com.codync.android.core.ComposioApp
 import com.codync.android.core.MarketConnector
 
@@ -30,6 +31,9 @@ private enum class DocumentsTab { Library, Reviews, Activity }
     var app by remember { mutableStateOf<ComposioApp?>(null) }
     var connector by remember { mutableStateOf<MarketConnector?>(null) }
     var reviewRoom by remember(botId) { mutableStateOf<com.codync.android.core.ArtifactReviewItem?>(null) }
+    // A verdict being given: which artifact, which approval, and the note that goes with it.
+    var decision by remember(botId) { mutableStateOf<Pair<com.codync.android.core.ArtifactReviewItem, ArtifactApproval>?>(null) }
+    var decisionNote by remember(botId) { mutableStateOf("") }
     val connect = ConnectionRequestActions({ id, item -> setupEntry = id; app = item }, { id, item -> setupEntry = id; connector = item })
     val bot = state.bots.firstOrNull { it.id == botId }
     val context = LocalContext.current
@@ -87,9 +91,9 @@ private enum class DocumentsTab { Library, Reviews, Activity }
                                 style = Type.caption, color = Palette.secondary)
                         }
                         IconButton("Review room", "eye") { reviewRoom = item }
-                        LinkButton("Request changes") { store.setArtifactApproval(item.botId, item.artifactId, com.codync.android.core.ArtifactApproval.ChangesRequested) }
-                        LinkButton("Send for review") { store.setArtifactApproval(item.botId, item.artifactId, com.codync.android.core.ArtifactApproval.InReview) }
-                        LinkButton("Approve") { store.setArtifactApproval(item.botId, item.artifactId, com.codync.android.core.ArtifactApproval.Approved) }
+                        LinkButton("Request changes") { decision = item to ArtifactApproval.ChangesRequested; decisionNote = "" }
+                        LinkButton("Send for review") { decision = item to ArtifactApproval.InReview; decisionNote = "" }
+                        LinkButton("Approve") { decision = item to ArtifactApproval.Approved; decisionNote = "" }
                     }
                 }
             }
@@ -120,6 +124,44 @@ private enum class DocumentsTab { Library, Reviews, Activity }
                 ?: model.draft?.takeIf { it.id == root.removePrefix("doc:") }?.title) { trace = true }
     }
     CodyncSheet(reviewRoom, { reviewRoom = null }) { ReviewRoomSheet(it, store) }
+    // Approve or reject with a note: the bot reads it, and it stays in the artifact's activity.
+    decision?.let { (item, approval) ->
+        CodyncDialog(
+            title = when (approval) {
+                ArtifactApproval.Approved -> "Approve artifact"
+                ArtifactApproval.ChangesRequested -> "Request changes"
+                ArtifactApproval.InReview -> "Send for review"
+                ArtifactApproval.Draft -> "Send back to draft"
+            },
+            isPresented = true,
+            onDismiss = { decision = null },
+            message = when (approval) {
+                ArtifactApproval.Approved -> "Approving accepts this version. A note is optional and goes to the bot."
+                ArtifactApproval.ChangesRequested -> "The bot reads your note and the open comments, then revises it."
+                else -> "The bot sees this verdict in its chat."
+            },
+            field = {
+                FieldBox(decisionNote, { decisionNote = it.take(2000) }, "Add a note (optional)", minLines = 2, maxLines = 5, fill = Palette.surface)
+            },
+            actions = {
+                listOf(
+                    DialogAction("Cancel") { decision = null },
+                    DialogAction(
+                        when (approval) {
+                            ArtifactApproval.Approved -> "Approve"
+                            ArtifactApproval.ChangesRequested -> "Request changes"
+                            ArtifactApproval.InReview -> "Send for review"
+                            ArtifactApproval.Draft -> "Send back to draft"
+                        },
+                    ) {
+                        store.setArtifactApproval(item.botId, item.artifactId, approval, decisionNote.trim().ifBlank { null })
+                        decision = null
+                        decisionNote = ""
+                    },
+                )
+            },
+        )
+    }
     CodyncSheet(trace, { trace = false }) { if (bot != null) TraceView(bot, conversation, state) }
     CodyncSheet(app, { app = null; setupEntry = null }) { ComposioConnectSheet(it, state, store, setupEntry) { store.refreshPlugins() } }
     CodyncSheet(connector, { connector = null; setupEntry = null }) { InstallConnectorSheet(it, state, store, setupEntry) }

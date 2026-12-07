@@ -30,4 +30,15 @@ class AttentionAndBranchTest {
         assertEquals("1:05", outlineDuration(65_000))
         assertEquals("1:02:03", outlineDuration(3_723_000))
     }
+
+    @Test fun outlineSearchReadsTitlesToolsArtifactsAndErrors() {
+        val tools = OutlineTurn(turn = 1, title = "Build", tools = listOf(OutlineTool(kind = "execute", title = "make report")))
+        val artifacts = OutlineTurn(turn = 2, title = "Design", artifacts = listOf(OutlineArtifact(id = "a", title = "Pricing")))
+        val errors = OutlineTurn(turn = 3, title = "Fix", errors = listOf("Tool failed: edit"))
+        assertTrue(outlineMatches(tools, "MAKE REPORT"))
+        assertTrue(outlineMatches(artifacts, "pricing"))
+        assertTrue(outlineMatches(errors, "failed"))
+        assertTrue(outlineMatches(errors, "   "), "an empty search keeps every turn")
+        assertTrue(!outlineMatches(errors, "refactor"))
+    }
 }

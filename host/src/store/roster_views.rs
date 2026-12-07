@@ -130,4 +130,34 @@ mod tests {
         assert!(store.save_roster_view("phone", view("Mine")).is_err());
         assert_eq!(store.kv_read(&key("phone")).unwrap().as_deref(), Some("broken"));
     }
+
+    #[test]
+    fn the_same_client_id_saved_on_every_computer_is_one_row_whose_delete_reaches_all() {
+        // Two computers, one device (the client sends the same view id to both). Each keeps its own copy, so a
+        // merge by id shows one row, and the delete removes the id everywhere.
+        let id = "3f2b9e1a-0000-4000-8000-000000000001";
+        let mut saved = view("Reviewers");
+        saved.id = id.to_owned();
+        let mac = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let linux = Store::open(std::path::Path::new(":memory:")).unwrap();
+        assert_eq!(mac.save_roster_view("phone", saved.clone()).unwrap()[0].id, id);
+        assert_eq!(linux.save_roster_view("phone", saved).unwrap()[0].id, id);
+        assert_eq!(mac.roster_views("phone").unwrap().len(), 1);
+        assert_eq!(linux.roster_views("phone").unwrap().len(), 1);
+
+        // A retry that arrives twice (the id is the same) updates the row instead of adding a second.
+        let mut renamed = view("Reviewers now");
+        renamed.id = id.to_owned();
+        assert_eq!(mac.save_roster_view("phone", renamed).unwrap().len(), 1, "the same id replaces, never adds");
+        // The delete takes it from every computer; a computer without it is a harmless no-op.
+        assert!(mac.delete_roster_view("phone", id).unwrap().is_empty());
+        assert!(linux.delete_roster_view("phone", id).unwrap().is_empty());
+        assert!(mac.delete_roster_view("phone", id).unwrap().is_empty(), "already gone: nothing to remove");
+        // The other device keeps its own copy: views are per device.
+        let mut kept = view("Mine");
+        kept.id = "3f2b9e1a-0000-4000-8000-000000000002".into();
+        linux.save_roster_view("desktop", kept).unwrap();
+        assert_eq!(linux.roster_views("desktop").unwrap().len(), 1);
+        assert!(mac.roster_views("desktop").unwrap().is_empty());
+    }
 }

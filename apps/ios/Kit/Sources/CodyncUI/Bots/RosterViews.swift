@@ -22,18 +22,7 @@ import SwiftUI
     init(stores: [BotStore]) { sources = stores.map { Source(store: $0) } }
 
     var views: [RosterView] {
-        var merged: [String: RosterView] = [:]
-        for source in sources {
-            for view in source.views {
-                if var found = merged[view.id] {
-                    found.count = (found.count ?? 0) + (view.count ?? 0)
-                    merged[view.id] = found
-                } else {
-                    merged[view.id] = view
-                }
-            }
-        }
-        return merged.values.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        RosterView.merge(sources.map(\.views))
     }
 
     func refresh() async {

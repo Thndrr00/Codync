@@ -1,5 +1,6 @@
 package com.codync.android
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -14,11 +15,12 @@ import com.codync.android.design.*
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** The conversation's turn map, compact on the phone. */
+/** The conversation's turn map: a search narrows the turns, and a row jumps to it in the chat. */
 @Composable internal fun ConversationOutlineSheet(bot: Bot, thread: String?, store: AppStore, close: () -> Unit) {
     var outline by remember { mutableStateOf<ConversationOutline?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var filter by remember { mutableStateOf("all") }
+    var query by remember { mutableStateOf("") }
     LaunchedEffect(bot.id, thread) {
         try {
             outline = WireJson.decodeFromJsonElement(ConversationOutline.serializer(), store.hostCall("conversationOutline", buildJsonObject {
@@ -31,13 +33,14 @@ import kotlinx.serialization.json.put
         }
     }
     val turns = (outline?.turns ?: emptyList()).filter { turn ->
-        when (filter) {
+        val byFilter = when (filter) {
             "tools" -> turn.tools.isNotEmpty()
             "artifacts" -> turn.artifacts.isNotEmpty()
             "approvals" -> turn.approvals > 0
             "errors" -> turn.errors.isNotEmpty()
             else -> true
         }
+        byFilter && outlineMatches(turn, query)
     }
     Column(Modifier.fillMaxSize()) {
         ModalHeader("Conversation outline")
@@ -53,6 +56,7 @@ import kotlinx.serialization.json.put
                         }
                     }
                 }
+                row { SearchField(query, { query = it }, prompt = "Search turns, tools, artifacts and errors") }
                 row {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically) {
@@ -70,11 +74,16 @@ import kotlinx.serialization.json.put
             }
             if (outline != null && error == null) {
                 if (turns.isEmpty()) {
-                    CardSection { row { Text("No turns match this filter.", style = Type.subheadline, color = Palette.secondary) } }
+                    val empty = if (query.isBlank()) "No turns match this filter." else "No turns match this search."
+                    CardSection { row { Text(empty, style = Type.subheadline, color = Palette.secondary) } }
                 } else {
                     CardSection {
                         for (turn in turns) row {
-                            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable {
+                                // The chat places the turn's first entry; this sheet closes over it.
+                                turn.entryId?.let { store.focusEntry(it) }
+                                close()
+                            }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Symbol(if (turn.status == "error") "exclamationmark.triangle" else if (turn.status == "working") "circle.dotted" else "checkmark.circle",
                                         size = 13.dp, tint = if (turn.status == "error") Palette.danger else Palette.secondary)

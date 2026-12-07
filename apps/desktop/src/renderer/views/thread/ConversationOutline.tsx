@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Button, ChipChoice } from '../../components/Controls'
+import { Button, ChipChoice, SearchField } from '../../components/Controls'
 import { Icon } from '../../components/Icon'
 import { ModalHeader, SheetPage } from '../../components/Overlay'
 import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
-import { outlineDuration, outlineIcon, type Outline, type OutlineTurn } from '../../lib/outline'
+import { outlineDuration, outlineIcon, outlineMatches, type Outline, type OutlineTurn } from '../../lib/outline'
 import { useStore } from '../../store/context'
 import { relativeTime } from './chat-items'
 import './outline.css'
@@ -26,6 +26,7 @@ export function ConversationOutline({ botId, thread = null, close, jump }: {
   const [outline, setOutline] = useState<Outline | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
+  const [query, setQuery] = useState('')
   const [folded, setFolded] = useState<Set<number>>(new Set())
   const [retry, setRetry] = useState(0)
   const entries = store.allEntries(botId).length
@@ -42,15 +43,16 @@ export function ConversationOutline({ botId, thread = null, close, jump }: {
     if (running) setFolded((list) => { const next = new Set(list); next.delete(running.turn); return next })
   }, [outline])
 
-  const turns = (outline?.turns ?? []).filter((turn) => filter === 'all'
+  const turns = (outline?.turns ?? []).filter((turn) => (filter === 'all'
     || (filter === 'tools' && turn.tools.length > 0)
     || (filter === 'artifacts' && turn.artifacts.length > 0)
     || (filter === 'approvals' && turn.approvals > 0)
-    || (filter === 'errors' && turn.errors.length > 0))
+    || (filter === 'errors' && turn.errors.length > 0)) && outlineMatches(turn, query))
   const totals = outline?.totals
   return <SheetPage>
     <ModalHeader title="Conversation outline" subtitle={totals ? `${totals.turns} turns · ${outlineDuration(totals.durationMs)} · ${totals.tools} tools` : undefined} onClose={close} />
     <VStack gap={12} className="outline">
+      <SearchField value={query} onChange={setQuery} prompt="Search turns, tools, artifacts and errors" />
       <ChipChoice label="Show" selection={filter} onChange={setFilter} options={[
         { id: 'all' as const, label: 'All' }, { id: 'tools' as const, label: 'Tools' },
         { id: 'artifacts' as const, label: 'Artifacts' }, { id: 'approvals' as const, label: 'Approvals' },

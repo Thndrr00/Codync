@@ -41,6 +41,9 @@ pub struct Activity {
     pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project_id: Option<String>,
+    /// What the person said with an approval or a change request (`setArtifactApproval`'s `note`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
     /// When it happened (epoch ms).
     pub at: i64,
 }
@@ -54,6 +57,7 @@ impl Activity {
             artifact_id: None,
             title: None,
             project_id: None,
+            note: None,
             at: now_ms(),
         }
     }
@@ -79,11 +83,27 @@ pub fn record(store: &Store, entry: Activity) -> Result<()> {
 
 /// Records something a bot did to one of its artifacts.
 pub fn record_artifact(store: &Store, kind: Kind, actor: &str, bot: &str, id: &str, title: &str) -> Result<()> {
+    record_artifact_with_note(store, kind, actor, bot, id, title, None)
+}
+
+/// Records something a bot did to one of its artifacts, with the note the person left with an approval or a change
+/// request. A note with a comment is the comment's text; anything else passes `None`.
+#[allow(clippy::too_many_arguments)]
+pub fn record_artifact_with_note(
+    store: &Store,
+    kind: Kind,
+    actor: &str,
+    bot: &str,
+    id: &str,
+    title: &str,
+    note: Option<&str>,
+) -> Result<()> {
     let mut entry = Activity::new(kind, actor);
     entry.bot_id = Some(bot.to_owned());
     entry.artifact_id = Some(id.to_owned());
     entry.title = Some(title.to_owned());
     entry.project_id = Activity::project_of(store, bot);
+    entry.note = note.map(str::trim).filter(|note| !note.is_empty()).map(str::to_owned);
     record(store, entry)
 }
 

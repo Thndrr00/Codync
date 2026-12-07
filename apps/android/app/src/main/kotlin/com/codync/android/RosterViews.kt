@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 
 /** The saved-views control in the roster header. */
 @Composable internal fun RosterViewsButton(store: AppStore, state: AppState, active: RosterView?, currentFilter: RosterViewFilter, apply: (RosterView) -> Unit) {
-    val model = remember(store) { RosterViewsModel(store) }
+    val model = remember(store) { RosterViewsModel(listOf(store)) }
     var open by remember { mutableStateOf(false) }
     LaunchedEffect(model) { model.refresh() }
     SecondaryButton({ open = true }, label = {
