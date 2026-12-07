@@ -303,8 +303,8 @@ private enum class Trailing { Interrupt, Stop, Call, Send }
     CodyncSheet(if (repliesOpen) bot.id else null, { repliesOpen = false }) { id ->
         SavedRepliesSheet(store, id, typed, { incoming -> text.setTextAndPlaceCursorAtEnd(if (SlashCommands.query(typed) != null) incoming else typed + incoming) }, { repliesOpen = false })
     }
-    CodyncSheet(templatesOpen, { templatesOpen = false }) { open ->
-        if (open) PromptTemplatesSheet(store, bot.id, { incoming ->
+    CodyncSheet(if (templatesOpen) bot.id else null, { templatesOpen = false }) { id ->
+        PromptTemplatesSheet(store, id, { incoming ->
             text.setTextAndPlaceCursorAtEnd(if (typed.trim().startsWith("/")) incoming else if (typed.isEmpty()) incoming else "$typed\n$incoming")
         }, { templatesOpen = false })
     }
