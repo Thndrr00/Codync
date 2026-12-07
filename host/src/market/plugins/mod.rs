@@ -34,6 +34,7 @@ pub const METHODS: &[&str] = &[
     "pluginReviewQueue",
     "pluginReview",
     "pluginDiff",
+    "pluginFilePair",
     "installPlugin",
     "approvePlugin",
     "revokePlugin",
