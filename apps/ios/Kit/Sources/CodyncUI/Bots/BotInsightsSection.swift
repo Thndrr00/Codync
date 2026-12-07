@@ -54,6 +54,10 @@ struct BotInsightsSection: View {
                     Text(groups.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Members")): \(groups.members)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Lead")): \(groups.lead)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let focusedwindow = insights.focusedwindow
+                    Text(focusedwindow.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("App")): \(focusedwindow.app.isEmpty ? "-" : focusedwindow.app)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Title")): \(focusedwindow.title.isEmpty ? "-" : focusedwindow.title)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

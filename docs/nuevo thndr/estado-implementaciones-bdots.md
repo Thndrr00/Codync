@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Ventana en primer plano de AppuBot (22 adiciones + UI en 4 clientes)
+
+`bdots_foreground.rs` añade 15 helpers puros y 7 constantes adaptados de
+`apps/desktop/src/main/core/services/foreground.ts` de **AppuBot** (Apache 2.0): lectura del id de la
+ventana activa desde `xprop` (`0x0` es nadie), propiedades `xprop` con su nombre y valor (saltando «not
+found»), cadenas entrecomilladas con `\"`, `\\` y escapes octales en UTF-8, la app por la clase de
+`WM_CLASS`, el título por `_NET_WM_NAME` y si no `WM_NAME`, el pid, si una app es la pantalla de bloqueo,
+la respuesta del script de PowerShell (`id`, `pid`, app y título en base64 para que la página de código
+de la consola no rompa acentos), el «ready» del script, la petición de un id, si la ventana es la propia
+de la app, cómo se describe la ventana («firefox · Docs», «This app», «The lock screen», «Nothing in
+front»), el id siguiente y el propio script de Windows. El endpoint `botInsights` añade el campo
+`focusedwindow`; la sección «Window in front» se muestra en los cuatro clientes. Reutiliza
+`bdots_agent_input`, `bdots_desk` y `bdots_mcp_remote::base64url`; no duplica el decodificador.
+
 ## Salas de bots de AppuBot (29 adiciones + UI en 4 clientes)
 
 `bdots_groups.rs` añade 20 helpers puros y 9 constantes adaptados de `packages/chat-core/src/groups.ts`

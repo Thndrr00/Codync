@@ -5125,6 +5125,31 @@ fn groups_view() -> Value {
     })
 }
 
+/// The window in front, from AppuBot's teach-mode reader.
+fn foreground_view() -> Value {
+    use crate::bdots_foreground as f;
+
+    let xprop = "WM_CLASS(STRING) = \"navigator\", \"firefox\"\n\
+                 _NET_WM_NAME(UTF8_STRING) = \"Docs\"\n\
+                 _NET_WM_PID(CARDINAL) = 4321\n";
+    let info = f::parse_xprop_window(xprop);
+    let active = f::parse_active_window_id("_NET_ACTIVE_WINDOW: window id # 0x3a00007");
+    let answer = f::parse_ps_line("42\t4321\tZmlyZWZveA==\tRG9jcw==").unwrap_or(Value::Null);
+    let own = f::is_own_window(&info, Some(4321));
+    json!({
+        "headline": format!("{} · {}", f::describe(&info, None), active.unwrap_or_default()),
+        "tone": if own { "secondary" } else { "good" },
+        "icon": "macwindow.on.rectangle",
+        "app": info["app"],
+        "title": info["title"],
+        "own": own,
+        "answer": answer["id"],
+        "apps": f::summary("linux", 1, own).len(),
+        "line": f::describe(&info, None),
+        "summary": f::summary("linux", 1, own),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5385,6 +5410,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "computerrules": computer_rules_view(),
         "storage": storage_view(),
         "groups": groups_view(),
+        "focusedwindow": foreground_view(),
         "description": description,
         "model": model,
         "provider": provider,

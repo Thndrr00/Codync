@@ -90,6 +90,7 @@ mod bdots_fallbacks;
 mod bdots_files;
 mod bdots_flow;
 mod bdots_fonts;
+mod bdots_foreground;
 mod bdots_forge_card;
 mod bdots_frame_gate;
 mod bdots_fresh;

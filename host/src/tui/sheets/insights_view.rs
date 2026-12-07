@@ -146,6 +146,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let focusedwindow = &data["focusedwindow"];
+    if focusedwindow.is_object() {
+        line(buf, &mut y, tr("Window in front").into_owned(), t.bold.patch(t.panel));
+        let headline = focusedwindow["headline"].as_str().unwrap_or("");
+        let own = focusedwindow["own"].as_bool().unwrap_or(false);
+        line(buf, &mut y, format!("{headline} - own {own}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

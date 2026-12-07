@@ -207,6 +207,7 @@ public struct BotInsights: Decodable, Sendable {
     public let computerrules: InsightComputerRules
     public let storage: InsightStorage
     public let groups: InsightGroups
+    public let focusedwindow: InsightFocusedWindow
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -317,6 +318,20 @@ public struct InsightGroups: Decodable, Sendable {
     public let tile: Int
     public let preview: String
     public let reply: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the window in front.
+public struct InsightFocusedWindow: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let app: String
+    public let title: String
+    public let own: Bool
+    public let answer: Int
+    public let apps: Int
+    public let line: String
     public let summary: [InsightSummaryRow]
 }
 

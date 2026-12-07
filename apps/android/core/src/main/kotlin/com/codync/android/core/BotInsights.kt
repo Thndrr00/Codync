@@ -210,6 +210,7 @@ data class BotInsights(
     val computerrules: InsightComputerRules = InsightComputerRules(),
     val storage: InsightStorage = InsightStorage(),
     val groups: InsightGroups = InsightGroups(),
+    val focusedwindow: InsightFocusedWindow = InsightFocusedWindow(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -265,6 +266,15 @@ data class InsightGroups(
     val members: Long = 0, val mentions: Long = 0, val answering: Long = 0,
     val lead: String = "", val paused: Boolean = false, val tile: Long = 0,
     val preview: String = "", val reply: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the window in front. */
+@Serializable
+data class InsightFocusedWindow(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val app: String = "", val title: String = "", val own: Boolean = false,
+    val answer: Long = 0, val apps: Long = 0, val line: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

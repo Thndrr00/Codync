@@ -87,6 +87,13 @@ import com.codync.android.design.*
                 row { ValueRow("Mentions", groups.mentions.toString()) }
                 row { ValueRow("Paused", if (groups.paused) "Yes" else "No") }
             }
+            val focusedwindow = insights.focusedwindow
+            CardSection("Window in front") {
+                row { Text(focusedwindow.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("App", focusedwindow.app.ifEmpty { "-" }) }
+                row { ValueRow("Title", focusedwindow.title.ifEmpty { "-" }) }
+                row { ValueRow("Own window", if (focusedwindow.own) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

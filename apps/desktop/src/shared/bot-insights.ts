@@ -76,6 +76,19 @@ export interface InsightGroups {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightFocusedWindow {
+  headline: string
+  tone: string
+  icon: string
+  app: string
+  title: string
+  own: boolean
+  answer: number
+  apps: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -2935,6 +2948,7 @@ export interface BotInsights {
   computerrules: InsightComputerRules
   storage: InsightStorage
   groups: InsightGroups
+  focusedwindow: InsightFocusedWindow
   routines: InsightRoutine[]
   usage: {
     used: number
