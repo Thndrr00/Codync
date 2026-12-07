@@ -207,8 +207,9 @@ impl Team {
             rows.push((("No tasks yet".into(), "t creates one".into()), None));
         }
         for (index, task) in tasks.iter().enumerate() {
+            let (title, detail) = task_line(task);
             let marker = if self.focus == Some(Focus::Task(index)) { "▸" } else { " " };
-            rows.push((format!("{marker} {}", task_line(task)), Some(Focus::Task(index))));
+            rows.push(((format!("{marker} {title}"), detail), Some(Focus::Task(index))));
         }
         rows.push((("Handoffs".into(), String::new()), None));
         let handoffs = self.handoffs();
@@ -271,8 +272,9 @@ impl Team {
             rows.push((("No tasks yet".into(), "t creates one".into()), None));
         }
         for (index, task) in tasks.iter().enumerate() {
+            let (title, detail) = task_line(task);
             let marker = if self.focus == Some(Focus::Task(index)) { "▸" } else { " " };
-            rows.push((format!("{marker} {}", task_line(task)), Some(Focus::Task(index))));
+            rows.push(((format!("{marker} {title}"), detail), Some(Focus::Task(index))));
         }
     }
 
@@ -883,9 +885,9 @@ mod tests {
     fn the_task_page_orders_the_cards_the_same_way_the_host_does() {
         let mut team = board();
         team.page = TeamPage::Tasks;
-        let labels: Vec<String> = team.rows().into_iter().map(|((label, _), _)| label).collect();
-        let ship = labels.iter().position(|label| label == "▸ Ship").unwrap();
-        let docs = labels.iter().position(|label| label == "  Docs").unwrap();
+        let labels: Vec<String> = team.rows().into_iter().map(|((label, _), _)| label.trim().to_owned()).collect();
+        let ship = labels.iter().position(|label| label == "Ship").unwrap();
+        let docs = labels.iter().position(|label| label == "Docs").unwrap();
         assert!(docs < ship, "a blocked card comes first in the board's own order");
 
         team.board_sort = "title";
