@@ -62,7 +62,14 @@ impl App {
         if s.busy {
             return Some(Overlay::MessageEdit(s));
         }
-        let versions = s.versions.as_deref().unwrap_or_default();
+        let count = s.versions.as_ref().map_or(0, Vec::len);
+        // The version under the cursor, read before the box changes.
+        let picked = s
+            .versions
+            .as_ref()
+            .and_then(|versions| versions.get(s.cursor))
+            .and_then(|version| version["version"].as_u64())
+            .and_then(|number| u32::try_from(number).ok());
         match key.code {
             KeyCode::Tab => s.field = 1 - s.field,
             KeyCode::Char('s') if key.modifiers.contains(KeyModifiers::CONTROL) && s.text.text.trim().is_empty() => {
@@ -85,23 +92,19 @@ impl App {
                 None
             }
             KeyCode::Char('r') if s.field == 0 => {
-                if let Some(version) = versions.get(s.cursor) {
-                    if let Some(number) = version["version"].as_u64().and_then(|v| u32::try_from(v).ok()) {
-                        s.busy = true;
-                        self.call(
-                            "restoreMessage",
-                            json!({"botId": s.bot, "entryId": s.id, "version": number}),
-                            After::MessageEdited,
-                        );
-                        return None;
-                    }
+                if let Some(number) = picked {
+                    s.busy = true;
+                    self.call(
+                        "restoreMessage",
+                        json!({"botId": s.bot, "entryId": s.id, "version": number}),
+                        After::MessageEdited,
+                    );
+                    return None;
                 }
                 Some(Overlay::MessageEdit(s))
             }
             KeyCode::Char('d') if s.field == 0 => {
-                if let Some(version) = versions.get(s.cursor)
-                    && let Some(number) = version["version"].as_u64().and_then(|v| u32::try_from(v).ok())
-                {
+                if let Some(number) = picked {
                     s.busy = true;
                     self.call(
                         "messageEditDiff",
@@ -112,7 +115,7 @@ impl App {
                 Some(Overlay::MessageEdit(s))
             }
             KeyCode::Down | KeyCode::Char('j') if s.field == 0 => {
-                s.cursor = (s.cursor + 1).min(versions.len().saturating_sub(1));
+                s.cursor = (s.cursor + 1).min(count.saturating_sub(1));
                 Some(Overlay::MessageEdit(s))
             }
             KeyCode::Up | KeyCode::Char('k') if s.field == 0 => {
