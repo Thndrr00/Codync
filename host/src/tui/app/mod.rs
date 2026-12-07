@@ -108,6 +108,8 @@ pub struct App {
     pub reading_anchors: HashMap<String, (i64, f64)>,
     /// Drafts another device changed while this terminal had newer text.
     pub draft_conflicts: HashMap<String, DraftConflict>,
+    /// Routines and drafts this terminal wrote while the computer was unreachable.
+    pub offline: super::offline::OfflineStore,
     /// When the reader last moved the chat; saved after a short pause.
     pub reading_changed: Option<Instant>,
     /// The `/` list's highlighted row and the draft it was picked for.
@@ -219,6 +221,7 @@ impl App {
             synced_revisions: HashMap::new(),
             reading_anchors: HashMap::new(),
             draft_conflicts: HashMap::new(),
+            offline: super::offline::OfflineStore::empty(&url),
             reading_changed: None,
             slash_pick: (String::new(), 0),
             files: HashMap::new(),
@@ -439,6 +442,83 @@ impl App {
     pub fn push_draft_conflict(&mut self, bot: &str) {
         if let Some(conflict) = self.draft_conflicts.get(bot).cloned() {
             self.overlays.push(Overlay::DraftConflict(conflict));
+        }
+    }
+
+    /// Keeps a routine this terminal tried to save while the computer was away, so the
+    /// next reconnect reconciles it (and its nonce maps to one routine).
+    pub fn queue_routine_offline(&mut self, bot: &str, nonce: &str, name: &str, body: Value) {
+        self.offline.queue_mut().put(super::offline::QueuedOperation::routine(bot, nonce, name, body));
+        self.save_offline();
+        self.flash("Saved on this terminal; the next run syncs when the computer answers");
+    }
+
+    /// Keeps a draft edited while the computer was unreachable.
+    pub fn queue_draft_offline(&mut self, bot: &str, base_rev: i64, text: &str) {
+        self.offline.queue_mut().put(super::offline::QueuedOperation::draft(bot, base_rev, text));
+        self.save_offline();
+    }
+
+    fn save_offline(&self) {
+        // A test app (and an unnamed URL) keeps the queue in memory only.
+        if self.url.is_empty() {
+            return;
+        }
+        if let Err(error) = self.offline.save() {
+            tracing::warn!(error = %error, "couldn't save this terminal's offline queue");
+        }
+    }
+
+    /// Asks the computer what it already saw of everything written offline; its answer opens
+    /// the conflict sheet for what it can't apply.
+    pub fn reconcile_offline(&mut self) {
+        if self.offline.queue().is_empty() {
+            return;
+        }
+        self.call("offlineReconcile", self.offline.queue().reconcile_body(), After::OfflineReconciled);
+    }
+
+    /// Applies the computer's answer: an applied operation goes, a conflict opens the sheet,
+    /// and a pending one replays through its normal method.
+    pub fn offline_reconciled(&mut self, value: &Value) {
+        let results: Vec<super::offline::ReconcileResult> = value["results"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|result| serde_json::from_value(result.clone()).ok())
+            .collect();
+        let mut conflicts = Vec::new();
+        for result in results {
+            let Some(operation) = self.offline.queue().all().iter().find(|op| op.id == result.id).cloned() else {
+                continue;
+            };
+            match result.status.as_str() {
+                "applied" => self.offline.queue_mut().remove(&result.id),
+                "conflict" => {
+                    if let Some(reason) = result.conflict() {
+                        conflicts.push(super::manage::OfflineConflict::new(&operation, reason, &result.result));
+                    }
+                    // The queued copy goes: the person picks in the sheet, which writes its choice.
+                    self.offline.queue_mut().remove(&result.id);
+                }
+                // Safe to repeat: replay the routine with the nonce the host already mapped.
+                _ => {
+                    if let Some(body) = operation.routine.clone() {
+                        self.call("saveRoutine", body, After::Nothing);
+                    } else if let (Some(draft), Some(base)) = (operation.draft.clone(), operation.base_rev) {
+                        self.call(
+                            "saveSyncedDraft",
+                            json!({"botId": operation.bot_id, "draft": draft, "baseRev": base}),
+                            After::DraftSaved(operation.bot_id.clone()),
+                        );
+                    }
+                    self.offline.queue_mut().remove(&result.id);
+                }
+            }
+        }
+        self.save_offline();
+        if !conflicts.is_empty() {
+            self.overlays.push(Overlay::OfflineConflicts(super::manage::OfflineConflictSheet::new(conflicts)));
         }
     }
 

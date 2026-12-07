@@ -143,6 +143,38 @@ async fn the_notification_sheet_edits_the_computers_document() {
 }
 
 #[tokio::test]
+async fn offline_routines_and_drafts_open_the_conflict_sheet_and_write_a_choice() {
+    use crossterm::event::{KeyCode, KeyEvent};
+    use ratatui::{Terminal, backend::TestBackend};
+    let mut app = test_app();
+    // What the terminal wrote while the computer was away: a routine and a draft.
+    app.queue_routine_offline("b", "n1", "Nightly", json!({"botId": "b", "name": "Nightly", "instruction": "Ship it"}));
+    app.queue_draft_offline("b", 4, "typed offline");
+    assert_eq!(app.offline.queue().len(), 2);
+    // The host says the routine's name already exists and the draft was edited elsewhere.
+    app.offline_reconciled(&json!({"results": [
+        {"id": "routine:n1", "kind": "routine", "status": "conflict",
+            "result": {"reason": "A routine with this name already exists.", "routine": {"name": "Nightly", "instruction": "Old"}}},
+        {"id": "draft:b", "kind": "draft", "status": "conflict",
+            "result": {"reason": "Another device edited this draft.", "draft": "theirs"}}
+    ]}));
+    let Some(Overlay::OfflineConflicts(sheet)) = app.overlays.last() else { panic!("the conflict sheet opens") };
+    assert_eq!(sheet.conflicts.len(), 2);
+    assert_eq!(sheet.current().expect("the first conflict").kind, "routine");
+    // Keep the computer's routine; the sheet then shows the draft.
+    app.on_key(KeyEvent::from(KeyCode::Right));
+    app.on_key(KeyEvent::from(KeyCode::Enter));
+    let Some(Overlay::OfflineConflicts(sheet)) = app.overlays.last() else { panic!("still open on the draft") };
+    assert_eq!(sheet.conflicts.len(), 1);
+    assert_eq!(sheet.current().expect("the draft").kind, "draft");
+    // The sheet draws without panicking.
+    let mut terminal = Terminal::new(TestBackend::new(100, 30)).expect("terminal");
+    terminal.draw(|frame| crate::tui::view::draw(frame, &mut app)).expect("draw the conflict sheet");
+    app.on_key(KeyEvent::from(KeyCode::Esc));
+    assert!(app.offline.queue().is_empty(), "an answered conflict leaves the queue");
+}
+
+#[tokio::test]
 async fn the_notification_sheet_reads_the_saved_document_and_pending_summary() {
     use crate::tui::manage::NotifySheet;
     let mut app = test_app();

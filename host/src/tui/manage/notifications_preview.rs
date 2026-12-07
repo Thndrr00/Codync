@@ -52,18 +52,18 @@ impl DigestPreviewView {
 
 /// One device's channel, summary and window, edited as its own list.
 pub struct DeviceRulesSheet {
+    /// The device's position in the rules sheet's `device_rules`.
     pub index: usize,
+    /// A copy of the rule being edited, so the sheet draws on its own and every change is
+    /// written back to the rules sheet below it.
+    pub rule: crate::store::sync::DeviceRuleOverride,
     pub cursor: usize,
     pub error: Option<String>,
 }
 
 impl DeviceRulesSheet {
-    pub fn at(index: usize) -> Self {
-        Self { index, cursor: 0, error: None }
-    }
-
-    pub fn current(&self) -> DeviceField {
-        [DeviceField::Channel, DeviceField::Digest, DeviceField::QuietStart, DeviceField::QuietEnd][self.cursor.min(3)]
+    pub fn at(index: usize, rule: crate::store::sync::DeviceRuleOverride) -> Self {
+        Self { index, rule, cursor: 0, error: None }
     }
 }
 
@@ -87,20 +87,27 @@ impl App {
             }
             KeyCode::Down | KeyCode::Char('j') => sheet.cursor = (sheet.cursor + 1).min(fields.len() - 1),
             KeyCode::Up | KeyCode::Char('k') => sheet.cursor = sheet.cursor.saturating_sub(1),
-            KeyCode::Left | KeyCode::Char('h') => self.cycle_device_field(sheet.index, fields[sheet.cursor], -1),
+            KeyCode::Left | KeyCode::Char('h') => self.cycle_device_field(&mut sheet, fields[sheet.cursor], -1),
             KeyCode::Right | KeyCode::Char('l') | KeyCode::Char(' ') | KeyCode::Enter => {
-                self.cycle_device_field(sheet.index, fields[sheet.cursor], 1)
+                self.cycle_device_field(&mut sheet, fields[sheet.cursor], 1)
             }
             _ => {}
         }
         Some(Overlay::DeviceRules(sheet))
     }
 
-    fn cycle_device_field(&mut self, index: usize, field: DeviceField, delta: isize) {
-        if let Some(Overlay::Notifications(sheet)) =
-            self.overlays.iter_mut().rev().find(|overlay| matches!(overlay, Overlay::Notifications(_)))
+    /// One step through a field: the rules sheet's document below takes the value, and the
+    /// device sheet's copy mirrors it for its own draw.
+    fn cycle_device_field(&mut self, sheet: &mut Box<DeviceRulesSheet>, field: DeviceField, delta: isize) {
+        let index = sheet.index;
+        if let Some(Overlay::Notifications(rules)) =
+            self.overlays.iter_mut().find(|overlay| matches!(overlay, Overlay::Notifications(_)))
         {
-            sheet.cycle_device_field(index, field, delta);
+            rules.cycle_device_field(index, field, delta);
+            if let Some(saved) = rules.settings.device_rules.get(index) {
+                sheet.rule = saved.clone();
+                rules.dirty = true;
+            }
         }
     }
 

@@ -70,6 +70,8 @@ pub enum After {
     DraftSaved(String),
     /// One chat's reading position reached the host.
     ReadingSaved,
+    /// `offlineReconcile`: what the computer saw of the operations written offline.
+    OfflineReconciled,
     /// `testApprovalRule`: what the host says about a command tried in the rules sheet.
     RuleTest,
     /// `securityProfiles`.

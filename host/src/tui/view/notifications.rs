@@ -3,6 +3,7 @@
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
+use ratatui::style::Modifier;
 
 use super::super::app::App;
 use super::super::l10n::tr;
@@ -12,6 +13,7 @@ use super::super::manage::{
 use super::buffer::{centered, frame_box, put, restyle};
 use super::overlay::input_line;
 use super::style::theme;
+use crate::tui::md::truncate;
 
 pub(super) fn notifications(buf: &mut Buffer, area: Rect, app: &App, sheet: &NotifySheet) {
     let t = theme();
@@ -197,10 +199,9 @@ pub(super) fn digest_preview(buf: &mut Buffer, area: Rect, preview: &super::supe
 }
 
 /// One device's own channel, summary and quiet window, edited in place.
-pub(super) fn device_rules(buf: &mut Buffer, area: Rect, sheet: &NotifySheet, index: usize, cursor: usize) {
+pub(super) fn device_rules(buf: &mut Buffer, area: Rect, rule: &crate::store::sync::DeviceRuleOverride, cursor: usize) {
     let t = theme();
     let r = centered(area, 72, 12);
-    let Some(rule) = sheet.settings.device_rules.get(index) else { return };
     let title = format!("{} · {}", tr("This device only"), rule.name);
     let inner = frame_box(buf, r, t.text, t.panel, Some((title.as_str(), t.text)));
     put(
@@ -228,6 +229,72 @@ pub(super) fn device_rules(buf: &mut Buffer, area: Rect, sheet: &NotifySheet, in
         inner.bottom() - 1,
         inner.width,
         tr("↑↓ move  ←→ change  esc saves and closes").as_ref(),
+        t.dim.patch(t.panel),
+    );
+}
+
+/// The terminal's offline queue conflicts, one at a time: the reason and the two choices.
+pub(super) fn offline_conflicts(buf: &mut Buffer, area: Rect, sheet: &super::super::manage::OfflineConflictSheet) {
+    let t = theme();
+    let r = centered(area, 74, 14);
+    let count = sheet.conflicts.len();
+    let title = format!("{} ({}/{})", tr("Saved offline"), sheet.cursor + 1, count.max(1));
+    let inner = frame_box(buf, r, t.text, t.panel, Some((title.as_str(), t.text)));
+    let Some(conflict) = sheet.current() else { return };
+    let mut y = inner.y;
+    put(buf, inner.x, y, inner.width, &tr(&conflict.reason), t.amber.patch(t.panel));
+    y += 2;
+    let mine = if conflict.kind == "routine" { "This terminal's routine:" } else { "This terminal's draft:" };
+    put(buf, inner.x, y, inner.width, tr(mine).as_ref(), t.secondary.patch(t.panel));
+    put(buf, inner.x, y + 1, inner.width, &truncate(&conflict.local, usize::from(inner.width)), t.text.patch(t.panel));
+    put(buf, inner.x, y + 3, inner.width, tr("The computer's:").as_ref(), t.secondary.patch(t.panel));
+    put(
+        buf,
+        inner.x,
+        y + 4,
+        inner.width,
+        &truncate(&conflict.remote_text(), usize::from(inner.width)),
+        t.text.patch(t.panel),
+    );
+    // A rename being typed for a routine that would be saved as new.
+    if let Some(editor) = &sheet.rename {
+        put(
+            buf,
+            inner.x,
+            inner.bottom() - 3,
+            inner.width,
+            tr("New name, enter to save:").as_ref(),
+            t.secondary.patch(t.panel),
+        );
+        let field = Rect::new(inner.x, inner.bottom() - 2, inner.width, 1);
+        input_line(buf, field, inner.bottom() - 2, editor, "Routine name", true, false);
+        return;
+    }
+    let choices = conflict.choices();
+    let mine_style = if conflict.choice == 0 { t.sel } else { t.btn };
+    let theirs_style = if conflict.choice == 1 { t.sel } else { t.btn };
+    let x = put(
+        buf,
+        inner.x,
+        inner.bottom() - 2,
+        26,
+        &format!(" {} ", tr(choices[0])),
+        mine_style.add_modifier(Modifier::BOLD),
+    );
+    put(
+        buf,
+        x + 2,
+        inner.bottom() - 2,
+        26,
+        &format!(" {} ", tr(choices[1])),
+        theirs_style.add_modifier(Modifier::BOLD),
+    );
+    put(
+        buf,
+        inner.x,
+        inner.bottom() - 1,
+        inner.width,
+        tr("left/right choose  enter confirms  esc closes").as_ref(),
         t.dim.patch(t.panel),
     );
 }

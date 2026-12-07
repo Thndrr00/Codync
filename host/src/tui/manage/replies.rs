@@ -620,6 +620,34 @@ impl App {
         }
     }
 
+    /// Whether `e` is a connection failure (the text `net::Client::call` carries when the host
+    /// can't be reached), not a refusal the person must fix.
+    fn offline_failure(&self, e: &str) -> bool {
+        e.contains("Can't reach codync-host")
+    }
+
+    /// Saves the routine in the open form to this terminal's offline queue, so the next
+    /// reconnect reconciles it (and its nonce maps to one routine on the computer).
+    fn queue_routine_form_offline(&mut self) {
+        let Some(Overlay::Routine(f)) = self.overlays.iter().rev().find(|o| matches!(o, Overlay::Routine(_))) else {
+            return;
+        };
+        let (bot, name) = (f.bot.clone(), f.name.text.trim().to_owned());
+        if name.is_empty() {
+            return;
+        }
+        let mut body = json!({"botId": f.bot, "name": name, "instruction": f.instruction.text.trim()});
+        if f.original.is_array() {
+            body["triggers"] = f.original.clone();
+        }
+        if let Some(id) = &f.id {
+            body["id"] = id.clone().into();
+        }
+        let nonce = uuid::Uuid::new_v4().to_string();
+        body["clientNonce"] = nonce.clone().into();
+        self.queue_routine_offline(&bot, &nonce, &name, body);
+    }
+
     fn sheet_error(&mut self, r: &Reply, e: String) {
         if let Reply::MemoryWorkbench(bot, changed) = r {
             self.memory_workbench_reply(bot, *changed, Err(e));
@@ -816,7 +844,12 @@ impl App {
             Reply::RoutineSaved => {
                 if let Some(Overlay::Routine(f)) = self.overlays.last_mut() {
                     f.saving = false;
-                    f.error = Some(e);
+                    f.error = Some(e.clone());
+                }
+                // Only a connection failure is queued: a host that refused the save would
+                // refuse the replay too, and the form keeps its error for the person to fix.
+                if self.offline_failure(&e) {
+                    self.queue_routine_form_offline();
                 }
             }
             Reply::FieldsSaved => match self.overlays.last_mut() {

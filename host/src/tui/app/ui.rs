@@ -71,6 +71,8 @@ pub enum Action {
     Network,
     Rules,
     Notifications,
+    /// Work this terminal wrote while the computer was away, still waiting to sync.
+    Offline,
     Channels,
     Beliefs,
     Proposals,
@@ -88,7 +90,7 @@ pub enum Action {
     Appearance(super::super::appearance::Appearance),
 }
 
-pub const ACTIONS: [(&str, &str, Action); 41] = [
+pub const ACTIONS: [(&str, &str, Action); 42] = [
     ("New bot…", "n", Action::NewBot),
     ("New group chat…", "m", Action::NewGroup),
     ("Extensions: agents, connectors, skills…", "A", Action::Market),
@@ -113,6 +115,7 @@ pub const ACTIONS: [(&str, &str, Action); 41] = [
     ("Network: your other computers…", "N", Action::Network),
     ("Approval rules of this bot…", "", Action::Rules),
     ("Notification rules: quiet hours, the daily summary and per device…", "", Action::Notifications),
+    ("Saved offline: sync routines and drafts written while the computer was away…", "", Action::Offline),
     ("Channels: Telegram and Slack…", "", Action::Channels),
     ("What this bot knows about you…", "", Action::Beliefs),
     ("Skills this bot proposes…", "", Action::Proposals),
@@ -633,6 +636,8 @@ pub enum Overlay {
     DigestPreview(super::super::manage::DigestPreviewView),
     /// One device's own channel, summary and quiet window.
     DeviceRules(Box<super::super::manage::DeviceRulesSheet>),
+    /// Work this terminal wrote while the computer was away, that the computer couldn't apply.
+    OfflineConflicts(Box<super::super::manage::OfflineConflictSheet>),
     /// "Always allow" on a card: the rule to keep, to edit.
     Always(Box<super::always::AlwaysSheet>),
 }

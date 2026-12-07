@@ -35,6 +35,16 @@ and reading positions) across a relaunch. The terminal keeps its draft and readi
 position in its session and writes them as soon as the computer answers; a draft that
 two devices changed opens the same **Keep mine** / **Use theirs** choice in the terminal.
 
+The terminal also keeps a small queue of its own (`tui-offline-<host>.json`, beside the
+drafts) for the work it writes while the computer is away: a routine it saves and a draft
+it edits. On the next connect it sends them to `offlineReconcile`; an applied one goes, a
+pending routine replays through `saveRoutine` with its `clientNonce` (so the host maps it
+to one routine) and a pending draft through `saveSyncedDraft`, and a conflict opens
+**Saved offline** (the action list's row, or automatically on reconnect): the terminal's
+side beside the computer's, with **Save as a new routine** / **Keep the computer's** for a
+routine and **Keep mine** / **Use theirs** for a draft. Saving a routine as new asks for a
+name the computer doesn't already have.
+
 ## Global search (43)
 
 `globalSearch {query}` returns bots, messages, artifacts, workspace files, routines and
@@ -141,5 +151,7 @@ package tests cover notification actions and the Live Activity progress payload.
 tests cover notification rules, the per-device override and the summary preview
 (`sync.test.ts` and `notification-preview.test.ts` run in the desktop's `npm test`). The
 terminal writes drafts, reading anchors and draft conflicts through the same host methods,
-and edits notification rules, their per-device overrides and the summary preview through the
-same `notificationRules` document as the other clients.
+edits notification rules, their per-device overrides and the summary preview through the
+same `notificationRules` document as the other clients, and its own tests cover the
+offline queue's draft coalescing, the conflict's reason, and the per-device override and
+summary preview sheets.

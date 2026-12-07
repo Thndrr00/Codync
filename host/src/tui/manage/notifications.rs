@@ -400,8 +400,11 @@ impl App {
                     return None;
                 }
                 Some(NotifyRow::Device(index)) => {
+                    let rule = sheet.settings.device_rules.get(index).cloned();
                     self.overlays.push(Overlay::Notifications(sheet));
-                    self.overlays.push(Overlay::DeviceRules(Box::new(DeviceRulesSheet::at(index))));
+                    if let Some(rule) = rule {
+                        self.overlays.push(Overlay::DeviceRules(Box::new(DeviceRulesSheet::at(index, rule))));
+                    }
                     return None;
                 }
                 _ => sheet.cycle(self, 1),
