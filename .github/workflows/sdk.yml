@@ -28,4 +28,5 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm test
       - run: npm run typecheck
+      - run: node --input-type=module -e "import('./index.mjs').then(m => console.log(Object.keys(m).sort().join(',')))"
       - run: npm pack --dry-run

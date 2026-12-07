@@ -6,7 +6,7 @@ export class HostError extends Error {
 }
 
 /** The event kinds an event webhook can subscribe to. */
-export const eventKinds = Object.freeze(['bot', 'entry', 'artifact'])
+export const eventKinds = Object.freeze(['bot', 'entry', 'artifact', 'routine', 'approval', 'report'])
 
 /** The host token is a local owner credential. Never put it in a remote URL or a browser bundle. */
 export class HostClient {
@@ -45,8 +45,11 @@ export class HostClient {
   async submitProblemReport(body, { signal } = {}) { return this.call('submitProblemReport', body, { signal }) }
   /** Tries a failed report again now, with the content the person previewed. */
   async retryProblemReport(id, { signal } = {}) { return this.call('retryProblemReport', { id }, { signal }) }
+  /** Every event webhook this computer has, the kinds it offers, and the first one flat. */
   async eventWebhooks({ signal } = {}) { return this.call('eventWebhooks', {}, { signal }) }
+  /** Saves a webhook: edits `id`, adds one with `create`, and removes it when `url` is empty. */
   async setEventWebhook(body, { signal } = {}) { return this.call('setEventWebhook', body, { signal }) }
+  async deleteEventWebhook(id, { signal } = {}) { return this.call('deleteEventWebhook', { id }, { signal }) }
   async #json(path, init) {
     const response = await this.#fetch(new URL(path, this.#base), {
       ...init, redirect: 'error', headers: { Authorization: `Bearer ${this.#token}`, 'Content-Type': 'application/json' },
@@ -108,7 +111,7 @@ export function verifyEventWebhook(body, signature, secret, { now = Date.now(), 
   const expected = createHmac('sha256', secret).update(bytes).digest()
   if (!timingSafeEqual(expected, Buffer.from(signature.slice(7), 'hex'))) throw new Error('Invalid webhook signature')
   const value = JSON.parse(bytes.toString('utf8'))
-  if (value.version !== 1 || !['bot', 'entry', 'artifact'].includes(value.event)
+  if (value.version !== 1 || !eventKinds.includes(value.event)
     || typeof value.id !== 'string' || typeof value.entityId !== 'string'
     || !Number.isSafeInteger(value.rev) || !Number.isSafeInteger(value.at)
     || Math.abs(now - value.at) > toleranceMs) throw new Error('Invalid or expired webhook event')
