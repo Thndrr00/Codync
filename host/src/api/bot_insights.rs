@@ -5234,6 +5234,33 @@ fn pair_grants_view() -> Value {
     })
 }
 
+/// The bots reached from outside the app, from AppuBot.
+fn outside_api_view() -> Value {
+    use crate::bdots_outside_api as a;
+
+    let key = a::new_bot_key(&[7_u8; a::KEY_BYTES]);
+    let hint = a::key_hint(&key);
+    let keys = vec![json!({"botId": "b1", "hint": hint, "createdAt": 1_000, "lastUsedAt": 301_000})];
+    let rows = a::key_rows(&keys, &["b1".to_owned()]);
+    let access = a::mcp_access(4317, &a::new_mcp_key(&[3_u8; a::KEY_BYTES]));
+    let on = a::mcp_on(Some(&access));
+    let refusal = a::route_refusal("public", true);
+    json!({
+        "headline": format!("{} · {} · {}", rows.len(), a::api_url(4317), a::ROUTES.len()),
+        "tone": if refusal.is_some() { "good" } else { "secondary" },
+        "icon": "key.horizontal",
+        "keys": rows.len(),
+        "mcp": on,
+        "tailscale": a::route_allowed("tailscale", true),
+        "isPublic": refusal.is_none(),
+        "url": a::api_url(4317),
+        "hint": rows.first().and_then(|row| row["hint"].as_str()).unwrap_or(""),
+        "hash": a::key_hash(&key).chars().take(12).collect::<String>(),
+        "idle": rows.first().and_then(|row| row["idle"].as_str()).unwrap_or(""),
+        "summary": a::summary(rows.len(), on, true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5498,6 +5525,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "agentupdates": provider_updates_view(),
         "directapps": direct_apps_view(),
         "pairgrants": pair_grants_view(),
+        "outsideapi": outside_api_view(),
         "description": description,
         "model": model,
         "provider": provider,

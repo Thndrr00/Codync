@@ -214,6 +214,7 @@ data class BotInsights(
     val agentupdates: InsightAgentUpdates = InsightAgentUpdates(),
     val directapps: InsightDirectApps = InsightDirectApps(),
     val pairgrants: InsightPairGrants = InsightPairGrants(),
+    val outsideapi: InsightOutsideApi = InsightOutsideApi(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -306,6 +307,16 @@ data class InsightPairGrants(
     val headline: String = "", val tone: String = "", val icon: String = "",
     val kept: Long = 0, val cap: Long = 0, val full: Long = 0,
     val left: String = "", val refused: Boolean = false, val soonest: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the API reached from outside. */
+@Serializable
+data class InsightOutsideApi(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val keys: Long = 0, val mcp: Boolean = false, val tailscale: Boolean = false,
+    val isPublic: Boolean = false, val url: String = "", val hint: String = "",
+    val hash: String = "", val idle: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

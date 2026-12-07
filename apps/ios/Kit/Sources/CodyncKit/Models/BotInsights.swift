@@ -211,6 +211,7 @@ public struct BotInsights: Decodable, Sendable {
     public let agentupdates: InsightAgentUpdates
     public let directapps: InsightDirectApps
     public let pairgrants: InsightPairGrants
+    public let outsideapi: InsightOutsideApi
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -380,6 +381,22 @@ public struct InsightPairGrants: Decodable, Sendable {
     public let left: String
     public let refused: Bool
     public let soonest: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the API reached from outside.
+public struct InsightOutsideApi: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let keys: Int
+    public let mcp: Bool
+    public let tailscale: Bool
+    public let isPublic: Bool
+    public let url: String
+    public let hint: String
+    public let hash: String
+    public let idle: String
     public let summary: [InsightSummaryRow]
 }
 

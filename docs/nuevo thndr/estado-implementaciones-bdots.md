@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## API exterior de AppuBot (30 adiciones + UI en 4 clientes)
+
+`bdots_outside_api.rs` añade 20 helpers puros y 10 constantes adaptados de
+`apps/desktop/src/main/core/services/outsideApi.ts` de **AppuBot** (Apache 2.0): las claves de los bots
+que se alcanzan desde fuera de la app y la del modo MCP. Da la clave de un bot y la del MCP con sus
+prefijos y 32 bytes en hex, el hash SHA-256 con que se guarda (nunca la clave), la pista que puede
+mostrarse (`ck_bot_…cdef`), si una clave tiene forma de las nuestras y de qué tipo es, la comparación
+en tiempo constante, qué rutas cuentan (`local`, `tailscale` solo si está encendido, nunca `public`) con
+el motivo exacto del rechazo, cuándo hay que reescribir el último uso, la dirección del API, el archivo
+que lee el servidor MCP y la configuración para un cliente MCP, las filas de claves de bots que todavía
+existen con su antigüedad de uso, el reemplazo al crear otra y la revocación de una o de todas, y si el
+MCP está encendido. El endpoint `botInsights` añade el campo `outsideapi`; la sección «Outside API» se
+muestra en los cuatro clientes. Reutiliza `bdots_desk` y el `sha2` que ya usa el host.
+
 ## Concesiones de emparejamiento de AppuBot (19 adiciones + UI en 4 clientes)
 
 `bdots_pair_grants.rs` añade 13 helpers puros y 6 constantes adaptados de

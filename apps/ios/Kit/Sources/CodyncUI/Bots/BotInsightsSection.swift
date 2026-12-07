@@ -70,6 +70,10 @@ struct BotInsightsSection: View {
                     Text(pairgrants.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Kept")): \(pairgrants.kept) / \(pairgrants.cap)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Left")): \(pairgrants.left)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let outsideapi = insights.outsideapi
+                    Text(outsideapi.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Keys")): \(outsideapi.keys)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("MCP")): \(outsideapi.mcp ? L10n.tr("On") : L10n.tr("Off"))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

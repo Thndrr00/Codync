@@ -131,6 +131,21 @@ export interface InsightPairGrants {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightOutsideApi {
+  headline: string
+  tone: string
+  icon: string
+  keys: number
+  mcp: boolean
+  tailscale: boolean
+  isPublic: boolean
+  url: string
+  hint: string
+  hash: string
+  idle: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -2994,6 +3009,7 @@ export interface BotInsights {
   agentupdates: InsightAgentUpdates
   directapps: InsightDirectApps
   pairgrants: InsightPairGrants
+  outsideapi: InsightOutsideApi
   routines: InsightRoutine[]
   usage: {
     used: number

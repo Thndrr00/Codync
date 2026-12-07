@@ -117,6 +117,14 @@ import com.codync.android.design.*
                 row { ValueRow("Next to run out", pairgrants.soonest.ifEmpty { "-" }) }
                 row { ValueRow("Left", pairgrants.left) }
             }
+            val outsideapi = insights.outsideapi
+            CardSection("Outside API") {
+                row { Text(outsideapi.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Keys", outsideapi.keys.toString()) }
+                row { ValueRow("Hint", outsideapi.hint.ifEmpty { "-" }) }
+                row { ValueRow("MCP", if (outsideapi.mcp) "On" else "Off") }
+                row { ValueRow("Address", outsideapi.url) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -185,6 +185,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let outsideapi = &data["outsideapi"];
+    if outsideapi.is_object() {
+        line(buf, &mut y, tr("Outside API").into_owned(), t.bold.patch(t.panel));
+        let headline = outsideapi["headline"].as_str().unwrap_or("");
+        let keys = outsideapi["keys"].as_u64().unwrap_or(0);
+        let mcp = outsideapi["mcp"].as_bool().unwrap_or(false);
+        line(buf, &mut y, format!("{headline} - {keys} keys - mcp {mcp}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));
