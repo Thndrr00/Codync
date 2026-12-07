@@ -208,7 +208,7 @@ impl Team {
         }
         for (index, task) in tasks.iter().enumerate() {
             let marker = if self.focus == Some(Focus::Task(index)) { "▸" } else { " " };
-            rows.push(((format!("{marker} {}", task_line(task)), Some(Focus::Task(index))));
+            rows.push((format!("{marker} {}", task_line(task)), Some(Focus::Task(index))));
         }
         rows.push((("Handoffs".into(), String::new()), None));
         let handoffs = self.handoffs();
@@ -272,7 +272,7 @@ impl Team {
         }
         for (index, task) in tasks.iter().enumerate() {
             let marker = if self.focus == Some(Focus::Task(index)) { "▸" } else { " " };
-            rows.push(((format!("{marker} {}", task_line(task)), Some(Focus::Task(index))));
+            rows.push((format!("{marker} {}", task_line(task)), Some(Focus::Task(index))));
         }
     }
 
@@ -890,7 +890,10 @@ mod tests {
 
         team.board_sort = "title";
         let labels: Vec<String> = team.rows().into_iter().map(|((label, _), _)| label).collect();
-        assert!(labels.iter().position(|label| label.contains("Docs")) < labels.iter().position(|label| label.contains("Ship")));
+        assert!(
+            labels.iter().position(|label| label.contains("Docs"))
+                < labels.iter().position(|label| label.contains("Ship"))
+        );
     }
 
     #[test]
