@@ -9,8 +9,10 @@
     "dev": "wrangler dev --env local",
     "deploy:dev": "wrangler deploy --env dev",
     "deploy:main": "wrangler deploy",
-    "typecheck": "tsc && tsc -p test/e2e",
+    "typecheck": "tsc && tsc -p test/e2e && tsc -p tools",
+
     "test": "vitest run",
+    "backups:orphans": "node --experimental-strip-types --no-warnings tools/backups-orphans.ts",
     "e2e": "node --experimental-strip-types --no-warnings test/e2e/relay.e2e.ts"
   },
   "dependencies": {

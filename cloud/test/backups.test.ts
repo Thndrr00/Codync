@@ -3,6 +3,7 @@
 
 import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { sweepOrphanBackups } from "../src/routes/backups";
 import { AUTHORITY, env, newHost, ORIGIN, type TestHost } from "./helpers";
 import { signRequest } from "./ref";
 
@@ -94,5 +95,67 @@ describe("encrypted backups", () => {
   it("needs a signed request", async () => {
     const response = await SELF.fetch(`${ORIGIN}/v1/host/backups`);
     expect(response.status).toBe(401);
+  });
+});
+
+describe("orphaned backup ciphertext", () => {
+  const AN_HOUR = 3_600_000;
+
+  /** A real upload, so the row, the object and their computer all agree. */
+  async function uploaded(host: TestHost): Promise<{ id: string; key: string }> {
+    const bytes = new TextEncoder().encode(`sealed-${crypto.randomUUID()}`);
+    const id = `bkp-${crypto.randomUUID()}`;
+    const created = await signed(host, "PUT", `/v1/host/backups/${id}?sha256=${await digest(bytes)}`, bytes);
+    expect(created.status).toBe(200);
+    return { id, key: `${host.cid}/${id}` };
+  }
+
+  it("a row whose ciphertext is gone is not an orphan", async () => {
+    const host = await claimedHost();
+    const { key } = await uploaded(host);
+    await env.BACKUPS!.delete(key);
+    const report = await sweepOrphanBackups(env, { dryRun: true, now: Date.now() + 2 * AN_HOUR });
+    expect(report.orphans.map((orphan) => orphan.key)).not.toContain(key);
+  });
+
+  it("finds a ciphertext with no row, and a dry run leaves it alone", async () => {
+    const host = await claimedHost();
+    const orphan = `${host.cid}/bkp-${crypto.randomUUID()}`;
+    await env.BACKUPS!.put(orphan, new TextEncoder().encode("left behind"));
+    const later = Date.now() + 2 * AN_HOUR;
+    const listed = await sweepOrphanBackups(env, { dryRun: true, now: later });
+    expect(listed.orphans.map((entry) => entry.key)).toContain(orphan);
+    expect(listed.deleted).toBe(false);
+    expect(await env.BACKUPS!.get(orphan), "nothing is removed by a dry run").not.toBeNull();
+    const removed = await sweepOrphanBackups(env, { dryRun: false, now: later });
+    expect(removed.deleted).toBe(true);
+    expect(await env.BACKUPS!.get(orphan)).toBeNull();
+  });
+
+  it("leaves another tool's object and a just-written upload alone", async () => {
+    const host = await claimedHost();
+    // Not a backup key: another tool's object in the same bucket.
+    const foreign = `other/${crypto.randomUUID()}.png`;
+    await env.BACKUPS!.put(foreign, new TextEncoder().encode("not a backup"));
+    // A backup whose D1 insert hasn't landed yet (or just did): younger than the grace period.
+    const inFlight = `${host.cid}/bkp-${crypto.randomUUID()}`;
+    await env.BACKUPS!.put(inFlight, new TextEncoder().encode("still uploading"));
+    const report = await sweepOrphanBackups(env, { dryRun: false, now: Date.now() + AN_HOUR / 2 });
+    const keys = report.orphans.map((entry) => entry.key);
+    expect(keys).not.toContain(foreign);
+    expect(keys).not.toContain(inFlight);
+    expect(await env.BACKUPS!.get(inFlight)).not.toBeNull();
+  });
+
+  it("the operator's route needs the ops token", async () => {
+    const denied = await SELF.fetch(`${ORIGIN}/internal/backups/orphans`, { method: "POST" });
+    expect(denied.status).toBe(404);
+    const allowed = await SELF.fetch(`${ORIGIN}/internal/backups/orphans`, {
+      method: "POST",
+      headers: { "X-Codync-Ops": env.OPS_TOKEN! },
+      body: JSON.stringify({ dryRun: true }),
+    });
+    expect(allowed.status).toBe(200);
+    expect(await allowed.json()).toMatchObject({ deleted: false });
   });
 });

@@ -122,3 +122,80 @@ export async function sweepBackups(env: Env, now: number): Promise<void> {
   await bucket.delete(results.map((row) => `${row.computer_id}/${row.id}`));
   await env.DB.batch(results.map((row) => env.DB.prepare("DELETE FROM backups WHERE id = ?").bind(row.id)));
 }
+
+/** One ciphertext the bucket holds with no row that names it. */
+export interface OrphanBackup {
+  /** The R2 object key, `computerId/backupId`. */
+  key: string;
+  size: number;
+  uploaded: string | null;
+}
+
+export interface OrphanReport {
+  /** The objects a real run deletes; a dry run lists them and deletes nothing. */
+  orphans: OrphanBackup[];
+  /** Objects examined in this pass. */
+  scanned: number;
+  /** True when the bucket held more objects than one pass reads: run again for the rest. */
+  more: boolean;
+  /** The pass deleted them (false for a dry run). */
+  deleted: boolean;
+}
+
+/**
+ * `POST /internal/backups/orphans`: a dry run (or, with `{"dryRun": false}`, the real sweep) for an
+ * operator over the terminal ([tools/backups-orphans.ts](../tools/backups-orphans.ts)). It deletes
+ * storage, so it needs `OPS_TOKEN` (a Worker secret) in `X-Codync-Ops` and answers 404 without it:
+ * unset, the route does not exist at all.
+ */
+export async function orphanBackups(c: Ctx): Promise<unknown> {
+  const token = c.env.OPS_TOKEN;
+  if (!token || c.req.headers.get("X-Codync-Ops") !== token) throw new ApiError("notFound");
+  const requested = c.raw.length ? JSON.parse(new TextDecoder().decode(c.raw)) as { dryRun?: unknown } : {};
+  const report = await sweepOrphanBackups(c.env, { dryRun: requested.dryRun !== false });
+  return Response.json(report, { headers: { "Cache-Control": "no-store" } });
+}
+
+/** How many objects one sweep pass reads: R2 lists at most 1000, and a page keeps the run short. */
+const ORPHAN_PAGE = 1000;
+/** An upload writes its object before its row, so a pass leaves anything this new alone. */
+const ORPHAN_GRACE_MS = 60 * 60 * 1000;
+const OBJECT_KEY = /^([A-Za-z0-9_-]{1,64})\/(bkp-[A-Za-z0-9-]{1,64})$/;
+
+/**
+ * Removes ciphertext in the backups bucket that no `backups` row names: an upload whose D1 insert
+ * failed after the object was written, or a delete whose row went but whose object did not. The
+ * 15-minute `sweepBackups` never sees these (it starts from rows), so without this the bucket only
+ * grows. Row ids are primary keys shared by every computer, so the query asks per page rather than
+ * one `IN` per object; an object whose key isn't `computerId/bkp-…`, or that is younger than
+ * `ORPHAN_GRACE_MS`, is left alone (another tool may own it, or its upload is still in flight).
+ *
+ * `now` is passed in so a test drives the grace period; the real route and the cron use `Date.now()`.
+ */
+export async function sweepOrphanBackups(env: Env, o: { dryRun: boolean; now?: number }): Promise<OrphanReport> {
+  const bucket = env.BACKUPS;
+  if (!bucket) return { orphans: [], scanned: 0, more: false, deleted: false };
+  const now = o.now ?? Date.now();
+  const listed = await bucket.list({ limit: ORPHAN_PAGE });
+  // Objects another tool may own keep their place: only `computerId/backupId` belongs here.
+  const owned = listed.objects.flatMap((object) => {
+    const match = OBJECT_KEY.exec(object.key);
+    const fresh = !object.uploaded || object.uploaded.getTime() > now - ORPHAN_GRACE_MS;
+    return match && match[2] && !fresh ? [{ object, id: match[2]! }] : [];
+  });
+  const rows = new Set<string>();
+  for (let i = 0; i < owned.length; i += 90) {
+    const ids = owned.slice(i, i + 90).map((entry) => entry.id);
+    const { results } = await env.DB.prepare(
+      `SELECT id FROM backups WHERE id IN (${ids.map(() => "?").join(", ")})`,
+    )
+      .bind(...ids)
+      .all<{ id: string }>();
+    for (const row of results) rows.add(row.id);
+  }
+  const orphans: OrphanBackup[] = owned
+    .filter((entry) => !rows.has(entry.id))
+    .map(({ object }) => ({ key: object.key, size: object.size, uploaded: object.uploaded?.toISOString() ?? null }));
+  if (!o.dryRun && orphans.length) await bucket.delete(orphans.map((orphan) => orphan.key));
+  return { orphans, scanned: listed.objects.length, more: listed.truncated, deleted: !o.dryRun && orphans.length > 0 };
+}

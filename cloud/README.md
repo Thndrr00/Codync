@@ -33,6 +33,9 @@ it: new devices come from the host's own QR pairing or its approval, and the ACL
 npm ci
 npm run typecheck
 npm test          # vitest in workerd: vectors, Codync-Sig, API, DO relay/mailbox
+
+# Backup ciphertext no `backups` row names: list first, then remove.
+CODYNC_OPS_TOKEN=… npm run backups:orphans -- --url http://127.0.0.1:8787 --dry-run
 ```
 
 `test/ref.ts` is a device/host reference implementation on `@noble/*`, checked against
@@ -58,7 +61,7 @@ Development deployment (see [environment readiness](../docs/guides/environments-
 ```bash
 # Only if the database does not exist: npx wrangler d1 create codync-dev
 # Confirm its database_id in [env.dev] before applying migrations.
-npx wrangler d1 migrations apply codync-dev --env dev --remote   # includes 0005–0007
+npx wrangler d1 migrations apply codync-dev --env dev --remote   # includes 0005–0010
 npx wrangler secret put CLERK_SECRET_KEY --env dev
 npx wrangler secret put CLERK_WEBHOOK_SECRET --env dev
 # The device certificate key: without it phones can't pair (503 notConfigured).
@@ -86,6 +89,7 @@ For main, run the same three commands without `--env dev`: `npx wrangler r2 buck
 | `ASSISTANT_LIMITER` | rate limit binding | cloud assistant (MCP connector) requests per account, 120 per minute |
 | `PAIRING_CODE_LIMITER` | rate limit binding | short pairing codes typed per account and per IP, 10 per minute, a miss counting twice |
 | `ARTIFACT_LINK_KEY` | secret | HMAC key for public artifact link tokens; at least 32 bytes. Rotating it revokes every existing link |
+| `OPS_TOKEN` | secret, optional | header value for `/internal/backups/orphans`; set it before the backup migrations reach an environment and unset, that route answers 404 |
 | `ARTIFACTS` | R2 binding | public artifact snapshots, one object per link (`computerId/linkId`); keep the bucket private |
 | `ARTIFACT_LIMITER` | rate limit binding | new public links per account and public reads per sender IP and link, 120 per minute |
 
