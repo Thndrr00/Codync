@@ -10,10 +10,10 @@ use super::openapi_methods::METHODS;
 
 /// Paths, `OpenAPI` 3.1 `webhooks`, methods and schemas added to the base document.
 const EVENTS: &str = r##"{
-  "methods": ["searchMessages", "eventWebhooks", "setEventWebhook", "callEntries", "setCallNotes", "problemReportPreview", "submitProblemReport", "problemReports", "retryProblemReport"],
+  "methods": ["searchMessages", "eventWebhooks", "setEventWebhook", "deleteEventWebhook", "callEntries", "setCallNotes", "problemReportPreview", "submitProblemReport", "problemReports", "retryProblemReport"],
   "requests": ["SearchMessagesRequest", "SetEventWebhookRequest", "CallEntriesRequest", "SetCallNotesRequest", "ProblemReportPreviewRequest", "SubmitProblemReportRequest", "RetryProblemReportRequest"],
-  "responses": ["SearchMessagesResponse", "EventWebhookStatus", "CallEntriesResponse", "SetCallNotesResponse", "ProblemReportPreview", "ProblemReportResponse", "ProblemReportsResponse"],
-  "table": "\n| `searchMessages` | `SearchMessagesRequest` | `SearchMessagesResponse` |\n| `eventWebhooks` | `EmptyRequest` | `EventWebhookStatus` |\n| `setEventWebhook` | `SetEventWebhookRequest` | `EventWebhookStatus` |\n| `callEntries` | `CallEntriesRequest` | `CallEntriesResponse` |\n| `setCallNotes` | `SetCallNotesRequest` | `SetCallNotesResponse` |\n| `problemReportPreview` | `ProblemReportPreviewRequest` | `ProblemReportPreview` |\n| `submitProblemReport` | `SubmitProblemReportRequest` | `ProblemReportResponse` |\n| `problemReports` | `EmptyRequest` | `ProblemReportsResponse` |\n| `retryProblemReport` | `RetryProblemReportRequest` | `ProblemReportResponse` |",
+  "responses": ["SearchMessagesResponse", "EventWebhookList", "CallEntriesResponse", "SetCallNotesResponse", "ProblemReportPreview", "ProblemReportResponse", "ProblemReportsResponse"],
+  "table": "\n| `searchMessages` | `SearchMessagesRequest` | `SearchMessagesResponse` |\n| `eventWebhooks` | `EmptyRequest` | `EventWebhookList` |\n| `setEventWebhook` | `SetEventWebhookRequest` | `EventWebhookList` |\n| `deleteEventWebhook` | `DeleteEventWebhookRequest` | `EventWebhookList` |\n| `callEntries` | `CallEntriesRequest` | `CallEntriesResponse` |\n| `setCallNotes` | `SetCallNotesRequest` | `SetCallNotesResponse` |\n| `problemReportPreview` | `ProblemReportPreviewRequest` | `ProblemReportPreview` |\n| `submitProblemReport` | `SubmitProblemReportRequest` | `ProblemReportResponse` |\n| `problemReports` | `EmptyRequest` | `ProblemReportsResponse` |\n| `retryProblemReport` | `RetryProblemReportRequest` | `ProblemReportResponse` |",
   "paths": {
     "/events": {
       "get": {
@@ -42,7 +42,7 @@ const EVENTS: &str = r##"{
     "hostEvent": {
       "post": {
         "summary": "A host event, as metadata only",
-        "description": "Sent to the address saved with `setEventWebhook` for the selected event kinds. The body never carries message text, file paths or credentials: read the entity through the API with its id. `X-Codync-Signature` is `sha256=` and the hex HMAC-SHA256 of the raw body with the signing secret. Delivery is best effort and live only (three attempts, five-second timeout, no redirects); reconcile with `/events?since=<rev>`. Reject an `id` you already processed.",
+        "description": "Sent to every subscription saved with `setEventWebhook` that selected the event's kind. The body never carries message text, file paths or credentials: read the entity through the API with its `entityId`. `X-Codync-Signature` is `sha256=` and the hex HMAC-SHA256 of the raw body with that subscription's signing secret. Delivery is best effort and live only (three attempts, one then two seconds apart, five-second timeout, no redirects); reconcile with `/events?since=<rev>`. Reject an `id` you already processed.",
         "parameters": [
           {
             "name": "X-Codync-Signature",
@@ -60,7 +60,7 @@ const EVENTS: &str = r##"{
     }
   },
   "schemas": {
-    "EventKind": { "type": "string", "enum": ["bot", "entry", "artifact"] },
+    "EventKind": { "type": "string", "enum": ["bot", "entry", "artifact", "routine", "approval", "report"] },
     "WebhookEvent": {
       "type": "object",
       "required": ["version", "id", "event", "at", "rev", "entityId", "botId"],
@@ -71,7 +71,9 @@ const EVENTS: &str = r##"{
         "at": { "type": "integer", "description": "Milliseconds since the Unix epoch." },
         "rev": { "type": "integer" },
         "entityId": { "type": "string" },
-        "botId": { "type": ["string", "null"] }
+        "botId": { "type": ["string", "null"] },
+        "state": { "type": "string", "description": "An approval's card state, a routine run's status or a problem report's state; absent for bot, entry and artifact events." },
+        "routineId": { "type": "string", "description": "A routine event only: the routine whose run ended." }
       },
       "additionalProperties": false
     },
@@ -89,13 +91,28 @@ const EVENTS: &str = r##"{
       },
       "additionalProperties": false
     },
-    "EventWebhookStatus": {
+    "EventWebhook": {
       "type": "object",
-      "required": ["url", "events", "secret", "lastDelivery"],
+      "required": ["id", "url", "events", "secret", "lastDelivery"],
       "properties": {
-        "url": { "type": ["string", "null"] },
+        "id": { "type": "string", "description": "Opaque; pass it back to edit or delete this subscription." },
+        "url": { "type": "string" },
         "events": { "type": "array", "items": { "$ref": "#/components/schemas/EventKind" } },
         "secret": { "type": "boolean", "description": "Whether a signing secret is saved; the secret itself is never returned." },
+        "lastDelivery": { "oneOf": [{ "$ref": "#/components/schemas/EventDelivery" }, { "type": "null" }] }
+      },
+      "additionalProperties": false
+    },
+    "EventWebhookList": {
+      "type": "object",
+      "required": ["subscriptions", "kinds", "url", "events", "secret", "lastDelivery"],
+      "description": "Every subscription, the kinds this host offers, and the first subscription repeated flat for apps that knew only one webhook.",
+      "properties": {
+        "subscriptions": { "type": "array", "items": { "$ref": "#/components/schemas/EventWebhook" } },
+        "kinds": { "type": "array", "items": { "$ref": "#/components/schemas/EventKind" }, "description": "Every kind a subscription may select, in the order a client lists them." },
+        "url": { "type": ["string", "null"] },
+        "events": { "type": "array", "items": { "$ref": "#/components/schemas/EventKind" } },
+        "secret": { "type": "boolean" },
         "lastDelivery": { "oneOf": [{ "$ref": "#/components/schemas/EventDelivery" }, { "type": "null" }] }
       },
       "additionalProperties": false
@@ -103,12 +120,21 @@ const EVENTS: &str = r##"{
     "SetEventWebhookRequest": {
       "type": "object",
       "required": ["url"],
-      "description": "An empty `url` removes the webhook and its secret. Only this computer may call it.",
+      "description": "Saves one subscription. With `id` it edits that one; with `create: true` it adds one; with neither it edits the first saved (or adds the first), which is what a client that knew a single webhook expects. An address already saved by another subscription is refused. Only this computer may call it.",
       "properties": {
-        "url": { "type": "string", "description": "HTTPS, or plain HTTP on this computer." },
+        "id": { "type": "string", "description": "The subscription to edit or remove." },
+        "create": { "type": "boolean", "description": "Add a new subscription rather than edit the first." },
+        "url": { "type": "string", "description": "HTTPS, or plain HTTP on this computer. Empty removes the subscription." },
         "events": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/EventKind" } },
-        "secret": { "type": "string", "minLength": 32, "maxLength": 256, "description": "Required the first time; kept in the encrypted vault." }
+        "secret": { "type": "string", "minLength": 32, "maxLength": 256, "description": "Required for a new subscription; kept in the encrypted vault." }
       },
+      "additionalProperties": false
+    },
+    "DeleteEventWebhookRequest": {
+      "type": "object",
+      "required": ["id"],
+      "description": "Removes one subscription and its signing secret.",
+      "properties": { "id": { "type": "string" } },
       "additionalProperties": false
     },
     "CallEntriesRequest": {
@@ -299,9 +325,19 @@ fn merged() -> Value {
         document["paths"][path] = item.clone();
     }
     document["webhooks"] = events["webhooks"].clone();
+    // A row for every method this host answers, from the same list the `Method` enum comes from:
+    // the hand-written rows keep their grouping, and what they leave out gets a plain row, so the
+    // table is never a subset of the methods.
+    let names: Vec<String> = document["components"]["schemas"]["Method"]["enum"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect();
     let post = &mut document["paths"]["/api/{method}"]["post"];
     if let (Some(description), Some(rows)) = (post["description"].as_str(), events["table"].as_str()) {
-        post["description"] = Value::String(format!("{description}{rows}"));
+        post["description"] = Value::String(complete(&format!("{description}{rows}"), &names));
     }
     let refs = |names: &Value| -> Value {
         names
@@ -326,6 +362,46 @@ fn extend(target: &mut Value, items: &Value) {
     }
 }
 
+/// The backticked names of each row of the method table (`| \`method\` | \`Request\` | \`Answer\` |`).
+/// Only identifier-shaped cells count: a shape such as `{id, sections?}` or a prose phrase is not
+/// a name, so it contributes nothing.
+pub(super) fn table_rows(table: &str) -> Vec<Vec<String>> {
+    table
+        .lines()
+        .filter(|line| line.starts_with('|') && line.contains('`'))
+        .map(|line| {
+            line.split('`')
+                .skip(1)
+                .step_by(2)
+                .map(str::trim)
+                .filter(|cell| !cell.is_empty() && cell.chars().all(|c| c.is_ascii_alphanumeric()))
+                .map(str::to_owned)
+                .collect()
+        })
+        .filter(|row: &Vec<String>| !row.is_empty())
+        .collect()
+}
+
+/// The method table with one row per method: the hand-written rows keep their order and detail, and
+/// each method they leave out is appended with the generic shapes, so the contract names every
+/// method this host answers instead of a subset of them.
+fn complete(table: &str, methods: &[String]) -> String {
+    let named: std::collections::BTreeSet<String> = table_rows(table).into_iter().flatten().collect();
+    let missing: std::collections::BTreeSet<&String> =
+        methods.iter().filter(|method| !named.contains(*method)).collect();
+    if missing.is_empty() {
+        return table.to_owned();
+    }
+    let mut out = table.to_owned();
+    if !out.ends_with('\n') {
+        out.push('\n');
+    }
+    for method in missing {
+        out.push_str(&format!("| `{method}` | any | `Answer` |\n"));
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::merged;
@@ -339,6 +415,7 @@ mod tests {
             "searchMessages",
             "eventWebhooks",
             "setEventWebhook",
+            "deleteEventWebhook",
             "callEntries",
             "setCallNotes",
             "problemReportPreview",
@@ -365,6 +442,39 @@ mod tests {
         let text = document.to_string();
         for name in text.split("#/components/schemas/").skip(1).filter_map(|rest| rest.split('"').next()) {
             assert!(document["components"]["schemas"][name].is_object(), "{name} is defined");
+        }
+    }
+
+    /// Every method the host answers has a row in the method table: one row per name, naming the
+    /// request and answer schemas that method uses. A method added to `METHODS` without a row (or a
+    /// row left behind after a rename) fails here.
+    #[test]
+    fn every_method_has_a_row_in_the_table() {
+        let document = merged();
+        let methods: Vec<&str> = document["components"]["schemas"]["Method"]["enum"]
+            .as_array()
+            .expect("a method enum")
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        let table = document["paths"]["/api/{method}"]["post"]["description"].as_str().expect("the method table");
+        let rows = super::table_rows(table);
+        let mut missing = Vec::new();
+        for method in &methods {
+            if !rows.iter().any(|row| row.iter().any(|name| name == method)) {
+                missing.push(*method);
+            }
+        }
+        assert!(missing.is_empty(), "{} methods have no row in the table: {missing:?}", missing.len());
+        // Every name a row mentions is a method or a schema of the merged document.
+        let schemas = document["components"]["schemas"].as_object().expect("the schemas");
+        for row in &rows {
+            for name in row {
+                assert!(
+                    methods.iter().any(|method| method == name) || schemas.contains_key(name),
+                    "the table names `{name}`, which is neither a method nor a schema"
+                );
+            }
         }
     }
 }

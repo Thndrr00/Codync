@@ -29,9 +29,11 @@ A failed call answers `{"error": "..."}` with one of these statuses:
 methods. It needs the same bearer token, because it describes this computer's API, not a public
 one. The document is static, checked in as `host/src/api/openapi.rs`, and a unit test parses it.
 Its `Method` enum names **every** method this host answers (generated from the route tables and
-the dispatch arms in `openapi_methods.rs`), while the method table gives the detailed request and
-answer schemas for the design, artifact, plugin, search, report and webhook methods; every other
-name answers with the generic `Answer` shape. The event stream, conversation search and event
+the dispatch arms in `openapi_methods.rs`), and the method table has **one row per method**: the
+hand-written rows give the detailed request and answer schemas for the design, artifact, plugin,
+search, report and webhook methods, and every other name gets a generated row that answers with the
+generic `Answer` shape (`openapi_events.rs` fills it in from the same list the enum comes from, and
+a unit test fails if any method lacks a row). The event stream, conversation search and event
 webhook part comes from `host/src/api/openapi_events.rs`, merged in once: [events API](events-api.md).
 
 ```sh
