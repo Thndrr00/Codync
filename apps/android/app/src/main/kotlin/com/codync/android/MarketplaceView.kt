@@ -352,6 +352,7 @@ import kotlinx.coroutines.launch
             ExtensionSection.Programs -> toolCatalogItems(catalog, catalogLoading, catalogError, query, allPrograms,
                 { allPrograms = it }, ::scanPrograms)
             ExtensionSection.Services -> serviceItems(services, servicesLoading, servicesChecking, servicesError,
+                query = query,
                 open = { viewingService = it }, openInBrowser = { uri.openUri(it) },
                 reload = { loadServices(null) }, check = ::loadServices)
         }

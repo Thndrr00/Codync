@@ -35,12 +35,22 @@ internal fun LazyListScope.serviceItems(
     loading: Boolean,
     checking: String?,
     error: String?,
+    /** The marketplace search box narrows the list too, by name or address. */
+    query: String,
     open: (ServiceEntry) -> Unit,
     openInBrowser: (String) -> Unit,
     reload: () -> Unit,
     check: (String?) -> Unit,
 ) {
     val configured = services.orEmpty().filter { it.url != null || it.defaultUrl != null }
+    val needle = query.trim().lowercase()
+    val shown = if (needle.isEmpty()) {
+        configured
+    } else {
+        configured.filter {
+            it.name.lowercase().contains(needle) || (it.url ?? it.defaultUrl.orEmpty()).lowercase().contains(needle)
+        }
+    }
     item(key = "services:summary") {
         CardSection(
             title = tr("Services"),
@@ -77,17 +87,18 @@ internal fun LazyListScope.serviceItems(
         if (loading) item(key = "services:loading") { SkeletonRows() }
         return
     }
-    if (configured.isEmpty()) {
+    if (shown.isEmpty()) {
         item(key = "services:empty") {
             Text(
-                tr("No service has an address yet. Add them in Settings → Services on the computer."),
+                if (needle.isEmpty()) tr("No service has an address yet. Add them in Settings → Services on the computer.")
+                else tr("Nothing matches “{query}” in the services.").replace("{query}", query.trim()),
                 style = Type.body,
                 color = Palette.secondary,
             )
         }
         return
     }
-    for (service in configured) {
+    for (service in shown) {
         item(key = "service:${service.id}") {
             val address = service.url ?: service.defaultUrl
             CardSection(title = service.name, footer = null) {

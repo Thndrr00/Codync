@@ -325,6 +325,7 @@ function ServicesSettingsBody() {
                 <Button kind="secondary" disabled={busy === id || !live?.url} onClick={() => void act(id, 'serviceCheck', {}, 30_000)}>
                   {tr('Check for updates')}
                 </Button>
+                {busy === id || updating === id ? <Spinner size={14} /> : null}
                 {live?.update ? (
                   <Button
                     kind="secondary"
