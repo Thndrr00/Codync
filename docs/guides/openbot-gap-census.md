@@ -12,6 +12,22 @@ would prove it.
   (`CHANGELOG.md` and `src/`). OpenBot is a reference for behaviour only; its source is
   PolyForm Noncommercial, so the F11 cards describe Codync's own build, never an import.
 
+### Rows overtaken since the check (2026-12-07)
+
+The tables below keep the verdict they had at `e89d62cb9`; these rows have shipped since, so a
+reader should not pick them as work:
+
+- iOS lead picker (`apps/ios/.../Bots/GroupEditorView.swift`), iOS "Send to a channel"
+  (`Thread/ForwardSheet.swift`), iOS upload progress with a ring (`Store/BotStore+Uploads.swift`,
+  `ComposerAttachment.swift`).
+- Subagent cards and their dock (`host/src/chat/subagents.rs` and the four clients).
+- Channel title, archive and picture (`host/src/store/model.rs`, every group editor).
+- Channel memory for a group (`host/src/chat/memory/channel.rs`).
+- The TUI People page (`host/src/tui/manage/people.rs`, `host/src/tui/sheets/people.rs`).
+- A Docker image and compose setup (`Dockerfile`, `docker-compose.yml`).
+- Per-bot containers: the status page said per-person; only the per-bot container exists
+  (`host/src/computer/runtime.rs`).
+
 ## How to read the tables
 
 | Verdict | Meaning |
