@@ -82,15 +82,22 @@ function ServicesSettingsBody() {
     if (autoChecked || !online) return
     setAutoChecked(true)
     const day = 24 * 60 * 60 * 1000
-    for (const { id } of SERVICES) {
+    const due = SERVICES.filter(({ id }) => {
       const service = services[id]
-      if (!service?.url || !service.autoUpdate) continue
+      if (!service?.url || !service.autoUpdate) return false
       // The gateway's own default is not an instance the person set up: checking it every day would
       // only report that it is not running.
-      if (isDefaultAddress(service)) continue
-      if (service.checkedAt && Date.now() - service.checkedAt < day) continue
-      void store.ready().then((client) => client.call('serviceCheck', { service: id }, 30_000)).catch(() => {})
-    }
+      if (isDefaultAddress(service)) return false
+      return !service.checkedAt || Date.now() - service.checkedAt >= day
+    }).map(({ id }) => id)
+    if (due.length === 0) return
+    void (async () => {
+      const client = await store.ready()
+      // The same four at a time the manual batch uses: opening the page is not a reason to burst.
+      await mapLimit(due, 4, (id) =>
+        client.call('serviceCheck', { service: id }, 30_000).catch(() => null),
+      )
+    })()
   }, [autoChecked, online, services, store])
 
   const value = (id: string) => drafts[id] ?? services[id]?.url ?? ''
