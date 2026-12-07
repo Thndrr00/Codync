@@ -51,6 +51,17 @@ extension HostClient {
         return try await call("setNotificationRules", Body(settings: settings))
     }
 
+    /// Saves one device's override into the shared document; empty fields keep the shared value.
+    public func setDeviceNotificationRule(_ rule: DeviceNotificationRule) async throws -> NotificationView {
+        return try await call("setDeviceNotificationRule", rule)
+    }
+
+    /// Forgets a device's override; it follows the shared rules again.
+    public func clearDeviceNotificationRule(device: String) async throws -> NotificationView {
+        struct Body: Encodable { var device: String }
+        return try await call("clearDeviceNotificationRule", Body(device: device))
+    }
+
     public func offlineReconcile(_ operations: [OfflineOperation]) async throws -> OfflineAnswer {
         struct Body: Encodable { var operations: [OfflineOperation] }
         return try await call("offlineReconcile", Body(operations: operations))

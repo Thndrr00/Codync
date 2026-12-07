@@ -6,6 +6,18 @@ any left). tools/asc-submit.py reads the released version's section;
 a version without one gets a generic "Bug fixes and improvements" line. Delete old sections.
 -->
 
+## 2.57.0
+
+### zh-Hant
+- 通知規則現在可以依裝置微調：每個手機或電腦可各自選擇通知方式、安靜時段與每日摘要，且只影響該裝置；「跟隨共用規則」可清除。
+- 安靜時段與摘要時間可從完整的時區清單選擇，不再需要手動輸入。
+- 開啟每日摘要時可「預覽」下一次會送出的內容，並可立即送出。
+
+### en-US
+- Notification rules can now be tuned per device: each phone or the computer keeps its own channel, quiet window and summary, affecting only that device; **Follow the shared rules** clears it.
+- Quiet hours and the summary's hour are picked from the full list of time zones instead of typed by hand.
+- With a daily summary on, **Preview** shows what the next one will say, and **Send it now** delivers it without waiting.
+
 ## 2.56.0
 
 ### zh-Hant

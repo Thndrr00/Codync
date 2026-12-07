@@ -30,6 +30,7 @@ import type { HostHealth } from '@shared/health'
 import type { SecurityProfile } from '@shared/security-profiles'
 import type { HostClient } from '../client/host-client'
 import type {
+  DeviceNotificationRule,
   GlobalSearchResults,
   NotificationSettings,
   NotificationView,
@@ -516,6 +517,34 @@ export class BotStore extends BotSync {
       return await (await this.ready()).call<NotificationView>('setNotificationRules', { settings })
     } catch {
       return null
+    }
+  }
+
+  /** Saves one device's override; empty fields keep the shared rules' value. */
+  async setDeviceNotificationRule(rule: DeviceNotificationRule): Promise<NotificationView | null> {
+    try {
+      return await (await this.ready()).call<NotificationView>('setDeviceNotificationRule', rule)
+    } catch {
+      return null
+    }
+  }
+
+  /** Forgets a device's override; it follows the shared rules again. */
+  async clearDeviceNotificationRule(device: string): Promise<NotificationView | null> {
+    try {
+      return await (await this.ready()).call<NotificationView>('clearDeviceNotificationRule', { device })
+    } catch {
+      return null
+    }
+  }
+
+  /** Sends the held alerts now, instead of waiting for the summary's time. */
+  async sendNotificationDigest(): Promise<boolean> {
+    try {
+      const answer = await (await this.ready()).call<{ sent: boolean }>('flushNotificationDigest', {})
+      return answer.sent
+    } catch {
+      return false
     }
   }
 

@@ -64,6 +64,37 @@ Every client edits the same document: Settings → Notifications on desktop and 
 Computers → Notification rules on Android, and the terminal's action list →
 **Notification rules**. The terminal sheet changes the bot, event, channel, quiet
 windows, enabled state and the daily summary with the arrow keys, and saves with `s`.
+The time zone is picked from the same IANA list the routine editor uses in every client
+(desktop and Android `TimeZonePicker`, the iPhone `TimeZonePicker` sheet, the terminal's
+typed zone), as are the summary's hour and the quiet windows.
+
+## Per-device notification overrides (51)
+
+The same document carries `deviceRules`: one entry per device key (the key its push
+tickets are bound to), with a name, a `channel` (`push`, `inApp`, `off`, or empty to keep
+the shared value), its own quiet window (both ends null keeps the shared one) and a
+`digest` (`off`, `daily`, or empty). `setDeviceNotificationRule`/`clearDeviceNotificationRule`
+save or forget one; `notificationRules` returns a `devices` list (the devices with a push
+ticket plus any that only carry an override) so each client names its target.
+
+The host applies the override per recipient in `remote::push`: an alert is sealed only for
+the devices whose `delivery_for` says **Push**, a device that holds it by its own window
+gets it in the next summary, and a silenced device is left out of the summary. A shared
+rule set to **Off** (or **In app only**) still keeps every device quiet: an override can
+only narrow what the shared rules allow. The host's tests cover a phone silenced while a
+tablet holds its own lunch window, the rule-off precedence, and the summary skipping only
+the device that opted out. Desktop, iPhone, Android and the terminal show one row per
+device that edits the same four values, and a **Follow the shared rules** action clears it.
+
+## The daily summary's preview (53)
+
+`notificationDigest` (and the `pending` list `notificationRules` returns) is what the next
+summary will carry. Each client previews it the way the host builds it: the title names one
+bot with its count or says "N updates from your bots", and the newest three lines follow
+(`digestPreviewLines` on desktop, `DigestPreview` in `codync-android-core`, `DigestPreviewView`
+in the terminal's `notifications_preview.rs`). Their tests share the same cases as the host's
+`digest_summary`, so a desktop, phone or terminal preview can't drift from the push.
+
 
 ## Push actions, Live Activities and widgets (45)
 
@@ -92,12 +123,14 @@ approval buttons when a bot starts needing the person while the window is hidden
 
 ## Tests and limits
 
-Host unit tests cover quiet windows, rule specificity, digest summaries and held digest
-lines, offline receipts, queued drafts, draft conflicts, search terms and Live Activity
-payloads. The relay checks that routine steps are passed through and that private task
-text is rejected. Android unit tests cover digest actions and the routine widget's bot
-filter; the iPhone package tests cover notification actions and the Live Activity
-progress payload. Client tests cover notification rules and the offline queue
-(`offline-queue.test.ts` runs in the desktop's `npm test`). The terminal writes drafts,
-reading anchors and draft conflicts through the same host methods, and edits notification
-rules through the same `notificationRules` document as the other clients.
+The host unit tests cover quiet windows, rule specificity, digest summaries and held digest
+lines, per-device overrides and the summary a device opts out of, offline receipts, queued
+drafts, draft conflicts, search terms and Live Activity payloads. The relay checks that
+routine steps are passed through and that private task text is rejected. Android unit tests
+cover digest actions, the summary preview and the routine widget's bot filter; the iPhone
+package tests cover notification actions and the Live Activity progress payload. Client
+tests cover notification rules, the per-device override and the summary preview
+(`sync.test.ts` and `notification-preview.test.ts` run in the desktop's `npm test`). The
+terminal writes drafts, reading anchors and draft conflicts through the same host methods,
+and edits notification rules, their per-device overrides and the summary preview through the
+same `notificationRules` document as the other clients.

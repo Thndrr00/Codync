@@ -139,8 +139,18 @@ pub fn notify_with(
     if bot.notify == Some(false) || bot.hidden || hub.phone_connected() {
         return;
     }
-    // Rules, quiet hours and the digest decide before the relay sees anything.
-    if !crate::sync::notifications::should_push(hub, bot, from, title, body, kind) {
+    // Rules, quiet hours, the digest and each device's own override decide before the relay
+    // sees anything. The shared rules can already keep the alert from every device.
+    let Some(settings) = notification_settings(hub) else { return };
+    if crate::sync::notifications::delivery_for(
+        &settings,
+        None,
+        &bot.id,
+        kind,
+        crate::sync::notifications::now_minute(&settings),
+    )
+    .is_none()
+    {
         return;
     }
     // A new approval replaces the alert for the same chat: throttling it would leave the older card's
@@ -174,7 +184,12 @@ pub fn notify_with(
     let secret = secret.to_string();
     let computer_id = hub.identity.computer_id();
     let mut notifications = Vec::new();
+    let mut held = false;
     for t in hub.store.push_tickets() {
+        if delivery(&settings, &t.device_key, &bot.id, kind) != Delivery::Push {
+            held = true;
+            continue;
+        }
         let mut data = json!({"botId": bot.id, "computerId": computer_id, "ctx": t.ctx});
         if let Some(key) = t.push_key.as_deref().and_then(|k| crypto::unb64_n::<32>(k).ok()) {
             let eph = StaticSecret::from(crypto::random::<32>());
@@ -192,19 +207,47 @@ pub fn notify_with(
             "data": data,
         }));
     }
+    if held {
+        crate::sync::notifications::queue_alert(hub, bot, from, title, body, kind);
+    }
     if !notifications.is_empty() {
         post(format!("{relay}/push-batch"), json!({"notifications": notifications}));
     }
 }
 
+/// The current notification document, if it can be read; `None` means deliver nothing.
+fn notification_settings(hub: &Hub) -> Option<crate::store::sync::NotificationSettings> {
+    match hub.store.notification_settings() {
+        Ok(settings) => Some(settings),
+        Err(error) => {
+            tracing::warn!(error = %error, "couldn't read notification rules; delivering this alert");
+            None
+        }
+    }
+}
+
+/// What `device`'s delivery is now: the alert is judged against its own override.
+fn delivery(
+    settings: &crate::store::sync::NotificationSettings,
+    device: &str,
+    bot: &str,
+    kind: AlertKind,
+) -> crate::sync::notifications::Delivery {
+    let minute = crate::sync::notifications::now_minute(settings);
+    crate::sync::notifications::delivery_for(settings, Some(device), bot, kind, minute)
+        .unwrap_or(crate::sync::notifications::Delivery::Silence)
+}
+
 /// One summary instead of the alerts held by quiet hours or the daily digest. It names
-/// the bots and the count; the sealed payload holds the short lines.
+/// the bots and the count; the sealed payload holds the short lines. A device whose own
+/// override silences it or turns the digest off is left out.
 pub fn notify_digest(hub: &Hub, bot: &BotConfig, title: &str, body: &str, items: &[crate::store::sync::DigestItem]) {
     purge_dead_tickets(hub);
     if bot.notify == Some(false) || bot.hidden || hub.phone_connected() {
         return;
     }
     let Some(relay) = relay_url(hub) else { return };
+    let settings = notification_settings(hub);
     let secret = json!({
         "title": crate::agent::acp::truncate(title, 80),
         "subtitle": "Summary",
@@ -216,6 +259,15 @@ pub fn notify_digest(hub: &Hub, bot: &BotConfig, title: &str, body: &str, items:
     let computer_id = hub.identity.computer_id();
     let mut notifications = Vec::new();
     for t in hub.store.push_tickets() {
+        if let Some(settings) = &settings
+            && crate::sync::notifications::digest_skips(
+                settings,
+                &t.device_key,
+                crate::sync::notifications::now_minute(settings),
+            )
+        {
+            continue;
+        }
         let mut data = json!({"botId": bot.id, "computerId": computer_id, "ctx": t.ctx, "digest": true});
         if let Some(key) = t.push_key.as_deref().and_then(|k| crypto::unb64_n::<32>(k).ok()) {
             let eph = StaticSecret::from(crypto::random::<32>());

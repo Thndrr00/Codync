@@ -6,7 +6,9 @@ use ratatui::layout::Rect;
 
 use super::super::app::App;
 use super::super::l10n::tr;
-use super::super::manage::{NotifyField, NotifyRow, NotifySheet, channel_label, event_label, time_label};
+use super::super::manage::{
+    DeviceField, NotifyField, NotifyRow, NotifySheet, channel_label, device_name, device_value, event_label, time_label,
+};
 use super::buffer::{centered, frame_box, put, restyle};
 use super::overlay::input_line;
 use super::style::theme;
@@ -56,7 +58,7 @@ pub(super) fn notifications(buf: &mut Buffer, area: Rect, app: &App, sheet: &Not
             restyle(buf, Rect::new(inner.x - 1, y, inner.width + 2, 1), t.sel);
         }
         let base = if here { t.sel } else { t.panel };
-        let label = row_label(*row);
+        let label = row_label(*row, sheet);
         put(buf, inner.x, y, 24, tr(&label).as_ref(), t.secondary.patch(base));
         if here && *row == NotifyRow::Timezone && sheet.editing.is_some() {
             let field = Rect::new(inner.x + 24, y, inner.width.saturating_sub(24), 1);
@@ -92,18 +94,20 @@ pub(super) fn notifications(buf: &mut Buffer, area: Rect, app: &App, sheet: &Not
     let keys = if sheet.editing.is_some() {
         "enter keep  esc cancel"
     } else {
-        "↑↓ move  ←→ change  enter edit  n add  x remove  s save  esc close"
+        "↑↓ move  ←→ change  enter edit  n add  d device  x remove  s save  esc close"
     };
     put(buf, inner.x, by, inner.width, tr(keys).as_ref(), t.dim.patch(t.panel));
 }
 
-fn row_label(row: NotifyRow) -> String {
+fn row_label(row: NotifyRow, sheet: &NotifySheet) -> String {
     match row {
         NotifyRow::Timezone => "Time zone".into(),
         NotifyRow::QuietStart => "Quiet from".into(),
         NotifyRow::QuietEnd => "Quiet until".into(),
         NotifyRow::Digest => "Summary".into(),
         NotifyRow::DigestHour => "Summary at".into(),
+        NotifyRow::PreviewSummary => "Preview the next summary".into(),
+        NotifyRow::Device(index) => device_name(sheet, index),
         NotifyRow::Rule(index, field) => format!("Rule {} · {}", index + 1, field.label()),
     }
 }
@@ -128,6 +132,11 @@ fn row_value(app: &App, sheet: &NotifySheet, row: NotifyRow) -> String {
             }
         }
         NotifyRow::DigestHour => format!("{:02}:00", settings.digest_hour),
+        NotifyRow::PreviewSummary => format!("{} waiting", sheet.pending),
+        NotifyRow::Device(index) => {
+            let rule = settings.device_rules.get(index);
+            format!("{} · {}", device_value(rule, DeviceField::Channel), device_value(rule, DeviceField::Digest))
+        }
         NotifyRow::Rule(index, field) => {
             let Some(rule) = settings.rules.get(index) else { return String::new() };
             match field {
@@ -150,4 +159,75 @@ fn row_value(app: &App, sheet: &NotifySheet, row: NotifyRow) -> String {
             }
         }
     }
+}
+
+/// What the next daily summary will send: the title and its newest lines.
+pub(super) fn digest_preview(buf: &mut Buffer, area: Rect, preview: &super::super::manage::DigestPreviewView) {
+    let t = theme();
+    let r = centered(area, 72, (preview.lines.len() as u16 + 8).min(area.height.saturating_sub(2)));
+    let inner = frame_box(buf, r, t.text, t.panel, Some((tr("Next summary").as_ref(), t.text)));
+    let mut y = inner.y;
+    put(
+        buf,
+        inner.x,
+        y,
+        inner.width,
+        tr("What the next summary will send, as the host builds it.").as_ref(),
+        t.secondary.patch(t.panel),
+    );
+    y += 2;
+    if preview.lines.is_empty() {
+        put(
+            buf,
+            inner.x,
+            y,
+            inner.width,
+            tr("Nothing is waiting for the next summary.").as_ref(),
+            t.secondary.patch(t.panel),
+        );
+    } else {
+        put(buf, inner.x, y, inner.width, &preview.title, t.text.patch(t.panel));
+        y += 1;
+        for line in &preview.lines {
+            put(buf, inner.x, y, inner.width, &tr(line), t.text.patch(t.panel));
+            y += 1;
+        }
+    }
+    put(buf, inner.x, inner.bottom() - 1, inner.width, tr("esc closes").as_ref(), t.dim.patch(t.panel));
+}
+
+/// One device's own channel, summary and quiet window, edited in place.
+pub(super) fn device_rules(buf: &mut Buffer, area: Rect, sheet: &NotifySheet, index: usize, cursor: usize) {
+    let t = theme();
+    let r = centered(area, 72, 12);
+    let Some(rule) = sheet.settings.device_rules.get(index) else { return };
+    let title = format!("{} · {}", tr("This device only"), rule.name);
+    let inner = frame_box(buf, r, t.text, t.panel, Some((title.as_str(), t.text)));
+    put(
+        buf,
+        inner.x,
+        inner.y,
+        inner.width,
+        tr("Its own choice wins over the shared rules, for this device alone.").as_ref(),
+        t.secondary.patch(t.panel),
+    );
+    let fields = [DeviceField::Channel, DeviceField::Digest, DeviceField::QuietStart, DeviceField::QuietEnd];
+    for (row, field) in fields.into_iter().enumerate() {
+        let y = inner.y + 2 + row as u16;
+        let here = row == cursor;
+        if here {
+            restyle(buf, Rect::new(inner.x - 1, y, inner.width + 2, 1), t.sel);
+        }
+        let base = if here { t.sel } else { t.panel };
+        put(buf, inner.x, y, 22, tr(field.label()).as_ref(), t.secondary.patch(base));
+        put(buf, inner.x + 22, y, inner.width.saturating_sub(22), &device_value(Some(rule), field), t.text.patch(base));
+    }
+    put(
+        buf,
+        inner.x,
+        inner.bottom() - 1,
+        inner.width,
+        tr("↑↓ move  ←→ change  esc saves and closes").as_ref(),
+        t.dim.patch(t.panel),
+    );
 }

@@ -1,4 +1,4 @@
-//! Notification rules, quiet hours and the daily digest. Push asks [`should_push`]
+//! Notification rules, quiet hours and the daily digest. Push asks [`delivery_for`]
 //! before it seals anything; while a digest or quiet window is on, the alert is kept
 //! instead and [`digest_loop`] sends one summary when it is due.
 //!
@@ -73,6 +73,37 @@ fn window_for(rule: Option<&NotificationRule>, settings: &NotificationSettings) 
     }
 }
 
+/// The quiet window for one device: its own window wins, then a matching rule's, then
+/// the shared one.
+fn device_window(
+    settings: &NotificationSettings,
+    device: Option<&str>,
+    rule: Option<&NotificationRule>,
+) -> Option<(u32, u32)> {
+    if let Some(device) = device
+        && let Some(override_rule) = settings.device_rule(device)
+        && let (Some(start), Some(end)) = (override_rule.quiet_start, override_rule.quiet_end)
+    {
+        return Some((start, end));
+    }
+    window_for(rule, settings)
+}
+
+/// A device's channel: `off`/`inApp` from its override, else the matched rule's channel.
+fn device_channel<'a>(
+    settings: &'a NotificationSettings,
+    device: Option<&str>,
+    rule: Option<&'a NotificationRule>,
+) -> &'a str {
+    if let Some(device) = device
+        && let Some(override_rule) = settings.device_rule(device)
+        && !override_rule.channel.is_empty()
+    {
+        return override_rule.channel.as_str();
+    }
+    rule.map_or("push", |rule| rule.channel.as_str())
+}
+
 fn queue(hub: &Hub, bot: &crate::store::BotConfig, from: Option<&str>, title: &str, body: &str, kind: AlertKind) {
     let item = DigestItem {
         bot_id: bot.id.clone(),
@@ -88,36 +119,71 @@ fn queue(hub: &Hub, bot: &crate::store::BotConfig, from: Option<&str>, title: &s
     }
 }
 
-/// Whether this alert reaches the phone as its own notification. A queued alert is
-/// returned as `false`: the digest loop sends it later.
-pub fn should_push(
+/// How one alert reaches a device that the shared rules say may receive it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Delivery {
+    /// Send it now as its own notification.
+    Push,
+    /// Keep it in the digest; the loop sends one summary later.
+    Held,
+    /// The device's own override turns it off entirely, or keeps it in its app.
+    Silence,
+}
+
+/// What the shared rules and `device`'s own override say happens to `kind` right now.
+/// `None` means the alert's own rule keeps it out of every system notification (its
+/// bot's rule is off or in-app); `device`'s channel can still silence or hold it.
+///
+/// The digest is one summary the host sends to every device, so only the shared setting
+/// holds alerts; a device's own `digest: off` just leaves it out of that summary.
+pub fn delivery_for(
+    settings: &NotificationSettings,
+    device: Option<&str>,
+    bot: &str,
+    kind: AlertKind,
+    minute: u32,
+) -> Option<Delivery> {
+    let event = event_name(kind);
+    let rule = matching_rule(settings, bot, event);
+    if rule.is_some_and(|rule| matches!(rule.channel.as_str(), "off" | "inApp")) {
+        return None;
+    }
+    match device_channel(settings, device, rule) {
+        "off" | "inApp" => return Some(Delivery::Silence),
+        _ => {}
+    }
+    let quiet = device_window(settings, device, rule).is_some_and(|(start, end)| in_window(start, end, minute));
+    if quiet || settings.digest == "daily" {
+        return Some(Delivery::Held);
+    }
+    Some(Delivery::Push)
+}
+
+/// Whether a digest summary should skip `device`: its override silences it, turns the
+/// summary off, or holds it in its own quiet window right now.
+pub fn digest_skips(settings: &NotificationSettings, device: &str, minute: u32) -> bool {
+    let Some(rule) = settings.device_rule(device) else { return false };
+    if matches!(rule.channel.as_str(), "off" | "inApp") || rule.digest == "off" {
+        return true;
+    }
+    matches!((rule.quiet_start, rule.quiet_end), (Some(start), Some(end)) if in_window(start, end, minute))
+}
+
+/// The local minute of `settings`'s zone, for `delivery_for`.
+pub fn now_minute(settings: &NotificationSettings) -> u32 {
+    local_now(settings).0
+}
+
+/// Adds this alert to the digest for the devices that hold it.
+pub fn queue_alert(
     hub: &Hub,
     bot: &crate::store::BotConfig,
     from: Option<&str>,
     title: &str,
     body: &str,
     kind: AlertKind,
-) -> bool {
-    let settings = match hub.store.notification_settings() {
-        Ok(settings) => settings,
-        Err(error) => {
-            tracing::warn!(error = %error, "couldn't read notification rules; delivering this alert");
-            return true;
-        }
-    };
-    let event = event_name(kind);
-    let rule = matching_rule(&settings, &bot.id, event);
-    match rule.map(|rule| rule.channel.as_str()).unwrap_or("push") {
-        "off" | "inApp" => return false,
-        _ => {}
-    }
-    let (minute, _) = local_now(&settings);
-    let quiet = window_for(rule, &settings).is_some_and(|(start, end)| in_window(start, end, minute));
-    if quiet || settings.digest == "daily" {
-        queue(hub, bot, from, title, body, kind);
-        return false;
-    }
-    true
+) {
+    queue(hub, bot, from, title, body, kind);
 }
 
 /// The summary a digest push carries. Titles name the bot; message text stays out of the
@@ -153,7 +219,8 @@ fn digest_due(hub: &Hub, items: &[DigestItem]) -> bool {
         Err(_) => return false,
     };
     let (minute, day) = local_now(&settings);
-    // A rule's own window holds its alerts as long as the global one does.
+    // A rule's own window holds its alerts as long as the global one does. A device's own
+    // window only decides whether that device is skipped, not whether the summary waits.
     if items.iter().any(|item| held_by_rule(&settings, item, minute)) {
         return false;
     }
@@ -224,7 +291,76 @@ pub fn view(hub: &Hub) -> serde_json::Value {
         "settings": settings,
         "pending": pending,
         "nextDigest": if settings.digest == "daily" { json!({"hour": settings.digest_hour, "timezone": settings.timezone}) } else { json!(null) },
+        // The devices an alert can reach, so the sheet names each override's target even
+        // before one is saved; an override for a device no longer paired still lists.
+        "devices": devices(hub),
     })
+}
+
+/// Every device with a push ticket, plus any that only carry an override: the key push
+/// and Live Activity tickets bind to, and the name to show.
+fn devices(hub: &Hub) -> Vec<serde_json::Value> {
+    let mut devices: Vec<serde_json::Value> = Vec::new();
+    let mut seen: Vec<String> = Vec::new();
+    let mut push = |key: &str, name: &str| {
+        if seen.iter().any(|seen| seen == key) {
+            return;
+        }
+        seen.push(key.to_owned());
+        devices.push(json!({"key": key, "name": name}));
+    };
+    // A device's override may outlive its push ticket (its app was uninstalled).
+    for t in hub.store.push_tickets() {
+        let row = hub.store.device(&t.device_key);
+        let name = row.as_ref().map_or("This computer", |d| d.name.as_str());
+        push(&t.device_key, name);
+    }
+    if let Ok(settings) = hub.store.notification_settings() {
+        for rule in &settings.device_rules {
+            push(&rule.device, if rule.name.is_empty() { &rule.device } else { &rule.name });
+        }
+    }
+    devices
+}
+
+/// `setDeviceNotificationRule {device, name?, channel?, quietStart?, quietEnd?, digest?}`:
+/// saves one device's override into the shared document. Empty `channel`/`digest` keep the
+/// shared value; both quiet ends null use the shared window. A missing name keeps the last.
+pub fn set_device_rule(hub: &Hub, device: &str, body: &serde_json::Value) -> anyhow::Result<serde_json::Value> {
+    anyhow::ensure!(!device.is_empty(), "device is required");
+    let mut settings = hub.store.notification_settings()?;
+    let existing = settings.device_rule(device).cloned().unwrap_or_default();
+    let mut rule = crate::store::sync::DeviceRuleOverride {
+        device: device.to_owned(),
+        name: body["name"].as_str().unwrap_or(&existing.name).to_owned(),
+        channel: body["channel"].as_str().unwrap_or(&existing.channel).to_owned(),
+        quiet_start: existing.quiet_start,
+        quiet_end: existing.quiet_end,
+        digest: body["digest"].as_str().unwrap_or(&existing.digest).to_owned(),
+    };
+    for (key, target) in [("quietStart", &mut rule.quiet_start), ("quietEnd", &mut rule.quiet_end)] {
+        match body.get(key) {
+            None => {}
+            Some(serde_json::Value::Null) => *target = None,
+            Some(value) => {
+                let minutes = value.as_u64().ok_or_else(|| anyhow::anyhow!("{key} must be minutes from midnight"))?;
+                *target = Some(u32::try_from(minutes).map_err(|_| anyhow::anyhow!("{key} is too large"))?);
+            }
+        }
+    }
+    settings.device_rules.retain(|saved| saved.device != device);
+    settings.device_rules.push(rule);
+    hub.store.save_notification_settings(&settings)?;
+    Ok(view(hub))
+}
+
+/// `clearDeviceNotificationRule {device}`: forgets a device's override; it follows the
+/// shared rules again.
+pub fn clear_device_rule(hub: &Hub, device: &str) -> anyhow::Result<serde_json::Value> {
+    let mut settings = hub.store.notification_settings()?;
+    settings.device_rules.retain(|saved| saved.device != device);
+    hub.store.save_notification_settings(&settings)?;
+    Ok(view(hub))
 }
 
 #[cfg(test)]
@@ -347,5 +483,87 @@ mod tests {
         assert_eq!(body.split(" · ").count(), 3);
         assert!(body.contains("second") && body.contains("third") && body.contains("fourth"));
         assert!(!body.contains("first"), "the oldest line makes room for the newest");
+    }
+
+    #[test]
+    fn a_devices_own_override_silences_or_holds_only_that_device() {
+        use crate::store::sync::DeviceRuleOverride;
+        let settings = NotificationSettings {
+            quiet_start: Some(22 * 60),
+            quiet_end: Some(8 * 60),
+            device_rules: vec![
+                DeviceRuleOverride {
+                    device: "phone".into(),
+                    name: "iPhone".into(),
+                    channel: "off".into(),
+                    ..DeviceRuleOverride::default()
+                },
+                DeviceRuleOverride {
+                    device: "tablet".into(),
+                    name: "iPad".into(),
+                    quiet_start: Some(12 * 60),
+                    quiet_end: Some(13 * 60),
+                    ..DeviceRuleOverride::default()
+                },
+            ],
+            ..NotificationSettings::default()
+        };
+        let set = |device: Option<&str>, minute: u32| delivery_for(&settings, device, "b1", AlertKind::Done, minute);
+        // The phone turned its own alerts off, though the shared rules would push at noon.
+        assert_eq!(set(Some("phone"), 12 * 60), Some(Delivery::Silence));
+        // The tablet's own lunch window holds it even though the shared window is at night.
+        assert_eq!(set(Some("tablet"), 12 * 30), Some(Delivery::Held));
+        assert_eq!(set(Some("tablet"), 15 * 60), Some(Delivery::Push));
+        // A device with no override follows the shared window.
+        assert_eq!(set(Some("laptop"), 23 * 60), Some(Delivery::Held));
+        assert_eq!(set(Some("laptop"), 12 * 60), Some(Delivery::Push));
+        assert_eq!(set(None, 12 * 60), Some(Delivery::Push));
+    }
+
+    #[test]
+    fn a_digest_summary_skips_only_the_device_that_opted_out() {
+        use crate::store::sync::DeviceRuleOverride;
+        let settings = NotificationSettings {
+            device_rules: vec![
+                DeviceRuleOverride { device: "phone".into(), channel: "off".into(), ..DeviceRuleOverride::default() },
+                DeviceRuleOverride { device: "tablet".into(), digest: "off".into(), ..DeviceRuleOverride::default() },
+                DeviceRuleOverride {
+                    device: "watch".into(),
+                    quiet_start: Some(12 * 60),
+                    quiet_end: Some(13 * 60),
+                    ..DeviceRuleOverride::default()
+                },
+            ],
+            ..NotificationSettings::default()
+        };
+        assert!(digest_skips(&settings, "phone", 9 * 60), "silenced entirely");
+        assert!(digest_skips(&settings, "tablet", 9 * 60), "summary turned off");
+        assert!(digest_skips(&settings, "watch", 12 * 30), "in its own quiet window");
+        assert!(!digest_skips(&settings, "watch", 15 * 60));
+        assert!(!digest_skips(&settings, "laptop", 9 * 60), "no override, no skip");
+    }
+
+    #[test]
+    fn a_device_override_cannot_resurrect_a_rule_set_to_off() {
+        use crate::store::sync::DeviceRuleOverride;
+        let settings = NotificationSettings {
+            rules: vec![NotificationRule {
+                id: "off".into(),
+                bot_id: Some("b1".into()),
+                event: "all".into(),
+                channel: "off".into(),
+                quiet_start: None,
+                quiet_end: None,
+                enabled: true,
+            }],
+            device_rules: vec![DeviceRuleOverride {
+                device: "phone".into(),
+                name: "iPhone".into(),
+                channel: "push".into(),
+                ..DeviceRuleOverride::default()
+            }],
+            ..NotificationSettings::default()
+        };
+        assert_eq!(delivery_for(&settings, Some("phone"), "b1", AlertKind::Done, 12 * 60), None);
     }
 }

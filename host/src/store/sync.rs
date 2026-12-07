@@ -93,6 +93,37 @@ fn enabled_default() -> bool {
     true
 }
 
+/// One device's own adjustment of the shared rules. It lives in the same document the
+/// computer owns, so a phone that goes quiet keeps doing so after a relaunch, every
+/// client shows the same choice, and the host applies it before sealing a push.
+///
+/// Empty `channel` and `digest` keep the shared value; both quiet ends null use the
+/// shared window. `off` silences that device; `inApp` keeps its alerts out of the
+/// system notification but still in its own app.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceRuleOverride {
+    /// The device key push tickets are bound to (`local` for this computer).
+    pub device: String,
+    /// What the person last called it, so a phone that is gone still lists a name.
+    #[serde(default)]
+    pub name: String,
+    /// `push`, `inApp`, `off`, or empty to keep the shared rules' channel.
+    #[serde(default)]
+    pub channel: String,
+    /// Minutes from midnight in the shared time zone. Both null use the shared window.
+    #[serde(default)]
+    pub quiet_start: Option<u32>,
+    #[serde(default)]
+    pub quiet_end: Option<u32>,
+    /// `off`, `daily`, or empty to keep the shared digest.
+    #[serde(default)]
+    pub digest: String,
+}
+
+/// The most devices with their own override; a computer has far fewer phones.
+pub const MAX_DEVICE_RULES: usize = 16;
+
 /// What the person chose for every alert: a daily digest replaces individual pushes
 /// while quiet hours are on.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -114,6 +145,10 @@ pub struct NotificationSettings {
     pub digest_hour: u32,
     #[serde(default)]
     pub rules: Vec<NotificationRule>,
+    /// A device's own channel, window and digest, which win over the shared ones for
+    /// that device's alerts only.
+    #[serde(default)]
+    pub device_rules: Vec<DeviceRuleOverride>,
 }
 
 fn digest_default() -> String {
@@ -133,7 +168,25 @@ impl Default for NotificationSettings {
             digest: digest_default(),
             digest_hour: digest_hour_default(),
             rules: Vec::new(),
+            device_rules: Vec::new(),
         }
+    }
+}
+
+impl NotificationSettings {
+    /// This device's override, if it has one.
+    pub fn device_rule(&self, device: &str) -> Option<&DeviceRuleOverride> {
+        self.device_rules.iter().find(|rule| rule.device == device)
+    }
+
+    /// Whether the device's override silences its system notifications entirely.
+    pub fn device_off(&self, device: &str) -> bool {
+        self.device_rule(device).is_some_and(|rule| rule.channel == "off")
+    }
+
+    /// Whether the device's override keeps its alerts in its own app only.
+    pub fn device_in_app(&self, device: &str) -> bool {
+        self.device_rule(device).is_some_and(|rule| rule.channel == "inApp")
     }
 }
 
@@ -314,6 +367,21 @@ impl Store {
         for minute in [settings.quiet_start, settings.quiet_end].into_iter().flatten() {
             ensure!(minute < 24 * 60, "quiet hours are minutes from midnight");
         }
+        ensure!(settings.device_rules.len() <= MAX_DEVICE_RULES, "at most {MAX_DEVICE_RULES} device overrides");
+        for rule in &settings.device_rules {
+            ensure!(!rule.device.is_empty(), "every device override names a device");
+            ensure!(
+                matches!(rule.channel.as_str(), "" | "push" | "inApp" | "off"),
+                "unknown device notification channel"
+            );
+            ensure!(
+                matches!(rule.digest.as_str(), "" | "off" | "daily"),
+                "a device's digest must be off, daily or empty"
+            );
+            for minute in [rule.quiet_start, rule.quiet_end].into_iter().flatten() {
+                ensure!(minute < 24 * 60, "quiet hours are minutes from midnight");
+            }
+        }
         self.kv_set(rules_key(), &serde_json::to_string(settings)?)
     }
 
@@ -454,12 +522,36 @@ mod tests {
                 quiet_end: None,
                 enabled: true,
             }],
+            device_rules: vec![DeviceRuleOverride {
+                device: "phone".into(),
+                name: "iPhone".into(),
+                channel: "off".into(),
+                quiet_start: None,
+                quiet_end: None,
+                digest: String::new(),
+            }],
             ..NotificationSettings::default()
         };
         s.save_notification_settings(&settings).unwrap();
         assert_eq!(s.notification_settings().unwrap(), settings);
         let bad = NotificationSettings { digest: "weekly".into(), ..NotificationSettings::default() };
         assert!(s.save_notification_settings(&bad).is_err());
+        let too_many = NotificationSettings {
+            device_rules: (0..=MAX_DEVICE_RULES)
+                .map(|index| DeviceRuleOverride { device: format!("d{index}"), ..DeviceRuleOverride::default() })
+                .collect(),
+            ..NotificationSettings::default()
+        };
+        assert!(s.save_notification_settings(&too_many).is_err(), "a dozen phones is plenty");
+        let bad_digest = NotificationSettings {
+            device_rules: vec![DeviceRuleOverride {
+                device: "phone".into(),
+                digest: "weekly".into(),
+                ..DeviceRuleOverride::default()
+            }],
+            ..NotificationSettings::default()
+        };
+        assert!(s.save_notification_settings(&bad_digest).is_err());
     }
 
     #[test]

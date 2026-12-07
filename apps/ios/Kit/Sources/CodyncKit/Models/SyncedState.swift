@@ -82,16 +82,55 @@ public struct NotificationSettings: Codable, Hashable, Sendable {
     public var digest: String
     public var digestHour: Int
     public var rules: [NotificationRule]
+    /// A device's own channel, window and summary, which win over the shared ones for that
+    /// device's alerts only. The host applies it before sealing a push.
+    public var deviceRules: [DeviceNotificationRule]
 
     public init(timezone: String = "", quietStart: Int? = nil, quietEnd: Int? = nil, digest: String = "off",
-                digestHour: Int = 9, rules: [NotificationRule] = []) {
+                digestHour: Int = 9, rules: [NotificationRule] = [], deviceRules: [DeviceNotificationRule] = []) {
         self.timezone = timezone
         self.quietStart = quietStart
         self.quietEnd = quietEnd
         self.digest = digest
         self.digestHour = digestHour
         self.rules = rules
+        self.deviceRules = deviceRules
     }
+}
+
+/// One device's adjustment of the shared notification rules, keyed by the key its push
+/// tickets are bound to (`local` for this computer).
+public struct DeviceNotificationRule: Codable, Hashable, Identifiable, Sendable {
+    public var device: String
+    /// The name to show; the host keeps it even after the device is gone.
+    public var name: String
+    /// `push`, `inApp`, `off`, or empty to keep the shared rules' channel.
+    public var channel: String
+    /// Minutes from midnight in the settings' time zone; both nil use the shared window.
+    public var quietStart: Int?
+    public var quietEnd: Int?
+    /// `off`, `daily`, or empty to keep the shared summary.
+    public var digest: String
+
+    public var id: String { device }
+
+    public init(device: String, name: String = "", channel: String = "", quietStart: Int? = nil,
+                quietEnd: Int? = nil, digest: String = "") {
+        self.device = device
+        self.name = name
+        self.channel = channel
+        self.quietStart = quietStart
+        self.quietEnd = quietEnd
+        self.digest = digest
+    }
+}
+
+/// A device one can be reached on, for the notification sheet's overrides.
+public struct NotificationDevice: Codable, Hashable, Identifiable, Sendable {
+    /// The device key push tickets bind to.
+    public var key: String
+    public var name: String
+    public var id: String { key }
 }
 
 public struct NotificationDigestItem: Codable, Hashable, Sendable {
@@ -108,6 +147,16 @@ public struct NotificationView: Codable, Sendable {
     public var settings: NotificationSettings
     public var pending: [NotificationDigestItem]
     public var nextDigest: NotificationDigest?
+    /// The devices an alert can reach, so each override names its target.
+    public var devices: [NotificationDevice]?
+
+    public init(settings: NotificationSettings, pending: [NotificationDigestItem],
+                nextDigest: NotificationDigest? = nil, devices: [NotificationDevice]? = nil) {
+        self.settings = settings
+        self.pending = pending
+        self.nextDigest = nextDigest
+        self.devices = devices
+    }
 }
 
 public struct NotificationDigest: Codable, Sendable {

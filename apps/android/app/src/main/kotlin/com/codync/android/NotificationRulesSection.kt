@@ -1,5 +1,6 @@
 package com.codync.android
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,11 +26,14 @@ private val quietTimes = listOf<Pair<Int?, String>>(null to "Off") + (0 until 48
 @Composable internal fun NotificationRulesSection(state: AppState, store: AppStore) {
     var settings by remember { mutableStateOf(NotificationSettings()) }
     var pending by remember { mutableStateOf(0) }
+    var devices by remember { mutableStateOf(emptyList<NotificationDevice>()) }
+    var previewOpen by remember { mutableStateOf(false) }
+    var zoneOpen by remember { mutableStateOf(false) }
     var loaded by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(store) {
         val view = store.notificationRules()
-        if (view != null) { settings = view.settings; pending = view.pending.size }
+        if (view != null) { settings = view.settings; pending = view.pending.size; devices = view.devices }
         loaded = true
     }
     CardSection("Notification rules", "Per bot and event; the most specific rule wins. A daily summary replaces individual notifications.") {
@@ -39,8 +43,7 @@ private val quietTimes = listOf<Pair<Int?, String>>(null to "Off") + (0 until 48
         }
         row {
             ValueRow("Time zone") {
-                PlainTextField(settings.timezone, { settings = settings.copy(timezone = it) },
-                    Modifier.fillMaxWidth(), "Empty uses this computer's zone", singleLine = true)
+                ZoneButton(settings.timezone) { zoneOpen = true }
             }
         }
         row {
@@ -69,7 +72,28 @@ private val quietTimes = listOf<Pair<Int?, String>>(null to "Off") + (0 until 48
                 }) { Text(String.format("%02d:00", settings.digestHour), style = Type.caption) }
             }
         }
-        if (pending > 0) row { Text("$pending waiting for the next summary.", style = Type.caption, color = Palette.secondary) }
+        if (pending > 0) row {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("$pending waiting for the next summary.", style = Type.caption, color = Palette.secondary)
+                if (settings.digest == "daily") LinkButton("Preview") { previewOpen = true }
+            }
+        }
+        if (devices.isNotEmpty()) {
+            row { Text("Per device", style = Type.caption, color = Palette.secondary) }
+            devices.forEach { device -> DeviceRuleRow(device, settings) { change ->
+                settings = settings.copy(deviceRules = settings.deviceRules.filter { it.device != device.key } + change)
+                store.action("deviceRule:${device.key}") {
+                    val answer = store.setDeviceNotificationRule(change)
+                    if (answer != null) { settings = answer.settings; pending = answer.pending.size; devices = answer.devices }
+                }
+            } onClear = {
+                settings = settings.copy(deviceRules = settings.deviceRules.filter { it.device != device.key })
+                store.action("deviceRule:${device.key}") {
+                    val answer = store.clearDeviceNotificationRule(device.key)
+                    if (answer != null) { settings = answer.settings; pending = answer.pending.size; devices = answer.devices }
+                }
+            } }
+        }
         settings.rules.forEach { rule ->
             row {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -125,10 +149,82 @@ private val quietTimes = listOf<Pair<Int?, String>>(null to "Off") + (0 until 48
             SecondaryButton("Save rules") {
                 val saved = store.saveNotificationRules(settings)
                 if (saved == null) error = "The rules couldn't be saved. Check the connection."
-                else { settings = saved.settings; pending = saved.pending.size; error = null }
+                else { settings = saved.settings; pending = saved.pending.size; devices = saved.devices; error = null }
             }
         }
         error?.let { row { Text(it, style = Type.caption, color = Palette.danger) } }
+    }
+    if (zoneOpen) CodyncSheet(true, { zoneOpen = false }) {
+        ZonePicker(settings.timezone) { zone -> settings = settings.copy(timezone = zone); zoneOpen = false }
+    }
+    if (previewOpen) CodyncSheet(true, { previewOpen = false }) {
+        DigestPreviewSheet(store)
+    }
+}
+
+/** One device's channel, summary and quiet window, which win over the shared rules. */
+@Composable private fun DeviceRuleRow(
+    device: NotificationDevice,
+    settings: NotificationSettings,
+    onChange: (DeviceNotificationRule) -> Unit,
+    onClear: () -> Unit,
+) {
+    val rule = settings.deviceRules.firstOrNull { it.device == device.key }
+    val current = rule ?: DeviceNotificationRule(device = device.key, name = device.name)
+    row {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(device.name, style = Type.caption)
+                if (rule != null) LinkButton("Follow the shared rules") { onClear() }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DropdownMenu({
+                    listOf("" to "Shared", "push" to "Notification", "inApp" to "In app only", "off" to "Off").map { (id, label) ->
+                        MenuItem(label, selected = current.channel == id) { onChange(current.copy(channel = id)) }
+                    }
+                }) { Text(labelFor(current.channel, empty = "Shared", "push" to "Notification", "inApp" to "In app", "off" to "Off"), style = Type.caption) }
+                DropdownMenu({
+                    listOf("" to "Shared summary", "off" to "No summary", "daily" to "One daily summary").map { (id, label) ->
+                        MenuItem(label, selected = current.digest == id) { onChange(current.copy(digest = id)) }
+                    }
+                }) { Text(labelFor(current.digest, empty = "Shared", "off" to "No summary", "daily" to "Daily"), style = Type.caption) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TimeMenu(current.quietStart) { onChange(current.copy(quietStart = it)) }
+                TimeMenu(current.quietEnd) { onChange(current.copy(quietEnd = it)) }
+            }
+        }
+    }
+}
+
+private fun labelFor(value: String, empty: String, vararg pairs: Pair<String, String>): String =
+    pairs.firstOrNull { it.first == value }?.second ?: empty
+
+/** What the next summary will send, as the host builds it. */
+@Composable private fun DigestPreviewSheet(store: AppStore) {
+    var pending by remember { mutableStateOf(emptyList<DigestItem>()) }
+    var sent by remember { mutableStateOf(false) }
+    LaunchedEffect(store) { pending = store.notificationRules()?.pending.orEmpty() }
+    Column(Modifier.fillMaxWidth().background(Palette.background)) {
+        ModalHeader("Next summary") {
+            Text("Preview", style = Type.caption, color = Palette.secondary)
+        }
+        val preview = DigestPreview.of(pending.map { DigestLine(it.botName, it.title, it.body) })
+        if (preview.lines.isEmpty()) {
+            Text("Nothing is waiting for the next summary.", Modifier.padding(20.dp), style = Type.callout, color = Palette.secondary)
+        } else {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(preview.title, style = Type.headline, color = Palette.text)
+                preview.lines.forEach { Text(it, style = Type.callout, color = Palette.text) }
+                SecondaryButton(if (sent) "Sent" else "Send it now") {
+                    store.action("flushDigest") {
+                        val answer = store.flushDigest()
+                        sent = answer
+                        if (answer) pending = store.notificationRules()?.pending.orEmpty()
+                    }
+                }
+            }
+        }
     }
 }
 

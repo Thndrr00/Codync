@@ -2,15 +2,18 @@ import CodyncKit
 import SwiftUI
 
 /// Per-bot notification rules, quiet hours and the daily summary for one computer.
-/// The host stores them; every device edits the same list.
+/// The host stores them; every device edits the same list. A device can add its own
+/// channel, window and summary, which win over the shared ones for that device only.
 public struct NotificationRulesView: View {
     let store: BotStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var settings = NotificationSettings()
     @State private var pending = 0
+    @State private var devices: [NotificationDevice] = []
     @State private var loading = true
     @State private var saving = false
     @State private var error: String?
+    @State private var zoneOpen = false
 
     public init(store: BotStore) { self.store = store }
 
@@ -26,12 +29,13 @@ public struct NotificationRulesView: View {
                 Text("Reading rules…").foregroundStyle(Palette.secondary)
             } else {
                 ValueRow("Time zone") {
-                    TextField("Empty uses this computer's zone", text: Binding(
-                        get: { settings.timezone },
-                        set: { settings.timezone = $0 }
-                    ))
-                    .plainTextInput()
-                    .fieldBox()
+                    Button { zoneOpen = true } label: {
+                        Text(settings.timezone.isEmpty ? "This computer's zone" : settings.timezone)
+                            .font(.caption)
+                            .lineLimit(1)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Pick the time zone quiet hours and the summary use")
                 }
                 ValueRow("Quiet from") {
                     timeMenu(settings.quietStart) { settings.quietStart = $0 }
@@ -61,6 +65,12 @@ public struct NotificationRulesView: View {
                         .font(.caption)
                         .foregroundStyle(Palette.secondary)
                 }
+                if !devices.isEmpty {
+                    Text("Per device").font(.caption.weight(.semibold)).foregroundStyle(Palette.secondary)
+                    ForEach(devices) { device in
+                        deviceRow(device)
+                    }
+                }
                 ForEach(settings.rules) { rule in
                     ruleRow(rule)
                 }
@@ -78,6 +88,61 @@ public struct NotificationRulesView: View {
             }
         }
         .task { await load() }
+        .codyncSheet(isPresented: $zoneOpen) {
+            VStack(spacing: 0) {
+                Button("Use this computer's zone") {
+                    settings.timezone = ""
+                    zoneOpen = false
+                }
+                .buttonStyle(.secondary)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 8)
+                TimeZonePicker(selection: settings.timezone) { zone in
+                    settings.timezone = zone
+                    zoneOpen = false
+                }
+            }
+        }
+    }
+
+    private func deviceRow(_ device: NotificationDevice) -> some View {
+        let rule = settings.deviceRules.first { $0.device == device.key }
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(device.name).font(.caption)
+                Spacer()
+                if rule != nil {
+                    Button {
+                        clearOverride(device.key)
+                    } label: { Image(systemName: "arrow.uturn.backward").accessibilityLabel("Follow the shared rules") }
+                        .buttonStyle(.secondary)
+                }
+            }
+            HStack {
+                DropdownMenu {
+                    MenuItem("Follow the shared rules", selected: rule?.channel.isEmpty ?? true) { setChannel(device.key, "") }
+                    MenuItem("Notification", selected: rule?.channel == "push") { setChannel(device.key, "push") }
+                    MenuItem("In app only", selected: rule?.channel == "inApp") { setChannel(device.key, "inApp") }
+                    MenuItem("Off", selected: rule?.channel == "off") { setChannel(device.key, "off") }
+                } label: {
+                    Text(rule?.channel == "push" ? "Notification" : rule?.channel == "inApp" ? "In app" : rule?.channel == "off" ? "Off" : "Shared")
+                        .font(.caption)
+                }
+                DropdownMenu {
+                    MenuItem("Keep the shared summary", selected: rule?.digest.isEmpty ?? true) { setDigest(device.key, "") }
+                    MenuItem("No summary", selected: rule?.digest == "off") { setDigest(device.key, "off") }
+                    MenuItem("One daily summary", selected: rule?.digest == "daily") { setDigest(device.key, "daily") }
+                } label: {
+                    Text(rule?.digest == "daily" ? "Daily" : rule?.digest == "off" ? "No summary" : "Shared").font(.caption)
+                }
+            }
+            HStack {
+                timeMenu(rule?.quietStart) { setQuiet(device.key, start: $0) }
+                timeMenu(rule?.quietEnd) { setQuiet(device.key, end: $0) }
+            }
+        }
+        .padding(10)
+        .background(Palette.surface, in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func ruleRow(_ rule: NotificationRule) -> some View {
@@ -140,6 +205,68 @@ public struct NotificationRulesView: View {
         change(&settings.rules[index])
     }
 
+    /// The override the sheet has for `device`, or an empty one that follows the shared rules.
+    private func override(_ device: String) -> DeviceNotificationRule {
+        settings.deviceRules.first { $0.device == device } ?? DeviceNotificationRule(device: device)
+    }
+
+    private func setChannel(_ device: String, _ channel: String) {
+        var rule = override(device)
+        rule.channel = channel
+        put(rule)
+        Task { await saveOverride(rule) }
+    }
+
+    private func setDigest(_ device: String, _ digest: String) {
+        var rule = override(device)
+        rule.digest = digest
+        put(rule)
+        Task { await saveOverride(rule) }
+    }
+
+    private func setQuiet(_ device: String, start: Int? = nil, end: Int? = nil) {
+        var rule = override(device)
+        if start != nil || end != nil {
+            if let start { rule.quietStart = start }
+            if let end { rule.quietEnd = end }
+        }
+        put(rule)
+        Task { await saveOverride(rule) }
+    }
+
+    private func put(_ rule: DeviceNotificationRule) {
+        settings.deviceRules.removeAll { $0.device == rule.device }
+        settings.deviceRules.append(rule)
+    }
+
+    private func clearOverride(_ device: String) {
+        settings.deviceRules.removeAll { $0.device == device }
+        saving = true
+        Task {
+            defer { saving = false }
+            if let view = await store.clearDeviceNotificationRule(device: device) {
+                apply(view)
+            } else {
+                error = "The device's rule couldn't be saved. Check the connection."
+            }
+        }
+    }
+
+    private func saveOverride(_ rule: DeviceNotificationRule) async {
+        if let view = await store.setDeviceNotificationRule(rule) {
+            apply(view)
+        } else {
+            error = "The device's rule couldn't be saved. Check the connection."
+        }
+    }
+
+    private func apply(_ view: NotificationView) {
+        settings = view.settings
+        pending = view.pending.count
+        if let list = view.devices { devices = list }
+        error = nil
+    }
+
     private func load() async {
         guard let view = await store.notificationView() else {
             loading = false
@@ -148,6 +275,7 @@ public struct NotificationRulesView: View {
         }
         settings = view.settings
         pending = view.pending.count
+        devices = view.devices ?? []
         loading = false
     }
 
@@ -155,9 +283,7 @@ public struct NotificationRulesView: View {
         saving = true
         defer { saving = false }
         if let view = await store.saveNotificationSettings(settings) {
-            settings = view.settings
-            pending = view.pending.count
-            error = nil
+            apply(view)
         } else {
             error = "The rules couldn't be saved. Check the connection."
         }

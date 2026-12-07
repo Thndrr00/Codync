@@ -102,6 +102,14 @@ pub fn call(hub: &Hub, caller: &Caller, method: &str, body: &Value) -> Result<Op
             "pending": hub.store.peek_digest()?,
             "settings": hub.store.notification_settings()?,
         }),
+        "setDeviceNotificationRule" => {
+            let device = body["device"].as_str().unwrap_or_default();
+            notifications::set_device_rule(hub, device, body)?
+        }
+        "clearDeviceNotificationRule" => {
+            let device = body["device"].as_str().unwrap_or_default();
+            notifications::clear_device_rule(hub, device)?
+        }
         "flushNotificationDigest" => json!({"sent": notifications::flush_if_due(hub)}),
         _ => return Ok(None),
     };

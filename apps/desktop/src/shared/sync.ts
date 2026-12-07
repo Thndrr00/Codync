@@ -39,6 +39,28 @@ export interface NotificationSettings {
   digest: 'off' | 'daily'
   digestHour: number
   rules: NotificationRule[]
+  /** A device's own channel, window and summary, which win over the shared ones for that device only. */
+  deviceRules: DeviceNotificationRule[]
+}
+
+/** One device's adjustment of the shared rules, keyed by the key its push tickets bind to. */
+export interface DeviceNotificationRule {
+  device: string
+  /** The name to show; the host keeps it even after the device is gone. */
+  name: string
+  /** `push`, `inApp`, `off`, or empty to keep the shared rules' channel. */
+  channel: '' | 'push' | 'inApp' | 'off'
+  /** Minutes from midnight in the settings' time zone; both null use the shared window. */
+  quietStart: number | null
+  quietEnd: number | null
+  /** `off`, `daily`, or empty to keep the shared summary. */
+  digest: '' | 'off' | 'daily'
+}
+
+/** A device an alert can reach, for the notification sheet's overrides. */
+export interface NotificationDevice {
+  key: string
+  name: string
 }
 
 export interface NotificationDigestItem {
@@ -55,6 +77,8 @@ export interface NotificationView {
   settings: NotificationSettings
   pending: NotificationDigestItem[]
   nextDigest: { hour: number; timezone: string } | null
+  /** The devices an alert can reach, so each override names its target. */
+  devices?: NotificationDevice[]
 }
 
 export interface SearchAction {
@@ -119,6 +143,7 @@ export const defaultNotificationSettings: NotificationSettings = {
   digest: 'off',
   digestHour: 9,
   rules: [],
+  deviceRules: [],
 }
 
 /** Whether `minute` (minutes from midnight) is inside a quiet window. Equal ends turn it off. */
@@ -162,6 +187,31 @@ export function deliveryNow(settings: NotificationSettings, botId: string, event
   const start = rule?.quietStart ?? settings.quietStart
   const end = rule?.quietEnd ?? settings.quietEnd
   if (settings.digest === 'daily') return 'digest'
+  if (inQuietHours(start, end, localMinute(settings, at))) return 'quiet'
+  return 'push'
+}
+
+/** A device's override for its key, if it has one. */
+export function deviceRuleFor(settings: NotificationSettings, device: string): DeviceNotificationRule | null {
+  return settings.deviceRules.find((rule) => rule.device === device) ?? null
+}
+
+/** What the sheet says happens now for one device; its own override wins over the shared rules. */
+export function deviceDeliveryNow(
+  settings: NotificationSettings,
+  device: string,
+  botId: string,
+  event: NotificationEvent,
+  at = new Date(),
+): 'push' | 'digest' | 'quiet' | 'off' {
+  const shared = deliveryNow(settings, botId, event, at)
+  if (shared === 'off') return 'off'
+  const rule = deviceRuleFor(settings, device)
+  if (!rule) return shared
+  if (rule.channel === 'off' || rule.channel === 'inApp') return 'off'
+  const start = rule.quietStart ?? settings.quietStart
+  const end = rule.quietEnd ?? settings.quietEnd
+  if ((rule.digest || settings.digest) === 'daily') return 'digest'
   if (inQuietHours(start, end, localMinute(settings, at))) return 'quiet'
   return 'push'
 }

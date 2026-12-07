@@ -259,4 +259,38 @@ extension BotStore {
         }
     }
 
+    // MARK: notification rules and search
+
+    func notificationView() async -> NotificationView? {
+        try? await withLink { try await $0.notificationRules() }
+    }
+
+    func saveNotificationSettings(_ settings: NotificationSettings) async -> NotificationView? {
+        try? await withLink { try await $0.setNotificationRules(settings) }
+    }
+
+    /// Saves one device's override; empty fields keep the shared rules' value.
+    func setDeviceNotificationRule(_ rule: DeviceNotificationRule) async -> NotificationView? {
+        try? await withLink { try await $0.setDeviceNotificationRule(rule) }
+    }
+
+    /// Forgets a device's override; it follows the shared rules again.
+    func clearDeviceNotificationRule(device: String) async -> NotificationView? {
+        try? await withLink { try await $0.clearDeviceNotificationRule(device: device) }
+    }
+
+    func globalSearch(_ query: String) async -> GlobalSearchResults? {
+        try? await withLink { try await $0.globalSearch(query) }
+    }
+}
+
+private extension JSONSample {
+    var objectValue: [String: JSONSample]? {
+        if case let .object(fields) = self { return fields }
+        return nil
+    }
+    var stringValue: String? {
+        if case let .string(value) = self { return value }
+        return nil
+    }
 }

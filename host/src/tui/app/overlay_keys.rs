@@ -212,6 +212,8 @@ impl App {
             Overlay::Network(n) => self.network_key(n, k),
             Overlay::Rules(s) => self.approval_rules_key(s, k),
             Overlay::Notifications(s) => self.notifications_key(s, k),
+            Overlay::DigestPreview(p) => self.digest_preview_key(p, k),
+            Overlay::DeviceRules(s) => self.device_rules_key(s, k),
             Overlay::Channels(s) => self.channels_key(s, k),
             Overlay::Beliefs(s) => self.beliefs_key(s, k),
             Overlay::Proposals(s) => self.proposals_key(s, k),

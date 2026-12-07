@@ -34,9 +34,13 @@ Open **Settings → Notifications** on desktop, **Settings → Notifications** o
 
 - **Quiet hours:** choose a start and end. Alerts that arrive in the window are held and arrive together when it ends.
 - **One daily summary:** replace individual alerts with a single summary at the hour you choose. The summary says how many bots have news and opens Codync; the desktop shows it as one system card too.
+- **Time zone:** quiet hours and the summary's hour follow the zone you pick, from every zone your device knows. Empty uses the computer's own zone.
 - **Per-bot rules:** choose a bot, an event (every event, needs input, finished, failed or paused), a channel (notification, in-app only or off) and, if you want, a separate quiet window. The most specific rule wins; a rule with no bot applies to every bot.
+- **Per device:** each phone or the computer itself can keep its own channel, quiet window and summary, which win over the shared rules for that device only. **Follow the shared rules** clears it. A rule set to **Off** still keeps every device quiet.
 
 The first rule that matches decides. A bot set to **Off** still shows its message in the chat; only the alert is suppressed. On the desktop, the same rules decide whether a system notification appears while Codync is in the background.
+
+When a daily summary is on, **Preview** shows exactly what the next summary will say: its title and the newest lines, built the way the notification is. **Send it now** delivers the held alerts without waiting for its hour.
 
 ## Answering from a notification
 

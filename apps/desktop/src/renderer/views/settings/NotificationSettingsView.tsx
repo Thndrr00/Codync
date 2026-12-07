@@ -1,11 +1,19 @@
-import { useEffect, useState } from 'react'
-import type { NotificationEvent, NotificationRule, NotificationSettings, NotificationView } from '@shared/sync'
-import { defaultNotificationSettings, deliveryNow } from '@shared/sync'
+import { useEffect, useMemo, useState } from 'react'
+import type {
+  DeviceNotificationRule,
+  NotificationEvent,
+  NotificationRule,
+  NotificationSettings,
+  NotificationView,
+} from '@shared/sync'
+import { defaultNotificationSettings, deviceDeliveryNow, deviceRuleFor } from '@shared/sync'
 import { Button, CardForm, CardSection, ChoicePicker, IconButton, ValueRow } from '../../components/Controls'
 import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useTr } from '../../lib/use-language'
 import { useApp } from '../../store/context'
+import { TimeZonePicker } from '../routines/TimeZonePicker'
+import { countLabel, digestPreviewLines } from './notification-preview'
 
 const events: { id: NotificationEvent; label: string }[] = [
   { id: 'all', label: 'Every event' },
@@ -80,6 +88,26 @@ export function NotificationSettingsView() {
   const update = (change: Partial<NotificationSettings>) => setSettings((current) => ({ ...current, ...change }))
   const updateRule = (id: string, change: Partial<NotificationRule>) =>
     update({ rules: settings.rules.map((rule) => (rule.id === id ? { ...rule, ...change } : rule)) })
+  const devices = useMemo(() => view?.devices ?? [], [view])
+  const updateDeviceRule = (device: string, change: Partial<DeviceNotificationRule>) => {
+    const existing = deviceRuleFor(settings, device) ?? { device, name: devices.find((d) => d.key === device)?.name ?? device, channel: '', quietStart: null, quietEnd: null, digest: '' }
+    const next = { ...existing, ...change }
+    update({ deviceRules: [...settings.deviceRules.filter((rule) => rule.device !== device), next] })
+    void store?.setDeviceNotificationRule(next).then((answer) => {
+      if (!answer) return
+      setView(answer)
+      setSettings(answer.settings)
+    })
+  }
+  const clearDeviceRule = (device: string) => {
+    update({ deviceRules: settings.deviceRules.filter((rule) => rule.device !== device) })
+    void store?.clearDeviceNotificationRule(device).then((answer) => {
+      if (!answer) return
+      setView(answer)
+      setSettings(answer.settings)
+    })
+  }
+  const preview = digestPreviewLines(view?.pending ?? [])
   const addRule = () =>
     update({
       rules: [
@@ -107,6 +135,23 @@ export function NotificationSettingsView() {
     setView(answer)
     setSettings(answer.settings)
   }
+  /** Sends the held alerts now; the host replaces the summary with an individual one. */
+  const sendDigest = async () => {
+    setSaving(true)
+    setError(null)
+    const sent = await store.sendNotificationDigest()
+    setSaving(false)
+    if (!sent) {
+      setError(tr("Couldn't send the summary. Check the connection and try again."))
+      return
+    }
+    // The sent alerts leave the pending list; the view reloads it.
+    const refreshed = await store.notificationView()
+    if (refreshed) {
+      setView(refreshed)
+      setSettings(refreshed.settings)
+    }
+  }
 
   return (
     <CardForm>
@@ -115,13 +160,7 @@ export function NotificationSettingsView() {
         footer="Held alerts arrive together when the window ends. A daily summary replaces individual notifications instead."
       >
         <ValueRow label="Time zone">
-          <input
-            className="settings-field"
-            aria-label={tr('Time zone')}
-            value={settings.timezone}
-            placeholder={Intl.DateTimeFormat().resolvedOptions().timeZone}
-            onChange={(event) => update({ timezone: event.target.value })}
-          />
+          <TimeZonePicker zone={settings.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone} onChange={(zone) => update({ timezone: zone })} />
         </ValueRow>
         <ValueRow label="Quiet from">
           <ChoicePicker selection={timeValue(settings.quietStart)} options={timeOptions} onChange={(id) => update({ quietStart: minutes(id) })} />
@@ -129,7 +168,7 @@ export function NotificationSettingsView() {
         <ValueRow label="Quiet until">
           <ChoicePicker selection={timeValue(settings.quietEnd)} options={timeOptions} onChange={(id) => update({ quietEnd: minutes(id) })} />
         </ValueRow>
-        <ValueRow label="Summary" detail={view ? `${view.pending.length} ${tr(view.pending.length === 1 ? 'alert waiting' : 'alerts waiting')}` : undefined}>
+        <ValueRow label="Summary" detail={view ? `${countLabel(view.pending.length)} ${tr('waiting')}` : undefined}>
           <ChoicePicker
             selection={settings.digest}
             options={[
@@ -148,6 +187,70 @@ export function NotificationSettingsView() {
             />
           </ValueRow>
         ) : null}
+      </CardSection>
+
+      {settings.digest === 'daily' ? (
+        <CardSection title="Next summary" footer="What the next summary will send, exactly as the host builds it. The text arrives sealed and follows your notification previews.">
+          {preview.lines.length === 0 ? (
+            <Text tone="secondary">{tr('Nothing is waiting for the next summary.')}</Text>
+          ) : (
+            <VStack gap={6}>
+              <Text weight="semibold">{preview.title}</Text>
+              {preview.lines.map((line, index) => (
+                <Text key={index} size="callout">{line}</Text>
+              ))}
+              <HStack gap={8}>
+                <Button kind="secondary" onClick={() => void sendDigest()}>{tr('Send it now')}</Button>
+              </HStack>
+            </VStack>
+          )}
+        </CardSection>
+      ) : null}
+
+      <CardSection
+        title="Per device"
+        footer="Each device can keep its own channel, quiet window and summary. They win over the shared rules for that device only; a rule set to Off still keeps every device quiet."
+      >
+        {devices.length === 0 ? <Text tone="secondary">{tr('No device has registered for alerts yet.')}</Text> : null}
+        {devices.map((device) => {
+          const rule = deviceRuleFor(settings, device.key)
+          return (
+            <VStack key={device.key} gap={8} className="settings-card">
+              <HStack gap={8} justify="space-between">
+                <Text weight="semibold">{device.name}</Text>
+                {rule ? <IconButton title={tr('Follow the shared rules')} icon="arrow.uturn.backward" onClick={() => clearDeviceRule(device.key)} /> : null}
+              </HStack>
+              <HStack gap={8}>
+                <ChoicePicker
+                  selection={rule?.channel ?? ''}
+                  options={[
+                    { id: '', label: 'Shared' },
+                    { id: 'push', label: 'Notification' },
+                    { id: 'inApp', label: 'In app only' },
+                    { id: 'off', label: 'Off' },
+                  ]}
+                  onChange={(id) => updateDeviceRule(device.key, { channel: id as DeviceNotificationRule['channel'] })}
+                />
+                <ChoicePicker
+                  selection={rule?.digest ?? ''}
+                  options={[
+                    { id: '', label: 'Shared summary' },
+                    { id: 'off', label: 'No summary' },
+                    { id: 'daily', label: 'One daily summary' },
+                  ]}
+                  onChange={(id) => updateDeviceRule(device.key, { digest: id as DeviceNotificationRule['digest'] })}
+                />
+              </HStack>
+              <HStack gap={8}>
+                <ChoicePicker selection={timeValue(rule?.quietStart ?? null)} options={timeOptions} onChange={(id) => updateDeviceRule(device.key, { quietStart: minutes(id) })} />
+                <ChoicePicker selection={timeValue(rule?.quietEnd ?? null)} options={timeOptions} onChange={(id) => updateDeviceRule(device.key, { quietEnd: minutes(id) })} />
+              </HStack>
+              <Text size="caption" tone="secondary">
+                {tr('Now')}: {tr(deviceDeliveryNow(settings, device.key, bots[0]?.id ?? '', 'done'))}
+              </Text>
+            </VStack>
+          )
+        })}
       </CardSection>
 
       <CardSection

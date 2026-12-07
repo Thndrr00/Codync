@@ -112,7 +112,7 @@ pub const ACTIONS: [(&str, &str, Action); 41] = [
     ("Pair a phone…", "P", Action::Pair),
     ("Network: your other computers…", "N", Action::Network),
     ("Approval rules of this bot…", "", Action::Rules),
-    ("Notification rules: quiet hours and the daily summary…", "", Action::Notifications),
+    ("Notification rules: quiet hours, the daily summary and per device…", "", Action::Notifications),
     ("Channels: Telegram and Slack…", "", Action::Channels),
     ("What this bot knows about you…", "", Action::Beliefs),
     ("Skills this bot proposes…", "", Action::Proposals),
@@ -629,6 +629,10 @@ pub enum Overlay {
     Rules(Box<super::rules::RulesSheet>),
     /// The computer's notification rules, quiet hours and daily summary.
     Notifications(Box<super::super::manage::NotifySheet>),
+    /// What the next daily summary will send.
+    DigestPreview(super::super::manage::DigestPreviewView),
+    /// One device's own channel, summary and quiet window.
+    DeviceRules(Box<super::super::manage::DeviceRulesSheet>),
     /// "Always allow" on a card: the rule to keep, to edit.
     Always(Box<super::always::AlwaysSheet>),
 }
