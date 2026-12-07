@@ -78,8 +78,23 @@ internal class ComputerPanelModel(private val botId: String, private val store: 
             load()
         }
     }
-    fun runtime(kind: String) {
+    /** Take the wheel while the bot waits for help, or hand it back. */
+    fun control(take: Boolean) {
         if (!active() || busy) return
+        ++listing; loading = false
+        busy = true; error = null
+        scope.launch {
+            try {
+                store.hostQuery(if (take) "takeComputerControl" else "releaseComputerControl",
+                    buildJsonObject { put("botId", botId) }, expectedGeneration = generation)
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) { error = failure.message ?: "Couldn't change who controls the computer." }
+            finally { busy = false }
+            load()
+        }
+    }
+
+    fun runtime(kind: String) {        if (!active() || busy) return
         val settings = snapshot?.settings ?: return
         ++listing; loading = false
         busy = true; error = null

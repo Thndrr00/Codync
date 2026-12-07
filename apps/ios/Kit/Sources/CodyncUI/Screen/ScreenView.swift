@@ -119,6 +119,19 @@ public struct ScreenView: View {
                     .background(.ultraThinMaterial, in: Capsule())
                     .transition(.opacity)
             }
+            if screen?.help.holder == "person" {
+                Label("You are driving the computer", systemImage: "hand.raised.fill")
+                    .font(.caption.weight(.medium))
+                    .lineLimit(1)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(.ultraThinMaterial, in: Capsule())
+            } else if screen?.help.requested == true {
+                OverlayButton("Take control", "hand.raised.fill") { model.takeComputerControl() }
+            }
+            if screen?.help.holder == "person" {
+                OverlayButton("Hand back", "hand.raised.slash") { model.releaseComputerControl() }
+            }
             Spacer()
             // Allow an explicit rotation even when the user has enabled iOS rotation lock.
             OverlayButton("Rotate", "rotate.right") { OrientationLock.toggle() }

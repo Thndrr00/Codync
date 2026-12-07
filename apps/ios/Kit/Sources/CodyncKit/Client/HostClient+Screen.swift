@@ -35,6 +35,16 @@ public extension HostClient {
     func screenTakeover(_ on: Bool) async throws -> ScreenState {
         try await call("screenTakeover", ["on": on])
     }
+
+    /// Takes the wheel while a bot waits for help.
+    func takeComputerControl() async throws -> ScreenState {
+        try await call("takeComputerControl")
+    }
+
+    /// Hands the computer back to the bot.
+    func releaseComputerControl() async throws -> ScreenState {
+        try await call("releaseComputerControl")
+    }
 }
 
 public struct ScreenAnswer: Codable, Sendable {

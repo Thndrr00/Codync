@@ -56,6 +56,9 @@ export function ComputerPanel({ botId }: { botId: string }) {
         </> : null}
       </> : null}
       <Text>{state.screen.userControl ? 'You control the screen' : state.screen.agentBot ? `Bot ${state.screen.agentBot} is using the screen` : 'No bot using the screen'}</Text>
+      <Text>{state.screen.help?.holder === 'person' ? 'You are driving the computer.' : state.screen.help?.requested ? `The bot asked for help: ${state.screen.help?.request?.reason ?? ''}` : 'The bot is driving the computer.'}</Text>
+      {state.screen.help?.requested && <Button disabled={model.busy} onClick={() => void model.control('take')}>Take control</Button>}
+      {state.screen.help?.holder === 'person' && <Button kind="secondary" disabled={model.busy} onClick={() => void model.control('release')}>Hand back</Button>}
       <SwitchRow title="Use the computer" on={state.enabled} onChange={(enabled) => void model.setPermissions(enabled, state.permissions)} disabled={model.busy} />
       {(['browser', 'files', 'shell'] as const).map((capability) => <SwitchRow key={capability} title={{ browser: 'Desktop and browser', files: 'Workspace files', shell: 'Shell commands' }[capability]}
         on={state.permissions[capability]} disabled={model.busy || !state.enabled} onChange={(enabled) => void model.setPermissions(state.enabled, { ...state.permissions, [capability]: enabled })} />)}
@@ -97,9 +100,9 @@ export function ComputerPanel({ botId }: { botId: string }) {
       {model.running && <Text as="div" role="status">Running. Turn off Shell commands in Status to cancel.</Text>}
       {model.output && <><Text>Exit code: {model.output.exitCode ?? 'unavailable'}</Text><pre className="mcp-tool-arguments">{model.output.stdout}{model.output.stderr}</pre></>}
     </CardSection>}
-    {tab === 'activity' && <CardSection title="Computer activity" footer="Metadata only; commands, typed values, file contents and results are not retained in this history.">
+    {tab === 'activity' && <CardSection title="Computer activity" footer="What the bot ran, read and saved, with a bounded summary. A saved file keeps its path and size, never its contents; a secret keeps its name and length. Takeover events say who asked for the computer and who drove it.">
       {!state?.activity.length && <Text tone="secondary">No computer activity recorded.</Text>}
-      {state?.activity.map((item) => <Text as="div" key={item.id}>{item.action} · {item.result} · {new Date(item.createdAt).toLocaleString()}</Text>)}
+      {state?.activity.map((item) => <Text as="div" key={item.id}>{item.action}{item.detail ? ` · ${item.detail}` : ''} · {item.result} · {new Date(item.createdAt).toLocaleString()}</Text>)}
     </CardSection>}
     {model.error && <ErrorText text={model.error} />}
     {model.notice && <Text as="div" role="status">{model.notice}</Text>}

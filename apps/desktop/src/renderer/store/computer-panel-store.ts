@@ -14,8 +14,15 @@ export interface ComputerRuntimeStatus {
 }
 export interface ComputerPanelState {
   enabled: boolean; permissions: ComputerPermissions; workspace: string
-  screen: { userControl: boolean; agentBot?: string; computerUse: boolean; protectedEntry?: { id: string; botId: string; site: string } | null }
-  activity: { id: number; action: string; result: string; createdAt: number }[]
+  screen: {
+    userControl: boolean; agentBot?: string; computerUse: boolean
+    protectedEntry?: { id: string; botId: string; site: string } | null
+    help?: {
+      holder: 'person' | 'bot'; since?: number; expiresAt?: number; requested: boolean
+      request?: { id: string; botId: string; conversation: string; reason: string; url?: string | null; requestedAt: number; expiresAt: number } | null
+    }
+  }
+  activity: { id: number; action: string; result: string; createdAt: number; conversationId?: string; detail?: string; requestId?: string }[]
   services?: { research: string; slack: string }
   protectedBrowserAvailable?: boolean
   runtime?: ComputerRuntimeStatus
@@ -111,6 +118,18 @@ export class ComputerPanelStore extends Observable {
     try { const output = await this.call<NonNullable<ComputerPanelStore['output']>>('runComputerCommand', { command }, 40_000); if (this.alive && lifetime === this.lifetime) this.output = output }
     catch (error) { if (this.alive && lifetime === this.lifetime) this.error = String(error) }
     finally { if (this.alive && lifetime === this.lifetime) { this.running = false; this.changed(); await this.load() } }
+  }
+  /** Take the wheel when the bot asked for help, or hand it back. */
+  async control(action: 'take' | 'release') {
+    if (this.busy || !this.alive) return
+    const lifetime = this.lifetime
+    ++this.sequence; this.loading = false
+    this.busy = true; this.error = null; this.changed()
+    try {
+      await (await this.client()).call(action === 'take' ? 'takeComputerControl' : 'releaseComputerControl')
+      if (this.alive && lifetime === this.lifetime) await this.load(false, true)
+    } catch (error) { if (this.alive && lifetime === this.lifetime) this.error = String(error) }
+    finally { if (this.alive && lifetime === this.lifetime) { this.busy = false; this.changed() } }
   }
   async protectedEntry(site: string | null, id?: string, keepSession = false) {
     if (this.busy || !this.alive) return

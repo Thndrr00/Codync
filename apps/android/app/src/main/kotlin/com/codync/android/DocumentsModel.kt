@@ -37,7 +37,8 @@ import java.util.UUID
 )
 @Serializable internal data class BotComputerActivity(
     val id: Long, val action: String, val actorKind: String, val actorId: String,
-    val result: String, val createdAt: Long,
+    val result: String, val createdAt: Long, val conversationId: String = "",
+    val detail: String = "", val requestId: String = "",
 )
 
 /** Host owns documents and decisions; this model owns unsaved editor state. */

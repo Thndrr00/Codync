@@ -43,6 +43,13 @@ import kotlinx.serialization.json.contentOrNull
             }
             healthRows(store, state.generation)
             row { Text(if (snapshot.screen["userControl"]?.jsonPrimitive?.booleanOrNull == true) "You control the screen" else "Host controls the screen", style = Type.body, color = Palette.text) }
+            val help = snapshot.screen["help"] as? JsonObject
+            val holder = help?.get("holder")?.jsonPrimitive?.contentOrNull
+            val requested = help?.get("requested")?.jsonPrimitive?.booleanOrNull == true
+            val reason = (help?.get("request") as? JsonObject)?.get("reason")?.jsonPrimitive?.contentOrNull.orEmpty()
+            row { Text(if (holder == "person") "You are driving the computer." else if (requested) "The bot asked for help: $reason" else "The bot is driving the computer.", style = Type.body, color = Palette.text) }
+            if (requested) row { PrimaryButton("Take control", enabled = !model.busy) { model.control(true) } }
+            if (holder == "person") row { SecondaryButton("Hand back", enabled = !model.busy) { model.control(false) } }
             row { SwitchRow("Use the computer", null, snapshot.enabled, {
                 if (!model.busy) model.permissions(it, snapshot.permissions) { changed(it, snapshot.permissions) }
             }, enabled = !model.busy) }
@@ -85,7 +92,10 @@ import kotlinx.serialization.json.contentOrNull
         }
         if (tab == "activity") {
             if (snapshot?.activity.isNullOrEmpty()) row { Text("No computer activity recorded.", style = Type.body, color = Palette.secondary) }
-            for (item in snapshot?.activity.orEmpty()) row { Text("${item.action} · ${item.result} · ${java.util.Date(item.createdAt)}", style = Type.caption, color = Palette.secondary) }
+            for (item in snapshot?.activity.orEmpty()) row {
+                val detail = if (item.detail.isEmpty()) "" else " · ${item.detail}"
+                Text("${item.action}$detail · ${item.result} · ${java.util.Date(item.createdAt)}", style = Type.caption, color = Palette.secondary)
+            }
         }
         model.error?.let { row { ErrorRow(it) } }
     }

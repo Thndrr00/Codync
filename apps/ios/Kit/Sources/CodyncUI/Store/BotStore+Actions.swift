@@ -107,6 +107,16 @@ extension BotStore {
         perform(replay: true) { [weak self] in self?.screen = try await $0.screenTakeover(on) }
     }
 
+    /// Takes the wheel while a bot waits for help.
+    public func takeComputerControl() {
+        perform(replay: true) { [weak self] in self?.screen = try await $0.takeComputerControl() }
+    }
+
+    /// Hands the computer back to the bot.
+    public func releaseComputerControl() {
+        perform(replay: true) { [weak self] in self?.screen = try await $0.releaseComputerControl() }
+    }
+
     /// Quick reactions offered on every message (Slack's hover bar).
     public static let quickReactions = ["👍", "❤️", "😂", "🎉", "👀", "✅"]
 
