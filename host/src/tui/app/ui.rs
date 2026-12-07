@@ -555,6 +555,12 @@ pub enum Overlay {
     Outline(Box<super::outline::Outline>),
     Branches(Box<super::branches::Branches>),
     BranchChat(Box<super::branches::BranchChat>),
+    /// One of the user's own messages, its versions and its diff (`E`).
+    MessageEdit(Box<super::message_edit::MessageEdit>),
+    /// The reply a person types for a thread of its own (`t`).
+    ThreadReply(Box<super::message_edit::ThreadReply>),
+    /// The project's prompt templates (`/template`).
+    Templates(Box<super::templates::Templates>),
     Channels(Box<super::ChannelsSheet>),
     Beliefs(Box<super::BeliefsSheet>),
     Proposals(Box<super::ProposalsSheet>),

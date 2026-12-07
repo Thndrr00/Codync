@@ -12,6 +12,8 @@ use super::{After, App, Bot, Editor};
 pub enum SlashAction {
     Fast,
     Replies,
+    /// The project's prompt templates (`/template`).
+    Template,
     /// Goes on with a turn that stopped half done (`continueTurn`).
     Continue,
     Skill,
@@ -32,7 +34,7 @@ impl SlashCommand {
         match self.action {
             SlashAction::Skill if self.detail.is_empty() => self.title.clone(),
             SlashAction::Skill => self.detail.replace('\n', " "),
-            SlashAction::Fast | SlashAction::Continue | SlashAction::Replies => {
+            SlashAction::Fast | SlashAction::Continue | SlashAction::Replies | SlashAction::Template => {
                 format!("{} · {}", self.title, self.detail)
             }
         }
@@ -69,6 +71,12 @@ impl App {
             detail: "Insert or save text, prompts and code".into(),
             action: SlashAction::Replies,
         }];
+        commands.push(SlashCommand {
+            name: "template".into(),
+            title: "Prompt template".into(),
+            detail: "Fill a saved prompt of this project".into(),
+            action: SlashAction::Template,
+        });
         if self.paused_card().is_some() {
             commands.push(SlashCommand {
                 name: "continue".into(),
@@ -160,8 +168,13 @@ impl App {
             self.open_replies();
             return;
         }
+        if command.action == SlashAction::Template {
+            // The picker fills the template; the argument (`/template Review`) is the item it starts on.
+            self.open_templates();
+            return;
+        }
         let fill = match command.action {
-            SlashAction::Replies => return,
+            SlashAction::Replies | SlashAction::Template => return,
             // Each bot's own setting, so it holds in its own chat too.
             SlashAction::Fast => {
                 let bots = self.fast_bots();

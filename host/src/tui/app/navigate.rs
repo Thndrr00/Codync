@@ -3,7 +3,7 @@
 use crossterm::event::{KeyCode, KeyEvent};
 use serde_json::{Value, json};
 
-use super::{After, App, Focus, Item, Msg, TraceMode, Width, copy, group};
+use super::{After, App, Editor, Focus, Item, Msg, Overlay, TraceMode, Width, copy, group};
 
 impl App {
     /// `codync-host install` with this same binary, for when nothing is listening yet.
@@ -270,6 +270,18 @@ impl App {
                 }
                 None => self.pick = None,
             },
+            // A user's own message: its earlier versions, a diff and a restore.
+            KeyCode::Char('E') if picked.as_ref().is_some_and(super::Entry::is_editable) => {
+                if let Some(e) = picked {
+                    self.open_message_edit(&e);
+                }
+            }
+            // Answer the message in a thread of its own (a branch); one alert when it closes.
+            KeyCode::Char('t') if picked.as_ref().is_some_and(super::Entry::takes_reply) => {
+                if let Some(e) = picked {
+                    self.thread_reply(&e);
+                }
+            }
             KeyCode::Char(c @ '1'..='6') => {
                 if let Some(e) = picked {
                     self.react(&e.id, (c as usize) - ('1' as usize));
@@ -315,6 +327,19 @@ impl App {
             }
         }
         self.call("reorderBots", json!({"ids": ids}), After::Nothing);
+    }
+
+    /// Answer a message in a thread of its own: the reply is typed in a small sheet, then `replyInThread` opens the branch.
+    pub(super) fn thread_reply(&mut self, entry: &super::Entry) {
+        let Some(bot) = self.selected.clone() else { return };
+        self.overlays.push(Overlay::ThreadReply(Box::new(super::message_edit::ThreadReply {
+            bot,
+            entry: entry.id.clone(),
+            quote: entry.quoted(),
+            text: Editor::default(),
+            error: None,
+            busy: false,
+        })));
     }
 
     pub(super) fn copy_last(&mut self) {

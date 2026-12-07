@@ -14,6 +14,7 @@ mod fallbacks;
 mod forms;
 pub mod health;
 mod input;
+mod message_edit;
 mod model;
 mod navigate;
 mod new_bot;
@@ -27,6 +28,7 @@ pub mod roster_tools;
 mod rules;
 mod slash;
 mod steps;
+pub mod templates;
 mod ui;
 
 pub use always::AlwaysSheet;

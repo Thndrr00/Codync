@@ -172,6 +172,12 @@ impl App {
         }
         match &after {
             After::Branches => self.branches_reply(r),
+            After::Templates => self.templates_loaded(r),
+            After::TemplatePreview => self.template_preview(r),
+            After::MessageEdits => self.message_edits_loaded(r),
+            After::MessageDiff(from, to) => self.message_diff(from, to, r),
+            After::MessageEdited => self.message_edited(r),
+            After::ThreadReplyOpened => self.thread_reply_opened(r),
             After::BranchDone => self.branch_done(r),
             After::BranchCreated => self.branch_created(r),
             After::BranchThread(root) => self.branch_thread_reply(root, r),
@@ -181,6 +187,15 @@ impl App {
         if matches!(
             after,
             After::Branches | After::BranchDone | After::BranchCreated | After::BranchThread(_) | After::BranchSent(_)
+        ) {
+            return;
+        }
+        if matches!(after, After::Templates | After::TemplatePreview) {
+            return;
+        }
+        if matches!(
+            after,
+            After::MessageEdits | After::MessageDiff(_, _) | After::MessageEdited | After::ThreadReplyOpened
         ) {
             return;
         }

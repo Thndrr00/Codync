@@ -52,6 +52,14 @@ pub enum After {
     BranchCreated,
     BranchThread(String),
     BranchSent(String),
+    /// The project's prompt templates, and one filled (`previewPromptTemplate`).
+    Templates,
+    TemplatePreview,
+    /// A message's versions, a diff between two, an edit or restore saved, and a thread reply opened.
+    MessageEdits,
+    MessageDiff(u32, u32),
+    MessageEdited,
+    ThreadReplyOpened,
     Roster(u64, super::roster_tools::RosterRead),
     RosterStopped(String),
     /// The saved roster views (`rosterViews`), and a save or delete that answers with the new list.
@@ -249,6 +257,11 @@ impl Entry {
     /// A message the user can answer with a reply: theirs, or a final reply (the host checks too).
     pub fn takes_reply(&self) -> bool {
         !self.is_internal() && (self.kind == Kind::User || self.is_final())
+    }
+
+    /// One of the user's own messages, which can be edited (`E`) with its history.
+    pub fn is_editable(&self) -> bool {
+        !self.is_internal() && self.kind == Kind::User && !self.id.starts_with("local-")
     }
 
     /// The text a reply quotes: the message's, or its files' names.

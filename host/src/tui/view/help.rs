@@ -40,6 +40,8 @@ const HELP: [(&str, &str, &str); 84] = [
     ("CHAT", "F", "try a failed routine run again"),
     ("CHAT", "r", "reply to a message"),
     ("CHAT", "v", "pick a message"),
+    ("CHAT", "E", "picking: edit your message, with its versions and diff"),
+    ("CHAT", "t", "picking: answer it in a thread of its own"),
     ("CHAT", "j k  ↵", "picking: move / reply"),
     ("CHAT", "1…6", "picking: react"),
     ("CHAT", "f", "picking: save its files or artifact"),
