@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ServiceState, ServicesState } from '@shared/models'
 import { SERVICES } from '@shared/services'
-import { Button, CardForm, CardSection, SearchField, Spinner, Switch, ValueRow } from '../../components/Controls'
+import { Button, CardForm, CardSection, IconButton, SearchField, Spinner, Switch, ValueRow } from '../../components/Controls'
 import { Dialog } from '../../components/Overlay'
 import { HStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
@@ -317,6 +317,15 @@ function ServicesSettingsBody() {
                     {tr('Copy')}
                   </Button>
                 ) : null}
+                <IconButton
+                  title={tr('Copy the Codync link to this service')}
+                  icon="link"
+                  onClick={() =>
+                    void Promise.resolve(navigator.clipboard?.writeText(`codync://services/${id}`)).catch(
+                      (reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)),
+                    )
+                  }
+                />
                 {!live?.url && live?.defaultUrl ? (
                   <Button
                     kind="secondary"
