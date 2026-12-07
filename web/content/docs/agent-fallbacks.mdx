@@ -79,6 +79,8 @@ Only Claude Code, Codex and OpenCode can be routed, and changing to another agen
 
 OmniRoute isn't installed by Codync: the card shows the package's command (`npm install -g omniroute`) to copy and its own instructions. The key is created in the dashboard, on **Endpoints**, and pasted into the card; the dashboard opens in a Codync window from **Dashboard** while Codync confirms the gateway, and always from **Settings → Services → Open**, which is also where a password-protected or first-run dashboard is reached.
 
+**Model or combo** asks the gateway for the models it actually offers (**Load models**), so a bot routes to an id that exists rather than one typed from memory; `auto` stays the default, the field still takes anything by hand, and a saved combo the gateway no longer lists is reported instead of quietly falling back to `auto`.
+
 > **Note:** OmniRoute routes to third-party providers with their own terms and quotas. Codync doesn't create accounts or bypass their limits.
 
 ## Going back

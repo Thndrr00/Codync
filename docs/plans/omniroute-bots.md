@@ -106,7 +106,8 @@ Métodos nuevos en `host/src/api/host.rs`:
 
 | Método | Devuelve | Notas |
 |---|---|---|
-| `omnirouteStatus` | `{installed, running, external, port, url, keySaved, keyWorks, error}` | Nunca devuelve la clave. `external` = ya había un OmniRoute en el puerto y el host no lo arrancó. |
+| `omnirouteStatus` | `{installed, answering, running, external, port, url, keySaved, keyWorks, error}` | Nunca devuelve la clave. `external` = ya había un OmniRoute en el puerto y el host no lo arrancó; `answering` = algo responde aunque no se haya confirmado como OmniRoute (un dashboard con contraseña). |
+| `omnirouteModels` | `{models: [ids], error?}` | Pide `/v1/models` con la clave de la bóveda y devuelve los ids ordenados; sin clave o sin respuesta viene `error` y la tarjeta conserva el campo de texto. Solo el ordenador (LOCAL_ONLY). |
 | `setOmniRouteKey` | el mismo estado | Valida longitud/espacios, guarda cifrado y prueba `GET /v1/models`. |
 | `clearOmniRouteKey` | el mismo estado | Borra la ranura. |
 
