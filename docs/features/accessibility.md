@@ -73,9 +73,10 @@ the renderer checks and the TUI's key-only tests.
   own buttons close them).
 - `apps/desktop/src/renderer/lib/catalogs.test.ts`: every complete catalog has the same keys as
   Simplified Chinese and keeps its `{token}` slots; no value keeps an ASCII `?` its key was not
-  written with (the signature of an encoding-damaged import); the Arabic start has only real keys and
-  covers the shared chrome (`Report a problem`, `Screenshot`, `Retry`, `Turn {n}`, `{n} tokens` and
-  the rest).
+  written with (the signature of an encoding-damaged import); the Arabic start has only real keys,
+  covers the shared chrome and the new screens' labels (`Approve`, `Connectors`, `Saving…`,
+  `Tasks`, `Working` and the rest), and keeps every value written in Arabic for its right-to-left
+  layout.
 - `apps/desktop/src/renderer/lib/accessibility-audit.test.ts`: every shared screen keeps its row in this
   page, and the page still says a source-level audit is not a device walk.
 - `apps/ios/Kit/Tests/CodyncKitTests/AppLanguageTests.swift`: language resolution, RTL, catalog

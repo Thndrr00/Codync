@@ -35,6 +35,13 @@ copy, with reviewed overrides for common controls. They have not had a complete
 native-speaker review. Translation improvements should change the canonical
 catalog and run the catalog test, together with the affected client checks.
 
+Arabic (`ar`) is a partial catalog shown right to left: a key it lacks reads
+English, and its catalog test keeps every value it does carry written in Arabic
+(only **English** in the language menu and **OpenDesign** stay as typed). It
+covers the shared chrome and the report, subscription, brand kits, extensions
+health, team, routine tools and saved replies screens; it does not yet cover the
+older screens.
+
 For a new language, add its catalog and register its identifier/native name in
 Swift `AppLanguage`, desktop `appLanguages`, Android `AppLanguage`, and terminal
 `AppLanguage`. Add it to the Swift package resources, desktop imports, and Rust
