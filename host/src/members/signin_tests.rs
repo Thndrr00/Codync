@@ -72,7 +72,9 @@ async fn a_state_from_another_sign_in_or_a_changed_pkce_verifier_is_refused() {
     let verifier = flow::verifier_for(state).expect("kept by the host");
     let challenge = query.get("code_challenge").unwrap();
     assert_eq!(&flow::pkce_challenge(&verifier), challenge);
-    assert_ne!(&flow::pkce_challenge("another-verifier"), challenge);
+    assert!(flow::check_pkce(&verifier, challenge).is_ok());
+    let error = flow::check_pkce("another-verifier", challenge).unwrap_err().to_string();
+    assert!(error.contains("PKCE"), "another verifier is refused: {error}");
 
     let error = flow::finish(&hub, "another-state", Some("code"), None, None).await.unwrap_err().to_string();
     assert!(error.contains("expired or was never started"), "{error}");

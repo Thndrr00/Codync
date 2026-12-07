@@ -26,6 +26,8 @@ const TIMEOUT: Duration = Duration::from_secs(20);
 struct Pending {
     provider: Provider,
     verifier: String,
+    /// The S256 challenge sent to the provider, checked against the verifier on return.
+    challenge: String,
     nonce: String,
     redirect_uri: String,
     issuer: String,
@@ -46,6 +48,7 @@ enum Outcome {
 struct Attempt {
     provider: Provider,
     verifier: String,
+    challenge: String,
     nonce: String,
     redirect_uri: String,
     issuer: String,
@@ -63,6 +66,16 @@ pub fn redirect_uri(port: u16) -> String {
 /// The S256 challenge of a PKCE verifier (RFC 7636).
 pub fn pkce_challenge(verifier: &str) -> String {
     crate::remote::crypto::b64(&crate::remote::crypto::sha256(&[verifier.as_bytes()]))
+}
+
+/// Checks the host-held verifier against the challenge it sent: a pair that doesn't
+/// match means the sign-in request changed under us, and the code is not exchanged.
+pub fn check_pkce(verifier: &str, challenge: &str) -> Result<()> {
+    if crate::remote::crypto::ct_eq(pkce_challenge(verifier).as_bytes(), challenge.trim().as_bytes()) {
+        Ok(())
+    } else {
+        bail!("This sign-in's PKCE check didn't match. Start it again from Codync.");
+    }
 }
 
 fn expired() -> anyhow::Error {
@@ -114,6 +127,7 @@ pub async fn start(hub: &Arc<Hub>, b: &Value) -> Result<Value> {
         Pending {
             provider,
             verifier,
+            challenge,
             nonce,
             redirect_uri,
             issuer: saved.issuer,
@@ -183,6 +197,7 @@ fn claim(state: &str) -> Result<Attempt> {
     Ok(Attempt {
         provider: entry.provider,
         verifier: entry.verifier.clone(),
+        challenge: entry.challenge.clone(),
         nonce: entry.nonce.clone(),
         redirect_uri: entry.redirect_uri.clone(),
         issuer: entry.issuer.clone(),
@@ -228,6 +243,7 @@ async fn complete(
         .ok_or_else(|| {
             anyhow!("This computer's sign-in secret is unavailable. Start the sign-in again from the Codync app.")
         })?;
+    check_pkce(&attempt.verifier, &attempt.challenge)?;
     let answer = exchange(&saved, &secret, code, &attempt.redirect_uri, &attempt.verifier).await?;
     let id_token = answer["id_token"].as_str().ok_or_else(|| anyhow!("The sign-in provider sent no ID token."))?;
     let claims = claims(id_token)?;
