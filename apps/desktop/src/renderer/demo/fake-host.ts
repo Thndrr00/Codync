@@ -12,7 +12,7 @@ export const DEMO_UNAVAILABLE = 'Not available in the web demo. Install Codync t
 
 /** A service the demo hasn't set up yet. */
 function demoService(): ServiceState {
-  return { url: null, auth: 'own', autoUpdate: true, update: null, version: null, latest: null, checkedAt: null, error: null, updateAvailable: false }
+  return { url: null, defaultUrl: null, auth: 'own', autoUpdate: true, update: null, version: null, latest: null, checkedAt: null, error: null, updateAvailable: false }
 }
 
 export class FakeHost {
@@ -59,7 +59,8 @@ export class FakeHost {
       qbittorrent: demoService(),
       trilium: demoService(),
       pihole: demoService(),
-      omniroute: demoService(),
+      // The gateway is the one with an address the computer knows by itself.
+      omniroute: { ...demoService(), url: 'http://127.0.0.1:20128/', defaultUrl: 'http://127.0.0.1:20128/' },
     },
   }
 
