@@ -5894,6 +5894,40 @@ fn voice_pick_view() -> Value {
     })
 }
 
+/// Who may open a link, from Coucou's AndroidLinkAdmission.
+fn link_admission_view() -> Value {
+    use crate::bdots_link_admission as a;
+
+    let mut admission = a::Admission::new();
+    let first = admission.admit("10.0.0.5");
+    admission.authenticated("10.0.0.5", true);
+    let second = admission.admit("10.0.0.6");
+    let third = admission.admit("10.0.0.6");
+    let refused = admission.admit("10.0.0.6").is_none();
+    let (total, strangers) = admission.counts();
+    let line = a::admission_line(total, strangers);
+    json!({
+        "headline": format!("{line} · {}", a::MAX_CONNECTIONS),
+        "tone": if refused { "attention" } else { "good" },
+        "icon": "link.badge.plus",
+        "slots": total,
+        "free": a::slots_free(total),
+        "strangers": strangers,
+        "strangersFree": a::strangers_free(strangers),
+        "known": a::known_label(admission.known.len()),
+        "pressure": a::pressure(total),
+        "hurried": a::would_be_hurried(total, strangers),
+        "firstWait": first.as_ref().map(|ticket| a::wait_label(ticket.wait_ms)),
+        "perAddress": a::per_address_free(&admission, "10.0.0.6"),
+        "refused": refused,
+        "full": a::is_full(total),
+        "admitLine": a::admit_label(&admission, "10.0.0.9"),
+        "ticket": second.as_ref().map(a::ticket_state),
+        "line": line,
+        "summary": a::summary(total, strangers, admission.known.len()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6178,6 +6212,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "islandplacement": island_placement_view(),
         "focusdisplay": focus_display_view(),
         "voicepick": voice_pick_view(),
+        "linkadmission": link_admission_view(),
         "description": description,
         "model": model,
         "provider": provider,

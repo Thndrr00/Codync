@@ -278,6 +278,14 @@ import com.codync.android.design.*
                 row { ValueRow("Quality", voicepick.quality) }
                 row { ValueRow("Installed", voicepick.count.toString()) }
             }
+            val linkadmission = insights.linkadmission
+            CardSection("Link slots") {
+                row { Text(linkadmission.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("In use", "${linkadmission.slots} / ${linkadmission.slots + linkadmission.free}") }
+                row { ValueRow("Strangers", "${linkadmission.strangers} / 4") }
+                row { ValueRow("Known", linkadmission.known) }
+                row { ValueRow("Pressure", linkadmission.pressure) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

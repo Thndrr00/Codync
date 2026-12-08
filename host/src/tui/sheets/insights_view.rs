@@ -372,6 +372,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let linkadmission = &data["linkadmission"];
+    if linkadmission.is_object() {
+        line(buf, &mut y, tr("Link slots").into_owned(), t.bold.patch(t.panel));
+        let line_text = linkadmission["line"].as_str().unwrap_or("");
+        let pressure = linkadmission["pressure"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {pressure}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

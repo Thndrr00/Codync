@@ -234,6 +234,7 @@ data class BotInsights(
     val islandplacement: InsightIslandPlacement = InsightIslandPlacement(),
     val focusdisplay: InsightFocusDisplay = InsightFocusDisplay(),
     val voicepick: InsightVoicePick = InsightVoicePick(),
+    val linkadmission: InsightLinkAdmission = InsightLinkAdmission(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -511,6 +512,17 @@ data class InsightVoicePick(
     val voice: String? = null, val gender: String? = null, val quality: String = "",
     val count: Long = 0, val available: Boolean = false, val label: String? = null,
     val usable: Long = 0, val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of who may open a link. */
+@Serializable
+data class InsightLinkAdmission(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val slots: Long = 0, val free: Long = 0, val strangers: Long = 0,
+    val strangersFree: Long = 0, val known: String = "", val pressure: String = "",
+    val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
+    val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of where the island lives. */

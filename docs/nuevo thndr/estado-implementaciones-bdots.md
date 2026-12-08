@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Cupos del enlace de Coucou (21 adiciones + UI en 4 clientes)
+
+`bdots_link_admission.rs` añade 13 helpers puros, 6 constantes y 2 tipos adaptados de
+`NotchBuddy/Sources/App/AndroidLink/AndroidLinkAdmission.swift` de **Coucou** (los mismos números que su
+`admission.rs` en Rust): quién puede abrir un enlace antes de decir quién es. Una dirección aguanta dos
+conexiones que aún no han saludado, los extraños (direcciones que nunca se autenticaron) comparten cuatro
+de esos cupos, una dirección que se autenticó antes se recuerda (ocho, solo en memoria) y sale del grupo
+de extraños, y cuando el grupo se aprieta el saludo tiene tres segundos en vez de diez. Da el cupo por
+dirección, el motivo del rechazo, la presión del enlace («free»/«tight»/«full»), cuándo se aprieta, los
+cupos libres en total y por extraños o por dirección, y las filas y líneas de la tarjeta. El endpoint
+`botInsights` añade el campo `linkadmission`; la sección «Link slots» se muestra en los cuatro clientes.
+**Reutiliza `bdots_desk`** y no repite los permisos de `bdots_pair_grants`.
+
 ## Elección de voz de Coucou (20 adiciones + UI en 4 clientes)
 
 `bdots_voice_pick.rs` añade 15 helpers puros y 5 constantes adaptados de

@@ -442,6 +442,27 @@ export interface InsightVoicePick {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightLinkAdmission {
+  headline: string
+  tone: string
+  icon: string
+  slots: number
+  free: number
+  strangers: number
+  strangersFree: number
+  known: string
+  pressure: string
+  hurried: boolean
+  firstWait: string | null
+  perAddress: number
+  refused: boolean
+  full: boolean
+  admitLine: string
+  ticket: { address: string; stranger: boolean; wait: number; label: string } | null
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3325,6 +3346,7 @@ export interface BotInsights {
   islandplacement: InsightIslandPlacement
   focusdisplay: InsightFocusDisplay
   voicepick: InsightVoicePick
+  linkadmission: InsightLinkAdmission
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -231,6 +231,7 @@ public struct BotInsights: Decodable, Sendable {
     public let islandplacement: InsightIslandPlacement
     public let focusdisplay: InsightFocusDisplay
     public let voicepick: InsightVoicePick
+    public let linkadmission: InsightLinkAdmission
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -713,6 +714,34 @@ public struct InsightVoicePick: Decodable, Sendable {
     public let available: Bool
     public let label: String?
     public let usable: Int
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of who may open a link.
+public struct InsightLinkAdmission: Decodable, Sendable {
+    public struct Ticket: Decodable, Sendable {
+        public let address: String
+        public let stranger: Bool
+        public let wait: Int
+        public let label: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let slots: Int
+    public let free: Int
+    public let strangers: Int
+    public let strangersFree: Int
+    public let known: String
+    public let pressure: String
+    public let hurried: Bool
+    public let firstWait: String?
+    public let perAddress: Int
+    public let refused: Bool
+    public let full: Bool
+    public let admitLine: String
+    public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
 }
