@@ -12,7 +12,7 @@ public extension HostClient {
         } else {
             false
         }
-        return try await call("screenPrepare", ["relay": relay, "trickle": true])
+        return try await call("screenPrepare", ["relay": relay, "trickle": true], timeout: 45)
     }
 
     /// Whether a screen attempt that couldn't even start should try the other way: Cloudflare first has one to try.

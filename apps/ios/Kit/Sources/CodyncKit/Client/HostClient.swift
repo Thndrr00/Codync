@@ -543,29 +543,6 @@ public extension HostClient {
 
     // MARK: remote screen
 
-    func screenStatus() async throws -> ScreenState { try await call("screenStatus") }
-
-    func screenPrepare() async throws -> ScreenConnection {
-        let relay = if let channel = transport as? ChannelTransport { try await channel.screenRelayRequired() } else { false }
-        return try await call("screenPrepare", ["relay": relay, "trickle": true], timeout: 45)
-    }
-
-    /// Sends the offer using the prepared session’s negotiated ICE mode.
-    /// Trickle negotiations use a fresh session for every connection attempt.
-    func screenOffer(sdp: String, session: String?, display: UInt32?) async throws -> ScreenAnswer {
-        struct Body: Encodable { var sdp: String; var session: String?; var display: UInt32? }
-        return try await call("screenOffer", Body(sdp: sdp, session: session, display: display), timeout: 30)
-    }
-
-    func screenClose(session: String) async throws {
-        let _: Empty = try await call("screenClose", ["session": session])
-    }
-
-    /// Takes control from bots (they can still look) or hands it back.
-    func screenTakeover(_ on: Bool) async throws -> ScreenState {
-        try await call("screenTakeover", ["on": on])
-    }
-
     /// A phone with the Screen scope stops every remote control session; returns how many ran,
     /// whether a phone had taken control, and the new state.
     func screenStopAll() async throws -> (closed: Int, takeover: Bool, screen: ScreenState) {
