@@ -168,10 +168,13 @@ pub(super) async fn receive(app: &WhatsApp, hub: &Arc<Hub>, event: &Value) -> Re
         .as_str()
         .filter(|me| !me.is_empty())
         .context("WhatsApp message has no linked identity")?;
-    if group && event["mentioned"] != true && event["quoted"] != true {
+    let allowed = settings::read_allowed(&hub.store)?;
+    let entry = allowed.iter().find(|entry| entry.jid == chat);
+    // OpenBot 0.86.0: an allowed group set to answer every message keeps its unmentioned lines.
+    let every_message = group && settings::answers_every_message(entry);
+    if group && !every_message && event["mentioned"] != true && event["quoted"] != true {
         return Ok(());
     }
-    let allowed = settings::read_allowed(&hub.store)?;
     let own = settings::is_own_chat(me, chat, sender);
     let principal = if group { chat } else { sender };
     // A read-only chat is allowed in: `on_message` keeps its message in history, then stops before
@@ -180,7 +183,10 @@ pub(super) async fn receive(app: &WhatsApp, hub: &Arc<Hub>, event: &Value) -> Re
         return Ok(());
     }
     // Approval responses bypass only the slow input queue, with the usual sender/card checks.
+    // OpenBot 0.86.0: in a group that answers every message, an unquoted number is an ordinary
+    // message; only a reply to the menu itself answers it.
     if event["media"].is_null()
+        && !(every_message && event["quoted"] != true)
         && event["text"].as_str().is_some_and(|text| text.trim().parse::<usize>().is_ok())
         && hub.store.whatsapp_card(chat, sender).is_some()
     {

@@ -15,7 +15,8 @@ mod settings;
 mod transport;
 mod voice_notes;
 pub(crate) use settings::{
-    set_allowed, set_bot, set_status_reactions, set_working_message, status_reactions, working_message,
+    set_allowed, set_bot, set_every_message, set_status_reactions, set_working_message, status_reactions,
+    working_message,
 };
 mod inbox;
 pub(crate) use inbox::claim_prompt;
@@ -437,6 +438,17 @@ pub fn read_only(hub: &Hub) -> Vec<String> {
         .unwrap_or_default()
         .into_iter()
         .filter(|entry| entry.read_only)
+        .map(|entry| entry.jid)
+        .collect()
+}
+
+/// The allowed groups that answer every message (OpenBot 0.86.0). Additive to `allowed` in the
+/// same way `readOnly` is, so an older client still lists the group.
+pub fn every_message(hub: &Hub) -> Vec<String> {
+    settings::read_allowed(&hub.store)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|entry| settings::answers_every_message(Some(entry)))
         .map(|entry| entry.jid)
         .collect()
 }

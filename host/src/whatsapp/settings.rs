@@ -2,7 +2,7 @@
 
 use super::delivery::{DeliveryReason, delivery_notice};
 use crate::hub::Hub;
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -26,13 +26,17 @@ fn publish(hub: &Hub, key: &str, value: &str, epoch: &str) -> Result<()> {
 
 /// One allowed chat. OpenBot 0.77.0: `whatsapp.allowed` used to hold only plain jid strings; a
 /// read-only chat is stored as `{"jid":"…","readOnly":true}`. The older strings stay valid and read
-/// as writable, so the setting migrates when read, not when written.
+/// as writable, so the setting migrates when read, not when written. A group set to answer every
+/// message carries `everyMessage` the same way, so an older reader still sees the group (OpenBot
+/// 0.86.0, migration 75: an existing group keeps "mentions only").
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct AllowedChat {
     pub jid: String,
     #[serde(default)]
     pub read_only: bool,
+    #[serde(default)]
+    pub every_message: bool,
 }
 
 /// Reads either shape of the allowlist. One malformed entry is skipped rather than losing every
@@ -43,7 +47,7 @@ pub(crate) fn read_allowed(store: &crate::store::Store) -> Result<Vec<AllowedCha
     Ok(values
         .into_iter()
         .filter_map(|value| match value {
-            Value::String(jid) => Some(AllowedChat { jid, read_only: false }),
+            Value::String(jid) => Some(AllowedChat { jid, read_only: false, every_message: false }),
             Value::Object(_) => serde_json::from_value::<AllowedChat>(value).ok().filter(|entry| !entry.jid.is_empty()),
             _ => None,
         })
@@ -61,6 +65,13 @@ pub(crate) fn allowed_jids(hub: &Hub) -> Result<Vec<String>> {
 /// without a store.
 pub(crate) fn can_reply(entry: Option<&AllowedChat>) -> bool {
     entry.is_none_or(|entry| !entry.read_only)
+}
+
+/// OpenBot 0.86.0: an allowed group can answer every message, with no mention of the number. Read
+/// only wins, so a read-only group never answers even if its mode is still stored. Pure so the
+/// gate is testable without a link.
+pub(crate) fn answers_every_message(entry: Option<&AllowedChat>) -> bool {
+    entry.is_some_and(|entry| entry.every_message && !entry.read_only)
 }
 
 /// The busy note ("too many requests") reads as the owner's own post in another person's chat or a
@@ -111,28 +122,64 @@ pub(crate) fn set_allowed(hub: &Hub, jid: &str, allowed: bool, read_only: Option
     let _guard = crate::LockExt::locked(&hub.store.connector_lock);
     let mut list = read_allowed(&hub.store)?;
     let before = list.clone();
-    let was_read_only = before.iter().any(|entry| entry.jid == jid && entry.read_only);
+    let previous_entry = before.iter().find(|entry| entry.jid == jid).cloned();
+    let was_read_only = previous_entry.as_ref().is_some_and(|entry| entry.read_only);
+    // OpenBot 0.86.0: a chat added back after it was removed starts at "mentions only" again.
+    let was_every_message = previous_entry.as_ref().is_some_and(|entry| entry.every_message);
     list.retain(|entry| entry.jid != jid);
     if allowed {
         ensure!(list.len() < 200, "That is as many chats as one number allows (200).");
-        list.push(AllowedChat { jid: jid.to_owned(), read_only: read_only.unwrap_or(was_read_only) });
+        let read_only = read_only.unwrap_or(was_read_only);
+        list.push(AllowedChat {
+            jid: jid.to_owned(),
+            read_only,
+            // Read only wins: a read-only chat never answers every message.
+            every_message: was_every_message && !read_only,
+        });
     }
     list.sort_by(|a, b| a.jid.cmp(&b.jid));
     let mut previous = before;
     previous.sort_by(|a, b| a.jid.cmp(&b.jid));
     if previous != list {
-        // Keep plain strings for writable chats: a reader that predates read-only still works.
-        let stored: Vec<Value> = list
-            .iter()
-            .map(
-                |entry| {
-                    if entry.read_only { serde_json::to_value(entry) } else { Ok(Value::String(entry.jid.clone())) }
-                },
-            )
-            .collect::<Result<Vec<_>>>()?;
-        publish(hub, "whatsapp.allowed", &serde_json::to_string(&stored)?, "whatsapp.allowed.generation")?;
+        publish_allowed(hub, &list)?;
     }
     Ok(list.into_iter().map(|entry| entry.jid).collect())
+}
+
+/// OpenBot 0.86.0: sets one allowed group to answer every message, or back to mentions only. Read
+/// only wins, so turning the mode on puts the group back in "reply" mode and the two cannot
+/// disagree.
+pub(crate) fn set_every_message(hub: &Hub, jid: &str, every_message: bool) -> Result<Vec<String>> {
+    let _guard = crate::LockExt::locked(&hub.store.connector_lock);
+    let mut list = read_allowed(&hub.store)?;
+    let previous = list.clone();
+    let Some(entry) = list.iter_mut().find(|entry| entry.jid == jid) else {
+        bail!("That chat is not allowed on this WhatsApp number.");
+    };
+    entry.every_message = every_message;
+    if every_message {
+        entry.read_only = false;
+    }
+    if previous != list {
+        publish_allowed(hub, &list)?;
+    }
+    Ok(list.into_iter().map(|entry| entry.jid).collect())
+}
+
+/// Writes the allowlist, keeping plain strings for plain chats so a reader that predates read-only
+/// and every-message still works (OpenBot 0.77.0 and 0.86.0, both additive).
+fn publish_allowed(hub: &Hub, list: &[AllowedChat]) -> Result<()> {
+    let stored: Vec<Value> = list
+        .iter()
+        .map(|entry| {
+            if entry.read_only || entry.every_message {
+                serde_json::to_value(entry)
+            } else {
+                Ok(Value::String(entry.jid.clone()))
+            }
+        })
+        .collect::<Result<Vec<_>>>()?;
+    publish(hub, "whatsapp.allowed", &serde_json::to_string(&stored)?, "whatsapp.allowed.generation")
 }
 
 /// A message in the linked number's own "Message yourself" chat is always from its
@@ -255,11 +302,57 @@ mod tests {
 
     #[test]
     fn only_a_read_only_entry_stops_a_bot_reply() {
-        let writable = AllowedChat { jid: "a@s.whatsapp.net".into(), read_only: false };
-        let read_only = AllowedChat { jid: "g@g.us".into(), read_only: true };
+        let writable = AllowedChat { jid: "a@s.whatsapp.net".into(), read_only: false, every_message: false };
+        let read_only = AllowedChat { jid: "g@g.us".into(), read_only: true, every_message: false };
         assert!(can_reply(None), "a chat with no entry is an ordinary chat");
         assert!(can_reply(Some(&writable)));
         assert!(!can_reply(Some(&read_only)));
+    }
+
+    #[test]
+    fn an_every_message_group_answers_only_while_it_is_neither_mentions_only_nor_read_only() {
+        let (hub, dir) = hub();
+        let jid = "1203630[PHONE_7]@g.us";
+        // A group added with no mode keeps "mentions only", as an existing group does on migration 75.
+        set_allowed(&hub, jid, true, None).unwrap();
+        let entry = read_allowed(&hub.store).unwrap()[0].clone();
+        assert!(!entry.every_message);
+        assert!(!answers_every_message(Some(&entry)), "an existing group keeps mentions only");
+
+        set_every_message(&hub, jid, true).unwrap();
+        let entry = read_allowed(&hub.store).unwrap()[0].clone();
+        assert!(entry.every_message);
+        assert!(answers_every_message(Some(&entry)));
+        // The wire shape is additive: an object with the flag beside the jid, which a reader that
+        // predates the mode still reads as the same allowed group (OpenBot 0.86.0).
+        let stored: Value = serde_json::from_str(&hub.store.kv_read("whatsapp.allowed").unwrap().unwrap()).unwrap();
+        assert_eq!(stored, json!([{"jid": jid, "readOnly": false, "everyMessage": true}]));
+        assert!(
+            read_allowed(&hub.store).unwrap().iter().filter(|entry| answers_every_message(Some(entry))).count() == 1,
+            "the wire list names the group as answering every message"
+        );
+
+        // Read only wins: the mode is cleared, so the two settings cannot disagree.
+        set_allowed(&hub, jid, true, Some(true)).unwrap();
+        let entry = read_allowed(&hub.store).unwrap()[0].clone();
+        assert!(entry.read_only);
+        assert!(!entry.every_message);
+        assert!(!answers_every_message(Some(&entry)));
+
+        // Turning the mode on puts the group back in reply mode.
+        set_every_message(&hub, jid, true).unwrap();
+        let entry = read_allowed(&hub.store).unwrap()[0].clone();
+        assert!(!entry.read_only);
+        assert!(entry.every_message);
+
+        // Turning it back off leaves a plain writable group, stored again as a plain string.
+        set_every_message(&hub, jid, false).unwrap();
+        assert_eq!(hub.store.kv_read("whatsapp.allowed").unwrap().unwrap(), json!([jid]).to_string());
+        assert!(!answers_every_message(read_allowed(&hub.store).unwrap().first()), "mentions only again");
+
+        // A chat that is not allowed cannot be set to answer every message.
+        assert!(set_every_message(&hub, "other@g.us", true).is_err());
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

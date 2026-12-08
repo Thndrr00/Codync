@@ -77,6 +77,8 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             view["allowed"] = serde_json::to_value(crate::whatsapp::allowed(hub))?;
             // OpenBot 0.77.0: additive, so a client that does not show read-only still works.
             view["readOnly"] = serde_json::to_value(crate::whatsapp::read_only(hub))?;
+            // OpenBot 0.86.0: the groups that answer every message, additive the same way.
+            view["everyMessage"] = serde_json::to_value(crate::whatsapp::every_message(hub))?;
             view["workingMessage"] = json!(crate::whatsapp::working_message(&hub.store));
             view["statusReactions"] = json!(crate::whatsapp::status_reactions(&hub.store));
             view
@@ -99,6 +101,7 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             }
             view["allowed"] = serde_json::to_value(crate::whatsapp::allowed(hub))?;
             view["readOnly"] = serde_json::to_value(crate::whatsapp::read_only(hub))?;
+            view["everyMessage"] = serde_json::to_value(crate::whatsapp::every_message(hub))?;
             view["workingMessage"] = json!(crate::whatsapp::working_message(&hub.store));
             view["statusReactions"] = json!(crate::whatsapp::status_reactions(&hub.store));
             view
@@ -127,7 +130,11 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             json!({"ok": true})
         }
         "whatsappAllowed" => {
-            json!({"allowed": crate::whatsapp::allowed(hub), "readOnly": crate::whatsapp::read_only(hub)})
+            json!({
+                "allowed": crate::whatsapp::allowed(hub),
+                "readOnly": crate::whatsapp::read_only(hub),
+                "everyMessage": crate::whatsapp::every_message(hub),
+            })
         }
         "whatsappSetAllowed" => {
             let jid = str_arg(&b, "jid")?;
@@ -138,7 +145,22 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 b["allowed"].as_bool().unwrap_or(true),
                 b["readOnly"].as_bool(),
             )?;
-            json!({"allowed": list, "readOnly": crate::whatsapp::read_only(hub)})
+            json!({
+                "allowed": list,
+                "readOnly": crate::whatsapp::read_only(hub),
+                "everyMessage": crate::whatsapp::every_message(hub),
+            })
+        }
+        // OpenBot 0.86.0: an allowed group answers every message, or only the ones naming it.
+        "whatsappSetEveryMessage" => {
+            let jid = str_arg(&b, "jid")?;
+            let on = b["enabled"].as_bool().context("enabled must be a boolean")?;
+            let list = crate::whatsapp::set_every_message(hub, jid, on)?;
+            json!({
+                "allowed": list,
+                "readOnly": crate::whatsapp::read_only(hub),
+                "everyMessage": crate::whatsapp::every_message(hub),
+            })
         }
         "whatsappSend" => {
             let body: crate::whatsapp::SendBody = serde_json::from_value(b)?;

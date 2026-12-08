@@ -39,6 +39,19 @@ fn prompt(place: &str, note: &str) -> String {
     )
 }
 
+/// OpenBot 0.86.0: in a group the owner set to answer every message, the agent reads each line and
+/// answers only when one is for it. The silent answer is the one the rest of Codync already reads
+/// as "nothing to say", so a line for someone else leaves no message behind.
+const EVERY_MESSAGE_RULE: &str = "This WhatsApp group sends every message to you, not only the ones that name the number. \
+Answer the messages that are for you; when a message is for someone else, answer only (pass) so nothing is posted.";
+
+/// The prompt for one message of an every-message group: the ordinary prompt, then the rule that
+/// says the agent decides. Pure so the wording is testable without a link.
+fn prompt_in_group(place: &str, note: &str, every_message: bool) -> String {
+    let text = prompt(place, note);
+    if every_message { format!("{text}\n\n{EVERY_MESSAGE_RULE}") } else { text }
+}
+
 /// OpenBot 0.72.0: the message you reply to brings its text and file into the agent's prompt. Pure
 /// and deliberately brief: the path is already saved by the media store, and no sender id is logged.
 fn quoted_context(text: &str, file: Option<&str>, name: Option<&str>) -> Option<String> {
@@ -165,6 +178,10 @@ impl WhatsApp {
         let allowed = settings::read_allowed(&hub.store).unwrap_or_default();
         let principal = if group { chat } else { sender };
         let permitted = allowed.is_empty() || own || allowed.iter().any(|entry| entry.jid == principal);
+        // OpenBot 0.86.0: an allowed group set to answer every message keeps its unmentioned lines
+        // as history and passes them to the agent too; read only wins over the mode.
+        let entry = allowed.iter().find(|entry| entry.jid == principal);
+        let every_message = group && settings::answers_every_message(entry);
         // OpenBot 0.70.0: a post you sent from the phone to an allowed chat belongs in the history
         // an agent reads back. To a chat that isn't allowed it leaves neither a row nor a turn.
         if from_me && !own && !super::history::is_own_history(from_me, permitted) {
@@ -206,7 +223,11 @@ impl WhatsApp {
         if from_me && !own {
             return;
         }
-        if group && !event["mentioned"].as_bool().unwrap_or(false) && !event["quoted"].as_bool().unwrap_or(false) {
+        if group
+            && !every_message
+            && !event["mentioned"].as_bool().unwrap_or(false)
+            && !event["quoted"].as_bool().unwrap_or(false)
+        {
             return;
         }
         // With a list, only the owner, allowed people and allowed groups get through. A read-only
@@ -344,7 +365,7 @@ impl WhatsApp {
             &hub.store,
             "whatsapp",
             &me,
-            prompt(super::place_name(event["name"].as_str(), group, sender), &note),
+            prompt_in_group(super::place_name(event["name"].as_str(), group, sender), &note, every_message),
         );
         let lane = crate::store::Lane::in_thread(&bot, &root);
         let Ok((entry, _)) = hub.add_entry_once(
@@ -374,6 +395,7 @@ impl WhatsApp {
                 event["fromMe"].as_bool().unwrap_or(false),
                 event["id"].as_str().unwrap_or_default(),
                 post_working_line,
+                every_message,
             )
             .await;
         }
@@ -392,6 +414,7 @@ impl WhatsApp {
         from_me: bool,
         message_id: &str,
         post_working_line: bool,
+        every_message: bool,
     ) {
         if message_id.is_empty() {
             return;
@@ -401,7 +424,9 @@ impl WhatsApp {
         let account = binding[0].as_str().unwrap_or_default();
         // A group reaction names its author; in a direct chat the chat itself is the author.
         let participant = if group { sender } else { "" };
-        if status_reaction_allowed(super::settings::status_reactions(&hub.store), "👀") {
+        // OpenBot 0.86.0: a group that answers every message gets no status reaction, so a line for
+        // someone else leaves no trace. The working line and the answer still go out.
+        if !every_message && status_reaction_allowed(super::settings::status_reactions(&hub.store), "👀") {
             if let Err(error) =
                 self.send_bound_react(&hub.store, account, &binding, chat, message_id, participant, from_me, "👀").await
             {
@@ -493,6 +518,19 @@ mod tests {
         assert_eq!(prompt(super::super::place_name(Some("Family"), true, "sender"), note), with_rule("Family"));
         assert_eq!(prompt(super::super::place_name(None, false, "sender"), note), with_rule("sender"));
         assert!(with_rule("sender").contains(crate::chat::team::channel_returns::EXTERNAL_REPLY_RULE));
+    }
+
+    #[test]
+    fn an_every_message_group_tells_the_agent_that_it_decides_when_to_answer() {
+        // OpenBot 0.86.0: a group set to answer every message sends the rule with the prompt, so the
+        // agent answers only what is for it. An ordinary group and a direct chat keep the old prompt.
+        let note = "Lunch at one?";
+        let plain = prompt_in_group("Family", note, false);
+        assert_eq!(plain, prompt("Family", note));
+        let every = prompt_in_group("Family", note, true);
+        assert!(every.starts_with(&plain), "the ordinary prompt still comes first");
+        assert!(every.contains(EVERY_MESSAGE_RULE));
+        assert!(every.contains("(pass)"), "the silent answer is one Codync already understands");
     }
 
     #[test]
