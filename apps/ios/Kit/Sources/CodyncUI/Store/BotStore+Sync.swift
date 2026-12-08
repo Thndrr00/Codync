@@ -137,8 +137,8 @@ extension BotStore {
             screen = s
         case let .network(view):
             network = view
-        case let .thread(threadId, botId, _, summary):
-            applyThreadSummary(threadId, botId: botId, summary: summary)
+        case let .thread(threadId, botId, unread, summary):
+            applyThreadSummary(threadId, botId: botId, unread: unread, summary: summary)
         case let .artifact(artifact):
             artifacts.upsert(artifact)
         case .resync:

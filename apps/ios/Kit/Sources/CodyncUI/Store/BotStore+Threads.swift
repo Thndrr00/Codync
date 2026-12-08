@@ -70,8 +70,10 @@ extension BotStore {
     }
 
     /// A thread's chip on its root line, from the host's live `thread` event: how many replied, and how many got
-    /// no answer yet. A gone thread clears it.
-    func applyThreadSummary(_ threadId: String, botId: String, summary: ThreadSummary?) {
+    /// no answer yet. A gone thread clears it. The same event carries the thread's unread replies, so reading it
+    /// on another device clears this one's badge too (openbot 0.84.0, `agent-thread-reads-events-v1`).
+    func applyThreadSummary(_ threadId: String, botId: String, unread: Int, summary: ThreadSummary?) {
+        patch(botId: botId, root: threadId) { $0.unread = unread }
         guard var list = entries[botId], let i = list.firstIndex(where: { $0.id == threadId }) else { return }
         list[i].data.thread = summary
         entries[botId] = list

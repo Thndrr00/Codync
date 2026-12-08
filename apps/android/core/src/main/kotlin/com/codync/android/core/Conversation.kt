@@ -112,7 +112,7 @@ private data class EntryFields(
  *  quotes an artifact card (the message is about that artifact). */
 @Serializable data class ReplyQuote(val id: String = "", val author: String = "", val text: String = "", val artifact: String? = null)
 
-@Serializable data class Attachment(val id: String, val name: String, val size: Long) {
+@Serializable data class Attachment(val id: String, val name: String, val size: Long, val thumbhash: String? = null) {
     val isImage: Boolean get() = isImageName(name)
     val isVideo: Boolean get() = isVideoName(name)
 }
@@ -124,7 +124,7 @@ private fun isImageName(name: String) = name.substringAfterLast('.', "").lowerca
 private fun isVideoName(name: String) = name.substringAfterLast('.', "").lowercase() in VIDEO_NAMES
 
 /** A file a bot shared: immutable on the computer, checked against its SHA-256 once downloaded. */
-@Serializable data class SharedFile(val id: String, val name: String, val size: Long, val sha256: String) {
+@Serializable data class SharedFile(val id: String, val name: String, val size: Long, val sha256: String, val thumbhash: String? = null) {
     val isImage: Boolean get() = isImageName(name)
     val isVideo: Boolean get() = isVideoName(name)
     /** An image small enough to show in the chat (the phone fetches all of it). */

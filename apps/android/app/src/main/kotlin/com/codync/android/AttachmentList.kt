@@ -136,20 +136,22 @@ import kotlinx.coroutines.launch
 /** A sent image, fetched from the computer once and then read from the cache; a placeholder until then. */
 @Composable internal fun AttachmentImage(file: Attachment, botId: String, maxPixels: Int, state: AppState, store: AppStore, modifier: Modifier,
     scale: ContentScale = ContentScale.Fit) =
-    RemoteImage(file.id, file.name.isSvgName, maxPixels, state, modifier, scale) { store.attachment(botId, file) }
+    RemoteImage(file.id, file.name.isSvgName, maxPixels, state, modifier, scale, file.thumbhash) { store.attachment(botId, file) }
 
 /** An image a bot shared, like `AttachmentImage`. */
 @Composable internal fun SharedImage(file: SharedFile, entryId: String, maxPixels: Int, state: AppState, store: AppStore, modifier: Modifier,
     scale: ContentScale = ContentScale.Fit) =
-    RemoteImage(file.id, file.isSvg, maxPixels, state, modifier, scale) { store.sharedImage(entryId, file) }
+    RemoteImage(file.id, file.isSvg, maxPixels, state, modifier, scale, file.thumbhash) { store.sharedImage(entryId, file) }
 
 internal val String.isSvgName: Boolean get() = substringAfterLast('.', "").equals("svg", ignoreCase = true)
 
 /**
  * A picture `load` fetches from the computer into the cache (iOS `AttachmentImage`); a placeholder
  * until then. Raster pictures are decoded at no more than `maxPixels`; an SVG is drawn by its text.
+ * `thumbhash` (openbot 0.84.0) is the host's blurred preview, shown while the file downloads.
  */
-@Composable private fun RemoteImage(id: String, svg: Boolean, maxPixels: Int, state: AppState, modifier: Modifier, scale: ContentScale, load: suspend () -> File) {
+@Composable private fun RemoteImage(id: String, svg: Boolean, maxPixels: Int, state: AppState, modifier: Modifier, scale: ContentScale,
+    thumbhash: String?, load: suspend () -> File) {
     var image by remember(id, maxPixels) { mutableStateOf<ImageBitmap?>(null) }
     var vector by remember(id) { mutableStateOf<File?>(null) }
     // Retried whenever the link changes: an image the computer couldn't send stays a placeholder, as on iOS.
@@ -167,6 +169,8 @@ internal val String.isSvgName: Boolean get() = substringAfterLast('.', "").equal
         bitmap != null -> Image(bitmap, contentDescription = null, modifier = modifier, contentScale = scale)
         svgFile != null -> AsyncImage(svgFile, contentDescription = null, imageLoader = LocalNetworkImages.current,
             modifier = modifier, contentScale = scale)
+        // The blurred preview while it downloads, or the empty tile when the host sent none.
+        thumbhash != null && Thumbhash.rgba(thumbhash) != null -> ThumbhashPlaceholder(thumbhash, modifier, scale)
         else -> Box(modifier.size(160.dp, 120.dp).clip(RoundedRectangle(16.dp)).background(Palette.bubbleUser), contentAlignment = Alignment.Center) {
             Symbol("photo", size = 20.dp, tint = Palette.tertiary)
         }
