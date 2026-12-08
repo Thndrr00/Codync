@@ -40,9 +40,11 @@
       const f = fields[i];
       if (!f || !f.visible || f.disabled || f.readOnly || f.hidden || f.inert) continue;
       if (!['text', 'password', 'tel', 'number'].includes(f.type)) continue;
-      const words = `${f.autocomplete || ''} ${f.label || ''} ${f.placeholder || ''}`.toLowerCase();
+      const words = `${f.autocomplete || ''} ${f.label || ''} ${f.placeholder || ''} ${f.name || ''}`.toLowerCase();
+      // openbot 0.84.0 triage-21797: some two-step boxes carry no one-time-code autocomplete and name
+      // themselves only in `name` ("twofa", as on Redmine), so `name` joins the words checked.
       const rank = (f.autocomplete === 'one-time-code' ? 4 : 0) +
-        (/(authenticator|verification|one[- ]time|2fa|otp)/.test(words) ? 2 : 0) +
+        (/(authenticator|verification|one[- ]time|2fa|twofa|otp)/.test(words) ? 2 : 0) +
         (/(pin|code|passcode)/.test(words) ? 1 : 0);
       if (rank > score) { score = rank; best = i; }
     }
@@ -61,6 +63,7 @@
     return {
       type: node.type,
       autocomplete: node.autocomplete || '',
+      name: node.name || '',
       masked: security === 'disc' || security === 'circle',
       visible: node.getClientRects().length > 0,
       disabled: !!node.disabled,

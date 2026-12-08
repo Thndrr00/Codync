@@ -51,6 +51,15 @@ test('an authenticator code field is found by its label or placeholder', () => {
   assert.equal(code_field([{ ...otp, hidden: true }]), -1);
 });
 
+test('a two-step box named twofa is a code field', () => {
+  // openbot 0.84.0 triage-21797: Redmine names its box "twofa_code" and labels it "Code".
+  const redmine = { ...field('text', 'off', false), name: 'twofa_code', label: 'Code' };
+  assert.equal(code_field([redmine]), 0);
+  const sms = { ...field('text', 'off', false), name: 'twofa_sms', label: 'SMS code' };
+  assert.equal(code_field([{ ...field('text', 'off', false), name: 'twofa_choice' }]), 0, 'twofa alone ranks');
+  assert.equal(code_field([sms]), 0, 'an SMS box keeps ranking as a code field here');
+});
+
 test('plain text, hidden, disabled and read-only inputs are never chosen', () => {
   assert.equal(password_field([field('text', 'off', false)]), -1);
   assert.equal(password_field([]), -1);

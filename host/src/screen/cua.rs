@@ -19,6 +19,11 @@ use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader
 /// The tools bots get (`packaging/cua-driver/tools.mjs`), listed as-is when the driver can't start.
 static TOOLS: LazyLock<Vec<Value>> =
     LazyLock::new(|| serde_json::from_str(include_str!("cua_tools.json")).expect("cua_tools.json is valid JSON"));
+/// openbot 0.84.0 triage-22739: the perception extension installs only from a catalog Cua signs, and
+/// Cua publishes none, so the driver lists `install_extension` and `parse_visual_regions` in every
+/// build while both always fail. Codync ships no perception either, so the agent is never offered
+/// them and never spends a step on an error the person cannot fix.
+const UNSHIPPED: [&str; 2] = ["install_extension", "parse_visual_regions"];
 /// The longest one call may take: the MCP bridge gives up at 60 s.
 const CALL_TIMEOUT: Duration = Duration::from_secs(55);
 /// Content text shorter than this is a summary; the data is then only in `structuredContent`.
@@ -29,7 +34,7 @@ type DriverChild = crate::agent::process::Process;
 type DriverChild = tokio::process::Child;
 
 pub(super) fn offered(name: &str) -> bool {
-    TOOLS.iter().any(|t| t["name"] == name)
+    !UNSHIPPED.contains(&name) && TOOLS.iter().any(|t| t["name"] == name)
 }
 
 pub(super) fn read_only(name: &str) -> bool {
@@ -254,10 +259,16 @@ async fn start() -> Result<(DriverChild, String)> {
     #[cfg(target_os = "linux")]
     let endpoint = endpoint_name()?;
     let log = std::fs::File::create(crate::service::data_dir().join("cua-driver.log"))?;
+    // openbot 0.85.0 triage-24016: a Cua Driver the person installed keeps its own history folder, and
+    // with Computer History preview on (admission.json) it refuses to run as another install's binary.
+    // The daemon Codync starts gets a folder of Codync's own, so both can run at once.
+    let home = crate::service::data_dir().join("cua-driver-home");
+    std::fs::create_dir_all(&home)?;
     let mut cmd = tokio::process::Command::new(&exe);
     cmd.args(["serve", "--socket", &endpoint])
         .env("CUA_DRIVER_EMBEDDED", "1")
         .env("CUA_DRIVER_PARENT_LIVENESS_STDIN", "1")
+        .env("CUA_DRIVER_RS_HOME", &home)
         .env("CUA_DRIVER_RS_TELEMETRY_ENABLED", "0")
         .env("CUA_DRIVER_RS_UPDATE_CHECK", "0")
         .stdin(std::process::Stdio::piped())
@@ -353,6 +364,14 @@ mod tests {
         assert!(offered("click") && !read_only("click"));
         assert!(read_only("get_window_state") && read_only("list_windows"));
         assert!(!offered("bring_to_front") && !offered("kill_app") && !offered("clipboard_read"));
+    }
+
+    /// openbot 0.84.0 triage-22739: the perception tools are never offered, even when the driver
+    /// lists them, because the extension they install cannot be shipped.
+    #[test]
+    fn the_perception_tools_are_never_offered() {
+        assert!(!offered("install_extension") && !offered("parse_visual_regions"));
+        assert!(!read_only("install_extension") && !read_only("parse_visual_regions"));
     }
 
     #[test]
