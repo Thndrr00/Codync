@@ -34,10 +34,10 @@ Both methods use the existing loopback bearer-token authentication or the E2E
 channel's `control` scope. A screen-only or unpaired device cannot read them.
 Missing or deleted bots are rejected. No new minimum client version is required.
 
-This first delivery is the host/API foundation for OpenDots catalogue item 28.
-The desktop, iOS, Android and TUI interfaces are unchanged: the corresponding
-activity panel and export controls are still pending, so item 28 is not yet
-complete as a user-facing feature. See [integration status](opendots-integration.md).
+This host/API foundation for OpenDots catalogue item 28 now has activity lists in
+the desktop and Android computer panels, the terminal UI, and the iPhone's
+documents sheet and screen viewer. The terminal UI and the iPhone's documents
+sheet also export the trail as CSV. See [integration status](opendots-integration.md).
 
 ## Computer access setup
 

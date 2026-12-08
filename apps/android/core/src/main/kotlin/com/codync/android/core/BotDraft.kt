@@ -31,6 +31,8 @@ data class BotDraft(
     val hidden: Boolean = false,
     val notify: Boolean? = null,
     val connectors: List<String>? = null,
+    /** The person whose bot this is (`people`); null is the owner's. */
+    val person: String? = null,
     /** Unset on a new bot, like [connectors]: the host turns on every installed one. */
     val skills: List<String>? = null,
     val computer: Boolean = false,
@@ -61,6 +63,8 @@ data class BotDraft(
     val actionRulesOn: Boolean? = null,
     /** The profile picked in the form; null when none, so nothing is sent. */
     val securityProfile: String? = null,
+    /** The ready-made profile it was created from; the host applies a tenant profile's kind and endpoint. */
+    val catalog: String? = null,
 ) {
     /** A saved bot keeps a name; only a new one goes without (the host names it after its first conversations). */
     val isValid: Boolean get() = name.isNotBlank()
@@ -94,7 +98,7 @@ data class BotDraft(
     companion object {
         /** A new bot starts with a random face, like iOS. */
         val AVATAR_COLORS = listOf("black", "brown", "red", "orange", "yellow", "green", "cyan", "blue", "violet", "magenta", "gray")
-        private val UNSET = setOf("fastMode", "notify", "fallbacks", "selfFallbacks", "proactive", "actionRulesOn", "securityProfile", "offeredToNetwork", "reachableByAssistants", "verifyCommand", "backgroundModel", "saver", "personality")
+        private val UNSET = setOf("fastMode", "notify", "fallbacks", "selfFallbacks", "proactive", "actionRulesOn", "securityProfile", "offeredToNetwork", "reachableByAssistants", "verifyCommand", "backgroundModel", "saver", "personality", "catalog")
         /** Who reaches a bot belongs to its computer, not its setup, and neither do this computer's specifics. */
         private val TEMPLATE_SKIPS =
             setOf("id", "pinned", "hidden", "account", "manageTeam", "fallbacks", "selfFallbacks", "offeredToNetwork", "reachableByAssistants")
@@ -104,7 +108,7 @@ data class BotDraft(
         fun from(bot: Bot): BotDraft = BotDraft(bot.id, bot.name, bot.description, bot.avatarColor, bot.avatarShape,
             bot.avatarLook, bot.actionRules, bot.proactive,
             bot.backend, bot.command, if (bot.managedWorkspace) "" else bot.cwd, bot.permission, bot.mode, bot.customIcon, bot.model,
-            bot.modelOptions, bot.fastMode, bot.pinned, bot.hidden, bot.notify, bot.connectors, bot.skills, bot.computer, bot.account,
+            bot.modelOptions, bot.fastMode, bot.pinned, bot.hidden, bot.notify, bot.connectors, bot.person, bot.skills, bot.computer, bot.account,
             bot.manageTeam ?: false, bot.isChief, bot.chiefBotId, bot.computerPermissions, bot.fallbacks, bot.selfFallbacks,
             bot.verifyCommand, bot.backgroundModel, bot.browserProfile, bot.chatColor, bot.saver, bot.personality, bot.offeredToNetwork, bot.reachableByAssistants, bot.approvalRules, bot.actionRulesOn, bot.securityProfile)
     }

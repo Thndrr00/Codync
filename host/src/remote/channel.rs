@@ -473,7 +473,8 @@ impl Channel {
         if let Some(kind) = v["sub"].as_str() {
             self.subscribe(id, kind, &v["b"]).await;
         } else if let Some(method) = v["m"].as_str() {
-            self.request(id, method.to_owned(), v["b"].clone()).await;
+            let key = v["ik"].as_str().filter(|key| !key.is_empty()).map(str::to_owned);
+            self.request(id, method.to_owned(), v["b"].clone(), key).await;
         } else {
             return Err(protocol);
         }
@@ -484,7 +485,7 @@ impl Channel {
         self.jobs.locked().values().filter(|j| matches!(j, Job::Sub(_)) == subs).count()
     }
 
-    async fn request(&self, id: u64, method: String, b: Value) {
+    async fn request(&self, id: u64, method: String, b: Value, key: Option<String>) {
         if self.count(false) >= MAX_REQUESTS {
             self.send(err(id, 429, "too many requests in flight")).await;
             return;
@@ -492,8 +493,13 @@ impl Channel {
         self.jobs.locked().insert(id, Job::Request);
         let (hub, caller, jobs, tx) = (self.hub.clone(), self.caller.clone(), self.jobs.clone(), self.tx.clone());
         tokio::spawn(async move {
-            let reply = match api::dispatch(&hub, &caller, &method, b).await {
+            // The same rule as the HTTP API: a keyed write runs once and a repeat replays it. The
+            // key travels in the envelope, never in the method's body.
+            let once = || api::dispatch(&hub, &caller, &method, b.clone());
+            let result = api::idempotency::execute(&hub.store, &caller, &method, key.as_deref(), &b, once).await;
+            let reply = match result {
                 Ok(ok) => json!({"id": id, "ok": ok}),
+                Err(e) if e.is::<api::idempotency::Refused>() => err(id, 409, &format!("{e:#}")),
                 Err(e) => {
                     let (status, message) = api::error_status(&e);
                     err(id, status.as_u16(), &message)
@@ -518,6 +524,7 @@ impl Channel {
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
+    mod idempotency;
     mod screen_signaling;
     use super::*;
     use crate::remote::identity::Identity;
@@ -634,6 +641,17 @@ mod tests {
                 }
             }
         }
+
+        /// A write carrying an idempotency key in the envelope, as the phones and desktop send it.
+        async fn call_keyed(&mut self, id: u64, m: &str, b: Value, key: &str) -> Value {
+            self.send(json!({"id": id, "m": m, "b": b, "ik": key})).await;
+            loop {
+                let v = self.recv().await.expect("channel stays open");
+                if v["id"] == id && (v.get("ok").is_some() || v.get("err").is_some()) {
+                    return v;
+                }
+            }
+        }
     }
 
     fn closed(out: &Out) -> u16 {
@@ -656,6 +674,23 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_keyed_channel_write_runs_once_and_refuses_another_body() {
+        let hub = temp_hub();
+        let key = paired_phone(&hub).await;
+        let mut phone = Phone::direct(&hub, key);
+        assert!(matches!(phone.hello(&hub, false).await, Out::Msg(v) if v["t"] == "welcome"));
+        let first = phone.call_keyed(1, "setServerSettings", json!({"allowedAgentEndpoints": []}), "k1").await;
+        assert!(first["ok"].is_object(), "{first}");
+        let again = phone.call_keyed(2, "setServerSettings", json!({"allowedAgentEndpoints": []}), "k1").await;
+        assert_eq!(again["ok"], first["ok"], "the repeat replays the first answer");
+        let different =
+            phone.call_keyed(3, "setServerSettings", json!({"allowedAgentEndpoints": ["example.test"]}), "k1").await;
+        assert_eq!(different["err"]["status"], 409, "the same key with another body is refused");
+        let unkeyed = phone.call(4, "setServerSettings", json!({"allowedAgentEndpoints": []})).await;
+        assert!(unkeyed["ok"].is_object(), "a request without a key runs as before");
+    }
+
+    #[tokio::test]
     async fn android_pairing_preserves_authorization_and_one_time_code() {
         let hub = temp_hub();
         let key = SigningKey::from_bytes(&crypto::random());
@@ -675,7 +710,10 @@ mod tests {
         assert!(matches!(connected.hello(&hub, false).await, Out::Msg(v) if v["t"] == "welcome"));
         let hello = connected.call(1, "hello", json!({})).await;
         assert_eq!(hello["ok"]["computerId"], hub.identity.computer_id());
-        let refused = connected.call(2, "setScreenEnabled", json!({"enabled": true})).await;
+        // A paired phone reads the computer's health: it is not a setting, so it is not local-only.
+        let health = connected.call(2, "hostHealth", json!({})).await;
+        assert!(health["ok"].is_object(), "{health}");
+        let refused = connected.call(3, "setScreenEnabled", json!({"enabled": true})).await;
         assert_eq!(refused["err"]["status"], 403);
     }
 
@@ -828,6 +866,7 @@ mod tests {
             created_at: now_ms(),
             last_seen_at: None,
             account: DeviceAccount::Unrecorded,
+            person_id: None,
         };
         hub.store.put_device(&device).unwrap();
         let mut p = Phone::direct(&hub, key.clone());

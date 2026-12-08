@@ -34,6 +34,21 @@ impl Hub {
         cfg.id = uuid::Uuid::new_v4().to_string();
         cfg.created_at = crate::store::now_ms();
         cfg.position = self.new_bot_position()?;
+        // A ready-made tenant profile decides what it is, whatever path created the bot: a remote
+        // one runs on `agui` at the package's endpoint, and none of them bring extra access.
+        if !cfg.is_group() && cfg.catalog.as_deref().and_then(crate::market::openbot::tenant::profile).is_some() {
+            crate::market::openbot::tenant::enforce(&mut cfg);
+            if let Some(endpoint) = cfg.catalog.as_deref().and_then(crate::market::openbot::tenant::endpoint) {
+                crate::agent::auth::save_bot_value(
+                    &self.store,
+                    &cfg.backend,
+                    &cfg.id,
+                    crate::agui::endpoint::URL_ENV,
+                    endpoint,
+                )
+                .context("saving the remote agent's endpoint")?;
+            }
+        }
         // No name yet (Grok Bot's flow): it gets one after its first few conversations.
         cfg.auto_name = !cfg.is_group() && cfg.name.trim().is_empty();
         if cfg.auto_name {
@@ -47,6 +62,9 @@ impl Hub {
             }
         }
         crate::agent::fallback::tidy(&mut cfg);
+        if cfg.title.as_deref().is_some_and(|title| title.trim().is_empty()) {
+            cfg.title = None;
+        }
         cfg.section = sections::normalize_section(cfg.section.as_deref())?;
         validate(&cfg)?;
         crate::agent::workspace::prepare(&mut cfg)?;
@@ -69,7 +87,7 @@ impl Hub {
         // From reading the bot to saving it, so no other update saves a stale copy in between.
         let _one = crate::chat::instruction_history::lock();
         let row = self.store.bot(&id)?.filter(|b| !b.deleted).ok_or_else(|| anyhow!("unknown bot"))?;
-        skill_updates::check(&row.config, patch)?;
+        skill_updates::check(&self.store, &row.config, patch)?;
         let before = row.config.clone();
         let mut merged = serde_json::to_value(&row.config)?;
         for (k, v) in patch.as_object().into_iter().flatten() {
@@ -99,6 +117,9 @@ impl Hub {
             cfg.members = crate::chat::group::valid_members(&self.store, &cfg.id, &cfg.members)?;
         }
         crate::agent::fallback::tidy(&mut cfg);
+        if cfg.title.as_deref().is_some_and(|title| title.trim().is_empty()) {
+            cfg.title = None;
+        }
         validate(&cfg)?;
         let mut edit = crate::chat::instruction_history::begin(&row.config, &cfg, patch, &self.store)?;
         crate::agent::workspace::prepare(&mut cfg)?;
@@ -118,6 +139,10 @@ impl Hub {
             return Err(error);
         }
         crate::network::publish(self);
+        // An archived channel stops its work, as the channel settings do.
+        if cfg.is_group() && cfg.archived && !before.archived {
+            crate::chat::group::stop(self, &id);
+        }
         if !cfg.is_group() {
             if crate::chat::memory::shared(&cfg) != crate::chat::memory::shared(&before) {
                 crate::chat::memory::changed(self, Some(&id));

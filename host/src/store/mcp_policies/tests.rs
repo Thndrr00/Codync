@@ -78,12 +78,13 @@ fn bulk_revocation_preserves_policies_and_other_connections() {
 #[test]
 fn observed_read_only_default_never_overrides_an_explicit_owner_policy() {
     let store = temp_store();
+    // A connector nobody installed is a custom server: its own hint is not believed.
     store.observe_mcp_tools("remote", &[json!({"name":"read","annotations":{"readOnlyHint":true}})]).unwrap();
+    assert_eq!(store.mcp_policy("remote", "read").unwrap(), Mode::Ask);
+    store.set_mcp_policy("remote", "read", Mode::Allow).unwrap();
     assert_eq!(store.mcp_policy("remote", "read").unwrap(), Mode::Allow);
     store.set_mcp_policy("remote", "read", Mode::Ask).unwrap();
     assert_eq!(store.mcp_policy("remote", "read").unwrap(), Mode::Ask);
-    store.revoke_mcp_calls("remote", Some("read"), true).unwrap();
-    assert_eq!(store.mcp_policy("remote", "read").unwrap(), Mode::Allow);
 }
 
 #[test]

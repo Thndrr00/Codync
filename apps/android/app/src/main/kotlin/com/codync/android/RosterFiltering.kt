@@ -342,8 +342,10 @@ private fun resolveSinglePermission(bot: Bot, entry: Entry, busy: Set<String>): 
     val options = (d["options"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
     val allowOpt = options.firstOrNull { it.text("kind") == "allow_once" }
         ?: options.firstOrNull { it.text("kind")?.startsWith("allow") == true }
+        ?: options.firstOrNull { it.text("kind") == "save" }
     val denyOpt = options.firstOrNull { it.text("kind") == "reject_once" }
         ?: options.firstOrNull { it.text("kind")?.startsWith("reject") == true }
+        ?: options.firstOrNull { it.text("kind") == "discard" }
     val allowId = allowOpt?.text("optionId")?.takeIf(String::isNotBlank)
     val denyId = denyOpt?.text("optionId")?.takeIf(String::isNotBlank)
     val title = d.text("title")?.takeIf(String::isNotBlank)
@@ -362,6 +364,7 @@ private fun resolveSinglePermission(bot: Bot, entry: Entry, busy: Set<String>): 
         "read", "search" -> "Wants to read files"
         "question" -> "Asks you a question"
         "plan" -> "Wants your approval of a plan"
+        "skill" -> "Wants to save a skill"
         else -> "Wants to use a tool"
     }
     return BotAttentionItem.DirectPermission(

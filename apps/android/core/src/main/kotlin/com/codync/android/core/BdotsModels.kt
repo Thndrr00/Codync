@@ -34,6 +34,10 @@ data class ProactiveSettings(
     val timezone: String? = null,
     val maxPerDay: Int = 3,
     val appsInBackground: Boolean = true,
+    /** How long a raised topic waits for an answer before the bot may raise it again. */
+    val noticeCooldownHours: Int = 6,
+    /** Findings raised this close together share one notice. */
+    val noticeBatchMinutes: Int = 10,
 )
 
 @Serializable
@@ -163,7 +167,8 @@ fun collectPendingDecisions(entries: List<Entry>): List<PendingDecision> {
                 entryId = e.id, botId = e.botId, kind = "permission",
                 title = e.data.text("title")?.takeIf { it.isNotBlank() } ?: "Tool permission required",
                 detail = e.data.text("command") ?: e.text, createdAt = e.createdAt,
-                allowOptionId = e.permissionOption("allow_once"), denyOptionId = e.permissionOption("reject_once"),
+                allowOptionId = e.permissionOption("allow_once") ?: e.permissionOption("save"),
+                denyOptionId = e.permissionOption("reject_once") ?: e.permissionOption("discard"),
             )
             handoff != null && handoff.text("status") !in listOf("resolved", "cancelled", "expired") -> out += PendingDecision(
                 entryId = e.id, botId = e.botId, kind = "handoff", title = "Human takeover requested",

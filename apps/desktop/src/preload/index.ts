@@ -61,8 +61,8 @@ const bridge: CodyncBridge = {
     onChange: (cb) => listen('host:change', cb),
     install: () => ipcRenderer.send('host:install'),
     restart: () => ipcRenderer.send('host:restart'),
-    async call(baseURL, token, method, body, timeoutMs) {
-      const result = (await ipcRenderer.invoke('host:call', baseURL, token, method, body, timeoutMs)) as
+    async call(baseURL, token, method, body, timeoutMs, idempotencyKey) {
+      const result = (await ipcRenderer.invoke('host:call', baseURL, token, method, body, timeoutMs, idempotencyKey)) as
         | { ok: true; value: unknown }
         | { ok: false; error: CallError }
       if (!result.ok) throw result.error
@@ -79,8 +79,8 @@ const bridge: CodyncBridge = {
     },
   },
   channel: {
-    async call(computerId, signKey, method, body, timeoutMs) {
-      const result = (await ipcRenderer.invoke('channel:call', computerId, signKey, method, body, timeoutMs)) as
+    async call(computerId, signKey, method, body, timeoutMs, idempotencyKey) {
+      const result = (await ipcRenderer.invoke('channel:call', computerId, signKey, method, body, timeoutMs, idempotencyKey)) as
         | { ok: true; value: unknown }
         | { ok: false; error: CallError }
       if (!result.ok) throw result.error

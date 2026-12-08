@@ -147,6 +147,16 @@ pub fn saved_value(store: &Store, backend: &str, name: &str) -> Result<Option<St
 /// harness needs to start (and [`env`]'s grants).
 pub fn launch_env(store: &Store, backend: &str, bot: Option<&str>) -> Result<(Vec<(String, String)>, Grants)> {
     let (mut env, grants) = env(store, backend, bot)?;
+    // The AG-UI adapter checks its endpoint on every run, so it needs the current list and the
+    // addresses that can never be one. Ours replace any key of the same name saved by hand.
+    if backend == crate::agui::BACKEND {
+        let settings = crate::server_settings::Settings::load(store);
+        env.retain(|(key, _)| {
+            key.as_str() != crate::agui::endpoint::ALLOWED_ENV && key.as_str() != crate::agui::endpoint::CLOUD_ENV
+        });
+        env.push((crate::agui::endpoint::ALLOWED_ENV.into(), settings.allowed_agent_endpoints.join(",")));
+        env.push((crate::agui::endpoint::CLOUD_ENV.into(), crate::agui::allowlist::cloud_hosts(store).join(",")));
+    }
     backends::apply_process_env(backend, &mut env);
     Ok((env, grants))
 }
@@ -180,6 +190,13 @@ pub async fn check(store: &Store, backend: &str) -> Result<Value> {
         status.signed_in = backends::signed_in(backend).or_else(|| backends::credential_state(backend).signed_in);
     }
     status.signed_in = backends::apply_prompt_refusal(backend, status.signed_in);
+    // The AG-UI agent has no sign-in: an unset endpoint reports unknown, which keeps its endpoint form open.
+    // Once the URL is saved it is ready; the bot's own Agent settings can change it later.
+    if backend == crate::agui::BACKEND {
+        let ready =
+            saved_value(store, backend, crate::agui::endpoint::URL_ENV)?.is_some_and(|url| !url.trim().is_empty());
+        status.signed_in = ready.then_some(true);
+    }
     backends::set_signed_in(backend, status.signed_in);
     CHECKED.locked().insert(backend.to_owned(), status.clone());
     let mut v = serde_json::to_value(&status)?;
@@ -349,6 +366,14 @@ pub async fn set_env(store: &Store, backend: &str, bot: Option<&str>, vars: &Map
     check(store, backend).await
 }
 
+/// Saves one value for a bot's own agent environment (never a proxied key), such as a tenant
+/// profile's AG-UI endpoint, without checking in with the agent.
+pub(crate) fn save_bot_value(store: &Store, backend: &str, bot: &str, name: &str, value: &str) -> Result<()> {
+    let mut vars = Map::new();
+    vars.insert(name.to_owned(), Value::String(value.to_owned()));
+    save_env(store, backend, Some(bot), &vars)
+}
+
 /// Only persist this scope's overrides. Copying the merged launch environment into a bot's
 /// vault slot would freeze inherited credentials and prevent later provider-key rotation.
 fn save_env(store: &Store, backend: &str, bot: Option<&str>, vars: &Map<String, Value>) -> Result<()> {
@@ -358,7 +383,16 @@ fn save_env(store: &Store, backend: &str, bot: Option<&str>, vars: &Map<String, 
         if !k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') || k.is_empty() {
             bail!("`{k}` isn't an environment variable name");
         }
-        changes.push((k.clone(), v.as_str().map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned)));
+        // The AG-UI endpoint gets the same check as the local voice server's URL, when it is saved.
+        let value = v.as_str().map(str::trim).filter(|s| !s.is_empty());
+        if backend == crate::agui::BACKEND
+            && k == crate::agui::endpoint::URL_ENV
+            && let Some(url) = value
+        {
+            let allowed = crate::agui::allowlist::Allowed::for_store(store)?;
+            crate::agui::endpoint::parse_endpoint(url, "The AG-UI endpoint URL", &allowed)?;
+        }
+        changes.push((k.clone(), value.map(str::to_owned)));
     }
     if let Some(bot) = bot {
         let slot = bot_env_slot(backend, bot);

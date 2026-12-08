@@ -25,6 +25,8 @@ public enum LinkState: Sendable, Equatable {
 
 public protocol HostTransport: Sendable {
     func call(_ method: String, body: Data, timeout: TimeInterval) async throws -> Data
+    /// A write the host may see only once: the same key replays its first answer.
+    func call(_ method: String, body: Data, timeout: TimeInterval, idempotencyKey: String) async throws -> Data
     /// Each element is one event's JSON (what SSE puts after `data:`).
     func stream(_ request: HostStreamRequest) -> AsyncThrowingStream<Data, Error>
     /// A new stream per call: the current state first, then every change.
@@ -34,6 +36,11 @@ public protocol HostTransport: Sendable {
 }
 
 public extension HostTransport {
+    /// A write the host may see only once: the same key replays its first answer (docs/reference/api-http.md).
+    func call(_ method: String, body: Data, timeout: TimeInterval, idempotencyKey: String) async throws -> Data {
+        try await call(method, body: body, timeout: timeout)
+    }
+
     func waitForRoute() async throws {
         for await state in states() {
             try Task.checkCancellation()

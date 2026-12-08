@@ -1,5 +1,8 @@
 # Computer panel and capability control
 
+Where a bot's computer runs (this host or its own Docker container, with the local fallback) is
+[computer containers](computer-containers.md).
+
 The host owns the panel, workspace operations and capability checks. Windows and
 TUI expose Status, Files, Terminal and Activity. Android exposes Status, Files
 and Activity, following catalog item 26's explicit mobile adaptation. It can
@@ -13,16 +16,19 @@ cover Codync's built-in tools; an ACP harness's own filesystem, network, termina
 or computer tools remain governed by its independent permissions.
 
 The panel APIs use Control authorization: `computerPanel`, `listComputerFiles`,
-`readComputerFile`, `runComputerCommand`. Agent-facing `workspace_list`,
-`workspace_read` and `workspace_shell` use the same host implementation and gates.
-Only metadata enters activity history; actor identity distinguishes bot, local
-owner and paired device. Existing activity records retain their bot identity.
+`readComputerFile`, `writeComputerFile`, `runComputerCommand`. Agent-facing
+`workspace_list`, `workspace_read`, `workspace_write` and `workspace_shell` use the same
+host implementation and gates. Only metadata enters activity history; actor identity
+distinguishes bot, local owner and paired device. Existing activity records retain their
+bot identity. The iPhone shows the same trail in its documents sheet and its screen
+viewer, with the same bounded detail.
 
 Files are relative to the bot workspace; parent traversal and canonical targets
-outside it are refused. Listings stop at 500 entries and previews at 128 KiB of
-UTF-8 text. Link rows cannot be opened from the panel. This is a workspace
-navigation policy on the real host, not a filesystem sandbox against concurrent
-local processes changing paths.
+outside it are refused. Listings stop at 500 entries, previews at 128 KiB of UTF-8
+text and writes at 256 KiB; a write answers with the path and size, never the
+contents. Link rows cannot be opened from the panel. This is a workspace navigation
+policy on the real host, not a filesystem sandbox against concurrent local processes
+changing paths.
 
 Terminal runs one noninteractive command at a time per displayed client panel,
 in the workspace, with a 30-second deadline and 64 KiB per output stream. Windows
@@ -78,6 +84,28 @@ destroys its previous pages and opens a clean page in the same private context.
 Any unverified surviving target closes the entire browser before tools resume.
 Only a verified reset preserves session cookies. The approved website receives
 the value entered into its form; this is not isolation from that website.
+
+## Activity trail and human takeover
+
+Every panel and agent computer action keeps a bounded summary in the activity trail:
+a command keeps a short tail of its output, a read keeps its path and byte count, a
+saved file keeps its path and size, and a secret keeps its name and length. A secret's
+value never enters the trail or a chat entry.
+
+A bot that hits a login, 2FA or payment step posts a takeover card (`request_handoff`).
+The host records `computer.help_requested`; a person who answers with
+`takeComputerControl` records `computer.control_taken`; `releaseComputerControl`, or
+the ten-minute lease ending, records `computer.control_released`. Each event is kept
+once per request, with the bot, the conversation and the time. While a person drives,
+every bot computer action is refused with one sentence: it is never queued and never
+replayed after release. The card, the panel and the remote screen use the same words:
+"The bot is driving the computer.", "The bot asked for help: …" and "You are driving
+the computer." A stale lease stops blocking as soon as it ends, even before the sweep
+records its release.
+
+A bot's shell inherits only PATH, locale (`LANG`, `LC_*`), `TERM` and proxy variables.
+Per-bot secret grants are added explicitly after that limit, so `run_with_secrets`
+keeps working.
 
 ## Validation without compilation
 

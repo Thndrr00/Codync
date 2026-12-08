@@ -8,12 +8,18 @@ const profile = (id: string): BotProfile => ({
 
 test('a profile fills the look and instructions but keeps the chosen agent and model', () => {
   const draft = { name: '', description: '', avatarColor: 'red', avatarShape: 'hex', backend: 'codex', model: 'gpt', cwd: '', permission: 'auto' }
-  const next = fromProfile(draft, profile('writer'))
-  assert.equal(next.name, 'writer')
-  assert.equal(next.description, 'writer rules')
+  const next = fromProfile(draft, profile('tenant-acme-writer'))
+  assert.equal(next.name, 'tenant-acme-writer')
+  assert.equal(next.description, 'tenant-acme-writer rules')
   assert.equal(next.avatarColor, 'blue')
   assert.equal(next.backend, 'codex')
   assert.equal(next.model, 'gpt')
+  assert.equal(next.catalog, 'tenant-acme-writer')
+})
+
+test("Codync's own profiles do not claim a marketplace agent's id", () => {
+  const next = fromProfile({ name: '', description: '', avatarColor: 'red', avatarShape: 'hex', backend: 'claude', cwd: '', permission: 'ask' }, profile('writer'))
+  assert.equal(next.catalog, null)
 })
 
 test('a team lists its coordinator first and skips members the catalog lacks', () => {

@@ -5,7 +5,9 @@ use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, sync::Mutex};
 use tokio::sync::watch;
 
+pub mod control;
 pub mod panel;
+pub mod runtime;
 mod terminal;
 #[cfg(test)]
 mod tests;
@@ -62,6 +64,9 @@ impl Access {
         let mut epochs = self.epochs.locked();
         if hub.screen.entry_protected() {
             bail!("Protected entry is active. Codync computer tools are paused until the owner finishes.");
+        }
+        if let Some(sentence) = hub.screen.help().refusal(crate::store::now_ms()) {
+            bail!("{sentence}");
         }
         let row = hub.store.bot(bot)?.filter(|row| !row.deleted).context("unknown bot")?;
         if !capability.enabled(&row.config) {

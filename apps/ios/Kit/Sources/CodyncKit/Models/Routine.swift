@@ -201,7 +201,7 @@ extension HostClient {
 
     public func routineAction(_ method: String, botId: String, id: String, enabled: Bool? = nil) async throws {
         struct Body: Encodable { let botId: String; let id: String; let enabled: Bool? }
-        let _: Empty = try await call(method, Body(botId: botId, id: id, enabled: enabled))
+        let _: Empty = try await keyedCall(method, Body(botId: botId, id: id, enabled: enabled), key: UUID().uuidString)
     }
 
     /// Runs a failed run's work again, with the event it had.
@@ -210,10 +210,12 @@ extension HostClient {
         let _: Empty = try await call("retryRoutineRun", Body(botId: botId, runId: runId))
     }
 
-    /// `rotate` replaces the key first; senders using the old one stop working.
-    public func routineWebhook(botId: String, id: String, rotate: Bool = false) async throws -> RoutineWebhook {
-        struct Body: Encodable { let botId: String; let id: String; let rotate: Bool }
-        return try await call("routineWebhook", Body(botId: botId, id: id, rotate: rotate))
+    /// `rotate` replaces the key first; senders using the old one stop working. `key` instead sets
+    /// the sender's own signing secret (a Standard Webhooks sender's `whsec_…`).
+    public func routineWebhook(botId: String, id: String, rotate: Bool = false, key: String? = nil) async throws
+        -> RoutineWebhook {
+        struct Body: Encodable { let botId: String; let id: String; let rotate: Bool; let key: String? }
+        return try await call("routineWebhook", Body(botId: botId, id: id, rotate: rotate, key: key))
     }
 }
 
@@ -236,9 +238,9 @@ extension HostClient {
             let thread: Bool
         }
         struct Response: Decodable { let routine: Routine }
-        let response: Response = try await call(outputs == nil ? "saveRoutine" : "saveRoutineWithOutputs", Body(botId: botId, id: id, name: name,
+        let response: Response = try await keyedCall(outputs == nil ? "saveRoutine" : "saveRoutineWithOutputs", Body(botId: botId, id: id, name: name,
             instruction: instruction, triggers: triggers, timeoutSeconds: timeoutSeconds,
-            missedPolicy: missedPolicy, limitPolicy: limitPolicy, outputs: outputs, ifOutputs: ifOutputs, thread: thread))
+            missedPolicy: missedPolicy, limitPolicy: limitPolicy, outputs: outputs, ifOutputs: ifOutputs, thread: thread), key: UUID().uuidString)
         return response.routine
     }
 }

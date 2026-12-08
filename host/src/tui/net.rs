@@ -26,6 +26,34 @@ const SLOW: [&str; 8] = [
     "importConnectors",
 ];
 
+/// Writes a person starts once: each carries a key, so a repeat under it replays the first answer
+/// instead of running twice (docs/reference/api-http.md).
+const WRITES: [&str; 14] = [
+    "send",
+    "createBot",
+    "installConnector",
+    "installMarketApp",
+    "installAgent",
+    "installSkill",
+    "installTeam",
+    "respondPermission",
+    "answerScreenRequest",
+    "decideAccessRequest",
+    "decidePairing",
+    "runRoutine",
+    "saveRoutine",
+    "saveRoutineWithOutputs",
+];
+
+/// The key for `method`: a chat message reuses its nonce, which its retry keeps; the other writes
+/// get a fresh one. Reads carry none, so they behave exactly as before.
+fn idempotency_key(method: &str, body: &Value) -> Option<String> {
+    if method == "send" {
+        return body["clientNonce"].as_str().filter(|nonce| !nonce.is_empty()).map(str::to_owned);
+    }
+    WRITES.contains(&method).then(|| uuid::Uuid::new_v4().to_string())
+}
+
 pub const NOT_INSTALLED: &str = "The Codync host isn't set up on this computer yet.";
 
 /// How long a command keeps trying while the host can't be reached (it is restarting, say).
@@ -68,11 +96,13 @@ impl Client {
         }
         let token = self.token().ok_or(NOT_INSTALLED)?;
         let started = std::time::Instant::now();
+        let key = idempotency_key(method, body);
         let res = loop {
-            let sent = crate::http()
-                .post(format!("{}/api/{method}", self.base))
-                .bearer_auth(&token)
-                .json(body)
+            let mut request = crate::http().post(format!("{}/api/{method}", self.base)).bearer_auth(&token).json(body);
+            if let Some(key) = &key {
+                request = request.header("Idempotency-Key", key.as_str());
+            }
+            let sent = request
                 .timeout(Duration::from_secs(if SLOW.contains(&method) {
                     11 * 60
                 } else if method == "hermesEnvironmentHealth" {
@@ -124,45 +154,72 @@ impl Client {
         });
     }
 
-    /// Uploads `files` in 384 KiB chunks (under the channel's message limit, like the apps), then sends
-    /// `body` with them attached. The reply comes back as `Msg::Reply(after, …)`.
-    pub fn spawn_send_files(&self, mut body: Value, files: Vec<PathBuf>, after: After, tx: UnboundedSender<Msg>) {
+    /// Uploads one draft file in 384 KiB chunks (under the channel's message limit, like the apps) as it
+    /// is attached; progress, the end and a failure come back as `Msg::Upload*`. A cancelled upload
+    /// stops between chunks.
+    pub fn spawn_upload(
+        &self,
+        key: String,
+        bot_id: String,
+        path: std::path::PathBuf,
+        id: String,
+        cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
+        tx: UnboundedSender<Msg>,
+    ) {
         use base64::Engine as _;
+        use std::sync::atomic::Ordering;
         const CHUNK: usize = 384 * 1024;
         const MAX: u64 = 100 * 1024 * 1024;
         let c = self.clone();
+        let sent_path = path.clone();
         tokio::spawn(async move {
-            let upload = async {
-                let mut ids = Vec::new();
-                for path in &files {
-                    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                    let data = tokio::fs::read(path).await.map_err(|e| format!("Can't read {name}: {e}"))?;
-                    if data.len() as u64 > MAX {
-                        return Err(format!("{name} is over 100 MB."));
-                    }
-                    let id = uuid::Uuid::new_v4().to_string();
-                    let mut offset = 0;
-                    loop {
-                        let end = (offset + CHUNK).min(data.len());
-                        let chunk = base64::engine::general_purpose::STANDARD.encode(&data[offset..end]);
-                        let done = end == data.len();
-                        c.call(
-                            "upload",
-                            &json!({"botId": body["botId"], "uploadId": id, "name": name,
-                                    "offset": offset, "data": chunk, "done": done}),
-                        )
-                        .await?;
-                        if done {
-                            break;
-                        }
-                        offset = end;
-                    }
-                    ids.push(id);
+            let result = async {
+                let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                let data = tokio::fs::read(&path).await.map_err(|e| format!("Can't read {name}: {e}"))?;
+                if data.len() as u64 > MAX {
+                    return Err(format!("{name} is over 100 MB."));
                 }
-                body["attachments"] = ids.into();
-                c.call("send", &body).await
-            };
-            let _ = tx.send(Msg::Reply(after, upload.await));
+                let total = data.len();
+                let mut offset = 0;
+                loop {
+                    if cancel.load(Ordering::Relaxed) {
+                        // A chunk in flight may have put the partial back after the first cancel.
+                        let _ = c.call("cancelUpload", &json!({"botId": bot_id, "uploadId": id})).await;
+                        return Err(String::new());
+                    }
+                    let end = (offset + CHUNK).min(data.len());
+                    let chunk = base64::engine::general_purpose::STANDARD.encode(&data[offset..end]);
+                    let done = end == data.len();
+                    c.call(
+                        "upload",
+                        &json!({"botId": bot_id, "uploadId": id, "name": name,
+                                "offset": offset, "data": chunk, "done": done}),
+                    )
+                    .await?;
+                    offset = end;
+                    let _ = tx.send(Msg::Upload {
+                        key: key.clone(),
+                        path: sent_path.clone(),
+                        id: id.clone(),
+                        sent: offset as u64,
+                        total: total as u64,
+                    });
+                    if done {
+                        return Ok(());
+                    }
+                }
+            }
+            .await;
+            match result {
+                Ok(()) => {
+                    let _ = tx.send(Msg::Uploaded { key, path: sent_path, id });
+                }
+                // A cancel already said so in the box; the host call clears its partial file.
+                Err(error) if error.is_empty() => {}
+                Err(error) => {
+                    let _ = tx.send(Msg::UploadFailed { key, path: sent_path, id, error });
+                }
+            }
         });
     }
 
@@ -379,6 +436,16 @@ mod tests {
         let _ = socket.read(&mut [0; 4096]).await.unwrap();
         socket.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\n{}").await.unwrap();
         assert_eq!(call.await.unwrap(), Ok(serde_json::json!({})));
+    }
+
+    #[test]
+    fn a_write_carries_a_key_and_a_message_reuses_its_nonce() {
+        let nonce = serde_json::json!({"clientNonce": "n1"});
+        assert_eq!(super::idempotency_key("send", &nonce).as_deref(), Some("n1"));
+        assert_eq!(super::idempotency_key("send", &serde_json::json!({})), None);
+        assert_eq!(super::idempotency_key("history", &serde_json::json!({})), None);
+        assert!(super::idempotency_key("createBot", &serde_json::json!({})).is_some());
+        assert!(super::idempotency_key("saveRoutine", &serde_json::json!({})).is_some());
     }
 
     #[test]

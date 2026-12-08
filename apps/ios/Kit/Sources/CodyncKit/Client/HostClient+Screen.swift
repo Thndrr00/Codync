@@ -12,7 +12,7 @@ public extension HostClient {
         } else {
             false
         }
-        return try await call("screenPrepare", ["relay": relay, "trickle": true])
+        return try await call("screenPrepare", ["relay": relay, "trickle": true], timeout: 45)
     }
 
     /// Whether a screen attempt that couldn't even start should try the other way: Cloudflare first has one to try.
@@ -34,6 +34,16 @@ public extension HostClient {
     /// Takes control from bots (they can still look) or hands it back.
     func screenTakeover(_ on: Bool) async throws -> ScreenState {
         try await call("screenTakeover", ["on": on])
+    }
+
+    /// Takes the wheel while a bot waits for help.
+    func takeComputerControl() async throws -> ScreenState {
+        try await call("takeComputerControl")
+    }
+
+    /// Hands the computer back to the bot.
+    func releaseComputerControl() async throws -> ScreenState {
+        try await call("releaseComputerControl")
     }
 }
 

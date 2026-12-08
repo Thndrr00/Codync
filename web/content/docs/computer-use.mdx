@@ -82,12 +82,17 @@ Bots don't get tools to bring an app to the front, quit apps, read your clipboar
 ### The rules
 
 - **One bot at a time.** Another bot that tries is told the computer is in use.
-- **You come first.** While you've taken over from your phone, bots can only look until you hand back control.
+- **You come first.** While you've taken over from your phone, bots can only look until you hand back control. While you hold control after a bot asked for help, every bot computer action is refused, not queued, and nothing waits to run after you hand it back.
 - **Approvals still apply.** The bot's Permissions setting and your agent's own approval rules cover each action.
+- **A bot's shell sees little.** Commands inherit only your PATH, language and terminal settings, and proxy variables. Keys you saved for that bot are added on purpose, never the rest of your environment.
 
 ### Watch a bot work
 
 While a bot uses the computer, the **Computer** button in its chat pulses. Tap it to watch: the screen shows "*Bot* is using the computer". Tap **Take over** to take control; from then on the bot can only look. Tap **Hand back to bots** when you're done.
+
+When a bot hits a login, a 2FA prompt or a payment it can't do, it asks for help: the computer view shows **The bot asked for help: …** with a **Take control** button. You then have the computer for up to ten minutes (or until you tap **Hand back**), and the bot waits. The conversation and the computer view record who asked, who drove and when they handed it back.
+
+The **Activity** list shows what the bot ran, read and saved in this conversation; on the iPhone, tap **Activity** in the screen view. Each line keeps a bounded summary: a command's short output, a file's path and size, a secret's name and length. A saved file never shows its contents, and a secret never shows its value.
 
 ### Platform notes
 

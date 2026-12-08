@@ -15,7 +15,7 @@ The header names the computer everything installs on. **Credentials** sits on th
 Extensions opens on one section at a time: **Apps**, **Agents**, or **Skills**. On the desktop they are a row of chips under the search field; on a wide phone they are a side list, and on a narrow phone tabs along the top. Each section is one list you scroll, grouped by category with the featured items first.
 
 - **Apps** lists ready-made apps. Each connects a service to this computer with its own browser sign-in, an API key, or a few setup steps. **Custom connector** and the official MCP Registry sit in this section too.
-- **Agents** lists ready-made agents and the ready-made bots and coordinator teams. An agent comes with its own instructions, skills and routines; open it to read them, then **Add agent** to create the bot. The agent CLIs sit at the end.
+- **Agents** lists ready-made agents and the ready-made bots and coordinator teams. An agent comes with its own instructions, skills and routines; open it to read them, then **Add agent** to create the bot. The agent CLIs sit at the end. A team's imported OpenBot tenant package adds its own bots to this list; one that names a remote AG-UI or Mastra server runs on that server, and the rest start on the agent you pick.
 - **Skills** lists the bundled skill catalog and the Anthropic skills, and opens with **Your own skill** to write one.
 
 The bundled catalog also includes Hermes skills with their original instructions and supporting files. They install from this computer's bundled catalog without downloading from GitHub. Hermes MCP entries use the existing connector sign-in flow; services already listed by OpenBot appear once. Installing a catalog entry preserves your existing custom servers.
@@ -94,6 +94,8 @@ The cards themselves hold no credentials. You can answer them in the iPhone app,
 - Bots reach connectors through Codync on the computer, which adds the saved values when the connector runs, so the values aren't handed to the agent. This isn't a sandbox: programs running as your user on that computer, including the agent's own shell commands, aren't kept away from them.
 - Credentials don't sync between computers. A copy of Codync's data moved to another machine can't decrypt them, so back up the system keychain along with it.
 
+A call that carries a key you pasted into the chat is marked **Carries a credential** under its name, in the working steps and in **Full conversation**; unfold it to see which argument holds it. Only the field's place is shown, never the value. It is a hint, not a guarantee: a key under a field name Codync doesn't recognize, or hidden inside a longer text, isn't marked, and calls that stay on the computer (reads and edits) aren't checked.
+
 **Extensions → Credentials** shows where values are stored, lets you replace a connection's saved values (they stay hidden), and connects 1Password: paste a service account token and use `op://vault/item/field` references in any credential field. Give that service account access to one dedicated vault only. The 1Password CLI must be installed on the computer.
 
 ## Turn connectors and skills on or off per bot
@@ -110,17 +112,25 @@ On a Codex bot, a connector named like an MCP server in your own Codex config (f
 
 What that agent already brings is on its own page, not the bot's. Open **Extensions → Agents**, choose the agent, and look under **Sign in**. **Skills**, **Connectors**, **Rules** and **Plugins** each show a count and open to the list. The section is left out when the agent has none of them. Those rows are read only. In the terminal, the same lists open from **What the agent brings** on the agent's sign-in sheet.
 
+## Documentation and code search
+
+Every bot also gets a built-in MCP server, **codync-docs**, with three tools: `docs_search` finds documentation, `code_search` finds source, and `docs_read` returns numbered lines of one indexed file. Each answer names the file and line, so a bot can cite `docs/features/matrix-channel.md:12` instead of guessing.
+
+The index is the bot's working folder, or a folder you name for that bot with the `setDocsFolder` call. Hidden files and generated trees are skipped, `.gitignore` is respected, and the walk stops at 4,000 files or 24 MiB, so searching a large repository stays quick and offline. The index is cached on the computer for ten minutes. `docsStatus` reports what was indexed and whether a limit cut it short.
+
+This is Codync's own index, not [Pathfinder](https://github.com/CopilotKit/pathfinder): Pathfinder is source-available under the Elastic License 2.0 (with an Additional Use Grant) and needs PostgreSQL with pgvector plus an embedding provider, so it can't be bundled or used offline for exact citations.
+
 ## Skills
 
 A skill is a folder with a `SKILL.md` file: a name, a line saying when to use it, and the instructions. A bot with a skill on is told its name, its description and where its instructions are, so it can read them when a task calls for it.
 
 - **Install one:** the **Skills** section of Extensions lists Anthropic's published skills. Press **Add**. Click any skill to read its instructions first.
 - **Write your own:** in the **Skills** section, choose **Your own skill**, above the list, and fill in **Name**, **When to use it** and **Instructions**.
-- **Let a bot write one:** ask a bot to save how it did something as a skill. A bot may also save one on its own after working out a task you're likely to want again. The chat shows "Saved the skill …" or "Updated the skill …". A skill a bot writes is on for that bot only; turn it on for other bots in their settings. A bot can change only the skills it wrote, and you can remove any skill from your library.
+- **Let a bot write one:** ask a bot to save how it did something as a skill. A bot may also save one on its own after working out a task you're likely to want again. The chat shows "Saved the skill …" or "Updated the skill …". A skill a bot writes is on for that bot only; turn it on for other bots in their settings. A bot can change only the skills it wrote, and you can remove any skill from your library. A skill a bot writes belongs to the person who owns that bot and reaches only their bots. When a bot holds the `skill-creator` skill, it can also draft one with you: the draft arrives as a card showing its name, when to use it and its instructions, with **Save** and **Discard**. Nothing is saved until you press **Save**; **Discard** saves nothing.
 
 ### Use a skill with a slash command
 
-Type `/` at the start of a message to see that bot's commands: built-in ones first (such as `/fast` for [Fast mode](/docs/agents), when the bot's agent offers it), then the skills the bot has on. Picking a skill fills in `/<skill id>`; write the rest of your message and send it. The bot is told to read that skill first.
+Type `/` at the start of a message to see that bot's commands: built-in ones first (such as `/fast` for [Fast mode](/docs/agents), when the bot's agent offers it), then the skills the bot has on. Only skills you may use are listed: shared skills, and the personal ones your own bots wrote. Picking a skill fills in `/<skill id>`; write the rest of your message and send it. The bot is told to read that skill first.
 
 - **Desktop app:** the list floats above the message box. Use ↑ and ↓, then Tab or Return. Escape hides it.
 - **iPhone:** the list sits above the message box. Tap a command.
@@ -133,3 +143,20 @@ Any other `/command` goes to the agent as you typed it, so your agent's own comm
 Connectors installed from the registry as packages follow their upstream releases. Codync checks the registry from time to time and again just before the connector starts. When a newer version is published, it switches to it: a running connector keeps going, and the new version applies the next time it starts. If the check fails, the installed version stays, and Codync never moves a connector to an older version.
 
 Custom connectors are never updated automatically.
+
+## Who owns a connector
+
+Connectors are installed on the computer and handed to bots by each bot's list under **Turn connectors and skills on or off per bot**. By default a connector is shared: every bot on the computer can use it. Codync has one owner per computer and no member accounts; the people in the company directory are SCIM records, not people who sign in to the computer. A bot with **Manage the team** can create bots and change the setup of the bots it created, never another bot's connectors.
+
+## People and shared connectors
+
+If several people use your computer with their own phones, the owner can add them under **Settings → People** (desktop), **Computer management → People** (iPhone and Android), or **Go to → People on this computer** in the terminal UI, and assign a paired phone or a bot to each one. There is no member password: a person is a label the owner puts on a device or a bot, and the computer checks every request against it. Each person is a **member** or an **admin**.
+
+- A member's phone lists the connectors shared with everyone plus their own. It can add, sign in to and remove only its own; a shared connector stays the owner's.
+- An admin manages every connector on the computer, including other people's, and what an admin adds is shared. An admin also manages people and bots from their phone.
+- Only the owner makes someone an admin or a member, from the People section, which shows each role.
+- A bot gets the shared connectors plus its person's, never another person's.
+- A member sees only their own bots and chats, and searching a bot's history never reaches the owner's chats. An admin sees everyone's.
+- The owner still sees everything on the computer. Removing a person revokes their phones at once and moves their bots, chats and connectors back to the owner without deleting anything.
+
+Two people can connect the same app with different accounts: each gets their own connector and sign-in. Composio apps belong to the whole computer, and only the owner (or an admin) connects or removes one.

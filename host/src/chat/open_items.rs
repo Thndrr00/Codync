@@ -183,10 +183,12 @@ pub fn call(hub: &Arc<Hub>, bot_id: &str, name: &str, args: &Value) -> Result<Va
                 bail!("reason is required");
             }
             let url = args["url"].as_str().map(str::trim).filter(|s| !s.is_empty());
+            let lane = Lane::main(bot_id);
             let data = super::takeover::card(bot_id, reason, url, now_ms());
             let entry = hub
-                .add_entry(&Lane::main(bot_id), EntryKind::Notice, hub.store.max_turn(bot_id), &data)
+                .add_entry(&lane, EntryKind::Notice, hub.store.max_turn(bot_id), &data)
                 .ok_or_else(|| anyhow!("couldn't post handoff card"))?;
+            super::takeover::help(hub, bot_id, &lane.key(), &entry.id, reason, url);
             super::takeover::notify(hub, bot_id, reason);
             Ok(json!({
                 "status": "waiting_for_user",
@@ -210,6 +212,18 @@ fn shell_job(hub: &Hub, bot_id: &str, args: &Value) -> Result<Value> {
                 bail!("That command is never allowed (\"{pattern}\")");
             }
             let row = hub.store.bot(bot_id)?.filter(|r| !r.deleted).ok_or_else(|| anyhow!("unknown bot"))?;
+            // This computer's policies cover a background job too: a deny refuses it before it starts.
+            let request = crate::policy::Request {
+                command: command.clone(),
+                intent: "Run a shell command in the background".into(),
+                bot: row.config.id.clone(),
+                bot_name: row.config.name.clone(),
+                initiator: "channel".into(),
+                ..crate::policy::Request::tool("shell")
+            };
+            if let Some(why) = crate::policy::refusal(hub, &request) {
+                bail!("{why}");
+            }
             let job_id = format!("job_{}", &uuid::Uuid::new_v4().simple().to_string()[..10]);
             let output = Arc::new(Mutex::new(String::new()));
             let exit_code = Arc::new(Mutex::new(None));

@@ -36,6 +36,8 @@ type Inner = { id: number; ok?: unknown; err?: { status?: number; message?: stri
 interface Call {
   method: string
   body: unknown
+  /** Repeated on every send of this call (a reconnect included): the host runs the write once. */
+  idempotencyKey?: string
   id: number | null
   resolve: (value: unknown) => void
   reject: (error: ChannelError) => void
@@ -90,12 +92,13 @@ export class RelayChannel {
   }
 
   /** An inner request (§6.5). Waits for the channel up to `timeoutMs`, a sleeping computer's wake included. */
-  call(method: string, body: unknown, timeoutMs: number): Promise<unknown> {
+  call(method: string, body: unknown, timeoutMs: number, idempotencyKey?: string): Promise<unknown> {
     if (this.refusal) return Promise.reject(this.refusal)
     return new Promise((resolve, reject) => {
       const call: Call = {
         method,
         body,
+        idempotencyKey,
         id: null,
         resolve,
         reject,
@@ -350,7 +353,12 @@ export class RelayChannel {
 
   private sendCall(call: Call) {
     call.id = this.id()
-    this.sendInner({ id: call.id, m: call.method, b: call.body ?? null })
+    this.sendInner({
+      id: call.id,
+      m: call.method,
+      b: call.body ?? null,
+      ...(call.idempotencyKey ? { ik: call.idempotencyKey } : {}),
+    })
   }
 
   private sendSub(sub: Sub) {

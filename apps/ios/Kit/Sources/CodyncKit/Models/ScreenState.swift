@@ -20,6 +20,8 @@ public struct ScreenState: Codable, Equatable, Sendable {
     /// Bots with computer use can act here (Windows: always; elsewhere Remote screen is on).
     public var computerUse = false
     public var viewers = 0
+    /// Human takeover: a bot's help request, the person driving, and the lease that ends it.
+    public var help = ScreenHelp()
 
     public init() {}
 
@@ -40,7 +42,33 @@ public struct ScreenState: Codable, Equatable, Sendable {
         agentBot = try c.decodeIfPresent(String.self, forKey: .agentBot)
         computerUse = try c.decodeIfPresent(Bool.self, forKey: .computerUse) ?? false
         viewers = try c.decodeIfPresent(Int.self, forKey: .viewers) ?? 0
+        help = try c.decodeIfPresent(ScreenHelp.self, forKey: .help) ?? ScreenHelp()
     }
+}
+
+/// Who drives the computer, and the bot's open help request.
+public struct ScreenHelp: Codable, Equatable, Sendable {
+    public var holder = "bot"
+    public var since: Int64?
+    public var expiresAt: Int64?
+    public var requested = false
+    public var request: ScreenHelpRequest?
+
+    public init() {}
+
+    public var requestReason: String { request?.reason ?? "" }
+}
+
+public struct ScreenHelpRequest: Codable, Equatable, Sendable {
+    public var id = ""
+    public var botId = ""
+    public var conversation = ""
+    public var reason = ""
+    public var url: String?
+    public var requestedAt: Int64 = 0
+    public var expiresAt: Int64 = 0
+
+    public init() {}
 }
 
 public struct ScreenDisplay: Codable, Hashable, Identifiable, Sendable {

@@ -1,7 +1,7 @@
 //! Records outcomes at the shared entry point, independently of the agent harness.
 
 use crate::hub::Hub;
-use crate::store::ComputerActivityResult;
+use crate::store::{ComputerActivityRecord, ComputerActivityResult, now_ms};
 use anyhow::{Result, bail};
 use serde_json::Value;
 use std::sync::Arc;
@@ -17,22 +17,34 @@ fn offered(name: &str) -> bool {
     false
 }
 
-/// Runs a computer tool and retains only its vetted name and outcome, never its data.
+/// Runs a computer tool and retains only its vetted name, a bounded summary and outcome, never its data.
 pub async fn computer(hub: &Arc<Hub>, bot: &str, name: &str, args: Value) -> Result<Value> {
     // Tool names are untrusted too: an unknown name could itself contain a secret.
     if !offered(name) {
         bail!("unknown computer tool");
     }
-    let result = super::computer::computer(hub, bot, name, args).await;
-    completed(hub, bot, name, result)
+    let result = super::computer::computer(hub, bot, name, args.clone()).await;
+    let detail = crate::computer::panel::activity_detail(name, &args, result.as_ref().ok());
+    completed(hub, bot, name, &detail, result)
 }
 
-fn completed(hub: &Hub, bot: &str, name: &str, result: Result<Value>) -> Result<Value> {
+fn completed(hub: &Hub, bot: &str, name: &str, detail: &str, result: Result<Value>) -> Result<Value> {
     let outcome = match &result {
         Ok(value) if value["isError"] != true => ComputerActivityResult::Success,
         _ => ComputerActivityResult::Failed,
     };
-    if hub.store.record_computer_activity(bot, name, outcome).is_err() {
+    let record = ComputerActivityRecord {
+        bot,
+        conversation: bot,
+        action: name,
+        detail,
+        result: outcome,
+        actor_kind: "bot",
+        actor_id: bot,
+        request_id: "",
+        at: now_ms(),
+    };
+    if hub.store.record_computer_activity_full(&record).is_err() {
         // Reporting a completed action as failed could make an agent repeat its effects.
         tracing::warn!("could not persist computer activity");
     }
@@ -70,13 +82,13 @@ mod tests {
         assert_eq!(hub.store.computer_activity("a").unwrap().len(), 1);
 
         let success = json!({"content": [{"type": "text", "text": "private-output"}]});
-        assert_eq!(completed(&hub, "a", "type_text", Ok(success.clone())).unwrap(), success);
+        assert_eq!(completed(&hub, "a", "type_text", "", Ok(success.clone())).unwrap(), success);
         assert_eq!(hub.store.computer_activity("a").unwrap()[0].result, ComputerActivityResult::Success);
         let mcp_error = json!({"isError": true, "content": [{"type": "text", "text": "private-MCP-error"}]});
-        assert_eq!(completed(&hub, "a", "type_text", Ok(mcp_error.clone())).unwrap(), mcp_error);
+        assert_eq!(completed(&hub, "a", "type_text", "", Ok(mcp_error.clone())).unwrap(), mcp_error);
         assert_eq!(hub.store.computer_activity("a").unwrap()[0].result, ComputerActivityResult::Failed);
         let error = anyhow::anyhow!("private-host-error");
-        assert_eq!(completed(&hub, "a", "type_text", Err(error)).unwrap_err().to_string(), "private-host-error");
+        assert_eq!(completed(&hub, "a", "type_text", "", Err(error)).unwrap_err().to_string(), "private-host-error");
         let rows = hub.store.computer_activity("a").unwrap();
         assert_eq!(rows.len(), 4);
         assert_eq!(rows[0].result, ComputerActivityResult::Failed);

@@ -391,6 +391,46 @@ pub(super) fn markdown(s: &Skill, body: &str) -> String {
     format!("---\nname: {}\ndescription: {}\n---\n\n{}\n", s.name, s.description, body.trim())
 }
 
+/// The shipped skill that lets a bot write a skill with the person (`chat::skill_writer`).
+pub const SKILL_CREATOR: &str = "skill-creator";
+
+/// Refuses a personal skill on a bot of another person: it reaches only its author's own bots.
+pub fn ensure_usable(store: &crate::store::Store, skill: &Skill, person: Option<&str>) -> Result<()> {
+    if skill.usable_by(store, person) {
+        return Ok(());
+    }
+    let author = skill.owner(store);
+    let whose = match author.as_deref() {
+        Some(person) => format!("{person}'s bots"),
+        None => "the owner's bots".to_owned(),
+    };
+    bail!("The skill {} belongs to {whose}: another person's bot cannot use it.", skill.name)
+}
+
+/// A member changes only the personal skills of a bot: a deployment skill is the owner's or an admin's
+/// to give or take away.
+pub fn ensure_member_can_change(store: &crate::store::Store, patch: &Value) -> Result<()> {
+    let (Some(id), Some(asked)) = (patch["id"].as_str(), patch.get("skills")) else { return Ok(()) };
+    let asked: Vec<String> = serde_json::from_value(asked.clone()).context("`skills` must be a list of skill ids")?;
+    let current = store.bot(id)?.filter(|row| !row.deleted).map(|row| row.config.skills).unwrap_or_default();
+    for skill in skills(store).iter().filter(|skill| skill.written_by.is_none()) {
+        if current.contains(&skill.id) != asked.contains(&skill.id) {
+            bail!("Only the owner or an admin can change the shared skill {} on a bot.", skill.name);
+        }
+    }
+    Ok(())
+}
+
+/// The installed skills a caller may see: all for the owner or an admin; for a member, the deployment
+/// skills and the personal ones their own bots wrote.
+pub fn list_skills_for(store: &crate::store::Store, person: Option<&str>, admin: bool) -> Value {
+    if person.is_none() || admin {
+        return list_skills(store);
+    }
+    let items: Vec<Value> = skills(store).iter().filter(|s| s.usable_by(store, person)).map(Skill::public).collect();
+    json!({"items": items})
+}
+
 pub fn list_skills(store: &crate::store::Store) -> Value {
     json!({"items": skills(store).iter().map(Skill::public).collect::<Vec<_>>()})
 }
@@ -604,5 +644,56 @@ mod tests {
         store.save_bot(&cfg).expect("save bot");
         turn_on_installed_once(&store).expect("second run");
         assert!(skills_of(&store).is_empty(), "a skill turned off afterwards stays off");
+    }
+
+    /// A store with an owner's bot, a member's bot and one skill of each kind.
+    fn people_store() -> crate::store::Store {
+        let store = crate::store::Store::open(std::path::Path::new(":memory:")).expect("memory store");
+        for (id, person) in [("owner-bot", None), ("ana-bot", Some("ana"))] {
+            let cfg: crate::store::BotConfig = serde_json::from_value(json!(
+                {"id": id, "name": id, "backend": "fixture", "command": "true", "cwd": "/tmp", "person": person}
+            ))
+            .expect("bot config");
+            store.save_bot(&cfg).expect("save bot");
+        }
+        let skills = json!([
+            {"id": "shared", "name": "Shared", "source": "custom"},
+            {"id": "mine", "name": "Mine", "source": "custom", "writtenBy": "ana-bot"},
+            {"id": "theirs", "name": "Theirs", "source": "custom", "writtenBy": "owner-bot"}
+        ]);
+        store.kv_set("skills", &skills.to_string()).expect("save skills");
+        store
+    }
+
+    #[test]
+    fn a_personal_skill_is_listed_for_its_author_only() {
+        let store = people_store();
+        let ids = |person, admin| {
+            list_skills_for(&store, person, admin)["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|s| s["id"].as_str().unwrap().to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ids(None, false), ["shared", "mine", "theirs"], "the owner sees every skill");
+        assert_eq!(ids(Some("ana"), false), ["shared", "mine"]);
+        assert_eq!(ids(Some("ben"), false), ["shared"]);
+        assert_eq!(ids(Some("ben"), true), ["shared", "mine", "theirs"], "an admin sees every skill");
+    }
+
+    #[test]
+    fn a_member_cannot_hand_out_or_take_away_a_shared_skill() {
+        let store = people_store();
+        assert!(
+            ensure_member_can_change(&store, &json!({"id": "ana-bot", "skills": ["shared"]})).is_err(),
+            "handing out"
+        );
+        let mut cfg = store.bot("ana-bot").unwrap().unwrap().config;
+        cfg.skills = vec!["shared".into()];
+        store.save_bot(&cfg).unwrap();
+        assert!(ensure_member_can_change(&store, &json!({"id": "ana-bot", "skills": []})).is_err(), "taking away");
+        // A personal skill is theirs to change, and the shared one they already have may stay.
+        ensure_member_can_change(&store, &json!({"id": "ana-bot", "skills": ["shared", "mine"]})).unwrap();
     }
 }

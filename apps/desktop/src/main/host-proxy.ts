@@ -17,13 +17,24 @@ function isLoopback(url: string) {
   }
 }
 
-async function call(baseURL: string, token: string, method: string, body: unknown, timeoutMs: number): Promise<unknown> {
+async function call(
+  baseURL: string,
+  token: string,
+  method: string,
+  body: unknown,
+  timeoutMs: number,
+  idempotencyKey?: string,
+): Promise<unknown> {
   if (!isLoopback(baseURL)) throw { status: 0, message: 'Not a loopback host.' } satisfies CallError
   let res: Response
   try {
     res = await fetch(`${baseURL}/api/${method}`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+      },
       body: JSON.stringify(body ?? {}),
       signal: AbortSignal.timeout(timeoutMs),
     })
@@ -109,8 +120,16 @@ function stream(sender: WebContents, id: string, url: string, token: string) {
 }
 
 export function registerHostProxy() {
-  ipcMain.handle('host:call', (_e, baseURL: string, token: string, method: string, body: unknown, timeoutMs: number) =>
-    call(baseURL, token, method, body, timeoutMs).then(
+  ipcMain.handle('host:call', (
+    _e,
+    baseURL: string,
+    token: string,
+    method: string,
+    body: unknown,
+    timeoutMs: number,
+    idempotencyKey?: string,
+  ) =>
+    call(baseURL, token, method, body, timeoutMs, idempotencyKey).then(
       (value) => ({ ok: true, value }),
       (error: CallError) => ({ ok: false, error }),
     ),

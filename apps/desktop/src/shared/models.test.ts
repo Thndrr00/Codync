@@ -66,6 +66,11 @@ test('a kept handoff leaves no line; a fresh conversation does', () => {
   assert.equal(isChat(notice('draft')), true)
 })
 
+test("a turn's subagent card is a chat line", () => {
+  const card = { id: 's', botId: 'b', kind: 'subagents', rev: 1, turn: 1, createdAt: 0, data: { subagents: [] } } as Entry
+  assert.equal(isChat(card), true)
+})
+
 const message = (kind: string, data: Entry['data'], id = 'e1'): Entry => ({ id, seq: 1, botId: 'b', rev: 1, kind, turn: 1, createdAt: 0, updatedAt: 0, data })
 
 test('the user and final bot replies can be quoted, once the computer has them', () => {
@@ -128,6 +133,13 @@ test('collectPendingDecisions, collectDeliverables, WORKER_ROLE_TEMPLATES and po
   assert.equal(decisions[0]?.kind, 'permission')
   assert.equal(decisions[0]?.allowOptionId, 'yes')
   assert.equal(decisions[0]?.denyOptionId, 'no')
+
+  // A skill card's Save and Discard are the answers a widget offers.
+  const [skillCard] = collectPendingDecisions([
+    message('permission', { title: 'Save the skill "Release checklist"?', status: 'pending', options: [{ optionId: 'save', name: 'Save', kind: 'save' }, { optionId: 'discard', name: 'Discard', kind: 'discard' }] }, 'p3'),
+  ])
+  assert.equal(skillCard?.allowOptionId, 'save')
+  assert.equal(skillCard?.denyOptionId, 'discard')
 
   const deliverables = collectDeliverables(entries)
   assert.equal(deliverables.length, 1)

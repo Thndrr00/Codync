@@ -16,7 +16,8 @@ pub(super) fn read(hub: &Hub, method: &str, body: &Value) -> Result<Value> {
 }
 
 fn csv(items: &[ComputerActivity]) -> String {
-    let mut text = String::from("id,botId,action,actorKind,actorId,result,createdAt\r\n");
+    let mut text =
+        String::from("id,botId,action,actorKind,actorId,result,createdAt,conversationId,detail,requestId\r\n");
     for item in items {
         let cells = [
             item.id.to_string(),
@@ -26,6 +27,9 @@ fn csv(items: &[ComputerActivity]) -> String {
             cell(&item.actor_id),
             item.result.as_str().to_owned(),
             item.created_at.to_string(),
+            cell(&item.conversation_id),
+            cell(&item.detail),
+            cell(&item.request_id),
         ];
         text.push_str(&cells.join(","));
         text.push_str("\r\n");
@@ -67,9 +71,12 @@ mod tests {
             actor_id: "=cmd(\"x\"),\n".into(),
             result: ComputerActivityResult::Success,
             created_at: 123,
+            conversation_id: String::new(),
+            detail: String::new(),
+            request_id: String::new(),
         };
         let text = csv(&[row]);
         assert!(text.contains("\"'=cmd(\"\"x\"\"),\n\""));
-        assert!(text.ends_with(",success,123\r\n"));
+        assert!(text.ends_with(",success,123,\"\",\"\",\"\"\r\n"));
     }
 }

@@ -92,6 +92,18 @@ pub fn url(store: &Store) -> Option<String> {
     current(store).map(|address| address.url)
 }
 
+/// The host and port of the cloud this computer holds credentials for, when it has one. An agent
+/// endpoint may never point here, whatever the allowed list says.
+pub fn credential_host(store: &Store) -> Option<String> {
+    let url = reqwest::Url::parse(&current(store)?.url).ok()?;
+    let host = url.host_str()?.trim_matches(['[', ']']).to_ascii_lowercase();
+    Some(match (url.port_or_known_default(), host.contains(':')) {
+        (None, _) => host,
+        (Some(port), true) => format!("[{host}]:{port}"),
+        (Some(port), false) => format!("{host}:{port}"),
+    })
+}
+
 /// `off` wins. Otherwise the first valid candidate, then `builtin`. An illegal candidate is skipped.
 /// Each address carries only its own token: the saved token is never sent to an env URL.
 fn resolve(off: bool, env: Candidate, saved: Candidate, builtin: &str) -> Option<Address> {
@@ -215,6 +227,11 @@ fn restart(hub: &Hub) -> CloudStatus {
     let address = current(&hub.store);
     cloud::update_status(hub, |s| show(s, address.as_ref()));
     hub.cloud.config.send_modify(|g| *g += 1);
+    // The AG-UI adapters hold the addresses that may never be an agent endpoint; a cloud change
+    // changes that set.
+    if let Err(error) = crate::agui::restart_adapters(hub, None) {
+        tracing::warn!(error = format!("{error:#}"), "couldn't restart the AG-UI adapters after a cloud change");
+    }
     hub.cloud.status()
 }
 

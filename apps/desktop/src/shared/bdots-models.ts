@@ -69,6 +69,10 @@ export interface ProactiveSettings {
   timezone?: string | null
   maxPerDay: number
   appsInBackground: boolean
+  /** How long a raised topic waits for an answer before the bot may raise it again. */
+  noticeCooldownHours: number
+  /** Findings raised this close together share one notice. */
+  noticeBatchMinutes: number
 }
 
 export const DEFAULT_PROACTIVE_SETTINGS: ProactiveSettings = {
@@ -79,6 +83,8 @@ export const DEFAULT_PROACTIVE_SETTINGS: ProactiveSettings = {
   timezone: null,
   maxPerDay: 3,
   appsInBackground: true,
+  noticeCooldownHours: 6,
+  noticeBatchMinutes: 10,
 }
 
 export function defaultProactiveSettings(): ProactiveSettings {
@@ -241,8 +247,8 @@ export function collectPendingDecisions(entries: Iterable<DecisionEntry>): Pendi
         title: e.data.title || 'Tool permission required',
         detail: e.data.command || e.data.text || '',
         createdAt: e.createdAt,
-        allowOptionId: option('allow_once'),
-        denyOptionId: option('reject_once'),
+        allowOptionId: option('allow_once') ?? option('save'),
+        denyOptionId: option('reject_once') ?? option('discard'),
       })
     } else if (handoff && !['resolved', 'cancelled', 'expired'].includes(handoff.status ?? '')) {
       out.push({ entryId: e.id, botId: e.botId, kind: 'handoff', title: 'Human takeover requested', detail: handoff.reason ?? '', createdAt: e.createdAt })
