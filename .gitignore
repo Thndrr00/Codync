@@ -31,3 +31,8 @@ __pycache__/
 .env
 .env.*
 !.env.*.example
+
+# The OpenBot checkout used as the port's source; it is a separate repository with its own
+# history and is never part of Codync.
+/openbot_source/
+
