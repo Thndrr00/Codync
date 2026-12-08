@@ -40,4 +40,5 @@ __pycache__/
 # The port's own working notes: audits, task lists and the children's reports.
 /.openbot-parity/
 /TASKS.md
+/Informe-OpenBot-*.md
 /openbot-delta-08*.txt
