@@ -106,6 +106,10 @@ struct BotInsightsSection: View {
                     Text(voicefollow.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Last")): \(voicefollow.last.isEmpty ? "-" : voicefollow.last)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Undo")): \(voicefollow.reversible ?? "-")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let releasepick = insights.releasepick
+                    Text(releasepick.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Running")): \(releasepick.current)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Newest")): \(releasepick.version)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

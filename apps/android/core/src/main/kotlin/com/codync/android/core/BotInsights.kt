@@ -223,8 +223,10 @@ data class BotInsights(
     val globaldefaults: InsightGlobalDefaults = InsightGlobalDefaults(),
     val dictationflow: InsightDictationFlow = InsightDictationFlow(),
     val voicefollow: InsightVoiceFollowup = InsightVoiceFollowup(),
+    val releasepick: InsightReleasePick = InsightReleasePick(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
+    val skills: InsightSkills = InsightSkills(),
 )
 
 /** A host-computed input recording summary. */
@@ -405,6 +407,16 @@ data class InsightVoiceFollowup(
     val last: String = "", val reversible: String? = null, val repeat: String? = null,
     val undo: String? = null, val leads: Long = 0, val remembered: Long = 0,
     val targets: Long = 0, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the release to offer. */
+@Serializable
+data class InsightReleasePick(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val version: String = "", val current: String = "", val newer: Boolean = false,
+    val headlineText: String? = null, val size: Long = 0, val canReplace: Boolean = false,
+    val announced: Boolean = false, val host: Boolean = false, val line: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

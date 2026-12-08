@@ -5511,6 +5511,50 @@ fn voice_followup_view() -> Value {
     })
 }
 
+/// The Mac release to offer, from Coucou's MacUpdate.
+fn release_pick_view() -> Value {
+    use crate::bdots_release_pick as r;
+
+    let releases = vec![
+        json!({
+            "tag_name": "v0.5.0", "draft": false, "prerelease": false,
+            "html_url": "https://github.com/Louis-CFM/coucou/releases/tag/v0.5.0",
+            "body": "## What's new\n\n- **Faster sync** and other things",
+            "assets": [{ "name": r::MAC_ASSET, "size": 1_048_576, "browser_download_url": "https://github.com/Louis-CFM/coucou/releases/download/v0.5.0/Coucou.zip" }],
+        }),
+        json!({
+            "tag_name": "v0.5.1", "draft": false, "prerelease": false,
+            "html_url": "https://github.com/Louis-CFM/coucou/releases/tag/v0.5.1",
+            "body": "## What's new\n\n- **Quieter sync** and a fix",
+            "assets": [{ "name": r::MAC_ASSET, "size": 1_100_000, "browser_download_url": "https://github.com/Louis-CFM/coucou/releases/download/v0.5.1/Coucou.zip" }],
+        }),
+        json!({
+            "tag_name": "windows-v0.9.0", "draft": false, "prerelease": false,
+            "html_url": "https://github.com/Louis-CFM/coucou/releases/tag/windows-v0.9.0", "body": "",
+            "assets": [{ "name": "Coucou.msi", "size": 1, "browser_download_url": "https://github.com/x/y.msi" }],
+        }),
+    ];
+    let best = r::latest(&releases).unwrap_or(Value::Null);
+    let current = "0.5.0";
+    let newer = r::should_announce(Some(&best), current, None, 0);
+    let snoozed = json!({"version": "0.5.1", "at": 1_000});
+    json!({
+        "headline": r::update_line(Some(&best), current),
+        "tone": if newer { "attention" } else { "good" },
+        "icon": "arrow.down.circle",
+        "version": best["version"],
+        "current": current,
+        "newer": newer,
+        "headlineText": best["headline"],
+        "size": best["size"],
+        "canReplace": r::can_replace("/Applications/Coucou.app", "/Users/ana"),
+        "announced": newer && !r::should_announce(Some(&best), current, Some(&snoozed), 2_000),
+        "host": r::allowed_host(Some("objects.githubusercontent.com")),
+        "line": r::update_line(Some(&best), current),
+        "summary": r::summary(current, releases.len(), newer),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5784,6 +5828,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "globaldefaults": global_defaults_view(),
         "dictationflow": flow_text_view(),
         "voicefollow": voice_followup_view(),
+        "releasepick": release_pick_view(),
         "description": description,
         "model": model,
         "provider": provider,

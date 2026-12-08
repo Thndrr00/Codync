@@ -189,6 +189,14 @@ import com.codync.android.design.*
                 row { ValueRow("Repeat", voicefollow.repeat ?: "-") }
                 row { ValueRow("Targets", voicefollow.targets.toString()) }
             }
+            val releasepick = insights.releasepick
+            CardSection("App release") {
+                row { Text(releasepick.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Running", releasepick.current) }
+                row { ValueRow("Newest", releasepick.version) }
+                row { ValueRow("Replaces itself", if (releasepick.canReplace) "Yes" else "No") }
+                row { ValueRow("From GitHub", if (releasepick.host) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

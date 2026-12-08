@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Versión de la app de Coucou (20 adiciones + UI en 4 clientes)
+
+`bdots_release_pick.rs` añade 12 helpers puros y 8 constantes adaptados de
+`NotchBuddy/Sources/App/MacUpdate.swift` de **Coucou**: cuál de las releases de GitHub es la de este
+Mac, si es más nueva y qué decir de ella. Da la versión de una etiqueta (`v0.5.1` sí; `windows-v0.5.0`
+y `linux-latest` no), la comparación numérica (`0.10.0` > `0.9.3`), el titular del primer punto de
+«## What's new» (su parte en negrita, o el punto recortado), la release más nueva saltando borradores,
+prereleases y las que no traen el zip de Mac, los hosts permitidos (solo `github.com`, su API y
+`*.githubusercontent.com`), cuándo la app puede reemplazarse a sí misma (solo desde `/Applications` o
+`~/Applications`), cuándo toca mirar otra vez, cuándo anunciar (más nueva y sin un «más tarde» reciente),
+cuándo mostrar la pista, si el zip trae la app anunciada (bundle id y versión) y la línea del estado.
+El endpoint `botInsights` añade el campo `releasepick`; la sección «App release» se muestra en los
+cuatro clientes. **Reutiliza `bdots_app_update::compare_versions`**, `bdots_agent_input` y
+`bdots_desk`.
+
 ## Seguimientos de voz de Coucou (21 adiciones + UI en 4 clientes)
 
 `bdots_voice_followup.rs` añade 16 helpers puros y 5 constantes adaptados de

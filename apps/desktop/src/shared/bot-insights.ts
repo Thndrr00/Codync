@@ -266,6 +266,22 @@ export interface InsightVoiceFollowup {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightReleasePick {
+  headline: string
+  tone: string
+  icon: string
+  version: string
+  current: string
+  newer: boolean
+  headlineText: string | null
+  size: number
+  canReplace: boolean
+  announced: boolean
+  host: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3138,6 +3154,7 @@ export interface BotInsights {
   globaldefaults: InsightGlobalDefaults
   dictationflow: InsightDictationFlow
   voicefollow: InsightVoiceFollowup
+  releasepick: InsightReleasePick
   routines: InsightRoutine[]
   usage: {
     used: number
