@@ -282,6 +282,22 @@ export interface InsightReleasePick {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightFocusClock {
+  headline: string
+  tone: string
+  icon: string
+  phase: string
+  paused: boolean
+  clock: string
+  left: number | null
+  work: number
+  rest: number
+  stretched: boolean
+  pausedClock: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3155,6 +3171,7 @@ export interface BotInsights {
   dictationflow: InsightDictationFlow
   voicefollow: InsightVoiceFollowup
   releasepick: InsightReleasePick
+  focusclock: InsightFocusClock
   routines: InsightRoutine[]
   usage: {
     used: number

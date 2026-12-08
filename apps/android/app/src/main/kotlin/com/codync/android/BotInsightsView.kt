@@ -197,6 +197,14 @@ import com.codync.android.design.*
                 row { ValueRow("Replaces itself", if (releasepick.canReplace) "Yes" else "No") }
                 row { ValueRow("From GitHub", if (releasepick.host) "Yes" else "No") }
             }
+            val focusclock = insights.focusclock
+            CardSection("Focus clock") {
+                row { Text(focusclock.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Phase", focusclock.phase) }
+                row { ValueRow("Left", focusclock.clock) }
+                row { ValueRow("Work", "${focusclock.work} min") }
+                row { ValueRow("Rest", "${focusclock.rest} min") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

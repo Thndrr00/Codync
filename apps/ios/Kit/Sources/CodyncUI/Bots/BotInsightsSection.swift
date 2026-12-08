@@ -110,6 +110,10 @@ struct BotInsightsSection: View {
                     Text(releasepick.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Running")): \(releasepick.current)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Newest")): \(releasepick.version)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let focusclock = insights.focusclock
+                    Text(focusclock.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Phase")): \(focusclock.phase)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Left")): \(focusclock.clock)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

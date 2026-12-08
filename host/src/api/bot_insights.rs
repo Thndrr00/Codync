@@ -5555,6 +5555,34 @@ fn release_pick_view() -> Value {
     })
 }
 
+/// A work/rest countdown, from Coucou's CoucoudoroEngine.
+fn focus_clock_view() -> Value {
+    use crate::bdots_focus_clock as f;
+
+    let (work, rest) = f::config(None, None);
+    let (started, _) = f::start(work, rest, 0);
+    // a tick that lands a few minutes into the rest, as a late one would
+    let (rested, _) = f::tick(&started, work, rest, work + 60_000);
+    let paused = f::pause(&rested, work + 120_000);
+    let late = f::tick(&started, work, rest, work + rest + 10 * 60_000);
+    let now = work + 120_000;
+    json!({
+        "headline": format!("{} · {}", f::timer_line(&rested, now), f::phase_label(started.phase, false)),
+        "tone": f::phase_tone(rested.phase, rested.paused),
+        "icon": "timer",
+        "phase": rested.phase,
+        "paused": rested.paused,
+        "clock": f::clock(f::left_ms(&rested, now).unwrap_or(0)),
+        "left": f::left_ms(&rested, now),
+        "work": work / 60_000,
+        "rest": rest / 60_000,
+        "stretched": late.deadline == Some(2 * (work + rest)),
+        "pausedClock": f::clock(f::left_ms(&paused, now).unwrap_or(0)),
+        "line": f::timer_line(&rested, now),
+        "summary": f::summary(work / 60_000, rest / 60_000, f::left_ms(&rested, now)),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5829,6 +5857,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "dictationflow": flow_text_view(),
         "voicefollow": voice_followup_view(),
         "releasepick": release_pick_view(),
+        "focusclock": focus_clock_view(),
         "description": description,
         "model": model,
         "provider": provider,

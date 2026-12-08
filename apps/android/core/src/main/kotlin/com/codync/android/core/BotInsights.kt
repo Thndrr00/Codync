@@ -224,6 +224,7 @@ data class BotInsights(
     val dictationflow: InsightDictationFlow = InsightDictationFlow(),
     val voicefollow: InsightVoiceFollowup = InsightVoiceFollowup(),
     val releasepick: InsightReleasePick = InsightReleasePick(),
+    val focusclock: InsightFocusClock = InsightFocusClock(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -417,6 +418,17 @@ data class InsightReleasePick(
     val version: String = "", val current: String = "", val newer: Boolean = false,
     val headlineText: String? = null, val size: Long = 0, val canReplace: Boolean = false,
     val announced: Boolean = false, val host: Boolean = false, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the work/rest countdown. */
+@Serializable
+data class InsightFocusClock(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val phase: String = "", val paused: Boolean = false, val clock: String = "--:--",
+    val left: Long? = null, val work: Long = 0, val rest: Long = 0,
+    val stretched: Boolean = false, val pausedClock: String = "--:--",
+    val line: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

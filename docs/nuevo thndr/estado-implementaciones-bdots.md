@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Reloj de concentración de Coucou (21 adiciones + UI en 4 clientes)
+
+`bdots_focus_clock.rs` añade 15 helpers puros y 6 constantes adaptados de
+`NotchBuddy/Sources/App/CoucoudoroEngine.swift` de **Coucou**: una cuenta atrás de trabajo y descanso
+anclada a un plazo, para que un tic tardío no estire la sesión. Da los largos saneados (menos de un
+segundo sube a uno), el arranque de una fase de trabajo, la parada, la pausa (congela lo que queda y
+borra el plazo), la reanudación, lo que resta (nunca negativo, `None` en reposo), el tic que avanza de
+fase sin repetir las que un Mac dormido se perdió: solo la fase que contiene el momento, con el plazo en
+el horario original y no `ahora` más un largo; el reloj legible (`25:00`, y las horas de más de 99
+minutos sin cero), los minutos acotados a 1–60, la configuración con sus valores por defecto de 25 y 5
+minutos, la etiqueta y el color de la fase, la línea y el estado de la tarjeta. El endpoint
+`botInsights` añade el campo `focusclock`; la sección «Focus clock» se muestra en los cuatro clientes.
+Reutiliza `bdots_desk`.
+
 ## Versión de la app de Coucou (20 adiciones + UI en 4 clientes)
 
 `bdots_release_pick.rs` añade 12 helpers puros y 8 constantes adaptados de
