@@ -6065,6 +6065,41 @@ fn wake_phrase_view() -> Value {
     })
 }
 
+/// When speech starts and ends on the microphone, from Coucou's EnergyVAD.
+fn energy_vad_view() -> Value {
+    use crate::bdots_energy_vad as v;
+
+    let mut vad = v::Vad::new();
+    for _ in 0..v::CALIB_FRAMES {
+        vad.feed(1e-5);
+    }
+    let quiet = v::state(&vad, 1e-5);
+    while vad.feed(1e-4) != v::Event::Start {}
+    let listening = v::state(&vad, 1e-4);
+    json!({
+        "headline": format!("{} · {}", v::REFERENCE_RATE, vad.is_active),
+        "tone": if vad.is_active { "accent" } else { "secondary" },
+        "icon": "mic",
+        "rate": vad.frame_rate,
+        "active": vad.is_active,
+        "calibrating": vad.is_calibrating(),
+        "noise": vad.noise_power,
+        "power": listening["power"],
+        "ratio": listening["ratio"],
+        "calibLimit": vad.calib_limit(),
+        "silenceLimit": vad.silence_limit(),
+        "activeLimit": vad.active_limit(),
+        "silenceMs": v::duration_ms(vad.silence_limit(), vad.frame_rate),
+        "calibMs": v::duration_ms(vad.calib_limit(), vad.frame_rate),
+        "slowerCalib": v::calib_limit(v::REFERENCE_RATE / 2.0),
+        "rise": v::RISE_RATIO,
+        "fall": v::FALL_RATIO,
+        "quietLine": quiet["line"],
+        "line": listening["line"],
+        "summary": v::summary(&vad),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6354,6 +6389,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "sessionboard": session_board_view(),
         "turnend": turn_end_view(),
         "wakephrase": wake_phrase_view(),
+        "energyvad": energy_vad_view(),
         "description": description,
         "model": model,
         "provider": provider,

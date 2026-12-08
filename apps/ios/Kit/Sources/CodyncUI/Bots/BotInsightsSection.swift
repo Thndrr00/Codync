@@ -170,6 +170,10 @@ struct BotInsightsSection: View {
                     Text(wakephrase.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Command")): \(wakephrase.command.isEmpty ? "-" : wakephrase.command)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Heard")): \(wakephrase.repeats)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let energyvad = insights.energyvad
+                    Text(energyvad.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("State")): \(energyvad.active ? L10n.tr("Listening") : L10n.tr("Quiet"))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Level")): \(energyvad.power)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

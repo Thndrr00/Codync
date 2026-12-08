@@ -318,6 +318,14 @@ import com.codync.android.design.*
                 row { ValueRow("Heard", wakephrase.repeats.toString()) }
                 row { ValueRow("Starts at", wakephrase.start?.toString() ?: "-") }
             }
+            val energyvad = insights.energyvad
+            CardSection("Voice activity") {
+                row { Text(energyvad.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("State", if (energyvad.active) "Listening" else "Quiet") }
+                row { ValueRow("Level", energyvad.power) }
+                row { ValueRow("Silence", "${energyvad.silenceMs} ms") }
+                row { ValueRow("Ceiling", "${energyvad.activeLimit} frames") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

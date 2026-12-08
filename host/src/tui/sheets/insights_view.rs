@@ -417,6 +417,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let energyvad = &data["energyvad"];
+    if energyvad.is_object() {
+        line(buf, &mut y, tr("Voice activity").into_owned(), t.bold.patch(t.panel));
+        let line_text = energyvad["line"].as_str().unwrap_or("");
+        let power = energyvad["power"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {power}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

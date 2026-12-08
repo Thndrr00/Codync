@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Detector de voz por energía de Coucou (20 adiciones + UI en 4 clientes)
+
+`bdots_energy_vad.rs` añade 12 helpers puros, 6 constantes y 2 tipos adaptados de
+`NotchBuddy/Sources/App/Voice/EnergyVAD.swift` de **Coucou**: cuándo empieza y acaba el habla en el
+micrófono por energía, para que el reconocimiento pare en el silencio en vez de correr sobre ruido. Da la
+calibración rápida del ruido de la sala (medio segundo sin disparar), la deriva lenta del piso después, el
+arranque cuando la potencia supera 8× el piso, el cierre tras 35 marcos de silencio (2× por debajo), el
+techo de 30 s que fuerza el final y convierte una racha ruidosa en el nuevo ambiente, el reinicio que
+conserva el piso aprendido, y el reescalado a cualquier ritmo de búfer manteniendo las mismas duraciones
+y el mismo suavizado por segundo (macOS entrega búferes de 100 ms). El endpoint `botInsights` añade el
+campo `energyvad`; la sección «Voice activity» se muestra en los cuatro clientes. **Reutiliza
+`bdots_echo_filter`** (que mide la energía del eco con los mismos marcos) y no repite su análisis.
+
 ## Frase de activación de Coucou (21 adiciones + UI en 4 clientes)
 
 `bdots_wake_phrase.rs` añade 15 helpers puros, 5 constantes y 1 tipo adaptados de

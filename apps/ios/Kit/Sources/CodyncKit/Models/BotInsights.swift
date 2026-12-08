@@ -236,6 +236,7 @@ public struct BotInsights: Decodable, Sendable {
     public let sessionboard: InsightSessionBoard
     public let turnend: InsightTurnEnd
     public let wakephrase: InsightWakePhrase
+    public let energyvad: InsightEnergyVad
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -746,6 +747,30 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of when speech starts and ends on the microphone.
+public struct InsightEnergyVad: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let rate: Double
+    public let active: Bool
+    public let calibrating: Bool
+    public let noise: Double
+    public let power: String
+    public let ratio: Double
+    public let calibLimit: Int
+    public let silenceLimit: Int
+    public let activeLimit: Int
+    public let silenceMs: Int
+    public let calibMs: Int
+    public let slowerCalib: Int
+    public let rise: Double
+    public let fall: Double
+    public let quietLine: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

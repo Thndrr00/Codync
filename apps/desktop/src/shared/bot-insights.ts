@@ -463,6 +463,29 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightEnergyVad {
+  headline: string
+  tone: string
+  icon: string
+  rate: number
+  active: boolean
+  calibrating: boolean
+  noise: number
+  power: string
+  ratio: number
+  calibLimit: number
+  silenceLimit: number
+  activeLimit: number
+  silenceMs: number
+  calibMs: number
+  slowerCalib: number
+  rise: number
+  fall: number
+  quietLine: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightWakePhrase {
   headline: string
   tone: string
@@ -3436,6 +3459,7 @@ export interface BotInsights {
   sessionboard: InsightSessionBoard
   turnend: InsightTurnEnd
   wakephrase: InsightWakePhrase
+  energyvad: InsightEnergyVad
   routines: InsightRoutine[]
   usage: {
     used: number

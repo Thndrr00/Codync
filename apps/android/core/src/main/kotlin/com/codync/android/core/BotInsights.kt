@@ -239,6 +239,7 @@ data class BotInsights(
     val sessionboard: InsightSessionBoard = InsightSessionBoard(),
     val turnend: InsightTurnEnd = InsightTurnEnd(),
     val wakephrase: InsightWakePhrase = InsightWakePhrase(),
+    val energyvad: InsightEnergyVad = InsightEnergyVad(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -526,6 +527,18 @@ data class InsightLinkAdmission(
     val strangersFree: Long = 0, val known: String = "", val pressure: String = "",
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of when speech starts and ends on the microphone. */
+@Serializable
+data class InsightEnergyVad(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val rate: Double = 0.0, val active: Boolean = false, val calibrating: Boolean = false,
+    val noise: Double = 0.0, val power: String = "", val ratio: Double = 0.0,
+    val calibLimit: Long = 0, val silenceLimit: Long = 0, val activeLimit: Long = 0,
+    val silenceMs: Long = 0, val calibMs: Long = 0, val slowerCalib: Long = 0,
+    val rise: Double = 0.0, val fall: Double = 0.0, val quietLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 
