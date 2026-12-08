@@ -20,6 +20,16 @@ use tokio::sync::{broadcast, watch};
 
 mod sections;
 
+/// How long an unanswered question card holds an automatic restart.
+/// openbot 0.85.0 `DETACHED_QUESTION_RESTART_HOLD_MS`
+const QUESTION_RESTART_HOLD_MS: i64 = 24 * 60 * 60 * 1_000;
+
+/// How long the question-card lookup is reused: health polls `busy()` several times a second.
+const QUESTION_HOLD_CACHE: Duration = Duration::from_secs(1);
+
+/// Entry data as `json_extract` can read it: a malformed cell would make the whole lookup throw.
+const SAFE_DATA: &str = "CASE WHEN json_valid(data) THEN data ELSE 'null' END";
+
 mod bots;
 mod documents;
 pub mod flows;
@@ -146,12 +156,53 @@ pub struct Hub {
     pub model_lists: crate::agent::auth::InFlight,
     /// The programs bots keep running, and what they left running through their own shells.
     pub dev_servers: crate::dev_servers::DevServers,
+    /// The last answer to `a_question_holds_a_restart`, and when it was read.
+    question_hold: Mutex<Option<(std::time::Instant, bool)>>,
 }
 
 impl Hub {
     pub fn busy(&self) -> bool {
-        self.runtime.locked().values().any(|r| matches!(r.status, BotStatus::Working | BotStatus::NeedsInput))
-            || self.terms.busy()
+        // The runtime lock is dropped before the lookup below, which reads the store.
+        let working =
+            self.runtime.locked().values().any(|r| matches!(r.status, BotStatus::Working | BotStatus::NeedsInput));
+        working || self.terms.busy() || self.a_question_holds_a_restart()
+    }
+
+    /// A detached question card waits for the person's answer, so it holds a restart.
+    /// openbot 0.85.0 `hasDetachedQuestionHoldingRestart` (triage-16550): 24 hours at most, read from
+    /// the row so a card detached before this process started still holds. Detaching writes the row,
+    /// so `updated_at` dates the detach; `chat::attention::waiting` only sweeps `pending`.
+    fn a_question_holds_a_restart(&self) -> bool {
+        let cached = *self.question_hold.locked();
+        if let Some((read_at, answer)) = cached
+            && read_at.elapsed() < QUESTION_HOLD_CACHE
+        {
+            return answer;
+        }
+        let since = crate::store::now_ms() - QUESTION_RESTART_HOLD_MS;
+        let found = self.store.with_connection(|c| {
+            // `EXISTS` stops at the first card, so a host that has one pays for it and not for the rest.
+            let mut st = c.prepare(&format!(
+                "SELECT EXISTS(SELECT 1 FROM entries
+                   WHERE updated_at > ?1
+                     AND ((kind = 'permission'
+                           AND json_extract({SAFE_DATA}, '$.status') IN ('pending', 'detached'))
+                       OR (kind = 'notice'
+                           AND json_extract({SAFE_DATA}, '$.memberQuestion.status') = 'pending')))"
+            ))?;
+            Ok(st.query_row([since], |r| r.get::<_, bool>(0))?)
+        });
+        let answer = match found {
+            Ok(found) => found,
+            // A store that cannot answer must not stop updates for good; the runtime status above
+            // still holds a restart for a bot that is plainly working.
+            Err(error) => {
+                tracing::warn!(error = format!("{error:#}"), "couldn't look for questions holding a restart");
+                false
+            }
+        };
+        *self.question_hold.locked() = Some((std::time::Instant::now(), answer));
+        answer
     }
 
     pub fn new(store: Store, host_id: String, identity: Identity, token: String, port: u16) -> Arc<Self> {
@@ -203,6 +254,7 @@ impl Hub {
             external: crate::external::External::default(),
             model_lists: crate::agent::auth::InFlight::default(),
             dev_servers: crate::dev_servers::DevServers::default(),
+            question_hold: Mutex::new(None),
         })
     }
 
@@ -219,8 +271,16 @@ impl Hub {
             if row.deleted {
                 self.routines.disable_bot(&self.store, &row.config.id)?;
             } else if crate::external::is_external(&row.config) {
-                // A terminal session doesn't outlive the host that was watching it.
-                self.delete_bot(&row.config.id)?;
+                // A terminal session doesn't outlive the host that was watching it. Its folder
+                // belongs to the person's own terminal and may be in use: a folder left behind must
+                // not stop the host from starting, so this one is reported and stepped over.
+                if let Err(error) = self.delete_bot(&row.config.id) {
+                    tracing::warn!(
+                        bot = %row.config.id,
+                        error = format!("{error:#}"),
+                        "couldn't finish forgetting a terminal session"
+                    );
+                }
             } else if !row.config.is_group() {
                 self.spawn_bot(row.config);
             }

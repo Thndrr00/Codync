@@ -117,7 +117,7 @@ pub fn deletion_error(error: &str, is_windows: bool) -> String {
 
 /// Runs the management tool: one card naming every agent, asked even when the bot has Full access,
 /// then the deletion. The card goes to the owner's chat, so only they can answer it.
-pub async fn perform(hub: &Hub, source: &BotConfig, args: &Value) -> Result<Value> {
+pub async fn perform(hub: &Arc<Hub>, source: &BotConfig, args: &Value) -> Result<Value> {
     let ids = requested(args).context("Give between 1 and 20 agent ids from list_team")?;
     let card = approval_card(&ids).context("Too many agents for one card")?;
     // Unlike `manage::approve`, do not skip the card under Auto: a deletion always needs its owner.
@@ -137,7 +137,11 @@ pub async fn perform(hub: &Hub, source: &BotConfig, args: &Value) -> Result<Valu
         bail!("only the owner can approve a deletion");
     }
     for id in &ids {
-        if let Err(error) = hub.delete_bot(id) {
+        // Off the runtime: each delete walks and removes the agent's folders.
+        let (hub, target) = (hub.clone(), id.to_owned());
+        let removed = tokio::task::spawn_blocking(move || hub.delete_bot(&target)).await;
+        let outcome = removed.unwrap_or_else(|error| Err(anyhow::anyhow!("{error}")));
+        if let Err(error) = outcome {
             bail!("couldn't delete {id}: {}", deletion_error(&format!("{error:#}"), cfg!(windows)));
         }
     }

@@ -541,6 +541,19 @@ impl Routines {
         let now = now_ms();
         let id = body["id"].as_str().map_or_else(|| uuid::Uuid::new_v4().to_string(), str::to_owned);
         let updated = body["id"].is_string();
+        // openbot 0.85.0: a template draft carries `paused: true` (blueprints::draft), and without
+        // this it was dropped and the schedule fired the next morning. Checked before the save so a
+        // refusal leaves the row as it was; an id the bot does not own is left to `change`.
+        let paused = body["paused"].as_bool();
+        let has_routine = updated
+            && self.state.locked().routines.iter().any(|r| r.id == id && r.bot_id == bot && !r.deleted);
+        if paused == Some(true)
+            && has_routine
+            && hub.store.flow_nodes(&id)?.is_empty()
+            && hub.store.flow_links(&id)?.is_empty()
+        {
+            bail!("`paused` applies to a workflow; this routine has no steps");
+        }
         let routine = self.change(&hub.store, |s| {
             let old = check::replaced(s, bot, body, &triggers, now)?;
             output_text::check_expected(body, old.as_ref())?;
@@ -603,6 +616,15 @@ impl Routines {
             s.routines.push(r.clone());
             Ok(r)
         })?;
+        // Written after the row: the flag is keyed by the routine id, which a new routine only has
+        // once `change` made it. Same as `pauseRoutineWorkflow`, a pause stops a running workflow.
+        if let Some(paused) = paused {
+            crate::routines::flow::pause::set(&hub.store, &id, paused)?;
+            if paused {
+                self.flows.cancel_routine(&id);
+                self.cancel_flow_deliveries(&hub.store, &id)?;
+            }
+        }
         hub.add_entry(&Lane::main(bot), EntryKind::Notice, 0, &json!({"text":format!("{} routine: {name}", if updated {"Updated"} else {"Created"}), "routineId": id, "style":"info"}));
         Ok(json!({"routine":public(&routine)}))
     }

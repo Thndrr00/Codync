@@ -238,6 +238,9 @@ impl Store {
                 created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
              CREATE INDEX IF NOT EXISTS entries_rev ON entries(rev);
              CREATE INDEX IF NOT EXISTS entries_bot ON entries(bot_id, seq);
+             -- Whether an open question card is holding a restart is asked by health, several times a
+             -- second. Without this index that question is a full scan of every entry ever written.
+             CREATE INDEX IF NOT EXISTS entries_open_cards ON entries(kind, updated_at);
              CREATE TABLE IF NOT EXISTS thread_reads(
                 thread_id TEXT PRIMARY KEY, read_rev INTEGER NOT NULL);
              CREATE TABLE IF NOT EXISTS computer_activity(

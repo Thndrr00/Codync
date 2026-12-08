@@ -27,7 +27,7 @@ pub mod groups;
 mod merge;
 mod nodes;
 mod output_template;
-mod pause;
+pub(crate) mod pause;
 mod portable;
 mod recover;
 mod registry;

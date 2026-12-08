@@ -297,21 +297,33 @@ impl Hub {
             }
         }
         crate::network::publish(self);
-        // Its shared files and artifacts are unreachable once the bot is deleted.
+        // openbot triage-20139: the caller hears when a folder can't be removed. The row, the usage
+        // and the groups are settled first, so a folder left behind never half-deletes the bot.
         let folders = [crate::chat::files::root(id), crate::chat::artifacts::root(id)];
-        let bot = id.to_owned();
-        tokio::task::spawn_blocking(move || {
-            crate::chat::memory::files::remove_bot(&bot);
-            for folder in folders {
-                if let Err(error) = std::fs::remove_dir_all(&folder)
-                    && error.kind() != std::io::ErrorKind::NotFound
-                {
-                    tracing::warn!(error = %error, "couldn't remove a deleted bot's shared files or artifacts");
-                }
+        crate::chat::memory::files::remove_bot(id);
+        let mut failure = None;
+        for folder in folders {
+            if let Err(error) = std::fs::remove_dir_all(&folder)
+                && error.kind() != std::io::ErrorKind::NotFound
+            {
+                failure.get_or_insert_with(|| {
+                    anyhow!("couldn't remove the agent folder {}: {error}", folder.display())
+                });
             }
-        });
+        }
         crate::usage::bots_changed(self);
-        self.leave_groups(id)
+        // A folder the system refused is what the caller must report, since only it has a fix to offer;
+        // a group that could not be written is logged instead, so it never hides that error.
+        let groups = self.leave_groups(id).err();
+        if let Some(error) = &groups
+            && failure.is_some()
+        {
+            tracing::warn!(bot = id, error = format!("{error:#}"), "couldn't remove a deleted bot from its groups");
+        }
+        match failure.or(groups) {
+            Some(error) => Err(error),
+            None => Ok(()),
+        }
     }
 }
 
