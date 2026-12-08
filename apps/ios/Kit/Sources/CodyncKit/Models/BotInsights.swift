@@ -222,6 +222,7 @@ public struct BotInsights: Decodable, Sendable {
     public let voicefollow: InsightVoiceFollowup
     public let releasepick: InsightReleasePick
     public let focusclock: InsightFocusClock
+    public let dictationkeys: InsightDictationKeys
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -568,6 +569,25 @@ public struct InsightFocusClock: Decodable, Sendable {
     public let rest: Int
     public let stretched: Bool
     public let pausedClock: String
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the push-to-talk key.
+public struct InsightDictationKeys: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let phase: String
+    public let active: Bool
+    public let hold: Double
+    public let doubleTap: Double
+    public let locked: String
+    public let down: String
+    public let problem: String
+    public let bands: Int
+    public let bins: Int
+    public let modifier: Int?
     public let line: String
     public let summary: [InsightSummaryRow]
 }

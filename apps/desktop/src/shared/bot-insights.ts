@@ -298,6 +298,24 @@ export interface InsightFocusClock {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightDictationKeys {
+  headline: string
+  tone: string
+  icon: string
+  phase: string
+  active: boolean
+  hold: number
+  doubleTap: number
+  locked: string
+  down: string
+  problem: string
+  bands: number
+  bins: number
+  modifier: number | null
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3172,6 +3190,7 @@ export interface BotInsights {
   voicefollow: InsightVoiceFollowup
   releasepick: InsightReleasePick
   focusclock: InsightFocusClock
+  dictationkeys: InsightDictationKeys
   routines: InsightRoutine[]
   usage: {
     used: number

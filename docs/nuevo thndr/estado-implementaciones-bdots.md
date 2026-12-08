@@ -124,6 +124,22 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Tecla de dictado de Coucou (29 adiciones + UI en 4 clientes)
+
+`bdots_dictation_keys.rs` añade 16 helpers puros y 13 constantes adaptados de
+`NotchBuddy/Sources/App/FlowKeyLogic.swift` de **Coucou**: la lógica de una tecla de pulsar-para-hablar.
+Da la máquina de estados (mantener y soltar para pegar, dos toques para manos libres, un toque si el
+ajuste lo permite), el umbral de pulsación (0,30 s) y la ventana del doble toque (0,40 s), la pulsación
+que abre el micrófono, el soltar que termina o espera, la otra tecla que cancela un atajo, Esc, el tic
+que descarta un toque sin segundo, el bloqueo desde el botón del micrófono y el reinicio; el atajo
+personalizado que se mantiene como una tecla (baja cuando están todas sus teclas y sube al soltar una),
+las teclas perdidas sin soltar (un campo de contraseña las oculta), cuándo se traga una pulsación para
+que no llegue a la app, qué modificadores son reales (Mayús solo pone mayúscula), qué atajos no se
+permiten (demasiadas teclas, tecla prohibida, sin modificador, modificador solo) y el bit de cada
+modificador en los eventos; y las bandas de frecuencia del medidor (9 bandas de 90 Hz a 7 kHz, sus bins
+de FFT sin solaparse, y el nivel en dB llevado a 0–1). El endpoint `botInsights` añade el campo
+`dictationkeys`; la sección «Dictation key» se muestra en los cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Reloj de concentración de Coucou (21 adiciones + UI en 4 clientes)
 
 `bdots_focus_clock.rs` añade 15 helpers puros y 6 constantes adaptados de

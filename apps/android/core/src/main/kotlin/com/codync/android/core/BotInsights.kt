@@ -225,6 +225,7 @@ data class BotInsights(
     val voicefollow: InsightVoiceFollowup = InsightVoiceFollowup(),
     val releasepick: InsightReleasePick = InsightReleasePick(),
     val focusclock: InsightFocusClock = InsightFocusClock(),
+    val dictationkeys: InsightDictationKeys = InsightDictationKeys(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -428,6 +429,18 @@ data class InsightFocusClock(
     val phase: String = "", val paused: Boolean = false, val clock: String = "--:--",
     val left: Long? = null, val work: Long = 0, val rest: Long = 0,
     val stretched: Boolean = false, val pausedClock: String = "--:--",
+    val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the push-to-talk key. */
+@Serializable
+data class InsightDictationKeys(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val phase: String = "", val active: Boolean = false,
+    val hold: Double = 0.0, val doubleTap: Double = 0.0,
+    val locked: String = "", val down: String = "", val problem: String = "",
+    val bands: Long = 0, val bins: Long = 0, val modifier: Long? = null,
     val line: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )

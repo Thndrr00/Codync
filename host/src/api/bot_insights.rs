@@ -5583,6 +5583,39 @@ fn focus_clock_view() -> Value {
     })
 }
 
+/// The push-to-talk key, from Coucou's FlowKeyLogic.
+fn dictation_keys_view() -> Value {
+    use crate::bdots_dictation_keys as k;
+
+    let idle = k::KeyState::idle();
+    let (holding, _) = k::key_down(&idle, 0.0);
+    let (waiting, _) = k::key_up(&holding, 0.1);
+    let (locked, _) = k::key_down(&waiting, 0.3);
+    let mut chord = k::Chord::new(&[55, 56, 40]);
+    chord.press(55);
+    chord.press(56);
+    let down = chord.press(40);
+    let problem = k::shortcut_problem(&[40]);
+    let ranges = k::bin_ranges(2048, 48_000.0, k::BANDS.0);
+    json!({
+        "headline": format!("{} · {} · {}", k::key_line(&holding), k::HOLD_S, k::DOUBLE_TAP_S),
+        "tone": if locked.is_active() { "accent" } else { "secondary" },
+        "icon": "mic.circle",
+        "phase": holding.phase,
+        "active": locked.is_active(),
+        "hold": k::HOLD_S,
+        "doubleTap": k::DOUBLE_TAP_S,
+        "locked": locked.phase,
+        "down": down,
+        "problem": problem.unwrap_or("none"),
+        "bands": k::BANDS.0,
+        "bins": ranges.len(),
+        "modifier": k::modifier_bit(55),
+        "line": k::key_line(&locked),
+        "summary": k::summary(1, k::BANDS.0, locked.is_active()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5858,6 +5891,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "voicefollow": voice_followup_view(),
         "releasepick": release_pick_view(),
         "focusclock": focus_clock_view(),
+        "dictationkeys": dictation_keys_view(),
         "description": description,
         "model": model,
         "provider": provider,

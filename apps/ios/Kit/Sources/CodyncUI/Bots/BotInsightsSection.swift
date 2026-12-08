@@ -114,6 +114,10 @@ struct BotInsightsSection: View {
                     Text(focusclock.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Phase")): \(focusclock.phase)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Left")): \(focusclock.clock)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let dictationkeys = insights.dictationkeys
+                    Text(dictationkeys.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Phase")): \(dictationkeys.phase)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Shortcut")): \(dictationkeys.problem)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

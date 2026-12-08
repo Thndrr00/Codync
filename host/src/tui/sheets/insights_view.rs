@@ -290,6 +290,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let dictationkeys = &data["dictationkeys"];
+    if dictationkeys.is_object() {
+        line(buf, &mut y, tr("Dictation key").into_owned(), t.bold.patch(t.panel));
+        let line_text = dictationkeys["line"].as_str().unwrap_or("");
+        let problem = dictationkeys["problem"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {problem}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

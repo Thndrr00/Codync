@@ -205,6 +205,14 @@ import com.codync.android.design.*
                 row { ValueRow("Work", "${focusclock.work} min") }
                 row { ValueRow("Rest", "${focusclock.rest} min") }
             }
+            val dictationkeys = insights.dictationkeys
+            CardSection("Dictation key") {
+                row { Text(dictationkeys.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Phase", dictationkeys.phase) }
+                row { ValueRow("Hold", "%.2f s".format(dictationkeys.hold)) }
+                row { ValueRow("Double tap", "%.2f s".format(dictationkeys.doubleTap)) }
+                row { ValueRow("Shortcut", dictationkeys.problem) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
