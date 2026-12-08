@@ -109,6 +109,16 @@ pub fn prompt_suffix(paths: &[PathBuf]) -> String {
     format!("\n\n[Attached files — read them from these paths]\n{}", list.join("\n"))
 }
 
+/// What the agent reads when an attached file is no longer on the disk (a server restart that lost
+/// it, or a file the person took away). The person has to attach it again (openbot 0.85.0, #21203).
+pub fn missing_suffix(names: &[String]) -> String {
+    let list: Vec<String> = names.iter().map(|name| format!("- {name}")).collect();
+    format!(
+        "\n\n[Attached files that are no longer available — ask the person to attach them again]\n{}",
+        list.join("\n")
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
