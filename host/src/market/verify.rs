@@ -105,6 +105,16 @@ pub fn failure_advice(message: &str) -> Option<&'static str> {
     }
 }
 
+/// Whether a connector was set up with a key of its own (in `headers` or `env`), so a 401 is about that key.
+pub fn set_up_with_a_key<'a>(names: impl Iterator<Item = &'a String>) -> bool {
+    names.into_iter().any(|name| super::mcp_headers::credential_name(name))
+}
+
+/// The advice for a server that takes an API key (OpenBot triage-19923): its 401 is about the key, so
+/// "sign in again" would send the person to a button that cannot help.
+pub const KEY_ONLY_ADVICE: &str = "This server takes an API key, not a sign-in. In Marketplace, Apps, under Headers, \
+                                   set the key to Authorization and the value to Bearer, a space, and your API key.";
+
 /// OpenBot 0.75.0 (#13057): the built-in GitHub connection can fail to start for an agent while Marketplace still
 /// shows GitHub as connected. Only the key Codync gave the connection counts — a saved server someone named
 /// `github` is theirs, not this connection.
@@ -129,7 +139,17 @@ pub fn mcp_start_notice(server: &str, failed: bool) -> Option<String> {
 
 pub fn record_failure(store: &Store, id: &str, message: &str) {
     let mut text = message.to_owned();
-    if is_github_connection(id) && cause(message) != FailureCause::Auth {
+    // A server set up with a key in a header answers 401 about that key, not about a sign-in (OpenBot triage-19923).
+    let key_only = cause(message) == FailureCause::Auth
+        && super::connectors(store)
+            .unwrap_or_default()
+            .iter()
+            .find(|c| c.id == id)
+            .is_some_and(|c| set_up_with_a_key(c.headers.keys().chain(c.env.keys())));
+    if key_only {
+        text.push(' ');
+        text.push_str(KEY_ONLY_ADVICE);
+    } else if is_github_connection(id) && cause(message) != FailureCause::Auth {
         text.push(' ');
         text.push_str(github_start_failure_advice());
     } else if let Some(advice) = failure_advice(message) {
@@ -142,11 +162,15 @@ pub fn record_failure(store: &Store, id: &str, message: &str) {
         text.push(' ');
         text.push_str(&notice);
     }
-    let entry = json!({
+    let mut entry = json!({
         "kind": classify_failure(message),
         "message": text,
         "at": crate::store::now_ms(),
     });
+    if key_only {
+        // A client that reads this shows no Sign in button next to the result (OpenBot triage-19923).
+        entry["keyOnly"] = true.into();
+    }
     let _ = store.kv_set(&failure_key(id), &entry.to_string());
 }
 
@@ -330,6 +354,38 @@ mod tests {
         let long = mcp_start_notice(&"x".repeat(200), true).expect("a bounded notice");
         assert!(long.chars().count() < 200, "the name is capped");
         assert!(!long.contains("error"), "no server error text is carried into chat");
+    }
+
+    #[test]
+    fn a_server_that_takes_a_key_is_not_told_to_sign_in() {
+        // OpenBot triage-19923: on a server set up with its own key, a 401 is about that key; "sign in again"
+        // would point at a button that cannot help.
+        let store = Store::open(std::path::Path::new(":memory:")).expect("a store");
+        let connector = |id: &str, headers: Value| -> super::super::Connector {
+            serde_json::from_value(json!({
+                "id": id, "name": id, "url": "https://example.com/mcp", "headers": headers,
+            }))
+            .expect("connector")
+        };
+        super::super::save_connectors(
+            &store,
+            &[
+                connector("keyed", json!({"Authorization": "Bearer k"})),
+                connector("plain", json!({})),
+            ],
+        )
+        .expect("save");
+
+        record_failure(&store, "keyed", "Sign in before checking this connection.");
+        let keyed = last_failure(&store, "keyed").expect("the failure");
+        assert!(keyed["message"].as_str().unwrap().contains("takes an API key"));
+        assert_ne!(keyed["keyOnly"], Value::Null, "a client hides the Sign in button");
+        assert_eq!(keyed["kind"], "auth");
+
+        record_failure(&store, "plain", "Sign in before checking this connection.");
+        let plain = last_failure(&store, "plain").expect("the failure");
+        assert!(plain["message"].as_str().unwrap().contains("Sign in again"));
+        assert_eq!(plain["keyOnly"], Value::Null, "a server without a key still signs in");
     }
 
     #[test]

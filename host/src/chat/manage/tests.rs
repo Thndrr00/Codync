@@ -135,3 +135,45 @@ fn a_managing_bot_cannot_set_what_only_the_user_writes() {
         assert!(!schema.contains(&format!("\"{key}\"")), "{key} is in a manage tool's schema");
     }
 }
+
+#[test]
+fn a_folder_is_refused_when_it_cannot_be_an_agents_own() {
+    // OpenBot t3-agent-folder-creation: the same rules as the user's Folders setting.
+    let dir = std::env::temp_dir().join(format!("codync-folders-{}", uuid::Uuid::new_v4()));
+    let data = dir.join("data");
+    let mine = dir.join("projects/mine");
+    let theirs = dir.join("projects/theirs");
+    for folder in [&data, &mine, &theirs] {
+        std::fs::create_dir_all(folder).unwrap();
+    }
+    let others = vec![theirs.clone()];
+    assert_eq!(folder_refusal(&dir.join("missing"), &data, &others), Some("no folder is at that path on this computer"));
+    assert!(folder_refusal(&data, &data, &others).unwrap().contains("Codync's data"));
+    assert!(folder_refusal(&data.join("skills"), &data, &others).unwrap().contains("Codync's data"));
+    assert!(folder_refusal(&theirs, &data, &others).unwrap().contains("another agent"));
+    // A parent of another agent's folder holds its files too.
+    assert!(folder_refusal(&dir.join("projects"), &data, &others).unwrap().contains("another agent"));
+    assert_eq!(folder_refusal(&mine, &data, &others), None);
+
+    let free = dir.join("projects/free");
+    std::fs::create_dir_all(&free).unwrap();
+    let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+    for (id, cwd) in [("lead", &mine), ("dev", &theirs)] {
+        let cfg: BotConfig = serde_json::from_value(json!({"id": id, "name": id, "backend": "claude",
+            "cwd": cwd.to_string_lossy(), "manageTeam": true}))
+        .unwrap();
+        store.save_bot(&cfg).unwrap();
+    }
+    let hub = Hub::new(store, "folders-test".into(), Identity::load_or_create(&dir).unwrap(), "test".into(), 0);
+    hub.start().unwrap();
+    let path = |folder: &std::path::Path| folder.to_str().unwrap().to_owned();
+    assert_eq!(checked_folder(&hub, "", None).unwrap(), "", "empty keeps a workspace of its own");
+    assert!(checked_folder(&hub, "projects/mine", None).is_err(), "an absolute path is required");
+    assert!(checked_folder(&hub, &path(&free), None).is_ok());
+    assert!(checked_folder(&hub, &path(&mine), None).is_err(), "another bot has it");
+    assert!(checked_folder(&hub, &path(&dir.join("projects")), None).is_err());
+    // A bot keeps its own folder when a manager changes something else about it.
+    assert!(checked_folder(&hub, &path(&theirs), Some("dev")).is_ok());
+    assert!(checked_folder(&hub, &path(&theirs), None).is_err(), "another bot's folder is not free to take");
+    std::fs::remove_dir_all(&dir).unwrap();
+}

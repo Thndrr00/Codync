@@ -74,6 +74,13 @@ pub(crate) fn valid_header_name(name: &str) -> bool {
         && name.bytes().all(|b| b.is_ascii_alphanumeric() || TOKEN.as_bytes().contains(&b))
 }
 
+/// Whether a header name carries the person's own way in: an API key, a token, a secret (OpenBot triage-19923).
+/// Shared by the install-time probe (`discovery`) and the failure text (`verify`).
+pub(super) fn credential_name(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    lower.contains("auth") || lower.contains("key") || lower.contains("token") || lower.contains("secret")
+}
+
 /// A header a person may set: a valid token, not one the transport or host owns.
 pub(super) fn check_header(name: &str) -> Result<()> {
     if valid_header_name(name) && !RESERVED.contains(&name.to_ascii_lowercase().as_str()) {

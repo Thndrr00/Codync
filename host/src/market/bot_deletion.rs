@@ -80,6 +80,18 @@ fn folder_locked(error: &str) -> bool {
         || lower.contains("locked")
 }
 
+/// Whether a deletion error is the system refusing: permission refused (EACCES/EPERM) or a folder that only an
+/// administrator can change (OpenBot triage-20139).
+fn folder_refused(error: &str) -> bool {
+    let lower = error.to_ascii_lowercase();
+    lower.contains("permission denied")
+        || lower.contains("operation not permitted")
+        || lower.contains("eacces")
+        || lower.contains("eperm")
+        || lower.contains("os error 1")
+        || lower.contains("os error 13")
+}
+
 /// What to tell the agent when a deletion fails. OpenBot 0.75.0 (#13220): on Windows, an EBUSY that no known
 /// provider process causes means a program the agent started still holds its folder. Retrying fails the same
 /// way, so name the step that frees it, and tell the agent to stop rather than delete the folder itself.
@@ -87,6 +99,14 @@ pub fn deletion_error(error: &str, is_windows: bool) -> String {
     if is_windows && folder_locked(error) {
         return "Another program still uses this agent's folder, for example a program that the agent started. \
                 Close that program or restart the computer that this agent runs on, then delete the agent again. \
+                Do not delete its folders or files another way."
+            .into();
+    }
+    // OpenBot triage-20139: on Linux and macOS a folder that an administrator owns can never be removed by
+    // Codync, so each retry fails the same way; name the cause and who can remove the files.
+    if !is_windows && folder_refused(error) {
+        return "Codync does not have permission to remove some files in this agent's folder. \
+                Ask the administrator of the computer that this agent runs on to remove them, then delete the agent again. \
                 Do not delete its folders or files another way."
             .into();
     }
@@ -156,6 +176,23 @@ mod tests {
         assert!(other.starts_with("permission denied"));
         assert!(other.contains("Do not delete the agent's folders or files another way"));
         assert!(deletion_error("permission denied", true).starts_with("permission denied"));
+    }
+
+    #[test]
+    fn a_folder_that_needs_an_administrator_says_so() {
+        // OpenBot triage-20139: an administrator's folder can never be removed by Codync, so name the cause
+        // and who can remove it instead of telling the user to retry.
+        for message in [
+            "couldn't remove the agent folder: Permission denied (os error 13)",
+            "couldn't remove the agent folder: Operation not permitted (os error 1)",
+        ] {
+            let advice = deletion_error(message, false);
+            assert!(advice.contains("does not have permission to remove some files"), "{advice}");
+            assert!(advice.contains("Ask the administrator"), "{advice}");
+            assert!(advice.contains("then delete the agent again"), "{advice}");
+        }
+        // Windows keeps its own EPERM and EBUSY handling.
+        assert!(deletion_error("os error 13", true).starts_with("os error 13"));
     }
 
     #[test]

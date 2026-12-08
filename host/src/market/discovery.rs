@@ -43,7 +43,9 @@ pub(super) async fn required(policy: Policy, url: &str, headers: &std::collectio
     }
     let Ok(res) = req.send().await else { return false };
     if res.status() == reqwest::StatusCode::UNAUTHORIZED {
-        return true;
+        // OpenBot triage-19923: a server that takes a key and advertises no sign-in only refused the key; asking
+        // for sign-in on top would offer a button that cannot help. Only a header the person set counts.
+        return !super::verify::set_up_with_a_key(headers.keys()) || advertises_sign_in(policy, url).await;
     }
     if res.status().is_success() {
         // Headers the user gave (an API key) are their way in; don't ask for sign-in on top.
@@ -58,7 +60,28 @@ pub(super) async fn required(policy: Policy, url: &str, headers: &std::collectio
     for (k, v) in headers {
         req = req.header(k, v);
     }
-    req.send().await.is_ok_and(|r| r.status() == reqwest::StatusCode::UNAUTHORIZED)
+    let refused = req.send().await.is_ok_and(|r| r.status() == reqwest::StatusCode::UNAUTHORIZED);
+    refused && (!super::verify::set_up_with_a_key(headers.keys()) || advertises_sign_in(policy, url).await)
+}
+
+/// Whether the server publishes a sign-in endpoint anywhere OpenBot looks for one (`signInMetadata`): its own
+/// resource metadata, the origin's resource metadata, the origin's authorization server metadata, or `OpenID`.
+pub(super) async fn advertises_sign_in(policy: Policy, url: &str) -> bool {
+    if resource_metadata(policy, url).await["authorization_servers"].as_array().is_some_and(|a| !a.is_empty()) {
+        return true;
+    }
+    let Ok((origin, _)) = split(url) else { return false };
+    let policy = crate::egress::derived(policy, url).await;
+    for path in [
+        "/.well-known/oauth-protected-resource",
+        "/.well-known/oauth-authorization-server",
+        "/.well-known/openid-configuration",
+    ] {
+        if get_json(policy, &format!("{origin}{path}")).await.is_ok() {
+            return true;
+        }
+    }
+    false
 }
 
 /// `resource_metadata="…"` from a `WWW-Authenticate: Bearer …` header.
@@ -155,6 +178,16 @@ mod tests {
         let url = format!("http://{}/mcp", listener.local_addr().unwrap());
         tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
         url
+    }
+
+    #[tokio::test]
+    async fn a_key_only_server_is_not_asked_to_sign_in() {
+        // OpenBot triage-19923: with the person's own key set, a 401 is the key talking; only a server that
+        // publishes a sign-in endpoint gets the sign-in offer on top.
+        let key = std::collections::BTreeMap::from([("Authorization".to_owned(), "Bearer k".to_owned())]);
+        assert!(!required(Policy::UserChosen, &server(401, false).await, &key).await);
+        assert!(required(Policy::UserChosen, &server(401, true).await, &key).await);
+        assert!(required(Policy::UserChosen, &server(401, false).await, &std::collections::BTreeMap::new()).await);
     }
 
     #[tokio::test]

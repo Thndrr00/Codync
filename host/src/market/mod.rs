@@ -49,6 +49,7 @@ mod registry;
 mod runtime_identity;
 mod secret_tools;
 pub mod skill_history;
+pub mod skill_library;
 mod skill_usage;
 mod skills;
 pub mod totp;
