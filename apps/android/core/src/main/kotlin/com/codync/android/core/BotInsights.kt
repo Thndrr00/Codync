@@ -231,6 +231,7 @@ data class BotInsights(
     val dictationlanes: InsightDictationLanes = InsightDictationLanes(),
     val echofilter: InsightEchoFilter = InsightEchoFilter(),
     val mailtriage: InsightMailTriage = InsightMailTriage(),
+    val islandplacement: InsightIslandPlacement = InsightIslandPlacement(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -498,6 +499,16 @@ data class InsightMailTriage(
     val action: String? = null, val reason: String? = null, val junk: String? = null,
     val banned: String? = null, val vip: String? = null, val needsText: Boolean = false,
     val query: List<Long> = emptyList(), val matched: Boolean = false, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of where the island lives. */
+@Serializable
+data class InsightIslandPlacement(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val placement: String = "", val corner: Boolean = false, val pills: Long = 0,
+    val originX: Double = 0.0, val originY: Double = 0.0,
+    val snap: String? = null, val tile: Double = 0.0, val line: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

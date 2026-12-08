@@ -228,6 +228,7 @@ public struct BotInsights: Decodable, Sendable {
     public let dictationlanes: InsightDictationLanes
     public let echofilter: InsightEchoFilter
     public let mailtriage: InsightMailTriage
+    public let islandplacement: InsightIslandPlacement
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -677,6 +678,33 @@ public struct InsightMailTriage: Decodable, Sendable {
     public let needsText: Bool
     public let query: [Int]
     public let matched: Bool
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of where the island lives.
+public struct InsightIslandPlacement: Decodable, Sendable {
+    public struct Point: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+    }
+    public struct Frame: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+        public let width: Double
+        public let height: Double
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let placement: String
+    public let corner: Bool
+    public let pills: Int
+    public let origin: Point
+    public let island: Frame
+    public let arc: Point
+    public let snap: String?
+    public let tile: Double
     public let line: String
     public let summary: [InsightSummaryRow]
 }

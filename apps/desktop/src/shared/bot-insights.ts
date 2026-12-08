@@ -395,6 +395,22 @@ export interface InsightMailTriage {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightIslandPlacement {
+  headline: string
+  tone: string
+  icon: string
+  placement: string
+  corner: boolean
+  pills: number
+  origin: { x: number; y: number }
+  island: { x: number; y: number; width: number; height: number }
+  arc: { x: number; y: number }
+  snap: string | null
+  tile: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3275,6 +3291,7 @@ export interface BotInsights {
   dictationlanes: InsightDictationLanes
   echofilter: InsightEchoFilter
   mailtriage: InsightMailTriage
+  islandplacement: InsightIslandPlacement
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Esquinas de la isla de Coucou (29 adiciones + UI en 4 clientes)
+
+`bdots_island_placement.rs` añade 17 helpers puros y 12 constantes adaptados de
+`NotchBuddy/Sources/App/IslandPlacement.swift` de **Coucou**: dónde vive la isla, en el notch o en una de
+las cuatro esquinas, y la geometría de una isla de esquina. Da cuáles son esquina, izquierda, derecha o
+inferior, el centro del círculo de Mochis cerca de su esquina y el de Mochi tirado hacia él, los centro
+de las píldoras que salen de la baldosa (hacia dentro a lo largo del borde) y el rectángulo que las
+contiene, los puntos del cuarto de círculo de los demás Mochis, el origen del panel en la pantalla, el
+rectángulo de la isla dentro del panel, el de la baldosa que muestra un arrastre, y adónde manda un
+soltado (una esquina cerca de una, el notch cerca del centro de arriba). Incluye la etiqueta, la línea y
+el estado de la tarjeta. El endpoint `botInsights` añade el campo `islandplacement`; la sección «Island
+corner» se muestra en los cuatro clientes. **Reutiliza `bdots_island_layout`** (los tamaños de las
+vistas) y `bdots_desk`; no duplica esas medidas.
+
 ## Clasificación de correo de Coucou (20 adiciones + UI en 4 clientes)
 
 `bdots_mail_triage.rs` añade 15 helpers puros y 5 constantes adaptados de

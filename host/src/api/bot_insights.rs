@@ -5787,6 +5787,37 @@ fn mail_triage_view() -> Value {
     })
 }
 
+/// Where the island lives, from Coucou's IslandPlacement.
+fn island_placement_view() -> Value {
+    use crate::bdots_island_placement as p;
+
+    let screen = (0.0, 0.0, 1512.0, 982.0);
+    let visible = (0.0, 0.0, 1512.0, 950.0);
+    let panel = (720.0, 320.0);
+    let placement = "topLeft";
+    let origin = p::panel_origin(placement, screen, visible, panel);
+    let island = p::island_rect(placement, panel, (288.0, 64.0));
+    let arc = p::arc_points(placement, 3, 640.0, 260.0);
+    let state = p::state(placement, 3, 640.0, 260.0);
+    json!({
+        "headline": format!("{} · {}", p::placement_line(placement, 3), p::PLACEMENTS.len()),
+        "tone": if p::is_corner(placement) { "accent" } else { "secondary" },
+        "icon": "rectangle.inset.topright.filled",
+        "placement": placement,
+        "corner": p::is_corner(placement),
+        "pills": arc.len(),
+        "origin": origin,
+        "originX": origin["x"],
+        "originY": origin["y"],
+        "island": island,
+        "arc": state["arc"],
+        "snap": p::snap(20.0, 960.0, screen),
+        "tile": p::TILE,
+        "line": p::placement_line(placement, 3),
+        "summary": p::summary(placement, arc.len(), p::TILE),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6068,6 +6099,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "dictationlanes": dictation_lanes_view(),
         "echofilter": echo_filter_view(),
         "mailtriage": mail_triage_view(),
+        "islandplacement": island_placement_view(),
         "description": description,
         "model": model,
         "provider": provider,

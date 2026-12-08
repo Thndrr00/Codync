@@ -254,6 +254,14 @@ import com.codync.android.design.*
                 row { ValueRow("VIP", mailtriage.vip ?: "-") }
                 row { ValueRow("Banned", mailtriage.banned ?: "-") }
             }
+            val islandplacement = insights.islandplacement
+            CardSection("Island corner") {
+                row { Text(islandplacement.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Placement", islandplacement.placement) }
+                row { ValueRow("Corner", if (islandplacement.corner) "Yes" else "No") }
+                row { ValueRow("Pills", islandplacement.pills.toString()) }
+                row { ValueRow("Snap", islandplacement.snap ?: "-") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

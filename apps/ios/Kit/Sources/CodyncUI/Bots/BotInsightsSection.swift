@@ -138,6 +138,10 @@ struct BotInsightsSection: View {
                     Text(mailtriage.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Action")): \(mailtriage.action ?? "-")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Reason")): \(mailtriage.reason ?? "-")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let islandplacement = insights.islandplacement
+                    Text(islandplacement.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Placement")): \(islandplacement.placement)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Pills")): \(islandplacement.pills)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
