@@ -5928,6 +5928,44 @@ fn link_admission_view() -> Value {
     })
 }
 
+/// The phone link's pairing side, from Coucou's AndroidLinkProtocol.
+fn link_protocol_view() -> Value {
+    use crate::bdots_link_protocol as p;
+
+    let port = 47_821;
+    let fingerprint = "AB12CD34EF56AB78CD90EF12AB34CD56EF78AB9012CD34EF56AB78CD90EF12";
+    let random: Vec<u8> = (0..p::TOKEN_LENGTH).map(|index| (index * 7 + 11) as u8).collect();
+    let token = p::token_from(&random);
+    let state = p::state(port, fingerprint, "  Mac Mini  ", &token);
+    json!({
+        "headline": format!("{} · {}", state["service"], p::protocol_line(port, true)),
+        "tone": if state["tokenOk"] == true { "good" } else { "attention" },
+        "icon": "qrcode",
+        "version": p::VERSION,
+        "port": port,
+        "service": p::SERVICE_TYPE,
+        "fingerprint": p::fingerprint_id(fingerprint),
+        "txt": p::txt_record(fingerprint),
+        "instance": p::instance_name("  Mac Mini  "),
+        "tokenOk": p::is_token(&token),
+        "tokenLength": token.chars().count(),
+        "link": p::pairing_link("192.168.1.7", port, p::fingerprint_id(fingerprint).unwrap_or_default().as_str(), &token, "Mac Mini"),
+        "local": p::is_local_ipv4(&[192, 168, 1, 7]),
+        "localV6": {
+            let mut loopback = [0u8; 16];
+            loopback[15] = 1;
+            p::is_local_ipv6(&loopback)
+        },
+        "color": p::is_rgb_hex("#1A2B3C"),
+        "project": p::project_segment("/Users/edwin/Codync/"),
+        "steps": p::clip_steps(&["read".to_owned(), "  ".to_owned(), "write".to_owned()]),
+        "maxLine": p::MAX_LINE,
+        "sessionsMax": p::SESSIONS_MAX,
+        "line": state["line"],
+        "summary": p::summary(port, 3, 2),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6213,6 +6251,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "focusdisplay": focus_display_view(),
         "voicepick": voice_pick_view(),
         "linkadmission": link_admission_view(),
+        "linkprotocol": link_protocol_view(),
         "description": description,
         "model": model,
         "provider": provider,

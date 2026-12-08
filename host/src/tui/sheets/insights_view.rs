@@ -381,6 +381,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let linkprotocol = &data["linkprotocol"];
+    if linkprotocol.is_object() {
+        line(buf, &mut y, tr("Pairing").into_owned(), t.bold.patch(t.panel));
+        let line_text = linkprotocol["line"].as_str().unwrap_or("");
+        let instance = linkprotocol["instance"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {instance}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

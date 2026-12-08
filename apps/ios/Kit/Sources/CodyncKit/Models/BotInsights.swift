@@ -232,6 +232,7 @@ public struct BotInsights: Decodable, Sendable {
     public let focusdisplay: InsightFocusDisplay
     public let voicepick: InsightVoicePick
     public let linkadmission: InsightLinkAdmission
+    public let linkprotocol: InsightLinkProtocol
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -742,6 +743,35 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the phone link's pairing side.
+public struct InsightLinkProtocol: Decodable, Sendable {
+    public struct Record: Decodable, Sendable {
+        public let v: String
+        public let fp: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let version: Int
+    public let port: Int
+    public let service: String
+    public let fingerprint: String?
+    public let txt: Record?
+    public let instance: String
+    public let tokenOk: Bool
+    public let tokenLength: Int
+    public let link: String
+    public let local: Bool
+    public let localV6: Bool
+    public let color: Bool
+    public let project: String?
+    public let steps: [String]
+    public let maxLine: Int
+    public let sessionsMax: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

@@ -125,6 +125,7 @@ mod bdots_launch;
 mod bdots_layout_tree;
 mod bdots_library;
 mod bdots_link_admission;
+mod bdots_link_protocol;
 mod bdots_linked_computer;
 mod bdots_links;
 mod bdots_live_frames;

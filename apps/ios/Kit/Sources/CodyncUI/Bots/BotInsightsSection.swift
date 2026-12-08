@@ -154,6 +154,10 @@ struct BotInsightsSection: View {
                     Text(linkadmission.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Known")): \(linkadmission.known)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Pressure")): \(linkadmission.pressure)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let linkprotocol = insights.linkprotocol
+                    Text(linkprotocol.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Computer")): \(linkprotocol.instance)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Port")): \(linkprotocol.port)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

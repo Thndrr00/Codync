@@ -463,6 +463,30 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightLinkProtocol {
+  headline: string
+  tone: string
+  icon: string
+  version: number
+  port: number
+  service: string
+  fingerprint: string | null
+  txt: { v: string; fp: string } | null
+  instance: string
+  tokenOk: boolean
+  tokenLength: number
+  link: string
+  local: boolean
+  localV6: boolean
+  color: boolean
+  project: string | null
+  steps: string[]
+  maxLine: number
+  sessionsMax: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3347,6 +3371,7 @@ export interface BotInsights {
   focusdisplay: InsightFocusDisplay
   voicepick: InsightVoicePick
   linkadmission: InsightLinkAdmission
+  linkprotocol: InsightLinkProtocol
   routines: InsightRoutine[]
   usage: {
     used: number

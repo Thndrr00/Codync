@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Protocolo de emparejamiento de Coucou (30 adiciones + UI en 4 clientes)
+
+`bdots_link_protocol.rs` añade 16 helpers puros y 14 constantes adaptados de
+`NotchBuddy/Sources/App/AndroidLink/AndroidLinkProtocol.swift` de **Coucou**: el lado del emparejamiento
+de un enlace con el teléfono. Da el token que es el secreto compartido (16 a 128 caracteres de
+`[A-Za-z0-9_-]`, y uno nuevo de 32 símbolos a partir de bytes aleatorios), la codificación de un enlace
+(RFC 3986, solo `:` se salva además de los no reservados), el enlace de emparejamiento que lleva un QR, el
+id corto del certificado (16 hex) y el registro de descubrimiento que solo publica `v` y `fp`, el nombre
+del equipo recortado a 48, si una dirección IPv4/IPv6 es local (privada, loopback, enlace local), el
+nombre del proyecto sin ruta, el corte de texto y de pasos, y las filas y líneas de la tarjeta. Los bytes
+deben coincidir con los de Rust y Kotlin porque el teléfono no distingue un Mac de un PC. El endpoint
+`botInsights` añade el campo `linkprotocol`; la sección «Pairing» se muestra en los cuatro clientes.
+**Reutiliza `bdots_launch`** (el último segmento de una ruta) y `bdots_desk`; no repite el enlace ni los
+permisos de `bdots_link_admission`.
+
 ## Cupos del enlace de Coucou (21 adiciones + UI en 4 clientes)
 
 `bdots_link_admission.rs` añade 13 helpers puros, 6 constantes y 2 tipos adaptados de

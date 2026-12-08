@@ -286,6 +286,14 @@ import com.codync.android.design.*
                 row { ValueRow("Known", linkadmission.known) }
                 row { ValueRow("Pressure", linkadmission.pressure) }
             }
+            val linkprotocol = insights.linkprotocol
+            CardSection("Pairing") {
+                row { Text(linkprotocol.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Version", "v${linkprotocol.version}") }
+                row { ValueRow("Port", linkprotocol.port.toString()) }
+                row { ValueRow("Computer", linkprotocol.instance) }
+                row { ValueRow("Shows as", linkprotocol.fingerprint ?: "-") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
