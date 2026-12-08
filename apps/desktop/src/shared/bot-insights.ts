@@ -463,6 +463,29 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightCaptionBox {
+  headline: string
+  tone: string
+  icon: string
+  width: number
+  height: number
+  textWidth: number
+  full: number
+  twoLine: number
+  body: number
+  more: boolean
+  expanded: boolean
+  scrolls: boolean
+  chevron: number
+  heard: string
+  listening: string
+  hidesIn: number
+  hangsAt: number
+  maxBody: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightVoiceIntents {
   headline: string
   tone: string
@@ -3535,6 +3558,7 @@ export interface BotInsights {
   transcriptlog: InsightTranscriptLog
   entityresolve: InsightEntityResolve
   voiceintents: InsightVoiceIntents
+  captionbox: InsightCaptionBox
   routines: InsightRoutine[]
   usage: {
     used: number

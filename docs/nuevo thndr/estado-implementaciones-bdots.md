@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Cápsula de subtítulos de Coucou (30 adiciones + UI en 4 clientes)
+
+`bdots_caption_box.rs` añade 19 helpers puros y 11 constantes adaptados de
+`NotchBuddy/Sources/App/Voice/VoiceCaptionManager.swift` de **Coucou**: la cápsula que cuelga bajo la isla
+mientras una persona habla. Da el ancho del panel y el de su columna de texto (sin los márgenes ni el
+hueco del chevrón), el alto de la respuesta partida en líneas, el doblez a dos líneas, el despliegue
+hasta un tope de 250 pt con su scroll, cuándo aparece el chevrón y cómo gira, las dos líneas (lo que oye,
+en vivo o el marcador; y la respuesta, vacía mientras el micrófono está abierto), si la cápsula se ve, a
+qué altura cuelga del notch o de la isla abierta, cuándo se oculta sola (2 s tras terminar) y el alto
+total para lo que contiene. El endpoint `botInsights` añade el campo `captionbox`; la sección «Caption»
+se muestra en los cuatro clientes. **No duplica `bdots_flow_text` ni `bdots_voice_text`**: esto mide la
+caja, no el texto que dice.
+
 ## Vocabulario de voz de Coucou (22 adiciones + UI en 4 clientes)
 
 `bdots_voice_intents.rs` añade 16 helpers puros, 5 constantes y 1 tipo adaptados de

@@ -350,6 +350,14 @@ import com.codync.android.design.*
                 row { ValueRow("Undo", voiceintents.inverse ?: "-") }
                 row { ValueRow("Asks", voiceintents.question ?: "-") }
             }
+            val captionbox = insights.captionbox
+            CardSection("Caption") {
+                row { Text(captionbox.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Heard", captionbox.heard.ifEmpty { "-" }) }
+                row { ValueRow("Answer", "${captionbox.body} pt") }
+                row { ValueRow("More", if (captionbox.more) "Yes" else "No") }
+                row { ValueRow("Hides in", "${captionbox.hidesIn} ms") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

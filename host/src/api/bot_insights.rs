@@ -6207,6 +6207,36 @@ fn voice_intents_view() -> Value {
     })
 }
 
+/// The caption capsule under the island, from Coucou's VoiceCaptionManager.
+fn caption_box_view() -> Value {
+    use crate::bdots_caption_box as c;
+
+    let answer = "Je vais ajouter Vercel et Stripe à ton espace de travail, et retirer Notion en même temps.";
+    let state = c::state("ajoute Vercel", answer, c::PANEL_WIDTH, true);
+    json!({
+        "headline": format!("{} · {}", c::size_label(c::PANEL_WIDTH, c::PANEL_HEIGHT), state["line"]),
+        "tone": if state["expanded"] == true { "accent" } else { "secondary" },
+        "icon": "text.bubble",
+        "width": c::PANEL_WIDTH,
+        "height": c::PANEL_HEIGHT,
+        "textWidth": c::text_width(c::PANEL_WIDTH),
+        "full": state["full"],
+        "twoLine": state["twoLine"],
+        "body": state["body"],
+        "more": state["more"],
+        "expanded": state["expanded"],
+        "scrolls": state["scrolls"],
+        "chevron": state["chevron"],
+        "heard": c::heard_line(false, String::new(), "ajoute Vercel", "Listening…"),
+        "listening": c::heard_line(true, String::new(), "", "Listening…"),
+        "hidesIn": c::AUTO_HIDE_MS,
+        "hangsAt": c::top_offset(36.0, true, 240.0),
+        "maxBody": c::MAX_BODY,
+        "line": state["line"],
+        "summary": c::summary(state["more"] == true, state["more"] == true, state["expanded"] == true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6500,6 +6530,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "transcriptlog": transcript_log_view(),
         "entityresolve": entity_resolve_view(),
         "voiceintents": voice_intents_view(),
+        "captionbox": caption_box_view(),
         "description": description,
         "model": model,
         "provider": provider,

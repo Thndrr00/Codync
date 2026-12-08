@@ -45,6 +45,7 @@ mod bdots_bot_store;
 mod bdots_brain_picker;
 mod bdots_calendar;
 mod bdots_calendar_detail;
+mod bdots_caption_box;
 mod bdots_channel_access;
 mod bdots_characters;
 mod bdots_chat_goals;

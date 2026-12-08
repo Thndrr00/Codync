@@ -240,6 +240,7 @@ public struct BotInsights: Decodable, Sendable {
     public let transcriptlog: InsightTranscriptLog
     public let entityresolve: InsightEntityResolve
     public let voiceintents: InsightVoiceIntents
+    public let captionbox: InsightCaptionBox
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -750,6 +751,30 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the caption capsule under the island.
+public struct InsightCaptionBox: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let width: Double
+    public let height: Double
+    public let textWidth: Double
+    public let full: Double
+    public let twoLine: Double
+    public let body: Double
+    public let more: Bool
+    public let expanded: Bool
+    public let scrolls: Bool
+    public let chevron: Int
+    public let heard: String
+    public let listening: String
+    public let hidesIn: Int
+    public let hangsAt: Double
+    public let maxBody: Double
     public let line: String
     public let summary: [InsightSummaryRow]
 }

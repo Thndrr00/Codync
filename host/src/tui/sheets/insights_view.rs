@@ -453,6 +453,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let captionbox = &data["captionbox"];
+    if captionbox.is_object() {
+        line(buf, &mut y, tr("Caption").into_owned(), t.bold.patch(t.panel));
+        let line_text = captionbox["line"].as_str().unwrap_or("");
+        let heard = captionbox["heard"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - heard {heard}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

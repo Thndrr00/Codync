@@ -243,6 +243,7 @@ data class BotInsights(
     val transcriptlog: InsightTranscriptLog = InsightTranscriptLog(),
     val entityresolve: InsightEntityResolve = InsightEntityResolve(),
     val voiceintents: InsightVoiceIntents = InsightVoiceIntents(),
+    val captionbox: InsightCaptionBox = InsightCaptionBox(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -530,6 +531,18 @@ data class InsightLinkAdmission(
     val strangersFree: Long = 0, val known: String = "", val pressure: String = "",
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the caption capsule under the island. */
+@Serializable
+data class InsightCaptionBox(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val width: Double = 0.0, val height: Double = 0.0, val textWidth: Double = 0.0,
+    val full: Double = 0.0, val twoLine: Double = 0.0, val body: Double = 0.0,
+    val more: Boolean = false, val expanded: Boolean = false, val scrolls: Boolean = false,
+    val chevron: Long = 0, val heard: String = "", val listening: String = "",
+    val hidesIn: Long = 0, val hangsAt: Double = 0.0, val maxBody: Double = 0.0,
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 
