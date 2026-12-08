@@ -254,6 +254,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let dictationflow = &data["dictationflow"];
+    if dictationflow.is_object() {
+        line(buf, &mut y, tr("Dictation flow").into_owned(), t.bold.patch(t.panel));
+        let line_text = dictationflow["line"].as_str().unwrap_or("");
+        let streak = dictationflow["streak"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{line_text} - {streak} d"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

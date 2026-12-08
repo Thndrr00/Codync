@@ -173,6 +173,14 @@ import com.codync.android.design.*
                 row { ValueRow("Kept", globaldefaults.kept.toString()) }
                 row { ValueRow("Own now", globaldefaults.dropped.toString()) }
             }
+            val dictationflow = insights.dictationflow
+            CardSection("Dictation flow") {
+                row { Text(dictationflow.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Words", dictationflow.words.toString()) }
+                row { ValueRow("Rate", "${dictationflow.rate} wpm") }
+                row { ValueRow("Streak", "${dictationflow.streak} d") }
+                row { ValueRow("Snippets", dictationflow.snippets.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

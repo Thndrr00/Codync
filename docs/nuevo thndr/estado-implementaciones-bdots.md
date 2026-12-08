@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Dictado de Coucou: palabras y números (23 adiciones + UI en 4 clientes)
+
+`bdots_flow_text.rs` añade 18 helpers puros y 5 constantes adaptados de
+`NotchBuddy/Sources/App/FlowText.swift` de **Coucou**: lo que un dictado hace a las palabras antes de
+pegarlas, y los números de su página de estadísticas. Da las palabras y números de una frase, si una
+palabra puede corregirse (dos letras mínimo, sin `C++`), las apariciones de una frase como palabras
+completas (ignorando mayúsculas y lo que separa sus palabras: «rendez vous» encuentra «Rendez-vous»,
+pero «art» no está en «partir»), su reemplazo conservando los separadores, la marca con la que un
+snippet se aparta mientras corre el resto, la preparación completa (snippets primero, luego
+reemplazos, luego el diccionario), el remate de las marcas, si una reescritura las respetó, el flujo
+entero, el recuento de palabras, la velocidad en palabras por minuto y los minutos ahorrados, la racha
+de días, la clave de un día, el número corto (`36.8K`) y la línea de una fila. El endpoint
+`botInsights` añade el campo `dictationflow`; la sección «Dictation flow» se muestra en los cuatro
+clientes. Reutiliza `bdots_desk`.
+
 ## Valores por defecto del bot de AppuBot (22 adiciones + UI en 4 clientes)
 
 `bdots_global_defaults.rs` añade 17 helpers puros y 5 constantes adaptados de

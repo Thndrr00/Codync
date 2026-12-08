@@ -236,6 +236,21 @@ export interface InsightGlobalDefaults {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightDictationFlow {
+  headline: string
+  tone: string
+  icon: string
+  words: number
+  rate: number
+  saved: number
+  streak: number
+  snippets: number
+  short: string
+  line: string
+  text: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3106,6 +3121,7 @@ export interface BotInsights {
   memoryembed: InsightMemoryEmbed
   modelcatalog: InsightModelCatalog
   globaldefaults: InsightGlobalDefaults
+  dictationflow: InsightDictationFlow
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -5455,6 +5455,36 @@ fn global_defaults_view() -> Value {
     })
 }
 
+/// What a dictation does to its words, from Coucou's FlowText.
+fn flow_text_view() -> Value {
+    use crate::bdots_flow_text as f;
+
+    let words = vec!["supabase".to_owned()];
+    let replacements = [("cloud code".to_owned(), "Claude Code".to_owned())];
+    let snippets = [("ma signature".to_owned(), "Belle journée,\nLouis".to_owned())];
+    let heard = "ma signature et cloud code avec supabase";
+    let out = f::apply(heard, &words, &replacements, &snippets);
+    let words_count = f::word_count(&out);
+    let seconds = 60.0;
+    let rate = f::words_per_minute(words_count, seconds);
+    let saved = f::minutes_saved(words_count, seconds);
+    let days: Vec<String> = ["2026-12-07", "2026-12-06", "2026-12-05"].iter().map(|day| (*day).to_owned()).collect();
+    json!({
+        "headline": format!("{} · {} · {} wpm", words_count, f::short_count(45_000), rate),
+        "tone": if saved >= 1.0 { "good" } else { "secondary" },
+        "icon": "waveform.and.mic",
+        "words": words_count,
+        "rate": rate,
+        "saved": saved,
+        "streak": f::streak(&days, "2026-12-07", Some("2026-12-06")),
+        "snippets": snippets.len(),
+        "short": f::short_count(45_000),
+        "line": f::stats_line(words_count, seconds),
+        "text": out,
+        "summary": f::summary(words_count, 3, saved),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5726,6 +5756,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "memoryembed": memory_embed_view(),
         "modelcatalog": model_catalog_view(),
         "globaldefaults": global_defaults_view(),
+        "dictationflow": flow_text_view(),
         "description": description,
         "model": model,
         "provider": provider,

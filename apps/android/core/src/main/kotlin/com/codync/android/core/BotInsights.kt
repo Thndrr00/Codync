@@ -221,6 +221,7 @@ data class BotInsights(
     val memoryembed: InsightMemoryEmbed = InsightMemoryEmbed(),
     val modelcatalog: InsightModelCatalog = InsightModelCatalog(),
     val globaldefaults: InsightGlobalDefaults = InsightGlobalDefaults(),
+    val dictationflow: InsightDictationFlow = InsightDictationFlow(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -383,6 +384,16 @@ data class InsightGlobalDefaults(
     val follows: Long = 0, val fields: Long = 0, val sameModel: Boolean = false,
     val mode: String = "", val provider: String = "", val kept: Long = 0,
     val dropped: Long = 0, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of what a dictation does to its words. */
+@Serializable
+data class InsightDictationFlow(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val words: Long = 0, val rate: Long = 0, val saved: Double = 0.0,
+    val streak: Long = 0, val snippets: Long = 0, val short: String = "",
+    val line: String = "", val text: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

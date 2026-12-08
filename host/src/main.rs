@@ -91,6 +91,7 @@ mod bdots_failures;
 mod bdots_fallbacks;
 mod bdots_files;
 mod bdots_flow;
+mod bdots_flow_text;
 mod bdots_fonts;
 mod bdots_foreground;
 mod bdots_forge_card;

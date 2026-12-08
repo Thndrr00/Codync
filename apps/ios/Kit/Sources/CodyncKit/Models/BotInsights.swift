@@ -218,6 +218,7 @@ public struct BotInsights: Decodable, Sendable {
     public let memoryembed: InsightMemoryEmbed
     public let modelcatalog: InsightModelCatalog
     public let globaldefaults: InsightGlobalDefaults
+    public let dictationflow: InsightDictationFlow
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -499,6 +500,22 @@ public struct InsightGlobalDefaults: Decodable, Sendable {
     public let kept: Int
     public let dropped: Int
     public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of what a dictation does to its words.
+public struct InsightDictationFlow: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let words: Int
+    public let rate: Int
+    public let saved: Double
+    public let streak: Int
+    public let snippets: Int
+    public let short: String
+    public let line: String
+    public let text: String
     public let summary: [InsightSummaryRow]
 }
 

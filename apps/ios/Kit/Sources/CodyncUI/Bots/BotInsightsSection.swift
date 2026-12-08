@@ -98,6 +98,10 @@ struct BotInsightsSection: View {
                     Text(globaldefaults.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text(globaldefaults.line).font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Own now")): \(globaldefaults.dropped)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let dictationflow = insights.dictationflow
+                    Text(dictationflow.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Words")): \(dictationflow.words)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Rate")): \(dictationflow.rate) wpm").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
