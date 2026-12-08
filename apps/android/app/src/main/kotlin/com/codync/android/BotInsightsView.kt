@@ -230,6 +230,14 @@ import com.codync.android.design.*
                 row { ValueRow("Saved", dictationstats.saved) }
                 row { ValueRow("Top app", dictationstats.topApp ?: "-") }
             }
+            val dictationlanes = insights.dictationlanes
+            CardSection("Dictation languages") {
+                row { Text(dictationlanes.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Listening", dictationlanes.lanes.toString()) }
+                row { ValueRow("Best", dictationlanes.best ?: "-") }
+                row { ValueRow("Sure", "${Math.round(dictationlanes.confidence * 100)}%") }
+                row { ValueRow("Automatic", dictationlanes.automatic.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

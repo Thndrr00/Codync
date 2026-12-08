@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Dictado multilingüe de Coucou (22 adiciones + UI en 4 clientes)
+
+`bdots_dictation_lanes.rs` añade 17 helpers puros y 5 constantes adaptados de
+`NotchBuddy/Sources/App/AnalyzerDictation.swift` de **Coucou**: el dictado que escucha en varios idiomas
+a la vez y se queda con el que tuvo más confianza. Da la unión de dos tramos de habla (un espacio, nunca
+dos), la confianza media de las palabras, los idiomas a escuchar (el elegido o el juego automático), si
+el Mac puede escucharlos todos (soportados e instalados), qué idioma ofrece el reconocedor para uno
+pedido, el idioma con más confianza de los que oyeron algo, lo que devuelve terminar (texto, idioma,
+confianza y si se eligió entre varios), la proporción de remuestreo y la capacidad de un búfer
+convertido, las lenguas que aun habría que instalar y el texto de reserva cuando el mejor no oyó nada.
+El endpoint `botInsights` añade el campo `dictationlanes`; la sección «Dictation languages» se muestra en
+los cuatro clientes. Reutiliza `bdots_agent_input` y `bdots_desk`.
+
 ## Estadísticas de dictado de Coucou (17 adiciones + UI en 4 clientes)
 
 `bdots_dictation_stats.rs` añade 14 helpers puros y 3 constantes adaptados de

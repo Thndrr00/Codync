@@ -75,6 +75,7 @@ mod bdots_device_login;
 mod bdots_devices;
 mod bdots_dictation;
 mod bdots_dictation_keys;
+mod bdots_dictation_lanes;
 mod bdots_dictation_stats;
 mod bdots_diff;
 mod bdots_diff_card;

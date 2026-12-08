@@ -126,6 +126,10 @@ struct BotInsightsSection: View {
                     Text(dictationstats.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Period")): \(dictationstats.label)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Saved")): \(dictationstats.saved)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let dictationlanes = insights.dictationlanes
+                    Text(dictationlanes.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Best")): \(dictationlanes.best ?? "-")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Listening")): \(dictationlanes.lanes)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

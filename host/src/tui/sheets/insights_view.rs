@@ -317,6 +317,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let dictationlanes = &data["dictationlanes"];
+    if dictationlanes.is_object() {
+        line(buf, &mut y, tr("Dictation languages").into_owned(), t.bold.patch(t.panel));
+        let headline = dictationlanes["headline"].as_str().unwrap_or("");
+        let best = dictationlanes["best"].as_str().unwrap_or("");
+        let lanes = dictationlanes["lanes"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{headline} - {lanes} langs - best {best}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

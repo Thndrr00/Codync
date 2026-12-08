@@ -225,6 +225,7 @@ public struct BotInsights: Decodable, Sendable {
     public let dictationkeys: InsightDictationKeys
     public let pillsessions: InsightPillSessions
     public let dictationstats: InsightDictationStats
+    public let dictationlanes: InsightDictationLanes
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -627,6 +628,22 @@ public struct InsightDictationStats: Decodable, Sendable {
     public let topShare: Int?
     public let next: String
     public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of multi-language dictation.
+public struct InsightDictationLanes: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let lanes: Int
+    public let automatic: Int
+    public let best: String?
+    public let confidence: Double
+    public let chosen: Bool
+    public let text: String
+    public let listen: Bool
+    public let joined: String
     public let summary: [InsightSummaryRow]
 }
 

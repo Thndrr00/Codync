@@ -350,6 +350,21 @@ export interface InsightDictationStats {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightDictationLanes {
+  headline: string
+  tone: string
+  icon: string
+  lanes: number
+  automatic: number
+  best: string | null
+  confidence: number
+  chosen: boolean
+  text: string
+  listen: boolean
+  joined: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3227,6 +3242,7 @@ export interface BotInsights {
   dictationkeys: InsightDictationKeys
   pillsessions: InsightPillSessions
   dictationstats: InsightDictationStats
+  dictationlanes: InsightDictationLanes
   routines: InsightRoutine[]
   usage: {
     used: number

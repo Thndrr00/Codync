@@ -228,6 +228,7 @@ data class BotInsights(
     val dictationkeys: InsightDictationKeys = InsightDictationKeys(),
     val pillsessions: InsightPillSessions = InsightPillSessions(),
     val dictationstats: InsightDictationStats = InsightDictationStats(),
+    val dictationlanes: InsightDictationLanes = InsightDictationLanes(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -465,6 +466,16 @@ data class InsightDictationStats(
     val words: Long = 0, val wordsText: String = "", val dictations: Long = 0,
     val saved: String = "", val apps: Long = 0, val topApp: String? = null,
     val topShare: Long? = null, val next: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of multi-language dictation. */
+@Serializable
+data class InsightDictationLanes(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val lanes: Long = 0, val automatic: Long = 0, val best: String? = null,
+    val confidence: Double = 0.0, val chosen: Boolean = false, val text: String = "",
+    val listen: Boolean = false, val joined: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

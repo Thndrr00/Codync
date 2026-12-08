@@ -5687,6 +5687,34 @@ fn dictation_stats_view() -> Value {
     })
 }
 
+/// Multi-language dictation, from Coucou's AnalyzerDictation.
+fn dictation_lanes_view() -> Value {
+    use crate::bdots_dictation_lanes as l;
+
+    let lanes = vec![
+        l::Heard { locale: "en-US".to_owned(), text: "hello there".to_owned(), confidence: 0.70 },
+        l::Heard { locale: "fr-FR".to_owned(), text: "bonjour".to_owned(), confidence: 0.91 },
+    ];
+    let finished = l::finish(&lanes);
+    let automatic = l::wanted_locales(None);
+    let installed = vec!["en-US".to_owned(), "fr-FR".to_owned()];
+    let supported = vec!["en-US".to_owned(), "fr-FR".to_owned(), "es-ES".to_owned()];
+    json!({
+        "headline": format!("{} · {}", l::heard_line(&lanes), l::FINISH_TIMEOUT_S),
+        "tone": if finished["chosen"].as_bool().unwrap_or(false) { "good" } else { "secondary" },
+        "icon": "waveform.badge.mic",
+        "lanes": lanes.len(),
+        "automatic": automatic.len(),
+        "best": finished["locale"],
+        "confidence": finished["confidence"],
+        "chosen": finished["chosen"],
+        "text": finished["text"],
+        "listen": l::can_listen(&automatic, &supported, &installed),
+        "joined": l::join("hello", "there"),
+        "summary": l::summary(lanes.len(), finished["chosen"].as_bool().unwrap_or(false), true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5965,6 +5993,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "dictationkeys": dictation_keys_view(),
         "pillsessions": pill_sessions_view(),
         "dictationstats": dictation_stats_view(),
+        "dictationlanes": dictation_lanes_view(),
         "description": description,
         "model": model,
         "provider": provider,
