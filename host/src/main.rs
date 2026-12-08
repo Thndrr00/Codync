@@ -222,6 +222,7 @@ mod bdots_usage_sources;
 mod bdots_vault;
 mod bdots_verify;
 mod bdots_view_rules;
+mod bdots_voice_followup;
 mod bdots_voice_text;
 mod bdots_wardrobe;
 mod bdots_week;

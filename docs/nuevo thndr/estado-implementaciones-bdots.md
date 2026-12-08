@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Seguimientos de voz de Coucou (21 adiciones + UI en 4 clientes)
+
+`bdots_voice_followup.rs` añade 16 helpers puros y 5 constantes adaptados de
+`NotchBuddy/Sources/App/Voice/ConversationContext.swift` de **Coucou**: el último comando, para resolver
+un seguimiento relativo. Da el verbo y el objetivo de un comando (`pill_add:vercel`), cómo se escribe,
+cuáles se recuerdan (`pill_add`, `music_play`, `volume_up`…), qué se guarda tras un turno, las palabras
+de una frase, el objetivo de un «lo mismo con otro» (`et X aussi`, `aussi X`, `X aussi`, `pareil pour
+X`, `same for X`…), las frases que deshacen (`remets la`, `undo`, `annule ca`…), el comando inverso
+(con `music_pause` sin objetivo y los añadidos múltiples simplificados a uno), el objetivo que existe
+(exacto o por coincidencia parcial), la repetición en otro objetivo, y la línea y la tarjeta del estado.
+El endpoint `botInsights` añade el campo `voicefollow`; la sección «Voice follow-ups» se muestra en los
+cuatro clientes. Reutiliza `bdots_desk`.
+
 ## Dictado de Coucou: palabras y números (23 adiciones + UI en 4 clientes)
 
 `bdots_flow_text.rs` añade 18 helpers puros y 5 constantes adaptados de

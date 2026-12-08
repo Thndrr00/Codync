@@ -181,6 +181,14 @@ import com.codync.android.design.*
                 row { ValueRow("Streak", "${dictationflow.streak} d") }
                 row { ValueRow("Snippets", dictationflow.snippets.toString()) }
             }
+            val voicefollow = insights.voicefollow
+            CardSection("Voice follow-ups") {
+                row { Text(voicefollow.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Last", voicefollow.last.ifEmpty { "-" }) }
+                row { ValueRow("Undo", voicefollow.reversible ?: "-") }
+                row { ValueRow("Repeat", voicefollow.repeat ?: "-") }
+                row { ValueRow("Targets", voicefollow.targets.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

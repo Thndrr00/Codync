@@ -222,6 +222,7 @@ data class BotInsights(
     val modelcatalog: InsightModelCatalog = InsightModelCatalog(),
     val globaldefaults: InsightGlobalDefaults = InsightGlobalDefaults(),
     val dictationflow: InsightDictationFlow = InsightDictationFlow(),
+    val voicefollow: InsightVoiceFollowup = InsightVoiceFollowup(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
 )
@@ -394,6 +395,16 @@ data class InsightDictationFlow(
     val words: Long = 0, val rate: Long = 0, val saved: Double = 0.0,
     val streak: Long = 0, val snippets: Long = 0, val short: String = "",
     val line: String = "", val text: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of relative voice follow-ups. */
+@Serializable
+data class InsightVoiceFollowup(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val last: String = "", val reversible: String? = null, val repeat: String? = null,
+    val undo: String? = null, val leads: Long = 0, val remembered: Long = 0,
+    val targets: Long = 0, val line: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

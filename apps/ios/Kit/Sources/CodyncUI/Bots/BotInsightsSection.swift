@@ -102,6 +102,10 @@ struct BotInsightsSection: View {
                     Text(dictationflow.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Words")): \(dictationflow.words)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Rate")): \(dictationflow.rate) wpm").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let voicefollow = insights.voicefollow
+                    Text(voicefollow.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Last")): \(voicefollow.last.isEmpty ? "-" : voicefollow.last)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Undo")): \(voicefollow.reversible ?? "-")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

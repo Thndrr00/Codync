@@ -251,6 +251,21 @@ export interface InsightDictationFlow {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightVoiceFollowup {
+  headline: string
+  tone: string
+  icon: string
+  last: string
+  reversible: string | null
+  repeat: string | null
+  undo: string | null
+  leads: number
+  remembered: number
+  targets: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3122,6 +3137,7 @@ export interface BotInsights {
   modelcatalog: InsightModelCatalog
   globaldefaults: InsightGlobalDefaults
   dictationflow: InsightDictationFlow
+  voicefollow: InsightVoiceFollowup
   routines: InsightRoutine[]
   usage: {
     used: number

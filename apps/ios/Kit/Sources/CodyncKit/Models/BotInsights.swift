@@ -219,6 +219,7 @@ public struct BotInsights: Decodable, Sendable {
     public let modelcatalog: InsightModelCatalog
     public let globaldefaults: InsightGlobalDefaults
     public let dictationflow: InsightDictationFlow
+    public let voicefollow: InsightVoiceFollowup
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -516,6 +517,22 @@ public struct InsightDictationFlow: Decodable, Sendable {
     public let short: String
     public let line: String
     public let text: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of relative voice follow-ups.
+public struct InsightVoiceFollowup: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let last: String
+    public let reversible: String?
+    public let repeat: String?
+    public let undo: String?
+    public let leads: Int
+    public let remembered: Int
+    public let targets: Int
+    public let line: String
     public let summary: [InsightSummaryRow]
 }
 

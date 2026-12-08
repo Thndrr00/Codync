@@ -5485,6 +5485,32 @@ fn flow_text_view() -> Value {
     })
 }
 
+/// Relative voice follow-ups, from Coucou's ConversationContext.
+fn voice_followup_view() -> Value {
+    use crate::bdots_voice_followup as v;
+
+    let targets = ["Vercel".to_owned(), "Stripe".to_owned(), "Linear".to_owned()];
+    let last = Some("pill_add:stripe");
+    let repeat = v::resolve_relative(last, "et Vercel aussi", &targets);
+    let undo = v::resolve_relative(last, "undo", &targets);
+    let card = v::card(last, &targets);
+    let remembered = v::REMEMBERED.iter().filter(|verb| v::is_remembered(verb)).count();
+    json!({
+        "headline": format!("{} · {}", v::last_line(last), v::SAME_LEADS.len()),
+        "tone": if v::inverse_of("pill_add:stripe").is_some() { "good" } else { "secondary" },
+        "icon": "waveform.badge.mic",
+        "last": card["last"],
+        "reversible": card["reversible"],
+        "repeat": repeat,
+        "undo": undo,
+        "leads": v::SAME_LEADS.len(),
+        "remembered": remembered,
+        "targets": targets.len(),
+        "line": card["line"],
+        "summary": v::summary(remembered, v::REVERSIBLE.len(), v::SAME_LEADS.len()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5757,6 +5783,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "modelcatalog": model_catalog_view(),
         "globaldefaults": global_defaults_view(),
         "dictationflow": flow_text_view(),
+        "voicefollow": voice_followup_view(),
         "description": description,
         "model": model,
         "provider": provider,
