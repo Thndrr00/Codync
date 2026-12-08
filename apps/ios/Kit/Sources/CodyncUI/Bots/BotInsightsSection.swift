@@ -158,6 +158,10 @@ struct BotInsightsSection: View {
                     Text(linkprotocol.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Computer")): \(linkprotocol.instance)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Port")): \(linkprotocol.port)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let sessionboard = insights.sessionboard
+                    Text(sessionboard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Sessions")): \(sessionboard.sessions)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Waiting")): \(sessionboard.waiting)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

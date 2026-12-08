@@ -463,6 +463,26 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightSessionBoard {
+  headline: string
+  tone: string
+  icon: string
+  sessions: number
+  waiting: number
+  shown: string | null
+  rank: string | null
+  lists: boolean
+  best: string | null
+  hold: boolean
+  popOut: boolean
+  foldsAt: number | null
+  places: string[]
+  steps: number
+  maxSteps: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightLinkProtocol {
   headline: string
   tone: string
@@ -3372,6 +3392,7 @@ export interface BotInsights {
   voicepick: InsightVoicePick
   linkadmission: InsightLinkAdmission
   linkprotocol: InsightLinkProtocol
+  sessionboard: InsightSessionBoard
   routines: InsightRoutine[]
   usage: {
     used: number

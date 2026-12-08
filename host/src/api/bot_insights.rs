@@ -5966,6 +5966,49 @@ fn link_protocol_view() -> Value {
     })
 }
 
+/// What several sessions behind one pill show, from Coucou's SessionBoard.
+fn session_board_view() -> Value {
+    use crate::bdots_session_board as b;
+
+    let now = 30_000;
+    let sessions = vec![
+        b::BoardSession { state: "approval".to_owned(), ..b::BoardSession::new("docs", "approval", 28_000) },
+        b::BoardSession { ended_at: Some(26_000), ..b::BoardSession::new("web", "finished", 26_000) },
+        b::BoardSession {
+            steps: vec!["read".to_owned(), "edit".to_owned()],
+            ..b::BoardSession::new("api", "working", 20_000)
+        },
+    ];
+    let waiting = ["docs"];
+    let state = b::state(&sessions, &waiting, now);
+    let ids: Vec<String> = sessions.iter().map(|session| session.title.clone()).collect();
+    let cells = vec![
+        b::Cell { id: "docs".to_owned(), state: "approval".to_owned(), popped_out: true },
+        b::Cell { id: "web".to_owned(), state: "idle".to_owned(), popped_out: false },
+        b::Cell { id: "api".to_owned(), state: "working".to_owned(), popped_out: false },
+    ];
+    let places = b::slots(&cells, b::PLACES);
+    json!({
+        "headline": format!("{} · {}", state["shown"], state["rankLabel"]),
+        "tone": if state["waiting"].as_u64().unwrap_or(0) > 0 { "attention" } else { "accent" },
+        "icon": "rectangle.stack",
+        "sessions": state["count"],
+        "waiting": state["waiting"],
+        "shown": state["shown"],
+        "rank": state["rankLabel"],
+        "lists": state["lists"],
+        "best": b::best_of(&ids.iter().map(String::as_str).collect::<Vec<_>>(), &sessions, &waiting, now),
+        "hold": b::keeps_pill(2, 3, 1_000, true),
+        "popOut": b::should_pop_out(false, true, b::sibling_active(&[20_000, 28_000], 28_000, now)),
+        "foldsAt": b::fold_recheck(20_000, false),
+        "places": places.iter().map(b::Slot::id).collect::<Vec<_>>(),
+        "steps": b::appended(&sessions[2].steps, "test").len(),
+        "maxSteps": b::MAX_STEPS,
+        "line": state["line"],
+        "summary": b::summary(3, 1, 1),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6252,6 +6295,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "voicepick": voice_pick_view(),
         "linkadmission": link_admission_view(),
         "linkprotocol": link_protocol_view(),
+        "sessionboard": session_board_view(),
         "description": description,
         "model": model,
         "provider": provider,

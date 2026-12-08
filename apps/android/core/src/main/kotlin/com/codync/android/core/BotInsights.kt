@@ -236,6 +236,7 @@ data class BotInsights(
     val voicepick: InsightVoicePick = InsightVoicePick(),
     val linkadmission: InsightLinkAdmission = InsightLinkAdmission(),
     val linkprotocol: InsightLinkProtocol = InsightLinkProtocol(),
+    val sessionboard: InsightSessionBoard = InsightSessionBoard(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -524,6 +525,17 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of what several sessions behind one pill show. */
+@Serializable
+data class InsightSessionBoard(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val sessions: Long = 0, val waiting: Long = 0, val shown: String? = null, val rank: String? = null,
+    val lists: Boolean = false, val best: String? = null, val hold: Boolean = false,
+    val popOut: Boolean = false, val foldsAt: Long? = null, val places: List<String> = emptyList(),
+    val steps: Long = 0, val maxSteps: Long = 0, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of the phone link's pairing side. */

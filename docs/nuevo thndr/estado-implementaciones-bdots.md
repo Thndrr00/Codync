@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Tablero de sesiones de Coucou (30 adiciones + UI en 4 clientes)
+
+`bdots_session_board.rs` añade 18 helpers puros, 9 constantes y 3 tipos adaptados de
+`NotchBuddy/Sources/App/SessionBoard.swift` de **Coucou**: qué muestra una píldora cuando un cliente
+corre varias sesiones a la vez. Da la urgencia de cada sesión (espera tu respuesta, turno que acaba de
+fallar, turno que acaba de terminar, trabajo en curso, final antiguo, inactiva), qué sesión muestra la
+píldora (la más urgente y, a igualdad, la activa más tarde), cuánto la retiene antes de que otra igual de
+urgente la sustituya, cuándo una sesión que empieza a esperar sale a una píldora propia («píldora#2»,
+con el primer número libre) y cuándo vuelve (deja de esperar y ha estado fuera lo suficiente, o no queda
+nadie dentro), si un hermano lleva horas callado (no fuerza la salida), los pasos con su tope de 20, y el
+relleno de los cuatro huecos junto a la píldora enfocada (una espera toma el sitio de la última inactiva,
+luego de la última terminada, y las que sobran se juntan en un «+N»). El endpoint `botInsights` añade el
+campo `sessionboard`; la sección «Session board» se muestra en los cuatro clientes. **Reutiliza
+`bdots_desk`** y no repite la pertenencia de `bdots_pill_sessions`.
+
 ## Protocolo de emparejamiento de Coucou (30 adiciones + UI en 4 clientes)
 
 `bdots_link_protocol.rs` añade 16 helpers puros y 14 constantes adaptados de

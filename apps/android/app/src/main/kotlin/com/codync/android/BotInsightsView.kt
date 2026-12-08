@@ -294,6 +294,14 @@ import com.codync.android.design.*
                 row { ValueRow("Computer", linkprotocol.instance) }
                 row { ValueRow("Shows as", linkprotocol.fingerprint ?: "-") }
             }
+            val sessionboard = insights.sessionboard
+            CardSection("Session board") {
+                row { Text(sessionboard.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Sessions", sessionboard.sessions.toString()) }
+                row { ValueRow("Waiting", sessionboard.waiting.toString()) }
+                row { ValueRow("Showing", sessionboard.shown ?: "-") }
+                row { ValueRow("Places", sessionboard.places.joinToString(" · ")) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

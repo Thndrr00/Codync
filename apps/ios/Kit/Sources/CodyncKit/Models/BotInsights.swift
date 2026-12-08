@@ -233,6 +233,7 @@ public struct BotInsights: Decodable, Sendable {
     public let voicepick: InsightVoicePick
     public let linkadmission: InsightLinkAdmission
     public let linkprotocol: InsightLinkProtocol
+    public let sessionboard: InsightSessionBoard
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -743,6 +744,27 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of what several sessions behind one pill show.
+public struct InsightSessionBoard: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let sessions: Int
+    public let waiting: Int
+    public let shown: String?
+    public let rank: String?
+    public let lists: Bool
+    public let best: String?
+    public let hold: Bool
+    public let popOut: Bool
+    public let foldsAt: Int?
+    public let places: [String]
+    public let steps: Int
+    public let maxSteps: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }
