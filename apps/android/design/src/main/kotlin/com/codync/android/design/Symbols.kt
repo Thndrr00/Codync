@@ -26,6 +26,7 @@ import androidx.annotation.DrawableRes
     "arrow.up.doc.on.clipboard" -> R.drawable.sf_arrow_up_doc_on_clipboard
     "arrow.up.right" -> R.drawable.sf_arrow_up_right
     "arrowshape.turn.up.left" -> R.drawable.sf_arrowshape_turn_up_left
+    "at" -> R.drawable.sf_at
     "battery.100percent" -> R.drawable.sf_battery_100percent
     "battery.75percent" -> R.drawable.sf_battery_75percent
     "bell" -> R.drawable.sf_bell

@@ -27,6 +27,7 @@ const comfyuiLogo: IconNode = [['path', { fill: 'currentColor', stroke: 'none', 
 // The closest Lucide icon for each SF Symbol, for platforms without SF Symbols (Linux, Windows).
 const map: Record<string, IconNode> = {
   archivebox: L.Archive,
+  at: L.AtSign,
   'arrow.clockwise': L.RotateCw,
   'arrow.counterclockwise': L.RotateCcw,
   'arrow.uturn.backward': L.Undo2,

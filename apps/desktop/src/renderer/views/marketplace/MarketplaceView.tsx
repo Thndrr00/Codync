@@ -22,12 +22,13 @@ import { MarketAgentSheet } from './MarketAgentSheet'
 import { TOOLS } from '@shared/tools'
 import { ComfySheet } from './ComfySheet'
 import { WhatsAppSheet } from './WhatsAppSheet'
+import { XSheet } from './XSheet'
 import { SetupTerminalView } from './SetupTerminal'
 import { InstalledView } from './InstalledView'
 import { SkillSheet, type SkillRef } from './SkillSheet'
 import { useModel } from '../../lib/observable'
 import { ConnectorCatalog } from './connector-catalog'
-import { errorText, market, type ExtensionSection, type MarketAgent, type MarketApp, type MarketConnector, type MarketSkill } from './market-models'
+import { errorText, market, xSignedIn, type ExtensionSection, type MarketAgent, type MarketApp, type MarketConnector, type MarketSkill, type XStatus } from './market-models'
 import { AgentsPanel, AppsPanel, MarketAgentsPanel, MarketPanel, SkillsPanel } from './MarketplacePanel'
 import { ExtensionTabs, FormSheet, ItemRow, MarketSection, ServiceLogo, SkillGlyph, SlideStack } from './pieces'
 import { usePlugins } from './plugins'
@@ -64,6 +65,8 @@ export function MarketplaceView({ initialSection = 'apps', initialAgent, initial
   const [viewingApp, setViewingApp] = useState<MarketApp | null>(null)
   const [viewingAgent, setViewingAgent] = useState<MarketAgent | null>(null)
   const [whatsapp, setWhatsApp] = useState(false)
+  const [xOpen, setXOpen] = useState(false)
+  const [x, setX] = useState<XStatus | null>(null)
   const [comfy, setComfy] = useState(false)
   const [busySkill, setBusySkill] = useState<string | null>(null)
   const [addingConnector, setAddingConnector] = useState(false)
@@ -100,6 +103,7 @@ export function MarketplaceView({ initialSection = 'apps', initialAgent, initial
     if (viewingApp) { setViewingApp(null); return true }
     if (viewingAgent) { setViewingAgent(null); return true }
     if (whatsapp) { setWhatsApp(false); return true }
+    if (xOpen) { setXOpen(false); return true }
     if (comfy) { setComfy(false); return true }
     if (addingConnector) { setAddingConnector(false); return true }
     if (writingSkill) { setWritingSkill(false); return true }
@@ -134,6 +138,8 @@ export function MarketplaceView({ initialSection = 'apps', initialAgent, initial
     channelModel.resume()
     void channelModel.load()
     void store.refreshWhatsApp()
+    // X's state is read beside WhatsApp's so the row says who answers there.
+    void store.ready().then((client) => market.xStatus(client)).then(setX).catch(() => setX(null))
     const refresh = setInterval(() => void channelModel.load(), 15_000)
     return () => { clearInterval(refresh); channelModel.dispose() }
   }, [channelModel, store])
@@ -282,6 +288,13 @@ export function MarketplaceView({ initialSection = 'apps', initialAgent, initial
                 onOpen={() => setComfy(true)}
                 trailing={<Icon name="chevron.right" size={10} weight="semibold" color="var(--tertiary)" />}
               />
+              <ItemRow
+                title="X"
+                subtitle={xSignedIn(x) ? (x?.handle ?? tr('Connected')) : tr('Answer posts on X with the agent you pick.')}
+                icon={<div className="market-tile"><Icon name="at" size={14} /></div>}
+                onOpen={() => setXOpen(true)}
+                trailing={<Icon name="chevron.right" size={10} weight="semibold" color="var(--tertiary)" />}
+              />
             </MarketSection>
             <MarketSection title={tr('Messaging channels')}>
               <ChannelCards entries={channelEntries} onOpen={setViewingChannel} />
@@ -392,6 +405,9 @@ export function MarketplaceView({ initialSection = 'apps', initialAgent, initial
       </FormSheet>
       <FormSheet open={whatsapp} onClose={() => setWhatsApp(false)}>
         <WhatsAppSheet />
+      </FormSheet>
+      <FormSheet open={xOpen} onClose={() => setXOpen(false)}>
+        <XSheet initial={x} onChanged={setX} />
       </FormSheet>
       {viewingChannel ? (
         <ChannelSheet

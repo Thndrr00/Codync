@@ -28,6 +28,8 @@ public struct MarketplaceView: View {
     @State var showInstalled = false
     @State var showCredentials = false
     @State var showWhatsApp = false
+    @State var showX = false
+    @State var x: XStatus?
     @State var addedApps: Set<String> = []
     @State var addedAgents: Set<String> = []
     @Environment(\.dismissModal) private var dismiss
@@ -73,6 +75,8 @@ public struct MarketplaceView: View {
         }
         // Picks up CLIs installed or signed in outside Codync.
         .task { await model.refreshBackends() }
+        // The X row says who answers there; read beside the rest of the page.
+        .task { x = try? await model.ready().xStatus() }
         .task { await loadConnectors() }
         .task {
             loadingSkills = true
@@ -100,6 +104,7 @@ public struct MarketplaceView: View {
         }
         .codyncSheet(isPresented: $showCredentials) { CredentialsView() }
         .codyncSheet(isPresented: $showWhatsApp) { WhatsAppSheet() }
+        .codyncSheet(isPresented: $showX) { XSheet() }
         .codyncSheet(isPresented: $addingConnector) { CustomConnectorSheet() }
         .codyncSheet(item: $viewingSkill) { SkillSheet(skill: $0) }
         .codyncSheet(isPresented: $writingSkill) { NewSkillSheet() }

@@ -61,6 +61,11 @@ extension MarketplaceView {
         } add: {
             showWhatsApp = true
         }
+        MarketRow(title: "X", subtitle: x?.configured == true ? (x?.handle ?? "Connected") : "Answer posts on X with the agent you pick.", added: false, addLabel: "Open") {
+            TileIcon(systemName: "at")
+        } add: {
+            showX = true
+        }
         if !shownApps.isEmpty {
             ForEach(groups(shownApps, category: \.category, featured: \.featured), id: \.0) { title, group in
                 MarketSection(title: title) {

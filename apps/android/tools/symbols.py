@@ -37,6 +37,7 @@ MAP = {
     "arrow.up.doc.on.clipboard": "content_paste_go",
     "arrow.up.right": "arrow_outward",
     "arrowshape.turn.up.left": "reply",
+    "at": "alternate_email",
     "battery.100percent": "battery_full_alt",
     "battery.75percent": "battery_horiz_075",
     "bell": "notifications",

@@ -80,6 +80,24 @@ public extension HostClient {
 
     func githubStatus() async throws -> GitHubStatus { try await call("githubStatus", Empty()) }
 
+    // X (host/src/x): one account answered by one bot. Signing in opens the browser on the computer.
+
+    func xStatus() async throws -> XStatus { try await call("xStatus", Empty(), timeout: 30) }
+
+    /// Starts the sign-in; the browser opens on the computer and the answer lands with the account.
+    func xSignIn(agentId: String, clientId: String) async throws -> XStatus {
+        struct Body: Encodable { var agentId: String; var clientId: String }
+        return try await call("xSignIn", Body(agentId: agentId, clientId: clientId), timeout: 660)
+    }
+
+    func xSignOut() async throws -> XStatus { try await call("xSignOut", Empty(), timeout: 60) }
+
+    /// Changes the bot that answers on X, keeping the account.
+    func setXAgent(agentId: String) async throws -> XStatus {
+        struct Body: Encodable { var agentId: String }
+        return try await call("setXAgent", Body(agentId: agentId), timeout: 30)
+    }
+
     func disconnectGitHub() async throws -> GitHubStatus { try await call("disconnectGitHub", Empty()) }
 
     /// Gives the host a GitHub token; it answers with the account that token belongs to.

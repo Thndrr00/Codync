@@ -199,6 +199,9 @@ async fn route(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value) -> Resul
     if crate::telegram::METHODS.contains(&method) {
         return crate::telegram::call(hub, method, b).await;
     }
+    if crate::x::METHODS.contains(&method) {
+        return crate::x::call(hub, method, b).await;
+    }
     if matches!(method, "beginProtectedEntry" | "finishProtectedEntry") {
         return crate::screen::protected_entry::call(hub, method, b).await;
     }

@@ -27,6 +27,23 @@ export interface InstalledConnector {
 
 export const needsSignIn = (c: InstalledConnector) => c.auth === 'signedOut'
 
+/** The computer's X account (host/src/x): who answers there, and how far the poller got. Never a token. */
+export interface XStatus {
+  configured?: boolean
+  /** With its `@`, as the host formats it. */
+  handle?: string | null
+  accountId?: string | null
+  agentId?: string | null
+  agentName?: string | null
+  /** The newest mention already judged, so the next poll asks only for newer ones. */
+  sinceId?: string | null
+  /** The poller's own state: `starting`, `configured`, or what stopped it. */
+  state?: string | null
+}
+
+/** X is connected when the host holds an account. */
+export const xSignedIn = (x: XStatus | null | undefined) => x?.configured === true
+
 /** Where a connector's sign-in page is and who catches its return: `app` or `host`; `code`: what to type there (GitHub). */
 export interface ConnectorSignIn {
   url: string
@@ -341,6 +358,13 @@ export const market = {
   credentialStatus: (c: HostClient) => c.call<CredentialStatus>('credentialStatus', {}, s(60)),
   setOnePasswordToken: (c: HostClient, token: string) => c.call<CredentialStatus>('credentialSetOnePassword', { token }, s(60)),
   updateConnectorCredentials: (c: HostClient, id: string, fields: Record<string, string>) => c.call('credentialUpdateConnector', { id, fields }, s(120)),
+
+  // X (host/src/x): one account, answered by one agent. Signing in opens a browser on the computer.
+  xStatus: (c: HostClient) => c.call<XStatus>('xStatus', {}, s(30)),
+  /** Opens the browser on the computer and comes back with the status once the account lands. */
+  xSignIn: (c: HostClient, agentId: string, clientId: string) => c.call<XStatus>('xSignIn', { agentId, clientId }, s(660)),
+  xSignOut: (c: HostClient) => c.call<XStatus>('xSignOut', {}, s(60)),
+  setXAgent: (c: HostClient, agentId: string) => c.call<XStatus>('setXAgent', { agentId }, s(30)),
 
   // Agent setup terminals
   /** The first sign-in through a registry build can download it. */

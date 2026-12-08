@@ -144,6 +144,35 @@ public struct GitHubStatus: Decodable, Equatable, Sendable {
     }
 }
 
+/// The computer's X account, as `xStatus` reports it. Never carries a token (host/src/x).
+public struct XStatus: Decodable, Equatable, Sendable {
+    /// The host holds an account.
+    public var configured: Bool
+    /// The handle, with its `@`.
+    public var handle: String?
+    public var accountId: String?
+    /// The bot that answers there.
+    public var agentId: String?
+    public var agentName: String?
+    /// The newest mention already judged, so the next poll asks only for newer ones.
+    public var sinceId: String?
+    /// The poller's own state: `starting`, or what stopped it.
+    public var state: String?
+
+    private enum CodingKeys: String, CodingKey { case configured, handle, accountId, agentId, agentName, sinceId, state }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        configured = try c.decodeIfPresent(Bool.self, forKey: .configured) ?? false
+        handle = try c.decodeIfPresent(String.self, forKey: .handle)
+        accountId = try c.decodeIfPresent(String.self, forKey: .accountId)
+        agentId = try c.decodeIfPresent(String.self, forKey: .agentId)
+        agentName = try c.decodeIfPresent(String.self, forKey: .agentName)
+        sinceId = try c.decodeIfPresent(String.self, forKey: .sinceId)
+        state = try c.decodeIfPresent(String.self, forKey: .state)
+    }
+}
+
 /// The computer's linked WhatsApp number, as `whatsappState` reports it.
 public struct WhatsAppLink: Decodable, Equatable, Sendable {
     /// `disconnected`, `starting`, `qr`, `pairing`, `connected`, `loggedOut` or `error`.

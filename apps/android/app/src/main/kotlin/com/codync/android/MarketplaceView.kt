@@ -114,6 +114,8 @@ import kotlinx.coroutines.launch
     var busySkill by remember { mutableStateOf<String?>(null) }
     var addingConnector by remember { mutableStateOf(false) }
     var showWhatsApp by remember { mutableStateOf(false) }
+    var showX by remember { mutableStateOf(false) }
+    var xStatus by remember { mutableStateOf<com.codync.android.core.XStatus?>(null) }
     var showChannels by remember { mutableStateOf(false) }
     var telegramBots by remember { mutableStateOf<List<com.codync.android.core.TelegramBot>>(emptyList()) }
     var slackStatus by remember { mutableStateOf<com.codync.android.core.SlackStatus?>(null) }
@@ -162,6 +164,11 @@ import kotlinx.coroutines.launch
         slackStatus = runCatching { store.slackStatus() }.getOrDefault(slackStatus)
         discordStatus = runCatching { store.discordStatus() }.getOrDefault(discordStatus)
         whatsappLink = runCatching { store.whatsapp() }.getOrNull() ?: whatsappLink
+    }
+    // The X row says who answers there, so its account is read with the page.
+    LaunchedEffect(canLoad, state.contextId) {
+        if (!canLoad) return@LaunchedEffect
+        xStatus = runCatching { store.xStatus() }.getOrNull() ?: xStatus
     }
     val channels = channelSummaries(telegramBots, slackStatus, discordStatus, whatsappLink)
     val shownChannels = matchChannelSummaries(channels, query)
@@ -216,6 +223,8 @@ import kotlinx.coroutines.launch
             icon = { TileIcon("point.3.connected.trianglepath.dotted") }) { addingConnector = true }
         if (section == ExtensionSection.Apps) MarketRow("WhatsApp", "Link a WhatsApp number and let your bots work from it.", added = false, addLabel = "Link",
             icon = { TileIcon("bubble.left.and.bubble.right") }) { showWhatsApp = true }
+        if (section == ExtensionSection.Apps) MarketRow("X", if (xStatus?.configured == true) xStatus?.handle ?: "Connected" else "Answer posts on X with the agent you pick.",
+            added = false, addLabel = "Open", icon = { TileIcon("at") }) { showX = true }
         if (section == ExtensionSection.Skills) MarketRow("Your own skill", "Write instructions a bot can follow", added = false, addLabel = "New",
             icon = { TileIcon("square.and.pencil") }) { writingSkill = true }
     }
@@ -345,6 +354,7 @@ import kotlinx.coroutines.launch
     CodyncSheet(showCredentials, { showCredentials = false }) { CredentialsView(state, store) }
     CodyncSheet(addingConnector, { addingConnector = false }) { CustomConnectorSheet(state, store) }
     CodyncSheet(showWhatsApp, { showWhatsApp = false }) { WhatsAppSheet(state, store) }
+    CodyncSheet(showX, { showX = false }) { XSheet(state, store) }
     CodyncSheet(showChannels, { showChannels = false }) { ChannelsSheet(state, store) }
     CodyncSheet(viewingSkill, { viewingSkill = null }) { SkillSheet(it, state, store) }
     CodyncSheet(writingSkill, { writingSkill = false }) { NewSkillSheet(store) }

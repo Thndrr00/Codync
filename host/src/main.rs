@@ -65,6 +65,7 @@ mod update;
 mod usage;
 mod voice;
 mod whatsapp;
+mod x;
 
 use agent::backends;
 use remote::identity;
@@ -683,6 +684,8 @@ async fn serve(bind: &str, port: u16) -> Result<()> {
     network::start(&hub).await;
     analytics::host_started(&hub, service::started_by_service());
     let agent_checks = background::start(&hub);
+    // The X poller: one account's mentions, answered on X by its assigned bot.
+    tokio::spawn(crate::x::run(hub.clone()));
     // openbot 0.85.0 conversation-search-worker: an upgraded server's message-search index catches
     // up in its own task at start, so the search is ready without waiting for the first query.
     api::spawn_message_index_backfill(&hub);
