@@ -21,6 +21,11 @@ pub struct TurnTokens {
 /// Split a provider's usage report into new tokens and cache reads. Missing or
 /// non-numeric fields count as zero; older reports with no `cachedReadTokens` get
 /// no cached input, so their trace keeps the total it had before this change.
+///
+/// `thoughtTokens` is never added: since Antigravity 1.5 the CLI's `outputTokens`
+/// already includes it, so adding it counted Gemini's thinking twice (openbot
+/// triage-17506). An older Antigravity (1.4.x) is not run, and an external CLI must
+/// be 1.5.3 or later, so the report is recorded as the CLI sends it.
 pub fn split(usage: &Value) -> TurnTokens {
     let new =
         ["inputTokens", "outputTokens", "cachedWriteTokens"].iter().map(|key| usage[*key].as_u64().unwrap_or(0)).sum();
@@ -48,5 +53,20 @@ mod tests {
         let usage = json!({"inputTokens": 7, "outputTokens": 4});
         assert_eq!(split(&usage), TurnTokens { new: 11, cached_input: 0 });
         assert_eq!(split(&Value::Null), TurnTokens::default());
+    }
+
+    #[test]
+    fn gemini_thinking_tokens_count_once() {
+        // openbot triage-17506: Antigravity 1.5 reports outputTokens that already hold
+        // thoughtTokens, so the output is recorded as sent and never doubled.
+        let usage = json!({
+            "inputTokens": 11_044,
+            "outputTokens": 1_020,
+            "thoughtTokens": 1_014,
+            "cachedReadTokens": 0,
+            "cachedWriteTokens": 0,
+            "totalTokens": 12_064
+        });
+        assert_eq!(split(&usage), TurnTokens { new: 11_044 + 1_020, cached_input: 0 });
     }
 }

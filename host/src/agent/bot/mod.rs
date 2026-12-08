@@ -578,7 +578,12 @@ impl Actor {
         }
         self.stop_spent().await;
         self.next_in_queue(done_tx).await;
-        self.note_background_wait(started).await;
+        // openbot triage-20148: a routine run closes its own session when the run ends, which stops the
+        // work the provider still ran. It must not announce a wait row in the bot's chat: nothing
+        // would ever close that row again, so it stayed until a restart.
+        if !routine {
+            self.note_background_wait(started).await;
+        }
     }
 
     /// `interrupted`: the previous host process stopped a turn in the bot's chat; resume it first.
@@ -617,6 +622,10 @@ impl Actor {
                     if self.turn.is_some() && self.cancel_deadline.is_some_and(|deadline| Instant::now() >= deadline) {
                         self.cancel_deadline = None;
                         if let Some(c) = self.conn.take() { c.acp.kill().await; }
+                        // openbot triage-17990: Claude, Gemini and OpenCode can end a turn without telling
+                        // the host, so Stop asks and the dead process never answers. End the turn here
+                        // instead of leaving it "working" until a restart; the next message starts at once.
+                        self.end_hung_turn(&done_tx, false).await;
                     }
                     self.check_stall(&done_tx).await;
                     self.settle_stale_turn(&done_tx).await;
