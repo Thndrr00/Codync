@@ -162,6 +162,10 @@ struct BotInsightsSection: View {
                     Text(sessionboard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Sessions")): \(sessionboard.sessions)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Waiting")): \(sessionboard.waiting)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let turnend = insights.turnend
+                    Text(turnend.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Silence")): \(turnend.label)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Open")): \(turnend.extending ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

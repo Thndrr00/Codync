@@ -237,6 +237,7 @@ data class BotInsights(
     val linkadmission: InsightLinkAdmission = InsightLinkAdmission(),
     val linkprotocol: InsightLinkProtocol = InsightLinkProtocol(),
     val sessionboard: InsightSessionBoard = InsightSessionBoard(),
+    val turnend: InsightTurnEnd = InsightTurnEnd(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -525,6 +526,16 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of when a spoken command is taken as finished. */
+@Serializable
+data class InsightTurnEnd(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val silence: Long = 0, val label: String = "", val extending: Boolean = false,
+    val words: Long = 0, val needsRoom: Boolean = false, val answer: Long = 0, val ceiling: Long = 0,
+    val left: Long = 0, val over: Boolean = false, val ends: Boolean = false, val closer: String? = null,
+    val endLine: String = "", val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of what several sessions behind one pill show. */

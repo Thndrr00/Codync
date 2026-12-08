@@ -6009,6 +6009,34 @@ fn session_board_view() -> Value {
     })
 }
 
+/// When a spoken command is taken as finished, from Coucou's TurnEndPolicy.
+fn turn_end_view() -> Value {
+    use crate::bdots_turn_end as t;
+
+    let elapsed = 2_000;
+    let transcript = "add that to";
+    let state = t::state(transcript, false, elapsed);
+    json!({
+        "headline": format!("{} · {}", t::silence_label(state["silence"].as_u64().unwrap_or(0)), t::last_word(transcript)),
+        "tone": if state["extending"] == true { "attention" } else { "accent" },
+        "icon": "waveform",
+        "silence": state["silence"],
+        "label": state["label"],
+        "extending": state["extending"],
+        "words": t::word_count(transcript),
+        "needsRoom": t::needs_room(transcript),
+        "answer": t::silence_ms("", true),
+        "ceiling": t::MAX_TURN_MS,
+        "left": state["left"],
+        "over": state["over"],
+        "ends": t::ends_conversation("That's all."),
+        "closer": t::closer_at(5),
+        "endLine": t::end_line("merci"),
+        "line": format!("{} · {}", t::end_line("play"), t::silence_label(t::wait_for(transcript, false, elapsed))),
+        "summary": t::summary(false, state["extending"] == true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6296,6 +6324,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "linkadmission": link_admission_view(),
         "linkprotocol": link_protocol_view(),
         "sessionboard": session_board_view(),
+        "turnend": turn_end_view(),
         "description": description,
         "model": model,
         "provider": provider,

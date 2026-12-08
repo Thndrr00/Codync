@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Fin de turno de voz de Coucou (21 adiciones + UI en 4 clientes)
+
+`bdots_turn_end.rs` añade 15 helpers puros y 6 constantes adaptados de
+`NotchBuddy/Sources/App/Voice/TurnEndPolicy.swift` de **Coucou**: cuánto silencio cierra un comando
+hablado. Da el silencio base (1,6 s), el extendido (2,6 s) cuando la última palabra deja la frase abierta
+(«y», «para», «añade»…, 64 palabras en francés e inglés), el de una respuesta que Coucou pidió en texto
+libre (3,2 s, porque una pausa de dos segundos no debe cortar a nadie), el techo de 15 s por turno, la
+frase de cierre de la conversación («merci», «that's all», «stop», 14 variantes) con su normalización
+(apóstrofos, signos, espacios), la última palabra, el conteo de palabras y la línea y las filas de la
+tarjeta. El endpoint `botInsights` añade el campo `turnend`; la sección «Turn end» se muestra en los
+cuatro clientes. No duplica `bdots_dictation_keys` (los atajos de la tecla) ni `bdots_flow_text`.
+
 ## Tablero de sesiones de Coucou (30 adiciones + UI en 4 clientes)
 
 `bdots_session_board.rs` añade 18 helpers puros, 9 constantes y 3 tipos adaptados de

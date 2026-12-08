@@ -234,6 +234,7 @@ public struct BotInsights: Decodable, Sendable {
     public let linkadmission: InsightLinkAdmission
     public let linkprotocol: InsightLinkProtocol
     public let sessionboard: InsightSessionBoard
+    public let turnend: InsightTurnEnd
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -744,6 +745,27 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of when a spoken command is taken as finished.
+public struct InsightTurnEnd: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let silence: Int
+    public let label: String
+    public let extending: Bool
+    public let words: Int
+    public let needsRoom: Bool
+    public let answer: Int
+    public let ceiling: Int
+    public let left: Int
+    public let over: Bool
+    public let ends: Bool
+    public let closer: String?
+    public let endLine: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

@@ -302,6 +302,14 @@ import com.codync.android.design.*
                 row { ValueRow("Showing", sessionboard.shown ?: "-") }
                 row { ValueRow("Places", sessionboard.places.joinToString(" · ")) }
             }
+            val turnend = insights.turnend
+            CardSection("Turn end") {
+                row { Text(turnend.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Silence", turnend.label) }
+                row { ValueRow("Open", if (turnend.extending) "Yes" else "No") }
+                row { ValueRow("Words", turnend.words.toString()) }
+                row { ValueRow("Ceiling", "${turnend.ceiling} ms") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -463,6 +463,26 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightTurnEnd {
+  headline: string
+  tone: string
+  icon: string
+  silence: number
+  label: string
+  extending: boolean
+  words: number
+  needsRoom: boolean
+  answer: number
+  ceiling: number
+  left: number
+  over: boolean
+  ends: boolean
+  closer: string | null
+  endLine: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightSessionBoard {
   headline: string
   tone: string
@@ -3393,6 +3413,7 @@ export interface BotInsights {
   linkadmission: InsightLinkAdmission
   linkprotocol: InsightLinkProtocol
   sessionboard: InsightSessionBoard
+  turnend: InsightTurnEnd
   routines: InsightRoutine[]
   usage: {
     used: number

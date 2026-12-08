@@ -399,6 +399,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let turnend = &data["turnend"];
+    if turnend.is_object() {
+        line(buf, &mut y, tr("Turn end").into_owned(), t.bold.patch(t.panel));
+        let line_text = turnend["line"].as_str().unwrap_or("");
+        let label = turnend["label"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {label}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));
