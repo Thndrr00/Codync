@@ -5715,6 +5715,35 @@ fn dictation_lanes_view() -> Value {
     })
 }
 
+/// Echo filtering, from Coucou's NoteEcho.
+fn echo_filter_view() -> Value {
+    use crate::bdots_echo_filter as e;
+
+    // 120 frames of system tone, and a microphone that only holds its echo
+    let sys = vec![1.0; 120];
+    let mic = vec![0.1; 120];
+    let words = vec![
+        e::TimedWord { text: "hola".to_owned(), start: 0.2, end: 0.6 },
+        e::TimedWord { text: "mundo".to_owned(), start: 1.0, end: 1.4 },
+    ];
+    let analysis = e::analyze(&mic, &sys);
+    let (kept, removed) = e::removing(&words, &mic, &sys);
+    let state = e::state(analysis.as_ref(), kept.len(), removed);
+    json!({
+        "headline": format!("{} · {}", state["line"], e::MARGIN),
+        "tone": if removed > 0 { "attention" } else { "good" },
+        "icon": "waveform",
+        "kept": kept.len(),
+        "removed": removed,
+        "lag": state["lag"],
+        "gain": state["gain"],
+        "frames": mic.len(),
+        "margin": e::MARGIN,
+        "line": state["line"],
+        "summary": e::summary(kept.len(), removed, analysis.as_ref().map_or(0.0, |found| found.gain)),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5994,6 +6023,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "pillsessions": pill_sessions_view(),
         "dictationstats": dictation_stats_view(),
         "dictationlanes": dictation_lanes_view(),
+        "echofilter": echo_filter_view(),
         "description": description,
         "model": model,
         "provider": provider,

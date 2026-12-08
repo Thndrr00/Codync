@@ -238,6 +238,14 @@ import com.codync.android.design.*
                 row { ValueRow("Sure", "${Math.round(dictationlanes.confidence * 100)}%") }
                 row { ValueRow("Automatic", dictationlanes.automatic.toString()) }
             }
+            val echofilter = insights.echofilter
+            CardSection("Echo filter") {
+                row { Text(echofilter.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Kept", echofilter.kept.toString()) }
+                row { ValueRow("From speakers", echofilter.removed.toString()) }
+                row { ValueRow("Lag", echofilter.lag?.let { "$it frames" } ?: "-") }
+                row { ValueRow("Echo gain", echofilter.gain?.let { "%.2f".format(it) } ?: "-") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

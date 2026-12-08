@@ -130,6 +130,10 @@ struct BotInsightsSection: View {
                     Text(dictationlanes.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Best")): \(dictationlanes.best ?? "-")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Listening")): \(dictationlanes.lanes)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let echofilter = insights.echofilter
+                    Text(echofilter.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Kept")): \(echofilter.kept)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("From speakers")): \(echofilter.removed)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

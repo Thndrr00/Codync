@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Filtro de eco de Coucou (22 adiciones + UI en 4 clientes)
+
+`bdots_echo_filter.rs` añade 12 helpers puros y 10 constantes adaptados de
+`NotchBuddy/Sources/App/NoteEcho.swift` de **Coucou**: sin auriculares, la voz de los demás sale por los
+altavoces y vuelve al micrófono, que la transcribe como tuya. Da el nivel RMS por tramos de 20 ms y los
+percentiles, la correlación de Pearson, el umbral bajo el cual el Mac no suena, el análisis de cómo
+llega su sonido al micrófono (el retardo donde mejor se sigue y la fuerza del eco, con `None` cuando
+sonó poco para saberlo), si un tramo es solo eco, qué palabras son de los altavoces (con suavizado de
+una palabra suelta entre dos del otro tipo), la lista sin el eco y el recuento, la misma desde las
+muestras crudas, y la línea y el estado de la tarjeta. El endpoint `botInsights` añade el campo
+`echofilter`; la sección «Echo filter» se muestra en los cuatro clientes. Reutiliza `bdots_desk`;
+**no abre ningún dispositivo**: es aritmética sobre niveles.
+
 ## Dictado multilingüe de Coucou (22 adiciones + UI en 4 clientes)
 
 `bdots_dictation_lanes.rs` añade 17 helpers puros y 5 constantes adaptados de

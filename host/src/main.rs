@@ -86,6 +86,7 @@ mod bdots_doc_blocks;
 mod bdots_doc_sheets;
 mod bdots_documents;
 mod bdots_draft_stash;
+mod bdots_echo_filter;
 mod bdots_engine;
 mod bdots_eval;
 mod bdots_eval_extra;

@@ -365,6 +365,20 @@ export interface InsightDictationLanes {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightEchoFilter {
+  headline: string
+  tone: string
+  icon: string
+  kept: number
+  removed: number
+  lag: number | null
+  gain: number | null
+  frames: number
+  margin: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3243,6 +3257,7 @@ export interface BotInsights {
   pillsessions: InsightPillSessions
   dictationstats: InsightDictationStats
   dictationlanes: InsightDictationLanes
+  echofilter: InsightEchoFilter
   routines: InsightRoutine[]
   usage: {
     used: number
