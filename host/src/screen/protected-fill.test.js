@@ -68,3 +68,46 @@ test('plain text, hidden, disabled and read-only inputs are never chosen', () =>
   assert.equal(password_field([{ ...field('text', 'off', true), readOnly: true }]), -1);
   assert.equal(password_field([{ ...field('text', 'off', true), hidden: true }]), -1);
 });
+
+// openbot triage-19740: a two-step page can name the box only in the text around it, outside any
+// form. The page text decides then, and a page that sends the code by email or SMS still refuses.
+test('a box named only Code on a verification page is found', () => {
+  const lone = { ...field('text', 'off', false), label: 'Code', placeholder: '' };
+  assert.equal(code_field([lone]), 0, 'the label Code is enough on its own');
+  const unnamed = { ...field('tel', 'off', false), label: '', placeholder: '', context: 'Enter the code from your authenticator app' };
+  assert.equal(code_field([unnamed]), 0, 'the page text around an unnamed box names the step');
+  const confirmation = { ...field('text', 'off', false), context: 'Verify your sign-in. Check your confirmation code.' };
+  assert.equal(code_field([confirmation]), 0);
+  const masked = { ...field('text', 'off', false), context: 'Enter the 6-digit code sent to jo•••@example.com' };
+  assert.equal(code_field([masked]), 0, 'a masked address around the box names the step');
+});
+
+test('a box on a page that sends the code by SMS or email is refused', () => {
+  const sms = { ...field('text', 'off', false), label: 'Code', context: 'We sent a code by SMS to your phone' };
+  assert.equal(code_field([sms]), -1, 'the surrounding text says SMS, so nothing is filled');
+  const mail = { ...field('text', 'off', false), context: 'Enter the verification code we emailed you' };
+  assert.equal(code_field([mail]), -1);
+  const texted = { ...field('tel', 'off', false), context: 'Check the text message with your code' };
+  assert.equal(code_field([texted]), -1);
+  assert.equal(
+    code_field([{ ...field('text', 'one-time-code', false), label: 'Code', context: 'We sent a code by SMS' }]),
+    -1,
+    'a delivered-code page still refuses even when the box claims one-time-code',
+  );
+});
+
+test('a plain login form with no code wording is unchanged', () => {
+  const signIn = 'Sign in to your account';
+  const email = { ...field('text', 'off', false), label: 'Email', placeholder: '', context: signIn };
+  const password = { ...field('password', 'current-password', false), label: 'Password', context: signIn };
+  assert.equal(code_field([email, password]), -1);
+  assert.equal(code_field([{ ...field('text', 'off', false), name: 'username', context: '' }]), -1);
+});
+
+test('an explicit one-time-code box still wins over a page-text box', () => {
+  const context = 'Enter the code from your authenticator app';
+  const otp = { ...field('text', 'one-time-code', false), label: 'Code', context };
+  const plain = { ...field('text', 'off', false), label: 'Code', context };
+  assert.equal(code_field([plain, otp]), 1);
+  assert.equal(code_field([otp, plain]), 0);
+});

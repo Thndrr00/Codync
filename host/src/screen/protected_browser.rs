@@ -99,13 +99,21 @@ pub async fn call(hub: &std::sync::Arc<Hub>, method: &str, body: Value) -> Resul
             "Focus the correct protected field on the exact approved HTTPS origin"
         );
         if kind == "password" {
-            // The page picks among the form's inputs; the host re-decides from the same descriptors
-            // before a secret is sent, so a changed DOM cannot redirect the fill (OpenBot 0.70).
             let chosen = checked["chosen"].as_i64().and_then(|i| usize::try_from(i).ok());
             let fields: Vec<Value> = checked["fields"].as_array().cloned().unwrap_or_default();
             ensure!(
                 chosen == password_field(&fields),
                 "The password field changed before delivery; nothing was confirmed"
+            );
+        }
+        if kind == "code" {
+            // openbot triage-19740: the same re-decision over the page-text walk, so a changed DOM
+            // cannot point a code at another box.
+            let chosen = checked["chosen"].as_i64().and_then(|i| usize::try_from(i).ok());
+            let fields: Vec<Value> = checked["fields"].as_array().cloned().unwrap_or_default();
+            ensure!(
+                chosen == code_field(&fields),
+                "The code field changed before delivery; nothing was confirmed"
             );
         }
         let secret = if kind == "code" {
@@ -322,6 +330,75 @@ fn password_field(fields: &[Value]) -> Option<usize> {
     best
 }
 
+/// openbot triage-19740: pure mirror of `code_field` in protected-fill.js. A box that names itself wins
+/// first; when none does, the text of the nearest part of the page around each box decides, and a page
+/// that says the code arrives by email or SMS keeps its boxes refused. No descriptor carries a value.
+fn code_field(fields: &[Value]) -> Option<usize> {
+    let usable = |field: &Value| {
+        field["visible"] == true
+            && field["disabled"] != true
+            && field["readOnly"] != true
+            && field["hidden"] != true
+            && field["inert"] != true
+            && matches!(field["type"].as_str(), Some("text" | "password" | "tel" | "number"))
+    };
+    let any = |text: &str, needles: &[&str]| needles.iter().any(|needle| text.contains(*needle));
+    let own = |field: &Value| {
+        format!(
+            "{} {} {} {}",
+            field["autocomplete"].as_str().unwrap_or_default(),
+            field["label"].as_str().unwrap_or_default(),
+            field["placeholder"].as_str().unwrap_or_default(),
+            field["name"].as_str().unwrap_or_default()
+        )
+        .to_lowercase()
+    };
+    let around = |field: &Value| field["context"].as_str().unwrap_or_default().to_lowercase();
+    let signalled = ["authenticator", "verification", "one-time", "one time", "2fa", "twofa", "otp"];
+    // openbot 0.84.0 triage-21797: `name` joins the words checked, so a box named only "twofa" ranks.
+    let own_rank = |field: &Value| {
+        let text = own(field);
+        i32::from(field["autocomplete"].as_str() == Some("one-time-code")) * 4
+            + i32::from(any(&text, &signalled)) * 2
+            + i32::from(any(&text, &["pin", "code", "passcode"]))
+    };
+    let messaged = ["e-mail", "e mail", "email", "sms", "text message", "texted"];
+    // openbot triage-19740: a page that says the code arrives by email or SMS refuses its code boxes,
+    // whatever the box calls itself.
+    let refused = |field: &Value| any(&around(field), &messaged);
+    let mut best = None;
+    let mut score = -1;
+    for (index, field) in fields.iter().enumerate() {
+        if !usable(field) || refused(field) {
+            continue;
+        }
+        let rank = own_rank(field);
+        if rank > score {
+            (best, score) = (Some(index), rank);
+        }
+    }
+    if score >= 1 {
+        return best;
+    }
+    let page = ["code", "verification", "verify", "confirmation", "authenticator", "2fa", "twofa", "one-time"];
+    let mut best = None;
+    let mut score = -1;
+    for (index, field) in fields.iter().enumerate() {
+        if !usable(field) || refused(field) {
+            continue;
+        }
+        let text = around(field);
+        let marked = text.chars().filter(|c| matches!(*c, '•' | '*' | '·' | '#' | '…')).count() >= 2
+            || text.contains('…');
+        let masked = marked && (text.contains('@') || text.chars().filter(char::is_ascii_digit).count() >= 4);
+        let rank = i32::from(any(&text, &page) || text.contains("one time")) * 2 + i32::from(masked);
+        if rank > score {
+            (best, score) = (Some(index), rank);
+        }
+    }
+    if score >= 1 { best } else { None }
+}
+
 /// A safe folder name for a bot or profile label.
 fn profile_slug(value: &str) -> String {
     value
@@ -351,8 +428,8 @@ pub(crate) fn browser_executable() -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests {
-    use super::{password_field, profile_slug};
-    use serde_json::json;
+    use super::{code_field, password_field, profile_slug};
+    use serde_json::{Value, json};
 
     #[test]
     fn profile_and_bot_names_make_safe_short_folders() {
@@ -376,5 +453,47 @@ mod tests {
         let hidden = json!({"type":"password","autocomplete":"current-password","masked":false,
             "visible":false,"disabled":false,"readOnly":false,"hidden":false,"inert":false});
         assert_eq!(password_field(&[hidden, decoy]), Some(1), "an invisible field never receives a secret");
+    }
+
+    /// openbot triage-19740: the descriptors a code step carries, with the page text around the box.
+    fn code(kind: &str, autocomplete: &str, label: &str, context: &str) -> Value {
+        json!({"type":kind,"autocomplete":autocomplete,"label":label,"name":"","placeholder":"",
+            "context":context,"masked":false,"visible":true,"disabled":false,"readOnly":false,
+            "hidden":false,"inert":false})
+    }
+
+    #[test]
+    fn a_box_named_only_code_on_a_verification_page_is_found() {
+        assert_eq!(code_field(&[code("text", "off", "Code", "")]), Some(0), "the label Code is enough alone");
+        let authenticator = "Enter the code from your authenticator app";
+        assert_eq!(code_field(&[code("tel", "off", "", authenticator)]), Some(0), "the page text names the step");
+        assert_eq!(code_field(&[code("text", "off", "", "Check your confirmation code")]), Some(0));
+        assert_eq!(code_field(&[code("text", "off", "", "Enter the code sent to j•••@example.com")]), Some(0));
+    }
+
+    #[test]
+    fn a_box_on_a_page_that_sends_the_code_by_sms_or_email_is_refused() {
+        let sms = "We sent a code by SMS to your phone";
+        assert_eq!(code_field(&[code("text", "off", "Code", sms)]), None, "the page says SMS, nothing is filled");
+        assert_eq!(code_field(&[code("text", "off", "", "Enter the code we emailed you")]), None);
+        assert_eq!(code_field(&[code("tel", "off", "", "Check the text message with your code")]), None);
+        assert_eq!(code_field(&[code("text", "one-time-code", "", sms)]), None, "the delivered-code page refuses");
+    }
+
+    #[test]
+    fn a_plain_login_form_with_no_code_wording_is_unchanged() {
+        let sign_in = "Sign in to your account";
+        let email = code("text", "off", "Email", sign_in);
+        let password = code("password", "current-password", "Password", sign_in);
+        assert_eq!(code_field(&[email, password]), None);
+    }
+
+    #[test]
+    fn an_explicit_one_time_code_box_still_wins_over_a_page_text_box() {
+        let around = "Enter the code from your authenticator app";
+        let otp = code("text", "one-time-code", "Code", around);
+        let plain = code("text", "off", "Code", around);
+        assert_eq!(code_field(&[plain.clone(), otp.clone()]), Some(1));
+        assert_eq!(code_field(&[otp, plain]), Some(0));
     }
 }
