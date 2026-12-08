@@ -14,14 +14,48 @@ pub const NO_UPDATE: &str = "[[no-update]]";
 /// The quiet tool's name in the built-in `routines` MCP server.
 pub const QUIET_TOOL: &str = "routine_no_update";
 
+/// The tool as a client lists it. It answers nothing on its own: the turn it runs in is the one that
+/// has nothing to report, and the host reads the call the same way it reads the marker text.
+pub fn tool() -> serde_json::Value {
+    serde_json::json!({
+        "name": QUIET_TOOL,
+        "description": "End a run or a reply with nothing to report. Call it instead of writing a message the person does not need: the turn then posts nothing and asks for no check.",
+        "inputSchema": {"type": "object", "properties": {}},
+    })
+}
+
+/// Whether `text` is nothing but a silence marker. Ported from OpenBot 0.68.0: the words a routine
+/// imported from Hermes writes for "nothing to report", and the bracketed no-update some of them
+/// use. A room's `(pass)` is not one of these: that is a member saying nothing, settled by the room.
+pub fn is_no_update_marker(text: &str) -> bool {
+    let upper = text.trim().to_ascii_uppercase();
+    upper == NO_UPDATE.to_ascii_uppercase() || matches!(upper.as_str(), "NO_UPDATE" | "[SILENT]" | "[[SILENT]]")
+}
+
+/// The markers whose whole answer means "nothing to say", in the case they are compared in.
+const SILENCE_PREFIXES: [&str; 4] = ["[[NO-UPDATE]]", "[SILENT]", "[[SILENT]]", "NO_UPDATE"];
+
+/// Whether `text` may still become a marker. Text holding a prefix is held back while it streams,
+/// so a marker never appears letter by letter before the turn drops it (OpenBot 0.86.0). Empty
+/// text is the start of every answer, not a marker, so it is not held.
+pub fn may_become_marker(text: &str) -> bool {
+    let text = text.trim();
+    if text.is_empty() {
+        return false;
+    }
+    let upper = text.to_ascii_uppercase();
+    SILENCE_PREFIXES.iter().any(|marker| marker.starts_with(&upper))
+}
+
 /// The extra scheduled-run instruction for a bot on `backend`. Other harnesses get none: their
-/// instructions already say to call the quiet tool or answer `(pass)`.
+/// instructions already name the quiet tool or answer `(pass)`.
 pub fn guidance(backend: &str, command: Option<&str>) -> Option<String> {
     match backend {
         "opencode" => Some(format!(
-            "On a scheduled run with nothing to report, call the no-update tool in execute as \
-             tools.openbot.{QUIET_TOOL}({{}}) — never as a separate tool. If OpenCode refuses it with \
-             \"No tool named\", answer only {NO_UPDATE} instead of posting a message."
+            "On a scheduled run with nothing to report, call {QUIET_TOOL} through the routine tools this \
+             session already has — never as a separate tool call with a made-up server name. If OpenCode \
+             refuses it with \"No tool named\" in a routine run or for a teammate's update, answer only \
+             {NO_UPDATE} instead of posting a message."
         )),
         "hermes" => Some(hermes_note()),
         "custom" if command.is_some_and(runs_hermes) => Some(hermes_note()),
@@ -52,12 +86,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_opencode_gets_the_execute_form_and_text_fallback() {
+    fn opencode_is_told_the_quiet_tool_and_the_marker_fallback() {
         let text = guidance("opencode", None).expect("opencode guidance");
-        let execute_call = format!("tools.openbot.{QUIET_TOOL}({{}})");
-        assert!(text.contains(execute_call.as_str()));
+        assert!(text.contains(QUIET_TOOL), "{text}");
         assert!(text.contains(NO_UPDATE));
         assert!(text.contains("No tool named"));
+        // The tool is the routines server's, so the guidance never invents a server name: OpenCode
+        // exposes MCP tools inside `execute` under whatever key the session declared.
+        assert!(!text.contains("tools.openbot"), "{text}");
         assert_eq!(guidance("claude", None), None);
         assert_eq!(guidance("codex", None), None);
         assert_eq!(guidance("grok", None), None);
@@ -91,5 +127,28 @@ mod tests {
         assert!(
             guidance("opencode", None).expect("guidance").ends_with("instead of posting a message.")
         );
+    }
+
+    #[test]
+    fn only_the_marker_itself_is_silence_and_its_prefixes_are_held_back() {
+        // OpenBot 0.86.0: an answer of just the marker is dropped from any turn a person reads.
+        assert!(is_no_update_marker(NO_UPDATE));
+        assert!(is_no_update_marker("  [[NO-UPDATE]]\n"));
+        assert!(is_no_update_marker("NO_UPDATE"));
+        assert!(is_no_update_marker("[silent]"));
+        assert!(is_no_update_marker("[[SILENT]]"));
+        // A routine that says the marker among other words is a real answer.
+        assert!(!is_no_update_marker(&format!("{NO_UPDATE} Build passed.")));
+        assert!(!is_no_update_marker("Nothing to report."));
+        // A room's pass is a member saying nothing, settled by the room, not by this rule.
+        assert!(!is_no_update_marker("(pass)"));
+        assert!(!is_no_update_marker(""));
+        // A marker is held back while it streams: every prefix may still become one, and the first
+        // word of a real answer leaves the hold at once.
+        assert!(may_become_marker("[["));
+        assert!(may_become_marker("[[no-update]"));
+        assert!(may_become_marker("[SILE"));
+        assert!(!may_become_marker("Your build passed."));
+        assert!(!may_become_marker(""));
     }
 }

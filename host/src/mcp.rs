@@ -100,6 +100,9 @@ pub async fn serve(bot: String, port: u16, server: Server) -> Result<()> {
                 list.extend(crate::chat::fallbacks::tools());
                 list.push(crate::chat::reactions::tool());
                 list.push(crate::chat::channel_history::tool());
+                // The quiet tool, so a teammate reply or any chat turn can end with nothing to say
+                // whether or not the routines server is declared in this session (OpenBot 0.86.0).
+                list.push(crate::chat::routine_quiet::tool());
                 // A bot can read bounded metadata of a file it made, never the bytes.
                 list.extend(crate::chat::file_reader::tools());
                 list.push(crate::chat::browser_profile::tool());

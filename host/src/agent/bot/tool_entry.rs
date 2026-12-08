@@ -87,6 +87,13 @@ pub(super) fn starts_background_task(title: &str) -> bool {
         .any(|name| title == *name || title.ends_with(&format!("__{name}")) || title.ends_with(&format!(".{name}")))
 }
 
+/// The quiet tool of the `routines` server: the agent said this run has nothing to report. Its own answer
+/// then counts as no answer at all, the same way the marker text does (OpenBot 0.86.0).
+pub(super) fn calls_no_update(title: &str) -> bool {
+    let name = crate::chat::routine_quiet::QUIET_TOOL;
+    title == name || title.ends_with(&format!("__{name}")) || title.ends_with(&format!(".{name}"))
+}
+
 /// Keeping the bot's memory: a call of the `memory` MCP server, or one that names a file in a memory folder the
 /// bot sees (in its `locations` or diffs, as `chat::memory::turns::touched` reads them).
 fn keeps_memory(cfg: &BotConfig, data: &Value) -> bool {

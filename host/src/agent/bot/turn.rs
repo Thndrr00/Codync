@@ -222,6 +222,7 @@ impl Actor {
         self.resume_after_restart = false;
         self.resume_previous_answer = None;
         self.plan_entry = None;
+        self.marker_answer = false;
         self.last_text = None;
         self.sent.clear();
         self.reacted = Reacted::No;
@@ -417,6 +418,11 @@ impl Actor {
         if value["stopReason"].as_str() != Some("end_turn") || self.has_written_answer() {
             return None;
         }
+        // OpenBot 0.86.0: a turn whose whole answer was the no-update marker said nothing on purpose.
+        // That is not a missing answer, so no check, backup or notice is owed.
+        if self.marker_answer || self.holds_marker_answer() {
+            return None;
+        }
         // v0.81.1: a compaction that ended without text answered with the "Context compacted" line. A
         // Gemini turn that used tools loaded them slowly; neither is a no-answer failure (pure rules).
         if super::turn_rules::compaction_no_answer(self.compacting.is_some(), self.has_written_answer())
@@ -547,6 +553,9 @@ impl Actor {
         }
         // triage-17362: a teammate's update that needs no answer ends quietly, with no "Finished" alert.
         let quiet_update = self.reply_hops.is_some() && final_text.is_none();
+        // OpenBot 0.86.0: a turn whose whole answer was the no-update marker has nothing to announce,
+        // exactly like one that chose not to speak.
+        let marker_only = std::mem::take(&mut self.marker_answer) && final_text.is_none();
         let stop_reason = match &done {
             Ok(v) => v["stopReason"].as_str().unwrap_or("end_turn").to_owned(),
             Err(_) => "error".into(),
@@ -853,7 +862,8 @@ impl Actor {
                 failed,
                 subagent_failed,
                 &stop_reason,
-                more || held_back || silent_check_in || continues_empty || quiet_update || cut_off_continues,
+                more || held_back || silent_check_in || continues_empty || quiet_update || cut_off_continues
+                    || marker_only,
                 self.proactive_turn,
             )
         {
@@ -894,8 +904,9 @@ impl Actor {
     /// answered after the turn) and tool calls the agent never closed out (they'd spin forever in the trace).
     pub(super) fn close_attempt(&mut self, failed: bool) {
         self.files.cancel();
-        self.flush(true);
-        self.seg = Seg::None;
+        // Text held as a possible no-update marker settles here: a bare marker is no answer at all
+        // (OpenBot 0.86.0), and any other held text becomes the answer it turned out to be.
+        self.close_seg();
         let ids: Vec<String> = self.perms.drain().map(|(k, _)| k).collect();
         for id in ids {
             if let Some(mut e) = self.hub.store.entry(&id) {

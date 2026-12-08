@@ -1,18 +1,13 @@
 //! A scheduled check-in is private until it has a useful result for the user.
 
 use super::Actor;
+use crate::chat::routine_quiet::is_no_update_marker;
 use crate::store::EntryKind;
 use serde_json::Value;
 
 pub(super) fn is_silent(text: &str) -> bool {
     let text = text.trim();
-    let upper = text.to_ascii_uppercase();
-    text.is_empty()
-        || text == "NO_UPDATE"
-        || crate::chat::group::is_pass(text)
-        // Ported from OpenBot 0.68.0: the words a routine imported from Hermes writes for "nothing to
-        // report", and the bracketed no-update some of them use.
-        || matches!(upper.as_str(), "[SILENT]" | "[[SILENT]]" | "[[NO-UPDATE]]")
+    text.is_empty() || crate::chat::group::is_pass(text) || is_no_update_marker(text)
 }
 
 pub(super) fn is_proactive(data: &Value) -> bool {
@@ -101,6 +96,21 @@ mod tests {
         assert!(silent_update(true, None));
         assert!(!silent_update(true, Some("Build passed")));
         assert!(!silent_update(false, Some("NO_UPDATE")), "an ordinary turn keeps its own notification rules");
+    }
+
+    #[test]
+    fn a_marker_is_held_back_while_it_streams() {
+        use crate::chat::routine_quiet::may_become_marker;
+        // Every prefix of a marker is held, so `[[no-update]]` never paints letter by letter.
+        for text in ["[", "[[", "[[n", "[[no-", "[[no-update]", "N", "NO_UPD", "[silent", "[[SIL"] {
+            assert!(may_become_marker(text), "{text}");
+        }
+        assert!(may_become_marker("[[no-update]]"), "the whole marker is held until the turn settles it");
+        // The first word of a real answer leaves the hold at once.
+        assert!(!may_become_marker("Your build passed."));
+        assert!(!may_become_marker("Nothing to report, but here is the diff"));
+        assert!(!may_become_marker("("), "a room's pass is not held: the room settles it");
+        assert!(!may_become_marker(""));
     }
 
     #[test]

@@ -79,12 +79,7 @@ pub struct PreviewEntry {
 /// A hidden step, not a message anyone in the channel wrote. Routines end a quiet run with a
 /// marker instead of posting, and that marker must not become the list's preview (OpenBot 15542).
 fn hidden_step(text: &str) -> bool {
-    let upper = text.trim().to_ascii_uppercase();
-    upper.is_empty()
-        || upper == crate::chat::routine_quiet::NO_UPDATE.to_ascii_uppercase()
-        || upper == "NO_UPDATE"
-        || upper == "[SILENT]"
-        || upper == "[[SILENT]]"
+    text.trim().is_empty() || crate::chat::routine_quiet::is_no_update_marker(text)
 }
 
 /// OpenBot 15542: the newest *real* message in `entries` (newest first), skipping hidden steps such
@@ -252,6 +247,17 @@ mod tests {
         assert!(channel_preview(&[]).is_none(), "nothing to preview");
         assert!(channel_preview(&[entry("[[NO-UPDATE]]", 1), entry("(pass)", 0)]).is_some());
         assert_eq!(channel_preview(&[entry("Hello", 1), entry("Newer", 2)]).unwrap().text, "Hello");
+    }
+
+    #[test]
+    fn a_marker_answer_never_becomes_a_channel_preview() {
+        // OpenBot 0.86.0: the marker a routine ends a quiet run with is recognized the same way
+        // everywhere, so the list shows the last real message instead of a sentinel.
+        assert!(hidden_step("[[no-update]]"));
+        assert!(hidden_step(" NO_UPDATE "));
+        assert!(hidden_step("[silent]"));
+        assert!(!hidden_step("(pass)"), "a room's pass is a member's silence, not the marker");
+        assert!(!hidden_step("Nothing to report."));
     }
 
     #[test]

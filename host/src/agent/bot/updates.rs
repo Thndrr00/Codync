@@ -152,9 +152,16 @@ impl Actor {
                 merge_tool_content(&mut data, &u["content"]);
                 mark_bookkeeping(&self.cfg, &mut data);
                 crate::chat::memory::turns::touched(&self.hub, &self.cfg, &data);
+                // openbot triage-20466: the files this call reported, for a link that names only a file.
+                super::file_history::track(&self.hub, &self.cfg.id, &data, false);
                 let title = data["title"].as_str().unwrap_or("Tool").to_owned();
                 if super::tool_entry::starts_background_task(&title) {
                     self.task_started = true;
+                }
+                // OpenBot 0.86.0: the quiet tool is the run saying it has nothing to report, so whatever
+                // text it also writes is not an answer.
+                if super::tool_entry::calls_no_update(&title) {
+                    self.marker_answer = true;
                 }
                 let status = data["status"].as_str().unwrap_or_default().to_owned();
                 self.observe_tool_end(&status, &title, data["output"].as_str().unwrap_or_default());
@@ -187,6 +194,9 @@ impl Actor {
                 merge_tool_content(&mut e.data, &u["content"]);
                 mark_bookkeeping(&self.cfg, &mut e.data);
                 crate::chat::memory::turns::touched(&self.hub, &self.cfg, &e.data);
+                // openbot triage-20466: a call that completes on an update reports its files here too,
+                // so a link that names only a file can open them later.
+                super::file_history::track(&self.hub, &self.cfg.id, &e.data, before == "completed");
                 let working = (e.data["status"] == "in_progress").then(|| activity(&e.data).to_owned());
                 let status = e.data["status"].as_str().unwrap_or_default().to_owned();
                 let title = e.data["title"].as_str().unwrap_or("Tool").to_owned();
@@ -547,6 +557,13 @@ impl Actor {
         if self.proactive_turn && super::proactive::is_silent(&text) {
             return Ok(());
         }
+        // OpenBot 0.86.0: a message that is only the no-update marker is no message at all, and the
+        // turn that wrote it has nothing to announce. A routine run and a room never reach here, and
+        // a check-in's own silence is settled above.
+        if crate::chat::routine_quiet::is_no_update_marker(&text) {
+            self.marker_answer = true;
+            return Ok(());
+        }
         self.close_seg();
         self.add(EntryKind::Agent, turn, json!({"text": text, "final": true}))
             .ok_or_else(|| anyhow::anyhow!("couldn't save the message"))?;
@@ -591,25 +608,59 @@ impl Actor {
         if text.is_empty() {
             return;
         }
+        // An answer that may still turn out to be nothing but the no-update marker is held back
+        // while it streams, so the person never sees `[[no-update]]` appear letter by letter before
+        // the turn drops it (OpenBot 0.86.0). A thought is not an answer, and a turn whose answer
+        // something else reads (a check-in, a routine run, a teammate's reply) keeps the flow it had.
+        let holds = kind == SegKind::Text && !self.settles_marker_elsewhere();
+        if kind == SegKind::Text {
+            if self.extend_held(text) {
+                return;
+            }
+        } else if matches!(&self.seg, Seg::Held { .. }) {
+            // A thought is not an answer: the hold becomes the answer it turned out to be, and the
+            // thought opens its own entry beside it.
+            self.settle_held();
+        }
         let same = matches!(&self.seg, Seg::Open { kind: k, .. } if *k == kind);
         if !same {
             self.close_seg();
-            let (k, data) = match kind {
-                SegKind::Text => (EntryKind::Agent, json!({"text": text, "final": false})),
-                SegKind::Thought => (EntryKind::Thought, json!({"text": text})),
-            };
-            if let Some(e) = self.add(k, self.turn.unwrap_or(0), data) {
-                if kind == SegKind::Text {
-                    self.last_text = Some(e.id.clone());
-                }
-                self.seg =
-                    Seg::Open { kind, entry_id: e.id, buf: text.to_owned(), flushed: Instant::now(), dirty: false };
+            if holds && crate::chat::routine_quiet::may_become_marker(text) {
+                self.seg = Seg::Held { buf: text.to_owned() };
+                return;
             }
+            self.open_seg(kind, text);
             return;
         }
         if let Seg::Open { buf, dirty, .. } = &mut self.seg {
             buf.push_str(text);
             *dirty = true;
+        }
+    }
+
+    /// Whether this turn's answer is read by something other than this chat: a scheduled check-in
+    /// (settled by `silent_update`), a routine run (its result, and a Test run shows what it said)
+    /// or a teammate's reply (carried back to the bot that asked). Those keep a bare no-update
+    /// marker as their answer; every other turn drops it (OpenBot 0.86.0).
+    pub(super) fn settles_marker_elsewhere(&self) -> bool {
+        self.proactive_turn
+            || self.active_routine.is_some()
+            || self.active_request.is_some()
+            // A teammate's reply turn (`reply_hops`) is read back through `final_text` too.
+            || self.reply_hops.is_some()
+    }
+
+    /// Starts a text or thought entry for `text`, which streams into it.
+    fn open_seg(&mut self, kind: SegKind, text: &str) {
+        let (k, data) = match kind {
+            SegKind::Text => (EntryKind::Agent, json!({"text": text, "final": false})),
+            SegKind::Thought => (EntryKind::Thought, json!({"text": text})),
+        };
+        if let Some(e) = self.add(k, self.turn.unwrap_or(0), data) {
+            if kind == SegKind::Text {
+                self.last_text = Some(e.id.clone());
+            }
+            self.seg = Seg::Open { kind, entry_id: e.id, buf: text.to_owned(), flushed: Instant::now(), dirty: false };
         }
     }
 
@@ -633,7 +684,52 @@ impl Actor {
         }
     }
 
+    /// Continues text held as a possible no-update marker. Returns whether the text went into the
+    /// hold: it stays held while it may still become a marker, and otherwise becomes the answer it
+    /// turned out to be (OpenBot 0.86.0).
+    fn extend_held(&mut self, text: &str) -> bool {
+        match std::mem::replace(&mut self.seg, Seg::None) {
+            Seg::Held { mut buf } => {
+                buf.push_str(text);
+                if crate::chat::routine_quiet::may_become_marker(&buf) {
+                    self.seg = Seg::Held { buf };
+                } else {
+                    self.open_seg(SegKind::Text, &buf);
+                }
+                true
+            }
+            other => {
+                self.seg = other;
+                false
+            }
+        }
+    }
+
+    /// Settles text held as a possible no-update marker: a bare marker is no answer at all, and text
+    /// that grew past every marker becomes the answer it turned out to be (OpenBot 0.86.0). Text
+    /// streaming into an open entry is left where it is: only a hold is settled here.
+    fn settle_held(&mut self) {
+        if !matches!(&self.seg, Seg::Held { .. }) {
+            return;
+        }
+        if let Seg::Held { buf } = std::mem::replace(&mut self.seg, Seg::None) {
+            if crate::chat::routine_quiet::is_no_update_marker(&buf) {
+                self.marker_answer = true;
+            } else {
+                self.open_seg(SegKind::Text, &buf);
+            }
+        }
+    }
+
+    /// Whether the text still held back is a bare no-update marker: a turn that chose not to speak,
+    /// not one that failed to answer (OpenBot 0.86.0). The turn end settles the hold, which is after
+    /// the no-answer rule reads this.
+    pub(super) fn holds_marker_answer(&self) -> bool {
+        matches!(&self.seg, Seg::Held { buf } if crate::chat::routine_quiet::is_no_update_marker(buf))
+    }
+
     pub(super) fn close_seg(&mut self) {
+        self.settle_held();
         self.flush(true);
         self.seg = Seg::None;
     }

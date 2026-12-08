@@ -119,6 +119,10 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
                 crate::chat::skills::dispatch(hub, bot, name, &b["arguments"]).await?
             } else if name == crate::chat::channel_history::TOOL {
                 crate::chat::channel_history::read(hub, bot, &b["arguments"])?
+            } else if name == crate::chat::routine_quiet::QUIET_TOOL {
+                // A chat turn that has nothing to report: the call is the whole answer, and the turn
+                // end drops it. Nothing is written, so nothing can be posted.
+                serde_json::json!({"silent": true})
             } else if name == crate::chat::file_reader::TOOL {
                 crate::chat::file_reader::call(hub, bot, &b["arguments"])?
             } else if name == crate::market::feedback::TOOL {

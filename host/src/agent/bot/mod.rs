@@ -21,11 +21,14 @@ pub(crate) mod approval_visibility;
 mod background_work;
 mod channel_input;
 mod cmd;
+mod codex_features;
 mod codex_names;
 mod compaction;
 mod fallback;
 mod fast_mode;
+pub(crate) mod file_history;
 mod files;
+pub(crate) mod folders;
 mod idle_progress;
 mod launch;
 mod lifecycle;
@@ -178,6 +181,7 @@ fn spawn_inner(hub: Arc<Hub>, base: BotConfig, resume: bool) -> BotHandle {
         tools: HashMap::new(),
         watchdog: watchdog::Watchdog::default(),
         plan_entry: None,
+        marker_answer: false,
         last_text: None,
         sent: Vec::new(),
         reacted: Reacted::No,
@@ -238,7 +242,8 @@ struct SessionCaps {
     close: bool,
     /// ACP `systemPrompt`: instructions on `session/new` and `load` that the agent keeps at system level.
     system_prompt: bool,
-    /// ACP `additionalDirectories`: folders outside `cwd` the agent may work in, here the memory folders.
+    /// ACP `additionalDirectories`: folders outside `cwd` the agent may work in (its memory folders and
+    /// what the person granted it in a chat).
     additional_directories: bool,
     /// `_session/steering` (not in ACP v1 yet): a message joins the running turn (see `steer`).
     steering: bool,
@@ -334,6 +339,9 @@ enum SegKind {
 enum Seg {
     None,
     Open { kind: SegKind, entry_id: String, buf: String, flushed: Instant, dirty: bool },
+    /// Text that may still turn out to be nothing but the no-update marker: held back until it
+    /// either grows into a real answer or the turn ends (OpenBot 0.86.0).
+    Held { buf: String },
 }
 
 // These flags describe independent actor concerns, not interchangeable states.
@@ -412,6 +420,9 @@ struct Actor {
     /// Watches the running turn for tool loops and silence.
     watchdog: watchdog::Watchdog,
     plan_entry: Option<String>,
+    /// Held text that turned out to be only the no-update marker: the turn answered nothing
+    /// (OpenBot 0.86.0, `dropNoUpdateAnswers`).
+    marker_answer: bool,
     /// What it wrote last this turn, since its last `send_message` or `react`.
     last_text: Option<String>,
     /// Messages the bot sent the user this turn (`send_message`); none: its last text is the reply.
