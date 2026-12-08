@@ -62,7 +62,8 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, m: &Market) {
             }
             Row::Installed(c) => {
                 let right = match s(c, "auth") {
-                    "signedOut" => tr("↵ sign in"),
+                    // A connector whose failure says it takes an API key has no sign-in: it is set up with the key.
+                    "signedOut" if c["lastFailure"]["keyOnly"] != true => tr("↵ sign in"),
                     _ if c["kind"] == "composio" => std::borrow::Cow::Borrowed("Composio"),
                     _ => tr("installed"),
                 };
@@ -78,6 +79,26 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, m: &Market) {
             Row::Registry(c) => ("↓", s(c, "title").into(), s(c, "description").into(), String::new()),
             Row::OwnSkill(v) => ("✓", s(v, "name").into(), s(v, "description").into(), tr("installed").into_owned()),
             Row::Skill(v) => ("↓", s(v, "name").into(), s(v, "description").into(), String::new()),
+            // A grouped heading inside the Skills list: its own line, above the rows it covers, with
+            // no mark and nothing to open.
+            Row::LibraryHeading(label) => {
+                let drawn = tr(label);
+                put(buf, inner.x, y, inner.width, &truncate(&drawn, usize::from(inner.width)), t.bold.patch(base));
+                y += 1;
+                continue;
+            }
+            Row::LibrarySkill(v) => {
+                let agents: Vec<&str> =
+                    v["agents"].as_array().into_iter().flatten().filter_map(|a| a.as_str()).collect();
+                // Name the agents, not their ids: the same names the remove card confirms.
+                let name_of = |id: &str| app.bots.get(id).map_or_else(|| id.to_owned(), |b| b.name.clone());
+                let right = match agents.split_first() {
+                    None => tr("not on any agent").into_owned(),
+                    Some((one, [])) => name_of(one),
+                    Some((one, rest)) => format!("{} +{}", name_of(one), rest.len()),
+                };
+                ("✓", s(v, "name").into(), s(v, "description").into(), right)
+            }
             Row::Profile(v) | Row::Team(v) => {
                 let added = m.added.iter().any(|id| id == s(v, "id"));
                 let right = match v["members"].as_array() {

@@ -10,6 +10,14 @@ use super::{Fields, Input, Market, Reply, Row, Submit, TABS, Tab, ctrl, s};
 /// Registry rows kept loaded under the cursor on Connectors, about the list's height.
 const AHEAD: usize = 20;
 
+/// Which way a cursor key moves through the marketplace's rows.
+#[derive(Clone, Copy)]
+enum Toward {
+    Top,
+    Down,
+    Up,
+}
+
 impl Market {
     /// The registry page this list waits for: an answer for another search or cursor is a late one.
     pub(super) fn awaits(&self, search: &str, cursor: Option<&str>) -> bool {
@@ -23,6 +31,7 @@ impl App {
         self.call("connectors", json!({}), After::Connectors);
         self.call("skills", json!({}), After::Skills);
         self.sheet("marketSkills", json!({}), Reply::Skills);
+        self.sheet("skillLibrary", json!({}), Reply::LibrarySkills);
         self.sheet(
             "marketConnectors",
             json!({"search": "", "includeBundledApps":true}),
@@ -36,6 +45,7 @@ impl App {
             registry: vec![],
             next: None,
             skills: None,
+            library: None,
             catalog: Value::Null,
             added: vec![],
             loading: true,
@@ -94,9 +104,34 @@ impl App {
                 rows
             }
             Tab::Skills => {
+                // The library is the list when the host has it: every skill names the agents that
+                // hold it, and the ones no agent holds sit under their own heading. The browsable
+                // catalog stays under it, so a skill can still be installed from here.
                 let installed: Vec<String> = self.plugins.1.iter().map(|v| s(v, "id").to_lowercase()).collect();
-                let mut rows: Vec<Row> =
-                    self.plugins.1.iter().filter(|v| hit(v, &["name", "description"])).map(Row::OwnSkill).collect();
+                let mut rows: Vec<Row> = match &m.library {
+                    Some(library) => {
+                        // A skill's holders decide which group it sits in, so one lookup serves both lists.
+                        let held = |v: &Value| v["agents"].as_array().is_some_and(|agents| !agents.is_empty());
+                        let mut rows: Vec<Row> = library
+                            .iter()
+                            .filter(|v| held(v))
+                            .filter(|v| hit(v, &["name", "description"]))
+                            .map(Row::LibrarySkill)
+                            .collect();
+                        let unheld: Vec<Row> = library
+                            .iter()
+                            .filter(|v| !held(v))
+                            .filter(|v| hit(v, &["name", "description"]))
+                            .map(Row::LibrarySkill)
+                            .collect();
+                        if !unheld.is_empty() {
+                            rows.push(Row::LibraryHeading("Not on any agent"));
+                            rows.extend(unheld);
+                        }
+                        rows
+                    }
+                    None => self.plugins.1.iter().filter(|v| hit(v, &["name", "description"])).map(Row::OwnSkill).collect(),
+                };
                 rows.extend(
                     m.skills
                         .iter()
@@ -115,8 +150,23 @@ impl App {
         m.tab == Tab::Connectors && m.searched.as_deref().is_some_and(|s| s != m.query.text.trim())
     }
 
+    /// The row a cursor key lands on, skipping the Skills list's group headings: they are lines in
+    /// the list, not things to open or remove. `Toward::Top` starts at the first row, for a tab
+    /// switch or a filter that just changed. A move with no row that way keeps `from`.
+    fn market_step(&self, m: &Market, from: usize, toward: Toward) -> usize {
+        let rows = self.market_rows(m);
+        let last = rows.len().saturating_sub(1);
+        let from = from.min(last);
+        let actionable = |i: usize| matches!(rows.get(i), Some(row) if !matches!(row, Row::LibraryHeading(_)));
+        match toward {
+            Toward::Top => (0..=last).find(|i| actionable(*i)),
+            Toward::Down => (from.saturating_add(1)..=last).find(|i| actionable(*i)),
+            Toward::Up => (0..from).rev().find(|i| actionable(*i)),
+        }
+        .unwrap_or(from)
+    }
+
     pub(in crate::tui) fn market_key(&mut self, mut m: Box<Market>, k: KeyEvent) -> Option<Overlay> {
-        let n = self.market_rows(&m).len();
         match k.code {
             KeyCode::Char('t') if ctrl(k) => {
                 let tools = self.market_rows(&m).get(m.cursor).and_then(|row| match row {
@@ -134,15 +184,16 @@ impl App {
                 let i = TABS.iter().position(|(t, _)| *t == m.tab).unwrap_or(0);
                 let d = if k.code == KeyCode::Tab { 1 } else { TABS.len() - 1 };
                 m.tab = TABS[(i + d) % TABS.len()].0;
-                m.cursor = 0;
+                m.cursor = self.market_step(&m, 0, Toward::Top);
             }
-            KeyCode::Down => m.cursor = (m.cursor + 1).min(n.saturating_sub(1)),
-            KeyCode::Up => m.cursor = m.cursor.saturating_sub(1),
-            KeyCode::Char('n' | 'j') if ctrl(k) => m.cursor = (m.cursor + 1).min(n.saturating_sub(1)),
-            KeyCode::Char('p') if ctrl(k) => m.cursor = m.cursor.saturating_sub(1),
+            KeyCode::Down => m.cursor = self.market_step(&m, m.cursor, Toward::Down),
+            KeyCode::Up => m.cursor = self.market_step(&m, m.cursor, Toward::Up),
+            KeyCode::Char('n' | 'j') if ctrl(k) => m.cursor = self.market_step(&m, m.cursor, Toward::Down),
+            KeyCode::Char('p') if ctrl(k) => m.cursor = self.market_step(&m, m.cursor, Toward::Up),
             KeyCode::Char('r') if ctrl(k) => {
                 self.call("connectors", json!({}), After::Connectors);
                 self.call("skills", json!({}), After::Skills);
+                self.sheet("skillLibrary", json!({}), Reply::LibrarySkills);
                 self.call("refreshBackends", json!({}), After::Backends);
             }
             KeyCode::Enter if Self::market_stale(&m) => {
@@ -160,22 +211,45 @@ impl App {
             }
             KeyCode::Enter => return self.market_enter(m),
             KeyCode::Char('x') if ctrl(k) => {
-                let (id, name, skill) = match self.market_rows(&m).get(m.cursor) {
-                    Some(Row::Installed(c)) => (s(c, "id"), s(c, "name"), false),
-                    Some(Row::OwnSkill(v)) => (s(v, "id"), s(v, "name"), true),
+                let name_of = |id: &str| self.bots.get(id).map_or_else(|| id.to_owned(), |b| b.name.clone());
+                let (act, name, detail) = match self.market_rows(&m).get(m.cursor) {
+                    Some(Row::Installed(c)) => (
+                        ConfirmAct::RemoveConnector(s(c, "id")),
+                        s(c, "name"),
+                        tr("Bots lose this connector, and the keys saved for it are deleted.").into_owned(),
+                    ),
+                    Some(Row::OwnSkill(v)) => (
+                        ConfirmAct::RemoveSkill(s(v, "id")),
+                        s(v, "name"),
+                        tr("Bots stop using this skill.").into_owned(),
+                    ),
+                    Some(Row::LibrarySkill(v)) => {
+                        // The card names who loses the skill: one agent, several, or nobody.
+                        let agents: Vec<String> = v["agents"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .filter_map(Value::as_str)
+                            .map(name_of)
+                            .collect();
+                        let detail = match agents.split_first() {
+                            None => tr("No agent has this skill. It is removed from this computer.").into_owned(),
+                            Some((one, [])) => fill(&tr("{name} stops using this skill."), &[("name", one)]),
+                            Some((one, rest)) => fill(
+                                &tr("{name} and {count} more stop using this skill."),
+                                &[("name", one), ("count", &rest.len().to_string())],
+                            ),
+                        };
+                        (ConfirmAct::RemoveLibrarySkill(s(v, "id")), s(v, "name"), detail)
+                    }
                     _ => return Some(Overlay::Market(m)),
                 };
                 let c = Confirm {
                     title: tr("Remove {name}?").replace("{name}", &name),
-                    detail: tr(if skill {
-                        "Bots stop using this skill."
-                    } else {
-                        "Bots lose this connector, and the keys saved for it are deleted."
-                    })
-                    .into_owned(),
+                    detail,
                     note: String::new(),
                     button: "Remove",
-                    act: if skill { ConfirmAct::RemoveSkill(id) } else { ConfirmAct::RemoveConnector(id) },
+                    act,
                 };
                 self.overlays.push(Overlay::Market(m));
                 self.overlays.push(Overlay::Confirm(c));
@@ -183,7 +257,7 @@ impl App {
             }
             _ => {
                 if m.query.key(k) {
-                    m.cursor = 0;
+                    m.cursor = self.market_step(&m, 0, Toward::Top);
                 }
             }
         }
@@ -205,11 +279,12 @@ impl App {
         let act = match self.market_rows(&m).get(m.cursor) {
             Some(Row::Node) => Act::Node,
             Some(Row::Agent(b)) => Act::Agent(s(b, "id")),
-            Some(Row::Installed(c)) if c["auth"] == "signedOut" => Act::SignIn(s(c, "id")),
+            Some(Row::Installed(c)) if c["auth"] == "signedOut" && c["lastFailure"]["keyOnly"] != true => Act::SignIn(s(c, "id")),
             Some(Row::Custom) => Act::Custom,
             Some(Row::Registry(c)) => Act::Install((*c).clone()),
             Some(Row::Skill(v)) => Act::Skill((*v).clone(), true),
             Some(Row::OwnSkill(v)) => Act::Skill((*v).clone(), false),
+            Some(Row::LibrarySkill(v)) => Act::Skill((*v).clone(), false),
             Some(Row::Profile(v)) if !m.added.contains(&s(v, "id")) => Act::Catalog((*v).clone(), false),
             Some(Row::Team(v)) if !m.added.contains(&s(v, "id")) => Act::Catalog((*v).clone(), true),
             _ => Act::None,
@@ -332,7 +407,7 @@ pub(super) fn connector_inputs(f: &mut Fields) {
 mod tests {
     use super::super::super::app::{App, Editor, Overlay};
     use super::super::super::net::Client;
-    use super::super::{Market, Reply, Tab};
+    use super::super::{Market, Reply, Row, Tab};
     use crossterm::event::{KeyCode, KeyEvent};
     use serde_json::{Value, json};
 
@@ -432,5 +507,34 @@ mod tests {
         app.open_agent("kimi", false);
         let Some(Overlay::Agent(a)) = app.overlays.last() else { panic!("the agent sheet is open") };
         assert!(!a.busy && !app.agent_set_up(a), "a registry agent that never ran waits for Set up");
+    }
+
+    #[tokio::test]
+    async fn the_cursor_skips_the_skills_group_heading() {
+        let mut app = open();
+        app.on_sheet_reply(
+            Reply::LibrarySkills,
+            Ok(json!({"items": [
+                {"id": "held", "name": "Held", "agents": ["b"]},
+                {"id": "orphan", "name": "Orphan", "agents": []},
+            ]})),
+        );
+        let Some(Overlay::Market(mut m)) = app.overlays.pop() else { panic!("the marketplace is open") };
+        m.tab = Tab::Skills;
+        m.cursor = 0;
+        // The held skill, then the heading, then the skill no agent holds.
+        let rows = app.market_rows(&m);
+        assert_eq!(rows.len(), 3, "the heading is a row of its own");
+        assert!(matches!(rows.get(1), Some(Row::LibraryHeading(_))), "the orphan sits under the heading");
+
+        let Some(Overlay::Market(next)) = app.market_key(m, KeyEvent::from(KeyCode::Down)) else {
+            panic!("the marketplace stays open")
+        };
+        assert_eq!(next.cursor, 2, "the heading is stepped over");
+        // Back up from the orphan lands above the heading, never on the heading itself.
+        let Some(Overlay::Market(next)) = app.market_key(next, KeyEvent::from(KeyCode::Up)) else {
+            panic!("the marketplace stays open")
+        };
+        assert_eq!(next.cursor, 0);
     }
 }

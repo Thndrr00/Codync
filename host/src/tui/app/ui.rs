@@ -127,6 +127,9 @@ pub enum ConfirmAct {
     DeleteRoutine(String, String),
     RotateRoutineKey(String, String),
     RemoveConnector(String),
+    /// A skill from the library. The card names the agents that lose it.
+    RemoveLibrarySkill(String),
+    /// A skill of this computer that no agent holds.
     RemoveSkill(String),
     /// A thread, by bot and root entry.
     DeleteThread(String, String),

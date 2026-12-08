@@ -282,6 +282,9 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             json!({})
         }
         "skills" => market::list_skills(&hub.store),
+        // Every installed skill with the agents that hold it; none is the "Not on any agent" group.
+        // openbot skill-library-v1
+        "skillLibrary" => market::skill_library::library(&hub.store)?,
         // What this agent already has in the user's home. Codync's own skills and connectors stay on the bot.
         "agentGear" => crate::agent::gear::list(b["backend"].as_str().unwrap_or("")).await,
         "skillDetails" => match b["source"].as_str() {
@@ -311,6 +314,12 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
         "removeSkill" => {
             market::remove_skill(&hub.store, str_arg(&b, "id")?)?;
             json!({})
+        }
+        // The library's batched delete: `ids` turns each skill off for every agent that holds it,
+        // then deletes it. openbot skill-library-v1
+        "deleteLibrarySkills" => {
+            let ids = b["ids"].as_array().ok_or_else(|| anyhow!("ids must list at least one skill"))?;
+            market::skill_library::delete(hub, &json!({"skillIds": ids}))?
         }
         _ => return Ok(ControlFlow::Continue(b)),
     }))

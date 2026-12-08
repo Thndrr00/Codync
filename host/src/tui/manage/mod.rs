@@ -114,6 +114,8 @@ pub enum Reply {
         cursor: Option<String>,
     },
     Skills,
+    /// The skill library: every installed skill with the agents that hold it (`skillLibrary`).
+    LibrarySkills,
     Catalog,
     /// A catalog bot or team (its id) was created.
     CatalogAdded(String),
@@ -300,6 +302,9 @@ pub struct Market {
     pub registry: Vec<Value>,
     pub next: Option<String>,
     pub skills: Option<Vec<Value>>,
+    /// The skill library (`skillLibrary`): every installed skill with the agents that hold it, so the
+    /// list can group the ones no agent has. `None` on a host without the method.
+    pub library: Option<Vec<Value>>,
     /// The host's ready-made bots and teams (`botCatalog`); empty on an older host.
     pub catalog: Value,
     /// Catalog bots and teams added while this sheet is open.
@@ -318,6 +323,10 @@ pub enum Row<'a> {
     Registry(&'a Value),
     OwnSkill(&'a Value),
     Skill(&'a Value),
+    /// A library skill: the skill with the agents that hold it (one of them loses it on remove).
+    LibrarySkill(&'a Value),
+    /// A heading inside the Skills list, such as "Not on any agent".
+    LibraryHeading(&'static str),
     /// A ready-made bot from the catalog.
     Profile(&'a Value),
     /// A catalog team: a coordinator and the bots it hands work to.

@@ -131,6 +131,9 @@ impl App {
                         ),
                         ConfirmAct::RemoveConnector(id) => self.call("removeConnector", json!({"id": id}), changed),
                         ConfirmAct::RemoveSkill(id) => self.call("removeSkill", json!({"id": id}), changed),
+                        ConfirmAct::RemoveLibrarySkill(id) => {
+                            self.call("deleteLibrarySkills", json!({"ids": [id]}), changed)
+                        },
                         ConfirmAct::DeleteThread(bot, root) => self.call(
                             "deleteThread",
                             json!({"botId": bot, "threadId": root}),

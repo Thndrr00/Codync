@@ -201,6 +201,13 @@ impl App {
                     m.skills = Some(v["items"].as_array().cloned().unwrap_or_default());
                 }
             }
+            Reply::LibrarySkills => {
+                if let Some(Overlay::Market(m)) =
+                    self.overlays.iter_mut().rev().find(|o| matches!(o, Overlay::Market(_)))
+                {
+                    m.library = Some(v["items"].as_array().cloned().unwrap_or_default());
+                }
+            }
             Reply::Catalog => {
                 if let Some(Overlay::Market(m)) =
                     self.overlays.iter_mut().rev().find(|o| matches!(o, Overlay::Market(_)))
@@ -378,6 +385,9 @@ impl App {
                 m.skills.get_or_insert_with(Vec::new);
                 m.error = Some(e);
             }),
+            // An older host has no library: leave it unset so the list keeps the installed skills
+            // and the browsable catalog it already shows.
+            Reply::LibrarySkills => {}
             Reply::CallEntries(call) => {
                 // The call's line folds again with nothing kept, so the next `o` asks again.
                 let lines: Vec<String> = self
@@ -546,6 +556,7 @@ impl App {
                 Overlay::Market(_) | Overlay::Form(_) => {
                     calls.push(("connectors", json!({}), After::Connectors));
                     calls.push(("skills", json!({}), After::Skills));
+                    calls.push(("skillLibrary", json!({}), After::Sheet(Reply::LibrarySkills)));
                 }
                 _ => {}
             }
