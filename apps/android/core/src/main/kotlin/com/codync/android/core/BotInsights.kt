@@ -232,6 +232,7 @@ data class BotInsights(
     val echofilter: InsightEchoFilter = InsightEchoFilter(),
     val mailtriage: InsightMailTriage = InsightMailTriage(),
     val islandplacement: InsightIslandPlacement = InsightIslandPlacement(),
+    val focusdisplay: InsightFocusDisplay = InsightFocusDisplay(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -509,6 +510,16 @@ data class InsightIslandPlacement(
     val placement: String = "", val corner: Boolean = false, val pills: Long = 0,
     val originX: Double = 0.0, val originY: Double = 0.0,
     val snap: String? = null, val tile: Double = 0.0, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of what the focus timer says. */
+@Serializable
+data class InsightFocusDisplay(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val phase: String = "", val paused: Boolean = false, val pill: String = "",
+    val banner: String? = null, val stale: String? = null, val percent: Long = 0,
+    val pausedLine: String = "", val polling: Boolean = false, val line: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

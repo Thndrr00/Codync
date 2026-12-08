@@ -411,6 +411,22 @@ export interface InsightIslandPlacement {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightFocusDisplay {
+  headline: string
+  tone: string
+  icon: string
+  phase: string
+  paused: boolean
+  pill: string
+  banner: string | null
+  stale: string | null
+  percent: number
+  pausedLine: string
+  polling: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3292,6 +3308,7 @@ export interface BotInsights {
   echofilter: InsightEchoFilter
   mailtriage: InsightMailTriage
   islandplacement: InsightIslandPlacement
+  focusdisplay: InsightFocusDisplay
   routines: InsightRoutine[]
   usage: {
     used: number

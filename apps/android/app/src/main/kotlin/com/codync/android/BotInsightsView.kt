@@ -262,6 +262,14 @@ import com.codync.android.design.*
                 row { ValueRow("Pills", islandplacement.pills.toString()) }
                 row { ValueRow("Snap", islandplacement.snap ?: "-") }
             }
+            val focusdisplay = insights.focusdisplay
+            CardSection("Focus pill") {
+                row { Text(focusdisplay.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Pill", focusdisplay.pill) }
+                row { ValueRow("Phase", focusdisplay.phase) }
+                row { ValueRow("Elapsed", "${focusdisplay.percent}%") }
+                row { ValueRow("Paused", if (focusdisplay.paused) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

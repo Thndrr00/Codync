@@ -229,6 +229,7 @@ public struct BotInsights: Decodable, Sendable {
     public let echofilter: InsightEchoFilter
     public let mailtriage: InsightMailTriage
     public let islandplacement: InsightIslandPlacement
+    public let focusdisplay: InsightFocusDisplay
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -682,6 +683,22 @@ public struct InsightMailTriage: Decodable, Sendable {
     public let summary: [InsightSummaryRow]
 }
 
+/// A host-computed summary of what the focus timer says.
+public struct InsightFocusDisplay: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let phase: String
+    public let paused: Bool
+    public let pill: String
+    public let banner: String?
+    public let stale: String?
+    public let percent: Int
+    public let pausedLine: String
+    public let polling: Bool
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
 /// A host-computed summary of where the island lives.
 public struct InsightIslandPlacement: Decodable, Sendable {
     public struct Point: Decodable, Sendable {

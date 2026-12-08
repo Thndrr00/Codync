@@ -142,6 +142,10 @@ struct BotInsightsSection: View {
                     Text(islandplacement.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Placement")): \(islandplacement.placement)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Pills")): \(islandplacement.pills)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let focusdisplay = insights.focusdisplay
+                    Text(focusdisplay.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Pill")): \(focusdisplay.pill)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Elapsed")): \(focusdisplay.percent)%").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

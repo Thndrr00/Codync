@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Píldora del temporizador de Coucou (21 adiciones + UI en 4 clientes)
+
+`bdots_focus_display.rs` añade 18 helpers puros y 3 constantes adaptados de
+`NotchBuddy/Sources/App/CoucoudoroController.swift` de **Coucou**: lo que la cuenta atrás dice en su
+píldora. Da la frase de cada cambio de fase («Focus · Rest»), cuánto dura el aviso, si sigue fresco, lo
+que queda, el texto de la píldora (aviso, reloj o nombre), la pintura que deja una pausa y la de una
+reanudación, si un cambio de ajustes obliga a un tic (solo mientras corre y no está pausado), si toca
+sondeo, cuándo debe dispararse el único temporizador (justo tras el plazo), el estado tras terminar, el
+porcentaje transcurrido, cuándo apagarse (píldora oculta o tiempo agotado en pausa), la línea de la
+pausa, y las líneas y filas de la tarjeta. El endpoint `botInsights` añade el campo `focusdisplay`; la
+sección «Focus pill» se muestra en los cuatro clientes. **Reutiliza `bdots_focus_clock`** (el motor);
+no repite el reloj ni las fases.
+
 ## Esquinas de la isla de Coucou (29 adiciones + UI en 4 clientes)
 
 `bdots_island_placement.rs` añade 17 helpers puros y 12 constantes adaptados de

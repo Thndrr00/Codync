@@ -5818,6 +5818,46 @@ fn island_placement_view() -> Value {
     })
 }
 
+/// What the focus timer says, from Coucou's CoucoudoroController.
+fn focus_display_view() -> Value {
+    use crate::bdots_focus_display as d;
+
+    let (work, _) = crate::bdots_focus_clock::config(None, None);
+    let notice_until = d::notice_until(1_000);
+    let display = d::Display {
+        phase: "work",
+        paused: false,
+        deadline: Some(1_000 + work),
+        paused_remaining: None,
+        notice: Some("workStarts"),
+        notice_until: Some(notice_until),
+    };
+    let paused = d::Display {
+        paused: true,
+        paused_remaining: Some(90_000),
+        deadline: None,
+        notice: None,
+        notice_until: None,
+        ..display.clone()
+    };
+    let state = d::state(&display, 2_000);
+    json!({
+        "headline": format!("{} · {}", state["pill"], d::NOTICE_S),
+        "tone": if paused.paused { "attention" } else { "accent" },
+        "icon": "timer.circle",
+        "phase": display.phase,
+        "paused": display.paused,
+        "pill": state["pill"],
+        "banner": d::banner(&display, 2_000),
+        "stale": d::banner(&display, 9_000),
+        "percent": d::elapsed_percent(&display, 2_000, work),
+        "pausedLine": d::paused_line(&paused),
+        "polling": d::should_poll(&display),
+        "line": d::display_line(&display, 2_000),
+        "summary": d::summary(true, false, d::banner(&display, 2_000).is_some()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6100,6 +6140,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "echofilter": echo_filter_view(),
         "mailtriage": mail_triage_view(),
         "islandplacement": island_placement_view(),
+        "focusdisplay": focus_display_view(),
         "description": description,
         "model": model,
         "provider": provider,
