@@ -541,11 +541,11 @@ impl Routines {
         let now = now_ms();
         let id = body["id"].as_str().map_or_else(|| uuid::Uuid::new_v4().to_string(), str::to_owned);
         let updated = body["id"].is_string();
-        // openbot 0.85.0: a template draft carries `paused: true` (blueprints::draft). The flag is
-        // read by the flow engine, so it takes effect once the routine has steps; a routine without
-        // steps is already stopped by `enabled: false`, which a draft also carries. Accepted on an
-        // update as well as a create: an agent that saves a template draft and later edits that
-        // routine sends the draft back as it received it, pause included.
+        // openbot 0.85.0: a template draft carries `paused: true` (blueprints::draft). Every run
+        // goes through `flow::engine::execute` -> `run_flow`, which checks this flag first, so it
+        // holds a routine with steps and without. Accepted on an update as well as a create: an
+        // agent that saves a template draft and later edits that routine sends the draft back as
+        // it received it, pause included.
         let paused = body["paused"].as_bool();
         let routine = self.change(&hub.store, |s| {
             let old = check::replaced(s, bot, body, &triggers, now)?;
