@@ -230,6 +230,7 @@ public struct BotInsights: Decodable, Sendable {
     public let mailtriage: InsightMailTriage
     public let islandplacement: InsightIslandPlacement
     public let focusdisplay: InsightFocusDisplay
+    public let voicepick: InsightVoicePick
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -699,6 +700,23 @@ public struct InsightFocusDisplay: Decodable, Sendable {
     public let line: String
     public let summary: [InsightSummaryRow]
 }
+
+/// A host-computed summary of which system voice speaks.
+public struct InsightVoicePick: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let voice: String?
+    public let gender: String?
+    public let quality: String
+    public let count: Int
+    public let available: Bool
+    public let label: String?
+    public let usable: Int
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
 /// A host-computed summary of where the island lives.
 public struct InsightIslandPlacement: Decodable, Sendable {
     public struct Point: Decodable, Sendable {

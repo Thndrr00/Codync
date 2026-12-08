@@ -146,6 +146,10 @@ struct BotInsightsSection: View {
                     Text(focusdisplay.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Pill")): \(focusdisplay.pill)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Elapsed")): \(focusdisplay.percent)%").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let voicepick = insights.voicepick
+                    Text(voicepick.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Voice")): \(voicepick.voice ?? "-")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Installed")): \(voicepick.count)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

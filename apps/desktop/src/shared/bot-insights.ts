@@ -427,6 +427,21 @@ export interface InsightFocusDisplay {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightVoicePick {
+  headline: string
+  tone: string
+  icon: string
+  voice: string | null
+  gender: string | null
+  quality: string
+  count: number
+  available: boolean
+  label: string | null
+  usable: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3309,6 +3324,7 @@ export interface BotInsights {
   mailtriage: InsightMailTriage
   islandplacement: InsightIslandPlacement
   focusdisplay: InsightFocusDisplay
+  voicepick: InsightVoicePick
   routines: InsightRoutine[]
   usage: {
     used: number

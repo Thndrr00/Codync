@@ -5858,6 +5858,42 @@ fn focus_display_view() -> Value {
     })
 }
 
+/// Which system voice speaks, from Coucou's VoiceSpeaker.
+fn voice_pick_view() -> Value {
+    use crate::bdots_voice_pick as v;
+
+    let voice = |name: &str, id: &str, lang: &str, quality: &str| v::Voice {
+        name: name.to_owned(),
+        identifier: id.to_owned(),
+        language: lang.to_owned(),
+        quality: quality.to_owned(),
+        gender: String::new(),
+        novelty: false,
+        personal: false,
+    };
+    let voices = vec![
+        voice("Samantha", "com.apple.speech.voice.Samantha", "en-US", "default"),
+        voice("Ava", "com.apple.speech.voice.Ava", "en-US", "premium"),
+        voice("Thomas", "com.apple.speech.voice.Thomas", "fr-FR", "default"),
+    ];
+    let picked = v::best_voice(&voices, "en-US", Some("US"), "female");
+    let state = v::state(&voices, "en-US", "female");
+    json!({
+        "headline": format!("{} · {}", state["line"], v::GENDERS.len()),
+        "tone": if picked.is_some() { "good" } else { "attention" },
+        "icon": "speaker.wave.2",
+        "voice": state["picked"],
+        "gender": v::gender_of(&voices[1]),
+        "quality": picked.as_ref().map_or("none", |voice| voice.quality.as_str()),
+        "count": state["count"],
+        "available": state["available"],
+        "label": v::quality_label("premium"),
+        "usable": v::usable(&voices).len(),
+        "line": state["line"],
+        "summary": v::summary(picked.as_ref(), "female"),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6141,6 +6177,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "mailtriage": mail_triage_view(),
         "islandplacement": island_placement_view(),
         "focusdisplay": focus_display_view(),
+        "voicepick": voice_pick_view(),
         "description": description,
         "model": model,
         "provider": provider,

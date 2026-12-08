@@ -270,6 +270,14 @@ import com.codync.android.design.*
                 row { ValueRow("Elapsed", "${focusdisplay.percent}%") }
                 row { ValueRow("Paused", if (focusdisplay.paused) "Yes" else "No") }
             }
+            val voicepick = insights.voicepick
+            CardSection("Voice") {
+                row { Text(voicepick.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Voice", voicepick.voice ?: "-") }
+                row { ValueRow("Gender", voicepick.gender ?: "-") }
+                row { ValueRow("Quality", voicepick.quality) }
+                row { ValueRow("Installed", voicepick.count.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

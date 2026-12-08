@@ -233,6 +233,7 @@ data class BotInsights(
     val mailtriage: InsightMailTriage = InsightMailTriage(),
     val islandplacement: InsightIslandPlacement = InsightIslandPlacement(),
     val focusdisplay: InsightFocusDisplay = InsightFocusDisplay(),
+    val voicepick: InsightVoicePick = InsightVoicePick(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -501,6 +502,15 @@ data class InsightMailTriage(
     val banned: String? = null, val vip: String? = null, val needsText: Boolean = false,
     val query: List<Long> = emptyList(), val matched: Boolean = false, val line: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of which system voice speaks. */
+@Serializable
+data class InsightVoicePick(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val voice: String? = null, val gender: String? = null, val quality: String = "",
+    val count: Long = 0, val available: Boolean = false, val label: String? = null,
+    val usable: Long = 0, val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of where the island lives. */

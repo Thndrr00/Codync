@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Elección de voz de Coucou (20 adiciones + UI en 4 clientes)
+
+`bdots_voice_pick.rs` añade 15 helpers puros y 5 constantes adaptados de
+`NotchBuddy/Sources/App/Voice/VoiceGenderNames.swift` y `VoiceSpeaker.swift` de **Coucou**: qué voz del
+sistema habla. Da el género cuando macOS no lo dice (por su identificador «siri_female_en-US» o por su
+primer nombre, sin acentos ni mayúsculas, con 45 nombres femeninos y 31 masculinos), qué voces se pueden
+usar (nunca las de novedad ni la voz personal), si una voz habla un idioma («en» toma «en-US»), el rango
+de calidad (premium sobre enhanced sobre la de serie), la mejor voz para un idioma y un género (calidad
+primero, luego la misma región, el otro género si no hay del elegido), cómo se lee en Ajustes («Ava
+(Premium)»), cuántas hay de un género, si un cambio de género aún encuentra voz, y las líneas y filas de
+la tarjeta. El endpoint `botInsights` añade el campo `voicepick`; la sección «Voice» se muestra en los
+cuatro clientes. **Reutiliza `bdots_voice_text`** (las palabras que dice) y `bdots_desk`; no repite la
+conversión de números a texto.
+
 ## Píldora del temporizador de Coucou (21 adiciones + UI en 4 clientes)
 
 `bdots_focus_display.rs` añade 18 helpers puros y 3 constantes adaptados de
