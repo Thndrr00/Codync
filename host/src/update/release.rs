@@ -78,20 +78,35 @@ pub fn verify_manifest(bytes: &[u8], signature: &str, public_key: &str, platform
     Ok(release)
 }
 
+/// How long a download may take with no new byte before it stops. A connection that stays open but
+/// sends nothing would otherwise sit until the whole request's timeout, and say nothing useful.
+const STALL: Duration = Duration::from_mins(2);
+
 pub async fn download(url: &str, limit: usize) -> Result<Vec<u8>> {
-    let mut response = crate::http()
+    // openbot 0.85.0 triage-20291: a download that loses its connection said the address and the socket
+    // error, or only "Download failed. Try again." Now it says the file did not download and to check
+    // the internet connection; a status the server answered with keeps its own reason.
+    const LOST: &str = "The file did not download. Check the internet connection, then try again.";
+    let request = crate::http()
         .get(url)
         .header(reqwest::header::USER_AGENT, concat!("codync-host/", env!("CARGO_PKG_VERSION")))
-        .timeout(Duration::from_mins(3))
-        .send()
-        .await?
+        .send();
+    let mut response = tokio::time::timeout(STALL, request)
+        .await
+        .map_err(|_| anyhow::anyhow!("{LOST}"))?
+        .map_err(|_| anyhow::anyhow!("{LOST}"))?
         .error_for_status()?;
     ensure!(
         response.content_length().is_none_or(|size| size <= limit as u64),
         "update download exceeds the size limit"
     );
     let mut bytes = Vec::new();
-    while let Some(chunk) = response.chunk().await? {
+    loop {
+        let chunk = tokio::time::timeout(STALL, response.chunk())
+            .await
+            .map_err(|_| anyhow::anyhow!("{LOST}"))?
+            .map_err(|_| anyhow::anyhow!("{LOST}"))?;
+        let Some(chunk) = chunk else { break };
         ensure!(bytes.len().saturating_add(chunk.len()) <= limit, "update download exceeds the size limit");
         bytes.extend_from_slice(&chunk);
     }
