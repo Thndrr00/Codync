@@ -10,6 +10,7 @@ import {
   type FlowStep, type StepStatus, type WorkflowBranch, type WorkflowHistoryStep, type WorkflowNode,
   type WorkflowTriggerState,
 } from '../../../lib/routine-flow.ts'
+import { rosterElapsed } from '../../../lib/roster-query'
 import { WorkflowNodeCardBody, WorkflowNodeIcon, workflowCardTitle } from './WorkflowNodeCardBody'
 
 const STATUS_ICON: Record<StepStatus, string> = {
@@ -32,6 +33,32 @@ export function StatusChip({ status }: { status: StepStatus | null }) {
       <Text size="caption">{tr(statusLabel(status))}</Text>
     </HStack>
   )
+}
+
+/**
+ * How long a running step has run, counted from the host's start time so leaving the canvas and
+ * opening it again does not reset it. The card's shared second drives the label; a host that sends
+ * no start time counts from the moment this card first saw the step run. // openbot 085-F17
+ */
+function StepElapsed({ step, now }: { step: FlowStep | null; now: number }) {
+  const [seen, setSeen] = useState<{ id: string; at: number } | null>(null)
+  const runningId = step?.status === 'running' ? step.id : null
+  useEffect(() => {
+    // A step that stops forgets when it was last seen running, so a second run of the same step
+    // starts at zero instead of inheriting the first run's clock.
+    if (!runningId) {
+      setSeen(null)
+      return
+    }
+    setSeen((current) => (current?.id === runningId ? current : { id: runningId, at: Date.now() }))
+  }, [runningId])
+  if (!step || !runningId) return null
+  // A host that sends no start time (or a zero one) leaves this card counting from when it saw the
+  // step go running, so the label never reads as unavailable.
+  const stored = step.startedAt && step.startedAt > 0 ? step.startedAt : null
+  const from = stored ?? (seen?.id === runningId ? seen.at : now)
+  // A host clock ahead of this one must not read as a negative time.
+  return <Text size="caption" tone="secondary">{rosterElapsed(Math.min(from, now), now)}</Text>
 }
 
 /** The week ahead as seven columns, a tick where the routine fires (OpenBot's routine card). */
@@ -110,6 +137,8 @@ interface Props {
   onRename?: (name: string) => void
   /** What the running step is doing, the step before it and how many steps are done. */
   progress?: { activity: string; previous: string; done: number; total: number } | null
+  /** The canvas's shared second, for a running step's elapsed time. */
+  now: number
   /** What this node's output port carries, and whether a line leaves it. */
   carry: 'text' | 'image' | 'file'
   connected: boolean
@@ -129,7 +158,7 @@ interface Props {
 }
 
 /** One node of the canvas: a routine with its week and last runs, a bot with its latest step, or a step that makes a picture or a clip. */
-export function FlowNodeCard({ node, x, y, bot, routine, media, step, unconnected, selected, connectTarget, disabled, onSelect, onDragStart, onPortStart, onKey, onRun, onStop, onMenu, stepName, onRename, progress, carry, connected, matched, workflowNode, trigger, stepDetail, needsNewerApp, onDecide, onBranchStart, onResizeStart }: Props) {
+export function FlowNodeCard({ node, x, y, bot, routine, media, step, unconnected, selected, connectTarget, disabled, onSelect, onDragStart, onPortStart, onKey, onRun, onStop, onMenu, stepName, onRename, progress, now, carry, connected, matched, workflowNode, trigger, stepDetail, needsNewerApp, onDecide, onBranchStart, onResizeStart }: Props) {
   const tr = useTr()
   const title = stepName || (node.kind === 'routine' ? (routine?.routine.name ?? '') : node.kind === 'media' ? tr(mediaTitle(media ?? null)) : node.kind === 'workflow' ? tr(workflowNode ? workflowCardTitle(workflowNode) : 'Workflow step') : (bot?.name ?? tr('Unknown bot')))
   const kindName = node.kind === 'routine' ? tr('Routine') : node.kind === 'media' ? tr(media?.kind === 'video' ? 'Clip step' : 'Picture step') : node.kind === 'workflow' ? tr('Workflow step') : tr('Bot')
@@ -276,7 +305,10 @@ export function FlowNodeCard({ node, x, y, bot, routine, media, step, unconnecte
         </>
       ) : (
         <VStack gap={4} className="flow-node-bottom">
-          <StatusChip status={step?.status ?? null} />
+          <HStack gap={8} align="center">
+            <StatusChip status={step?.status ?? null} />
+            <StepElapsed step={step} now={now} />
+          </HStack>
           {node.kind === 'workflow' && workflowNode ? (
             <WorkflowNodeCardBody node={workflowNode} needsNewerApp={needsNewerApp ?? false} step={stepDetail} trigger={trigger} onDecide={onDecide} />
           ) : null}

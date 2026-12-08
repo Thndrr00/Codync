@@ -35,6 +35,11 @@ export class RoutineFlowStore extends Observable {
   canvas: FlowCanvas | null = null
   loading = false
   busy = false
+  /**
+   * A load that has run past 400 ms while the canvas already shows a copy: the top bar says
+   * "Updating." instead of leaving the old copy looking current. // openbot fce64544a
+   */
+  updating = false
   error: string | null = null
   /** Set when the host has no flow methods (an older host): the canvas hides. */
   unsupported = false
@@ -44,6 +49,7 @@ export class RoutineFlowStore extends Observable {
   /** A folder call's own error: folders are additive, so a refusal never hides the canvas. */
   foldersError: string | null = null
   private sequence = 0
+  private updatingTimer: ReturnType<typeof setTimeout> | null = null
   private disposed = false
 
   botId: string
@@ -62,11 +68,13 @@ export class RoutineFlowStore extends Observable {
 
   /**
    * The tab strip changed workflow. The canvas is dropped first, so the view shows its loading
-   * spinner rather than the previous workflow's steps while the new one is read.
+   * spinner rather than the previous workflow's steps while the new one is read. Only this load
+   * counts: `load` takes the next ticket, so a slow answer for the workflow just left is dropped
+   * and never clears the new one's spinner. // openbot fce64544a
    */
   switchTo(botId: string) {
     if (botId === this.botId) return
-    ++this.sequence
+    this.stopUpdating()
     this.botId = botId
     this.canvas = null
     this.loading = false
@@ -78,6 +86,31 @@ export class RoutineFlowStore extends Observable {
 
   dispose() {
     this.disposed = true
+    this.stopUpdating()
+  }
+
+  private stopUpdating() {
+    if (this.updatingTimer !== null) clearTimeout(this.updatingTimer)
+    this.updatingTimer = null
+    if (this.updating) {
+      this.updating = false
+      this.changed()
+    }
+  }
+
+  /**
+   * A load that already shows a copy of this workflow says "Updating." once it passes 400 ms, so a
+   * slow re-read never leaves an old copy looking current. A first load has no copy to qualify.
+   */
+  private startUpdating(sequence: number) {
+    this.stopUpdating()
+    if (!this.canvas) return
+    this.updatingTimer = setTimeout(() => {
+      this.updatingTimer = null
+      if (sequence !== this.sequence || this.disposed) return
+      this.updating = true
+      this.changed()
+    }, 400)
   }
 
   private fail(error: unknown) {
@@ -90,6 +123,7 @@ export class RoutineFlowStore extends Observable {
     if (this.disposed) return
     const sequence = ++this.sequence
     this.loading = true
+    this.startUpdating(sequence)
     this.changed()
     try {
       const canvas = await (await this.client()).call<FlowCanvas>('routineFlowCanvas', { botId: this.botId })
@@ -102,6 +136,7 @@ export class RoutineFlowStore extends Observable {
     } finally {
       if (sequence === this.sequence && !this.disposed) {
         this.loading = false
+        this.stopUpdating()
         this.changed()
       }
     }

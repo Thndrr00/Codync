@@ -167,6 +167,18 @@ export function FlowCanvasView({ canvas, bots, selection, disabled, onSelect, on
   const viewRef = useRef(view)
   viewRef.current = view
 
+  // One second shared by every running card, and it stops when nothing runs. Each card counts from
+  // its step's own start (the host stamps it), so leaving the canvas and coming back carries on
+  // rather than restarting at zero. // openbot 085-F17
+  const running = canvas.routines.some((card) => card.steps.some((step) => step.status === 'running'))
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!running) return
+    setNow(Date.now())
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [running])
+
   useLayoutEffect(() => {
     const element = viewport.current
     if (!element) return
@@ -605,6 +617,7 @@ export function FlowCanvasView({ canvas, bots, selection, disabled, onSelect, on
               carry={portCarry(raw, media)}
               connected={connectedPorts.has(raw.key)}
               matched={matches(raw.key, name)}
+              now={now}
               workflowNode={workflowNode}
               trigger={trigger}
               stepDetail={stepDetail}

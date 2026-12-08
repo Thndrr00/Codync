@@ -69,6 +69,11 @@ export interface FlowStep {
   results?: FlowMediaResult[]
   createdAt: number
   updatedAt: number
+  /**
+   * Epoch milliseconds the step started running; null before it starts (and on an older host that
+   * sends none). The canvas counts a running step from here, so its clock survives a reload.
+   */
+  startedAt?: number | null
 }
 
 /** One result's state on a step, as the host records it while a batch runs. */

@@ -922,7 +922,13 @@ export function RoutineFlowView({ botId, onExpand }: { botId: string; onExpand?:
         </DropdownMenu>
         <Spacer />
         {onExpand ? <IconButton title={tr('Open the canvas in a larger window')} icon="arrow.up.left.and.arrow.down.right" onClick={onExpand} /> : null}
-        {model.busy || model.loading ? <Spinner /> : null}
+        {model.busy || model.loading ? (
+          <HStack gap={6} align="center">
+            <Spinner />
+            {/* A re-read that runs past 400 ms says so rather than leaving the old copy looking current. */}
+            {model.updating ? <Text size="caption" tone="secondary">{tr('Updating.')}</Text> : null}
+          </HStack>
+        ) : null}
       </HStack>
       {offline ? <Text size="caption" tone="attention">{tr('Offline: the flow is read-only until the computer is reachable.')}</Text> : null}
       {readOnly ? <Text size="caption" tone="attention">{tr('This workflow uses a setting from a newer version of Codync. Update Codync to change it; a manual run still works.')}</Text> : null}
