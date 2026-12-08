@@ -81,19 +81,18 @@ pub fn requested(args: &Value) -> Option<(String, Vec<String>)> {
     (!folders.is_empty() && folders.len() <= MAX_FOLDERS).then_some((agent, folders))
 }
 
-/// `known` plus `granted`, without repeats, in the order they were first given. The request itself
-/// is capped (see [`requested`]); a later grant never drops an earlier one until [`MAX_GRANTED`] is
-/// reached, and then the oldest falls out. Pure.
-pub fn merged(known: Vec<String>, granted: Vec<String>) -> Vec<String> {
+/// `known` plus `granted`, without repeats, in the order they were first given, capped at
+/// [`MAX_GRANTED`]. Answers `None` when the addition would go past the cap: dropping an older grant
+/// would revoke access the person approved earlier, on the strength of a card that named only the
+/// new folders. The request itself is capped too (see [`requested`]). Pure.
+pub fn merged(known: Vec<String>, granted: Vec<String>) -> Option<Vec<String>> {
     let mut all = known;
     for folder in granted {
         if !all.iter().any(|seen| seen == &folder) {
             all.push(folder);
         }
     }
-    let over = all.len().saturating_sub(MAX_GRANTED);
-    all.drain(..over);
-    all
+    (all.len() <= MAX_GRANTED).then_some(all)
 }
 
 /// A bot's granted folders, oldest first; a missing or unreadable row is none.
@@ -165,6 +164,15 @@ pub async fn perform(hub: &Arc<Hub>, source: &BotConfig, args: &Value) -> Result
     if granted.is_empty() {
         return Ok(json!({"granted": [], "refused": refused}));
     }
+    // Checked before the card, so a grant that cannot fit is never offered for approval.
+    let held = load(hub, &agent);
+    if merged(held.clone(), granted.clone()).is_none() {
+        bail!(
+            "this agent would have more than {MAX_GRANTED} folders; it keeps the {} it has, \
+             so nothing was granted",
+            held.len()
+        );
+    }
     let title = if granted.len() == 1 { "Give a folder?".to_owned() } else { "Give folders?".to_owned() };
     let mut detail = format!("{}:\n{}", target.name, granted.join("\n"));
     detail.push_str("\n\nOnly you can approve this: the agent's access never does.");
@@ -185,9 +193,17 @@ pub async fn perform(hub: &Arc<Hub>, source: &BotConfig, args: &Value) -> Result
     if !allowed {
         bail!("the person didn't allow this: no folder was granted");
     }
-    let before = load(hub, &agent);
-    let all = merged(before.clone(), granted);
-    hub.store.kv_set(&key(&agent), &Value::from(all.clone()).to_string())?;
+    // Re-merged against what is stored now: the card may have waited, and another grant in the
+    // meantime must not be overwritten by the list this one was built from.
+    let current = load(hub, &agent);
+    let Some(granted_now) = merged(current.clone(), granted) else {
+        bail!(
+            "this agent would have more than {MAX_GRANTED} folders; it keeps the {} it has, \
+             so nothing was granted",
+            current.len()
+        );
+    };
+    hub.store.kv_set(&key(&agent), &Value::from(granted_now.clone()).to_string())?;
     // The new folders reach the agent's next session. A bot that isn't running needs no restart at
     // all: its next session reads the row and opens with them.
     if let Err(error) = hub.send_cmd(&agent, Cmd::RestartAgent) {
@@ -197,11 +213,11 @@ pub async fn perform(hub: &Arc<Hub>, source: &BotConfig, args: &Value) -> Result
             "the agent isn't running; its next session opens with the new folders"
         );
     }
-    let added: Vec<String> = all.iter().filter(|folder| !before.contains(folder)).cloned().collect();
+    let added: Vec<String> = granted_now.iter().filter(|folder| !current.contains(folder)).cloned().collect();
     if !added.is_empty() {
         notice(hub, &source.id, &format!("Gave {}: {}", target.name, added.join(", ")));
     }
-    Ok(json!({"granted": all, "added": added, "refused": refused}))
+    Ok(json!({"granted": granted_now, "added": added, "refused": refused}))
 }
 
 /// A line in the asking bot's chat, where it works now.
@@ -227,17 +243,22 @@ mod tests {
     }
 
     #[test]
-    fn a_grant_keeps_the_oldest_folders_once_each() {
+    fn a_grant_keeps_every_earlier_folder_and_refuses_to_overflow() {
         let known = vec!["/notes".to_owned(), "/work".to_owned()];
-        assert_eq!(merged(known.clone(), vec!["/notes".to_owned()]), ["/notes", "/work"]);
-        assert_eq!(merged(known, vec!["/vault".to_owned()]), ["/notes", "/work", "/vault"]);
-        // A later grant never drops an earlier one until MAX_GRANTED is reached.
-        let many: Vec<String> = (0..=MAX_FOLDERS).map(|i| format!("/f{i}")).collect();
-        assert_eq!(merged(Vec::new(), many.clone()), many);
-        let too_many: Vec<String> = (0..=MAX_GRANTED).map(|i| format!("/g{i}")).collect();
-        let kept = merged(Vec::new(), too_many);
-        assert_eq!(kept.len(), MAX_GRANTED, "the oldest fall out");
-        assert_eq!(kept.first().map(String::as_str), Some("/g1"));
+        assert_eq!(
+            merged(known.clone(), vec!["/notes".to_owned()]),
+            Some(vec!["/notes".to_owned(), "/work".to_owned()])
+        );
+        assert_eq!(
+            merged(known, vec!["/vault".to_owned()]),
+            Some(vec!["/notes".to_owned(), "/work".to_owned(), "/vault".to_owned()])
+        );
+        // Filling the cap exactly is fine, and repeats inside the request collapse.
+        let full: Vec<String> = (0..MAX_GRANTED).map(|i| format!("/f{i}")).collect();
+        assert_eq!(merged(Vec::new(), full.clone()), Some(full.clone()));
+        assert_eq!(merged(full.clone(), vec!["/f0".to_owned()]), Some(full));
+        // One more would have to revoke an approved grant to fit, so none is made.
+        assert_eq!(merged((0..MAX_GRANTED).map(|i| format!("/f{i}")).collect(), vec!["/new".to_owned()]), None);
     }
 
     #[test]
