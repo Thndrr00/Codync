@@ -16,7 +16,7 @@ what is deliberately left out; it is not a roadmap promise.
 | Policy: named CEL rules, Cedar accepted through a bridge, deny before allow, fail closed, presets, what-if | `host/src/policy` |
 | Governed MCP: the reviewed catalogue decides which tools are writes; a custom server's own read-only hint is never believed; a bot is told which connectors exist and which it holds | `host/src/mcp/classification.rs`, `host/src/market/mod.rs` |
 | API failures as RFC 9457 problem details, keeping the sentence older clients show | `host/src/api/problem.rs` |
-| Idempotent writes: an `Idempotency-Key` makes a repeated API write replay its first answer for 24 hours | `host/src/api/idempotency.rs`, `host/src/store/idempotency.rs` |
+| Idempotent writes: an `Idempotency-Key` header, or `ik` in a channel envelope, makes a repeated API write replay its first answer for 24 hours | `host/src/api/idempotency.rs`, `host/src/store/idempotency.rs` |
 | People, roles, device binding, member-scoped MCP | `host/src/people.rs` |
 | Invites, sessions and member sign-in, including Google, Microsoft or Okta over OpenID Connect | `host/src/members.rs`, `host/src/members/signin` |
 | Routine safeguards: 15-minute floor, 20 enabled, pause after 10 failures | `host/src/routines/guardrails.rs` |
@@ -39,7 +39,8 @@ Earlier F cards (0.58–0.65) are recorded in `docs/guides/openbot-gap-census.md
 - Member accounts with invite links or company email, a Control-scoped
   session tied to a person, and revocation.
 - Member sign-in with Google, Microsoft or Okta over OpenID Connect, with the
-  first administrator from a configured email list ([provider setup](../reference/sign-in-providers.md)).
+  first administrator from a configured email list, offered by the desktop app
+  and the web client ([provider setup](../reference/sign-in-providers.md)).
 - A browser web client in `web/app/app` with a loopback bridge.
 - Per-bot Docker containers with gVisor when available and a local
   fallback, plus Automatic Learning with approval before saving a fact.

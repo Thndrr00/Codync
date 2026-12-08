@@ -108,9 +108,12 @@ pub async fn discover(provider: Provider, issuer: &str) -> Result<Endpoints> {
 /// The endpoints in a discovery document that names `issuer`. A multi-tenant Microsoft
 /// document names the signing-in directory, which `issuer_matches` allows.
 pub fn named(provider: Provider, answer: &Value, issuer: &str) -> Result<Endpoints> {
-    if let Some(named) = answer["issuer"].as_str()
-        && !provider.issuer_matches(named, issuer)
-    {
+    let named = answer["issuer"]
+        .as_str()
+        .map(str::trim)
+        .filter(|named| !named.is_empty())
+        .ok_or_else(|| anyhow::anyhow!("The discovery document names no issuer."))?;
+    if !provider.issuer_matches(named, issuer) {
         bail!("The discovery document names {named}, not {issuer}.");
     }
     let endpoint = |key: &str| {
@@ -188,6 +191,15 @@ mod tests {
         assert!(
             named(Provider::Google, &no_identity, "https://id.example.com").is_err(),
             "without userinfo the account is never confirmed"
+        );
+        let unnamed = json!({
+            "authorization_endpoint": "https://id.example.com/authorize",
+            "token_endpoint": "https://id.example.com/token",
+            "userinfo_endpoint": "https://id.example.com/userinfo",
+        });
+        assert!(
+            named(Provider::Google, &unnamed, "https://id.example.com").is_err(),
+            "a document that names no issuer is never trusted"
         );
     }
 }

@@ -27,9 +27,9 @@ provider. Each has:
 missing part is refused when it is saved, with a sentence naming the part
 ("Google sign-in needs its client secret."), never at somebody's first attempt to
 sign in. Saving fetches the issuer's
-`/.well-known/openid-configuration` and keeps the authorization and token
-endpoints it names; a document naming another issuer, or no https endpoint, is
-refused.
+`/.well-known/openid-configuration` and keeps the authorization, token and
+userinfo endpoints it names; a document naming another issuer (or none), or no
+https endpoint, is refused.
 
 Register this callback with the provider:
 
@@ -53,7 +53,9 @@ company-email paths and offers no provider.
    audience, nonce and expiry.
 3. The provider's own `userinfo` endpoint is read with the access token over TLS.
    Its `sub` must match the ID token's, so an access token issued to another
-   person cannot sign this one in, and its verified email is the account's.
+   person cannot sign this one in, and its verified email is the account's. If
+   `userinfo` can't be reached or read, the sign-in is refused with a sentence
+   saying so.
 4. The person is found by verified email and the ordinary member session is
    started (`start_session`): a device row with Control scope and its bearer
    token, exactly as an invitation does.
@@ -76,13 +78,14 @@ computer, as with the existing member sign-in.
 
 ## Microsoft's email claims
 
-A multi-tenant Microsoft registration may send no `email` claim. Codync then
-reads `upn` and then `preferred_username`. If none of the three is a usable
-address, sign-in is refused and the reason is logged: add `email` as an optional
-claim, or use the directory's GUID as the issuer so only that directory is
-admitted. With `common` as the issuer, the ID token's issuer names the
-signing-in directory rather than `common`; that tenant segment is allowed to
-differ while the fixed host and `/v2.0` suffix still match.
+A multi-tenant Microsoft registration may send no `email` claim. Codync reads
+`email` from `userinfo`, and when it is missing, `upn` and then
+`preferred_username`. If none of the three is a usable address, sign-in is refused
+and the reason is logged: add `email` as an optional claim, or use the
+directory's GUID as the issuer so only that directory is admitted. With `common`
+as the issuer, the ID token's issuer names the signing-in directory rather than
+`common`; that tenant segment is allowed to differ while the fixed host and
+`/v2.0` suffix still match.
 
 ## Security notes
 
@@ -94,10 +97,9 @@ differ while the fixed host and `/v2.0` suffix still match.
 - The ID token's signature is not checked separately: it arrives from the
   issuer's TLS token endpoint as the answer to the code exchange, and the
   issuer, audience, nonce and expiry bind it to this sign-in. The account is
-  then confirmed by the provider's `userinfo` endpoint with the access token
-  over TLS, whose `sub` must match the token's. The account
-  itself is confirmed by the provider's `userinfo` endpoint, read with the
-  access token; its `sub` must be the token's.
+  then confirmed by the provider's `userinfo` endpoint, read with the access
+  token over TLS: its `sub` must match the token's, and its email (with
+  `email_verified`, when the provider states it) is the account's.
 - A member session is still a Control-scoped device on this computer's local
   API; the E2E channel is how a phone pairs instead.
 
@@ -111,6 +113,6 @@ differ while the fixed host and `/v2.0` suffix still match.
 | `memberSignInStart` | this computer | the consent URL and its state |
 | `memberSignInResult` | this computer | pending, the session, or the refusal |
 
-All five are loopback only (`api/devices.rs`). The desktop app offers them; the
-web client connects as the owner through its bridge and has no member sign-in
-surface, and the phone apps pair instead of signing in.
+All five are loopback only (`api/devices.rs`). The desktop app and the web
+client, through its loopback bridge, offer them; the phone apps pair instead of
+signing in.

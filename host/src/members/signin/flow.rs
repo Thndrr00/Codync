@@ -264,8 +264,14 @@ async fn complete(
 /// The account the provider's own userinfo endpoint confirms for `access_token`.
 async fn userinfo(provider: Provider, issuer: &str, access_token: &str) -> Result<Value> {
     let endpoints = super::provider::discover(provider, issuer).await?;
+    read_userinfo(provider, &endpoints.userinfo, access_token).await
+}
+
+/// Reads one userinfo endpoint with the access token: a JSON object is the account's claims,
+/// and no answer, an error status or another body refuses the sign-in.
+pub(super) async fn read_userinfo(provider: Provider, endpoint: &str, access_token: &str) -> Result<Value> {
     let response = crate::http()
-        .get(&endpoints.userinfo)
+        .get(endpoint)
         .bearer_auth(access_token)
         .header("accept", "application/json")
         .timeout(TIMEOUT)
@@ -343,13 +349,13 @@ pub fn check_id_token(
     Ok(())
 }
 
-/// The verified email an ID token names. Microsoft sends `email`, but a multi-tenant
+/// The verified email an account's claims name. Microsoft sends `email`, but a multi-tenant
 /// registration may leave it out, so `upn` and then `preferred_username` stand in.
 pub fn email_from_claims(provider: Provider, claims: &Value) -> Result<String> {
     let microsoft = || usable(claims, "upn").or_else(|| usable(claims, "preferred_username"));
     let email = usable(claims, "email").or_else(|| if provider == Provider::Microsoft { microsoft() } else { None });
     let Some(email) = email else {
-        tracing::warn!(provider = provider.as_str(), "the ID token carried no usable email claim");
+        tracing::warn!(provider = provider.as_str(), "the account's claims carried no usable email");
         bail!(
             "{} didn't send an email address for this account. Add the email claim to the app registration, or sign in with another account.",
             provider.name()

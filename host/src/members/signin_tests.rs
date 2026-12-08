@@ -1,6 +1,6 @@
 //! Tests for member sign-in with an OpenID Connect provider: the setting, the
-//! state/PKCE/issuer/nonce checks, who an email signs in as, and Microsoft's claims.
-//! A child module of `signin` (`docs/reference/sign-in-providers.md`).
+//! state/PKCE/issuer/nonce checks, who an email signs in as, the userinfo confirmation
+//! and Microsoft's claims. A child module of `signin` (`docs/reference/sign-in-providers.md`).
 
 use super::{config, flow, provider::Provider, status};
 use crate::hub::Hub;
@@ -171,6 +171,17 @@ fn a_userinfo_without_an_account_or_a_verified_email_is_refused() {
     assert!(flow::confirmed_identity(&id, &unverified, Provider::Google).is_err());
     let microsoft = json!({"sub": "u-1", "upn": "b@x.com"});
     assert_eq!(flow::confirmed_identity(&json!({}), &microsoft, Provider::Microsoft).unwrap(), "b@x.com");
+}
+
+#[tokio::test]
+async fn an_unreachable_userinfo_is_refused() {
+    // A port that was free a moment ago: nothing listens there, so the request fails at once.
+    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let error = flow::read_userinfo(Provider::Google, &format!("http://127.0.0.1:{port}/userinfo"), "token")
+        .await
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("Can't reach the sign-in provider"), "the refusal says what failed: {error}");
 }
 
 #[test]

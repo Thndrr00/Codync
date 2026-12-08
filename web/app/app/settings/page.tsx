@@ -16,6 +16,7 @@ import { readableError } from "@/lib/host-protocol";
 import { useHost } from "../host-provider";
 import { useTheme, type Theme } from "../theme";
 import { button, ErrorNote, iconButton, PageHeader, surface } from "../ui";
+import { MemberSignInDialog } from "./member-sign-in";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -48,6 +49,7 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
 
   const shownAnalytics = analytics ?? hello?.analytics ?? true;
   const current = hello ? `v${hello.version}` : "—";
@@ -145,6 +147,24 @@ export default function SettingsPage() {
         </section>
 
         <section className="mt-6">
+          <h2 className="mb-2 px-1 text-[11px] font-medium tracking-[0.18em] text-[var(--app-faint)] uppercase">Member sign-in</h2>
+          <div className={`${surface} p-4`}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 max-w-[28rem]">
+                <p className="text-sm font-medium text-[var(--app-text)]">Sign in as a member</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[var(--app-muted)]">
+                  An invitation code, a company email, or one of this computer&apos;s configured Google, Microsoft or Okta
+                  providers. The desktop app has the same sheet under Settings, People.
+                </p>
+              </div>
+              <button type="button" className={button("quiet", "sm")} onClick={() => setSigningIn(true)}>
+                Sign in as a member on this computer
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section className="mt-6">
           <h2 className="mb-2 px-1 text-[11px] font-medium tracking-[0.18em] text-[var(--app-faint)] uppercase">Privacy</h2>
           <div className={`${surface} p-4`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -215,6 +235,7 @@ export default function SettingsPage() {
           Bots, chats, routines, memory and artifacts stay on this computer. Closing the tab changes nothing; the host keeps working.
         </p>
       </div>
+      <MemberSignInDialog open={signingIn} onClose={() => setSigningIn(false)} />
     </div>
   );
 }
