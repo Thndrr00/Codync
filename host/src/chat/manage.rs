@@ -89,6 +89,8 @@ pub fn tools() -> Value {
     if let Some(list) = all.as_array_mut() {
         // OpenBot 0.74.0: deleting other agents needs one owner-approved card.
         list.push(crate::market::bot_deletion::tool());
+        // openbot t3-agent-folder-creation: folders for an agent, on one owner-approved card.
+        list.push(crate::agent::bot::folders::tool());
     }
     all
 }
@@ -116,6 +118,7 @@ pub async fn call(hub: &Arc<Hub>, bot: &str, name: &str, args: &Value) -> Result
         "create_bot" => create(hub, &source, args).await,
         "update_bot" => update(hub, &source, args).await,
         crate::market::bot_deletion::TOOL => crate::market::bot_deletion::perform(hub, &source, args).await,
+        crate::agent::bot::folders::TOOL => crate::agent::bot::folders::perform(hub, &source, args).await,
         _ => bail!("unknown manage tool: {name}"),
     }
 }
@@ -258,15 +261,30 @@ fn text(args: &Value, key: &str) -> Result<Option<String>> {
 /// Why a folder a manager picked cannot become a bot's folder, in the words of the user's Folders setting
 /// (OpenBot t3-agent-folder-creation): it isn't there, it holds Codync's own data, or it holds another
 /// agent's files. `None` when the folder is fine. Pure, so each refusal is testable without a host.
+///
+/// Every path is canonical first: `starts_with` compares components textually, so `/a/b/../data` would
+/// otherwise pass a check that `/a/data` fails, and Windows compares case-insensitively on disk while
+/// this comparison would not.
 fn folder_refusal(folder: &Path, data: &Path, others: &[PathBuf]) -> Option<&'static str> {
     if !folder.is_dir() {
         return Some("no folder is at that path on this computer");
     }
+    let folder = match folder.canonicalize() {
+        Ok(folder) => folder,
+        // It was a directory a moment ago, so this is a permission or a race: refuse rather than let an
+        // unverified path through a check whose whole job is to verify it.
+        Err(_) => return Some("no folder is at that path on this computer"),
+    };
+    let data = data.canonicalize().unwrap_or_else(|_| data.to_path_buf());
     // Codync keeps its database, skills and each bot's workspace under the data folder; none may be a bot's folder.
-    if folder.starts_with(data) {
+    if folder.starts_with(&data) {
         return Some("it holds Codync's data, or the files of other agents");
     }
-    if others.iter().any(|other| folder.starts_with(other) || other.starts_with(folder)) {
+    let overlaps = |other: &PathBuf| {
+        let other = other.canonicalize().unwrap_or_else(|_| other.clone());
+        folder.starts_with(&other) || other.starts_with(&folder)
+    };
+    if others.iter().any(overlaps) {
         return Some("it holds the files of another agent");
     }
     None
@@ -274,7 +292,8 @@ fn folder_refusal(folder: &Path, data: &Path, others: &[PathBuf]) -> Option<&'st
 
 /// The folder a manager gives a new bot, or one it changes, checked the way the user's Folders setting checks
 /// one. Empty keeps a workspace of the bot's own; `except` is the bot being changed, whose own folder is fine.
-fn checked_folder(hub: &Hub, folder: &str, except: Option<&str>) -> Result<String> {
+/// Shared with `agent::bot::folders`, so a granted folder and a bot's own folder obey one rule.
+pub(crate) fn checked_folder(hub: &Hub, folder: &str, except: Option<&str>) -> Result<String> {
     if folder.is_empty() {
         return Ok(String::new());
     }

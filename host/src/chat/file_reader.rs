@@ -6,7 +6,7 @@
 
 use crate::chat::files;
 use crate::hub::Hub;
-use anyhow::{Context as _, Result, anyhow, ensure};
+use anyhow::{Context as _, Result, anyhow, bail, ensure};
 use serde_json::{Value, json};
 use std::io::Read as _;
 use std::path::{Component, Path, PathBuf};
@@ -145,18 +145,35 @@ pub(crate) fn describe(name_or_path: &str, size: u64, header: &[u8]) -> Value {
     answer
 }
 
-/// `read_shared_file`: metadata only, with a size cap and the bot's own folder as the boundary.
+/// The file `call` reads, canonicalized: inside the bot's shared-files folder, or, for a name that
+/// has no file there, a file the bot itself reported, even outside its workspace.
+fn resolve(hub: &Hub, bot: &str, root: &Path, path: &str) -> Result<PathBuf> {
+    let Some(inside) = within(root, path) else {
+        bail!("path is outside this bot's shared files");
+    };
+    if let Ok(real) = inside.canonicalize() {
+        let real_root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+        ensure!(real.starts_with(&real_root), "path is outside this bot's shared files");
+        return Ok(real);
+    }
+    // openbot triage-20466: a link that names only a file opens the file the agent wrote outside its
+    // workspace too. Only paths a finished tool call reported are looked in, never message text.
+    if let Some(found) = crate::agent::bot::file_history::resolve(hub, bot, path) {
+        let real = Path::new(&found).canonicalize().context("that file is gone")?;
+        ensure!(real.is_file(), "only regular files can be read");
+        return Ok(real);
+    }
+    bail!("shared file is missing")
+}
+
+/// `read_shared_file`: metadata only, with a size cap; a bare name reaches a file the bot reported.
 pub fn call(hub: &Hub, bot: &str, args: &Value) -> Result<Value> {
     let path =
         args["path"].as_str().filter(|value| !value.trim().is_empty()).ok_or_else(|| anyhow!("path is required"))?;
     let root = files::root(bot);
-    let resolved = within(&root, path).ok_or_else(|| anyhow!("path is outside this bot's shared files"))?;
     // Resolve symlinks too: a link inside the folder must not point at a file outside it.
-    let real = resolved.canonicalize().context("shared file is missing")?;
-    let real_root = root.canonicalize().unwrap_or_else(|_| root.clone());
-    ensure!(real.starts_with(&real_root), "path is outside this bot's shared files");
+    let real = resolve(hub, bot, &root, path)?;
     let meta = std::fs::metadata(&real).context("shared file is missing")?;
-    ensure!(meta.is_file(), "only regular shared files can be read");
     let size = meta.len();
     ensure!(size <= crate::chat::uploads::MAX_FILE, "shared file is too large to read");
     let mut header = Vec::new();

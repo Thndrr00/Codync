@@ -153,6 +153,8 @@ fn a_folder_is_refused_when_it_cannot_be_an_agents_own() {
     assert!(folder_refusal(&theirs, &data, &others).unwrap().contains("another agent"));
     // A parent of another agent's folder holds its files too.
     assert!(folder_refusal(&dir.join("projects"), &data, &others).unwrap().contains("another agent"));
+    // A path that only reaches Codync's data through `..` is still that folder once resolved.
+    assert!(folder_refusal(&mine.join("../mine/../../data"), &data, &others).unwrap().contains("Codync's data"));
     assert_eq!(folder_refusal(&mine, &data, &others), None);
 
     let free = dir.join("projects/free");

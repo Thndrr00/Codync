@@ -3,7 +3,7 @@
 use super::fast_mode::Listing;
 use super::launch::{claude_meta, launch_commands, select_model, start_agent, start_first, system_prompt};
 use super::mcp_start;
-use super::{Actor, Adapter, Conn, Instructions, codex_names, pi_tools};
+use super::{Actor, Adapter, Conn, Instructions, codex_names, folders, pi_tools};
 use crate::agent::acp::{self, Incoming};
 use crate::agent::own_memory;
 use crate::agent::registry::Candidate;
@@ -103,17 +103,18 @@ impl Actor {
         "[Document conversation] This document has its own conversation. Keep its discussion separate from the main chat and other pages; the current document data accompanies each turn.".into()
     }
 
-    /// What every session request carries: the folder and MCP servers, and the memory folders for an agent that
-    /// takes folders besides its own.
+    /// What every session request carries: the folder and MCP servers, and the folders outside it for an agent
+    /// that takes them (its memory folders, and what the person granted it in a chat).
     fn session_params(&self, servers: &Value, session: Option<&str>) -> Value {
         let mut params = json!({"cwd": self.cfg.cwd, "mcpServers": servers});
         if let Some(sid) = session {
             params["sessionId"] = sid.into();
         }
         if self.conn.as_ref().is_some_and(|c| c.sessions.additional_directories)
-            && crate::chat::memory::switch::enabled(&self.cfg)
+            && let Some(outside) = folders::additional(&self.cfg, &self.hub)
         {
-            params["additionalDirectories"] = json!(memory::files::folders(&self.cfg));
+            // openbot t3-agent-folder-creation: folders the person granted reach the agent here.
+            params["additionalDirectories"] = json!(outside);
         }
         params
     }
@@ -281,6 +282,9 @@ impl Actor {
                         .find_map(|key| self.cfg.model_options.get(key).map(String::as_str));
                 let existing = env.iter().find(|(key, _)| key == "CODEX_CONFIG").map(|(_, value)| value.to_owned());
                 let mut config = codex_effort_config(chosen, existing.as_deref());
+                // openbot 0.85.0 (triage-19982): a Codex agent uses the tools an MCP app adds during
+                // the chat, such as after the app loads more or connects to a service.
+                super::codex_features::apply(&mut config);
                 // Codex's `/compact` takes no instructions: the keep-list is its config's `compact_prompt`.
                 // OpenBot nightly `triage-14587`: a bot at Ask first (no auto-approval for its backend)
                 // starts Codex asking before each command and file change, including routines and channels.
