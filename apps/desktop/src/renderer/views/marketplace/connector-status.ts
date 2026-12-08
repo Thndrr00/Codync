@@ -3,10 +3,11 @@
  * A saved sign-in is not a working one: an `auth` failure or a stored-but-signed-out server is
  * marked "Sign-in needed" instead of showing a generic failure. A sign-in server that refuses to
  * register Codync is marked "Sign-in app needed" and offers the same saved keys as its sign-in app
- * form — no new setting is introduced here.
+ * form — no new setting is introduced here. A server whose failure says it takes an API key is
+ * never offered a sign-in (openbot triage-19923).
  */
 
-import type { InstalledConnector } from './market-models'
+import { keyOnlyFailure, type InstalledConnector } from './market-models'
 
 export const SIGN_IN_NEEDED = 'Sign-in needed'
 /** The sign-in server refused to register Codync, so the server needs its own sign-in app (OpenBot 17363). */
@@ -19,10 +20,14 @@ export interface ConnectorStatus {
   needsSignIn: boolean
 }
 
+const failureLabel = (c: InstalledConnector) => `${c.lastFailure!.kind.toUpperCase()}: ${c.lastFailure!.message}`
+
 /** What the installed row says, and whether it needs a person to sign in. */
 export function connectorStatus(c: InstalledConnector): ConnectorStatus {
+  // openbot triage-19923: a server that takes an API key keeps the host's words, not a sign-in.
+  if (keyOnlyFailure(c)) return { label: failureLabel(c), needsSignIn: false }
   if (c.lastFailure?.kind === 'auth' || c.auth === 'signedOut') return { label: SIGN_IN_NEEDED, needsSignIn: true }
-  if (c.lastFailure) return { label: `${c.lastFailure.kind.toUpperCase()}: ${c.lastFailure.message}`, needsSignIn: false }
+  if (c.lastFailure) return { label: failureLabel(c), needsSignIn: false }
   return { label: c.command ?? c.url ?? c.description ?? '', needsSignIn: false }
 }
 
@@ -43,6 +48,8 @@ export function signInAppRefused(message: string | null | undefined): boolean {
  * failure keep their own row. Values are never in this list, only their names.
  */
 export function signInFieldsOnFailure(c: InstalledConnector, signInApp = false): string[] {
+  // openbot triage-19923: a key-only server needs a key, so its failure is not a sign-in form.
+  if (!signInApp && keyOnlyFailure(c)) return []
   if ((!signInApp && c.lastFailure?.kind !== 'auth') || !c.url) return []
   return [...(c.keys ?? [])].sort()
 }
@@ -51,5 +58,7 @@ export function signInFieldsOnFailure(c: InstalledConnector, signInApp = false):
 export function verifyOutcome(c: InstalledConnector, ok: boolean, failure: string | null = null): string {
   if (ok) return 'Connected'
   if (signInAppRefused(failure)) return SIGN_IN_APP_NEEDED
-  return c.auth === 'signedOut' ? TEST_CONNECTION_SIGN_IN : 'Test connection failed. Check the server and its sign-in.'
+  // openbot triage-19923: a server that takes a key is not waiting for a sign-in.
+  if (c.auth === 'signedOut' && !keyOnlyFailure(c)) return TEST_CONNECTION_SIGN_IN
+  return 'Test connection failed. Check the server and its sign-in.'
 }

@@ -139,6 +139,8 @@ export interface ConnectorFailure {
   kind: 'auth' | 'unreachable' | 'tool'
   message: string
   at: number
+  /** The server takes an API key, so signing in cannot fix it (openbot triage-19923). */
+  keyOnly?: boolean
 }
 
 /** Canonicalizes a project workspace path so Windows/Unix separator & trailing-slash variants match (N16). */

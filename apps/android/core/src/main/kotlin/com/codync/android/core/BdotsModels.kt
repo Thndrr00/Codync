@@ -89,6 +89,8 @@ data class ConnectorFailure(
     val kind: String,
     val message: String,
     val at: Long = 0L,
+    /** The server takes an API key, so signing in cannot fix it (openbot triage-19923). */
+    val keyOnly: Boolean = false,
 )
 
 /** Canonicalizes a project workspace path so Windows/Unix separator & trailing-slash variants match (N16). */

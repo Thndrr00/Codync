@@ -63,7 +63,8 @@ private data class Removal(val id: String, val name: String, val skill: Boolean)
             if (connectors.isEmpty() && skills.isEmpty()) MarketEmpty("shippingbox", "Nothing installed", "Connectors and skills you add show up here.")
             if (connectors.isNotEmpty()) CardSection("Connectors") {
                 for (c in connectors) row {
-                    InstalledRow(c.name, if (c.needsSignIn) "Sign in so bots can use it" else c.command ?: c.url ?: c.description, icon = {
+                    InstalledRow(c.name, c.keyOnlyMessage ?: (if (c.needsSignIn) "Sign in so bots can use it" else c.command ?: c.url ?: c.description),
+                        subtitleLines = if (c.takesKeyOnly) 3 else 1, icon = {
                         if (c.kind == "composio") AppLogo(c.logo, c.name, 32.dp) else ServiceLogo(null, c.name, c.registryName, 32.dp)
                     }, accessory = {
                         SecondaryButton("Tools & requests") { tools = c }
@@ -93,7 +94,7 @@ private data class Removal(val id: String, val name: String, val skill: Boolean)
     CodyncSheet(tools, { tools = null }) { McpToolsSheet(it, state, store) }
 }
 
-@Composable private fun InstalledRow(title: String, subtitle: String, open: (() -> Unit)? = null, icon: @Composable () -> Unit,
+@Composable private fun InstalledRow(title: String, subtitle: String, subtitleLines: Int = 1, open: (() -> Unit)? = null, icon: @Composable () -> Unit,
     accessory: @Composable () -> Unit = {}, remove: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.weight(1f).then(if (open != null) Modifier.plainButton(action = open) else Modifier), verticalAlignment = Alignment.CenterVertically,
@@ -101,7 +102,7 @@ private data class Removal(val id: String, val name: String, val skill: Boolean)
             icon()
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = Type.body, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(tr(subtitle), style = Type.caption, color = Palette.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(tr(subtitle), style = Type.caption, color = Palette.secondary, maxLines = subtitleLines, overflow = TextOverflow.Ellipsis)
             }
         }
         accessory()

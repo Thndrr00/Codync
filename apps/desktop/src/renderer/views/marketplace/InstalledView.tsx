@@ -6,7 +6,7 @@ import { VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useStore } from '../../store/context'
 import { useTr } from '../../lib/use-language'
-import { errorText, needsSignIn, type InstalledConnector } from './market-models'
+import { errorText, keyOnlyFailure, needsSignIn, type InstalledConnector } from './market-models'
 import {
   connectorStatus,
   SIGN_IN_APP_NEEDED,
@@ -168,7 +168,7 @@ export function InstalledView({ back, connectorId }: { back: () => void; connect
                               ) : null}
                               {off ? <Button kind="secondary" disabled={turningOn === c.id || bots.length === 0} onClick={() => void turnOn(c)}>{turningOn === c.id ? tr('Turning on…') : tr('Turn on')}</Button> : null}
                               {custom ? <Button kind="secondary" onClick={toggleValues}>{tr(valuesFor === c.id ? 'Hide values' : 'Values')}</Button> : null}
-                              {signingIn === c.id ? <Spinner /> : (needsSignIn(c) || c.lastFailure?.kind === 'auth') ? <Button onClick={() => void signIn(c.id)}>{c.lastFailure?.kind === 'auth' ? 'Re-authenticate' : 'Sign in'}</Button> : null}
+                              {signingIn === c.id ? <Spinner /> : !keyOnlyFailure(c) && (needsSignIn(c) || c.lastFailure?.kind === 'auth') ? <Button onClick={() => void signIn(c.id)}>{c.lastFailure?.kind === 'auth' ? 'Re-authenticate' : 'Sign in'}</Button> : null}
                               {testing === c.id ? <Spinner /> : <Button kind="secondary" onClick={() => void test(c)}>Test connection</Button>}
                               <Button kind="secondary" onClick={() => setTools(c)}>Tools &amp; requests</Button>
                               <RemoveButton title={c.name} onClick={() => setRemoving({ id: c.id, name: c.name, isSkill: false })} />

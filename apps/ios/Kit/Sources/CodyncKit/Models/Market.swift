@@ -20,8 +20,23 @@ public struct InstalledConnector: Codable, Hashable, Sendable, Identifiable {
     public var auth: String?
     /// Set up with a token that a sign-in can replace (GitHub); absent from older hosts.
     public var canSignIn: Bool?
+    /// Last MCP connection/tool failure classified by the computer (Idea 50); absent from older hosts.
+    public var lastFailure: ConnectorFailure?
 
-    public var needsSignIn: Bool { auth == "signedOut" }
+    public var needsSignIn: Bool { auth == "signedOut" && !takesKeyOnly }
+
+    /// The server takes an API key: signing in cannot fix it, so its own failure is shown instead (openbot triage-19923).
+    public var takesKeyOnly: Bool { lastFailure?.keyOnly == true }
+    public var keyOnlyMessage: String? { takesKeyOnly ? lastFailure?.message : nil }
+}
+
+/// A connector's last failure, classified by the computer. Its words are shown as they are.
+public struct ConnectorFailure: Codable, Hashable, Sendable {
+    public var kind: String
+    public var message: String
+    public var at: Int
+    /// The server takes an API key, so signing in cannot fix it (openbot triage-19923).
+    public var keyOnly: Bool?
 }
 
 /// Where a connector's sign-in page is and who catches its return: `app` (the phone's

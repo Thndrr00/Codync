@@ -8,7 +8,7 @@ import { parseRef } from '../../shared/bot-ref.ts'
 import { Observable } from '../lib/observable.ts'
 import type { AppModel } from './app-model'
 import type { FlowCanvas } from '../lib/routine-flow'
-import type { InstalledConnector } from '../views/marketplace/market-models'
+import { keyOnlyFailure, needsSignIn, type InstalledConnector } from '../views/marketplace/market-models'
 import { islandThreadNavigation } from './island-thread-navigation.ts'
 import { revealOwnedSetupTerminal } from '../views/marketplace/setup-terminal-owners.ts'
 
@@ -117,7 +117,7 @@ export class IslandIntegrationsStore extends Observable {
         ...this.value!, loading: false, fetchedAt: Date.now(), errors, github: github ? projectIslandGitHub(github) : null,
         terminals: terminal.sessions.filter((session) => session.backend === bot.backend || session.step === 'node').slice(0, 10).map((session) => ({ id: session.id, backend: session.backend, step: session.step, exitCode: session.exitCode })),
         memories: memory.beliefs.filter((belief) => belief.confidence === 'low').slice(0, 10).map((belief) => ({ file: belief.file, shared: belief.shared, description: belief.description?.slice(0, 180) ?? null, confirmed: belief.confirmed })),
-        connectors: connector.items.filter((item) => item.auth === 'signedOut' || item.lastFailure).slice(0, 30).map((item) => ({ id: item.id, name: item.name, auth: item.auth ?? 'none', failure: item.lastFailure?.kind ?? null })),
+        connectors: connector.items.filter((item) => needsSignIn(item) || (!!item.lastFailure && !keyOnlyFailure(item))).slice(0, 30).map((item) => ({ id: item.id, name: item.name, auth: item.auth ?? 'none', failure: item.lastFailure?.kind ?? null })),
         artifacts, delegations: delegation.requests.slice(0, 30).map((item) => ({ id: item.id, from: item.from, to: item.to, at: item.at })),
         upcoming: flow.routines.flatMap((card) => card.upcomingRuns.filter((at) => Number.isFinite(at) && at > Date.now()).map((at) => ({ id: card.routine.id, name: card.routine.name, at }))).sort((a, b) => a.at - b.at).slice(0, 10),
         bookmarks: bookmarks.bookmarks.filter((item) => item.botId === ref.botId).slice(0, 10).map((item) => ({ id: item.id, entryId: item.entryId, threadId: item.threadId ?? null, title: (item.note || item.preview || item.author).slice(0, 180) })),

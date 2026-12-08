@@ -68,3 +68,23 @@ test("the sign-in app form shows a remote server's saved keys, even without an a
   assert.deepEqual(signInFieldsOnFailure(saved, true), ['client_id', 'token'])
   assert.deepEqual(signInFieldsOnFailure({ ...saved, url: null }, true), [], 'a local server has no sign-in app')
 })
+
+test('a server that takes an API key is never offered a sign-in', () => {
+  const keyOnly = connector({
+    auth: 'signedOut',
+    url: 'https://x.test/mcp',
+    keys: ['Authorization'],
+    lastFailure: { kind: 'auth', message: 'This server takes an API key, not a sign-in.', at: 1, keyOnly: true },
+  })
+  assert.deepEqual(connectorStatus(keyOnly), {
+    label: 'AUTH: This server takes an API key, not a sign-in.',
+    needsSignIn: false,
+  })
+  assert.deepEqual(signInFieldsOnFailure(keyOnly), [], 'no sign-in app form for a key-only server')
+  assert.equal(verifyOutcome(keyOnly, false), 'Test connection failed. Check the server and its sign-in.')
+  assert.deepEqual(
+    connectorStatus({ ...keyOnly, lastFailure: { ...keyOnly.lastFailure!, keyOnly: false } }),
+    { label: SIGN_IN_NEEDED, needsSignIn: true },
+    'any other auth failure still needs a sign-in',
+  )
+})

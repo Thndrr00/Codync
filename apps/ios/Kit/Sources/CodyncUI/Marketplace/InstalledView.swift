@@ -39,8 +39,9 @@ struct InstalledView: View {
             if !model.installedConnectors.isEmpty {
                 CardSection("Connectors") {
                     ForEach(model.installedConnectors) { c in
-                        InstalledRow(title: c.name, subtitle: c.needsSignIn ? "Sign in so bots can use it"
-                            : c.canSignIn == true ? "Sign in instead of using a saved token" : c.command ?? c.url ?? c.description) {
+                        InstalledRow(title: c.name, subtitle: c.keyOnlyMessage ?? (c.needsSignIn ? "Sign in so bots can use it"
+                            : c.canSignIn == true ? "Sign in instead of using a saved token" : c.command ?? c.url ?? c.description),
+                            subtitleLines: c.takesKeyOnly ? 3 : 1) {
                             if c.kind == "composio" {
                                 AppLogo(url: c.logo, name: c.name, size: 32)
                             } else {
@@ -49,7 +50,7 @@ struct InstalledView: View {
                         } accessory: {
                             if signingIn == c.id {
                                 Spinner()
-                            } else if c.needsSignIn || c.canSignIn == true {
+                            } else if !c.takesKeyOnly, c.needsSignIn || c.canSignIn == true {
                                 Button(L10n.tr("Sign in")) { signIn(c.id) }
                                     .buttonStyle(PrimaryButtonStyle())
                                     .controlSize(.small)
@@ -125,6 +126,8 @@ private struct EmptyState: View {
 private struct InstalledRow<Icon: View, Accessory: View>: View {
     let title: String
     let subtitle: String
+    /// Lines the subtitle may use; the API-key failure message needs more than one.
+    var subtitleLines = 1
     /// Opens the item's details from its name.
     var open: (() -> Void)?
     @ViewBuilder let icon: Icon
@@ -156,7 +159,7 @@ private struct InstalledRow<Icon: View, Accessory: View>: View {
             icon
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).foregroundStyle(Palette.text).lineLimit(1)
-                Text(L10n.tr(subtitle)).font(.caption).foregroundStyle(Palette.secondary).lineLimit(1)
+                Text(L10n.tr(subtitle)).font(.caption).foregroundStyle(Palette.secondary).lineLimit(subtitleLines)
             }
         }
         .contentShape(Rectangle())

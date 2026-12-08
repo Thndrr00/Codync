@@ -25,7 +25,10 @@ export interface InstalledConnector {
   lastFailure?: ConnectorFailure | null
 }
 
-export const needsSignIn = (c: InstalledConnector) => c.auth === 'signedOut'
+/** A server whose failure says it takes an API key: signing in cannot fix it (openbot triage-19923). */
+export const keyOnlyFailure = (c: InstalledConnector) => c.lastFailure?.keyOnly === true
+
+export const needsSignIn = (c: InstalledConnector) => !keyOnlyFailure(c) && c.auth === 'signedOut'
 
 /** The computer's X account (host/src/x): who answers there, and how far the poller got. Never a token. */
 export interface XStatus {
