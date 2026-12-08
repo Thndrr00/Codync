@@ -6237,6 +6237,39 @@ fn caption_box_view() -> Value {
     })
 }
 
+/// Questions waiting for an answer, from Coucou's QuestionQueue.
+fn question_queue_view() -> Value {
+    use crate::bdots_question_queue as q;
+
+    let mut queue = q::Queue::new();
+    queue.enqueue(q::Queued::new("q1", "s1", "integration_claude", "Codync", "Which pill?", 1_000));
+    queue.enqueue(q::Queued::new("q2", "s2", "integration_claude", "Codync", "Which playlist?", 2_000));
+    queue.enqueue(q::Queued::new("q3", "s3", "agent_cursor", "web", "Send it?", 3_000));
+    let state = q::state(&queue);
+    json!({
+        "headline": format!("{} · {}", state["count"], state["pill"]),
+        "tone": if queue.len() >= q::MAX_PENDING { "attention" } else { "accent" },
+        "icon": "questionmark.bubble",
+        "count": state["count"],
+        "head": state["head"],
+        "pill": state["pill"],
+        "record": state["record"],
+        "slot": state["slot"],
+        "full": state["full"],
+        "free": q::MAX_PENDING.saturating_sub(queue.len()),
+        "max": q::MAX_PENDING,
+        "claudeCount": queue.for_pill("integration_claude").len(),
+        "secondSlot": queue.entry("q2").map(|entry| entry.slot),
+        "secondRecord": queue.entry("q2").map(q::Queued::phone_record_id),
+        "cursorRecord": queue.entry("q3").map(q::Queued::phone_record_id),
+        "timeout": q::TIMEOUT_MS,
+        "left": queue.head().map(|entry| q::time_left(entry, 4_000)),
+        "timedOut": q::timed_out(&queue, 130_000).len(),
+        "line": state["line"],
+        "summary": q::summary(&queue),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6531,6 +6564,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "entityresolve": entity_resolve_view(),
         "voiceintents": voice_intents_view(),
         "captionbox": caption_box_view(),
+        "questionqueue": question_queue_view(),
         "description": description,
         "model": model,
         "provider": provider,

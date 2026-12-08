@@ -358,6 +358,14 @@ import com.codync.android.design.*
                 row { ValueRow("More", if (captionbox.more) "Yes" else "No") }
                 row { ValueRow("Hides in", "${captionbox.hidesIn} ms") }
             }
+            val questionqueue = insights.questionqueue
+            CardSection("Waiting answers") {
+                row { Text(questionqueue.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Waiting", "${questionqueue.count} / ${questionqueue.max}") }
+                row { ValueRow("Question", questionqueue.head ?: "-") }
+                row { ValueRow("On", questionqueue.pill ?: "-") }
+                row { ValueRow("Timeout", "${questionqueue.timeout} ms") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

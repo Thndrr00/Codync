@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Cola de preguntas de Coucou (29 adiciones + UI en 4 clientes)
+
+`bdots_question_queue.rs` añade 23 helpers y métodos, 3 constantes y 3 tipos adaptados de
+`NotchBuddy/Sources/App/QuestionQueue.swift` de **Coucou**: las preguntas que esperan respuesta, una por
+sesión detrás de una píldora. Da la cola FIFO (la primera es la que muestra la tarjeta), el cupo de cinco
+con su rechazo al llenarse, el reparto de registros por píldora (el primero es la píldora misma, los demás
+«píldora#q2», «píldora#q3»; una sesión que salió a su propia píldora usa la de esa), el reemplazo por
+sesión (una pregunta nueva ocupa el sitio y el registro de la anterior, y la anterior vuelve para que su
+terminal reciba respuesta), la píldora donde se muestra, los 120 s de espera con sus preguntas caducadas
+y el tiempo que queda, y las líneas y filas de la tarjeta. El endpoint `botInsights` añade el campo
+`questionqueue`; la sección «Waiting answers» se muestra en los cuatro clientes. **No duplica
+`bdots_agent_input`**: aquel lee el contenido de la pregunta, este lleva la cola de las pendientes.
+
 ## Cápsula de subtítulos de Coucou (30 adiciones + UI en 4 clientes)
 
 `bdots_caption_box.rs` añade 19 helpers puros y 11 constantes adaptados de

@@ -190,6 +190,10 @@ struct BotInsightsSection: View {
                     Text(captionbox.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Heard")): \(captionbox.heard.isEmpty ? "-" : captionbox.heard)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("More")): \(captionbox.more ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let questionqueue = insights.questionqueue
+                    Text(questionqueue.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Question")): \(questionqueue.head ?? "-")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Waiting")): \(questionqueue.count) / \(questionqueue.max)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

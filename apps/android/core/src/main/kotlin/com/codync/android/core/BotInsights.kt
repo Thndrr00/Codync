@@ -244,6 +244,7 @@ data class BotInsights(
     val entityresolve: InsightEntityResolve = InsightEntityResolve(),
     val voiceintents: InsightVoiceIntents = InsightVoiceIntents(),
     val captionbox: InsightCaptionBox = InsightCaptionBox(),
+    val questionqueue: InsightQuestionQueue = InsightQuestionQueue(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -532,6 +533,17 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the questions waiting for an answer. */
+@Serializable
+data class InsightQuestionQueue(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val count: Long = 0, val head: String? = null, val pill: String? = null, val record: String? = null,
+    val slot: Long? = null, val full: Boolean = false, val free: Long = 0, val max: Long = 0,
+    val claudeCount: Long = 0, val secondSlot: Long? = null, val secondRecord: String? = null,
+    val cursorRecord: String? = null, val timeout: Long = 0, val left: Long? = null,
+    val timedOut: Long = 0, val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of the caption capsule under the island. */

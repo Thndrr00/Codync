@@ -241,6 +241,7 @@ public struct BotInsights: Decodable, Sendable {
     public let entityresolve: InsightEntityResolve
     public let voiceintents: InsightVoiceIntents
     public let captionbox: InsightCaptionBox
+    public let questionqueue: InsightQuestionQueue
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -751,6 +752,30 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the questions waiting for an answer.
+public struct InsightQuestionQueue: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let count: Int
+    public let head: String?
+    public let pill: String?
+    public let record: String?
+    public let slot: Int?
+    public let full: Bool
+    public let free: Int
+    public let max: Int
+    public let claudeCount: Int
+    public let secondSlot: Int?
+    public let secondRecord: String?
+    public let cursorRecord: String?
+    public let timeout: Int
+    public let left: Int?
+    public let timedOut: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }
