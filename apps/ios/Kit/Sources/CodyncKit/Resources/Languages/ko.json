@@ -2972,5 +2972,10 @@
   "Opening X…": "X를 여는 중…",
   "Sign in to X": "X에 로그인",
   "Waiting for the browser…": "브라우저를 기다리는 중…",
-  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "에이전트는 자신을 멘션한 당신의 게시물 답글에 답합니다. 스스로 게시하거나 좋아요를 누르거나 팔로우하는 일은 없습니다."
+  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "에이전트는 자신을 멘션한 당신의 게시물 답글에 답합니다. 스스로 게시하거나 좋아요를 누르거나 팔로우하는 일은 없습니다.",
+  "No agent has this skill. It is removed from this computer.": "이 스킬을 가진 에이전트가 없습니다. 이 컴퓨터에서 제거됩니다.",
+  "{name} stops using this skill.": "{name}이(가) 이 스킬 사용을 중단합니다.",
+  "{name} and {count} more stop using this skill.": "{name} 외 {count}개가 이 스킬 사용을 중단합니다.",
+  "Not on any agent": "에이전트 없음",
+  "not on any agent": "에이전트 없음"
 }

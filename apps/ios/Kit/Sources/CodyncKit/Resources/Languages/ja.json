@@ -2972,5 +2972,10 @@
   "Opening X…": "X を開いています…",
   "Sign in to X": "X にサインイン",
   "Waiting for the browser…": "ブラウザーを待っています…",
-  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "エージェントは、自分をメンションしたあなたの投稿への返信に回答します。自分から投稿、いいね、フォローすることはありません。"
+  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "エージェントは、自分をメンションしたあなたの投稿への返信に回答します。自分から投稿、いいね、フォローすることはありません。",
+  "No agent has this skill. It is removed from this computer.": "このスキルを持つエージェントはありません。このコンピューターから削除されます。",
+  "{name} stops using this skill.": "{name} はこのスキルの使用を停止します。",
+  "{name} and {count} more stop using this skill.": "{name} ともう {count} 体がこのスキルの使用を停止します。",
+  "Not on any agent": "どのエージェントにもなし",
+  "not on any agent": "どのエージェントにもなし"
 }

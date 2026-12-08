@@ -949,5 +949,10 @@
   "Opening X…": "جارٍ فتح X…",
   "Sign in to X": "تسجيل الدخول إلى X",
   "Waiting for the browser…": "بانتظار المتصفح…",
-  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "يجيب الوكيل على الردود على منشوراتك التي تذكره. وهو لا ينشر ولا يعجب ولا يتابع من تلقاء نفسه."
+  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "يجيب الوكيل على الردود على منشوراتك التي تذكره. وهو لا ينشر ولا يعجب ولا يتابع من تلقاء نفسه.",
+  "No agent has this skill. It is removed from this computer.": "لا يوجد وكيل يملك هذه المهارة. ستُزال من هذا الكمبيوتر.",
+  "{name} stops using this skill.": "سيتوقف {name} عن استخدام هذه المهارة.",
+  "{name} and {count} more stop using this skill.": "سيتوقف {name} و{count} غيره عن استخدام هذه المهارة.",
+  "Not on any agent": "ليس على أي وكيل",
+  "not on any agent": "ليس على أي وكيل"
 }

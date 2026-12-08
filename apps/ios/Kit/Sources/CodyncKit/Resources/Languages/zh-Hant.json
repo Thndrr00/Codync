@@ -2972,5 +2972,10 @@
   "Opening X…": "正在開啟 X…",
   "Sign in to X": "登入 X",
   "Waiting for the browser…": "正在等待瀏覽器…",
-  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "智慧體會回覆提及它的你的貼文下的回覆。它絕不會自行發文、按讚或追蹤。"
+  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "智慧體會回覆提及它的你的貼文下的回覆。它絕不會自行發文、按讚或追蹤。",
+  "No agent has this skill. It is removed from this computer.": "沒有智慧體擁有這個技能。它將從這台電腦移除。",
+  "{name} stops using this skill.": "{name} 將不再使用這個技能。",
+  "{name} and {count} more stop using this skill.": "{name} 和另外 {count} 個將不再使用這個技能。",
+  "Not on any agent": "未在任何智慧體上",
+  "not on any agent": "未在任何智慧體上"
 }

@@ -2972,5 +2972,10 @@
   "Opening X…": "Открываем X…",
   "Sign in to X": "Войти в X",
   "Waiting for the browser…": "Ждём браузер…",
-  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "Агент отвечает на ответы к вашим публикациям, где его упомянули. Он никогда не публикует, не ставит лайки и не подписывается сам."
+  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "Агент отвечает на ответы к вашим публикациям, где его упомянули. Он никогда не публикует, не ставит лайки и не подписывается сам.",
+  "No agent has this skill. It is removed from this computer.": "Ни у одного агента нет этого навыка. Он будет удалён с этого компьютера.",
+  "{name} stops using this skill.": "{name} перестанет использовать этот навык.",
+  "{name} and {count} more stop using this skill.": "{name} и ещё {count} перестанут использовать этот навык.",
+  "Not on any agent": "Ни у одного агента",
+  "not on any agent": "ни у одного агента"
 }

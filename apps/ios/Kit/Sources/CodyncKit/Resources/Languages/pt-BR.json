@@ -2972,5 +2972,10 @@
   "Opening X…": "Abrindo o X…",
   "Sign in to X": "Entrar no X",
   "Waiting for the browser…": "Aguardando o navegador…",
-  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "O agente responde às respostas das suas publicações que o mencionam. Ele nunca publica, curte ou segue por conta própria."
+  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "O agente responde às respostas das suas publicações que o mencionam. Ele nunca publica, curte ou segue por conta própria.",
+  "No agent has this skill. It is removed from this computer.": "Nenhum agente tem esta habilidade. Ela será removida deste computador.",
+  "{name} stops using this skill.": "{name} para de usar esta habilidade.",
+  "{name} and {count} more stop using this skill.": "{name} e mais {count} param de usar esta habilidade.",
+  "Not on any agent": "Em nenhum agente",
+  "not on any agent": "em nenhum agente"
 }

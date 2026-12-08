@@ -2972,5 +2972,10 @@
   "Opening X…": "X wird geöffnet…",
   "Sign in to X": "Bei X anmelden",
   "Waiting for the browser…": "Warten auf den Browser…",
-  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "Der Agent antwortet auf Antworten zu deinen Beiträgen, die ihn nennen. Er veröffentlicht, liket oder folgt nie von selbst."
+  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "Der Agent antwortet auf Antworten zu deinen Beiträgen, die ihn nennen. Er veröffentlicht, liket oder folgt nie von selbst.",
+  "No agent has this skill. It is removed from this computer.": "Kein Agent hat diese Fähigkeit. Sie wird von diesem Computer entfernt.",
+  "{name} stops using this skill.": "{name} verwendet diese Fähigkeit nicht mehr.",
+  "{name} and {count} more stop using this skill.": "{name} und {count} weitere verwenden diese Fähigkeit nicht mehr.",
+  "Not on any agent": "Bei keinem Agenten",
+  "not on any agent": "bei keinem Agenten"
 }
