@@ -463,3 +463,31 @@ fn a_rate_limit_waits_for_its_reset_but_never_past_the_cap() {
     assert_eq!(worker::rate_limit_wait(&far, &ep, now), ep.max_wait, "one pass holds the line at most 15 min");
     assert_eq!(worker::rate_limit_wait(&client::Limited { reset: None }, &ep, now), ep.retry);
 }
+
+// MARK: posting an answer
+
+/// The token is read again right before the reply is posted, because a mention that waited on its
+/// bot can outlive the account the poll started with. A sign-in or a new agent assignment replaces
+/// the account in that window, and the batch's unexpired token belongs to the old one.
+#[tokio::test]
+async fn a_token_for_an_account_that_was_replaced_is_not_used() {
+    let store = vault_store();
+    let started_with = account();
+    save(&store, &started_with).expect("saved");
+    // Same account, still unexpired: the token it already holds is the right one.
+    assert_eq!(access(&store, &client::Endpoint::x(), &started_with).await.expect("access"), "access");
+
+    let mut replaced = started_with.clone();
+    replaced.generation = "g2".into();
+    save(&store, &replaced).expect("replaced");
+    let error = access(&store, &client::Endpoint::x(), &started_with).await.expect_err("the old account is gone");
+    assert!(
+        error.to_string().contains("changed before this answer was posted"),
+        "the reply is refused, not posted from the old account: {error}"
+    );
+
+    // Signed out altogether: there is no token to post with.
+    clear(&store).expect("cleared");
+    let error = access(&store, &client::Endpoint::x(), &replaced).await.expect_err("nothing is connected");
+    assert!(error.to_string().contains("no longer connected"), "{error}");
+}

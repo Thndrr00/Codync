@@ -107,7 +107,18 @@ fn assigned_bot_ok(hub: &Hub, bot_id: &str) -> Result<()> {
 
 /// The access token to use now, renewed first when it is near its expiry. The account is re-read
 /// under the connector lock so two callers never renew with the same refresh token.
+///
+/// The generation is checked before the token is used, not only before it is renewed: one mention
+/// can wait ten minutes for its bot, and a sign-in or a new agent assignment in that window
+/// replaces the account. Returning the batch's unexpired token would post the answer from an
+/// account the person has already left.
 async fn access(store: &Store, ep: &Endpoint, expected: &Account) -> Result<String> {
+    {
+        let current = load(store)?.context("The X account is no longer connected.")?;
+        if current.generation != expected.generation {
+            bail!("The X account changed before this answer was posted.");
+        }
+    }
     if !expected.access_token.is_empty() && crate::store::now_ms() + RENEW_AHEAD_MS < expected.expires_at {
         return Ok(expected.access_token.clone());
     }
