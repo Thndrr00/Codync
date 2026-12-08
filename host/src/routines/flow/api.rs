@@ -1126,7 +1126,9 @@ pub fn call(hub: &Arc<Hub>, method: &str, b: &Value) -> Result<Option<Value>> {
         "workflowRun" | "workflowRunDetail" => {
             let run_id = id_arg(b, "runId")?;
             let steps = hub.store.flow_run_steps(run_id)?;
-            json!({"run": {"id": run_id}, "steps": steps})
+            // openbot 0.85.0: each step carries `startedAt`, so a client that reopens the canvas
+            // counts a running step's timer from when it started.
+            json!({"run": {"id": run_id}, "steps": steps.iter().map(canvas::step_json).collect::<Vec<_>>()})
         }
         "retryWorkflowStep" | "workflowRetryStep" => {
             let step_id = id_arg(b, "stepId")?;

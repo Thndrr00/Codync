@@ -120,6 +120,9 @@ pub fn draft(args: &Value) -> Result<Value> {
         output
     };
     Ok(json!({"name": blueprint.title, "instruction": instruction, "enabled": false,
+        // openbot 0.85.0: a template with a trigger starts paused, so its schedule cannot fire
+        // before the person has looked at it and pressed Resume.
+        "paused": super::flow::template_starts_paused(),
         "triggers": [{"type":"cron", "expression": expression, "timeZone": zone}], "outputs": outputs}))
 }
 
@@ -147,6 +150,8 @@ mod tests {
         for blueprint in &CATALOG.blueprints {
             let result = draft(&json!({"template":blueprint.key,"timeZone":"America/Mexico_City"})).unwrap();
             assert_eq!(result["enabled"], false);
+            // openbot 0.85.0: every blueprint carries a clock trigger, so its draft starts paused.
+            assert_eq!(result["paused"], true);
             assert_ne!(result["instruction"].as_str().unwrap(), "");
             assert_eq!(result["triggers"][0]["timeZone"], "America/Mexico_City");
         }

@@ -5,7 +5,7 @@ use super::{document, folders, format, groups, nodes, output_template, pause, tr
 use crate::LockExt;
 use crate::hub::{Hub, flows::flow_event};
 use crate::routines::{Routine, Routines, Run, public};
-use crate::store::{FlowPosition, Store, flow_steps, now_ms};
+use crate::store::{FlowPosition, FlowStep, StepStatus, Store, flow_steps, now_ms};
 use anyhow::Result;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashSet};
@@ -59,6 +59,22 @@ pub fn workflow_graph(
     json!({ "nodes": points, "edges": edges, "strokes": strokes })
 }
 
+/// OpenBot 0.85.0: the time a running step started, read from the saved row (it is stamped when the
+/// step leaves `queued`), so a client that leaves the canvas and opens it again counts from that
+/// moment instead of from zero. A step that is not running has no start time.
+pub fn step_started_at(step: &FlowStep) -> Option<i64> {
+    (step.status == StepStatus::Running).then_some(step.updated_at)
+}
+
+/// A step as a client reads it, with `startedAt` beside the saved times.
+pub fn step_json(step: &FlowStep) -> Value {
+    let mut value = serde_json::to_value(step).unwrap_or(Value::Null);
+    if let (Some(at), Some(object)) = (step_started_at(step), value.as_object_mut()) {
+        object.insert("startedAt".to_owned(), json!(at));
+    }
+    value
+}
+
 impl Routines {
     fn flow_routine(&self, hub: &Hub, store: &Store, r: &Routine, now: i64) -> Result<Value> {
         let runs: Vec<Run> = self
@@ -88,7 +104,7 @@ impl Routines {
             "upcomingRuns": if r.enabled && !pause::is_paused(store, &r.id) { upcoming(r, now) } else { vec![] },
             "recentRuns": runs,
             "runNumbers": flow_steps::numbered_runs(&flow_runs),
-            "steps": steps,
+            "steps": steps.iter().map(step_json).collect::<Vec<_>>(),
             "stepSettings": step_settings,
             "output": output_template::load(store, &r.id),
             // Fixed fields this routine's triggers give to later steps, for the client's `{{` picker.

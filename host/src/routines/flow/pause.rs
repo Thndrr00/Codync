@@ -45,6 +45,14 @@ pub fn duplicate_copy_paused() -> bool {
     true
 }
 
+/// openbot 0.85.0: a workflow the person starts from a template that carries a trigger (such as a
+/// daily "Morning brief") starts paused, so its schedule cannot fire before the person has looked
+/// at it and resumed it. Every draft from `blueprints::draft` carries a clock trigger, so no
+/// template draft starts running on its own.
+pub fn template_starts_paused() -> bool {
+    true
+}
+
 /// Whether a flow's start event is a person running the workflow now: a test flow or "run from this
 /// step". Everything else (schedule, webhook, chat mention, GitHub event) is automatic.
 pub fn manual_event(event: &Value) -> bool {
@@ -72,6 +80,11 @@ mod tests {
     #[test]
     fn a_duplicate_starts_paused() {
         assert!(duplicate_copy_paused());
+    }
+
+    #[test]
+    fn a_template_with_a_trigger_starts_paused() {
+        assert!(template_starts_paused(), "a scheduled template must wait for Resume");
     }
 
     #[test]
