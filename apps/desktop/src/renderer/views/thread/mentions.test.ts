@@ -28,6 +28,15 @@ test('a full name and its space end the list, but a longer name can still be typ
   assert.deepEqual(suggested('@Code ', 'Codex', 'Code Review'), ['Code Review'], 'no member is called just Code')
 })
 
+test('an @ that continues a word or follows another @ is text, not a mention', () => {
+  assert.deepEqual(suggested('write to ada@host', 'host'), [], 'an address keeps its domain')
+  assert.deepEqual(suggested('ada@ho', 'host'), [])
+  assert.deepEqual(suggested('snake_case@host', 'host'), [])
+  assert.deepEqual(suggested('@@host', 'host'), [], 'a second @ does not start one')
+  assert.deepEqual(suggested('hi (@ada', 'Ada'), ['Ada'], 'punctuation still starts one')
+  assert.deepEqual(suggested('hi.@ada', 'Ada'), ['Ada'])
+})
+
 test('picking replaces the @partial and leaves room for the message', () => {
   assert.equal(withMention('@', member('Ada')), '@Ada ')
   assert.equal(withMention('ask me@home then @ad', member('Ada')), 'ask me@home then @Ada ')

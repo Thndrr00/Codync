@@ -5,10 +5,13 @@ import type { Bot } from '../../../shared/models.ts'
 /**
  * The `@partial` being typed at the end of the draft, lowercased, if any. A member's full name and
  * its space end it, so the next Return sends instead of offering a longer name that holds this one.
+ * A `@` that continues a word is text, not a mention: `mail@host` keeps its address even when a
+ * member is called `host`, and `@@` is no start either. // openbot 085-F14
  */
 function mentionQuery(draft: string, members: Bot[]): string | null {
   const at = draft.lastIndexOf('@')
-  if (at < 0 || (at > 0 && !/\s/.test(draft[at - 1]!))) return null
+  if (at < 0) return null
+  if (at > 0 && /[\p{L}\p{N}_@]/u.test(draft[at - 1]!)) return null
   const query = draft.slice(at + 1).toLowerCase()
   if (/^\s|\n/.test(query) || query.length > 24) return null
   return members.some((m) => query === `${m.name.toLowerCase()} `) ? null : query
