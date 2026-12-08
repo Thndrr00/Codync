@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Vocabulario de voz de Coucou (22 adiciones + UI en 4 clientes)
+
+`bdots_voice_intents.rs` añade 16 helpers puros, 5 constantes y 1 tipo adaptados de
+`NotchBuddy/Sources/App/Voice/VoiceIntent.swift` de **Coucou**: en qué se convierte un comando hablado.
+Da las 22 intenciones (reproducir, pausar, siguiente, subir el volumen, añadir una píldora, varias,
+reemplazar, dejar solo, preguntar, abrir una app, buscar en la web…), el destino de música, los tres
+resultados de la tarjeta, las seis preguntas de seguimiento y los cuatro pasos del correo guiado; dice
+cuántos argumentos quiere cada intención (con la reproducción que no nombra app como caso válido), si un
+comando quedó completo, cuáles se pueden deshacer y con qué, qué pregunta deja abierta (y que solo se
+repite una vez), cómo avanza el correo paso a paso y cómo se lee un resultado. El endpoint `botInsights`
+añade el campo `voiceintents`; la sección «Voice commands» se muestra en los cuatro clientes. **Reutiliza
+`bdots_voice_followup`** (el contexto de seguimiento) y `bdots_entity_resolve` (el nombre hablado); no
+repite ninguno de los dos.
+
 ## Nombres hablados de Coucou (20 adiciones + UI en 4 clientes)
 
 `bdots_entity_resolve.rs` añade 15 helpers puros, 3 constantes y 2 tipos adaptados de

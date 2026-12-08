@@ -444,6 +444,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let voiceintents = &data["voiceintents"];
+    if voiceintents.is_object() {
+        line(buf, &mut y, tr("Voice commands").into_owned(), t.bold.patch(t.panel));
+        let line_text = voiceintents["line"].as_str().unwrap_or("");
+        let kind = voiceintents["kind"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {kind}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

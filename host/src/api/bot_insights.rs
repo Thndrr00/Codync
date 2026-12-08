@@ -6171,6 +6171,42 @@ fn entity_resolve_view() -> Value {
     })
 }
 
+/// What a spoken command becomes, from Coucou's VoiceIntent.
+fn voice_intents_view() -> Value {
+    use crate::bdots_voice_intents as v;
+
+    let add = v::Intent::with("pill_add", &["gemini"]);
+    let replace = v::Intent::with("pill_replace", &["n8n", "github"]);
+    let list = v::Intent::with("pill_only", &["github", "vercel"]);
+    let state = v::state(&add);
+    json!({
+        "headline": format!("{} · {}", v::intent_label(&add), v::INTENTS.len()),
+        "tone": if v::is_complete(&add) { "good" } else { "attention" },
+        "icon": "mic.badge.plus",
+        "kind": state["kind"],
+        "label": state["label"],
+        "intentCount": v::INTENTS.len(),
+        "complete": state["complete"],
+        "reversible": state["reversible"],
+        "inverse": state["inverse"],
+        "missing": state["missing"],
+        "musicTargets": v::MUSIC_TARGETS,
+        "replace": v::intent_label(&replace),
+        "replaceComplete": v::is_complete(&replace),
+        "list": v::intent_label(&list),
+        "listCount": list.args.len(),
+        "pauseComplete": v::is_complete(&v::Intent::bare("music_pause")),
+        "playBare": v::is_complete(&v::Intent::bare("music_play")),
+        "question": v::missing_question("pill_add"),
+        "result": v::result_line("success", "Gemini CLI added"),
+        "mail": v::mail_label("body"),
+        "nextMail": v::next_mail_field("subject"),
+        "askAgain": v::may_ask_again(false),
+        "line": state["label"],
+        "summary": v::summary(&add),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6463,6 +6499,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "energyvad": energy_vad_view(),
         "transcriptlog": transcript_log_view(),
         "entityresolve": entity_resolve_view(),
+        "voiceintents": voice_intents_view(),
         "description": description,
         "model": model,
         "provider": provider,

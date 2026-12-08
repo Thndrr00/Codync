@@ -182,6 +182,10 @@ struct BotInsightsSection: View {
                     Text(entityresolve.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Said")): \(entityresolve.query)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Matched")): \(entityresolve.id ?? "-")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let voiceintents = insights.voiceintents
+                    Text(voiceintents.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Kind")): \(voiceintents.kind)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Undo")): \(voiceintents.inverse ?? "-")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

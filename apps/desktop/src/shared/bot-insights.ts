@@ -463,6 +463,33 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightVoiceIntents {
+  headline: string
+  tone: string
+  icon: string
+  kind: string
+  label: string
+  intentCount: number
+  complete: boolean
+  reversible: boolean
+  inverse: string | null
+  missing: string | null
+  musicTargets: string[]
+  replace: string
+  replaceComplete: boolean
+  list: string
+  listCount: number
+  pauseComplete: boolean
+  playBare: boolean
+  question: string | null
+  result: string
+  mail: string
+  nextMail: string | null
+  askAgain: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightEntityResolve {
   headline: string
   tone: string
@@ -3507,6 +3534,7 @@ export interface BotInsights {
   energyvad: InsightEnergyVad
   transcriptlog: InsightTranscriptLog
   entityresolve: InsightEntityResolve
+  voiceintents: InsightVoiceIntents
   routines: InsightRoutine[]
   usage: {
     used: number

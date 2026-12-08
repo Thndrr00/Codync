@@ -239,6 +239,7 @@ public struct BotInsights: Decodable, Sendable {
     public let energyvad: InsightEnergyVad
     public let transcriptlog: InsightTranscriptLog
     public let entityresolve: InsightEntityResolve
+    public let voiceintents: InsightVoiceIntents
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -749,6 +750,34 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of what a spoken command becomes.
+public struct InsightVoiceIntents: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let kind: String
+    public let label: String
+    public let intentCount: Int
+    public let complete: Bool
+    public let reversible: Bool
+    public let inverse: String?
+    public let missing: String?
+    public let musicTargets: [String]
+    public let replace: String
+    public let replaceComplete: Bool
+    public let list: String
+    public let listCount: Int
+    public let pauseComplete: Bool
+    public let playBare: Bool
+    public let question: String?
+    public let result: String
+    public let mail: String
+    public let nextMail: String?
+    public let askAgain: Bool
     public let line: String
     public let summary: [InsightSummaryRow]
 }

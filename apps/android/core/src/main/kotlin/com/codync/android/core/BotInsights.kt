@@ -242,6 +242,7 @@ data class BotInsights(
     val energyvad: InsightEnergyVad = InsightEnergyVad(),
     val transcriptlog: InsightTranscriptLog = InsightTranscriptLog(),
     val entityresolve: InsightEntityResolve = InsightEntityResolve(),
+    val voiceintents: InsightVoiceIntents = InsightVoiceIntents(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -530,6 +531,20 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of what a spoken command becomes. */
+@Serializable
+data class InsightVoiceIntents(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val kind: String = "", val label: String = "", val intentCount: Long = 0,
+    val complete: Boolean = false, val reversible: Boolean = false, val inverse: String? = null,
+    val missing: String? = null, val musicTargets: List<String> = emptyList(),
+    val replace: String = "", val replaceComplete: Boolean = false, val list: String = "",
+    val listCount: Long = 0, val pauseComplete: Boolean = false, val playBare: Boolean = false,
+    val question: String? = null, val result: String = "", val mail: String = "",
+    val nextMail: String? = null, val askAgain: Boolean = false, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of turning a spoken name into a pill. */

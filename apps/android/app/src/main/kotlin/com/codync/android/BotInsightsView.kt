@@ -342,6 +342,14 @@ import com.codync.android.design.*
                 row { ValueRow("By", entityresolve.aliasWord) }
                 row { ValueRow("Near names", entityresolve.nearMatches.size.toString()) }
             }
+            val voiceintents = insights.voiceintents
+            CardSection("Voice commands") {
+                row { Text(voiceintents.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Kind", voiceintents.kind) }
+                row { ValueRow("Complete", if (voiceintents.complete) "Yes" else "No") }
+                row { ValueRow("Undo", voiceintents.inverse ?: "-") }
+                row { ValueRow("Asks", voiceintents.question ?: "-") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
