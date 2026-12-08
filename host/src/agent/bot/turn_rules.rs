@@ -224,6 +224,11 @@ pub(super) const NO_ANSWER_AFTER_STEPS: &str =
 /// The notice for a turn that did nothing and has no backup to hand the message to.
 pub(super) const NO_ANSWER_EMPTY: &str = "The agent ended its turn with no answer.";
 
+/// The notice for a turn whose end could not be saved (a full disk). It ends as interrupted: the
+/// chat says so, and the messages waiting behind it go on. openbot 0.84.0 (#22579).
+pub(super) const TURN_END_UNSAVED: &str =
+    "The turn ended as interrupted: its end could not be saved. Partial work may have happened; check before retrying.";
+
 /// What to do with a late message when the provider closed its session while the bot was busy
 /// (OpenBot nightly 16361/16364). A message read by a busy Claude must go back into the queue when
 /// that session closes, or it is lost; a reply the agent continued on its own (Kimi Code) still

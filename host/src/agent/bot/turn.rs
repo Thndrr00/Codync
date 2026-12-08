@@ -445,9 +445,10 @@ impl Actor {
     }
 
     pub(super) fn finish_turn(&mut self, done: &Result<Value>) {
-        if self.turn.is_none() {
-            return;
-        }
+        // The turn number of the turn that ends here. A write that fails (a full disk) leaves the
+        // answer open and the running marker behind: the turn ends as interrupted the next time a
+        // write succeeds. openbot 0.84.0 (#22579).
+        let Some(ended_turn) = self.turn else { return };
         // `after_turn` takes `compacting`; keep this turn's answer to the pure rule before it does
         // (OpenBot v0.81.1: a quiet `/compact` turn must not also post a no-answer failure).
         let compacted = self.compacting.is_some();
@@ -533,7 +534,10 @@ impl Actor {
                         // legacy records without an origin. Streaming flushes replace data.
                         e.data["routineRunId"] = json!(self.active_routine);
                     }
-                    self.hub.set_entry(&id, &e.data);
+                    if self.hub.set_entry(&id, &e.data).is_none() {
+                        // The answer stays open in the chat. It is closed as interrupted later.
+                        self.remember_unsaved_turn_end(ended_turn);
+                    }
                 }
                 final_text = text;
             }
@@ -802,7 +806,11 @@ impl Actor {
         // A call's opening is heard on the call: no alert.
         let opening = std::mem::take(&mut self.active_prompt);
         if self.routine_completion.is_none() {
-            self.set_inflight(false);
+            // The running marker goes with the end of the turn. A full disk keeps it, and a
+            // restart would resume a turn that already ended: the turn is settled instead.
+            if !self.set_inflight(false) {
+                self.remember_unsaved_turn_end(ended_turn);
+            }
         }
         // The message reached the agent: the profile update it carried is now known to it.
         if let (Ok(_), Some((snapshot, identity))) = (&done, self.announce.take())
@@ -861,6 +869,9 @@ impl Actor {
             };
             push::notify(&self.hub, &self.cfg, None, &self.cfg.name, &body, kind);
         }
+        // The end of this turn did not reach the disk: it ends as interrupted, now if the disk has
+        // room, and at the next write that succeeds if it does not.
+        self.settle_unsaved_turn_end();
     }
 }
 

@@ -192,6 +192,11 @@ impl Actor {
 
     /// Queues `item`, and starts it right away when the bot is free.
     async fn enqueue(&mut self, item: Queued, done_tx: &mpsc::UnboundedSender<Done>) {
+        // A person's message reached the disk, so a turn whose end was lost (a full disk) can end
+        // now: it ends as interrupted and the message goes on. openbot 0.84.0 (#22579).
+        if matches!(item, Queued::User { .. }) {
+            self.settle_unsaved_turn_end();
+        }
         self.queue.push_back(item);
         if self.turn.is_none() {
             self.next_in_queue(done_tx).await;
@@ -819,7 +824,9 @@ impl Actor {
     }
 
     /// Marks a turn in the bot's own chat as running across host restarts (see [`Self::resume_interrupted`]).
-    pub(super) fn set_inflight(&self, on: bool) {
+    /// Whether the marker reached the disk: a full disk leaves a stale marker, and the turn that
+    /// lost its end has to be settled later (openbot 0.84.0, #22579).
+    pub(super) fn set_inflight(&self, on: bool) -> bool {
         // A background check-in is retried by its scheduler, never as a recovered user request.
         let on = on && !self.proactive_turn;
         let value = match (&self.lane.thread, on) {
@@ -829,8 +836,12 @@ impl Actor {
         };
         let sources = (on && !self.turn_entries.is_empty())
             .then(|| json!({"chat":self.lane.chat,"thread":self.lane.thread,"entries":self.turn_entries}));
-        if let Err(error) = self.hub.store.set_turn_marker(&self.cfg.id, &value, sources.as_ref()) {
-            tracing::warn!(bot = %self.cfg.id, error = format!("{error:#}"), "couldn't record the running turn");
+        match self.hub.store.set_turn_marker(&self.cfg.id, &value, sources.as_ref()) {
+            Ok(()) => true,
+            Err(error) => {
+                tracing::warn!(bot = %self.cfg.id, error = format!("{error:#}"), "couldn't record the running turn");
+                false
+            }
         }
     }
 }

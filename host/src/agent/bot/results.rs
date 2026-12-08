@@ -159,7 +159,7 @@ impl Actor {
         let from_carried = !carried.is_empty();
         let ids: Vec<String> = if from_carried { carried } else { self.turn_entries.clone() };
         for id in &ids {
-            let Some(mut entry) = self.hub.store.entry(id).filter(|entry| {
+            let Some(entry) = self.hub.store.entry(id).filter(|entry| {
                 let own_lane = entry.bot_id == self.lane.chat && entry.thread_id == self.lane.thread;
                 // A carried message can sit in another thread of this bot.
                 let carried_lane = from_carried && entry.bot_id == self.cfg.id;
@@ -168,10 +168,7 @@ impl Actor {
             }) else {
                 continue;
             };
-            entry.data["turnResult"] = json!({"version":1,"state":state,"text":text,"stopReason":stop_reason});
-            if self.hub.set_entry(id, &entry.data).is_none() {
-                tracing::warn!(entry=%id,"User result attribution was not saved");
-            }
+            self.write_turn_result(id, state, text, stop_reason);
         }
         // The turn is final now: a later restart must not treat it as still running.
         if let Err(error) = self.hub.store.kv_delete(&provider_key(&self.cfg.id)) {

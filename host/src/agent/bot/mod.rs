@@ -58,6 +58,7 @@ mod team_rules;
 mod tool_entry;
 mod turn;
 mod turn_rules;
+mod unsaved;
 mod updates;
 mod user_input;
 mod verdict;
@@ -217,6 +218,9 @@ fn spawn_inner(hub: Arc<Hub>, base: BotConfig, resume: bool) -> BotHandle {
         resume_previous_answer: None,
         background_children: false,
         recovery_announced: false,
+        /// A turn whose end could not be saved (a full disk). It ends as interrupted the next time
+        /// a write succeeds, so the chat keeps no running answer forever. OpenBot 0.84.0 (#22579).
+        unsaved_turn_end: None,
     };
     let task = tokio::spawn(actor.run(rx, interrupted));
     BotHandle { tx, task }
@@ -494,6 +498,9 @@ struct Actor {
     background_children: bool,
     /// The recovery turn for this user request was already scheduled, so an exit cannot start another.
     recovery_announced: bool,
+    /// A turn whose end could not be saved (a full disk). It ends as interrupted the next time a
+    /// write succeeds, so the chat keeps no running answer forever. OpenBot 0.84.0 (#22579).
+    unsaved_turn_end: Option<unsaved::UnsavedTurnEnd>,
 }
 
 struct DetachedQuestion {
@@ -707,6 +714,24 @@ impl Actor {
                 .map(|e| e.id);
         };
         self.add(EntryKind::Notice, turn, json!({"text": text, "style": style})).map(|e| e.id)
+    }
+
+    /// A notice in an explicit lane, for a turn that already ended: its lane and turn are known,
+    /// even though no turn is running.
+    pub(super) fn notice_in(&self, lane: &Lane, turn: i64, text: &str, style: NoticeStyle) -> Option<String> {
+        self.add_in(lane, EntryKind::Notice, turn, json!({"text": text, "style": style})).map(|e| e.id)
+    }
+
+    /// The result a turn leaves on the person's message: what it answered, or that it ended without one.
+    /// Whether it reached the disk: a full disk leaves the message without its result.
+    pub(super) fn write_turn_result(&self, id: &str, state: &str, text: Option<&str>, stop_reason: &str) -> bool {
+        let Some(mut entry) = self.hub.store.entry(id) else { return false };
+        entry.data["turnResult"] = unsaved::turn_result(state, text, stop_reason);
+        if self.hub.set_entry(id, &entry.data).is_none() {
+            tracing::warn!(entry=%id,"User result attribution was not saved");
+            return false;
+        }
+        true
     }
 }
 
