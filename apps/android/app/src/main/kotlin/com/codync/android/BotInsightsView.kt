@@ -310,6 +310,14 @@ import com.codync.android.design.*
                 row { ValueRow("Words", turnend.words.toString()) }
                 row { ValueRow("Ceiling", "${turnend.ceiling} ms") }
             }
+            val wakephrase = insights.wakephrase
+            CardSection("Wake phrase") {
+                row { Text(wakephrase.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Command", wakephrase.command.ifEmpty { "-" }) }
+                row { ValueRow("Matched", if (wakephrase.matched) "Yes" else "No") }
+                row { ValueRow("Heard", wakephrase.repeats.toString()) }
+                row { ValueRow("Starts at", wakephrase.start?.toString() ?: "-") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

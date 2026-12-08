@@ -235,6 +235,7 @@ public struct BotInsights: Decodable, Sendable {
     public let linkprotocol: InsightLinkProtocol
     public let sessionboard: InsightSessionBoard
     public let turnend: InsightTurnEnd
+    public let wakephrase: InsightWakePhrase
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -745,6 +746,28 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of finding the wake phrase in a transcript.
+public struct InsightWakePhrase: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let matched: Bool
+    public let command: String
+    public let end: Int
+    public let normalised: String
+    public let aliases: Int
+    public let patterns: Int
+    public let heads: [String]
+    public let wakeWord: Bool
+    public let head: Bool
+    public let repeats: Int
+    public let start: Int?
+    public let bare: String
+    public let missing: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

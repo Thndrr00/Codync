@@ -238,6 +238,7 @@ data class BotInsights(
     val linkprotocol: InsightLinkProtocol = InsightLinkProtocol(),
     val sessionboard: InsightSessionBoard = InsightSessionBoard(),
     val turnend: InsightTurnEnd = InsightTurnEnd(),
+    val wakephrase: InsightWakePhrase = InsightWakePhrase(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -525,6 +526,17 @@ data class InsightLinkAdmission(
     val strangersFree: Long = 0, val known: String = "", val pressure: String = "",
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of finding the wake phrase in a transcript. */
+@Serializable
+data class InsightWakePhrase(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val matched: Boolean = false, val command: String = "", val end: Long = 0,
+    val normalised: String = "", val aliases: Long = 0, val patterns: Long = 0,
+    val heads: List<String> = emptyList(), val wakeWord: Boolean = false, val head: Boolean = false,
+    val repeats: Long = 0, val start: Long? = null, val bare: String = "", val missing: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 

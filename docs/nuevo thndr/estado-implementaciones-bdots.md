@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Frase de activación de Coucou (21 adiciones + UI en 4 clientes)
+
+`bdots_wake_phrase.rs` añade 15 helpers puros, 5 constantes y 1 tipo adaptados de
+`NotchBuddy/Sources/App/Voice/WakePhrase.swift` de **Coucou**: encontrar la frase que despierta al
+asistente en una transcripción y quedarse con el comando que la sigue. Da la normalización por palabra
+(minúsculas, sin puntuación) que pliega las variantes que escribe el reconocimiento de voz («cuckoo»,
+«kuku», «kucou» → «coucou»; «okay», «o.k» → «ok»), la normalización de una transcripción entera, las
+cuatro formas de la frase («ok coucou», «ok cou cou», «hey coucou», «hey cou cou»), la búsqueda por
+palabra completa en cualquier punto, el comando tras la **última** aparición con su mayúsculas y
+puntuación originales y sin la puntuación inicial, si hay frase, dónde empieza el comando, cuántas veces
+se oyó, las lecturas de la tarjeta y sus filas. El endpoint `botInsights` añade el campo `wakephrase`;
+la sección «Wake phrase» se muestra en los cuatro clientes. **Reutiliza `bdots_desk`** y no repite la
+política de fin de turno de `bdots_turn_end`.
+
 ## Fin de turno de voz de Coucou (21 adiciones + UI en 4 clientes)
 
 `bdots_turn_end.rs` añade 15 helpers puros y 6 constantes adaptados de

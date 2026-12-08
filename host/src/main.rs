@@ -239,6 +239,7 @@ mod bdots_view_rules;
 mod bdots_voice_followup;
 mod bdots_voice_pick;
 mod bdots_voice_text;
+mod bdots_wake_phrase;
 mod bdots_wardrobe;
 mod bdots_week;
 mod bdots_whats_new;

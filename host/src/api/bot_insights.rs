@@ -6037,6 +6037,34 @@ fn turn_end_view() -> Value {
     })
 }
 
+/// Finding the wake phrase in a transcript, from Coucou's WakePhrase.
+fn wake_phrase_view() -> Value {
+    use crate::bdots_wake_phrase as w;
+
+    let raw = "Okay, Cuckoo! Add milk.";
+    let state = w::state(raw);
+    json!({
+        "headline": format!("{} · {}", w::WAKE_WORD, state["command"]),
+        "tone": if state["matched"] == true { "good" } else { "attention" },
+        "icon": "waveform.badge.mic",
+        "matched": state["matched"],
+        "command": state["command"],
+        "end": state["end"],
+        "normalised": state["normalised"],
+        "aliases": w::WAKE_ALIASES.len(),
+        "patterns": w::PATTERNS.len(),
+        "heads": w::HEADS,
+        "wakeWord": w::is_wake_word("kuku"),
+        "head": w::is_head("Okay"),
+        "repeats": w::phrase_count("ok coucou add ok coucou remove"),
+        "start": w::command_start(raw),
+        "bare": w::wake_line("ok coucou"),
+        "missing": w::wake_line("add milk"),
+        "line": state["line"],
+        "summary": w::summary(state["matched"] == true, state["end"].as_u64().unwrap_or(0) as usize, state["command"].as_str().unwrap_or("")),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6325,6 +6353,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "linkprotocol": link_protocol_view(),
         "sessionboard": session_board_view(),
         "turnend": turn_end_view(),
+        "wakephrase": wake_phrase_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -166,6 +166,10 @@ struct BotInsightsSection: View {
                     Text(turnend.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Silence")): \(turnend.label)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Open")): \(turnend.extending ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let wakephrase = insights.wakephrase
+                    Text(wakephrase.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Command")): \(wakephrase.command.isEmpty ? "-" : wakephrase.command)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Heard")): \(wakephrase.repeats)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
