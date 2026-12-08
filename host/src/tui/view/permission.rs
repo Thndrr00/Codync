@@ -35,6 +35,16 @@ fn option_keys(opts: &[(String, String, String)]) -> Vec<String> {
         .collect()
 }
 
+/// Whether a card asks the person something (a question or a choice) instead of approving a tool.
+/// openbot 0.85.0 (#18249): such a card shows its whole question and every answer's text.
+fn is_question(e: &Entry) -> bool {
+    e.data["question"].as_bool() == Some(true)
+        || e.data["toolKind"] == "question"
+        || e.data["options"]
+            .as_array()
+            .is_some_and(|options| options.iter().any(|o| matches!(o["kind"].as_str(), Some("choice" | "answer"))))
+}
+
 pub(super) fn permission_card(out: &mut Built, app: &App, e: &Entry, b: &Bot, width: usize) {
     let t = theme();
     let home = app.home.as_str();
@@ -43,7 +53,12 @@ pub(super) fn permission_card(out: &mut Built, app: &App, e: &Entry, b: &Bot, wi
     let bw = width.saturating_sub(1).max(20);
     let inner = bw.saturating_sub(4);
     let title = e.data["title"].as_str().unwrap_or("Use a tool");
-    let head = format!(" ◆ {} wants to: {} ", b.name, truncate(title, inner.saturating_sub(w(&b.name) + 14)));
+    let question = is_question(e);
+    let head = if question {
+        format!(" ◆ {} asks ", b.name)
+    } else {
+        format!(" ◆ {} wants to: {} ", b.name, truncate(title, inner.saturating_sub(w(&b.name) + 14)))
+    };
     let side = bw.saturating_sub(w(&head) + 3);
     out.lines.push(Line::from(vec![
         Span::raw(" "),
@@ -59,6 +74,12 @@ pub(super) fn permission_card(out: &mut Built, app: &App, e: &Entry, b: &Bot, wi
         spans.push(Span::styled(" │", t.amber));
         Line::from(spans)
     };
+    if question && !title.trim().is_empty() {
+        for l in md::wrap(&[Span::styled(title.to_owned(), t.text)], inner, &[], &[]) {
+            out.lines.push(row(l.spans));
+        }
+        out.lines.push(row(vec![]));
+    }
     if let Some(cmd) = e.data["command"].as_str().filter(|c| !c.is_empty()) {
         for (i, l) in md::wrap(&[Span::styled(cmd.to_owned(), t.bold)], inner.saturating_sub(2), &[], &[])
             .into_iter()
@@ -97,8 +118,11 @@ pub(super) fn permission_card(out: &mut Built, app: &App, e: &Entry, b: &Bot, wi
         }
     }
     if let Some(detail) = e.data["detail"].as_str().filter(|d| !d.trim().is_empty() && e.data["command"].is_null()) {
-        // As the apps show it: wrapped, up to the length a team change's card is held to.
-        let detail: String = detail.chars().take(crate::chat::manage::MAX_CARD_DETAIL).collect();
+        let detail: String = if question {
+            detail.to_owned()
+        } else {
+            detail.chars().take(crate::chat::manage::MAX_CARD_DETAIL).collect()
+        };
         for l in md::wrap(&[Span::styled(detail, t.secondary)], inner, &[], &[]) {
             out.lines.push(row(l.spans));
         }
