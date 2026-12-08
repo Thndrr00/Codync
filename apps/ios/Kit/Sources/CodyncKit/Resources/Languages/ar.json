@@ -954,5 +954,8 @@
   "{name} stops using this skill.": "سيتوقف {name} عن استخدام هذه المهارة.",
   "{name} and {count} more stop using this skill.": "سيتوقف {name} و{count} غيره عن استخدام هذه المهارة.",
   "Not on any agent": "ليس على أي وكيل",
-  "not on any agent": "ليس على أي وكيل"
+  "not on any agent": "ليس على أي وكيل",
+  "This video did not load.": "لم يتم تحميل هذا الفيديو.",
+  "Loading video": "جارٍ تحميل الفيديو",
+  "Updating.": "جارٍ التحديث."
 }

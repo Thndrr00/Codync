@@ -2977,5 +2977,7 @@
   "{name} stops using this skill.": "{name} はこのスキルの使用を停止します。",
   "{name} and {count} more stop using this skill.": "{name} ともう {count} 体がこのスキルの使用を停止します。",
   "Not on any agent": "どのエージェントにもなし",
-  "not on any agent": "どのエージェントにもなし"
+  "not on any agent": "どのエージェントにもなし",
+  "This video did not load.": "この動画を読み込めませんでした。",
+  "Updating.": "更新中。"
 }

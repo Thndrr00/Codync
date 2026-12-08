@@ -2977,5 +2977,7 @@
   "{name} stops using this skill.": "{name} 將不再使用這個技能。",
   "{name} and {count} more stop using this skill.": "{name} 和另外 {count} 個將不再使用這個技能。",
   "Not on any agent": "未在任何智慧體上",
-  "not on any agent": "未在任何智慧體上"
+  "not on any agent": "未在任何智慧體上",
+  "This video did not load.": "此影片未能載入。",
+  "Updating.": "正在更新。"
 }

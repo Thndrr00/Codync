@@ -2977,5 +2977,7 @@
   "{name} stops using this skill.": "{name} verwendet diese Fähigkeit nicht mehr.",
   "{name} and {count} more stop using this skill.": "{name} und {count} weitere verwenden diese Fähigkeit nicht mehr.",
   "Not on any agent": "Bei keinem Agenten",
-  "not on any agent": "bei keinem Agenten"
+  "not on any agent": "bei keinem Agenten",
+  "This video did not load.": "Dieses Video wurde nicht geladen.",
+  "Updating.": "Wird aktualisiert."
 }

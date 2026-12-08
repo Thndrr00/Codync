@@ -2977,5 +2977,7 @@
   "{name} stops using this skill.": "{name} перестанет использовать этот навык.",
   "{name} and {count} more stop using this skill.": "{name} и ещё {count} перестанут использовать этот навык.",
   "Not on any agent": "Ни у одного агента",
-  "not on any agent": "ни у одного агента"
+  "not on any agent": "ни у одного агента",
+  "This video did not load.": "Это видео не загрузилось.",
+  "Updating.": "Обновление."
 }

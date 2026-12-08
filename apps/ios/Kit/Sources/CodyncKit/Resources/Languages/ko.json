@@ -2977,5 +2977,7 @@
   "{name} stops using this skill.": "{name}이(가) 이 스킬 사용을 중단합니다.",
   "{name} and {count} more stop using this skill.": "{name} 외 {count}개가 이 스킬 사용을 중단합니다.",
   "Not on any agent": "에이전트 없음",
-  "not on any agent": "에이전트 없음"
+  "not on any agent": "에이전트 없음",
+  "This video did not load.": "이 동영상을 불러오지 못했습니다.",
+  "Updating.": "업데이트 중입니다."
 }
