@@ -463,6 +463,28 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightTranscriptLog {
+  headline: string
+  tone: string
+  icon: string
+  count: number
+  kept: number
+  newest: string | null
+  origin: string | null
+  label: string | null
+  common: string | null
+  origins: string[]
+  labels: { origin: string; label: string }[]
+  parserCount: number | null
+  lastParser: string | null
+  age: string
+  short: string
+  worth: boolean
+  text: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightEnergyVad {
   headline: string
   tone: string
@@ -3460,6 +3482,7 @@ export interface BotInsights {
   turnend: InsightTurnEnd
   wakephrase: InsightWakePhrase
   energyvad: InsightEnergyVad
+  transcriptlog: InsightTranscriptLog
   routines: InsightRoutine[]
   usage: {
     used: number

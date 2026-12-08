@@ -174,6 +174,10 @@ struct BotInsightsSection: View {
                     Text(energyvad.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(energyvad.active ? L10n.tr("Listening") : L10n.tr("Quiet"))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Level")): \(energyvad.power)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let transcriptlog = insights.transcriptlog
+                    Text(transcriptlog.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Newest")): \(transcriptlog.newest ?? "-")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Went to")): \(transcriptlog.label ?? "-")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

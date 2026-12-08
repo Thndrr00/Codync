@@ -326,6 +326,14 @@ import com.codync.android.design.*
                 row { ValueRow("Silence", "${energyvad.silenceMs} ms") }
                 row { ValueRow("Ceiling", "${energyvad.activeLimit} frames") }
             }
+            val transcriptlog = insights.transcriptlog
+            CardSection("Transcripts") {
+                row { Text(transcriptlog.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Newest", transcriptlog.newest ?: "-") }
+                row { ValueRow("Went to", transcriptlog.label ?: "-") }
+                row { ValueRow("Most common", transcriptlog.common ?: "-") }
+                row { ValueRow("Heard", transcriptlog.age) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

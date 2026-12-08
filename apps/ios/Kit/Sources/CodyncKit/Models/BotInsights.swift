@@ -237,6 +237,7 @@ public struct BotInsights: Decodable, Sendable {
     public let turnend: InsightTurnEnd
     public let wakephrase: InsightWakePhrase
     public let energyvad: InsightEnergyVad
+    public let transcriptlog: InsightTranscriptLog
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -747,6 +748,33 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the last things the microphone heard.
+public struct InsightTranscriptLog: Decodable, Sendable {
+    public struct OriginLabel: Decodable, Sendable {
+        public let origin: String
+        public let label: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let count: Int
+    public let kept: Int
+    public let newest: String?
+    public let origin: String?
+    public let label: String?
+    public let common: String?
+    public let origins: [String]
+    public let labels: [OriginLabel]
+    public let parserCount: Int?
+    public let lastParser: String?
+    public let age: String
+    public let short: String
+    public let worth: Bool
+    public let text: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

@@ -240,6 +240,7 @@ data class BotInsights(
     val turnend: InsightTurnEnd = InsightTurnEnd(),
     val wakephrase: InsightWakePhrase = InsightWakePhrase(),
     val energyvad: InsightEnergyVad = InsightEnergyVad(),
+    val transcriptlog: InsightTranscriptLog = InsightTranscriptLog(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -528,6 +529,17 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the last things the microphone heard. */
+@Serializable
+data class InsightTranscriptLog(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val count: Long = 0, val kept: Long = 0, val newest: String? = null, val origin: String? = null,
+    val label: String? = null, val common: String? = null, val origins: List<String> = emptyList(),
+    val parserCount: Long? = null, val lastParser: String? = null, val age: String = "",
+    val short: String = "", val worth: Boolean = false, val text: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of when speech starts and ends on the microphone. */

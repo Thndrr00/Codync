@@ -6100,6 +6100,38 @@ fn energy_vad_view() -> Value {
     })
 }
 
+/// The last things the microphone heard, from Coucou's VoiceTranscriptHistory.
+fn transcript_log_view() -> Value {
+    use crate::bdots_transcript_log as t;
+
+    let mut history = t::History::new();
+    history.note(1_700_000_000_000, "ok coucou add Vercel", "pill_add(agent_vercel)", "parser");
+    history.note(1_700_000_060_000, "et Stripe aussi", "pill_add(agent_stripe)", "context");
+    history.note(1_700_000_120_000, "merci", "", "end");
+    let state = t::state(&history);
+    json!({
+        "headline": format!("{} · {}", state["count"], t::MAX_ENTRIES),
+        "tone": if history.is_empty() { "secondary" } else { "accent" },
+        "icon": "text.bubble",
+        "count": state["count"],
+        "kept": state["kept"],
+        "newest": state["newest"],
+        "origin": state["origin"],
+        "label": state["label"],
+        "common": state["common"],
+        "origins": t::ORIGINS,
+        "labels": t::ORIGIN_LABELS.iter().map(|(origin, label)| json!({ "origin": origin, "label": label })).collect::<Vec<_>>(),
+        "parserCount": t::counts(&history).iter().find(|(origin, _)| *origin == "parser").map(|(_, count)| *count),
+        "lastParser": t::last_of(&history, "parser").map(t::entry_line),
+        "age": t::age_label(&history, 1_700_000_180_000),
+        "short": t::shorten("ok coucou add a very long sentence that goes on and on", 20),
+        "worth": t::is_worth_keeping("...!"),
+        "text": t::plain_text(&history),
+        "line": state["line"],
+        "summary": t::summary(&history),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6390,6 +6422,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "turnend": turn_end_view(),
         "wakephrase": wake_phrase_view(),
         "energyvad": energy_vad_view(),
+        "transcriptlog": transcript_log_view(),
         "description": description,
         "model": model,
         "provider": provider,

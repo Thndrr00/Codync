@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Historial de transcripciones de Coucou (21 adiciones + UI en 4 clientes)
+
+`bdots_transcript_log.rs` añade 16 helpers puros, 3 constantes y 2 tipos adaptados de
+`NotchBuddy/Sources/App/Voice/VoiceTranscriptHistory.swift` de **Coucou**: las últimas veinte cosas que oyó
+el micrófono en una sesión de voz, en memoria y nunca en disco. Da el búfer circular (la más nueva
+primero, la más vieja cae), el origen de cada una (analizador, contexto de seguimiento, cerebro, varias
+acciones, respuesta, ruido ignorado o frase que cierra la conversación) con su etiqueta, si un origen
+existe y el respaldo a «ignored», la limpieza del texto, si merece guardarse (no es solo puntuación),
+la entrada más nueva, cuánto hace que se oyó («just now», «3 min ago»), la última de un origen, el conteo
+por origen, el más común, el recorte para la lista y la exportación a texto («[tiempo] [origen]
+transcripción → intención»). El endpoint `botInsights` añade el campo `transcriptlog`; la sección
+«Transcripts» se muestra en los cuatro clientes. **Reutiliza `bdots_localfmt::ms_to_iso`** para la marca
+de tiempo y `bdots_desk` para los conteos; no repite el historial de dictado de `bdots_dictation_stats`.
+
 ## Detector de voz por energía de Coucou (20 adiciones + UI en 4 clientes)
 
 `bdots_energy_vad.rs` añade 12 helpers puros, 6 constantes y 2 tipos adaptados de
