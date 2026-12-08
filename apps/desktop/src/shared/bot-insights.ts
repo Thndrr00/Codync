@@ -463,6 +463,29 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightEntityResolve {
+  headline: string
+  tone: string
+  icon: string
+  query: string
+  normalised: string
+  id: string | null
+  by: string
+  aliasWord: string
+  fuzzy: string | null
+  fuzzyDistance: number | null
+  ambiguous: string
+  aliasCount: number
+  isAlias: boolean
+  near: boolean
+  exact: string | null
+  nearMatches: { id: string; distance: number }[]
+  distance: number
+  tolerance: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightTranscriptLog {
   headline: string
   tone: string
@@ -3483,6 +3506,7 @@ export interface BotInsights {
   wakephrase: InsightWakePhrase
   energyvad: InsightEnergyVad
   transcriptlog: InsightTranscriptLog
+  entityresolve: InsightEntityResolve
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -178,6 +178,10 @@ struct BotInsightsSection: View {
                     Text(transcriptlog.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Newest")): \(transcriptlog.newest ?? "-")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Went to")): \(transcriptlog.label ?? "-")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let entityresolve = insights.entityresolve
+                    Text(entityresolve.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Said")): \(entityresolve.query)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Matched")): \(entityresolve.id ?? "-")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

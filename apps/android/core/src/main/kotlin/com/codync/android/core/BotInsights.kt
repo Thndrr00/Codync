@@ -241,6 +241,7 @@ data class BotInsights(
     val wakephrase: InsightWakePhrase = InsightWakePhrase(),
     val energyvad: InsightEnergyVad = InsightEnergyVad(),
     val transcriptlog: InsightTranscriptLog = InsightTranscriptLog(),
+    val entityresolve: InsightEntityResolve = InsightEntityResolve(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -530,6 +531,21 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of turning a spoken name into a pill. */
+@Serializable
+data class InsightEntityResolve(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val query: String = "", val normalised: String = "", val id: String? = null, val by: String = "",
+    val aliasWord: String = "", val fuzzy: String? = null, val fuzzyDistance: Long? = null,
+    val ambiguous: String = "", val aliasCount: Long = 0, val isAlias: Boolean = false,
+    val near: Boolean = false, val exact: String? = null,
+    val nearMatches: List<NearMatch> = emptyList(), val distance: Long = 0, val tolerance: Long = 0,
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class NearMatch(val id: String = "", val distance: Long = 0)
+}
 
 /** A host-computed summary of the last things the microphone heard. */
 @Serializable

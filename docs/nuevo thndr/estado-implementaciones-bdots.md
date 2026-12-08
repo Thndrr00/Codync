@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Nombres hablados de Coucou (20 adiciones + UI en 4 clientes)
+
+`bdots_entity_resolve.rs` añade 15 helpers puros, 3 constantes y 2 tipos adaptados de
+`NotchBuddy/Sources/App/Voice/EntityResolver.swift` de **Coucou**: convertir lo que una persona dice en
+una de sus píldoras. Da la tabla de 52 alias que el reconocimiento de voz escribe mal («gitub», «vee s
+code», «cal»), la normalización de un nombre sin mayúsculas ni acentos, la distancia de Levenshtein por
+caracteres, la tolerancia según la longitud (una edición para una consulta corta, dos para el resto), y
+la resolución en orden: alias → nombre exacto → palabra del nombre → nombre cercano, negándose cuando dos
+píldoras encajan igual (ambigua). Incluye además la lectura exacta sin el paso difuso, los nombres
+cercanos ordenados, y las líneas y filas de la tarjeta. El endpoint `botInsights` añade el campo
+`entityresolve`; la sección «Name matching» se muestra en los cuatro clientes. **No duplica
+`bdots_voice_followup::resolve_target`**, que solo compara por subcadena; este añade el alias, la palabra
+completa y la distancia con desambiguación.
+
 ## Historial de transcripciones de Coucou (21 adiciones + UI en 4 clientes)
 
 `bdots_transcript_log.rs` añade 16 helpers puros, 3 constantes y 2 tipos adaptados de

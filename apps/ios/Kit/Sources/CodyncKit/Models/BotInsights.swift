@@ -238,6 +238,7 @@ public struct BotInsights: Decodable, Sendable {
     public let wakephrase: InsightWakePhrase
     public let energyvad: InsightEnergyVad
     public let transcriptlog: InsightTranscriptLog
+    public let entityresolve: InsightEntityResolve
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -748,6 +749,34 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of turning a spoken name into a pill.
+public struct InsightEntityResolve: Decodable, Sendable {
+    public struct NearMatch: Decodable, Sendable {
+        public let id: String
+        public let distance: Int
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let query: String
+    public let normalised: String
+    public let id: String?
+    public let by: String
+    public let aliasWord: String
+    public let fuzzy: String?
+    public let fuzzyDistance: Int?
+    public let ambiguous: String
+    public let aliasCount: Int
+    public let isAlias: Bool
+    public let near: Bool
+    public let exact: String?
+    public let nearMatches: [NearMatch]
+    public let distance: Int
+    public let tolerance: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

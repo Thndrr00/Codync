@@ -334,6 +334,14 @@ import com.codync.android.design.*
                 row { ValueRow("Most common", transcriptlog.common ?: "-") }
                 row { ValueRow("Heard", transcriptlog.age) }
             }
+            val entityresolve = insights.entityresolve
+            CardSection("Name matching") {
+                row { Text(entityresolve.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Said", entityresolve.query) }
+                row { ValueRow("Matched", entityresolve.id ?: "-") }
+                row { ValueRow("By", entityresolve.aliasWord) }
+                row { ValueRow("Near names", entityresolve.nearMatches.size.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

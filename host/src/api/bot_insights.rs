@@ -6132,6 +6132,45 @@ fn transcript_log_view() -> Value {
     })
 }
 
+/// Turning what a person said into one of their pills, from Coucou's EntityResolver.
+fn entity_resolve_view() -> Value {
+    use crate::bdots_entity_resolve as e;
+
+    let pill = |id: &str, name: &str| e::Target { id: id.to_owned(), name: name.to_owned(), category: String::new() };
+    let pills = vec![
+        pill("agent_gemini", "Gemini CLI"),
+        pill("agent_copilot", "Copilot CLI"),
+        pill("integration_github", "GitHub"),
+        pill("integration_claude", "Claude Code"),
+    ];
+    let alias = e::resolve("vscode", &pills, "");
+    let fuzzy = e::resolve("gemni", &pills, "");
+    let ambiguous = e::resolve("geminu", &[pill("a", "Gemini"), pill("b", "Gemino")], "");
+    let state = e::state("vscode", &pills);
+    json!({
+        "headline": format!("{} · {}", e::resolution_line(&alias, &pills), e::ALIASES.len()),
+        "tone": if alias.id.is_some() { "good" } else { "attention" },
+        "icon": "text.magnifyingglass",
+        "query": "vscode",
+        "normalised": state["normalised"],
+        "id": state["id"],
+        "by": state["by"],
+        "aliasWord": e::by_label(&alias),
+        "fuzzy": fuzzy.id,
+        "fuzzyDistance": fuzzy.distance,
+        "ambiguous": ambiguous.by,
+        "aliasCount": e::aliases_for("integration_claude").len(),
+        "isAlias": e::is_alias("VS Code"),
+        "near": e::is_near("gemini", "Gemni"),
+        "exact": e::resolve_exact("GitHub", &pills),
+        "nearMatches": state["near"],
+        "distance": e::levenshtein("kitten", "sitting"),
+        "tolerance": e::tolerance("gemini"),
+        "line": state["line"],
+        "summary": e::summary(&alias, pills.len()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6423,6 +6462,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "wakephrase": wake_phrase_view(),
         "energyvad": energy_vad_view(),
         "transcriptlog": transcript_log_view(),
+        "entityresolve": entity_resolve_view(),
         "description": description,
         "model": model,
         "provider": provider,
