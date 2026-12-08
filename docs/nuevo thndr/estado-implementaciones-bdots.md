@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Clasificación de correo de Coucou (20 adiciones + UI en 4 clientes)
+
+`bdots_mail_triage.rs` añade 15 helpers puros y 5 constantes adaptados de
+`NotchBuddy/Sources/App/MailTriage.swift` de **Coucou**: las reglas, las palabras vetadas y los VIP con
+que se ordena el correo, y la búsqueda de su píldora. Da la normalización sin mayúsculas ni acentos,
+la búsqueda como palabra completa («sale» no está en «salesforce», y una dirección se busca como texto
+plano), la dirección sola de «Nombre <dirección>», cada condición (remitente, dominio, asunto, texto,
+cuenta), el VIP que nombra un mensaje (dirección entera o dominio), la primera palabra vetada, si hace
+falta leer el texto para decidir, la decisión con su orden (VIP primero y nunca movido, luego vetadas,
+luego las reglas), cómo la lee una persona, la etiqueta de cada acción, el análisis de la consulta
+(`de:`/`from:`, `objet:`/`subject:` con comillas), si un mensaje pasa la consulta y el filtro rápido
+(sin leer, marcado, hoy), y las líneas y filas de la tarjeta. El endpoint `botInsights` añade el campo
+`mailtriage`; la sección «Mail triage» se muestra en los cuatro clientes. Reutiliza
+`bdots_agent_input` y `bdots_desk`.
+
 ## Filtro de eco de Coucou (22 adiciones + UI en 4 clientes)
 
 `bdots_echo_filter.rs` añade 12 helpers puros y 10 constantes adaptados de

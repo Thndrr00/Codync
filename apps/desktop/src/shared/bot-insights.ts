@@ -379,6 +379,22 @@ export interface InsightEchoFilter {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightMailTriage {
+  headline: string
+  tone: string
+  icon: string
+  action: string | null
+  reason: string | null
+  junk: string | null
+  banned: string | null
+  vip: string | null
+  needsText: boolean
+  query: number[]
+  matched: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3258,6 +3274,7 @@ export interface BotInsights {
   dictationstats: InsightDictationStats
   dictationlanes: InsightDictationLanes
   echofilter: InsightEchoFilter
+  mailtriage: InsightMailTriage
   routines: InsightRoutine[]
   usage: {
     used: number

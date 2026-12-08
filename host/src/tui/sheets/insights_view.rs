@@ -336,6 +336,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let mailtriage = &data["mailtriage"];
+    if mailtriage.is_object() {
+        line(buf, &mut y, tr("Mail triage").into_owned(), t.bold.patch(t.panel));
+        let line_text = mailtriage["line"].as_str().unwrap_or("");
+        let action = mailtriage["action"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {action}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

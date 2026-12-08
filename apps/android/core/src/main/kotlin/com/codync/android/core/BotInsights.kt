@@ -230,6 +230,7 @@ data class BotInsights(
     val dictationstats: InsightDictationStats = InsightDictationStats(),
     val dictationlanes: InsightDictationLanes = InsightDictationLanes(),
     val echofilter: InsightEchoFilter = InsightEchoFilter(),
+    val mailtriage: InsightMailTriage = InsightMailTriage(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -487,6 +488,16 @@ data class InsightEchoFilter(
     val kept: Long = 0, val removed: Long = 0, val lag: Long? = null,
     val gain: Double? = null, val frames: Long = 0, val margin: Double = 0.0,
     val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the mail triage. */
+@Serializable
+data class InsightMailTriage(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val action: String? = null, val reason: String? = null, val junk: String? = null,
+    val banned: String? = null, val vip: String? = null, val needsText: Boolean = false,
+    val query: List<Long> = emptyList(), val matched: Boolean = false, val line: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

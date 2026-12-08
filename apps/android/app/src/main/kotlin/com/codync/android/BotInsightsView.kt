@@ -246,6 +246,14 @@ import com.codync.android.design.*
                 row { ValueRow("Lag", echofilter.lag?.let { "$it frames" } ?: "-") }
                 row { ValueRow("Echo gain", echofilter.gain?.let { "%.2f".format(it) } ?: "-") }
             }
+            val mailtriage = insights.mailtriage
+            CardSection("Mail triage") {
+                row { Text(mailtriage.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Action", mailtriage.action ?: "-") }
+                row { ValueRow("Reason", mailtriage.reason ?: "-") }
+                row { ValueRow("VIP", mailtriage.vip ?: "-") }
+                row { ValueRow("Banned", mailtriage.banned ?: "-") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -5744,6 +5744,49 @@ fn echo_filter_view() -> Value {
     })
 }
 
+/// Mail triage, from Coucou's MailTriage.
+fn mail_triage_view() -> Value {
+    use crate::bdots_mail_triage as m;
+
+    let facts = m::Facts {
+        sender: "Ana Réunion <ana@client.fr>".to_owned(),
+        subject: "Devis mai".to_owned(),
+        account: "work".to_owned(),
+        text: Some("our sale starts now".to_owned()),
+    };
+    let settings = m::Settings {
+        banned: vec!["sale".to_owned()],
+        vip: vec!["@client.fr".to_owned()],
+        rules: vec![m::Rule {
+            name: "Receipts".to_owned(),
+            enabled: true,
+            conditions: vec![("subject".to_owned(), "devis".to_owned())],
+            action: "move".to_owned(),
+            mailbox: Some("Clients".to_owned()),
+        }],
+    };
+    let decided = m::decide(&facts, &settings);
+    let query = m::parse_query(r#"de:ana objet:"devis mai" facture"#);
+    let matches = m::search_matches(&facts.sender, &facts.subject, false, true, true, &query, "unread");
+    let banned_only = m::Settings { vip: Vec::new(), ..settings.clone() };
+    let junk = m::decide(&facts, &banned_only);
+    json!({
+        "headline": format!("{} · {}", m::triage_line(decided.as_ref(), &query), m::FIELDS.len()),
+        "tone": if decided.as_ref().and_then(|value| value["reason"].as_str()) == Some("vip") { "good" } else { "attention" },
+        "icon": "tray.full",
+        "action": decided.as_ref().and_then(|value| value["action"].as_str()),
+        "reason": decided.as_ref().and_then(|value| value["reason"].as_str()),
+        "junk": junk.as_ref().and_then(|value| value["reason"].as_str()),
+        "banned": m::banned_hit(&facts, &settings.banned),
+        "vip": m::vip_hit(&facts, &settings.vip),
+        "needsText": m::needs_text(&settings),
+        "query": [query.from.len(), query.subject.len(), query.words.len()],
+        "matched": matches,
+        "line": m::triage_line(decided.as_ref(), &query),
+        "summary": m::summary(settings.banned.len(), settings.vip.len(), settings.rules.len()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6024,6 +6067,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "dictationstats": dictation_stats_view(),
         "dictationlanes": dictation_lanes_view(),
         "echofilter": echo_filter_view(),
+        "mailtriage": mail_triage_view(),
         "description": description,
         "model": model,
         "provider": provider,

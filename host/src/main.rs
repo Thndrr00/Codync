@@ -130,6 +130,7 @@ mod bdots_localfmt;
 mod bdots_logins;
 mod bdots_mail;
 mod bdots_mail_plan;
+mod bdots_mail_triage;
 mod bdots_mailtext;
 mod bdots_markdown;
 mod bdots_mcp_bridge;

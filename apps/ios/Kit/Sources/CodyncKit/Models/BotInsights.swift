@@ -227,6 +227,7 @@ public struct BotInsights: Decodable, Sendable {
     public let dictationstats: InsightDictationStats
     public let dictationlanes: InsightDictationLanes
     public let echofilter: InsightEchoFilter
+    public let mailtriage: InsightMailTriage
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -659,6 +660,23 @@ public struct InsightEchoFilter: Decodable, Sendable {
     public let gain: Double?
     public let frames: Int
     public let margin: Double
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the mail triage.
+public struct InsightMailTriage: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let action: String?
+    public let reason: String?
+    public let junk: String?
+    public let banned: String?
+    public let vip: String?
+    public let needsText: Bool
+    public let query: [Int]
+    public let matched: Bool
     public let line: String
     public let summary: [InsightSummaryRow]
 }
