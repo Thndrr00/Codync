@@ -47,8 +47,15 @@ impl Store {
         args.push(limit.into());
         write!(sql, " ORDER BY seq DESC LIMIT ?{}", args.len())?;
         let c = self.db.locked();
-        let mut statement = c.prepare(&sql)?;
-        Ok(statement.query_map(params_from_iter(args), row_entry)?.collect::<rusqlite::Result<_>>()?)
+        // openbot 0.85.0 conversation-search.ts: a search longer than the deadline stops and asks
+        // for narrower words; the wait for the lock is not part of it.
+        let started = std::time::Instant::now();
+        let rows = {
+            let mut statement = c.prepare(&sql)?;
+            statement.query_map(params_from_iter(args), row_entry)?.collect::<rusqlite::Result<Vec<_>>>()?
+        };
+        super::session_search::expired(started)?;
+        Ok(rows)
     }
 
     /// Main-chat preview only; reading it never advances a read cursor.

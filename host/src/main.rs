@@ -683,6 +683,9 @@ async fn serve(bind: &str, port: u16) -> Result<()> {
     network::start(&hub).await;
     analytics::host_started(&hub, service::started_by_service());
     let agent_checks = background::start(&hub);
+    // openbot 0.85.0 conversation-search-worker: an upgraded server's message-search index catches
+    // up in its own task at start, so the search is ready without waiting for the first query.
+    api::spawn_message_index_backfill(&hub);
     tracing::info!(version = env!("CARGO_PKG_VERSION"), bind, port, "codync-host listening");
     // Peer addresses: some settings may only be changed from this computer.
     let app = api::router(hub.clone()).into_make_service_with_connect_info::<std::net::SocketAddr>();

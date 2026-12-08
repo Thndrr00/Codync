@@ -32,6 +32,7 @@ pub use saved_searches::{SearchScope, search_terms};
 pub mod runtime;
 mod schema;
 mod session_search;
+pub use session_search::{SEARCH_TIMED_OUT, SearchTimedOut};
 mod setup;
 mod templates;
 pub use templates::{AgentTemplate, TemplateVisibility};

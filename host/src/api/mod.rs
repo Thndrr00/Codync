@@ -44,6 +44,7 @@ mod usage_reset;
 
 pub use events::{events_stream, term_events};
 pub use http::router;
+pub(crate) use http::spawn_message_index_backfill;
 
 use crate::api::devices::{Caller, Forbidden};
 use crate::hub::Hub;
@@ -74,6 +75,10 @@ pub fn error_status(e: &anyhow::Error) -> (StatusCode, String) {
         (StatusCode::FORBIDDEN, e.to_string())
     } else if e.is::<crate::remote::cloud::Conflict>() {
         (StatusCode::CONFLICT, e.to_string())
+    } else if e.is::<crate::store::SearchTimedOut>() {
+        // openbot 0.85.0 route-thread-message-search.ts: a timed-out search answers 503 so the
+        // client shows the narrower-words message instead of treating it as a bad request.
+        (StatusCode::SERVICE_UNAVAILABLE, e.to_string())
     } else {
         // `{:#}` keeps the context chain ("starting `npx …`: No such file or directory").
         (StatusCode::BAD_REQUEST, format!("{e:#}"))

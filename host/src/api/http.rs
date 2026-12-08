@@ -22,6 +22,30 @@ use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
 
+/// Fill the message-search index a batch at a time until it is complete, then stop. A failed batch
+/// leaves the pending marker in `kv`, so the next start resumes. openbot 0.85.0 conversation-search-worker.ts
+pub(crate) fn spawn_message_index_backfill(hub: &Arc<Hub>) {
+    let hub = hub.clone();
+    tokio::spawn(async move {
+        loop {
+            let again = tokio::task::spawn_blocking({
+                let hub = hub.clone();
+                move || hub.store.backfill_messages_step()
+            })
+            .await;
+            match again {
+                Ok(Ok(true)) => return,
+                Ok(Ok(false)) => tokio::task::yield_now().await,
+                Ok(Err(error)) => {
+                    tracing::warn!(%error, "message search index backfill paused; it continues at the next start");
+                    return;
+                }
+                Err(_) => return,
+            }
+        }
+    });
+}
+
 pub fn router(hub: Arc<Hub>) -> Router {
     let main = Router::new()
         .merge(super::openai::router())
