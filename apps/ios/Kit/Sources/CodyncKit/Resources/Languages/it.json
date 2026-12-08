@@ -2957,5 +2957,20 @@
   "Check your connection and try again.": "Controlla la connessione e riprova.",
   "Restore the channel first.": "Ripristina prima il canale.",
   "Check the chat before sending again.": "Controlla la chat prima di inviare di nuovo.",
-  "Older models": "Modelli precedenti"
+  "Older models": "Modelli precedenti",
+  "Answer posts on X with the agent you pick.": "Rispondi ai post su X con l'agente che scegli.",
+  "Answers with {agent}": "Risponde con {agent}",
+  "Pick the agent that answers on X.": "Scegli l'agente che risponde su X.",
+  "Reply to a post on X and the agent you pick answers there. Only you can write to it.": "Rispondi a un post su X e l'agente che scegli risponderà lì. Solo tu puoi scrivere lì.",
+  "Checking the X account…": "Verifica dell'account X…",
+  "Finish signing in in the browser on this computer.": "Completa l'accesso nel browser su questo computer.",
+  "X stopped answering: {reason}": "X ha smesso di rispondere: {reason}",
+  "X adds one agent to this computer. Reply to any post and mention your bot with what you want: summarize it, translate it, draft a reply. The answer comes back as a reply on X; the agent never posts, likes or follows on its own.": "X aggiunge un agente a questo computer. Rispondi a qualsiasi post e menziona il tuo bot con ciò che vuoi: riassumere, tradurre, scrivere una risposta. La risposta torna come risposta su X; l'agente non pubblica, non mette mi piace e non segue mai da solo.",
+  "Add a bot first.": "Aggiungi prima un bot.",
+  "The X app's OAuth 2.0 client id": "L'ID client OAuth 2.0 dell'app X",
+  "From the X developer portal. The app must allow the loopback address this computer opens.": "Dal portale sviluppatori di X. L'app deve consentire l'indirizzo di loopback che questo computer apre.",
+  "Opening X…": "Apertura di X…",
+  "Sign in to X": "Accedi a X",
+  "Waiting for the browser…": "In attesa del browser…",
+  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "L'agente risponde alle risposte ai tuoi post che lo menzionano. Non pubblica, non mette mi piace e non segue mai da solo."
 }

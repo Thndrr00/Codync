@@ -2957,5 +2957,20 @@
   "Check your connection and try again.": "Revisa tu conexión e inténtalo de nuevo.",
   "Restore the channel first.": "Restaura el canal primero.",
   "Check the chat before sending again.": "Revisa el chat antes de enviarlo de nuevo.",
-  "Older models": "Modelos anteriores"
+  "Older models": "Modelos anteriores",
+  "Answer posts on X with the agent you pick.": "Responde a publicaciones en X con el agente que elijas.",
+  "Answers with {agent}": "Responde con {agent}",
+  "Pick the agent that answers on X.": "Elige el agente que responde en X.",
+  "Reply to a post on X and the agent you pick answers there. Only you can write to it.": "Responde a una publicación en X y el agente que elijas contestará allí. Solo tú puedes escribir en ella.",
+  "Checking the X account…": "Comprobando la cuenta de X…",
+  "Finish signing in in the browser on this computer.": "Termina de iniciar sesión en el navegador de este ordenador.",
+  "X stopped answering: {reason}": "X dejó de responder: {reason}",
+  "X adds one agent to this computer. Reply to any post and mention your bot with what you want: summarize it, translate it, draft a reply. The answer comes back as a reply on X; the agent never posts, likes or follows on its own.": "X añade un agente a este ordenador. Responde a cualquier publicación y menciona a tu bot con lo que quieres: resumirla, traducirla, redactar una respuesta. La respuesta vuelve como respuesta en X; el agente nunca publica, da me gusta ni sigue por su cuenta.",
+  "Add a bot first.": "Añade primero un bot.",
+  "The X app's OAuth 2.0 client id": "El id de cliente OAuth 2.0 de la app de X",
+  "From the X developer portal. The app must allow the loopback address this computer opens.": "Desde el portal de desarrolladores de X. La app debe permitir la dirección de bucle local que abre este ordenador.",
+  "Opening X…": "Abriendo X…",
+  "Sign in to X": "Iniciar sesión en X",
+  "Waiting for the browser…": "Esperando al navegador…",
+  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "El agente responde a las respuestas de tus publicaciones que lo mencionan. Nunca publica, da me gusta ni sigue por su cuenta."
 }

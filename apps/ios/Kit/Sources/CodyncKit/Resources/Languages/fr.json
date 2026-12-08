@@ -2957,5 +2957,20 @@
   "Check your connection and try again.": "Vérifiez votre connexion et réessayez.",
   "Restore the channel first.": "Restaurez d’abord le canal.",
   "Check the chat before sending again.": "Vérifiez le chat avant de renvoyer le message.",
-  "Older models": "Anciens modèles"
+  "Older models": "Anciens modèles",
+  "Answer posts on X with the agent you pick.": "Réponds aux publications sur X avec l'agent que tu choisis.",
+  "Answers with {agent}": "Répond avec {agent}",
+  "Pick the agent that answers on X.": "Choisis l'agent qui répond sur X.",
+  "Reply to a post on X and the agent you pick answers there. Only you can write to it.": "Réponds à une publication sur X et l'agent choisi y répondra. Toi seul peux y écrire.",
+  "Checking the X account…": "Vérification du compte X…",
+  "Finish signing in in the browser on this computer.": "Termine la connexion dans le navigateur de cet ordinateur.",
+  "X stopped answering: {reason}": "X ne répond plus : {reason}",
+  "X adds one agent to this computer. Reply to any post and mention your bot with what you want: summarize it, translate it, draft a reply. The answer comes back as a reply on X; the agent never posts, likes or follows on its own.": "X ajoute un agent à cet ordinateur. Réponds à n'importe quelle publication et mentionne ton bot avec ce que tu veux : résumer, traduire, rédiger une réponse. La réponse revient comme réponse sur X ; l'agent ne publie, n'aime et ne suit jamais de lui-même.",
+  "Add a bot first.": "Ajoute d'abord un bot.",
+  "The X app's OAuth 2.0 client id": "L'identifiant client OAuth 2.0 de l'app X",
+  "From the X developer portal. The app must allow the loopback address this computer opens.": "Depuis le portail développeur de X. L'app doit autoriser l'adresse de bouclage que cet ordinateur ouvre.",
+  "Opening X…": "Ouverture de X…",
+  "Sign in to X": "Se connecter à X",
+  "Waiting for the browser…": "En attente du navigateur…",
+  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "L'agent répond aux réponses à tes publications qui le mentionnent. Il ne publie, n'aime et ne suit jamais de lui-même."
 }

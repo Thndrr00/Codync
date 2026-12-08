@@ -2957,5 +2957,20 @@
   "Check your connection and try again.": "接続を確認して、もう一度お試しください。",
   "Restore the channel first.": "先にチャンネルを復元してください。",
   "Check the chat before sending again.": "再送する前にチャットを確認してください。",
-  "Older models": "古いモデル"
+  "Older models": "古いモデル",
+  "Answer posts on X with the agent you pick.": "選んだエージェントで X の投稿に回答します。",
+  "Answers with {agent}": "{agent} が回答します",
+  "Pick the agent that answers on X.": "X で回答するエージェントを選びます。",
+  "Reply to a post on X and the agent you pick answers there. Only you can write to it.": "X の投稿に返信すると、選んだエージェントがそこで回答します。書き込めるのはあなただけです。",
+  "Checking the X account…": "X アカウントを確認しています…",
+  "Finish signing in in the browser on this computer.": "このコンピューターのブラウザーでサインインを完了してください。",
+  "X stopped answering: {reason}": "X が応答しなくなりました: {reason}",
+  "X adds one agent to this computer. Reply to any post and mention your bot with what you want: summarize it, translate it, draft a reply. The answer comes back as a reply on X; the agent never posts, likes or follows on its own.": "X はこのコンピューターに 1 つのエージェントを追加します。任意の投稿に返信して、ボットにやりたいことを伝えてください。要約、翻訳、返信の下書きなどです。回答は X への返信として届きます。エージェントが自分から投稿、いいね、フォローすることはありません。",
+  "Add a bot first.": "先にボットを追加してください。",
+  "The X app's OAuth 2.0 client id": "X アプリの OAuth 2.0 クライアント ID",
+  "From the X developer portal. The app must allow the loopback address this computer opens.": "X 開発者ポータルから取得します。アプリは、このコンピューターが開くループバックアドレスを許可する必要があります。",
+  "Opening X…": "X を開いています…",
+  "Sign in to X": "X にサインイン",
+  "Waiting for the browser…": "ブラウザーを待っています…",
+  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "エージェントは、自分をメンションしたあなたの投稿への返信に回答します。自分から投稿、いいね、フォローすることはありません。"
 }

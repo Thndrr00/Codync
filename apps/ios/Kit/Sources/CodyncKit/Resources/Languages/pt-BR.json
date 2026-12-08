@@ -2957,5 +2957,20 @@
   "Check your connection and try again.": "Verifique sua conexão e tente novamente.",
   "Restore the channel first.": "Restaure o canal primeiro.",
   "Check the chat before sending again.": "Verifique o chat antes de enviar novamente.",
-  "Older models": "Modelos mais antigos"
+  "Older models": "Modelos mais antigos",
+  "Answer posts on X with the agent you pick.": "Responda a publicações no X com o agente que você escolher.",
+  "Answers with {agent}": "Responde com {agent}",
+  "Pick the agent that answers on X.": "Escolha o agente que responde no X.",
+  "Reply to a post on X and the agent you pick answers there. Only you can write to it.": "Responda a uma publicação no X e o agente que você escolher responderá ali. Só você pode escrever ali.",
+  "Checking the X account…": "Verificando a conta do X…",
+  "Finish signing in in the browser on this computer.": "Conclua o login no navegador deste computador.",
+  "X stopped answering: {reason}": "O X parou de responder: {reason}",
+  "X adds one agent to this computer. Reply to any post and mention your bot with what you want: summarize it, translate it, draft a reply. The answer comes back as a reply on X; the agent never posts, likes or follows on its own.": "O X adiciona um agente a este computador. Responda a qualquer publicação e mencione seu bot com o que você quer: resumir, traduzir, rascunhar uma resposta. A resposta volta como resposta no X; o agente nunca publica, curte ou segue por conta própria.",
+  "Add a bot first.": "Adicione um bot primeiro.",
+  "The X app's OAuth 2.0 client id": "O id de cliente OAuth 2.0 do app do X",
+  "From the X developer portal. The app must allow the loopback address this computer opens.": "Do portal de desenvolvedores do X. O app precisa permitir o endereço de loopback que este computador abre.",
+  "Opening X…": "Abrindo o X…",
+  "Sign in to X": "Entrar no X",
+  "Waiting for the browser…": "Aguardando o navegador…",
+  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "O agente responde às respostas das suas publicações que o mencionam. Ele nunca publica, curte ou segue por conta própria."
 }

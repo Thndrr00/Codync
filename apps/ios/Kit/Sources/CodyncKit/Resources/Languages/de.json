@@ -2957,5 +2957,20 @@
   "Check your connection and try again.": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
   "Restore the channel first.": "Stellen Sie den Kanal zuerst wieder her.",
   "Check the chat before sending again.": "Prüfen Sie den Chat, bevor Sie erneut senden.",
-  "Older models": "Ältere Modelle"
+  "Older models": "Ältere Modelle",
+  "Answer posts on X with the agent you pick.": "Antworte auf Beiträge auf X mit dem Agenten, den du wählst.",
+  "Answers with {agent}": "Antwortet mit {agent}",
+  "Pick the agent that answers on X.": "Wähle den Agenten, der auf X antwortet.",
+  "Reply to a post on X and the agent you pick answers there. Only you can write to it.": "Antworte auf einen Beitrag auf X, und der gewählte Agent antwortet dort. Nur du kannst dort schreiben.",
+  "Checking the X account…": "X-Konto wird geprüft…",
+  "Finish signing in in the browser on this computer.": "Schließe die Anmeldung im Browser auf diesem Computer ab.",
+  "X stopped answering: {reason}": "X antwortet nicht mehr: {reason}",
+  "X adds one agent to this computer. Reply to any post and mention your bot with what you want: summarize it, translate it, draft a reply. The answer comes back as a reply on X; the agent never posts, likes or follows on its own.": "X fügt diesem Computer einen Agenten hinzu. Antworte auf einen Beitrag und nenne deinen Bot mit dem, was du willst: zusammenfassen, übersetzen, eine Antwort entwerfen. Die Antwort kommt als Antwort auf X zurück; der Agent veröffentlicht, liket oder folgt nie von selbst.",
+  "Add a bot first.": "Füge zuerst einen Bot hinzu.",
+  "The X app's OAuth 2.0 client id": "Die OAuth-2.0-Client-ID der X-App",
+  "From the X developer portal. The app must allow the loopback address this computer opens.": "Aus dem X-Entwicklerportal. Die App muss die Loopback-Adresse zulassen, die dieser Computer öffnet.",
+  "Opening X…": "X wird geöffnet…",
+  "Sign in to X": "Bei X anmelden",
+  "Waiting for the browser…": "Warten auf den Browser…",
+  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "Der Agent antwortet auf Antworten zu deinen Beiträgen, die ihn nennen. Er veröffentlicht, liket oder folgt nie von selbst."
 }

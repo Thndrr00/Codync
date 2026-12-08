@@ -934,5 +934,20 @@
   "Check your connection and try again.": "تحقق من اتصالك وحاول مرة أخرى.",
   "Restore the channel first.": "استعد القناة أولًا.",
   "Check the chat before sending again.": "تحقق من المحادثة قبل الإرسال مرة أخرى.",
-  "Older models": "الطرازات الأقدم"
+  "Older models": "الطرازات الأقدم",
+  "Answer posts on X with the agent you pick.": "أجب على المنشورات على X بالوكيل الذي تختاره.",
+  "Answers with {agent}": "يجيب باسم {agent}",
+  "Pick the agent that answers on X.": "اختر الوكيل الذي يجيب على X.",
+  "Reply to a post on X and the agent you pick answers there. Only you can write to it.": "ردّ على منشور على X وسيجيب هناك الوكيل الذي تختاره. أنت وحدك من يمكنه الكتابة فيه.",
+  "Checking the X account…": "جارٍ التحقق من حساب X…",
+  "Finish signing in in the browser on this computer.": "أكمل تسجيل الدخول في المتصفح على هذا الكمبيوتر.",
+  "X stopped answering: {reason}": "توقف X عن الإجابة: {reason}",
+  "X adds one agent to this computer. Reply to any post and mention your bot with what you want: summarize it, translate it, draft a reply. The answer comes back as a reply on X; the agent never posts, likes or follows on its own.": "يضيف X وكيلًا واحدًا إلى هذا الكمبيوتر. ردّ على أي منشور واذكر روبوتك بما تريده: لخّصه أو ترجمه أو اكتب ردًا. تعود الإجابة كردّ على X؛ والوكيل لا ينشر ولا يعجب ولا يتابع من تلقاء نفسه.",
+  "Add a bot first.": "أضف روبوتًا أولًا.",
+  "The X app's OAuth 2.0 client id": "معرّف عميل OAuth 2.0 لتطبيق X",
+  "From the X developer portal. The app must allow the loopback address this computer opens.": "من بوابة مطوري X. يجب أن يسمح التطبيق بعنوان الاسترجاع الذي يفتحه هذا الكمبيوتر.",
+  "Opening X…": "جارٍ فتح X…",
+  "Sign in to X": "تسجيل الدخول إلى X",
+  "Waiting for the browser…": "بانتظار المتصفح…",
+  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "يجيب الوكيل على الردود على منشوراتك التي تذكره. وهو لا ينشر ولا يعجب ولا يتابع من تلقاء نفسه."
 }

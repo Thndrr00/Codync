@@ -107,7 +107,7 @@ fn assigned_bot_ok(hub: &Hub, bot_id: &str) -> Result<()> {
 
 /// The access token to use now, renewed first when it is near its expiry. The account is re-read
 /// under the connector lock so two callers never renew with the same refresh token.
-pub(super) async fn access(store: &Store, ep: &Endpoint, expected: &Account) -> Result<String> {
+async fn access(store: &Store, ep: &Endpoint, expected: &Account) -> Result<String> {
     if !expected.access_token.is_empty() && crate::store::now_ms() + RENEW_AHEAD_MS < expected.expires_at {
         return Ok(expected.access_token.clone());
     }
@@ -182,7 +182,7 @@ async fn sign_in(hub: &Arc<Hub>, body: &Value) -> Result<Value> {
     let url = pending.url.clone();
     set_state(&hub.store, "signingIn");
     if !crate::shell::open(std::ffi::OsStr::new(&url)) {
-        tracing::warn!("no browser could be opened for the X sign-in; the address is shown instead");
+        tracing::warn!("no browser could be opened for the X sign-in; the listener still waits for one");
     }
     let hub = hub.clone();
     tokio::spawn(async move {

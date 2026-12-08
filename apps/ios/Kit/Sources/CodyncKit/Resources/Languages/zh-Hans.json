@@ -2957,5 +2957,20 @@
   "Check your connection and try again.": "请检查连接后重试。",
   "Restore the channel first.": "请先恢复频道。",
   "Check the chat before sending again.": "重新发送前请查看聊天记录。",
-  "Older models": "较旧的模型"
+  "Older models": "较旧的模型",
+  "Answer posts on X with the agent you pick.": "用你选择的智能体回答 X 上的帖子。",
+  "Answers with {agent}": "由 {agent} 回答",
+  "Pick the agent that answers on X.": "选择在 X 上回答的智能体。",
+  "Reply to a post on X and the agent you pick answers there. Only you can write to it.": "回复 X 上的帖子，你选择的智能体会在那里回答。只有你能在那里发帖。",
+  "Checking the X account…": "正在检查 X 账号…",
+  "Finish signing in in the browser on this computer.": "请在这台电脑的浏览器中完成登录。",
+  "X stopped answering: {reason}": "X 停止响应了：{reason}",
+  "X adds one agent to this computer. Reply to any post and mention your bot with what you want: summarize it, translate it, draft a reply. The answer comes back as a reply on X; the agent never posts, likes or follows on its own.": "X 会在这台电脑上添加一个智能体。回复任意帖子并提及你的机器人说明你想要什么：总结、翻译、起草回复。回答会以 X 回复的形式返回；智能体绝不会自行发帖、点赞或关注。",
+  "Add a bot first.": "请先添加一个机器人。",
+  "The X app's OAuth 2.0 client id": "X 应用的 OAuth 2.0 客户端 ID",
+  "From the X developer portal. The app must allow the loopback address this computer opens.": "来自 X 开发者门户。应用必须允许这台电脑打开的环回地址。",
+  "Opening X…": "正在打开 X…",
+  "Sign in to X": "登录 X",
+  "Waiting for the browser…": "正在等待浏览器…",
+  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "智能体会回复提及它的你的帖子下的回复。它绝不会自行发帖、点赞或关注。"
 }

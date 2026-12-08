@@ -2957,5 +2957,20 @@
   "Check your connection and try again.": "請檢查連線後再試一次。",
   "Restore the channel first.": "請先還原頻道。",
   "Check the chat before sending again.": "重新傳送前請先查看聊天室。",
-  "Older models": "較舊的模型"
+  "Older models": "較舊的模型",
+  "Answer posts on X with the agent you pick.": "用你選擇的智慧體回答 X 上的貼文。",
+  "Answers with {agent}": "由 {agent} 回答",
+  "Pick the agent that answers on X.": "選擇在 X 上回答的智慧體。",
+  "Reply to a post on X and the agent you pick answers there. Only you can write to it.": "回覆 X 上的貼文，你選擇的智慧體會在那裡回答。只有你能在那裡發文。",
+  "Checking the X account…": "正在檢查 X 帳號…",
+  "Finish signing in in the browser on this computer.": "請在這台電腦的瀏覽器中完成登入。",
+  "X stopped answering: {reason}": "X 停止回應了：{reason}",
+  "X adds one agent to this computer. Reply to any post and mention your bot with what you want: summarize it, translate it, draft a reply. The answer comes back as a reply on X; the agent never posts, likes or follows on its own.": "X 會在這台電腦上新增一個智慧體。回覆任意貼文並提及你的機器人說明你想要什麼：摘要、翻譯、起草回覆。回答會以 X 回覆的形式返回；智慧體絕不會自行發文、按讚或追蹤。",
+  "Add a bot first.": "請先新增一個機器人。",
+  "The X app's OAuth 2.0 client id": "X 應用程式的 OAuth 2.0 用戶端 ID",
+  "From the X developer portal. The app must allow the loopback address this computer opens.": "來自 X 開發者入口網站。應用程式必須允許這台電腦開啟的迴路位址。",
+  "Opening X…": "正在開啟 X…",
+  "Sign in to X": "登入 X",
+  "Waiting for the browser…": "正在等待瀏覽器…",
+  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "智慧體會回覆提及它的你的貼文下的回覆。它絕不會自行發文、按讚或追蹤。"
 }

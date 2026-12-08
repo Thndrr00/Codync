@@ -47,6 +47,14 @@ export interface XStatus {
 /** X is connected when the host holds an account. */
 export const xSignedIn = (x: XStatus | null | undefined) => x?.configured === true
 
+/**
+ * What the poller last said went wrong, if it did. The host writes `error: …` into `state` when a
+ * poll or a renewal fails, and the account still reads as configured, so without this the sheet
+ * looks healthy while nothing is being answered.
+ */
+export const xFailure = (x: XStatus | null | undefined) =>
+  x?.state?.startsWith('error: ') ? x.state.slice('error: '.length) : null
+
 /** Where a connector's sign-in page is and who catches its return: `app` or `host`; `code`: what to type there (GitHub). */
 export interface ConnectorSignIn {
   url: string

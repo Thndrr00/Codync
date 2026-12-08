@@ -61,6 +61,8 @@ import kotlinx.coroutines.launch
     val choices = state.bots.filter { it.kind != "group" && it.backend != "external" }
     val current = status
     val signedIn = current?.configured == true
+    // The account still reads as connected when a poll fails, so the poller's own words are said.
+    val pollerFailure = current?.state?.takeIf { it.startsWith("error: ") }?.removePrefix("error: ")
     Column(Modifier.fillMaxSize().background(Palette.background)) {
         ModalHeader("X")
         CardForm {
@@ -88,6 +90,12 @@ import kotlinx.coroutines.launch
                     row { SecondaryButton(tr("Sign out"), enabled = !busy) { act { status = store.xSignOut(); waiting = false } } }
                     if (waiting) row {
                         Text(tr("Finish signing in in the browser on this computer."), style = Type.caption, color = Palette.secondary)
+                    }
+                    pollerFailure?.let { reason ->
+                        row {
+                            Text(tr("X stopped answering: {reason}").replace("{reason}", reason),
+                                style = Type.caption, color = Palette.secondary)
+                        }
                     }
                 }
             } else {

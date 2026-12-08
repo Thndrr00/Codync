@@ -2957,5 +2957,20 @@
   "Check your connection and try again.": "Проверьте подключение и попробуйте снова.",
   "Restore the channel first.": "Сначала восстановите канал.",
   "Check the chat before sending again.": "Проверьте чат, прежде чем отправлять снова.",
-  "Older models": "Старые модели"
+  "Older models": "Старые модели",
+  "Answer posts on X with the agent you pick.": "Отвечайте на публикации в X выбранным агентом.",
+  "Answers with {agent}": "Отвечает {agent}",
+  "Pick the agent that answers on X.": "Выберите агента, который отвечает в X.",
+  "Reply to a post on X and the agent you pick answers there. Only you can write to it.": "Ответьте на публикацию в X, и выбранный агент ответит там. Писать там можете только вы.",
+  "Checking the X account…": "Проверяем аккаунт X…",
+  "Finish signing in in the browser on this computer.": "Завершите вход в браузере на этом компьютере.",
+  "X stopped answering: {reason}": "X перестал отвечать: {reason}",
+  "X adds one agent to this computer. Reply to any post and mention your bot with what you want: summarize it, translate it, draft a reply. The answer comes back as a reply on X; the agent never posts, likes or follows on its own.": "X добавляет на этот компьютер одного агента. Ответьте на любую публикацию и упомяните бота с тем, что нужно: пересказать, перевести, подготовить ответ. Ответ вернётся как ответ в X; агент никогда не публикует, не ставит лайки и не подписывается сам.",
+  "Add a bot first.": "Сначала добавьте бота.",
+  "The X app's OAuth 2.0 client id": "Идентификатор клиента OAuth 2.0 приложения X",
+  "From the X developer portal. The app must allow the loopback address this computer opens.": "Из портала разработчиков X. Приложение должно разрешать петлевой адрес, который открывает этот компьютер.",
+  "Opening X…": "Открываем X…",
+  "Sign in to X": "Войти в X",
+  "Waiting for the browser…": "Ждём браузер…",
+  "The agent answers replies to your posts that mention it. It never posts, likes or follows on its own.": "Агент отвечает на ответы к вашим публикациям, где его упомянули. Он никогда не публикует, не ставит лайки и не подписывается сам."
 }

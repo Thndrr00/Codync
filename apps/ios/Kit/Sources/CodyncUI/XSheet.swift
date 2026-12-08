@@ -39,6 +39,13 @@ public struct XSheet: View {
 
     private var signedIn: Bool { status?.configured == true }
 
+    /// What the poller last said went wrong. The account still reads as connected, so this is said
+    /// rather than leaving the sheet looking healthy while nothing is answered.
+    private var pollerFailure: String? {
+        guard let state = status?.state, state.hasPrefix("error: ") else { return nil }
+        return String(state.dropFirst("error: ".count))
+    }
+
     private var bots: [(id: String, label: String)] {
         // A group has no agent of its own, and an external CLI has none to run here.
         store.bots.values.filter { !$0.isGroup && $0.backend != "external" }
@@ -70,6 +77,11 @@ public struct XSheet: View {
                 .disabled(busy)
                 if waiting {
                     Text(L10n.tr("Finish signing in in the browser on this computer."))
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondary)
+                }
+                if let pollerFailure {
+                    Text(L10n.tr("X stopped answering: {reason}").replacingOccurrences(of: "{reason}", with: pollerFailure))
                         .font(.caption)
                         .foregroundStyle(Palette.secondary)
                 }

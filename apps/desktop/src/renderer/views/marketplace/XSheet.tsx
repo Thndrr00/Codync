@@ -5,7 +5,7 @@ import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
 import { useApp, useStore } from '../../store/context'
 import { useTr } from '../../lib/use-language'
-import { errorText, market, xSignedIn, type XStatus } from './market-models'
+import { errorText, market, xFailure, xSignedIn, type XStatus } from './market-models'
 import { ErrorText, Field } from './pieces'
 
 /** How often the sheet looks for the sign-in that finishes in the browser on the computer (openbot X app). */
@@ -33,6 +33,8 @@ export function XSheet({ initial, onChanged }: { initial: XStatus | null; onChan
   const signedIn = xSignedIn(status)
   const bots = [...(app.local?.roster ?? [])].filter((bot) => bot.kind !== 'group' && bot.backend !== 'external')
   const options = bots.map((bot) => ({ id: bot.id, label: bot.name }))
+  // A poll that failed leaves the account configured, so it is said here rather than looking healthy.
+  const pollerFailure = xFailure(status)
 
   const read = useCallback(async () => {
     try {
@@ -127,6 +129,7 @@ export function XSheet({ initial, onChanged }: { initial: XStatus | null; onChan
                   <Text size="caption" tone="secondary">{agentLine}</Text>
                 </VStack>
                 {waiting ? <Text size="caption" tone="secondary">{tr('Finish signing in in the browser on this computer.')}</Text> : null}
+                {pollerFailure ? <Text size="caption" tone="secondary">{tr('X stopped answering: {reason}').replace('{reason}', pollerFailure)}</Text> : null}
                 <VStack gap={4}>
                   <Text size="caption" tone="secondary">{tr('Agent')}</Text>
                   <ChoicePicker selection={agent} options={options} onChange={chooseAgent} />
