@@ -18,6 +18,19 @@ impl std::fmt::Display for Unsent {
 }
 impl std::error::Error for Unsent {}
 
+/// OpenBot 0.85.0: WhatsApp answered a post without confirming it. The post can be in the chat
+/// already, so the agent must not count it as sent, must not post it again only because of this
+/// error, and must tell the person to check the chat.
+#[derive(Debug)]
+pub(crate) struct Unconfirmed;
+
+impl std::fmt::Display for Unconfirmed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("WhatsApp did not confirm the message. It can be in the chat already, or it can be missing.")
+    }
+}
+impl std::error::Error for Unconfirmed {}
+
 pub(super) fn unsent(error: anyhow::Error, bound: bool) -> anyhow::Error {
     if bound { anyhow::Error::new(Unsent(error)) } else { error }
 }
@@ -117,6 +130,18 @@ pub(crate) async fn post(hub: &Arc<Hub>, account: &str, to: &str, text: &str) ->
     hub.whatsapp.send_bound_text(&hub.store, account, &binding, to, text).await
 }
 
+/// OpenBot 0.85.0: the agent's own post, which needs a confirmation. A post WhatsApp does not
+/// confirm fails as [`Unconfirmed`] instead of counting as sent: the post can be in the chat
+/// already, so the agent tells the person to check the chat and does not post it again only
+/// because of this error. Routine results and files keep [`post`], which counts a slow
+/// confirmation as sent; the caller only uses this for its `messaging_post` path.
+pub(crate) async fn post_confirmed(hub: &Arc<Hub>, account: &str, to: &str, text: &str) -> Result<()> {
+    match post(hub, account, to, text).await {
+        Err(error) if error.is::<Unconfirmed>() => Err(anyhow::Error::new(Unconfirmed)),
+        other => other,
+    }
+}
+
 pub(crate) fn jid(value: &str) -> bool {
     let Some((id, domain)) = value.split_once('@') else { return false };
     !id.is_empty()
@@ -150,5 +175,16 @@ mod tests {
         let notice = delivery_notice(DeliveryReason::Revoked).expect("a revocation line");
         assert!(notice.contains("no está vinculado"), "{notice}");
         assert!(notice.contains("no se envió nada"), "{notice}");
+    }
+
+    #[test]
+    fn an_unconfirmed_post_is_its_own_error() {
+        // openbot 0.85.0: the agent's post that WhatsApp does not confirm is neither sent nor a
+        // plain failure; its line tells the person to look at the chat instead of posting again.
+        let error = anyhow::Error::new(Unconfirmed);
+        assert!(error.is::<Unconfirmed>());
+        let line = error.to_string();
+        assert!(line.contains("did not confirm"), "{line}");
+        assert!(line.contains("check the chat") || line.contains("in the chat"), "{line}");
     }
 }

@@ -13,6 +13,14 @@ fn status_reaction_allowed(on: bool, emoji: &str) -> bool {
     on || !STATUS_REACTIONS.contains(&emoji)
 }
 
+/// OpenBot 0.84.0: a message you send from the phone to Meta AI or to a business AI chat arrives
+/// on the linked device with the bot as the chat, and upstream Baileys files it under your own
+/// number. The bot chat is neither the owner's self-chat nor an allowed contact, so it belongs in
+/// no history and opens no bot turn. Pure so the rule is testable without a link.
+pub(crate) fn is_ai_bot_chat(chat: &str, sender: &str) -> bool {
+    [chat, sender].iter().any(|jid| jid.split_once('@').is_some_and(|(_, domain)| domain == "bot"))
+}
+
 /// Whether an arriving message deserves the "Working on it…" line. A result meant for a teammate
 /// is internal to this computer (OpenBot nightly triage-13131): the contact never asked for it, so
 /// no working line goes out. The number's owner and ordinary contact messages still get one.
@@ -135,6 +143,11 @@ impl WhatsApp {
         });
         let text = card.unwrap_or_else(|| event["text"].as_str().unwrap_or_default().trim().to_owned());
         let Some(chat) = event["chat"].as_str().filter(|c| !c.is_empty()) else { return };
+        // OpenBot 0.84.0: our own copy of a message to Meta AI or another AI bot chat is kept out
+        // of the self-chat and the history, and never opens a bot turn.
+        if is_ai_bot_chat(chat, event["sender"].as_str().unwrap_or_default()) {
+            return;
+        }
         if text.is_empty() && event["media"].is_null() && event["quotedMedia"].is_null() {
             // OpenBot 0.70.0: a newly linked number may first get a group message it can't decrypt.
             // WhatsApp sends it again once it can; remember this empty first copy so the readable
@@ -420,6 +433,18 @@ mod tests {
         for emoji in ["👍", "❤️", "🎉", "💔"] {
             assert!(status_reaction_allowed(true, emoji));
             assert!(status_reaction_allowed(false, emoji), "{emoji} is not a status reaction");
+        }
+    }
+
+    #[test]
+    fn a_message_to_an_ai_bot_chat_is_never_the_self_chat() {
+        // OpenBot 0.84.0: the phone's copy of a message to Meta AI or a business AI chat names the
+        // bot as the chat, so it is neither the owner's self-chat nor an allowed contact.
+        assert!(is_ai_bot_chat("[PHONE_6]@bot", ""));
+        assert!(is_ai_bot_chat("", "[PHONE_6]@bot"), "the bot may arrive as the sender");
+        // Ordinary chats, groups and the owner's self-chat keep their usual route.
+        for chat in ["[PHONE_6]@s.whatsapp.net", "1203630[PHONE_7]@g.us", "[PHONE_8]@lid", "bot", ""] {
+            assert!(!is_ai_bot_chat(chat, chat), "{chat} is not an AI bot chat");
         }
     }
 

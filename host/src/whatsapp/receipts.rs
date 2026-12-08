@@ -10,6 +10,8 @@ use std::sync::{
 };
 use tokio::sync::oneshot;
 
+use super::delivery::Unconfirmed;
+
 /// What a bridge event meant to a pending send.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Receipt {
@@ -54,7 +56,7 @@ impl Receipts {
         let pending = self.entries.locked().remove(id);
         // Provider errors can contain personal data. Keep them out of routine logs.
         if let Some(sender) = pending {
-            let result = if confirmed { Ok(()) } else { Err(anyhow!("WhatsApp did not confirm the send")) };
+            let result = if confirmed { Ok(()) } else { Err(anyhow::Error::new(Unconfirmed)) };
             let _ = sender.send(result);
             if confirmed { Receipt::Confirmed } else { Receipt::Unconfirmed }
         } else {
