@@ -227,6 +227,7 @@ data class BotInsights(
     val focusclock: InsightFocusClock = InsightFocusClock(),
     val dictationkeys: InsightDictationKeys = InsightDictationKeys(),
     val pillsessions: InsightPillSessions = InsightPillSessions(),
+    val dictationstats: InsightDictationStats = InsightDictationStats(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -453,6 +454,17 @@ data class InsightPillSessions(
     val live: Long = 0, val working: Long = 0, val scope: String = "",
     val card: String = "", val owner: String? = null,
     val silence: Long = 0, val turnSilence: Long = 0, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of dictation statistics by period. */
+@Serializable
+data class InsightDictationStats(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val period: String = "", val label: String = "", val days: Long? = null,
+    val words: Long = 0, val wordsText: String = "", val dictations: Long = 0,
+    val saved: String = "", val apps: Long = 0, val topApp: String? = null,
+    val topShare: Long? = null, val next: String = "", val line: String = "",
     val summary: List<InsightSummaryRow> = emptyList(),
 )
 

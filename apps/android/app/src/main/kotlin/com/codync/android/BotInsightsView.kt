@@ -221,6 +221,15 @@ import com.codync.android.design.*
                 row { ValueRow("Owner", pillsessions.owner ?: "-") }
                 row { ValueRow("Scope", pillsessions.scope) }
             }
+            val dictationstats = insights.dictationstats
+            CardSection("Dictation stats") {
+                row { Text(dictationstats.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Period", dictationstats.label) }
+                row { ValueRow("Words", dictationstats.wordsText) }
+                row { ValueRow("Dictations", dictationstats.dictations.toString()) }
+                row { ValueRow("Saved", dictationstats.saved) }
+                row { ValueRow("Top app", dictationstats.topApp ?: "-") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -5651,6 +5651,42 @@ fn pill_sessions_view() -> Value {
     })
 }
 
+/// Dictation statistics by period, from Coucou's FlowHubInsights.
+fn dictation_stats_view() -> Value {
+    use crate::bdots_dictation_stats as s;
+
+    let rows = vec![
+        json!({"words": 900, "seconds": 60.0}),
+        json!({"words": 420, "seconds": 45.0}),
+        json!({"words": 180, "seconds": 20.0}),
+    ];
+    let apps = [("Notes".to_owned(), 900), ("Mail".to_owned(), 420), ("Slack".to_owned(), 180)];
+    let state = s::state("week", &rows, &apps);
+    let bars = s::app_bars(&apps);
+    let totals = s::totals(&rows);
+    json!({
+        "headline": format!("{} · {} wpm", state["line"], crate::bdots_flow_text::words_per_minute(
+            state["words"].as_u64().unwrap_or(0) as usize,
+            totals["seconds"].as_f64().unwrap_or(0.0),
+        )),
+        "tone": if state["dictations"].as_u64().unwrap_or(0) > 0 { "good" } else { "secondary" },
+        "icon": "chart.bar.xaxis",
+        "period": state["period"],
+        "label": state["label"],
+        "days": state["days"],
+        "words": state["words"],
+        "wordsText": state["wordsText"],
+        "dictations": state["dictations"],
+        "saved": state["saved"],
+        "apps": state["apps"],
+        "topApp": state["topApp"],
+        "topShare": bars.first().and_then(|bar| bar["share"].clone()).unwrap_or(Value::Null),
+        "next": s::next_period("week"),
+        "line": state["line"],
+        "summary": s::summary("week", state["words"].as_u64().unwrap_or(0), apps.len()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5928,6 +5964,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "focusclock": focus_clock_view(),
         "dictationkeys": dictation_keys_view(),
         "pillsessions": pill_sessions_view(),
+        "dictationstats": dictation_stats_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Estadísticas de dictado de Coucou (17 adiciones + UI en 4 clientes)
+
+`bdots_dictation_stats.rs` añade 14 helpers puros y 3 constantes adaptados de
+`NotchBuddy/Sources/App/FlowHubInsights.swift` de **Coucou**: los periodos de la página de estadísticas
+de dictado (semana, mes o todo) y cómo se leen sus totales y sus barras por app. Da los días de un
+periodo (7, 30 o todos), dónde empieza en una serie que termina hoy, la porción de la serie que cubre,
+su etiqueta, el siguiente periodo en el orden del selector, si un periodo es de los nuestros, los
+totales de un conjunto de dictados (palabras, segundos, cuántos), una duración en palabras («18 min»,
+«3 h 52»), las barras por app ordenadas con su porcentaje, la app con más palabras, cuántas apps hubo,
+la línea del periodo y el estado de la tarjeta. El endpoint `botInsights` añade el campo
+`dictationstats`; la sección «Dictation stats» se muestra en los cuatro clientes. **Reutiliza
+`bdots_week`** (la serie de días), `bdots_flow_text` (los minutos ahorrados), `bdots_desk` y
+`bdots_agent_input`.
+
 ## Sesiones por tarjeta de Coucou (22 adiciones + UI en 4 clientes)
 
 `bdots_pill_sessions.rs` añade 16 helpers puros y 6 constantes adaptados de

@@ -224,6 +224,7 @@ public struct BotInsights: Decodable, Sendable {
     public let focusclock: InsightFocusClock
     public let dictationkeys: InsightDictationKeys
     public let pillsessions: InsightPillSessions
+    public let dictationstats: InsightDictationStats
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -605,6 +606,26 @@ public struct InsightPillSessions: Decodable, Sendable {
     public let owner: String?
     public let silence: Int
     public let turnSilence: Int
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of dictation statistics by period.
+public struct InsightDictationStats: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let period: String
+    public let label: String
+    public let days: Int?
+    public let words: Int
+    public let wordsText: String
+    public let dictations: Int
+    public let saved: String
+    public let apps: Int
+    public let topApp: String?
+    public let topShare: Int?
+    public let next: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

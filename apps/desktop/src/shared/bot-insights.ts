@@ -331,6 +331,25 @@ export interface InsightPillSessions {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightDictationStats {
+  headline: string
+  tone: string
+  icon: string
+  period: string
+  label: string
+  days: number | null
+  words: number
+  wordsText: string
+  dictations: number
+  saved: string
+  apps: number
+  topApp: string | null
+  topShare: number | null
+  next: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPowerLid {
   headline: string
   tone: string
@@ -3207,6 +3226,7 @@ export interface BotInsights {
   focusclock: InsightFocusClock
   dictationkeys: InsightDictationKeys
   pillsessions: InsightPillSessions
+  dictationstats: InsightDictationStats
   routines: InsightRoutine[]
   usage: {
     used: number
