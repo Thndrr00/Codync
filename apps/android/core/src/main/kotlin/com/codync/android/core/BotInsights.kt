@@ -245,6 +245,7 @@ data class BotInsights(
     val voiceintents: InsightVoiceIntents = InsightVoiceIntents(),
     val captionbox: InsightCaptionBox = InsightCaptionBox(),
     val questionqueue: InsightQuestionQueue = InsightQuestionQueue(),
+    val approvalqueue: InsightApprovalQueue = InsightApprovalQueue(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -532,6 +533,17 @@ data class InsightLinkAdmission(
     val strangersFree: Long = 0, val known: String = "", val pressure: String = "",
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the permission requests waiting for a decision. */
+@Serializable
+data class InsightApprovalQueue(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val count: Long = 0, val head: String? = null, val pill: String? = null, val tool: String? = null,
+    val position: Long? = null, val mixed: Boolean = false, val full: Boolean = false,
+    val free: Long = 0, val max: Long = 0, val timeout: Long = 0, val left: Long? = null,
+    val expired: Long = 0, val toolResolved: Long = 0, val sessionResolved: Long = 0,
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 

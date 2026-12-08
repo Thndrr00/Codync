@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Cola de permisos de Coucou (30 adiciones + UI en 4 clientes)
+
+`bdots_approval_queue.rs` añade 24 helpers y métodos, 4 constantes y 2 tipos adaptados de
+`NotchBuddy/Sources/App/ApprovalQueue.swift` de **Coucou**: las peticiones de permiso que esperan una
+decisión. Da la cola FIFO (la primera es la que muestra la tarjeta), el cupo de cinco con su rechazo al
+llenarse, la posición de cada petición, si la cola mezcla sesiones o agentes, la petición más antigua por
+píldora, la píldora donde se muestra (la de la sesión que salió a una propia), los 115 s de espera con las
+caducadas y el tiempo que queda, y sobre todo **qué evento posterior la deja sin efecto**: un
+`PostToolUse` solo anula la petición de la misma sesión y agente con el mismo tool y la misma entrada
+(para que una decisión llegue siempre a quien preguntó), y un `Stop`, `SessionEnd` o `Interrupt` anula
+todas las de esa sesión. El endpoint `botInsights` añade el campo `approvalqueue`; la sección
+«Permissions» se muestra en los cuatro clientes. **No duplica `bdots_approvals`**, que pinta las líneas de
+la tarjeta; este lleva la cola detrás.
+
 ## Cola de preguntas de Coucou (29 adiciones + UI en 4 clientes)
 
 `bdots_question_queue.rs` añade 23 helpers y métodos, 3 constantes y 3 tipos adaptados de

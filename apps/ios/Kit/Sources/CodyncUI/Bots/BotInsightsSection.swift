@@ -194,6 +194,10 @@ struct BotInsightsSection: View {
                     Text(questionqueue.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Question")): \(questionqueue.head ?? "-")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Waiting")): \(questionqueue.count) / \(questionqueue.max)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let approvalqueue = insights.approvalqueue
+                    Text(approvalqueue.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Request")): \(approvalqueue.head ?? "-")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Waiting")): \(approvalqueue.count) / \(approvalqueue.max)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

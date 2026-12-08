@@ -6270,6 +6270,45 @@ fn question_queue_view() -> Value {
     })
 }
 
+/// Permission requests waiting for a decision, from Coucou's ApprovalQueue.
+fn approval_queue_view() -> Value {
+    use crate::bdots_approval_queue as a;
+
+    let mut queue = a::Approvals::new();
+    queue.enqueue(a::Pending::new("a1", "s1", "integration_claude", "Bash", "npm test", 1_000));
+    queue.enqueue(a::Pending {
+        input_key: "in2".to_owned(),
+        ..a::Pending::new("a2", "s1", "integration_claude", "Read", "", 2_000)
+    });
+    queue.enqueue(a::Pending::new("b1", "s2", "agent_cursor", "Write", "notes.md", 3_000));
+    let state = a::state(&queue);
+    let mut resolved = a::Pending::new("a1", "s1", "integration_claude", "Bash", "npm test", 1_000);
+    resolved.input_key = "in1".to_owned();
+    let mut one = a::Approvals::new();
+    one.enqueue(resolved);
+    json!({
+        "headline": format!("{} · {}", state["count"], state["tool"]),
+        "tone": if queue.len() >= a::MAX_PENDING { "attention" } else { "accent" },
+        "icon": "checkmark.shield",
+        "count": state["count"],
+        "head": state["head"],
+        "pill": state["pill"],
+        "tool": state["tool"],
+        "position": state["position"],
+        "mixed": state["mixed"],
+        "full": state["full"],
+        "free": a::MAX_PENDING.saturating_sub(queue.len()),
+        "max": a::MAX_PENDING,
+        "timeout": a::TIMEOUT_MS,
+        "left": queue.head().map(|entry| a::time_left(entry, 4_000)),
+        "expired": a::expired(&queue, 130_000).len(),
+        "toolResolved": one.resolved_by("PostToolUse", "s1", "integration_claude", "Bash", "in1").len(),
+        "sessionResolved": queue.resolved_by("Stop", "s1", "integration_claude", "", "").len(),
+        "line": state["line"],
+        "summary": a::summary(&queue),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6565,6 +6604,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "voiceintents": voice_intents_view(),
         "captionbox": caption_box_view(),
         "questionqueue": question_queue_view(),
+        "approvalqueue": approval_queue_view(),
         "description": description,
         "model": model,
         "provider": provider,

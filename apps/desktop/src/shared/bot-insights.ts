@@ -463,6 +463,28 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightApprovalQueue {
+  headline: string
+  tone: string
+  icon: string
+  count: number
+  head: string | null
+  pill: string | null
+  tool: string | null
+  position: number | null
+  mixed: boolean
+  full: boolean
+  free: number
+  max: number
+  timeout: number
+  left: number | null
+  expired: number
+  toolResolved: number
+  sessionResolved: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightQuestionQueue {
   headline: string
   tone: string
@@ -3583,6 +3605,7 @@ export interface BotInsights {
   voiceintents: InsightVoiceIntents
   captionbox: InsightCaptionBox
   questionqueue: InsightQuestionQueue
+  approvalqueue: InsightApprovalQueue
   routines: InsightRoutine[]
   usage: {
     used: number

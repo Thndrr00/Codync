@@ -471,6 +471,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let approvalqueue = &data["approvalqueue"];
+    if approvalqueue.is_object() {
+        line(buf, &mut y, tr("Permissions").into_owned(), t.bold.patch(t.panel));
+        let line_text = approvalqueue["line"].as_str().unwrap_or("");
+        let tool = approvalqueue["tool"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {tool}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

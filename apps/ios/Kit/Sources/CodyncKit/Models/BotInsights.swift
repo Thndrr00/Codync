@@ -242,6 +242,7 @@ public struct BotInsights: Decodable, Sendable {
     public let voiceintents: InsightVoiceIntents
     public let captionbox: InsightCaptionBox
     public let questionqueue: InsightQuestionQueue
+    public let approvalqueue: InsightApprovalQueue
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -752,6 +753,29 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the permission requests waiting for a decision.
+public struct InsightApprovalQueue: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let count: Int
+    public let head: String?
+    public let pill: String?
+    public let tool: String?
+    public let position: Int?
+    public let mixed: Bool
+    public let full: Bool
+    public let free: Int
+    public let max: Int
+    public let timeout: Int
+    public let left: Int?
+    public let expired: Int
+    public let toolResolved: Int
+    public let sessionResolved: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

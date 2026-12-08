@@ -366,6 +366,14 @@ import com.codync.android.design.*
                 row { ValueRow("On", questionqueue.pill ?: "-") }
                 row { ValueRow("Timeout", "${questionqueue.timeout} ms") }
             }
+            val approvalqueue = insights.approvalqueue
+            CardSection("Permissions") {
+                row { Text(approvalqueue.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Waiting", "${approvalqueue.count} / ${approvalqueue.max}") }
+                row { ValueRow("Request", approvalqueue.head ?: "-") }
+                row { ValueRow("On", approvalqueue.pill ?: "-") }
+                row { ValueRow("Mixed", if (approvalqueue.mixed) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
