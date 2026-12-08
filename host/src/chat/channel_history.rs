@@ -10,6 +10,8 @@ use serde_json::{Value, json};
 pub const TOOL: &str = "read_channel_messages";
 /// The channels whose delivered messages carry `source` in their entry.
 const SOURCES: [&str; 4] = ["slack", "telegram", "discord", "whatsapp"];
+/// Every channel a bot can read back, including the one that keeps its own table (X).
+const READABLE: [&str; 5] = ["slack", "telegram", "discord", "whatsapp", "x"];
 /// Most messages one call returns.
 const LIMIT: usize = 50;
 /// Entries read per page of the bot's history while looking for channel messages.
@@ -18,9 +20,9 @@ const PAGE: i64 = 200;
 pub fn tool() -> Value {
     json!({
         "name": TOOL,
-        "description": "Read the messages that a connected Slack, Telegram, Discord or WhatsApp chat sent you, newest first: the text, who it was from, and when. Search them by words or find what came after a moment. Use it to summarize a channel, to find an earlier message, or to check what was said before you answer. It sends nothing and reads only this bot's own chat.",
+        "description": "Read the messages that a connected Slack, Telegram, Discord, WhatsApp or X chat sent you, newest first: the text, who it was from, and when. Search them by words or find what came after a moment. Use it to summarize a channel, to find an earlier message, or to check what was said before you answer. It sends nothing and reads only this bot's own chat.",
         "inputSchema": {"type": "object", "properties": {
-            "source": {"type": "string", "enum": ["slack", "telegram", "discord", "whatsapp"], "description": "Only this channel; leave it out for all four."},
+            "source": {"type": "string", "enum": ["slack", "telegram", "discord", "whatsapp", "x"], "description": "Only this channel; leave it out for all five."},
             "query": {"type": "string", "description": "Words to look for; every one of them has to appear in the message, in any case."},
             "since": {"type": "integer", "description": "Only messages at or after this time, in Unix milliseconds."},
             "limit": {"type": "integer", "minimum": 1, "maximum": 50}
@@ -43,8 +45,8 @@ fn holds(text: &str, query: &[String]) -> bool {
 /// The most recent channel messages in `bot`'s chat, newest first.
 pub fn read(hub: &Hub, bot: &str, args: &Value) -> Result<Value> {
     let source = args["source"].as_str().unwrap_or_default();
-    if !source.is_empty() && !SOURCES.contains(&source) {
-        bail!("source must be slack, telegram, discord or whatsapp");
+    if !source.is_empty() && !READABLE.contains(&source) {
+        bail!("source must be slack, telegram, discord, whatsapp or x");
     }
     let query = words(args["query"].as_str().unwrap_or_default());
     let since = args["since"].as_i64().unwrap_or(0);
@@ -119,6 +121,18 @@ pub fn read(hub: &Hub, bot: &str, args: &Value) -> Result<Value> {
                 message["file"] = file.clone();
             }
             messages.push(message);
+        }
+    }
+    // X keeps its own table too: one account, posts seen and answered in the order they arrived.
+    if source.is_empty() || source == "x" {
+        let kept = crate::x::history::search(&hub.store, &query, since, i64::MAX, limit).unwrap_or_default();
+        for hit in kept {
+            messages.push(json!({
+                "source": "x",
+                "at": hit["at"].clone(),
+                "from": hit["from"].clone(),
+                "text": hit["text"].clone(),
+            }));
         }
     }
     messages.sort_by_key(|message| std::cmp::Reverse(message["at"].as_i64().unwrap_or_default()));
