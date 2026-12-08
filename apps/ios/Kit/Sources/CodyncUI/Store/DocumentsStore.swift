@@ -33,15 +33,6 @@ struct DocumentReview: Decodable, Identifiable {
     let expiresAt: Int64
 }
 
-struct DocumentActivity: Decodable, Identifiable {
-    let id: Int64
-    let action: String
-    let actorKind: String
-    let actorId: String
-    let result: String
-    let createdAt: Int64
-}
-
 /// The host owns persistence, revisions and review decisions. Drafts survive failed writes.
 @MainActor @Observable
 final class DocumentsStore {
@@ -50,7 +41,7 @@ final class DocumentsStore {
     private let backupKey: String
     var documents: [LibraryDocument] = []
     var reviews: [DocumentReview] = []
-    var activity: [DocumentActivity] = []
+    var activity: [ComputerActivity] = []
     var query = ""
     var draft: DocumentDraft?
     var conflict: LibraryDocument?
@@ -86,7 +77,6 @@ final class DocumentsStore {
 
     private struct Listing: Decodable { let items: [LibraryDocument]; let next: String? }
     private struct Reviews: Decodable { let items: [DocumentReview] }
-    private struct Activities: Decodable { let items: [DocumentActivity] }
     private struct DocumentResult: Decodable { let document: LibraryDocument }
     private struct ReviewResult: Decodable { let review: DocumentReview }
     private struct WriteResult: Decodable { let status: String; let document: LibraryDocument? }
@@ -116,7 +106,7 @@ final class DocumentsStore {
         do {
             let response: Reviews = try await client().call("listDocumentReviews", Bot(botId: botId))
             reviews = response.items
-            let history: Activities = try await client().call("listComputerActivity", Bot(botId: botId))
+            let history: ComputerActivityPage = try await client().call("listComputerActivity", Bot(botId: botId))
             activity = history.items
         } catch is CancellationError {} catch { self.error = error.localizedDescription }
     }

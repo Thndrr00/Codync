@@ -23,6 +23,7 @@ public struct ScreenView: View {
     @State private var resetToken = 0
     @State private var tookOver = false
     @State private var portrait = false
+    @State private var activityOpen = false
 
     public init(watching: String? = nil, close: (() -> Void)? = nil) {
         self.watching = watching
@@ -30,7 +31,21 @@ public struct ScreenView: View {
     }
 
     private var screen: ScreenState? { model.screen }
-    private var agent: Bot? { screen?.agentBot.flatMap { model.bots[$0] } }
+    /// The bot whose activity the trail shows: the one being watched, else the one using the
+    /// computer or asking for help.
+    private var activityBot: String? { watching ?? screen?.agentBot ?? screen?.help.request?.botId }
+    /// Who drives, in the same words as the desktop panel, Android and the terminal; a phone
+    /// takeover counts too, since it holds the computer meanwhile.
+    private var driving: String {
+        if screen?.help.holder == "person" || interactive { return "You are driving the computer." }
+        if screen?.help.requested == true { return "The bot asked for help: \(screen?.help.requestReason ?? "")" }
+        return "The bot is driving the computer."
+    }
+    private var drivingIcon: String {
+        if screen?.help.holder == "person" || interactive { return "hand.raised.fill" }
+        if screen?.help.requested == true { return "exclamationmark.bubble.fill" }
+        return "cursorarrow.motionlines"
+    }
 
     public var body: some View {
         ZStack {
@@ -73,6 +88,9 @@ public struct ScreenView: View {
         .onChange(of: screen?.input) { _, input in
             if input != true { setInteractive(false) }
         }
+        .codyncSheet(isPresented: $activityOpen) {
+            ScreenActivitySheet(botId: activityBot, client: model.client)
+        }
     }
 
     // MARK: lifecycle
@@ -110,27 +128,22 @@ public struct ScreenView: View {
     private var topBar: some View {
         HStack(spacing: 8) {
             OverlayButton("Close", "xmark") { if let close { close() } else { dismiss() } }
-            if let agent, !interactive {
-                Label("\(agent.name) is using the computer", systemImage: "cursorarrow.motionlines")
+            HStack(spacing: 6) {
+                Label(driving, systemImage: drivingIcon)
                     .font(.caption.weight(.medium))
                     .lineLimit(1)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .background(.ultraThinMaterial, in: Capsule())
                     .transition(.opacity)
+                if screen?.help.holder == "person" {
+                    OverlayButton("Hand back", "hand.raised.slash") { model.releaseComputerControl() }
+                } else if screen?.help.requested == true {
+                    OverlayButton("Take control", "hand.raised.fill") { model.takeComputerControl() }
+                }
             }
-            if screen?.help.holder == "person" {
-                Label("You are driving the computer", systemImage: "hand.raised.fill")
-                    .font(.caption.weight(.medium))
-                    .lineLimit(1)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(.ultraThinMaterial, in: Capsule())
-            } else if screen?.help.requested == true {
-                OverlayButton("Take control", "hand.raised.fill") { model.takeComputerControl() }
-            }
-            if screen?.help.holder == "person" {
-                OverlayButton("Hand back", "hand.raised.slash") { model.releaseComputerControl() }
+            OverlayButton("Activity", "list.bullet.rectangle") {
+                animate { keyboard = false; activityOpen = true }
             }
             Spacer()
             // Allow an explicit rotation even when the user has enabled iOS rotation lock.

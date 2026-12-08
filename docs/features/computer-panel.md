@@ -20,7 +20,8 @@ The panel APIs use Control authorization: `computerPanel`, `listComputerFiles`,
 `workspace_list`, `workspace_read`, `workspace_write` and `workspace_shell` use the same
 host implementation and gates. Only metadata enters activity history; actor identity
 distinguishes bot, local owner and paired device. Existing activity records retain their
-bot identity.
+bot identity. The iPhone shows the same trail in its documents sheet and its screen
+viewer, with the same bounded detail.
 
 Files are relative to the bot workspace; parent traversal and canonical targets
 outside it are refused. Listings stop at 500 entries, previews at 128 KiB of UTF-8

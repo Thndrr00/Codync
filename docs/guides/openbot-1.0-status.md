@@ -44,6 +44,9 @@ Earlier F cards (0.58–0.65) are recorded in `docs/guides/openbot-gap-census.md
 - A browser web client in `web/app/app` with a loopback bridge.
 - Per-bot Docker containers with gVisor when available and a local
   fallback, plus Automatic Learning with approval before saving a fact.
+- The computer activity trail and the takeover words in the iPhone's screen
+  viewer: the same bounded rows, newest first, as the desktop computer panel,
+  and the same "who drives" sentences with Take control and Hand back.
 
 ## Out of scope, with reasons
 
