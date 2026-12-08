@@ -121,8 +121,12 @@ fn non_empty(s: &str) -> bool {
     !s.trim().is_empty()
 }
 
+/// A settings file saved as "UTF-8 with BOM" (Notepad, PowerShell's `>`) is still valid JSON once
+/// the mark is gone (OpenBot `f36e3e2117`). A file in another encoding stays unreadable rather than
+/// being guessed at.
 fn read(path: &Path) -> Option<Value> {
-    serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
+    let text = std::fs::read_to_string(path).ok()?;
+    serde_json::from_str(crate::bom::without(&text)).ok()
 }
 
 /// The `email` claim of a JWT's payload, its base64url section.

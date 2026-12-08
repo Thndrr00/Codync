@@ -246,6 +246,21 @@ mod tests {
     }
 
     #[test]
+    fn a_config_saved_with_a_utf8_bom_still_lists_its_servers() {
+        // OpenBot f36e3e2117: Notepad and PowerShell write "UTF-8 with BOM", and the mark made the
+        // whole file unparsable, so every server in it disappeared from the list.
+        let root = scratch();
+        let home = root.join("home");
+        std::fs::create_dir_all(home.join(".cursor")).expect("cursor");
+        std::fs::write(home.join(".cursor/mcp.json"), "\u{feff}{\"mcpServers\":{\"docs\":{\"command\":\"docs-mcp\"}}}")
+            .expect("mcp.json");
+        let connectors = list("cursor", &home);
+        assert_eq!(connectors.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["docs"]);
+        assert_eq!(connectors[0].detail, "docs-mcp");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
     fn codex_servers_read_as_toml() {
         let root = scratch();
         let home = root.join("home");

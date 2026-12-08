@@ -16,11 +16,8 @@ const MAX_FILE: usize = 1_000_000;
 const CUSTOM: &str = "custom";
 
 /// `SKILL.md` saved as "UTF-8 with BOM" by some Windows editors starts with U+FEFF before the `---`.
-/// Strip it once so the front matter is read instead of silently dropping the skill (OpenBot unreleased
-/// fragment triage-15499). Pure and shared by every place that reads a skill's markdown.
-fn without_bom(md: &str) -> &str {
-    md.strip_prefix('\u{feff}').unwrap_or(md)
-}
+/// `bom::without` strips it once so the front matter is read instead of silently dropping the skill
+/// (OpenBot unreleased fragment triage-15499).
 
 /// Whether a skill file is a script that must keep its executable bit: a shebang on the first line
 /// or a `.sh` name, nothing else (OpenBot 0.70.0). Pure so the choice has a test without a download.
@@ -71,7 +68,7 @@ async fn write_download(path: &std::path::Path, content: &[u8]) -> Result<()> {
 
 /// `name` and `description` from a SKILL.md front matter.
 pub(crate) fn front_matter(md: &str) -> (Option<String>, Option<String>) {
-    let md = without_bom(md);
+    let md = crate::bom::without(md);
     let mut name = None;
     let mut description = None;
     let mut lines = md.lines();
@@ -139,7 +136,7 @@ pub fn record_bundled(store: &crate::store::Store, id: &str, name: &str, descrip
 
 /// `SKILL.md` without its front matter: what a skill tells the agent to do.
 pub(crate) fn body(md: &str) -> &str {
-    let md = without_bom(md);
+    let md = crate::bom::without(md);
     let mut lines = md.split_inclusive('\n');
     if lines.next().map(str::trim) != Some("---") {
         return md.trim();

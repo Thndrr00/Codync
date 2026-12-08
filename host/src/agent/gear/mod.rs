@@ -83,11 +83,15 @@ pub(super) fn clip(text: &str, max: usize) -> String {
 
 /// The start of a file, as text. A cap that lands inside a character still returns
 /// the valid prefix; `read_to_string` would drop the whole file.
+///
+/// A leading byte-order mark is dropped: these are files a person or an editor may have saved as
+/// "UTF-8 with BOM" (Notepad, PowerShell's `>`), and the mark makes JSON and TOML unparsable, so an
+/// MCP server or a skill saved that way used to disappear from the list (OpenBot `f36e3e2117`).
 pub(super) fn read_limited(path: &Path, cap: u64) -> Option<String> {
     let mut file = std::fs::File::open(path).ok()?.take(cap);
     let mut bytes = Vec::new();
     file.read_to_end(&mut bytes).ok()?;
-    Some(String::from_utf8_lossy(&bytes).into_owned())
+    Some(crate::bom::without(&String::from_utf8_lossy(&bytes)).to_owned())
 }
 
 pub(super) fn skipped_name(name: &str) -> bool {

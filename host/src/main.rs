@@ -10,6 +10,7 @@ mod approval_automation;
 #[allow(dead_code, unused_imports, reason = "OpenMausBot scaffolding, not wired into the host yet")]
 mod audit;
 mod background;
+mod bom;
 mod browser;
 mod budget;
 mod bundle;
