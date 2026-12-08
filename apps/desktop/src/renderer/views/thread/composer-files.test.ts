@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { pastedFiles, readPicked } from './composer-files.ts'
+import { officeTextPaste, pastedFiles, readPicked } from './composer-files.ts'
 
 const png = new File([new Uint8Array([1, 2, 3])], 'shot.png', { type: 'image/png' })
 const folder = { name: 'folder', arrayBuffer: () => Promise.reject(new Error('NotFoundError')) } as unknown as File
@@ -22,4 +22,13 @@ test('an unreadable item (a folder) is left out and an unnamed image gets a name
   const files = await readPicked([folder, unnamed])
   assert.equal(files.length, 1)
   assert.match(files[0].name, /^pasted-\d+\.png$/)
+})
+
+test('a copy out of Word, Excel or PowerPoint stays text, not its picture', () => {
+  const picture = new File([new Uint8Array([1])], 'image.png', { type: 'image/png' })
+  assert.equal(officeTextPaste([picture], 'Quarterly plan', '<meta name="Generator" content="Microsoft Word">urn:schemas-microsoft-com:office:word'), true)
+  assert.equal(officeTextPaste([picture], '', 'urn:schemas-microsoft-com:office:word'), false)
+  assert.equal(officeTextPaste([picture], 'text', '<b>plain html</b>'), false)
+  assert.equal(officeTextPaste([], 'text', 'urn:schemas-microsoft-com:office:word'), false)
+  assert.equal(officeTextPaste([new File([new Uint8Array([1])], 'a.pdf', { type: 'application/pdf' })], 'text', 'urn:schemas-microsoft-com:office:word'), false)
 })

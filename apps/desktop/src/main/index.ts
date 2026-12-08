@@ -174,7 +174,9 @@ function menu() {
         { type: 'separator' },
         // The dev page reload sits on ⇧⌘R, leaving ⌘R to Refresh.
         ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' as const }, { role: 'forceReload' as const }]),
-        { role: 'togglefullscreen' },
+        // openbot 0.83.0 (triage-19432): F11 stays a full-screen key on macOS only. On Windows and
+        // Linux the role bound F11 with no visible way out of full screen.
+        ...(isMac ? [{ type: 'separator' as const }, { role: 'togglefullscreen' as const }] : []),
       ],
     },
     { role: 'windowMenu' },

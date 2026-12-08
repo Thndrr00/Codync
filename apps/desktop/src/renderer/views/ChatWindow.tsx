@@ -446,30 +446,38 @@ function ChatSplitView() {
     setMarketplace((selectedStore ?? app.local ?? onlineStores[0])?.computer.id ?? null)
   }
 
-  // One plain list. The lead stays in sight: no hide.
+  // The lead stays in sight: no hide. Four groups, divided (openbot 0.83.0, t3-group-agent-context-menu):
+  // open, then pin/read/mute, then edit/duplicate/move/hide, then delete.
   const botActions = (bot: Bot, store: BotStore): MenuItem[] => {
     const unread = unreadAction(unreadEntryId(store.allEntries(bot.id)))
-    return [
-      { title: BOT_STATUS_DETAIL_TITLE, icon: 'info.circle', action: () => setStatusBot({ bot, store }) },
-      { title: bot.pinned ? 'Unpin' : 'Pin', icon: 'pin', action: () => store.setPinned(bot, !bot.pinned) },
-      ...moveToSectionItems(bot, store, setNaming),
-      { title: 'Threads', icon: 'checklist', action: () => setTasksBot({ bot, store }) },
-      { title: 'Agent tasks…', icon: 'square.stack.3d.up', action: () => setAgentTasksBot({ bot, store }) },
-      { title: 'Files', icon: 'folder', action: () => setFilesBot({ bot, store }) },
-      ...(bot.kind === 'group' ? [] : [{ title: 'Duplicate', icon: 'square.on.square', action: () => void store.duplicateBot(bot) }]),
-      { title: 'Mark as Read', icon: 'bell.badge', action: () => store.markAllRead(bot.id) },
-      ...(unread ? [{ title: 'Mark unread', icon: 'envelope.fill', action: () => store.markUnread(bot.id, unread.entryId) }] : []),
-      {
-        title: bot.notify === false ? 'Unmute agent' : 'Mute agent',
-        icon: bot.notify === false ? 'bell' : 'bell.slash',
-        action: () => store.setMuted(bot, bot.notify !== false),
-      },
-      { title: 'Edit Profile…', icon: 'square.and.pencil', action: () => setEditing({ id: crypto.randomUUID(), draft: draftOf(bot), store }) },
-      { title: 'Copy conversation ID', icon: 'square.on.square', action: () => window.codync.app.copy(bot.id) },
-      ...makeLeadItems(bot, store),
-      ...(bot.lead ? [] : [{ title: 'Hide from sidebar', icon: 'eye.slash', action: () => store.setHidden(bot, true) }]),
-      ...(offersDelete(bot, store) ? [{ title: 'Delete', icon: 'trash', destructive: true, action: () => setConfirmDelete({ bot, store }) }] : []),
+    const groups: MenuItem[][] = [
+      [
+        { title: BOT_STATUS_DETAIL_TITLE, icon: 'info.circle', action: () => setStatusBot({ bot, store }) },
+        { title: 'Threads', icon: 'checklist', action: () => setTasksBot({ bot, store }) },
+        { title: 'Agent tasks…', icon: 'square.stack.3d.up', action: () => setAgentTasksBot({ bot, store }) },
+        { title: 'Files', icon: 'folder', action: () => setFilesBot({ bot, store }) },
+      ],
+      [
+        { title: bot.pinned ? 'Unpin' : 'Pin', icon: 'pin', action: () => store.setPinned(bot, !bot.pinned) },
+        { title: 'Mark as Read', icon: 'bell.badge', action: () => store.markAllRead(bot.id) },
+        ...(unread ? [{ title: 'Mark unread', icon: 'envelope.fill', action: () => store.markUnread(bot.id, unread.entryId) }] : []),
+        {
+          title: bot.notify === false ? 'Unmute agent' : 'Mute agent',
+          icon: bot.notify === false ? 'bell' : 'bell.slash',
+          action: () => store.setMuted(bot, bot.notify !== false),
+        },
+      ],
+      [
+        { title: 'Edit Profile…', icon: 'square.and.pencil', action: () => setEditing({ id: crypto.randomUUID(), draft: draftOf(bot), store }) },
+        ...(bot.kind === 'group' ? [] : [{ title: 'Duplicate', icon: 'square.on.square', action: () => void store.duplicateBot(bot) }]),
+        ...moveToSectionItems(bot, store, setNaming),
+        { title: 'Copy conversation ID', icon: 'square.on.square', action: () => window.codync.app.copy(bot.id) },
+        ...makeLeadItems(bot, store),
+        ...(bot.lead ? [] : [{ title: 'Hide from sidebar', icon: 'eye.slash', action: () => store.setHidden(bot, true) }]),
+      ],
+      offersDelete(bot, store) ? [{ title: 'Delete', icon: 'trash', destructive: true, action: () => setConfirmDelete({ bot, store }) }] : [],
     ]
+    return groups.flatMap((rows, index) => rows.map((row, at) => (index > 0 && at === 0 ? { ...row, divider: true } : row)))
   }
 
   // ↑/↓ in the roster move the selection; Alt+↑/↓ moves the selected bot itself.
@@ -577,7 +585,9 @@ function ChatSplitView() {
         <div className="sidebar-rail">
           <AppRail
             active={railActive}
-            onBots={() => { setSettings(null); setMarketplace(null); setCanvasBot(null) }}
+            // openbot 0.83.0 (triage-20182): the Agents icon opens the list again after the sidebar
+            // was collapsed; the sidebar keeps the width it had.
+            onBots={() => { setSettings(null); setMarketplace(null); setCanvasBot(null); setCompact(false) }}
             onCanvas={() => {
               if (selectedBot && selectedStore) {
                 setCanvasBot(selectedBot.id)

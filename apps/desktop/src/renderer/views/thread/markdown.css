@@ -110,6 +110,10 @@
   padding: 2px 0;
   width: max-content;
 }
+/* openbot 0.84.0 (085-F03): a long code name wraps inside its column instead of breaking mid-word. */
+.md-table > * {
+  overflow-wrap: anywhere;
+}
 /* A tall Mermaid source scrolls under a bottom fade; the arrow appears on hover. */
 .mermaid-frame { position: relative; }
 .mermaid-scroll { max-height: 320px; overflow-y: auto; }

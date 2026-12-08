@@ -16,13 +16,13 @@ import { useTr } from '../../lib/use-language'
 import { useStore } from '../../store/context'
 import { MAX_FILE_SIZE, type OutgoingFile } from '../../store/outgoing-files'
 import { pluginsFor } from '../marketplace/plugins'
-import { pastedFiles, readPicked } from './composer-files'
+import { officeTextPaste, pastedFiles, readPicked } from './composer-files'
 import { composerEnter } from './composer-keyboard'
 import { CommandMenu, MentionMenu, useComposerMenu } from './ComposerMenu'
 import { MediaSheet } from './MediaSheet'
 import { ComposerAttachment } from './ComposerAttachment'
 import { QuoteRow } from './ChatRows'
-import { insertCodeBlock, wrapInCode, type ComposerEdit } from './composer-edits'
+import { indentList, insertCodeBlock, wrapInCode, type ComposerEdit } from './composer-edits'
 import { useDictation } from './dictation-platform'
 import type { MediaKind } from '@shared/media'
 import { DictationEngineMenu } from './DictationEngineMenu'
@@ -331,6 +331,17 @@ function DestinationComposer({ botId, thread, reply, about, cancelReply, onCall,
                 onKeyDown={(e) => {
                   const inInputMethod = composing.current || e.nativeEvent.isComposing || e.keyCode === 229
                   if (commandMenu.onKey(e, inInputMethod) || mentionMenu.onKey(e, inInputMethod)) return
+                  // Tab indents a list item and Shift+Tab moves it out (openbot 084-A06). On any other
+                  // line it keeps its jobs: a mention pick above, steering, or moving the focus.
+                  if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey && !inInputMethod) {
+                    const sel = fieldSelection()
+                    const edit = indentList(draft, sel.start, sel.end, e.shiftKey ? 'out' : 'in')
+                    if (edit) {
+                      e.preventDefault()
+                      applyEdit(edit)
+                      return
+                    }
+                  }
                   if (e.key === 'Escape' && reply) {
                     e.preventDefault()
                     cancelReply?.()
@@ -354,10 +365,17 @@ function DestinationComposer({ botId, thread, reply, about, cancelReply, onCall,
                 onPaste={(e) => {
                   const types = [...e.clipboardData.types]
                   const hasFiles = types.includes('Files')
+                  // Paste out of Word, Excel or PowerPoint stays text (openbot triage-19520): the file it
+                  // carries is only a picture of that text.
+                  const office = officeTextPaste([...e.clipboardData.files], e.clipboardData.getData('text/plain'), e.clipboardData.getData('text/html'))
                   // Pasted text is sent marked as pasted: memory never takes it as the user's own words.
-                  if (types.includes('text/plain') && !e.clipboardData.files.length) pasted.current.push(e.clipboardData.getData('text/plain'))
+                  if (types.includes('text/plain') && (!e.clipboardData.files.length || office)) pasted.current.push(e.clipboardData.getData('text/plain'))
                   // ⌘V with a copied file or image: attach it (the field alone would paste a name).
                   if (!canAttach) return
+                  if (office) {
+                    e.stopPropagation()
+                    return
+                  }
                   if (!hasFiles || (types.includes('text/plain') && !e.clipboardData.files.length)) return
                   e.preventDefault()
                   void pastedFiles(window.codync.app.readClipboardFiles, [...e.clipboardData.files]).then(append)

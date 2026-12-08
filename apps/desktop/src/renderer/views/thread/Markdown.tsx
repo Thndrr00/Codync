@@ -146,7 +146,9 @@ const MarkdownBlock = memo(function MarkdownBlock({ block, knownPaths }: { block
       const cols = Array.from({ length: columns }, (_, i) => i)
       return (
         <HScroll>
-          <div className="md-table md-body" style={{ gridTemplateColumns: `repeat(${columns}, max-content)` }}>
+          {/* openbot 0.84.0 (085-F03): a small table keeps the receipt's normal width; each column
+              is at least 112 px, so a two-column receipt is not a narrow strip. */}
+          <div className="md-table md-body" style={{ gridTemplateColumns: `repeat(${columns}, minmax(112px, max-content))` }}>
             {cols.map((i) => (
               <Text key={`h${i}`} weight="semibold" dir="auto">{inline(block.header[i] ?? '', `h${i}`, knownPaths)}</Text>
             ))}
