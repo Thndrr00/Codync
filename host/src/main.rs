@@ -159,6 +159,7 @@ mod bdots_phone_chat_coucou;
 mod bdots_phone_push;
 mod bdots_picker;
 mod bdots_pill_colors;
+mod bdots_pill_sessions;
 mod bdots_pills;
 mod bdots_plan;
 mod bdots_plan_limits;

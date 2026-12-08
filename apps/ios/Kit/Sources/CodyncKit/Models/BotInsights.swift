@@ -223,6 +223,7 @@ public struct BotInsights: Decodable, Sendable {
     public let releasepick: InsightReleasePick
     public let focusclock: InsightFocusClock
     public let dictationkeys: InsightDictationKeys
+    public let pillsessions: InsightPillSessions
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -588,6 +589,22 @@ public struct InsightDictationKeys: Decodable, Sendable {
     public let bands: Int
     public let bins: Int
     public let modifier: Int?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the sessions behind one card.
+public struct InsightPillSessions: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let live: Int
+    public let working: Int
+    public let scope: String
+    public let card: String
+    public let owner: String?
+    public let silence: Int
+    public let turnSilence: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

@@ -118,6 +118,10 @@ struct BotInsightsSection: View {
                     Text(dictationkeys.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Phase")): \(dictationkeys.phase)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Shortcut")): \(dictationkeys.problem)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let pillsessions = insights.pillsessions
+                    Text(pillsessions.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Live")): \(pillsessions.live)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Working")): \(pillsessions.working)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

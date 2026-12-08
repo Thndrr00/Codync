@@ -5616,6 +5616,41 @@ fn dictation_keys_view() -> Value {
     })
 }
 
+/// The sessions behind one card, from Coucou's PillSessionRegistry.
+fn pill_sessions_view() -> Value {
+    use crate::bdots_pill_sessions as p;
+
+    let mut registry = p::Registry::new();
+    let session = |id: &str, project: &str, at: u64, working: bool| p::Session {
+        id: id.to_owned(),
+        project_name: project.to_owned(),
+        cwd: format!("/work/{project}"),
+        host_app: "com.apple.Terminal".to_owned(),
+        bundle_id: "com.microsoft.VSCode".to_owned(),
+        working,
+        last_seen: at,
+        last_worked: at,
+    };
+    registry.note("integration_claude", &session("a", "alpha", 10, true));
+    registry.note("integration_claude", &session("b", "beta", 11, true));
+    let scope = registry.end_turn("integration_claude", "a", 20);
+    let state = p::state(&registry, "integration_claude");
+    json!({
+        "headline": format!("{} · {}", state["line"], p::MAX_SILENCE_S),
+        "tone": if registry.working_count("integration_claude") > 0 { "accent" } else { "secondary" },
+        "icon": "rectangle.stack",
+        "live": registry.live_count("integration_claude"),
+        "working": registry.working_count("integration_claude"),
+        "scope": scope,
+        "card": p::card_for("com.microsoft.VSCode", "", "claude"),
+        "owner": state["owner"],
+        "silence": p::MAX_SILENCE_S,
+        "turnSilence": p::MAX_TURN_SILENCE_S,
+        "line": state["line"],
+        "summary": p::summary(registry.live_count("integration_claude"), registry.working_count("integration_claude"), "integration_claude"),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -5892,6 +5927,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "releasepick": release_pick_view(),
         "focusclock": focus_clock_view(),
         "dictationkeys": dictation_keys_view(),
+        "pillsessions": pill_sessions_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -213,6 +213,14 @@ import com.codync.android.design.*
                 row { ValueRow("Double tap", "%.2f s".format(dictationkeys.doubleTap)) }
                 row { ValueRow("Shortcut", dictationkeys.problem) }
             }
+            val pillsessions = insights.pillsessions
+            CardSection("Card sessions") {
+                row { Text(pillsessions.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Live", pillsessions.live.toString()) }
+                row { ValueRow("Working", pillsessions.working.toString()) }
+                row { ValueRow("Owner", pillsessions.owner ?: "-") }
+                row { ValueRow("Scope", pillsessions.scope) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -124,6 +124,22 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Sesiones por tarjeta de Coucou (22 adiciones + UI en 4 clientes)
+
+`bdots_pill_sessions.rs` añade 16 helpers puros y 6 constantes adaptados de
+`NotchBuddy/Sources/App/PillSessionRegistry.swift` de **Coucou**: las sesiones de agente que viven tras
+una sola tarjeta. Dos `claude` en dos proyectos caen en la misma tarjeta, y sin un registro por sesión
+la primera que termina borraba la tarjeta y los diffs que la segunda seguía llenando. Da el registro con
+su barrido de silencio (12 h sin oírla, una sesión se va; 30 min sin eventos mid-turn, su `Stop` se
+perdió y deja de contar como trabajando), la nota de una sesión con sus datos sin borrar los que ya
+sabía, el fin de turno y el fin de sesión con su alcance (`pill` solo cuando era la última viva, para
+que la tarjeta sobreviva al cierre de una hermana), quién es dueño del nombre y el directorio (la más
+antigua mid-turn, si no la que trabajó al final, si no la más antigua viva), qué muestra cada sesión, y
+los recuentos de vivas y trabajando. Incluye de qué cliente viene la tarjeta (bundle id, `term_program`
+o agente, nunca la sesión) y la línea del estado. El endpoint `botInsights` añade el campo `pillsessions`;
+la sección «Card sessions» se muestra en los cuatro clientes. Reutiliza `bdots_desk` y
+`bdots_agent_input`.
+
 ## Tecla de dictado de Coucou (29 adiciones + UI en 4 clientes)
 
 `bdots_dictation_keys.rs` añade 16 helpers puros y 13 constantes adaptados de
