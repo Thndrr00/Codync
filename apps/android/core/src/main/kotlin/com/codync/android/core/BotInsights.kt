@@ -267,7 +267,8 @@ data class BotInsights(
     val servicedetail: InsightServiceDetail = InsightServiceDetail(),
     val servicesnapshot: InsightServiceSnapshot = InsightServiceSnapshot(),
     val phonenotify: InsightPhoneNotify = InsightPhoneNotify(),
-    val liveactivity: InsightLiveActivity = InsightLiveActivity(),    val routines: List<InsightRoutine> = emptyList(),
+    val liveactivity: InsightLiveActivity = InsightLiveActivity(),
+    val notesummary: InsightNoteSummary = InsightNoteSummary(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -556,6 +557,34 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of who writes a call's summary. */
+@Serializable
+data class InsightNoteSummary(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val engine: String = "", val label: String = "", val known: Boolean = false,
+    val writes: Boolean = false, val words: Long = 0, val parts: Long = 0, val split: Boolean = false,
+    val engines: List<String> = emptyList(), val labels: List<Label> = emptyList(),
+    val fallback: String = "", val person: String = "", val limit: Long = 0, val tokens: Long = 0,
+    val partSize: Long = 0, val shape: Shape = Shape(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Label(val engine: String = "", val label: String = "")
+
+    @Serializable
+    data class Limits(val titleWords: Long = 0, val keyPoints: Long = 0)
+
+    @Serializable
+    data class Todo(val text: String = "", val owner: String? = null, val due: String? = null)
+
+    @Serializable
+    data class Shape(
+        val title: String = "", val summary: String = "",
+        @kotlinx.serialization.SerialName("key_points") val keyPoints: List<String> = emptyList(),
+        val todos: List<Todo> = emptyList(), val limits: Limits = Limits(),
+    )
+}
 
 /** A host-computed summary of the Live Activity on the Lock Screen. */
 @Serializable

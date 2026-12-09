@@ -289,7 +289,11 @@ struct BotInsightsSection: View {
                     let liveactivity = insights.liveactivity
                     Text(liveactivity.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Shows")): \(liveactivity.compact)").font(.footnote).foregroundStyle(Palette.secondary)
-                    Text("\(L10n.tr("Others")): \(liveactivity.others)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
+                    Text("\(L10n.tr("Others")): \(liveactivity.others)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let notesummary = insights.notesummary
+                    Text(notesummary.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Engine")): \(notesummary.label)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Parts")): \(notesummary.parts)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Rule")): \(powerlid.rule ? L10n.tr("Installed") : L10n.tr("None"))").font(.footnote).foregroundStyle(Palette.tertiary)

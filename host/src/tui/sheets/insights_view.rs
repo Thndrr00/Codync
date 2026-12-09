@@ -678,6 +678,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let notesummary = &data["notesummary"];
+    if notesummary.is_object() {
+        line(buf, &mut y, tr("Call summary").into_owned(), t.bold.patch(t.panel));
+        let line_text = notesummary["line"].as_str().unwrap_or("");
+        let parts = notesummary["parts"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{line_text} - {parts} parts"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

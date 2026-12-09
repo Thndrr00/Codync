@@ -549,6 +549,14 @@ import com.codync.android.design.*
                 row { ValueRow("Tone", liveactivity.toneName) }
                 row { ValueRow("Others", liveactivity.others.toString()) }
             }
+            val notesummary = insights.notesummary
+            CardSection("Call summary") {
+                row { Text(notesummary.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Engine", notesummary.label) }
+                row { ValueRow("Words", notesummary.words.toString()) }
+                row { ValueRow("Parts", notesummary.parts.toString()) }
+                row { ValueRow("Writes", if (notesummary.writes) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

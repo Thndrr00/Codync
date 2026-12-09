@@ -7134,6 +7134,36 @@ fn live_activity_view() -> Value {
     })
 }
 
+/// Who writes the summary of a call, from Coucou's NoteTaker.
+fn note_summary_view() -> Value {
+    use crate::bdots_note_summary as s;
+
+    let long = "word ".repeat(s::APPLE_SPLIT_ABOVE + 1);
+    let state = s::state("apple", &long);
+    json!({
+        "headline": format!("{} · {}", state["label"], state["parts"]),
+        "tone": if state["writes"] == true { "good" } else { "secondary" },
+        "icon": "text.bubble",
+        "engine": state["engine"],
+        "label": state["label"],
+        "known": state["known"],
+        "writes": state["writes"],
+        "words": state["words"],
+        "parts": state["parts"],
+        "split": state["split"],
+        "engines": s::ENGINES,
+        "labels": s::ENGINE_LABELS.iter().map(|(engine, label)| json!({ "engine": engine, "label": label })).collect::<Vec<Value>>(),
+        "fallback": s::engine_of(Some("gpt")),
+        "person": s::person_name(3),
+        "limit": s::TRANSCRIPT_MAX,
+        "tokens": s::CLAUDE_TOKENS,
+        "partSize": s::APPLE_PART,
+        "shape": s::summary_shape(),
+        "line": state["line"],
+        "summary": s::summary("apple", &long),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7452,6 +7482,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "servicesnapshot": service_snapshot_view(),
         "phonenotify": phone_notify_view(),
         "liveactivity": live_activity_view(),
+        "notesummary": note_summary_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Resumen de llamada de Coucou (25 adiciones + UI en 4 clientes)
+
+`bdots_note_summary.rs` añade 14 helpers y 11 constantes adaptados de
+`NotchBuddy/Sources/App/NoteTaker.swift` de **Coucou**: quién escribe el resumen de una llamada y cómo. Da
+los tres motores (Claude, Apple Intelligence, apagado) con su etiqueta y su respaldo a Claude cuando el
+valor guardado no es uno; el nombre de cada persona en la llamada («Person 2», «Person 3»…) y su
+instrucción exacta —JSON de una forma concreta, en el idioma de la transcripción, sin inventar—; el corte
+de la transcripción a 400 000 caracteres para Claude y los 2048 tokens de respuesta; y **cómo el modelo
+pequeño trocea una llamada larga**: por encima de 1200 palabras la nota en partes de 1500 y luego resume las
+notas, con las partes cubriendo cada palabra en orden. El endpoint `botInsights` añade el campo
+`notesummary`; la sección «Call summary» se muestra en los cuatro clientes. **Reutiliza `bdots_desk`** y no
+repite la construcción de la transcripción de `bdots_note_builder`.
+
 ## Actividad en vivo de Coucou (21 adiciones + UI en 4 clientes)
 
 `bdots_live_activity.rs` añade 14 helpers y métodos, 5 constantes y 1 tipo adaptados de

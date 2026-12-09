@@ -265,6 +265,7 @@ public struct BotInsights: Decodable, Sendable {
     public let servicesnapshot: InsightServiceSnapshot
     public let phonenotify: InsightPhoneNotify
     public let liveactivity: InsightLiveActivity
+    public let notesummary: InsightNoteSummary
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -775,6 +776,50 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of who writes a call's summary.
+public struct InsightNoteSummary: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let titleWords: Int
+        public let keyPoints: Int
+    }
+    public struct Todo: Decodable, Sendable {
+        public let text: String
+        public let owner: String?
+        public let due: String?
+    }
+    public struct Shape: Decodable, Sendable {
+        public let title: String
+        public let summary: String
+        public let key_points: [String]
+        public let todos: [Todo]
+        public let limits: Limits
+    }
+    public struct Label: Decodable, Sendable {
+        public let engine: String
+        public let label: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let engine: String
+    public let label: String
+    public let known: Bool
+    public let writes: Bool
+    public let words: Int
+    public let parts: Int
+    public let split: Bool
+    public let engines: [String]
+    public let labels: [Label]
+    public let fallback: String
+    public let person: String
+    public let limit: Int
+    public let tokens: Int
+    public let partSize: Int
+    public let shape: Shape
     public let line: String
     public let summary: [InsightSummaryRow]
 }
