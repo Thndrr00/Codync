@@ -463,6 +463,28 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightClaudeHost {
+  headline: string
+  tone: string
+  icon: string
+  host: string | null
+  name: string
+  pill: string
+  terminal: boolean
+  cards: boolean
+  hooks: number
+  hooksPresent: boolean
+  fromProgram: string | null
+  programBundle: string | null
+  editorName: string
+  editorPill: string
+  terminalNames: number
+  warpId: string | null
+  hookLine: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightWorkStreak {
   headline: string
   tone: string
@@ -3651,6 +3673,7 @@ export interface BotInsights {
   approvalqueue: InsightApprovalQueue
   shortcutspecs: InsightShortcutSpecs
   workstreak: InsightWorkStreak
+  claudehost: InsightClaudeHost
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -245,6 +245,7 @@ public struct BotInsights: Decodable, Sendable {
     public let approvalqueue: InsightApprovalQueue
     public let shortcutspecs: InsightShortcutSpecs
     public let workstreak: InsightWorkStreak
+    public let claudehost: InsightClaudeHost
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -755,6 +756,29 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of where a Claude session runs.
+public struct InsightClaudeHost: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let host: String?
+    public let name: String
+    public let pill: String
+    public let terminal: Bool
+    public let cards: Bool
+    public let hooks: Int
+    public let hooksPresent: Bool
+    public let fromProgram: String?
+    public let programBundle: String?
+    public let editorName: String
+    public let editorPill: String
+    public let terminalNames: Int
+    public let warpId: String?
+    public let hookLine: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

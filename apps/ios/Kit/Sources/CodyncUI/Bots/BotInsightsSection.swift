@@ -205,7 +205,11 @@ struct BotInsightsSection: View {
                     let workstreak = insights.workstreak
                     Text(workstreak.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Mood")): \(workstreak.mood)").font(.footnote).foregroundStyle(Palette.secondary)
-                    Text("\(L10n.tr("Review")): \(workstreak.moments) / \(workstreak.needed)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
+                    Text("\(L10n.tr("Review")): \(workstreak.moments) / \(workstreak.needed)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let claudehost = insights.claudehost
+                    Text(claudehost.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("App")): \(claudehost.name)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Pill")): \(claudehost.pill)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Rule")): \(powerlid.rule ? L10n.tr("Installed") : L10n.tr("None"))").font(.footnote).foregroundStyle(Palette.tertiary)

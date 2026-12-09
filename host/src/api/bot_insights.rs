@@ -6379,6 +6379,41 @@ fn work_streak_view() -> Value {
     })
 }
 
+/// Where a Claude session runs and whether its hooks route here, from Coucou's ClaudeHost.
+fn claude_host_view() -> Value {
+    use crate::bdots_claude_host as h;
+
+    let settings = json!({
+        "hooks": { "SessionStart": [ { "hooks": [
+            { "type": "command", "command": "~/.claude/coucou/nb-hook start" },
+            { "type": "command", "command": "/usr/local/bin/other" }
+        ] } ] }
+    });
+    let terminal = h::terminal("WarpTerminal", "");
+    let state = h::state(Some("com.apple.Terminal"), false, &settings);
+    json!({
+        "headline": format!("{} · {}", h::host_line(Some("com.apple.Terminal")), h::TERMINALS.len()),
+        "tone": if state["hooksPresent"] == true { "good" } else { "attention" },
+        "icon": "terminal",
+        "host": state["host"],
+        "name": state["name"],
+        "pill": state["pill"],
+        "terminal": state["terminal"],
+        "cards": state["cards"],
+        "hooks": state["hooks"],
+        "hooksPresent": state["hooksPresent"],
+        "fromProgram": terminal.as_ref().map(|host| host.name.clone()),
+        "programBundle": terminal.as_ref().map(|host| host.bundle_id.clone()),
+        "editorName": h::host_name(None),
+        "editorPill": h::pill_name(None),
+        "terminalNames": h::terminal_names().len(),
+        "warpId": h::bundle_for_name("Warp"),
+        "hookLine": h::hooks_line(&settings),
+        "line": state["line"],
+        "summary": h::summary(Some("com.apple.Terminal"), false, h::hook_count(&settings)),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6677,6 +6712,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "approvalqueue": approval_queue_view(),
         "shortcutspecs": shortcut_specs_view(),
         "workstreak": work_streak_view(),
+        "claudehost": claude_host_view(),
         "description": description,
         "model": model,
         "provider": provider,

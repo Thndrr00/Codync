@@ -390,6 +390,14 @@ import com.codync.android.design.*
                 row { ValueRow("Break after", "${workstreak.breakGap / 60000} min") }
                 row { ValueRow("Review", "${workstreak.moments} / ${workstreak.needed}") }
             }
+            val claudehost = insights.claudehost
+            CardSection("Session host") {
+                row { Text(claudehost.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("App", claudehost.name) }
+                row { ValueRow("Pill", claudehost.pill) }
+                row { ValueRow("Hooks", claudehost.hookLine) }
+                row { ValueRow("Terminals", claudehost.terminalNames.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

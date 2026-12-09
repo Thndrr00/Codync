@@ -248,6 +248,7 @@ data class BotInsights(
     val approvalqueue: InsightApprovalQueue = InsightApprovalQueue(),
     val shortcutspecs: InsightShortcutSpecs = InsightShortcutSpecs(),
     val workstreak: InsightWorkStreak = InsightWorkStreak(),
+    val claudehost: InsightClaudeHost = InsightClaudeHost(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -536,6 +537,18 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of where a Claude session runs. */
+@Serializable
+data class InsightClaudeHost(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val host: String? = null, val name: String = "", val pill: String = "",
+    val terminal: Boolean = false, val cards: Boolean = false, val hooks: Long = 0,
+    val hooksPresent: Boolean = false, val fromProgram: String? = null, val programBundle: String? = null,
+    val editorName: String = "", val editorPill: String = "", val terminalNames: Long = 0,
+    val warpId: String? = null, val hookLine: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of a work stretch and the review ask. */

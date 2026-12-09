@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Equipo de la sesión de Coucou (20 adiciones + UI en 4 clientes)
+
+`bdots_claude_host.rs` añade 13 helpers y métodos, 6 constantes y 1 tipo adaptados de dos archivos de
+**Coucou**: `App/ClaudeHost.swift` y `App/ClaudeHookDetection.swift`. Da el terminal donde corre una sesión
+de Claude Code a partir del bundle id o del `TERM_PROGRAM` (14 terminales y aplicaciones de agente, con el
+bundle id mandando: cmux dice `TERM_PROGRAM=ghostty` y su id propio es el que decide), el nombre que una
+persona lee, la píldora donde aterriza (la del editor cuando la sesión no corre en un terminal, la de
+Claude Code cuando sí), si es un terminal que se puede traer al frente, si sus tarjetas se muestran en el
+notch (apagado por defecto), y si un `~/.claude/settings.json` ya enruta sus hooks aquí, con cuántos. El
+endpoint `botInsights` añade el campo `claudehost`; la sección «Session host» se muestra en los cuatro
+clientes. **Reutiliza `bdots_desk`** y no repite el registro de sesiones de `bdots_pill_sessions`, que dice
+quién está detrás de cada píldora, no en qué aplicación corre.
+
 ## Racha de trabajo y reseña de Coucou (26 adiciones + UI en 4 clientes)
 
 `bdots_work_streak.rs` añade 15 helpers y métodos, 9 constantes y 2 tipos adaptados de dos archivos de
