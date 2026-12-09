@@ -463,6 +463,29 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightLiveActivity {
+  headline: string
+  tone: string
+  icon: string
+  toneName: string
+  colour: string
+  compact: string
+  active: boolean
+  bar: boolean[]
+  approval: boolean
+  timer: boolean
+  others: number
+  waitingCompact: string
+  approvalWaiting: boolean
+  maxSteps: number
+  steps: number
+  doneText: string
+  questionText: string
+  quietText: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPhoneNotify {
   headline: string
   tone: string
@@ -4088,6 +4111,7 @@ export interface BotInsights {
   servicedetail: InsightServiceDetail
   servicesnapshot: InsightServiceSnapshot
   phonenotify: InsightPhoneNotify
+  liveactivity: InsightLiveActivity
   routines: InsightRoutine[]
   usage: {
     used: number

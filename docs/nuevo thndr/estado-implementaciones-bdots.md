@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Actividad en vivo de Coucou (21 adiciones + UI en 4 clientes)
+
+`bdots_live_activity.rs` añade 14 helpers y métodos, 5 constantes y 1 tipo adaptados de
+`NotchBuddy/Sources/MochiLiveActivity.swift` de **Coucou**: la Live Activity en la pantalla de bloqueo y en
+la isla dinámica mientras el Mac está bloqueado y un agente trabaja. Lo central es que la isla compacta solo
+tiene sitio para un par de caracteres junto a la cámara: un visto cuando termina, «?» para una pregunta,
+«!» para un fallo, y el paso en curso mientras trabaja. Da además el color de cada tono, la barra de pasos
+con su tope de doce, cuándo se muestran los botones de aprobación (solo si espera una, con huella) y el reloj
+(solo si trabaja y tiene inicio), y las líneas de bloqueo y expandida con los demás detrás. El endpoint
+`botInsights` añade el campo `liveactivity`; la sección «Live activity» se muestra en los cuatro clientes.
+**Reutiliza `bdots_desk`** y no repite el estado del tablero de `bdots_session_board`.
+
 ## Avisos del teléfono de Coucou (28 adiciones + UI en 4 clientes)
 
 `bdots_phone_notify.rs` añade 14 helpers y 14 constantes adaptados de

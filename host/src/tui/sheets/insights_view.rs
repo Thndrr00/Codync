@@ -669,6 +669,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let liveactivity = &data["liveactivity"];
+    if liveactivity.is_object() {
+        line(buf, &mut y, tr("Live activity").into_owned(), t.bold.patch(t.panel));
+        let line_text = liveactivity["line"].as_str().unwrap_or("");
+        let compact = liveactivity["compact"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {compact}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

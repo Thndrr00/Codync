@@ -541,6 +541,14 @@ import com.codync.android.design.*
                 row { ValueRow("Silent", phonenotify.silenced.toString()) }
                 row { ValueRow("Fresh for", "${phonenotify.fresh} min") }
             }
+            val liveactivity = insights.liveactivity
+            CardSection("Live activity") {
+                row { Text(liveactivity.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Shows", liveactivity.compact) }
+                row { ValueRow("Steps", "${liveactivity.bar.count { it }} / ${liveactivity.bar.size}") }
+                row { ValueRow("Tone", liveactivity.toneName) }
+                row { ValueRow("Others", liveactivity.others.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

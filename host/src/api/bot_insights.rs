@@ -7096,6 +7096,44 @@ fn phone_notify_view() -> Value {
     })
 }
 
+/// The Live Activity on the Lock Screen, from Coucou's MochiLiveActivity.
+fn live_activity_view() -> Value {
+    use crate::bdots_live_activity as a;
+
+    let mut state = a::State::working("Claude Code", 4);
+    state.step_index = 1;
+    state.status = "Running the tests".to_owned();
+    state.since = Some(1_700_000_000_000);
+    state.others = 2;
+    let view = a::state_view(&state);
+    let mut waiting = a::State::working("Claude Code", 0);
+    waiting.tone = "waiting".to_owned();
+    waiting.approval = Some("fp_1".to_owned());
+    let waiting_view = a::state_view(&waiting);
+    json!({
+        "headline": format!("{} · {}", view["compact"], view["colour"]),
+        "tone": if view["active"] == true { "accent" } else { "secondary" },
+        "icon": "dynamic.island",
+        "toneName": view["tone"],
+        "colour": view["colour"],
+        "compact": view["compact"],
+        "active": view["active"],
+        "bar": view["bar"],
+        "approval": view["approval"],
+        "timer": view["timer"],
+        "others": view["others"],
+        "waitingCompact": waiting_view["compact"],
+        "approvalWaiting": waiting_view["approval"],
+        "maxSteps": a::MAX_STEPS,
+        "steps": a::bar_steps(40),
+        "doneText": a::compact_text("done", 0, 3),
+        "questionText": a::compact_text("question", 0, 3),
+        "quietText": a::QUIET_TEXT,
+        "line": view["line"],
+        "summary": a::summary(&state),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7413,6 +7451,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "servicedetail": service_detail_view(),
         "servicesnapshot": service_snapshot_view(),
         "phonenotify": phone_notify_view(),
+        "liveactivity": live_activity_view(),
         "description": description,
         "model": model,
         "provider": provider,

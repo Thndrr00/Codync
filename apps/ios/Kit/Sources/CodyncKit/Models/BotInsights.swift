@@ -264,6 +264,7 @@ public struct BotInsights: Decodable, Sendable {
     public let servicedetail: InsightServiceDetail
     public let servicesnapshot: InsightServiceSnapshot
     public let phonenotify: InsightPhoneNotify
+    public let liveactivity: InsightLiveActivity
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -774,6 +775,30 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the Live Activity on the Lock Screen.
+public struct InsightLiveActivity: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let toneName: String
+    public let colour: String
+    public let compact: String
+    public let active: Bool
+    public let bar: [Bool]
+    public let approval: Bool
+    public let timer: Bool
+    public let others: Int
+    public let waitingCompact: String
+    public let approvalWaiting: Bool
+    public let maxSteps: Int
+    public let steps: Int
+    public let doneText: String
+    public let questionText: String
+    public let quietText: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

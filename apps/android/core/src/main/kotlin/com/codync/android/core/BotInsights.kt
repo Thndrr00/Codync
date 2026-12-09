@@ -266,7 +266,8 @@ data class BotInsights(
     val agentbackdrop: InsightAgentBackdrop = InsightAgentBackdrop(),
     val servicedetail: InsightServiceDetail = InsightServiceDetail(),
     val servicesnapshot: InsightServiceSnapshot = InsightServiceSnapshot(),
-    val phonenotify: InsightPhoneNotify = InsightPhoneNotify(),    val routines: List<InsightRoutine> = emptyList(),
+    val phonenotify: InsightPhoneNotify = InsightPhoneNotify(),
+    val liveactivity: InsightLiveActivity = InsightLiveActivity(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -553,6 +554,18 @@ data class InsightLinkAdmission(
     val strangersFree: Long = 0, val known: String = "", val pressure: String = "",
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the Live Activity on the Lock Screen. */
+@Serializable
+data class InsightLiveActivity(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val toneName: String = "", val colour: String = "", val compact: String = "",
+    val active: Boolean = false, val bar: List<Boolean> = emptyList(), val approval: Boolean = false,
+    val timer: Boolean = false, val others: Long = 0, val waitingCompact: String = "",
+    val approvalWaiting: Boolean = false, val maxSteps: Long = 0, val steps: Long = 0,
+    val doneText: String = "", val questionText: String = "", val quietText: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 
