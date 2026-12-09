@@ -463,6 +463,27 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightAgentBackdrop {
+  headline: string
+  tone: string
+  icon: string
+  glow: string
+  dull: boolean
+  points: { x: number; y: number }[]
+  drifting: number
+  frameMs: number
+  whiteGlow: string
+  redGlow: string
+  badGlow: string
+  center: [number, number]
+  drift: number
+  wrapped: number
+  alphas: number[]
+  grid: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightTurnArchive {
   headline: string
   tone: string
@@ -3995,6 +4016,7 @@ export interface BotInsights {
   portfolio: InsightPortfolio
   spotlightindex: InsightSpotlightIndex
   turnarchive: InsightTurnArchive
+  agentbackdrop: InsightAgentBackdrop
   routines: InsightRoutine[]
   usage: {
     used: number

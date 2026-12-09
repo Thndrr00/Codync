@@ -509,6 +509,14 @@ import com.codync.android.design.*
                 row { ValueRow("Lines", turnarchive.lines) }
                 row { ValueRow("Per session", turnarchive.kept.toString()) }
             }
+            val agentbackdrop = insights.agentbackdrop
+            CardSection("Glow") {
+                row { Text(agentbackdrop.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Glow", agentbackdrop.glow) }
+                row { ValueRow("Dull", if (agentbackdrop.dull) "Yes" else "No") }
+                row { ValueRow("Points", agentbackdrop.points.size.toString()) }
+                row { ValueRow("Frames", "${agentbackdrop.frameMs} ms") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -262,7 +262,8 @@ data class BotInsights(
     val cryptoquotes: InsightCryptoQuotes = InsightCryptoQuotes(),
     val portfolio: InsightPortfolio = InsightPortfolio(),
     val spotlightindex: InsightSpotlightIndex = InsightSpotlightIndex(),
-    val turnarchive: InsightTurnArchive = InsightTurnArchive(),    val routines: List<InsightRoutine> = emptyList(),
+    val turnarchive: InsightTurnArchive = InsightTurnArchive(),
+    val agentbackdrop: InsightAgentBackdrop = InsightAgentBackdrop(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -551,6 +552,20 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the glow behind a session. */
+@Serializable
+data class InsightAgentBackdrop(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val glow: String = "", val dull: Boolean = false, val points: List<Point> = emptyList(),
+    val drifting: Long = 0, val frameMs: Long = 0, val whiteGlow: String = "",
+    val redGlow: String = "", val badGlow: String = "", val center: List<Double> = emptyList(),
+    val drift: Double = 0.0, val wrapped: Double = 0.0, val alphas: List<Double> = emptyList(),
+    val grid: Long = 0, val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Point(val x: Double = 0.0, val y: Double = 0.0)
+}
 
 /** A host-computed summary of the turns a phone saw and today's tally. */
 @Serializable

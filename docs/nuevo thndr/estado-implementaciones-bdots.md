@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Fondo del agente de Coucou (20 adiciones + UI en 4 clientes)
+
+`bdots_agent_backdrop.rs` añade 14 helpers y 6 constantes adaptados de
+`NotchBuddy/Sources/Phone/AppleStyle.swift` de **Coucou**: el brillo suave que el color de un agente deja
+tras una sesión, dibujado como una malla que deriva despacio. La regla que importa: un agente cuyo color es
+blanco o gris —VS Code, Cursor— dejaría una bruma gris apagada, así que brilla en azul profundo. Da la
+saturación mínima para considerarlo colorido, los nueve puntos de la malla con los bordes fijos y el centro
+derivando, cuántos se mueven, las opacidades de arriba abajo con las tres últimas transparentes, el reloj
+envuelto para que una app abierta días no pierda precisión, y el intervalo de fotogramas. El endpoint
+`botInsights` añade el campo `agentbackdrop`; la sección «Glow» se muestra en los cuatro clientes.
+**Reutiliza `bdots_desk`** y no repite el lienzo del personaje de `bdots_bot_screens`.
+
 ## Archivo de turnos de Coucou (22 adiciones + UI en 4 clientes)
 
 `bdots_turn_archive.rs` añade 17 helpers y métodos, 3 constantes y 4 tipos adaptados de

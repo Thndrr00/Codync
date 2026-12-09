@@ -260,6 +260,7 @@ public struct BotInsights: Decodable, Sendable {
     public let portfolio: InsightPortfolio
     public let spotlightindex: InsightSpotlightIndex
     public let turnarchive: InsightTurnArchive
+    public let agentbackdrop: InsightAgentBackdrop
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -770,6 +771,32 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the glow behind a session.
+public struct InsightAgentBackdrop: Decodable, Sendable {
+    public struct Point: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let glow: String
+    public let dull: Bool
+    public let points: [Point]
+    public let drifting: Int
+    public let frameMs: Int
+    public let whiteGlow: String
+    public let redGlow: String
+    public let badGlow: String
+    public let center: [Double]
+    public let drift: Double
+    public let wrapped: Double
+    public let alphas: [Double]
+    public let grid: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

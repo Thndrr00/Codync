@@ -6949,6 +6949,34 @@ fn turn_archive_view() -> Value {
     })
 }
 
+/// The glow behind a session, from Coucou's AppleStyle.
+fn agent_backdrop_view() -> Value {
+    use crate::bdots_agent_backdrop as b;
+
+    let state = b::state("#8B5CF6", 12.0);
+    let dull = b::state("#FFFFFF", 0.0);
+    json!({
+        "headline": format!("{} · {}", state["glow"], state["drifting"]),
+        "tone": if state["dull"] == true { "secondary" } else { "accent" },
+        "icon": "circle.hexagongrid",
+        "glow": state["glow"],
+        "dull": state["dull"],
+        "points": state["points"],
+        "drifting": state["drifting"],
+        "frameMs": state["frameMs"],
+        "whiteGlow": dull["glow"],
+        "redGlow": b::glow_hex("#FF0000"),
+        "badGlow": b::glow_hex("nothex"),
+        "center": b::center(0.0),
+        "drift": (b::drift(0.0) * 1_000.0).round() / 1_000.0,
+        "wrapped": b::wrapped(3_601.0),
+        "alphas": b::ALPHAS,
+        "grid": b::GRID,
+        "line": state["line"],
+        "summary": b::summary("#8B5CF6"),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7262,6 +7290,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "portfolio": portfolio_view(),
         "spotlightindex": spotlight_index_view(),
         "turnarchive": turn_archive_view(),
+        "agentbackdrop": agent_backdrop_view(),
         "description": description,
         "model": model,
         "provider": provider,

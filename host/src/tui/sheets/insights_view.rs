@@ -633,6 +633,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let agentbackdrop = &data["agentbackdrop"];
+    if agentbackdrop.is_object() {
+        line(buf, &mut y, tr("Glow").into_owned(), t.bold.patch(t.panel));
+        let line_text = agentbackdrop["line"].as_str().unwrap_or("");
+        let glow = agentbackdrop["glow"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {glow}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));
