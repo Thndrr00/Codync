@@ -463,6 +463,31 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightNowPlayingBar {
+  headline: string
+  tone: string
+  icon: string
+  fraction: number
+  elapsed: string
+  left: string
+  dragging: boolean
+  canSeek: boolean
+  height: number
+  knob: boolean
+  volume: number
+  glyph: string
+  dragFraction: number
+  dragElapsed: string
+  seekHalf: number
+  atHalf: number
+  idleHeight: number
+  activeHeight: number
+  volumeAt: number
+  long: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightStripeBalance {
   headline: string
   tone: string
@@ -3834,6 +3859,7 @@ export interface BotInsights {
   phoneinstructions: InsightPhoneInstructions
   notebuilder: InsightNoteBuilder
   stripebalance: InsightStripeBalance
+  nowplayingbar: InsightNowPlayingBar
   routines: InsightRoutine[]
   usage: {
     used: number

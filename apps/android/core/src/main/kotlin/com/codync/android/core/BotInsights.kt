@@ -256,6 +256,7 @@ data class BotInsights(
     val phoneinstructions: InsightPhoneInstructions = InsightPhoneInstructions(),
     val notebuilder: InsightNoteBuilder = InsightNoteBuilder(),
     val stripebalance: InsightStripeBalance = InsightStripeBalance(),
+    val nowplayingbar: InsightNowPlayingBar = InsightNowPlayingBar(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -544,6 +545,19 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the now-playing bar and its drag. */
+@Serializable
+data class InsightNowPlayingBar(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val fraction: Double = 0.0, val elapsed: String = "", val left: String = "",
+    val dragging: Boolean = false, val canSeek: Boolean = false, val height: Double = 0.0,
+    val knob: Boolean = false, val volume: Long = 0, val glyph: String = "",
+    val dragFraction: Double = 0.0, val dragElapsed: String = "", val seekHalf: Double = 0.0,
+    val atHalf: Double = 0.0, val idleHeight: Double = 0.0, val activeHeight: Double = 0.0,
+    val volumeAt: Long = 0, val long: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of a payment account's balance and charges. */

@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Barra de reproducción de Coucou (23 adiciones + UI en 4 clientes)
+
+`bdots_now_playing_bar.rs` añade 16 helpers y métodos, 6 constantes y 1 tipo adaptados de
+`NotchBuddy/Sources/App/NowPlayingViews.swift` de **Coucou**: la barra fina bajo un tema. Da la fracción
+donde se sienta el tirador —**la del dedo mientras arrastra**, no la del reproductor, que si no saltaría
+atrás en cada tic—, la conversión de un puntero a fracción con ancho cero protegido, el segundo exacto al
+que se busca al soltar, cuándo se puede buscar, las dos etiquetas de tiempo (que siguen al dedo), el grosor
+que crece al pasar por encima, cuándo aparece el botón, y la barra de volumen con su icono sacado de la
+tabla compartida. El endpoint `botInsights` añade el campo `nowplayingbar`; la sección «Now playing bar» se
+muestra en los cuatro clientes. **Reutiliza `bdots_spotify`** (`format_time`, `volume_icon`);
+no repite el formato del reloj ni el estado de Spotify.
+
 ## Cobros de Stripe de Coucou (23 adiciones + UI en 4 clientes)
 
 `bdots_stripe_balance.rs` añade 14 helpers, 8 constantes y 1 tipo adaptados de

@@ -253,6 +253,7 @@ public struct BotInsights: Decodable, Sendable {
     public let phoneinstructions: InsightPhoneInstructions
     public let notebuilder: InsightNoteBuilder
     public let stripebalance: InsightStripeBalance
+    public let nowplayingbar: InsightNowPlayingBar
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -763,6 +764,32 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the now-playing bar and its drag.
+public struct InsightNowPlayingBar: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let fraction: Double
+    public let elapsed: String
+    public let left: String
+    public let dragging: Bool
+    public let canSeek: Bool
+    public let height: Double
+    public let knob: Bool
+    public let volume: Int
+    public let glyph: String
+    public let dragFraction: Double
+    public let dragElapsed: String
+    public let seekHalf: Double
+    public let atHalf: Double
+    public let idleHeight: Double
+    public let activeHeight: Double
+    public let volumeAt: Int
+    public let long: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

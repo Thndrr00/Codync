@@ -454,6 +454,14 @@ import com.codync.android.design.*
                 row { ValueRow("Charges", stripebalance.charges.toString()) }
                 row { ValueRow("Key", stripebalance.secretKey) }
             }
+            val nowplayingbar = insights.nowplayingbar
+            CardSection("Now playing bar") {
+                row { Text(nowplayingbar.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Elapsed", nowplayingbar.elapsed) }
+                row { ValueRow("Left", nowplayingbar.left.ifEmpty { "-" }) }
+                row { ValueRow("Volume", "${nowplayingbar.volume}%") }
+                row { ValueRow("Seek", if (nowplayingbar.canSeek) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

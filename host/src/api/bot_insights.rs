@@ -6699,6 +6699,39 @@ fn stripe_balance_view() -> Value {
     })
 }
 
+/// The now-playing bar and its drag, from Coucou's NowPlayingViews.
+fn now_playing_bar_view() -> Value {
+    use crate::bdots_now_playing_bar as b;
+
+    let playing = b::Bar::new(30.0, 120.0, true);
+    let dragging = b::Bar { drag: Some(0.5), ..playing.clone() };
+    let state = b::state(&playing, 50.0, false);
+    json!({
+        "headline": format!("{} · {}", state["elapsed"], state["left"]),
+        "tone": if state["canSeek"] == true { "accent" } else { "secondary" },
+        "icon": "play.slider",
+        "fraction": state["fraction"],
+        "elapsed": state["elapsed"],
+        "left": state["left"],
+        "dragging": state["dragging"],
+        "canSeek": state["canSeek"],
+        "height": state["height"],
+        "knob": state["knob"],
+        "volume": state["volume"],
+        "glyph": state["glyph"],
+        "dragFraction": b::fraction(&dragging),
+        "dragElapsed": b::elapsed_label(&dragging),
+        "seekHalf": b::seek_seconds(&playing, 0.5),
+        "atHalf": b::fraction_at(50.0, 100.0),
+        "idleHeight": b::BAR_IDLE_H,
+        "activeHeight": b::BAR_ACTIVE_H,
+        "volumeAt": b::volume_at(0.334),
+        "long": crate::bdots_spotify::format_time(4_000.0),
+        "line": state["line"],
+        "summary": b::summary(&playing, 50.0),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7005,6 +7038,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "phoneinstructions": phone_instructions_view(),
         "notebuilder": note_builder_view(),
         "stripebalance": stripe_balance_view(),
+        "nowplayingbar": now_playing_bar_view(),
         "description": description,
         "model": model,
         "provider": provider,

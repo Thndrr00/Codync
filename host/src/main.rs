@@ -163,6 +163,7 @@ mod bdots_no_ai;
 mod bdots_note_builder;
 mod bdots_notices;
 mod bdots_notify;
+mod bdots_now_playing_bar;
 mod bdots_ogg;
 mod bdots_openbot;
 mod bdots_opendots;

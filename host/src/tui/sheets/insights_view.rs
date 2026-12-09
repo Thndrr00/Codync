@@ -570,6 +570,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let nowplayingbar = &data["nowplayingbar"];
+    if nowplayingbar.is_object() {
+        line(buf, &mut y, tr("Now playing bar").into_owned(), t.bold.patch(t.panel));
+        let line_text = nowplayingbar["line"].as_str().unwrap_or("");
+        let elapsed = nowplayingbar["elapsed"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {elapsed}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));
