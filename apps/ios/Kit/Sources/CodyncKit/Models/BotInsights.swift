@@ -249,6 +249,7 @@ public struct BotInsights: Decodable, Sendable {
     public let launchscript: InsightLaunchScript
     public let settingsfile: InsightSettingsFile
     public let contributions: InsightContributions
+    public let pulseevents: InsightPulseEvents
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -759,6 +760,39 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of what changed between two GitHub polls.
+public struct InsightPulseEvents: Decodable, Sendable {
+    public struct Event: Decodable, Sendable {
+        public let kind: String
+        public let subject: String
+    }
+    public struct Alert: Decodable, Sendable {
+        public let kind: String
+        public let text: String
+        public let id: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let mine: Int
+    public let review: Int
+    public let branches: Int
+    public let pending: Bool
+    public let stale: Bool
+    public let events: [Event]
+    public let alert: Alert?
+    public let kinds: [String]
+    public let ciFailure: String
+    public let ciPending: String
+    public let reviewApproved: String
+    public let failureWord: String
+    public let pendingWord: String
+    public let pollSeconds: Int
+    public let firstPoll: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

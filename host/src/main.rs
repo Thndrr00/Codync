@@ -189,6 +189,7 @@ mod bdots_prompts;
 mod bdots_provider_profiles;
 mod bdots_provider_updates;
 mod bdots_providers;
+mod bdots_pulse_events;
 mod bdots_pure;
 mod bdots_question_queue;
 mod bdots_quota;

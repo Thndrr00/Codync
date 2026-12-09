@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Eventos de GitHub de Coucou (23 adiciones + UI en 4 clientes)
+
+`bdots_pulse_events.rs` añade 14 helpers y métodos, 5 constantes y 4 tipos adaptados de
+`NotchBuddy/Sources/App/GitHubPulse.swift` de **Coucou**: qué cambió entre dos sondeos de un perfil. Da la
+lectura de los estados de comprobación y de revisión que manda la API, y sobre todo **cuándo avisar**: con
+el mismo commit solo se avisa de un cambio real (de pendiente a pasado, o a fallado), y con un commit nuevo
+solo si las comprobaciones ya terminaron —un push que aún corre se deja para el siguiente sondeo y no se
+anuncia dos veces—. La rama principal avisa de un fallo y nunca de un verde, y una petición de revisión
+solo cuenta la primera vez. Además: si hay algo corriendo (lo que pide sondeo más rápido), si el sondeo
+está viejo (60 s), y las líneas y filas de la tarjeta. El endpoint `botInsights` añade el campo
+`pulseevents`; la sección «GitHub pulse» se muestra en los cuatro clientes. **Reutiliza `bdots_github`**
+(que formatea la alerta una vez existe el evento) y `bdots_desk`; no repite ninguno de los dos.
+
 ## Contribuciones de GitHub de Coucou (22 adiciones + UI en 4 clientes)
 
 `bdots_contributions.rs` añade 16 helpers y métodos, 4 constantes y 2 tipos adaptados de

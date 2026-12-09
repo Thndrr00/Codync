@@ -252,6 +252,7 @@ data class BotInsights(
     val launchscript: InsightLaunchScript = InsightLaunchScript(),
     val settingsfile: InsightSettingsFile = InsightSettingsFile(),
     val contributions: InsightContributions = InsightContributions(),
+    val pulseevents: InsightPulseEvents = InsightPulseEvents(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -541,6 +542,25 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of what changed between two GitHub polls. */
+@Serializable
+data class InsightPulseEvents(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val mine: Long = 0, val review: Long = 0, val branches: Long = 0,
+    val pending: Boolean = false, val stale: Boolean = false,
+    val events: List<Event> = emptyList(), val alert: Alert? = null,
+    val kinds: List<String> = emptyList(), val ciFailure: String = "", val ciPending: String = "",
+    val reviewApproved: String = "", val failureWord: String = "", val pendingWord: String = "",
+    val pollSeconds: Long = 0, val firstPoll: Long = 0, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Event(val kind: String = "", val subject: String = "")
+
+    @Serializable
+    data class Alert(val kind: String = "", val text: String = "", val id: String = "")
+}
 
 /** A host-computed summary of a GitHub contribution calendar. */
 @Serializable

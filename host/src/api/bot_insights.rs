@@ -6523,6 +6523,67 @@ fn contributions_view() -> Value {
     })
 }
 
+/// What changed between two GitHub polls, from Coucou's GitHubPulse.
+fn pulse_events_view() -> Value {
+    use crate::bdots_pulse_events as p;
+
+    let pr = |id: &str, ci: &str, sha: &str| p::Pulse {
+        id: id.to_owned(),
+        repo: id.split('#').next().unwrap_or("").to_owned(),
+        ci: ci.to_owned(),
+        review: "unknown".to_owned(),
+        head_sha: Some(sha.to_owned()),
+    };
+    let old = p::Snapshot {
+        mine: vec![pr("edwin/codync#412", "pending", "a1")],
+        to_review: Vec::new(),
+        main: vec![p::RepoCi {
+            repo: "edwin/codync".to_owned(),
+            ci: "success".to_owned(),
+            head_sha: Some("a1".to_owned()),
+        }],
+    };
+    let new = p::Snapshot {
+        mine: vec![pr("edwin/codync#412", "failure", "a1")],
+        to_review: vec![p::Pulse {
+            id: "edwin/web#77".to_owned(),
+            repo: "edwin/web".to_owned(),
+            ci: "unknown".to_owned(),
+            review: "pending".to_owned(),
+            head_sha: None,
+        }],
+        main: vec![p::RepoCi {
+            repo: "edwin/codync".to_owned(),
+            ci: "failure".to_owned(),
+            head_sha: Some("a2".to_owned()),
+        }],
+    };
+    let raised = p::events(Some(&old), &new);
+    let state = p::state(&new, Some(&old), Some(0), 30_000);
+    json!({
+        "headline": format!("{} · {}", raised.len(), state["alert"]["kind"]),
+        "tone": if state["alert"]["kind"] == "ciFailed" || state["alert"]["kind"] == "mainFailed" { "attention" } else { "accent" },
+        "icon": "arrow.triangle.branch",
+        "mine": state["mine"],
+        "review": state["review"],
+        "branches": state["branches"],
+        "pending": state["pending"],
+        "stale": state["stale"],
+        "events": state["events"],
+        "alert": state["alert"],
+        "kinds": p::EVENT_KINDS,
+        "ciFailure": p::ci_state(Some("ERROR")),
+        "ciPending": p::ci_state(Some("EXPECTED")),
+        "reviewApproved": p::review_state(Some("APPROVED")),
+        "failureWord": p::ci_label("failure"),
+        "pendingWord": p::ci_label("pending"),
+        "pollSeconds": p::STALE_AFTER_MS / 1_000,
+        "firstPoll": p::events(None, &new).len(),
+        "line": state["line"],
+        "summary": p::summary(&new, raised.len()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6825,6 +6886,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "launchscript": launch_script_view(),
         "settingsfile": settings_file_view(),
         "contributions": contributions_view(),
+        "pulseevents": pulse_events_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -422,6 +422,14 @@ import com.codync.android.design.*
                 row { ValueRow("Busiest", contributions.busiest?.let { "${it.date} (${it.count})" } ?: "-") }
                 row { ValueRow("Weeks", contributions.weeks.toString()) }
             }
+            val pulseevents = insights.pulseevents
+            CardSection("GitHub pulse") {
+                row { Text(pulseevents.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("My PRs", pulseevents.mine.toString()) }
+                row { ValueRow("To review", pulseevents.review.toString()) }
+                row { ValueRow("Events", pulseevents.events.size.toString()) }
+                row { ValueRow("Running", if (pulseevents.pending) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

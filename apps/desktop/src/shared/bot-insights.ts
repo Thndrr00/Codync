@@ -463,6 +463,29 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightPulseEvents {
+  headline: string
+  tone: string
+  icon: string
+  mine: number
+  review: number
+  branches: number
+  pending: boolean
+  stale: boolean
+  events: { kind: string; subject: string }[]
+  alert: { kind: string; text: string; id: string } | null
+  kinds: string[]
+  ciFailure: string
+  ciPending: string
+  reviewApproved: string
+  failureWord: string
+  pendingWord: string
+  pollSeconds: number
+  firstPoll: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightContributions {
   headline: string
   tone: string
@@ -3741,6 +3764,7 @@ export interface BotInsights {
   launchscript: InsightLaunchScript
   settingsfile: InsightSettingsFile
   contributions: InsightContributions
+  pulseevents: InsightPulseEvents
   routines: InsightRoutine[]
   usage: {
     used: number
