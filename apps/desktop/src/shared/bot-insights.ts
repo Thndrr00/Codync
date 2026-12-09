@@ -463,6 +463,28 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightShortcutSpecs {
+  headline: string
+  tone: string
+  icon: string
+  actionCount: number
+  display: string | null
+  carbon: number | null
+  keyCode: number | null
+  flags: number | null
+  island: string | null
+  islandEnabled: boolean
+  clashes: string[]
+  nonAppStore: string[]
+  enabled: number
+  islandKey: string
+  chatKey: string
+  keyName: string
+  hasModifier: boolean | null
+  line: string
+  summary: { key: string; value: string }[] | null
+}
+
 export interface InsightApprovalQueue {
   headline: string
   tone: string
@@ -3606,6 +3628,7 @@ export interface BotInsights {
   captionbox: InsightCaptionBox
   questionqueue: InsightQuestionQueue
   approvalqueue: InsightApprovalQueue
+  shortcutspecs: InsightShortcutSpecs
   routines: InsightRoutine[]
   usage: {
     used: number

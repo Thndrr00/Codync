@@ -6309,6 +6309,41 @@ fn approval_queue_view() -> Value {
     })
 }
 
+/// A macOS keyboard shortcut and its default table, from Coucou's ShortcutLogic.
+fn shortcut_specs_view() -> Value {
+    use crate::bdots_shortcut_specs as s;
+
+    let open_chat = s::default_spec("openChat");
+    let island = s::default_spec("toggleIsland");
+    let disabled = vec!["dummy".to_owned()];
+    let specs: Vec<(String, s::Spec)> = s::ACTIONS
+        .iter()
+        .filter_map(|action| s::default_spec(action).map(|spec| ((*action).to_owned(), spec)))
+        .collect();
+    let clashes = s::conflicts(&specs);
+    json!({
+        "headline": format!("{} · {}", s::ACTIONS.len(), open_chat.map(|spec| spec.display()).unwrap_or_default()),
+        "tone": if clashes.is_empty() { "good" } else { "attention" },
+        "icon": "keyboard",
+        "actionCount": s::ACTIONS.len(),
+        "display": open_chat.map(|spec| spec.display()),
+        "carbon": open_chat.map(|spec| spec.carbon()),
+        "keyCode": open_chat.map(|spec| spec.key_code),
+        "flags": open_chat.map(|spec| spec.flags),
+        "island": island.map(|spec| spec.display()),
+        "islandEnabled": s::enabled_by_default("toggleIsland"),
+        "clashes": clashes,
+        "nonAppStore": s::NON_APPSTORE,
+        "enabled": s::enabled_count(&disabled),
+        "islandKey": s::storage_key("toggleIsland", "keyCode"),
+        "chatKey": s::storage_key("openChat", "flags"),
+        "keyName": s::key_name(17),
+        "hasModifier": open_chat.map(|spec| spec.has_modifier()),
+        "line": s::shortcut_line("openChat", open_chat),
+        "summary": open_chat.map(|spec| s::summary(spec, s::enabled_count(&disabled))),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6605,6 +6640,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "captionbox": caption_box_view(),
         "questionqueue": question_queue_view(),
         "approvalqueue": approval_queue_view(),
+        "shortcutspecs": shortcut_specs_view(),
         "description": description,
         "model": model,
         "provider": provider,

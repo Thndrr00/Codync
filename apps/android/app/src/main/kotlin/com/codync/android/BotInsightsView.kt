@@ -374,6 +374,14 @@ import com.codync.android.design.*
                 row { ValueRow("On", approvalqueue.pill ?: "-") }
                 row { ValueRow("Mixed", if (approvalqueue.mixed) "Yes" else "No") }
             }
+            val shortcutspecs = insights.shortcutspecs
+            CardSection("Shortcut keys") {
+                row { Text(shortcutspecs.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Open chat", shortcutspecs.display ?: "-") }
+                row { ValueRow("Island", shortcutspecs.island ?: "-") }
+                row { ValueRow("Enabled", "${shortcutspecs.enabled} / ${shortcutspecs.actionCount}") }
+                row { ValueRow("Clashes", shortcutspecs.clashes.size.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

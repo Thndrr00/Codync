@@ -246,6 +246,7 @@ data class BotInsights(
     val captionbox: InsightCaptionBox = InsightCaptionBox(),
     val questionqueue: InsightQuestionQueue = InsightQuestionQueue(),
     val approvalqueue: InsightApprovalQueue = InsightApprovalQueue(),
+    val shortcutspecs: InsightShortcutSpecs = InsightShortcutSpecs(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -534,6 +535,19 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the macOS keyboard shortcuts and their defaults. */
+@Serializable
+data class InsightShortcutSpecs(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val actionCount: Long = 0, val display: String? = null, val carbon: Long? = null,
+    val keyCode: Long? = null, val flags: Long? = null, val island: String? = null,
+    val islandEnabled: Boolean = false, val clashes: List<String> = emptyList(),
+    val nonAppStore: List<String> = emptyList(), val enabled: Long = 0,
+    val islandKey: String = "", val chatKey: String = "", val keyName: String = "",
+    val hasModifier: Boolean? = null, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of the permission requests waiting for a decision. */

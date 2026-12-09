@@ -198,7 +198,10 @@ struct BotInsightsSection: View {
                     Text(approvalqueue.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Request")): \(approvalqueue.head ?? "-")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Waiting")): \(approvalqueue.count) / \(approvalqueue.max)").font(.footnote).foregroundStyle(Palette.tertiary)
-                    let powerlid = insights.powerlid
+                    let shortcutspecs = insights.shortcutspecs
+                    Text(shortcutspecs.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Open chat")): \(shortcutspecs.display ?? "-")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Enabled")): \(shortcutspecs.enabled) / \(shortcutspecs.actionCount)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Rule")): \(powerlid.rule ? L10n.tr("Installed") : L10n.tr("None"))").font(.footnote).foregroundStyle(Palette.tertiary)

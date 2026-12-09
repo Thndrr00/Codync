@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Atajos de macOS de Coucou (32 adiciones + UI en 4 clientes)
+
+`bdots_shortcut_specs.rs` añade 18 helpers y métodos, 13 constantes y 1 tipo adaptados de
+`NotchBuddy/Sources/App/ShortcutLogic.swift` de **Coucou**: un atajo tal como lo guarda macOS. Da los
+cuatro bits de modificador con sus valores reales de `NSEvent`, la máscara de todos juntos, los dos
+combos que usa casi toda la app (⌘⇧ y ⌃⌥), la conversión a la máscara Carbon con la que el sistema
+registra el atajo, el glifo con que se lee («⌃⌥T», en el orden del Mac), la tabla de los 14 atajos con su
+código virtual y su combinación por defecto, los cinco que una build de App Store deja fuera, los dos que
+empiezan apagados (el de la isla y el de hablar), dónde se guarda cada uno en las preferencias (la isla
+conserva sus claves antiguas), y los 43 nombres de tecla. Detecta choques reutilizando
+`bdots_shortcuts_coucou::duplicates`. El endpoint `botInsights` añade el campo `shortcutspecs`; la
+sección «Shortcuts» se muestra en los cuatro clientes. **Reutiliza `bdots_shortcuts_coucou`** (texto de
+aceleradores, choques y navegación) y `bdots_desk`; no repite ninguna de las dos cosas.
+
 ## Cola de permisos de Coucou (30 adiciones + UI en 4 clientes)
 
 `bdots_approval_queue.rs` añade 24 helpers y métodos, 4 constantes y 2 tipos adaptados de

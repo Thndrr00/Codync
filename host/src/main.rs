@@ -206,6 +206,7 @@ mod bdots_session;
 mod bdots_session_board;
 mod bdots_settings_search;
 mod bdots_share_card;
+mod bdots_shortcut_specs;
 mod bdots_shortcuts;
 mod bdots_shortcuts_coucou;
 mod bdots_side_threads;

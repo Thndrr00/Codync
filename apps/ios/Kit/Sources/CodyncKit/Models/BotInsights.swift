@@ -243,6 +243,7 @@ public struct BotInsights: Decodable, Sendable {
     public let captionbox: InsightCaptionBox
     public let questionqueue: InsightQuestionQueue
     public let approvalqueue: InsightApprovalQueue
+    public let shortcutspecs: InsightShortcutSpecs
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -755,6 +756,29 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the macOS keyboard shortcuts and their defaults.
+public struct InsightShortcutSpecs: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let actionCount: Int
+    public let display: String?
+    public let carbon: Int?
+    public let keyCode: Int?
+    public let flags: Int?
+    public let island: String?
+    public let islandEnabled: Bool
+    public let clashes: [String]
+    public let nonAppStore: [String]
+    public let enabled: Int
+    public let islandKey: String
+    public let chatKey: String
+    public let keyName: String
+    public let hasModifier: Bool?
+    public let line: String
+    public let summary: [InsightSummaryRow]?
 }
 
 /// A host-computed summary of the permission requests waiting for a decision.
