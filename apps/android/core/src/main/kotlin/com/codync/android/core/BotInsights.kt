@@ -263,7 +263,8 @@ data class BotInsights(
     val portfolio: InsightPortfolio = InsightPortfolio(),
     val spotlightindex: InsightSpotlightIndex = InsightSpotlightIndex(),
     val turnarchive: InsightTurnArchive = InsightTurnArchive(),
-    val agentbackdrop: InsightAgentBackdrop = InsightAgentBackdrop(),    val routines: List<InsightRoutine> = emptyList(),
+    val agentbackdrop: InsightAgentBackdrop = InsightAgentBackdrop(),
+    val servicedetail: InsightServiceDetail = InsightServiceDetail(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -551,6 +552,18 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of a service seen up close on the phone. */
+@Serializable
+data class InsightServiceDetail(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val toneName: String = "", val label: String = "", val colour: String = "",
+    val face: String = "", val known: Boolean = false, val sections: Long = 0,
+    val confirmFirst: Long = 0, val result: Boolean? = null, val record: String = "",
+    val pill: String? = null, val offered: Boolean = false, val wrongTarget: Boolean = false,
+    val confirm: String? = null, val plainRuns: String? = null, val resultLine: String = "",
+    val bannerFor: Long = 0, val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of the glow behind a session. */

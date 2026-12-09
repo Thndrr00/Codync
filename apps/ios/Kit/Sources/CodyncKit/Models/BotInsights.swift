@@ -261,6 +261,7 @@ public struct BotInsights: Decodable, Sendable {
     public let spotlightindex: InsightSpotlightIndex
     public let turnarchive: InsightTurnArchive
     public let agentbackdrop: InsightAgentBackdrop
+    public let servicedetail: InsightServiceDetail
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -771,6 +772,31 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a service seen up close on the phone.
+public struct InsightServiceDetail: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let toneName: String
+    public let label: String
+    public let colour: String
+    public let face: String
+    public let known: Bool
+    public let sections: Int
+    public let confirmFirst: Int
+    public let result: Bool?
+    public let record: String
+    public let pill: String?
+    public let offered: Bool
+    public let wrongTarget: Bool
+    public let confirm: String?
+    public let plainRuns: String?
+    public let resultLine: String
+    public let bannerFor: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

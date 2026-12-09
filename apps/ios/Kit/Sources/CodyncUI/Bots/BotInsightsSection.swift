@@ -271,7 +271,11 @@ struct BotInsightsSection: View {
                     let agentbackdrop = insights.agentbackdrop
                     Text(agentbackdrop.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Glow")): \(agentbackdrop.glow)").font(.footnote).foregroundStyle(Palette.secondary)
-                    Text("\(L10n.tr("Points")): \(agentbackdrop.points.count)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
+                    Text("\(L10n.tr("Points")): \(agentbackdrop.points.count)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let servicedetail = insights.servicedetail
+                    Text(servicedetail.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Tone")): \(servicedetail.label)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Sections")): \(servicedetail.sections)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Rule")): \(powerlid.rule ? L10n.tr("Installed") : L10n.tr("None"))").font(.footnote).foregroundStyle(Palette.tertiary)

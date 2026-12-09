@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Detalle de servicio de Coucou (30 adiciones + UI en 4 clientes)
+
+`bdots_service_detail.rs` añade 18 helpers y métodos, 9 constantes y 3 tipos adaptados de
+`CoucouKit/ServiceDetail.swift` y `Phone/ServiceStatus.swift` de **Coucou**: un servicio visto de cerca en el
+teléfono. Da los cinco tonos con su etiqueta, su color y la cara del personaje; el nombre del registro que
+lleva el detalle («detail-<píldora>»); y las dos reglas que importan: **una acción solo corre si el Mac la
+ofreció en ese mismo elemento** (nunca una inventada por el teléfono, aunque el tipo coincida en otro
+objetivo), y **una acción que no se puede deshacer pregunta primero**, diciendo qué hará. Incluye la
+caducidad del cartel de resultado a los diez minutos y las líneas y filas de la tarjeta. El endpoint
+`botInsights` añade el campo `servicedetail`; la sección «Service detail» se muestra en los cuatro clientes.
+**Reutiliza `bdots_desk`** y no repite el servicio del host de `bdots_service`.
+
 ## Fondo del agente de Coucou (20 adiciones + UI en 4 clientes)
 
 `bdots_agent_backdrop.rs` añade 14 helpers y 6 constantes adaptados de

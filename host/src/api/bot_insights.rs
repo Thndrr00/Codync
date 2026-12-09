@@ -6977,6 +6977,57 @@ fn agent_backdrop_view() -> Value {
     })
 }
 
+/// A service seen up close on the phone, from Coucou's ServiceDetail.
+fn service_detail_view() -> Value {
+    use crate::bdots_service_detail as s;
+
+    let merge = s::Action {
+        kind: "github.merge".to_owned(),
+        title: "Merge".to_owned(),
+        symbol: "arrow.triangle.merge".to_owned(),
+        target: "edwin/codync#412".to_owned(),
+        destructive: true,
+        confirm: Some("This merges the pull request.".to_owned()),
+    };
+    let redeploy = s::Action::plain("vercel.redeploy", "dep_1");
+    let offered = vec![merge.clone(), redeploy.clone()];
+    let sections = vec![s::Section {
+        title: "Deployments".to_owned(),
+        items: vec![s::Item {
+            title: "main".to_owned(),
+            subtitle: "2 minutes ago".to_owned(),
+            tone: "ok".to_owned(),
+            badge: Some("Production".to_owned()),
+            actions: offered.clone(),
+        }],
+        footer: Some("Read a minute ago".to_owned()),
+    }];
+    let state = s::state(&sections, "ok", None, Some(0), 1_000);
+    json!({
+        "headline": format!("{} · {}", state["label"], state["sections"]),
+        "tone": if state["tone"] == "error" { "attention" } else { "good" },
+        "icon": "square.stack.3d.up",
+        "toneName": state["tone"],
+        "label": state["label"],
+        "colour": state["colour"],
+        "face": state["face"],
+        "known": state["known"],
+        "sections": state["sections"],
+        "confirmFirst": state["confirmFirst"],
+        "result": state["result"],
+        "record": s::record_name("integration_vercel"),
+        "pill": s::pill_of("detail-integration_vercel"),
+        "offered": s::is_offered(&offered, &redeploy),
+        "wrongTarget": s::is_offered(&offered, &s::Action::plain("vercel.redeploy", "dep_2")),
+        "confirm": s::confirm_text(&merge),
+        "plainRuns": s::confirm_text(&redeploy),
+        "resultLine": s::result_line(true, "Merged"),
+        "bannerFor": s::RESULT_BANNER_MS / 60_000,
+        "line": state["line"],
+        "summary": s::summary(&sections, "ok"),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7291,6 +7342,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "spotlightindex": spotlight_index_view(),
         "turnarchive": turn_archive_view(),
         "agentbackdrop": agent_backdrop_view(),
+        "servicedetail": service_detail_view(),
         "description": description,
         "model": model,
         "provider": provider,

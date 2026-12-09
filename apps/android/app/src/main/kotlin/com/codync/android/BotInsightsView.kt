@@ -517,6 +517,14 @@ import com.codync.android.design.*
                 row { ValueRow("Points", agentbackdrop.points.size.toString()) }
                 row { ValueRow("Frames", "${agentbackdrop.frameMs} ms") }
             }
+            val servicedetail = insights.servicedetail
+            CardSection("Service detail") {
+                row { Text(servicedetail.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Tone", "${servicedetail.toneName} · ${servicedetail.label}") }
+                row { ValueRow("Sections", servicedetail.sections.toString()) }
+                row { ValueRow("Ask first", servicedetail.confirmFirst.toString()) }
+                row { ValueRow("Result", if (servicedetail.result == null) "-" else servicedetail.resultLine) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

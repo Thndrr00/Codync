@@ -463,6 +463,30 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightServiceDetail {
+  headline: string
+  tone: string
+  icon: string
+  toneName: string
+  label: string
+  colour: string
+  face: string
+  known: boolean
+  sections: number
+  confirmFirst: number
+  result: boolean | null
+  record: string
+  pill: string | null
+  offered: boolean
+  wrongTarget: boolean
+  confirm: string | null
+  plainRuns: string | null
+  resultLine: string
+  bannerFor: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightAgentBackdrop {
   headline: string
   tone: string
@@ -4017,6 +4041,7 @@ export interface BotInsights {
   spotlightindex: InsightSpotlightIndex
   turnarchive: InsightTurnArchive
   agentbackdrop: InsightAgentBackdrop
+  servicedetail: InsightServiceDetail
   routines: InsightRoutine[]
   usage: {
     used: number

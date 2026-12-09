@@ -214,6 +214,7 @@ mod bdots_search;
 mod bdots_search_extra;
 mod bdots_secret_cleanup;
 mod bdots_service;
+mod bdots_service_detail;
 mod bdots_session;
 mod bdots_session_board;
 mod bdots_settings_file;
