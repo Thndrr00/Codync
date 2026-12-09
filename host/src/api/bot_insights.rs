@@ -6414,6 +6414,40 @@ fn claude_host_view() -> Value {
     })
 }
 
+/// How a new Claude Code session is started, from Coucou's LaunchScript.
+fn launch_script_view() -> Value {
+    use crate::bdots_launch_script as l;
+
+    let known: Vec<String> = l::ARG_TERMINALS
+        .iter()
+        .map(|(id, _)| (*id).to_owned())
+        .chain(l::OPEN_TERMINALS.iter().map(|id| (*id).to_owned()))
+        .collect();
+    let running = vec!["net.kovidgoyal.kitty".to_owned()];
+    let chosen = l::terminal(Some("dev.warp.Warp-Stable"), &running, &known);
+    let state = l::state("add the tests", "/Users/edwin/Codync", &chosen, &["/tmp/my file.png".to_owned()]);
+    json!({
+        "headline": format!("{} · {}", l::START, state["way"]),
+        "tone": if l::can_launch(&chosen) { "good" } else { "attention" },
+        "icon": "terminal.badge.plus",
+        "terminal": chosen,
+        "canLaunch": state["canLaunch"],
+        "way": state["way"],
+        "opensFile": l::opens_file("com.apple.Terminal"),
+        "warpOpens": l::opens_file("dev.warp.Warp-Stable"),
+        "kittyArgv": l::argv("net.kovidgoyal.kitty", "/tmp/x.command"),
+        "ghosttyArgv": l::argv("com.mitchellh.ghostty", "/tmp/x.command"),
+        "prompt": state["prompt"],
+        "hasPrompt": l::has_prompt("add the tests"),
+        "dropped": l::dropped_count(&["/a".to_owned(), "/b c".to_owned()]),
+        "drop": state["drop"],
+        "script": state["script"],
+        "quoted": l::quote("it's"),
+        "line": l::launch_line(&chosen),
+        "summary": l::summary("add the tests", "/Users/edwin/Codync", &chosen),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6713,6 +6747,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "shortcutspecs": shortcut_specs_view(),
         "workstreak": work_streak_view(),
         "claudehost": claude_host_view(),
+        "launchscript": launch_script_view(),
         "description": description,
         "model": model,
         "provider": provider,

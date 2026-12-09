@@ -246,6 +246,7 @@ public struct BotInsights: Decodable, Sendable {
     public let shortcutspecs: InsightShortcutSpecs
     public let workstreak: InsightWorkStreak
     public let claudehost: InsightClaudeHost
+    public let launchscript: InsightLaunchScript
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -756,6 +757,28 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of how a new Claude Code session is started.
+public struct InsightLaunchScript: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let terminal: String
+    public let canLaunch: Bool
+    public let way: String
+    public let opensFile: Bool
+    public let warpOpens: Bool
+    public let kittyArgv: [String]?
+    public let ghosttyArgv: [String]?
+    public let prompt: String
+    public let hasPrompt: Bool
+    public let dropped: Int
+    public let drop: String
+    public let script: String
+    public let quoted: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

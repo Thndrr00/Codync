@@ -463,6 +463,27 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightLaunchScript {
+  headline: string
+  tone: string
+  icon: string
+  terminal: string
+  canLaunch: boolean
+  way: string
+  opensFile: boolean
+  warpOpens: boolean
+  kittyArgv: string[] | null
+  ghosttyArgv: string[] | null
+  prompt: string
+  hasPrompt: boolean
+  dropped: number
+  drop: string
+  script: string
+  quoted: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightClaudeHost {
   headline: string
   tone: string
@@ -3674,6 +3695,7 @@ export interface BotInsights {
   shortcutspecs: InsightShortcutSpecs
   workstreak: InsightWorkStreak
   claudehost: InsightClaudeHost
+  launchscript: InsightLaunchScript
   routines: InsightRoutine[]
   usage: {
     used: number

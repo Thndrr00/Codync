@@ -127,6 +127,7 @@ mod bdots_island_placement;
 mod bdots_iteration;
 mod bdots_key_combos;
 mod bdots_launch;
+mod bdots_launch_script;
 mod bdots_layout_tree;
 mod bdots_library;
 mod bdots_link_admission;

@@ -398,6 +398,14 @@ import com.codync.android.design.*
                 row { ValueRow("Hooks", claudehost.hookLine) }
                 row { ValueRow("Terminals", claudehost.terminalNames.toString()) }
             }
+            val launchscript = insights.launchscript
+            CardSection("Session launch") {
+                row { Text(launchscript.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Terminal", launchscript.terminal) }
+                row { ValueRow("Way", launchscript.way) }
+                row { ValueRow("Prompt", if (launchscript.hasPrompt) launchscript.prompt else "-") }
+                row { ValueRow("Dropped", launchscript.dropped.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

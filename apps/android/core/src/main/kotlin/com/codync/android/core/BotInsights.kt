@@ -249,6 +249,7 @@ data class BotInsights(
     val shortcutspecs: InsightShortcutSpecs = InsightShortcutSpecs(),
     val workstreak: InsightWorkStreak = InsightWorkStreak(),
     val claudehost: InsightClaudeHost = InsightClaudeHost(),
+    val launchscript: InsightLaunchScript = InsightLaunchScript(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -536,6 +537,18 @@ data class InsightLinkAdmission(
     val strangersFree: Long = 0, val known: String = "", val pressure: String = "",
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of how a new Claude Code session is started. */
+@Serializable
+data class InsightLaunchScript(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val terminal: String = "", val canLaunch: Boolean = false, val way: String = "",
+    val opensFile: Boolean = false, val warpOpens: Boolean = false,
+    val kittyArgv: List<String>? = null, val ghosttyArgv: List<String>? = null,
+    val prompt: String = "", val hasPrompt: Boolean = false, val dropped: Long = 0,
+    val drop: String = "", val script: String = "", val quoted: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 

@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Arranque de sesión de Coucou (22 adiciones + UI en 4 clientes)
+
+`bdots_launch_script.rs` añade 13 helpers, 8 constantes y 1 tipo adaptados de
+`NotchBuddy/Sources/App/LaunchScript.swift` de **Coucou**: cómo se lanza una sesión nueva de Claude Code
+desde el notch. Da el script `.command` que se borra solo, entra en el proyecto, exporta el prompt en una
+variable de entorno (nunca pegado en la línea de comandos) y arranca `claude` en el shell de inicio de la
+persona, con el entrecomillado del shell resuelto (`'it'\''s'`); cómo cada terminal lo ejecuta (Terminal e
+iTerm reciben el archivo; Ghostty, Alacritty y Kitty lo arrancan con argumentos; WezTerm con `start --`);
+cuál elegir (el de la última sesión si puede, el primero encendido que pueda, si no Terminal); y cómo se
+escriben las rutas de los archivos soltados sobre el prompt (barra invertida ante espacios y caracteres
+del shell, luego un espacio). El endpoint `botInsights` añade el campo `launchscript`; la sección «Session
+launch» se muestra en los cuatro clientes. **Reutiliza `bdots_launch`** (lista de proyectos y layout del
+drop) y `bdots_claude_host` (qué terminales existen); no repite ninguno de los dos.
+
 ## Equipo de la sesión de Coucou (20 adiciones + UI en 4 clientes)
 
 `bdots_claude_host.rs` añade 13 helpers y métodos, 6 constantes y 1 tipo adaptados de dos archivos de
