@@ -525,6 +525,14 @@ import com.codync.android.design.*
                 row { ValueRow("Ask first", servicedetail.confirmFirst.toString()) }
                 row { ValueRow("Result", if (servicedetail.result == null) "-" else servicedetail.resultLine) }
             }
+            val servicesnapshot = insights.servicesnapshot
+            CardSection("Services") {
+                row { Text(servicesnapshot.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                servicesnapshot.rows.take(2).forEach { service ->
+                    row { ValueRow(service.pill.removePrefix("integration_"), service.line) }
+                }
+                row { ValueRow("Warnings", servicesnapshot.warnings.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

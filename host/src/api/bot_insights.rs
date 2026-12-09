@@ -7028,6 +7028,41 @@ fn service_detail_view() -> Value {
     })
 }
 
+/// What the phone shows for one service, from Coucou's ServiceSnapshot.
+fn service_snapshot_view() -> Value {
+    use crate::bdots_service_snapshot as s;
+
+    let previous = vec![
+        s::Snapshot::new("integration_github", "ok", "2 pull requests", "CI passing", 1_000),
+        s::Snapshot::new("integration_notion", "ok", "5 pages", "just edited", 1_000),
+    ];
+    let fresh = vec![
+        s::Snapshot::new("integration_github", "error", "2 pull requests", "CI failing on main", 9_000),
+        s::Snapshot::new("integration_stripe", "ok", "Balance 1 240 EUR", "read a minute ago", 9_000),
+    ];
+    let writes = s::changed(&previous, &fresh);
+    let gone = s::deletions(&previous, &fresh);
+    let state = s::state(&fresh);
+    json!({
+        "headline": format!("{} · {}", state["connected"], state["services"]),
+        "tone": if state["warnings"].as_u64().unwrap_or(0) > 0 { "attention" } else { "good" },
+        "icon": "square.stack.3d.up.fill",
+        "connected": state["connected"],
+        "services": state["services"],
+        "warnings": state["warnings"],
+        "rows": state["rows"],
+        "writes": writes.len(),
+        "deleted": gone,
+        "record": s::record_name("integration_github"),
+        "pill": s::pill_of("service-integration_github"),
+        "phone": s::is_phone_service("integration_github"),
+        "session": s::is_session("agent_codex"),
+        "notConnected": s::NOT_CONNECTED,
+        "line": state["line"],
+        "summary": s::summary(&fresh),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7343,6 +7378,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "turnarchive": turn_archive_view(),
         "agentbackdrop": agent_backdrop_view(),
         "servicedetail": service_detail_view(),
+        "servicesnapshot": service_snapshot_view(),
         "description": description,
         "model": model,
         "provider": provider,

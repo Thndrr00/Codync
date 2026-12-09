@@ -275,7 +275,13 @@ struct BotInsightsSection: View {
                     let servicedetail = insights.servicedetail
                     Text(servicedetail.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Tone")): \(servicedetail.label)").font(.footnote).foregroundStyle(Palette.secondary)
-                    Text("\(L10n.tr("Sections")): \(servicedetail.sections)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
+                    Text("\(L10n.tr("Sections")): \(servicedetail.sections)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let servicesnapshot = insights.servicesnapshot
+                    Text(servicesnapshot.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    ForEach(servicesnapshot.rows.prefix(2), id: \.pill) { row in
+                        Text(row.line).font(.footnote).foregroundStyle(Palette.secondary)
+                    }
+                    Text("\(L10n.tr("Warnings")): \(servicesnapshot.warnings)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Rule")): \(powerlid.rule ? L10n.tr("Installed") : L10n.tr("None"))").font(.footnote).foregroundStyle(Palette.tertiary)

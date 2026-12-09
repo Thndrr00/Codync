@@ -264,7 +264,8 @@ data class BotInsights(
     val spotlightindex: InsightSpotlightIndex = InsightSpotlightIndex(),
     val turnarchive: InsightTurnArchive = InsightTurnArchive(),
     val agentbackdrop: InsightAgentBackdrop = InsightAgentBackdrop(),
-    val servicedetail: InsightServiceDetail = InsightServiceDetail(),    val routines: List<InsightRoutine> = emptyList(),
+    val servicedetail: InsightServiceDetail = InsightServiceDetail(),
+    val servicesnapshot: InsightServiceSnapshot = InsightServiceSnapshot(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -553,6 +554,22 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of what the phone shows for one service. */
+@Serializable
+data class InsightServiceSnapshot(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val connected: Long = 0, val services: Long = 0, val warnings: Long = 0,
+    val rows: List<Row> = emptyList(), val writes: Long = 0, val deleted: List<String> = emptyList(),
+    val record: String = "", val pill: String? = null, val phone: Boolean = false,
+    val session: Boolean = false, val notConnected: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Row(
+        val pill: String = "", val connected: Boolean = false, val tone: String? = null, val line: String = "",
+    )
+}
 
 /** A host-computed summary of a service seen up close on the phone. */
 @Serializable

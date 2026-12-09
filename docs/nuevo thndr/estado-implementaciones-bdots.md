@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Instantáneas de servicio de Coucou (23 adiciones + UI en 4 clientes)
+
+`bdots_service_snapshot.rs` añade 15 helpers y métodos, 5 constantes y 3 tipos adaptados de
+`CoucouKit/ServiceSnapshot.swift` y `Phone/ServiceViews.swift` de **Coucou**: lo que el teléfono muestra por
+cada servicio. Tres reglas: el Mac escribe solo cuando algo **distinto de la fecha** cambió (un sondeo que
+encuentra lo mismo no escribe nada), un servicio que ya no está se borra, y uno que no está conectado dice
+«Not connected on your Mac» en vez de mostrar una tarjeta vacía. Da además los siete servicios del teléfono
+en su orden, el nombre del registro «service-<píldora>» y su vuelta, y qué es una sesión de agente frente a
+un servicio o un proveedor de IA. El endpoint `botInsights` añade el campo `servicesnapshot`; la sección
+«Services» se muestra en los cuatro clientes. **Reutiliza `bdots_desk`** y no repite la acción de detalle de
+`bdots_service_detail` (esa es la pantalla de dentro; esta es la fila de la lista).
+
 ## Detalle de servicio de Coucou (30 adiciones + UI en 4 clientes)
 
 `bdots_service_detail.rs` añade 18 helpers y métodos, 9 constantes y 3 tipos adaptados de

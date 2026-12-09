@@ -463,6 +463,25 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightServiceSnapshot {
+  headline: string
+  tone: string
+  icon: string
+  connected: number
+  services: number
+  warnings: number
+  rows: { pill: string; connected: boolean; tone: string | null; line: string }[]
+  writes: number
+  deleted: string[]
+  record: string
+  pill: string | null
+  phone: boolean
+  session: boolean
+  notConnected: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightServiceDetail {
   headline: string
   tone: string
@@ -4042,6 +4061,7 @@ export interface BotInsights {
   turnarchive: InsightTurnArchive
   agentbackdrop: InsightAgentBackdrop
   servicedetail: InsightServiceDetail
+  servicesnapshot: InsightServiceSnapshot
   routines: InsightRoutine[]
   usage: {
     used: number
