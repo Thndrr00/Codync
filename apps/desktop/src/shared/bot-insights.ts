@@ -463,6 +463,30 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightPortfolio {
+  headline: string
+  tone: string
+  icon: string
+  total: string
+  holdings: number
+  exchanges: number
+  allocations: { symbol: string; share: number }[]
+  largest: { symbol: string; share: number } | null
+  formatBig: string
+  formatDust: string
+  amountSmall: string
+  coinbaseKey: string
+  coinbaseSecret: string
+  okxPassphrase: boolean
+  prefix: string
+  ethChains: number
+  btcChains: number
+  change: string
+  exchangesList: string[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightCryptoQuotes {
   headline: string
   tone: string
@@ -3929,6 +3953,7 @@ export interface BotInsights {
   clipboardpaste: InsightClipboardPaste
   inboxsweep: InsightInboxSweep
   cryptoquotes: InsightCryptoQuotes
+  portfolio: InsightPortfolio
   routines: InsightRoutine[]
   usage: {
     used: number

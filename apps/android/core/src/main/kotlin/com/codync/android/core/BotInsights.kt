@@ -260,6 +260,7 @@ data class BotInsights(
     val clipboardpaste: InsightClipboardPaste = InsightClipboardPaste(),
     val inboxsweep: InsightInboxSweep = InsightInboxSweep(),
     val cryptoquotes: InsightCryptoQuotes = InsightCryptoQuotes(),
+    val portfolio: InsightPortfolio = InsightPortfolio(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -549,6 +550,22 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of balances from exchange accounts and wallets. */
+@Serializable
+data class InsightPortfolio(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val total: String = "", val holdings: Long = 0, val exchanges: Long = 0,
+    val allocations: List<Share> = emptyList(), val largest: Share? = null,
+    val formatBig: String = "", val formatDust: String = "", val amountSmall: String = "",
+    val coinbaseKey: String = "", val coinbaseSecret: String = "", val okxPassphrase: Boolean = false,
+    val prefix: String = "", val ethChains: Long = 0, val btcChains: Long = 0, val change: String = "",
+    val exchangesList: List<String> = emptyList(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Share(val symbol: String = "", val share: Double = 0.0)
+}
 
 /** A host-computed summary of coin prices and their 24 h change. */
 @Serializable

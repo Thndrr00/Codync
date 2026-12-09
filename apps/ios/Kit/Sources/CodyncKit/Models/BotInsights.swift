@@ -257,6 +257,7 @@ public struct BotInsights: Decodable, Sendable {
     public let clipboardpaste: InsightClipboardPaste
     public let inboxsweep: InsightInboxSweep
     public let cryptoquotes: InsightCryptoQuotes
+    public let portfolio: InsightPortfolio
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -767,6 +768,35 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of balances from exchange accounts and wallets.
+public struct InsightPortfolio: Decodable, Sendable {
+    public struct Share: Decodable, Sendable {
+        public let symbol: String
+        public let share: Double
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let total: String
+    public let holdings: Int
+    public let exchanges: Int
+    public let allocations: [Share]
+    public let largest: Share?
+    public let formatBig: String
+    public let formatDust: String
+    public let amountSmall: String
+    public let coinbaseKey: String
+    public let coinbaseSecret: String
+    public let okxPassphrase: Bool
+    public let prefix: String
+    public let ethChains: Int
+    public let btcChains: Int
+    public let change: String
+    public let exchangesList: [String]
     public let line: String
     public let summary: [InsightSummaryRow]
 }

@@ -187,6 +187,7 @@ mod bdots_plan_limits;
 mod bdots_plan_pills;
 mod bdots_plans;
 mod bdots_plugins;
+mod bdots_portfolio;
 mod bdots_power;
 mod bdots_profile;
 mod bdots_promo;

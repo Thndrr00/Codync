@@ -6833,6 +6833,43 @@ fn crypto_quotes_view() -> Value {
     })
 }
 
+/// Balances from exchange accounts and wallets, from Coucou's PortfolioController.
+fn portfolio_view() -> Value {
+    use crate::bdots_portfolio as p;
+
+    let holding = |symbol: &str, amount: f64, price: f64| p::Holding {
+        symbol: symbol.to_owned(),
+        amount,
+        price,
+        change_24h: Some(2.5),
+    };
+    let book = vec![holding("BTC", 0.5, 40_000.0), holding("ETH", 4.0, 2_000.0), holding("USDT", 8_000.0, 1.0)];
+    let state = p::state(&book, 2);
+    json!({
+        "headline": format!("{} · {}", state["total"], state["holdings"]),
+        "tone": if state["holdings"].as_u64().unwrap_or(0) > 0 { "good" } else { "secondary" },
+        "icon": "chart.pie",
+        "total": state["total"],
+        "holdings": state["holdings"],
+        "exchanges": state["exchanges"],
+        "allocations": state["allocations"],
+        "largest": state["largest"],
+        "formatBig": p::format_value(36_000.0),
+        "formatDust": p::format_value(0.1234),
+        "amountSmall": p::format_amount(0.5),
+        "coinbaseKey": p::key_label("Coinbase"),
+        "coinbaseSecret": p::secret_label("Coinbase"),
+        "okxPassphrase": p::needs_passphrase("OKX"),
+        "prefix": p::keychain_prefix("Binance"),
+        "ethChains": p::chains_for("ETH").len(),
+        "btcChains": p::chains_for("BTC").len(),
+        "change": p::change_label(Some(-0.4)),
+        "exchangesList": p::EXCHANGES,
+        "line": state["line"],
+        "summary": p::summary(&book, 2),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7143,6 +7180,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "clipboardpaste": clipboard_paste_view(),
         "inboxsweep": inbox_sweep_view(),
         "cryptoquotes": crypto_quotes_view(),
+        "portfolio": portfolio_view(),
         "description": description,
         "model": model,
         "provider": provider,

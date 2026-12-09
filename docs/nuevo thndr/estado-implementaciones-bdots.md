@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Cartera de Coucou (22 adiciones + UI en 4 clientes)
+
+`bdots_portfolio.rs` añade 16 helpers, 5 constantes y 1 tipo adaptados de
+`NotchBuddy/Sources/App/PortfolioController.swift` de **Coucou**: los saldos reales de cuentas de exchange
+y monederos propios, leídos con claves de solo lectura o una dirección pública. Da el valor de cada
+posición y el total, el reparto por moneda con la mayor y su cuota, los cinco exchanges con sus etiquetas
+de credenciales (Coinbase las llama «Key name» y «Private key»; solo OKX pide passphrase) y su prefijo en
+el llavero, las dieciséis cadenas con la moneda que guardan (cuatro llevan ETH), y el formato adaptativo:
+un valor sin decimales desde mil, dos desde uno y cuatro para una migaja; una cantidad entera desde mil,
+cuatro decimales desde uno y seis por debajo. El endpoint `botInsights` añade el campo `portfolio`; la
+sección «Portfolio» se muestra en los cuatro clientes. **Reutiliza `bdots_desk`** y no repite los precios
+de `bdots_crypto_quotes`.
+
 ## Precios de cripto de Coucou (28 adiciones + UI en 4 clientes)
 
 `bdots_crypto_quotes.rs` añade 19 helpers, 8 constantes y 1 tipo adaptados de
