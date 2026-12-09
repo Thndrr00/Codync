@@ -246,6 +246,7 @@ mod bdots_tool_replay;
 mod bdots_transcript_log;
 mod bdots_trust;
 mod bdots_tuning;
+mod bdots_turn_archive;
 mod bdots_turn_end;
 mod bdots_update_resume;
 mod bdots_update_state;

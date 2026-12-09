@@ -501,6 +501,14 @@ import com.codync.android.design.*
                 row { ValueRow("Keeps", "${spotlightindex.expiryDays} days") }
                 row { ValueRow("On", if (spotlightindex.enabled) "Yes" else "No") }
             }
+            val turnarchive = insights.turnarchive
+            CardSection("Turn archive") {
+                row { Text(turnarchive.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Today", turnarchive.turns.toString()) }
+                row { ValueRow("Files", turnarchive.files.toString()) }
+                row { ValueRow("Lines", turnarchive.lines) }
+                row { ValueRow("Per session", turnarchive.kept.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

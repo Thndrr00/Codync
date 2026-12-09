@@ -263,7 +263,11 @@ struct BotInsightsSection: View {
                     let spotlightindex = insights.spotlightindex
                     Text(spotlightindex.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Records")): \(spotlightindex.records)").font(.footnote).foregroundStyle(Palette.secondary)
-                    Text("\(L10n.tr("Expired")): \(spotlightindex.expired)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
+                    Text("\(L10n.tr("Expired")): \(spotlightindex.expired)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let turnarchive = insights.turnarchive
+                    Text(turnarchive.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Today")): \(turnarchive.turns)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Lines")): \(turnarchive.lines)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Rule")): \(powerlid.rule ? L10n.tr("Installed") : L10n.tr("None"))").font(.footnote).foregroundStyle(Palette.tertiary)

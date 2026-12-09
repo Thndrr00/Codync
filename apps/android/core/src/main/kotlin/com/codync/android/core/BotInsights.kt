@@ -262,7 +262,7 @@ data class BotInsights(
     val cryptoquotes: InsightCryptoQuotes = InsightCryptoQuotes(),
     val portfolio: InsightPortfolio = InsightPortfolio(),
     val spotlightindex: InsightSpotlightIndex = InsightSpotlightIndex(),
-    val routines: List<InsightRoutine> = emptyList(),
+    val turnarchive: InsightTurnArchive = InsightTurnArchive(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -549,6 +549,16 @@ data class InsightLinkAdmission(
     val strangersFree: Long = 0, val known: String = "", val pressure: String = "",
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the turns a phone saw and today's tally. */
+@Serializable
+data class InsightTurnArchive(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val turns: Long = 0, val files: Long = 0, val added: Long = 0, val removed: Long = 0,
+    val sessions: Long = 0, val kept: Long = 0, val pastFirst: Long? = null, val lines: String = "",
+    val todayMidnight: Long = 0, val hasContent: Boolean = false, val emptyTurn: Boolean = false,
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 

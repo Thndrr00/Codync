@@ -124,6 +124,17 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Archivo de turnos de Coucou (22 adiciones + UI en 4 clientes)
+
+`bdots_turn_archive.rs` añade 17 helpers y métodos, 3 constantes y 4 tipos adaptados de
+`NotchBuddy/Sources/Phone/TurnArchive.swift` de **Coucou**: los turnos que el teléfono vio antes del último
+—cuatro por sesión— y el recuento de hoy. Da el paso del último turno al pasado solo si tenía algo que
+decir, la poda a cuatro por sesión, el recuento diario **sin doble cuenta** (cada turno por su clave
+píldora+inicio, y un archivo contado una vez aunque dos cambios lo nombren), la exigencia de haber terminado
+hoy, el reinicio a medianoche, y la línea «N turnos · M archivos · +líneas −líneas». El endpoint
+`botInsights` añade el campo `turnarchive`; la sección «Turn archive» se muestra en los cuatro clientes.
+**Reutiliza `bdots_desk`** y no repite el motor de foco de `bdots_focus_clock` ni la cola de preguntas.
+
 ## Búsqueda y Spotlight de Coucou (22 adiciones + UI en 4 clientes)
 
 `bdots_spotlight_index.rs` añade 13 helpers, 8 constantes y 1 tipo adaptados de

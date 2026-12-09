@@ -463,6 +463,25 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightTurnArchive {
+  headline: string
+  tone: string
+  icon: string
+  turns: number
+  files: number
+  added: number
+  removed: number
+  sessions: number
+  kept: number
+  pastFirst: number | null
+  lines: string
+  todayMidnight: number
+  hasContent: boolean
+  emptyTurn: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightSpotlightIndex {
   headline: string
   tone: string
@@ -3975,6 +3994,7 @@ export interface BotInsights {
   cryptoquotes: InsightCryptoQuotes
   portfolio: InsightPortfolio
   spotlightindex: InsightSpotlightIndex
+  turnarchive: InsightTurnArchive
   routines: InsightRoutine[]
   usage: {
     used: number

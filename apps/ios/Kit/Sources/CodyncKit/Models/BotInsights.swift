@@ -259,6 +259,7 @@ public struct BotInsights: Decodable, Sendable {
     public let cryptoquotes: InsightCryptoQuotes
     public let portfolio: InsightPortfolio
     public let spotlightindex: InsightSpotlightIndex
+    public let turnarchive: InsightTurnArchive
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -769,6 +770,26 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the turns a phone saw and today's tally.
+public struct InsightTurnArchive: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let turns: Int
+    public let files: Int
+    public let added: Int
+    public let removed: Int
+    public let sessions: Int
+    public let kept: Int
+    public let pastFirst: Int?
+    public let lines: String
+    public let todayMidnight: Int
+    public let hasContent: Bool
+    public let emptyTurn: Bool
     public let line: String
     public let summary: [InsightSummaryRow]
 }

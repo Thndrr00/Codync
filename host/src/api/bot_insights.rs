@@ -6908,6 +6908,47 @@ fn spotlight_index_view() -> Value {
     })
 }
 
+/// The turns a phone saw before the latest and today's tally, from Coucou's TurnArchive.
+fn turn_archive_view() -> Value {
+    use crate::bdots_turn_archive as a;
+
+    const DAY: u64 = 86_400_000;
+    let now = DAY + 3_600_000;
+    let file = |path: &str, added: u64, removed: u64| a::FileChange { path: path.to_owned(), added, removed };
+    let turn = |started: u64, ended: u64, files: Vec<a::FileChange>| a::Turn {
+        pill_id: "agent_claude".to_owned(),
+        started_at: started,
+        ended_at: Some(ended),
+        prompt: "do it".to_owned(),
+        actions: Vec::new(),
+        files,
+    };
+    let mut archive = a::Archive::new();
+    let first = turn(DAY / 1_000 + 100, DAY / 1_000 + 200, vec![file("a.rs", 10, 2), file("a.rs", 3, 0)]);
+    archive.update(None, &first, now);
+    let second = turn(DAY / 1_000 + 300, DAY / 1_000 + 400, vec![file("b.rs", 5, 1)]);
+    archive.update(Some(&first), &second, now);
+    let state = a::state(&archive, now);
+    json!({
+        "headline": format!("{} · {}", state["turns"], state["kept"]),
+        "tone": if state["turns"].as_u64().unwrap_or(0) > 0 { "good" } else { "secondary" },
+        "icon": "archivebox",
+        "turns": state["turns"],
+        "files": state["files"],
+        "added": state["added"],
+        "removed": state["removed"],
+        "sessions": state["sessions"],
+        "kept": state["kept"],
+        "pastFirst": archive.of("agent_claude").first().map(|turn| turn.started_at),
+        "lines": a::lines_label(state["added"].as_u64().unwrap_or(0), state["removed"].as_u64().unwrap_or(0)),
+        "todayMidnight": a::midnights(now),
+        "hasContent": first.has_content(),
+        "emptyTurn": a::Turn::new("p", 1).has_content(),
+        "line": state["line"],
+        "summary": a::summary(&archive, now),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7220,6 +7261,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "cryptoquotes": crypto_quotes_view(),
         "portfolio": portfolio_view(),
         "spotlightindex": spotlight_index_view(),
+        "turnarchive": turn_archive_view(),
         "description": description,
         "model": model,
         "provider": provider,
