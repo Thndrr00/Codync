@@ -227,6 +227,7 @@ mod bdots_slide_layout;
 mod bdots_sound;
 mod bdots_spend;
 mod bdots_spotify;
+mod bdots_spotlight_index;
 mod bdots_state;
 mod bdots_storage;
 mod bdots_stream;

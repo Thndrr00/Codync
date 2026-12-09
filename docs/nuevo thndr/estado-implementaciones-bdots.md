@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Búsqueda y Spotlight de Coucou (22 adiciones + UI en 4 clientes)
+
+`bdots_spotlight_index.rs` añade 13 helpers, 8 constantes y 1 tipo adaptados de
+`NotchBuddy/Sources/Phone/SearchAndSpotlight.swift` de **Coucou**: buscar entre los turnos que vio el
+teléfono y dejar cada turno terminado en Spotlight. Da el fragmento de unas palabras alrededor del
+resultado —**cortado por caracteres, no bytes**, así que no parte un acento, con una marca donde se
+cortó—, el título «proyecto · agente», el identificador hecho de la píldora y el segundo de inicio (para
+que reindexar reemplace y no duplique), la píldora que abre un resultado, las palabras del registro, la
+descripción con los primeros trescientos caracteres de la respuesta, y la caducidad a treinta días. Solo
+se indexa un turno terminado y mientras la persona lo tenga encendido. El endpoint `botInsights` añade el
+campo `spotlightindex`; la sección «Spotlight» se muestra en los cuatro clientes. **Reutiliza
+`bdots_desk`** y no repite la búsqueda de mensajes de `bdots_message_search`.
+
 ## Cartera de Coucou (22 adiciones + UI en 4 clientes)
 
 `bdots_portfolio.rs` añade 16 helpers, 5 constantes y 1 tipo adaptados de

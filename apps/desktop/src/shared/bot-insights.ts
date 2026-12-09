@@ -463,6 +463,26 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightSpotlightIndex {
+  headline: string
+  tone: string
+  icon: string
+  records: number
+  expired: number
+  enabled: boolean
+  domain: string
+  id: string
+  pill: string | null
+  title: string
+  keywords: string[]
+  snippet: string
+  short: string
+  description: string
+  expiryDays: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPortfolio {
   headline: string
   tone: string
@@ -3954,6 +3974,7 @@ export interface BotInsights {
   inboxsweep: InsightInboxSweep
   cryptoquotes: InsightCryptoQuotes
   portfolio: InsightPortfolio
+  spotlightindex: InsightSpotlightIndex
   routines: InsightRoutine[]
   usage: {
     used: number

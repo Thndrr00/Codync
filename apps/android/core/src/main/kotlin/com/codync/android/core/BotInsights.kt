@@ -261,6 +261,7 @@ data class BotInsights(
     val inboxsweep: InsightInboxSweep = InsightInboxSweep(),
     val cryptoquotes: InsightCryptoQuotes = InsightCryptoQuotes(),
     val portfolio: InsightPortfolio = InsightPortfolio(),
+    val spotlightindex: InsightSpotlightIndex = InsightSpotlightIndex(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -549,6 +550,17 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of searching turns and indexing them for Spotlight. */
+@Serializable
+data class InsightSpotlightIndex(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val records: Long = 0, val expired: Long = 0, val enabled: Boolean = false,
+    val domain: String = "", val id: String = "", val pill: String? = null, val title: String = "",
+    val keywords: List<String> = emptyList(), val snippet: String = "", val short: String = "",
+    val description: String = "", val expiryDays: Long = 0, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of balances from exchange accounts and wallets. */

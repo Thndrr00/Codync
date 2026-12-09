@@ -258,6 +258,7 @@ public struct BotInsights: Decodable, Sendable {
     public let inboxsweep: InsightInboxSweep
     public let cryptoquotes: InsightCryptoQuotes
     public let portfolio: InsightPortfolio
+    public let spotlightindex: InsightSpotlightIndex
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -768,6 +769,27 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of searching turns and indexing them for Spotlight.
+public struct InsightSpotlightIndex: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let records: Int
+    public let expired: Int
+    public let enabled: Bool
+    public let domain: String
+    public let id: String
+    public let pill: String?
+    public let title: String
+    public let keywords: [String]
+    public let snippet: String
+    public let short: String
+    public let description: String
+    public let expiryDays: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

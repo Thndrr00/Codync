@@ -6870,6 +6870,44 @@ fn portfolio_view() -> Value {
     })
 }
 
+/// Searching turns and indexing them for Spotlight, from Coucou's SearchAndSpotlight.
+fn spotlight_index_view() -> Value {
+    use crate::bdots_spotlight_index as s;
+
+    let turn = s::Turn {
+        pill_id: "agent_claude".to_owned(),
+        started_at: 1_700_000_000,
+        agent: "Claude Code".to_owned(),
+        project: "Codync".to_owned(),
+        headline: "Fixed the build".to_owned(),
+        answer: "Ran the tests and they pass.".to_owned(),
+        files: vec!["main.rs".to_owned()],
+        finished: true,
+    };
+    let turns = vec![turn.clone(), s::Turn { finished: false, ..turn.clone() }];
+    let state = s::state(&turns, 1_700_000_001, true);
+    let text = format!("{}needle{}", "a".repeat(60), "b".repeat(120));
+    json!({
+        "headline": format!("{} · {}", state["records"], s::EXPIRY_DAYS),
+        "tone": if state["records"].as_u64().unwrap_or(0) > 0 { "good" } else { "secondary" },
+        "icon": "magnifyingglass.circle",
+        "records": state["records"],
+        "expired": state["expired"],
+        "enabled": state["enabled"],
+        "domain": s::DOMAIN,
+        "id": s::record_id("agent_claude", 1_700_000_000),
+        "pill": s::pill_of("agent_claude|1700000000"),
+        "title": s::title("Codync", "Claude Code"),
+        "keywords": s::keywords("Claude Code", "Codync", &["main.rs".to_owned()]),
+        "snippet": s::snippet(&text, "needle"),
+        "short": s::snippet("the quick brown fox", "brown"),
+        "description": s::description("Fixed the build", "Tests pass"),
+        "expiryDays": s::EXPIRY_DAYS,
+        "line": state["line"],
+        "summary": s::summary(state["records"].as_u64().unwrap_or(0) as usize, 0, true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7181,6 +7219,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "inboxsweep": inbox_sweep_view(),
         "cryptoquotes": crypto_quotes_view(),
         "portfolio": portfolio_view(),
+        "spotlightindex": spotlight_index_view(),
         "description": description,
         "model": model,
         "provider": provider,

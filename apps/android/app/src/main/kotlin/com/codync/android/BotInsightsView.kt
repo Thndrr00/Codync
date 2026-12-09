@@ -493,6 +493,14 @@ import com.codync.android.design.*
                 row { ValueRow("Accounts", portfolio.exchanges.toString()) }
                 row { ValueRow("Largest", portfolio.largest?.let { "${it.symbol} ${Math.round(it.share * 100)}%" } ?: "-") }
             }
+            val spotlightindex = insights.spotlightindex
+            CardSection("Spotlight") {
+                row { Text(spotlightindex.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Records", spotlightindex.records.toString()) }
+                row { ValueRow("Expired", spotlightindex.expired.toString()) }
+                row { ValueRow("Keeps", "${spotlightindex.expiryDays} days") }
+                row { ValueRow("On", if (spotlightindex.enabled) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
