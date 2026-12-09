@@ -463,6 +463,29 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightNoteCorrect {
+  headline: string
+  tone: string
+  icon: string
+  lines: number
+  fixed: number
+  batches: number
+  names: number
+  fixable: number
+  parsed: { lines: [number, string][]; speakers: [string, string][] } | null
+  plausible: boolean
+  rewrite: boolean
+  distance: number
+  terms: string[]
+  raw: string | null
+  named: boolean
+  given: boolean
+  batch: number
+  tokens: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightNoteSummary {
   headline: string
   tone: string
@@ -4142,6 +4165,7 @@ export interface BotInsights {
   phonenotify: InsightPhoneNotify
   liveactivity: InsightLiveActivity
   notesummary: InsightNoteSummary
+  notecorrect: InsightNoteCorrect
   routines: InsightRoutine[]
   usage: {
     used: number

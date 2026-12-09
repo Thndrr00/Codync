@@ -166,6 +166,7 @@ mod bdots_model_prefs;
 mod bdots_more;
 mod bdots_no_ai;
 mod bdots_note_builder;
+mod bdots_note_correct;
 mod bdots_note_summary;
 mod bdots_notices;
 mod bdots_notify;

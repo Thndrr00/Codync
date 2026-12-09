@@ -268,7 +268,8 @@ data class BotInsights(
     val servicesnapshot: InsightServiceSnapshot = InsightServiceSnapshot(),
     val phonenotify: InsightPhoneNotify = InsightPhoneNotify(),
     val liveactivity: InsightLiveActivity = InsightLiveActivity(),
-    val notesummary: InsightNoteSummary = InsightNoteSummary(),    val routines: List<InsightRoutine> = emptyList(),
+    val notesummary: InsightNoteSummary = InsightNoteSummary(),
+    val notecorrect: InsightNoteCorrect = InsightNoteCorrect(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -556,6 +557,17 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of fixing the speech recognition in a transcript. */
+@Serializable
+data class InsightNoteCorrect(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val lines: Long = 0, val fixed: Long = 0, val batches: Long = 0, val names: Long = 0,
+    val fixable: Long = 0, val plausible: Boolean = false, val rewrite: Boolean = false,
+    val distance: Long = 0, val terms: List<String> = emptyList(), val raw: String? = null,
+    val named: Boolean = false, val given: Boolean = false, val batch: Long = 0,
+    val tokens: Long = 0, val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of who writes a call's summary. */

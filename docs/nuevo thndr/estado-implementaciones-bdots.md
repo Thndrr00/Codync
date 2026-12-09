@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Corrección de transcripción de Coucou (26 adiciones + UI en 4 clientes)
+
+`bdots_note_correct.rs` añade 14 helpers, 10 constantes y 2 tipos adaptados de la mitad de corrección de
+`NotchBuddy/Sources/App/NoteModels.swift` de **Coucou**: arreglar lo que el reconocimiento de voz oyó mal
+(«UG charging» por «EV charging»). La regla que importa: la respuesta **solo puede arreglar una línea, nunca
+reescribirla** — un cambio de más de ~45 % de los caracteres, o que sustituya una frase por otra, se rechaza
+con la distancia de edición sobre las palabras (sin contar las muletillas). Da además los lotes de ~2500
+palabras, la transcripción numerada, la lectura tolerante del JSON aunque venga con texto alrededor, el
+nombre de una persona **solo si la llamada lo dice** y **solo para un «Person 2» del diarizador** (nunca uno
+que la persona puso), y los términos nuevos que enseña una corrección. El endpoint `botInsights` añade el
+campo `notecorrect`; la sección «Transcript fix» se muestra en los cuatro clientes. **Reutiliza
+`bdots_flow_text::tokens`** y `bdots_desk`, y no repite el resumen de `bdots_note_summary`.
+
 ## Resumen de llamada de Coucou (25 adiciones + UI en 4 clientes)
 
 `bdots_note_summary.rs` añade 14 helpers y 11 constantes adaptados de

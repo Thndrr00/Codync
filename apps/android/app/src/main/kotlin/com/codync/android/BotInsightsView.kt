@@ -557,6 +557,14 @@ import com.codync.android.design.*
                 row { ValueRow("Parts", notesummary.parts.toString()) }
                 row { ValueRow("Writes", if (notesummary.writes) "Yes" else "No") }
             }
+            val notecorrect = insights.notecorrect
+            CardSection("Transcript fix") {
+                row { Text(notecorrect.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Fixed", "${notecorrect.fixed} / ${notecorrect.lines}") }
+                row { ValueRow("Batches", notecorrect.batches.toString()) }
+                row { ValueRow("Names", notecorrect.names.toString()) }
+                row { ValueRow("Plausible", if (notecorrect.plausible) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

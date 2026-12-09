@@ -266,6 +266,7 @@ public struct BotInsights: Decodable, Sendable {
     public let phonenotify: InsightPhoneNotify
     public let liveactivity: InsightLiveActivity
     public let notesummary: InsightNoteSummary
+    public let notecorrect: InsightNoteCorrect
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -776,6 +777,34 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of fixing the speech recognition in a transcript.
+public struct InsightNoteCorrect: Decodable, Sendable {
+    public struct Parsed: Decodable, Sendable {
+        public let lines: [[String]]
+        public let speakers: [[String]]
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let lines: Int
+    public let fixed: Int
+    public let batches: Int
+    public let names: Int
+    public let fixable: Int
+    public let parsed: Parsed?
+    public let plausible: Bool
+    public let rewrite: Bool
+    public let distance: Int
+    public let terms: [String]
+    public let raw: String?
+    public let named: Bool
+    public let given: Bool
+    public let batch: Int
+    public let tokens: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

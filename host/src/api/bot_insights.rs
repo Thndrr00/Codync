@@ -7164,6 +7164,45 @@ fn note_summary_view() -> Value {
     })
 }
 
+/// Fixing the speech recognition in a transcript, from Coucou's NoteModels.
+fn note_correct_view() -> Value {
+    use crate::bdots_note_correct as c;
+
+    let lines = vec![
+        c::Line { speaker: "Person 2".to_owned(), text: "UG charging is slow".to_owned(), raw: None },
+        c::Line { speaker: "me".to_owned(), text: "noted".to_owned(), raw: None },
+    ];
+    let correction = c::Correction {
+        lines: vec![(0, "EV charging is slow".to_owned())],
+        speakers: vec![("Person 2".to_owned(), "Pratap".to_owned())],
+    };
+    let (out, fixed) = c::applying(&lines, &correction, |n| format!("Person {n}"));
+    let reply = "{\"lines\": {\"12\": \"EV charging\"}, \"speakers\": {\"Person 2\": \"Pratap\"}}";
+    let state = c::state(&lines, fixed, &correction);
+    json!({
+        "headline": format!("{} · {}", state["fixed"], state["lines"]),
+        "tone": if fixed > 0 { "good" } else { "secondary" },
+        "icon": "text.badge.checkmark",
+        "lines": state["lines"],
+        "fixed": state["fixed"],
+        "batches": state["batches"],
+        "names": state["names"],
+        "fixable": state["fixable"],
+        "parsed": c::parse_correction(reply),
+        "plausible": c::plausible_fix("UG charging is slow", "EV charging is slow"),
+        "rewrite": c::plausible_fix("UG charging is slow", "We should call the client tomorrow"),
+        "distance": c::edit_distance("kitten", "sitting"),
+        "terms": c::new_terms("UG charging", "EV charging in Elementor"),
+        "raw": out[0].raw,
+        "named": c::may_rename("Person 2", |n| format!("Person {n}")),
+        "given": c::may_rename("Pratap", |n| format!("Person {n}")),
+        "batch": c::BATCH_WORDS,
+        "tokens": c::MAX_TOKENS,
+        "line": state["line"],
+        "summary": c::summary(fixed, lines.len(), correction.speakers.len()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7483,6 +7522,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "phonenotify": phone_notify_view(),
         "liveactivity": live_activity_view(),
         "notesummary": note_summary_view(),
+        "notecorrect": note_correct_view(),
         "description": description,
         "model": model,
         "provider": provider,
