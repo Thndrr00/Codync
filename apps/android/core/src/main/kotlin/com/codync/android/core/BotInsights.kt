@@ -255,6 +255,7 @@ data class BotInsights(
     val pulseevents: InsightPulseEvents = InsightPulseEvents(),
     val phoneinstructions: InsightPhoneInstructions = InsightPhoneInstructions(),
     val notebuilder: InsightNoteBuilder = InsightNoteBuilder(),
+    val stripebalance: InsightStripeBalance = InsightStripeBalance(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -543,6 +544,18 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of a payment account's balance and charges. */
+@Serializable
+data class InsightStripeBalance(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val primary: String? = null, val currencies: Long = 0, val charges: Long = 0,
+    val firstCharge: String? = null, val firstStatus: String? = null, val secretKey: String = "",
+    val publishableKey: String = "", val usable: Boolean = false, val error401: String = "",
+    val error403: String = "", val symbol: String = "", val noSymbol: String = "",
+    val keep: Long = 0, val poll: Long = 0, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of a noted call's transcript. */

@@ -225,6 +225,7 @@ mod bdots_spotify;
 mod bdots_state;
 mod bdots_storage;
 mod bdots_stream;
+mod bdots_stripe_balance;
 mod bdots_subscriptions;
 mod bdots_tailscale;
 mod bdots_teach;

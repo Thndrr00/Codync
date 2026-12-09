@@ -252,6 +252,7 @@ public struct BotInsights: Decodable, Sendable {
     public let pulseevents: InsightPulseEvents
     public let phoneinstructions: InsightPhoneInstructions
     public let notebuilder: InsightNoteBuilder
+    public let stripebalance: InsightStripeBalance
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -762,6 +763,29 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a payment account's balance and charges.
+public struct InsightStripeBalance: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let primary: String?
+    public let currencies: Int
+    public let charges: Int
+    public let firstCharge: String?
+    public let firstStatus: String?
+    public let secretKey: String
+    public let publishableKey: String
+    public let usable: Bool
+    public let error401: String
+    public let error403: String
+    public let symbol: String
+    public let noSymbol: String
+    public let keep: Int
+    public let poll: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

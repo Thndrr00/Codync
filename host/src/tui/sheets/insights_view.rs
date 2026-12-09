@@ -561,6 +561,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let stripebalance = &data["stripebalance"];
+    if stripebalance.is_object() {
+        line(buf, &mut y, tr("Payments").into_owned(), t.bold.patch(t.panel));
+        let line_text = stripebalance["line"].as_str().unwrap_or("");
+        let key = stripebalance["secretKey"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {key} key"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

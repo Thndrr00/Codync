@@ -6662,6 +6662,43 @@ fn note_builder_view() -> Value {
     })
 }
 
+/// A payment account's balance and charges, from Coucou's StripePoller.
+fn stripe_balance_view() -> Value {
+    use crate::bdots_stripe_balance as s;
+
+    let buckets = json!({
+        "available": [ { "currency": "usd", "amount": 128_450 }, { "currency": "eur", "amount": 2_500 } ],
+        "pending": [ { "currency": "usd", "amount": 4_999 } ]
+    });
+    let charges = json!({ "data": [
+        { "id": "ch_1", "amount": 4_999, "currency": "usd", "status": "succeeded", "created": 1_700_000_000u64, "description": "Pro plan" },
+        { "id": "ch_2", "amount": 2_500, "currency": "eur", "status": "succeeded", "billing_details": { "name": "Ana" } },
+        { "id": "ch_3", "amount": 900, "currency": "usd", "status": "pending" }
+    ] });
+    let state = s::state(&buckets, &charges);
+    json!({
+        "headline": format!("{} · {}", state["primary"], state["balances"].as_array().map_or(0, Vec::len)),
+        "tone": if state["balances"].as_array().map_or(0, Vec::len) > 0 { "good" } else { "secondary" },
+        "icon": "creditcard",
+        "primary": state["primary"],
+        "currencies": state["balances"].as_array().map_or(0, Vec::len),
+        "charges": state["charges"].as_array().map_or(0, Vec::len),
+        "firstCharge": state["charges"][0]["line"],
+        "firstStatus": state["charges"][0]["status"],
+        "secretKey": s::key_kind("sk_live_abc"),
+        "publishableKey": s::key_kind("pk_live_abc"),
+        "usable": s::is_usable_key("sk_live_abc"),
+        "error401": s::error_text(401, ""),
+        "error403": s::error_text(403, ""),
+        "symbol": s::format_amount(1_500, "usd"),
+        "noSymbol": s::format_amount(1_000, "chf"),
+        "keep": s::KEEP_CHARGES,
+        "poll": s::POLL_S,
+        "line": state["line"],
+        "summary": s::summary(&s::balances(&buckets), 3),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6967,6 +7004,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "pulseevents": pulse_events_view(),
         "phoneinstructions": phone_instructions_view(),
         "notebuilder": note_builder_view(),
+        "stripebalance": stripe_balance_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -463,6 +463,28 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightStripeBalance {
+  headline: string
+  tone: string
+  icon: string
+  primary: string | null
+  currencies: number
+  charges: number
+  firstCharge: string | null
+  firstStatus: string | null
+  secretKey: string
+  publishableKey: string
+  usable: boolean
+  error401: string
+  error403: string
+  symbol: string
+  noSymbol: string
+  keep: number
+  poll: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightNoteBuilder {
   headline: string
   tone: string
@@ -3811,6 +3833,7 @@ export interface BotInsights {
   pulseevents: InsightPulseEvents
   phoneinstructions: InsightPhoneInstructions
   notebuilder: InsightNoteBuilder
+  stripebalance: InsightStripeBalance
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Cobros de Stripe de Coucou (23 adiciones + UI en 4 clientes)
+
+`bdots_stripe_balance.rs` añade 14 helpers, 8 constantes y 1 tipo adaptados de
+`NotchBuddy/Sources/App/StripePoller.swift` de **Coucou**: el saldo y los últimos cargos de una cuenta de
+cobros. Suma el saldo **por moneda** juntando lo disponible y lo pendiente (un cargo que acaba de entrar
+cae en pendiente y debe verse ya), escribe cada importe con dos decimales y su símbolo cuando lo tiene,
+distingue una clave secreta de una publicable (la de balance rechaza la publicable), traduce el fallo de
+la API a algo que se puede arreglar (401, 403 con el prefijo correcto, sin conexión), y lleva la lista de
+cargos: entra el nuevo arriba y solo quedan los tres últimos, con la descripción o el nombre del pagador o
+el importe. El endpoint `botInsights` añade el campo `stripebalance`; la sección «Payments» se muestra en
+los cuatro clientes. **Reutiliza `bdots_desk`** y no repite la tarjeta de integración de Stripe de
+`bdots_integration_cards`; el sondeo y el Keychain quedan en la app.
+
 ## Notas de llamada de Coucou (27 adiciones + UI en 4 clientes)
 
 `bdots_note_builder.rs` añade 15 helpers, 9 constantes y 3 tipos adaptados de
