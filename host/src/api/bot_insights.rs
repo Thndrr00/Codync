@@ -6616,6 +6616,52 @@ fn phone_instructions_view() -> Value {
     })
 }
 
+/// The transcript of a noted call, from Coucou's NoteModels.
+fn note_builder_view() -> Value {
+    use crate::bdots_note_builder as n;
+
+    let word = |text: &str, start: f64, end: f64| n::TimedWord { text: text.to_owned(), start, end };
+    let mine = vec![word("hello", 0.0, 0.4), word("team", 0.5, 0.9)];
+    let others = vec![
+        word("hello", 0.0, 0.4),
+        word("team", 0.5, 0.9),
+        word("thanks", 2.0, 2.4),
+        word("for", 2.5, 2.7),
+        word("joining", 2.8, 3.4),
+    ];
+    let turns = vec![
+        n::Turn { speaker: "a".to_owned(), start: 0.0, end: 4.0 },
+        n::Turn { speaker: "frag".to_owned(), start: 4.2, end: 4.4 },
+        n::Turn { speaker: "b".to_owned(), start: 10.0, end: 15.0 },
+    ];
+    let merged = n::merging_fragments(&turns);
+    let (speakers, lines) = n::build(&mine, &others, &turns);
+    let state = n::state(&speakers, &lines);
+    let echo = n::removing_echo(
+        &[n::NoteLine { speaker: "me".to_owned(), start: 0.0, end: 0.9, text: "hello team".to_owned() }],
+        &[n::NoteLine { speaker: "a".to_owned(), start: 0.0, end: 0.9, text: "hello team".to_owned() }],
+    );
+    json!({
+        "headline": format!("{} · {}", state["speakers"], state["lines"]),
+        "tone": if lines.is_empty() { "secondary" } else { "accent" },
+        "icon": "waveform.circle",
+        "speakers": state["speakers"],
+        "lines": state["lines"],
+        "mine": state["mine"],
+        "others": state["others"],
+        "shares": state["shares"],
+        "solid": n::solid_speakers(&turns),
+        "merged": merged.iter().map(|turn| turn.speaker.clone()).collect::<Vec<String>>(),
+        "echoRemoved": echo.is_empty(),
+        "pauseSeconds": n::PAUSE_S,
+        "maxLineSeconds": n::MAX_LINE_S,
+        "meId": n::ME_ID,
+        "speakersNamed": speakers.iter().map(|speaker| speaker.name.clone()).collect::<Vec<String>>(),
+        "line": state["line"],
+        "summary": n::summary(speakers.len(), &lines),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6920,6 +6966,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "contributions": contributions_view(),
         "pulseevents": pulse_events_view(),
         "phoneinstructions": phone_instructions_view(),
+        "notebuilder": note_builder_view(),
         "description": description,
         "model": model,
         "provider": provider,

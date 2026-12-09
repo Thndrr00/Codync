@@ -254,6 +254,7 @@ data class BotInsights(
     val contributions: InsightContributions = InsightContributions(),
     val pulseevents: InsightPulseEvents = InsightPulseEvents(),
     val phoneinstructions: InsightPhoneInstructions = InsightPhoneInstructions(),
+    val notebuilder: InsightNoteBuilder = InsightNoteBuilder(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -543,6 +544,21 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a noted call's transcript. */
+@Serializable
+data class InsightNoteBuilder(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val speakers: Long = 0, val lines: Long = 0, val mine: Long = 0, val others: Long = 0,
+    val shares: List<Share> = emptyList(), val solid: List<String> = emptyList(),
+    val merged: List<String> = emptyList(), val echoRemoved: Boolean = false,
+    val pauseSeconds: Double = 0.0, val maxLineSeconds: Double = 0.0, val meId: String = "",
+    val speakersNamed: List<String> = emptyList(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Share(val speaker: String = "", val share: Double = 0.0)
+}
 
 /** A host-computed summary of running a phone-written instruction on the Mac. */
 @Serializable

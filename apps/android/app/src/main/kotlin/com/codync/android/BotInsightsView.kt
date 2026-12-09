@@ -438,6 +438,14 @@ import com.codync.android.design.*
                 row { ValueRow("Expires", "${phoneinstructions.maxAge} min") }
                 row { ValueRow("Ready", if (phoneinstructions.canRun) "Yes" else "No") }
             }
+            val notebuilder = insights.notebuilder
+            CardSection("Call notes") {
+                row { Text(notebuilder.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Lines", notebuilder.lines.toString()) }
+                row { ValueRow("Mine", notebuilder.mine.toString()) }
+                row { ValueRow("Others", notebuilder.others.toString()) }
+                row { ValueRow("Pause", "${notebuilder.pauseSeconds} s") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

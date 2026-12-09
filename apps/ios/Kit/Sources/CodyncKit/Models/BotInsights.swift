@@ -251,6 +251,7 @@ public struct BotInsights: Decodable, Sendable {
     public let contributions: InsightContributions
     public let pulseevents: InsightPulseEvents
     public let phoneinstructions: InsightPhoneInstructions
+    public let notebuilder: InsightNoteBuilder
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -761,6 +762,31 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a noted call's transcript.
+public struct InsightNoteBuilder: Decodable, Sendable {
+    public struct Share: Decodable, Sendable {
+        public let speaker: String
+        public let share: Double
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let speakers: Int
+    public let lines: Int
+    public let mine: Int
+    public let others: Int
+    public let shares: [Share]
+    public let solid: [String]
+    public let merged: [String]
+    public let echoRemoved: Bool
+    public let pauseSeconds: Double
+    public let maxLineSeconds: Double
+    public let meId: String
+    public let speakersNamed: [String]
     public let line: String
     public let summary: [InsightSummaryRow]
 }

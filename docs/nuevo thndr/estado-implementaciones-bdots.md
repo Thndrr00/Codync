@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Notas de llamada de Coucou (27 adiciones + UI en 4 clientes)
+
+`bdots_note_builder.rs` añade 15 helpers, 9 constantes y 3 tipos adaptados de
+`NotchBuddy/Sources/App/NoteModels.swift` de **Coucou**: construir la transcripción de una llamada desde
+las dos grabaciones — el micrófono eres tú, el sonido del Mac son los demás, separados por el diarizador.
+Da a cada palabra la voz que habla en ese momento (o la más cercana, o el nombre de reserva), agrupa en
+líneas por pausa y con tope de 40 s, quita el eco (una línea tuya cuyas palabras también están en la
+grabación de los demás, en el mismo momento), reconoce qué voces son reales y cuáles son fragmentos de dos
+palabras como «Yeah.» —dándolos a la voz más cercana en el tiempo—, nombra a los hablantes en el orden en
+que hablan, calcula el reparto del habla y ordena el conjunto. El endpoint `botInsights` añade el campo
+`notebuilder`; la sección «Call notes» se muestra en los cuatro clientes. **Reutiliza
+`bdots_echo_filter::TimedWord`** y `bdots_flow_text::tokens`; la parte de huellas de voz (audio) queda
+fuera, porque este módulo es puro.
+
 ## Instrucciones del teléfono de Coucou (21 adiciones + UI en 4 clientes)
 
 `bdots_phone_instructions.rs` añade 14 helpers y métodos y 7 constantes adaptados de

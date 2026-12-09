@@ -463,6 +463,26 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightNoteBuilder {
+  headline: string
+  tone: string
+  icon: string
+  speakers: number
+  lines: number
+  mine: number
+  others: number
+  shares: { speaker: string; share: number }[]
+  solid: string[]
+  merged: string[]
+  echoRemoved: boolean
+  pauseSeconds: number
+  maxLineSeconds: number
+  meId: string
+  speakersNamed: string[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPhoneInstructions {
   headline: string
   tone: string
@@ -3790,6 +3810,7 @@ export interface BotInsights {
   contributions: InsightContributions
   pulseevents: InsightPulseEvents
   phoneinstructions: InsightPhoneInstructions
+  notebuilder: InsightNoteBuilder
   routines: InsightRoutine[]
   usage: {
     used: number
