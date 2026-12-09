@@ -206,6 +206,7 @@ mod bdots_secret_cleanup;
 mod bdots_service;
 mod bdots_session;
 mod bdots_session_board;
+mod bdots_settings_file;
 mod bdots_settings_search;
 mod bdots_share_card;
 mod bdots_shortcut_specs;

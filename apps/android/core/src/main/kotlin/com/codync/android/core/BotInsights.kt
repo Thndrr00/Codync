@@ -250,6 +250,7 @@ data class BotInsights(
     val workstreak: InsightWorkStreak = InsightWorkStreak(),
     val claudehost: InsightClaudeHost = InsightClaudeHost(),
     val launchscript: InsightLaunchScript = InsightLaunchScript(),
+    val settingsfile: InsightSettingsFile = InsightSettingsFile(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -538,6 +539,17 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of rewriting a settings file the app does not own. */
+@Serializable
+data class InsightSettingsFile(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val file: String = "", val safe: Boolean = false, val hooks: Long = 0, val event: String = "",
+    val backup: String = "", val temp: String = "", val mode: Long = 0,
+    val absent: Boolean = false, val blank: Boolean = false, val badHooks: Boolean = false,
+    val shownWins: Boolean = false, val staleWins: Boolean = false, val backupTaken: String = "",
+    val keptMode: Long = 0, val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of how a new Claude Code session is started. */

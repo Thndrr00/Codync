@@ -406,6 +406,14 @@ import com.codync.android.design.*
                 row { ValueRow("Prompt", if (launchscript.hasPrompt) launchscript.prompt else "-") }
                 row { ValueRow("Dropped", launchscript.dropped.toString()) }
             }
+            val settingsfile = insights.settingsfile
+            CardSection("Settings file") {
+                row { Text(settingsfile.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("File", settingsfile.file) }
+                row { ValueRow("Hooks", settingsfile.hooks.toString()) }
+                row { ValueRow("Backup", settingsfile.backup) }
+                row { ValueRow("Safe", if (settingsfile.safe) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

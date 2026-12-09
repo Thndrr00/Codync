@@ -213,7 +213,11 @@ struct BotInsightsSection: View {
                     let launchscript = insights.launchscript
                     Text(launchscript.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Terminal")): \(launchscript.terminal)").font(.footnote).foregroundStyle(Palette.secondary)
-                    Text("\(L10n.tr("Way")): \(launchscript.way)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
+                    Text("\(L10n.tr("Way")): \(launchscript.way)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let settingsfile = insights.settingsfile
+                    Text(settingsfile.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("File")): \(settingsfile.file)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Hooks")): \(settingsfile.hooks)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Rule")): \(powerlid.rule ? L10n.tr("Installed") : L10n.tr("None"))").font(.footnote).foregroundStyle(Palette.tertiary)

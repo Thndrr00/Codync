@@ -516,6 +516,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let settingsfile = &data["settingsfile"];
+    if settingsfile.is_object() {
+        line(buf, &mut y, tr("Settings file").into_owned(), t.bold.patch(t.panel));
+        let line_text = settingsfile["line"].as_str().unwrap_or("");
+        let file = settingsfile["file"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {file}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

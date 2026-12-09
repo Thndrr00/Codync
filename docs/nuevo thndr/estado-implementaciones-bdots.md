@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Archivo de ajustes de Claude de Coucou (21 adiciones + UI en 4 clientes)
+
+`bdots_settings_file.rs` añade 15 helpers y métodos, 5 constantes y 1 tipo adaptados de
+`NotchBuddy/Sources/App/ClaudeSettingsFile.swift` de **Coucou**: reescribir un archivo de ajustes que la
+app no posee (`~/.claude/settings.json`) sin perder nunca lo que puso otro. Da la lectura en sus cuatro
+casos (ausente, solo espacios —objeto vacío con sus bytes—, objeto válido, ilegible: **no saber qué hay no
+es lo mismo que estar vacío**), la forma de `hooks` que nunca se sustituye si es de otro tipo, los grupos
+declarados por evento y su cuenta, la regla de que solo se escribe si el archivo sigue teniendo **exactamente
+los bytes que se mostraron** (otra herramienta o el editor de la persona y no se toca nada), el nombre del
+respaldo con marca de tiempo y sufijo numérico para no perder dos en el mismo segundo, el temporal junto al
+destino para que un fallo deje el original entero, y los permisos que se conservan. El endpoint
+`botInsights` añade el campo `settingsfile`; la sección «Settings file» se muestra en los cuatro clientes.
+**Reutiliza `bdots_desk`** y no repite `bdots_backup_file` (el formato cifrado de las copias de un bot).
+
 ## Arranque de sesión de Coucou (22 adiciones + UI en 4 clientes)
 
 `bdots_launch_script.rs` añade 13 helpers, 8 constantes y 1 tipo adaptados de

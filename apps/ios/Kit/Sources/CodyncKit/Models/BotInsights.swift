@@ -247,6 +247,7 @@ public struct BotInsights: Decodable, Sendable {
     public let workstreak: InsightWorkStreak
     public let claudehost: InsightClaudeHost
     public let launchscript: InsightLaunchScript
+    public let settingsfile: InsightSettingsFile
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -757,6 +758,29 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of rewriting a settings file the app does not own.
+public struct InsightSettingsFile: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let file: String
+    public let safe: Bool
+    public let hooks: Int
+    public let event: String
+    public let backup: String
+    public let temp: String
+    public let mode: Int
+    public let absent: Bool
+    public let blank: Bool
+    public let badHooks: Bool
+    public let shownWins: Bool
+    public let staleWins: Bool
+    public let backupTaken: String
+    public let keptMode: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

@@ -6448,6 +6448,38 @@ fn launch_script_view() -> Value {
     })
 }
 
+/// Rewriting a settings file the app does not own, from Coucou's ClaudeSettingsFile.
+fn settings_file_view() -> Value {
+    use crate::bdots_settings_file as s;
+
+    let settings = json!({
+        "hooks": { "SessionStart": [ { "hooks": [ { "command": "~/.claude/coucou/nb-hook" } ] } ] }
+    });
+    let read = s::Read::Parsed(settings);
+    let state = s::state(&read, "SessionStart");
+    json!({
+        "headline": format!("{} · {}", state["file"], state["hooks"]),
+        "tone": if state["safe"] == true { "good" } else { "attention" },
+        "icon": "doc.badge.gearshape",
+        "file": state["file"],
+        "safe": state["safe"],
+        "hooks": state["hooks"],
+        "event": state["event"],
+        "backup": state["backup"],
+        "temp": state["temp"],
+        "mode": state["mode"],
+        "absent": s::read(None) == s::Read::Absent,
+        "blank": matches!(s::read(Some("  \n")), s::Read::Blank(_)),
+        "badHooks": s::hooks(&json!({ "hooks": [] })).is_err(),
+        "shownWins": s::may_write(Some("{}"), Some("{}")),
+        "staleWins": s::may_write(Some("{} "), Some("{}")),
+        "backupTaken": s::backup_name("settings.json", "20261208-101500", &["settings.json.bak-20261208-101500".to_owned()]),
+        "keptMode": s::mode_for(Some(0o644)),
+        "line": state["line"],
+        "summary": s::summary(&read, "SessionStart"),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6748,6 +6780,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "workstreak": work_streak_view(),
         "claudehost": claude_host_view(),
         "launchscript": launch_script_view(),
+        "settingsfile": settings_file_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -463,6 +463,28 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightSettingsFile {
+  headline: string
+  tone: string
+  icon: string
+  file: string
+  safe: boolean
+  hooks: number
+  event: string
+  backup: string
+  temp: string
+  mode: number
+  absent: boolean
+  blank: boolean
+  badHooks: boolean
+  shownWins: boolean
+  staleWins: boolean
+  backupTaken: string
+  keptMode: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightLaunchScript {
   headline: string
   tone: string
@@ -3696,6 +3718,7 @@ export interface BotInsights {
   workstreak: InsightWorkStreak
   claudehost: InsightClaudeHost
   launchscript: InsightLaunchScript
+  settingsfile: InsightSettingsFile
   routines: InsightRoutine[]
   usage: {
     used: number
