@@ -259,6 +259,7 @@ data class BotInsights(
     val nowplayingbar: InsightNowPlayingBar = InsightNowPlayingBar(),
     val clipboardpaste: InsightClipboardPaste = InsightClipboardPaste(),
     val inboxsweep: InsightInboxSweep = InsightInboxSweep(),
+    val cryptoquotes: InsightCryptoQuotes = InsightCryptoQuotes(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -548,6 +549,24 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of coin prices and their 24 h change. */
+@Serializable
+data class InsightCryptoQuotes(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val coins: Long = 0, val up: Long = 0, val rows: List<Row> = emptyList(),
+    val pairUsd: String = "", val pairEur: String = "", val ticker: List<Double>? = null,
+    val candles: List<Double> = emptyList(), val parsed: List<String> = emptyList(),
+    val alert: Double = 0.0, val big: String = "", val small: String = "", val change: String = "",
+    val exchange: List<String> = emptyList(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Row(
+        val symbol: String = "", val price: String = "", val change: String = "",
+        val direction: String = "", val spark: Long = 0,
+    )
+}
 
 /** A host-computed summary of sweeping the inbox of dropped files. */
 @Serializable

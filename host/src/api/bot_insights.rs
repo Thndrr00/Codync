@@ -6799,6 +6799,40 @@ fn inbox_sweep_view() -> Value {
     })
 }
 
+/// Coin prices and their 24 h change, from Coucou's CryptoController.
+fn crypto_quotes_view() -> Value {
+    use crate::bdots_crypto_quotes as c;
+
+    let quotes = vec![
+        c::Quote { symbol: "BTC".to_owned(), price: 42_100.0, open_24h: 41_130.0, spark: vec![1.0, 2.0, 3.0] },
+        c::Quote { symbol: "ETH".to_owned(), price: 2_240.5, open_24h: 2_310.0, spark: Vec::new() },
+        c::Quote { symbol: "SOL".to_owned(), price: 98.2, open_24h: 98.2, spark: Vec::new() },
+    ];
+    let state = c::state(&quotes, "Coinbase", "EUR", Some("ETH"));
+    let ticker = json!({ "last": "102.5", "open": 100.0 });
+    let candles = json!([[3, 0, 0, 0, 30.0], [2, 0, 0, 0, 20.0], [1, 0, 0, 0, 10.0]]);
+    json!({
+        "headline": format!("{} · {}", state["coins"], state["exchange"]),
+        "tone": if state["up"].as_u64().unwrap_or(0) > 0 { "good" } else { "secondary" },
+        "icon": "chart.line.uptrend.xyaxis",
+        "coins": state["coins"],
+        "up": state["up"],
+        "rows": state["rows"],
+        "pairUsd": c::pair("OKX", "BTC", "USD"),
+        "pairEur": c::pair("Coinbase", "BTC", "EUR"),
+        "ticker": c::parse_ticker("Coinbase", &ticker),
+        "candles": c::parse_candles("Coinbase", &candles),
+        "parsed": c::parse_coins("btc, Eth;sol"),
+        "alert": c::alert_percent(0.0),
+        "big": c::price_label(1_234_567.0),
+        "small": c::price_label(0.1234),
+        "change": c::change_label(2.345),
+        "exchange": c::EXCHANGES,
+        "line": state["line"],
+        "summary": c::summary(&quotes, "Coinbase", "EUR"),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7108,6 +7142,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "nowplayingbar": now_playing_bar_view(),
         "clipboardpaste": clipboard_paste_view(),
         "inboxsweep": inbox_sweep_view(),
+        "cryptoquotes": crypto_quotes_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -73,6 +73,7 @@ mod bdots_conversation;
 mod bdots_coucou_mail;
 mod bdots_credit;
 mod bdots_cron;
+mod bdots_crypto_quotes;
 mod bdots_csi;
 mod bdots_desk;
 mod bdots_desktop_frames;

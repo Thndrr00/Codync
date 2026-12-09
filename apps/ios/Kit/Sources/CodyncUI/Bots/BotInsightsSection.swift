@@ -249,7 +249,13 @@ struct BotInsightsSection: View {
                     let inboxsweep = insights.inboxsweep
                     Text(inboxsweep.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Removing")): \(inboxsweep.removing)").font(.footnote).foregroundStyle(Palette.secondary)
-                    Text("\(L10n.tr("Keeps")): \(inboxsweep.keepDays) days").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
+                    Text("\(L10n.tr("Keeps")): \(inboxsweep.keepDays) days").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let cryptoquotes = insights.cryptoquotes
+                    Text(cryptoquotes.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    ForEach(cryptoquotes.rows.prefix(2), id: \.symbol) { row in
+                        Text("\(row.symbol): \(row.price) · \(row.change)").font(.footnote).foregroundStyle(Palette.secondary)
+                    }
+                    Text("\(L10n.tr("Up")): \(cryptoquotes.up) / \(cryptoquotes.coins)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Rule")): \(powerlid.rule ? L10n.tr("Installed") : L10n.tr("None"))").font(.footnote).foregroundStyle(Palette.tertiary)

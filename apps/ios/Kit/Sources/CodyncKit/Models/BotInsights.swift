@@ -256,6 +256,7 @@ public struct BotInsights: Decodable, Sendable {
     public let nowplayingbar: InsightNowPlayingBar
     public let clipboardpaste: InsightClipboardPaste
     public let inboxsweep: InsightInboxSweep
+    public let cryptoquotes: InsightCryptoQuotes
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -766,6 +767,35 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of coin prices and their 24 h change.
+public struct InsightCryptoQuotes: Decodable, Sendable {
+    public struct Row: Decodable, Sendable {
+        public let symbol: String
+        public let price: String
+        public let change: String
+        public let direction: String
+        public let spark: Int
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let coins: Int
+    public let up: Int
+    public let rows: [Row]
+    public let pairUsd: String
+    public let pairEur: String
+    public let ticker: [Double]?
+    public let candles: [Double]
+    public let parsed: [String]
+    public let alert: Double
+    public let big: String
+    public let small: String
+    public let change: String
+    public let exchange: [String]
     public let line: String
     public let summary: [InsightSummaryRow]
 }

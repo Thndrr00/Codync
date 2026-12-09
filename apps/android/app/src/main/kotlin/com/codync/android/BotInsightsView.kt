@@ -477,6 +477,14 @@ import com.codync.android.design.*
                 row { ValueRow("Removing", inboxsweep.removing.toString()) }
                 row { ValueRow("Kept", inboxsweep.kept.toString()) }                row { ValueRow("Keeps", "${inboxsweep.keepDays} days") }
             }
+            val cryptoquotes = insights.cryptoquotes
+            CardSection("Crypto") {
+                row { Text(cryptoquotes.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                cryptoquotes.rows.take(2).forEach { coin ->
+                    row { ValueRow(coin.symbol, "${coin.price} · ${coin.change}") }
+                }
+                row { ValueRow("Up", "${cryptoquotes.up} / ${cryptoquotes.coins}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

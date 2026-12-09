@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Precios de cripto de Coucou (28 adiciones + UI en 4 clientes)
+
+`bdots_crypto_quotes.rs` añade 19 helpers, 8 constantes y 1 tipo adaptados de
+`NotchBuddy/Sources/App/CryptoController.swift` de **Coucou**: el precio de las monedas elegidas y su
+cambio de 24 h desde los datos públicos de Coinbase o OKX, sin cuenta ni clave. Da el cambio en porcentaje
+y su lectura con signo, el par de cada exchange (OKX cotiza el dólar en USDT), las tres URLs (ticker, velas
+y página de la moneda), la lectura del ticker y de las velas horarias de ambos formatos (el cierre está en
+el índice 4 y llegan al revés), la lista de monedas que escribe una persona («btc, Eth;sol» → BTC, ETH,
+SOL, sin repetir, máximo ocho), los valores por defecto, el umbral de aviso con su cinco por ciento, el
+orden con la moneda del último aviso primero, y el precio agrupado por miles o con dos decimales. El
+endpoint `botInsights` añade el campo `cryptoquotes`; la sección «Crypto» se muestra en los cuatro
+clientes. **Reutiliza `bdots_desk`** y no repite la tarjeta de integración.
+
 ## Barrido del buzón de Coucou (20 adiciones + UI en 4 clientes)
 
 `bdots_inbox_sweep.rs` añade 13 helpers y métodos, 6 constantes y 1 tipo adaptados de

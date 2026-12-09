@@ -463,6 +463,27 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightCryptoQuotes {
+  headline: string
+  tone: string
+  icon: string
+  coins: number
+  up: number
+  rows: { symbol: string; price: string; change: string; direction: string; spark: number }[]
+  pairUsd: string
+  pairEur: string
+  ticker: [number, number] | null
+  candles: number[]
+  parsed: string[]
+  alert: number
+  big: string
+  small: string
+  change: string
+  exchange: string[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightInboxSweep {
   headline: string
   tone: string
@@ -3907,6 +3928,7 @@ export interface BotInsights {
   nowplayingbar: InsightNowPlayingBar
   clipboardpaste: InsightClipboardPaste
   inboxsweep: InsightInboxSweep
+  cryptoquotes: InsightCryptoQuotes
   routines: InsightRoutine[]
   usage: {
     used: number
