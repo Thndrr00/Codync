@@ -6765,6 +6765,40 @@ fn clipboard_paste_view() -> Value {
     })
 }
 
+/// The inbox sweep for dropped files, from Coucou's FileDropView.
+fn inbox_sweep_view() -> Value {
+    use crate::bdots_inbox_sweep as s;
+
+    const DAY: u64 = 24 * 60 * 60 * 1_000;
+    let entries = vec![
+        s::Entry::new("shot.png", 0),
+        s::Entry::new(".env", 2 * DAY),
+        s::Entry::new("notes.txt", 6 * DAY),
+        s::Entry::new("fresh.pdf", 9 * DAY),
+    ];
+    let now = 9 * DAY;
+    let state = s::state(&entries, now);
+    json!({
+        "headline": format!("{} · {}", state["entries"], s::KEEP_DAYS),
+        "tone": if state["removing"].as_u64().unwrap_or(0) > 0 { "attention" } else { "good" },
+        "icon": "tray.full",
+        "entries": state["entries"],
+        "kept": state["kept"],
+        "removing": state["removing"],
+        "hidden": state["hidden"],
+        "keepDays": s::KEEP_DAYS,
+        "keepMs": s::KEEP_MS,
+        "hiddenSwept": s::is_hidden(".env"),
+        "staleAfter": s::is_stale(&s::Entry::new("x", 0), s::KEEP_MS + 1),
+        "freshStamp": !s::is_stale(&s::Entry::new("old", s::landed_stamp(now)), now),
+        "animationMs": s::DROP_ANIMATION_MS,
+        "progressAt": s::progress_start(0),
+        "growAt": s::grow_back_at(0),
+        "line": state["line"],
+        "summary": s::summary(&entries, now),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7073,6 +7107,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "stripebalance": stripe_balance_view(),
         "nowplayingbar": now_playing_bar_view(),
         "clipboardpaste": clipboard_paste_view(),
+        "inboxsweep": inbox_sweep_view(),
         "description": description,
         "model": model,
         "provider": provider,

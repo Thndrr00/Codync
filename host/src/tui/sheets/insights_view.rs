@@ -588,6 +588,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let inboxsweep = &data["inboxsweep"];
+    if inboxsweep.is_object() {
+        line(buf, &mut y, tr("Inbox").into_owned(), t.bold.patch(t.panel));
+        let line_text = inboxsweep["line"].as_str().unwrap_or("");
+        let removing = inboxsweep["removing"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{line_text} - {removing} to remove"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

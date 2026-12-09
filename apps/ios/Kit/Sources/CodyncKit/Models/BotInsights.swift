@@ -255,6 +255,7 @@ public struct BotInsights: Decodable, Sendable {
     public let stripebalance: InsightStripeBalance
     public let nowplayingbar: InsightNowPlayingBar
     public let clipboardpaste: InsightClipboardPaste
+    public let inboxsweep: InsightInboxSweep
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -765,6 +766,27 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of sweeping the inbox of dropped files.
+public struct InsightInboxSweep: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let entries: Int
+    public let kept: Int
+    public let removing: Int
+    public let hidden: Int
+    public let keepDays: Int
+    public let keepMs: Int
+    public let hiddenSwept: Bool
+    public let staleAfter: Bool
+    public let freshStamp: Bool
+    public let animationMs: Int
+    public let progressAt: Int
+    public let growAt: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

@@ -463,6 +463,26 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightInboxSweep {
+  headline: string
+  tone: string
+  icon: string
+  entries: number
+  kept: number
+  removing: number
+  hidden: number
+  keepDays: number
+  keepMs: number
+  hiddenSwept: boolean
+  staleAfter: boolean
+  freshStamp: boolean
+  animationMs: number
+  progressAt: number
+  growAt: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightClipboardPaste {
   headline: string
   tone: string
@@ -3886,6 +3906,7 @@ export interface BotInsights {
   stripebalance: InsightStripeBalance
   nowplayingbar: InsightNowPlayingBar
   clipboardpaste: InsightClipboardPaste
+  inboxsweep: InsightInboxSweep
   routines: InsightRoutine[]
   usage: {
     used: number

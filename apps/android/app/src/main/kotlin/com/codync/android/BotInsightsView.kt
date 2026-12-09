@@ -470,6 +470,13 @@ import com.codync.android.design.*
                 row { ValueRow("Files", clipboardpaste.files.toString()) }
                 row { ValueRow("Restores", if (clipboardpaste.restores) "Yes" else "No") }
             }
+            val inboxsweep = insights.inboxsweep
+            CardSection("Inbox") {
+                row { Text(inboxsweep.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Entries", inboxsweep.entries.toString()) }
+                row { ValueRow("Removing", inboxsweep.removing.toString()) }
+                row { ValueRow("Kept", inboxsweep.kept.toString()) }                row { ValueRow("Keeps", "${inboxsweep.keepDays} days") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

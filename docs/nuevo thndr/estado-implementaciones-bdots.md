@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Barrido del buzón de Coucou (20 adiciones + UI en 4 clientes)
+
+`bdots_inbox_sweep.rs` añade 13 helpers y métodos, 6 constantes y 1 tipo adaptados de
+`NotchBuddy/Sources/App/FileDropView.swift` de **Coucou**: la copia de un archivo soltado va a un buzón y
+el buzón se barre. Dos reglas importan: el barrido guarda siete días y **mira también los archivos
+ocultos**, porque un `.env` soltado es justo la copia que no debe quedarse; y la copia **envejece desde que
+aterriza** y no desde la fecha del original, o un archivo viejo se barrería al instante. Incluye además el
+caso de un archivo que ya vive en el buzón (se usa donde está), que una copia fallida deja la suelta en el
+original, y la línea de tiempo de la animación (el barrido empieza a 1,3 s y la mascota vuelve a crecer a
+los 3,1 s). El endpoint `botInsights` añade el campo `inboxsweep`; la sección «Inbox» se muestra en los
+cuatro clientes. **Reutiliza `bdots_files::unique_name`** (nunca sobrescribe una copia anterior) y
+`bdots_desk`; no repite el nombre libre.
 ## Suelta de archivos de Coucou (21 adiciones + UI en 4 clientes)
 
 `bdots_clipboard_paste.rs` añade 15 helpers y métodos, 3 constantes y 2 tipos adaptados de

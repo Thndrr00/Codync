@@ -258,6 +258,7 @@ data class BotInsights(
     val stripebalance: InsightStripeBalance = InsightStripeBalance(),
     val nowplayingbar: InsightNowPlayingBar = InsightNowPlayingBar(),
     val clipboardpaste: InsightClipboardPaste = InsightClipboardPaste(),
+    val inboxsweep: InsightInboxSweep = InsightInboxSweep(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -546,6 +547,17 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of sweeping the inbox of dropped files. */
+@Serializable
+data class InsightInboxSweep(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val entries: Long = 0, val kept: Long = 0, val removing: Long = 0, val hidden: Long = 0,
+    val keepDays: Long = 0, val keepMs: Long = 0, val hiddenSwept: Boolean = false,
+    val staleAfter: Boolean = false, val freshStamp: Boolean = false, val animationMs: Long = 0,
+    val progressAt: Long = 0, val growAt: Long = 0, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of dropping a file on a session and typing its path. */
