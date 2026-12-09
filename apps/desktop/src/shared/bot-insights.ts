@@ -463,6 +463,31 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightClipboardPaste {
+  headline: string
+  tone: string
+  icon: string
+  files: number
+  target: string | null
+  outcome: string
+  playsSound: boolean
+  refusal: string | null
+  text: string
+  refusedOutcome: string
+  refusedWhy: string | null
+  noFiles: string | null
+  noTarget: string | null
+  restores: boolean
+  keepsTheirs: boolean
+  restoreMs: number
+  waitMs: number
+  maxFiles: number
+  truncated: boolean
+  closes: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightNowPlayingBar {
   headline: string
   tone: string
@@ -3860,6 +3885,7 @@ export interface BotInsights {
   notebuilder: InsightNoteBuilder
   stripebalance: InsightStripeBalance
   nowplayingbar: InsightNowPlayingBar
+  clipboardpaste: InsightClipboardPaste
   routines: InsightRoutine[]
   usage: {
     used: number

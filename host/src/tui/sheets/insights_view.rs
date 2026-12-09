@@ -579,6 +579,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let clipboardpaste = &data["clipboardpaste"];
+    if clipboardpaste.is_object() {
+        line(buf, &mut y, tr("File drop").into_owned(), t.bold.patch(t.panel));
+        let line_text = clipboardpaste["line"].as_str().unwrap_or("");
+        let outcome = clipboardpaste["outcome"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {outcome}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

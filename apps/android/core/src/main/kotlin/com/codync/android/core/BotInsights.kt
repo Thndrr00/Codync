@@ -257,6 +257,7 @@ data class BotInsights(
     val notebuilder: InsightNoteBuilder = InsightNoteBuilder(),
     val stripebalance: InsightStripeBalance = InsightStripeBalance(),
     val nowplayingbar: InsightNowPlayingBar = InsightNowPlayingBar(),
+    val clipboardpaste: InsightClipboardPaste = InsightClipboardPaste(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -545,6 +546,19 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of dropping a file on a session and typing its path. */
+@Serializable
+data class InsightClipboardPaste(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val files: Long = 0, val target: String? = null, val outcome: String = "",
+    val playsSound: Boolean = false, val refusal: String? = null, val text: String = "",
+    val refusedOutcome: String = "", val refusedWhy: String? = null, val noFiles: String? = null,
+    val noTarget: String? = null, val restores: Boolean = false, val keepsTheirs: Boolean = false,
+    val restoreMs: Long = 0, val waitMs: Long = 0, val maxFiles: Long = 0,
+    val truncated: Boolean = false, val closes: Boolean = false, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of the now-playing bar and its drag. */

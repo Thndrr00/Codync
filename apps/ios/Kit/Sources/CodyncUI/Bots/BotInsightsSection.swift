@@ -241,7 +241,11 @@ struct BotInsightsSection: View {
                     let nowplayingbar = insights.nowplayingbar
                     Text(nowplayingbar.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Elapsed")): \(nowplayingbar.elapsed)").font(.footnote).foregroundStyle(Palette.secondary)
-                    Text("\(L10n.tr("Volume")): \(nowplayingbar.volume)%").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
+                    Text("\(L10n.tr("Volume")): \(nowplayingbar.volume)%").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let clipboardpaste = insights.clipboardpaste
+                    Text(clipboardpaste.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Session")): \(clipboardpaste.target ?? "-")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Outcome")): \(clipboardpaste.outcome)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Rule")): \(powerlid.rule ? L10n.tr("Installed") : L10n.tr("None"))").font(.footnote).foregroundStyle(Palette.tertiary)

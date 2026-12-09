@@ -254,6 +254,7 @@ public struct BotInsights: Decodable, Sendable {
     public let notebuilder: InsightNoteBuilder
     public let stripebalance: InsightStripeBalance
     public let nowplayingbar: InsightNowPlayingBar
+    public let clipboardpaste: InsightClipboardPaste
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -764,6 +765,32 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of dropping a file on a session and typing its path.
+public struct InsightClipboardPaste: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let files: Int
+    public let target: String?
+    public let outcome: String
+    public let playsSound: Bool
+    public let refusal: String?
+    public let text: String
+    public let refusedOutcome: String
+    public let refusedWhy: String?
+    public let noFiles: String?
+    public let noTarget: String?
+    public let restores: Bool
+    public let keepsTheirs: Bool
+    public let restoreMs: Int
+    public let waitMs: Int
+    public let maxFiles: Int
+    public let truncated: Bool
+    public let closes: Bool
     public let line: String
     public let summary: [InsightSummaryRow]
 }

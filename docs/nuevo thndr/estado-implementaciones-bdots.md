@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Suelta de archivos de Coucou (21 adiciones + UI en 4 clientes)
+
+`bdots_clipboard_paste.rs` añade 15 helpers y métodos, 3 constantes y 2 tipos adaptados de
+`NotchBuddy/Sources/App/SessionDrop.swift` de **Coucou**: soltar un archivo sobre una sesión escribe su
+ruta en el prompt de esa sesión, como haría un arrastre sobre el terminal. Da el pegado que **pide prestado
+el portapapeles**: guarda lo que había, pone las rutas, pulsa ⌘V y devuelve el portapapeles —pero solo si
+nadie puso algo nuevo mientras tanto, porque entonces eso es lo que la persona copió—. Sin el permiso de
+Accesibilidad no se escribe nada y el texto se queda copiado, que es el aviso que la app muestra. Incluye
+las razones del rechazo (sin archivos, sin sesión, sin permiso, en ese orden), el tope de diez archivos, y
+las esperas (250 ms tras traer el terminal al frente, 800 ms antes de devolver el portapapeles). El
+endpoint `botInsights` añade el campo `clipboardpaste`; la sección «File drop» se muestra en los cuatro
+clientes. **Reutiliza `bdots_launch`** (destinos y hit-test) y `bdots_launch_script` (el escapado de rutas);
+no repite ninguno de los dos.
+
 ## Barra de reproducción de Coucou (23 adiciones + UI en 4 clientes)
 
 `bdots_now_playing_bar.rs` añade 16 helpers y métodos, 6 constantes y 1 tipo adaptados de

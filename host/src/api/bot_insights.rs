@@ -6732,6 +6732,39 @@ fn now_playing_bar_view() -> Value {
     })
 }
 
+/// Dropping a file on a session and typing its path, from Coucou's SessionDrop.
+fn clipboard_paste_view() -> Value {
+    use crate::bdots_clipboard_paste as p;
+
+    let files = vec!["/tmp/shot one.png".to_owned(), "/tmp/notes.pdf".to_owned()];
+    let state = p::state(&files, Some("Claude Code"), true, true);
+    let refused = p::state(&files, Some("Claude Code"), false, false);
+    json!({
+        "headline": format!("{} · {}", state["files"], state["outcome"]),
+        "tone": if state["outcome"] == "typed" { "good" } else { "attention" },
+        "icon": "doc.on.clipboard",
+        "files": state["files"],
+        "target": state["target"],
+        "outcome": state["outcome"],
+        "playsSound": state["playsSound"],
+        "refusal": state["refusal"],
+        "text": state["text"],
+        "refusedOutcome": refused["outcome"],
+        "refusedWhy": refused["refusal"],
+        "noFiles": p::refusal(0, Some("x"), true),
+        "noTarget": p::refusal(1, None, true),
+        "restores": p::may_restore(7, 7),
+        "keepsTheirs": p::may_restore(8, 7),
+        "restoreMs": p::RESTORE_AFTER_MS,
+        "waitMs": p::activate_wait(),
+        "maxFiles": p::MAX_FILES,
+        "truncated": p::is_truncated(&(0..12).map(|index| format!("/t/{index}")).collect::<Vec<_>>()),
+        "closes": p::closes_after_drop(&p::Outcome::Typed),
+        "line": state["line"],
+        "summary": p::summary(&p::Outcome::Typed, files.len()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7039,6 +7072,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "notebuilder": note_builder_view(),
         "stripebalance": stripe_balance_view(),
         "nowplayingbar": now_playing_bar_view(),
+        "clipboardpaste": clipboard_paste_view(),
         "description": description,
         "model": model,
         "provider": provider,

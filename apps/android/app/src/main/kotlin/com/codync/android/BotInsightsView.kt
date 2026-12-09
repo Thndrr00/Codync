@@ -462,6 +462,14 @@ import com.codync.android.design.*
                 row { ValueRow("Volume", "${nowplayingbar.volume}%") }
                 row { ValueRow("Seek", if (nowplayingbar.canSeek) "Yes" else "No") }
             }
+            val clipboardpaste = insights.clipboardpaste
+            CardSection("File drop") {
+                row { Text(clipboardpaste.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Session", clipboardpaste.target ?: "-") }
+                row { ValueRow("Outcome", clipboardpaste.outcome) }
+                row { ValueRow("Files", clipboardpaste.files.toString()) }
+                row { ValueRow("Restores", if (clipboardpaste.restores) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
