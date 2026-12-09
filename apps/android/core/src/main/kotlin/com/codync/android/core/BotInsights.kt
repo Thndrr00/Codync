@@ -247,6 +247,7 @@ data class BotInsights(
     val questionqueue: InsightQuestionQueue = InsightQuestionQueue(),
     val approvalqueue: InsightApprovalQueue = InsightApprovalQueue(),
     val shortcutspecs: InsightShortcutSpecs = InsightShortcutSpecs(),
+    val workstreak: InsightWorkStreak = InsightWorkStreak(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -535,6 +536,17 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of a work stretch and the review ask. */
+@Serializable
+data class InsightWorkStreak(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val going: Boolean = false, val worked: Long? = null, val tiredness: Double = 0.0,
+    val mood: String = "", val untilSleepy: Long? = null, val breakGap: Long = 0,
+    val sleepyAfter: Long = 0, val verySleepyAfter: Long = 0, val moments: Long = 0,
+    val needed: Long = 0, val phoneNeeded: Long = 0, val shouldAsk: Boolean = false,
+    val asked: String? = null, val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of the macOS keyboard shortcuts and their defaults. */

@@ -463,6 +463,27 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightWorkStreak {
+  headline: string
+  tone: string
+  icon: string
+  going: boolean
+  worked: number | null
+  tiredness: number
+  mood: string
+  untilSleepy: number | null
+  breakGap: number
+  sleepyAfter: number
+  verySleepyAfter: number
+  moments: number
+  needed: number
+  phoneNeeded: number
+  shouldAsk: boolean
+  asked: string | null
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightShortcutSpecs {
   headline: string
   tone: string
@@ -3629,6 +3650,7 @@ export interface BotInsights {
   questionqueue: InsightQuestionQueue
   approvalqueue: InsightApprovalQueue
   shortcutspecs: InsightShortcutSpecs
+  workstreak: InsightWorkStreak
   routines: InsightRoutine[]
   usage: {
     used: number

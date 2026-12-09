@@ -6344,6 +6344,41 @@ fn shortcut_specs_view() -> Value {
     })
 }
 
+/// How long a work stretch runs and when to ask for a review, from Coucou's WorkStreak and ReviewPolicy.
+fn work_streak_view() -> Value {
+    use crate::bdots_work_streak as w;
+
+    const MIN: u64 = 60_000;
+    let now = 100 * MIN;
+    let mut streak = w::Streak::new();
+    streak.activity(10 * MIN, 0);
+    let mut review = w::Review::new();
+    for moment in 0..w::MAC_MOMENTS {
+        review.note(w::MAC_MOMENTS, moment as u64 * 1_000, "2.4.0");
+    }
+    let state = w::state(&streak, &review, now, 0);
+    json!({
+        "headline": format!("{} · {}", state["mood"], state["worked"].as_u64().unwrap_or(0) / MIN),
+        "tone": if state["tiredness"].as_f64().unwrap_or(0.0) >= w::SLEEPY { "attention" } else { "good" },
+        "icon": "zzz",
+        "going": state["going"],
+        "worked": state["worked"],
+        "tiredness": state["tiredness"],
+        "mood": state["mood"],
+        "untilSleepy": state["untilSleepy"],
+        "breakGap": w::BREAK_GAP_MS,
+        "sleepyAfter": w::SLEEPY_AFTER_MS,
+        "verySleepyAfter": w::VERY_SLEEPY_AFTER_MS,
+        "moments": review.moments,
+        "needed": w::MAC_MOMENTS,
+        "phoneNeeded": w::PHONE_MOMENTS,
+        "shouldAsk": review.should_ask(w::MAC_MOMENTS, w::MIN_DAYS_MS, "2.4.0"),
+        "asked": review.asked_version,
+        "line": state["line"],
+        "summary": w::summary(&streak, now, 0, w::MAC_MOMENTS),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6641,6 +6676,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "questionqueue": question_queue_view(),
         "approvalqueue": approval_queue_view(),
         "shortcutspecs": shortcut_specs_view(),
+        "workstreak": work_streak_view(),
         "description": description,
         "model": model,
         "provider": provider,

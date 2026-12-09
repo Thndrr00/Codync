@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Racha de trabajo y reseña de Coucou (26 adiciones + UI en 4 clientes)
+
+`bdots_work_streak.rs` añade 15 helpers y métodos, 9 constantes y 2 tipos adaptados de dos archivos de
+**Coucou**: `App/WorkStreak.swift` y `CoucouKit/ReviewPolicy.swift`. Da la racha de trabajo — cuándo
+empieza, qué cuenta como pausa (20 min sin actividad de los agentes **o** lejos del teclado), cuánto lleva
+corriendo, y la somnolencia en dos pasos (fresco, somnoliento a las 2 h, muy somnoliento a las 3 h) que
+alimenta el ánimo del personaje — y la política de reseña: ocho buenos momentos en el Mac o cinco en el
+teléfono, nunca en los primeros tres días, una sola vez por versión, y el contador que vuelve a cero tras
+pedirla. El endpoint `botInsights` añade el campo `workstreak`; la sección «Work stretch» se muestra en
+los cuatro clientes. **Reutiliza `bdots_desk`** y no repite las rachas por días de `bdots_week` ni
+`bdots_flow_text`, que cuentan días de actividad, no horas seguidas.
+
 ## Atajos de macOS de Coucou (32 adiciones + UI en 4 clientes)
 
 `bdots_shortcut_specs.rs` añade 18 helpers y métodos, 13 constantes y 1 tipo adaptados de
@@ -135,7 +147,7 @@ código virtual y su combinación por defecto, los cinco que una build de App St
 empiezan apagados (el de la isla y el de hablar), dónde se guarda cada uno en las preferencias (la isla
 conserva sus claves antiguas), y los 43 nombres de tecla. Detecta choques reutilizando
 `bdots_shortcuts_coucou::duplicates`. El endpoint `botInsights` añade el campo `shortcutspecs`; la
-sección «Shortcuts» se muestra en los cuatro clientes. **Reutiliza `bdots_shortcuts_coucou`** (texto de
+sección «Shortcut keys» se muestra en los cuatro clientes. **Reutiliza `bdots_shortcuts_coucou`** (texto de
 aceleradores, choques y navegación) y `bdots_desk`; no repite ninguna de las dos cosas.
 
 ## Cola de permisos de Coucou (30 adiciones + UI en 4 clientes)

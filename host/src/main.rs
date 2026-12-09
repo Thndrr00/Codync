@@ -255,6 +255,7 @@ mod bdots_whats_new_view;
 mod bdots_whatsapp;
 mod bdots_work;
 mod bdots_work_notes;
+mod bdots_work_streak;
 mod bdots_workspace;
 mod browser;
 mod budget;

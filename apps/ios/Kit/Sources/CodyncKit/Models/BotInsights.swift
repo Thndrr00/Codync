@@ -244,6 +244,7 @@ public struct BotInsights: Decodable, Sendable {
     public let questionqueue: InsightQuestionQueue
     public let approvalqueue: InsightApprovalQueue
     public let shortcutspecs: InsightShortcutSpecs
+    public let workstreak: InsightWorkStreak
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -754,6 +755,28 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a work stretch and the review ask.
+public struct InsightWorkStreak: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let going: Bool
+    public let worked: Int?
+    public let tiredness: Double
+    public let mood: String
+    public let untilSleepy: Int?
+    public let breakGap: Int
+    public let sleepyAfter: Int
+    public let verySleepyAfter: Int
+    public let moments: Int
+    public let needed: Int
+    public let phoneNeeded: Int
+    public let shouldAsk: Bool
+    public let asked: String?
     public let line: String
     public let summary: [InsightSummaryRow]
 }

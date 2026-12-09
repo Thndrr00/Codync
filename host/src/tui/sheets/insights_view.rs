@@ -489,6 +489,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let workstreak = &data["workstreak"];
+    if workstreak.is_object() {
+        line(buf, &mut y, tr("Work stretch").into_owned(), t.bold.patch(t.panel));
+        let line_text = workstreak["line"].as_str().unwrap_or("");
+        let mood = workstreak["mood"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {mood}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

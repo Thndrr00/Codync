@@ -382,6 +382,14 @@ import com.codync.android.design.*
                 row { ValueRow("Enabled", "${shortcutspecs.enabled} / ${shortcutspecs.actionCount}") }
                 row { ValueRow("Clashes", shortcutspecs.clashes.size.toString()) }
             }
+            val workstreak = insights.workstreak
+            CardSection("Work stretch") {
+                row { Text(workstreak.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Mood", workstreak.mood) }
+                row { ValueRow("Worked", workstreak.worked?.let { "${it / 60000} min" } ?: "-") }
+                row { ValueRow("Break after", "${workstreak.breakGap / 60000} min") }
+                row { ValueRow("Review", "${workstreak.moments} / ${workstreak.needed}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
