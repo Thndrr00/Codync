@@ -660,6 +660,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let phonenotify = &data["phonenotify"];
+    if phonenotify.is_object() {
+        line(buf, &mut y, tr("Phone alerts").into_owned(), t.bold.patch(t.panel));
+        let line_text = phonenotify["line"].as_str().unwrap_or("");
+        let quiet = phonenotify["quiet"].as_bool().unwrap_or(false);
+        line(buf, &mut y, format!("{line_text} - quiet {quiet}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

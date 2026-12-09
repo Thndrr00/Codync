@@ -265,7 +265,8 @@ data class BotInsights(
     val turnarchive: InsightTurnArchive = InsightTurnArchive(),
     val agentbackdrop: InsightAgentBackdrop = InsightAgentBackdrop(),
     val servicedetail: InsightServiceDetail = InsightServiceDetail(),
-    val servicesnapshot: InsightServiceSnapshot = InsightServiceSnapshot(),    val routines: List<InsightRoutine> = emptyList(),
+    val servicesnapshot: InsightServiceSnapshot = InsightServiceSnapshot(),
+    val phonenotify: InsightPhoneNotify = InsightPhoneNotify(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -553,6 +554,18 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the phone's notifications for the Mac. */
+@Serializable
+data class InsightPhoneNotify(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val quiet: Boolean = false, val announced: Long = 0, val silenced: Long = 0, val waiting: Long = 0,
+    val notifyDone: Boolean = false, val mochiSounds: Boolean = false, val fresh: Long = 0,
+    val quietFrom: Long = 0, val quietTo: Long = 0, val question: String? = null,
+    val answeredInApp: String? = null, val pick: String = "", val picked: Long? = null,
+    val event: String? = null, @kotlinx.serialization.SerialName("repeat") val repeatResult: String? = null, val kept: List<String> = emptyList(),
+    val approval: String = "", val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of what the phone shows for one service. */

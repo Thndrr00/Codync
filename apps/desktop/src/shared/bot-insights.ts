@@ -463,6 +463,31 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightPhoneNotify {
+  headline: string
+  tone: string
+  icon: string
+  quiet: boolean
+  announced: number
+  silenced: number
+  waiting: number
+  notifyDone: boolean
+  mochiSounds: boolean
+  fresh: number
+  quietFrom: number
+  quietTo: number
+  question: string | null
+  answeredInApp: string | null
+  pick: string
+  picked: number | null
+  event: string | null
+  repeat: string | null
+  kept: string[]
+  approval: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightServiceSnapshot {
   headline: string
   tone: string
@@ -4062,6 +4087,7 @@ export interface BotInsights {
   agentbackdrop: InsightAgentBackdrop
   servicedetail: InsightServiceDetail
   servicesnapshot: InsightServiceSnapshot
+  phonenotify: InsightPhoneNotify
   routines: InsightRoutine[]
   usage: {
     used: number

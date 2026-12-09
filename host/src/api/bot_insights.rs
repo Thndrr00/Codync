@@ -7063,6 +7063,39 @@ fn service_snapshot_view() -> Value {
     })
 }
 
+/// The phone's notifications for what happens on the Mac, from Coucou's AgentNotifier.
+fn phone_notify_view() -> Value {
+    use crate::bdots_phone_notify as n;
+
+    let events = [("finished", false), ("question", true), ("failed", false)];
+    let quiet = n::is_quiet(true, n::QUIET_FROM, n::QUIET_TO, 23 * 60);
+    let state = n::state(&events, quiet, true);
+    json!({
+        "headline": format!("{} · {}", state["announced"], state["silenced"]),
+        "tone": if quiet { "secondary" } else { "accent" },
+        "icon": "bell.badge",
+        "quiet": quiet,
+        "announced": state["announced"],
+        "silenced": state["silenced"],
+        "waiting": state["waiting"],
+        "notifyDone": n::notify_done(None),
+        "mochiSounds": n::mochi_sounds(None),
+        "fresh": n::FRESH_MS / 60_000,
+        "quietFrom": n::QUIET_FROM / 60,
+        "quietTo": n::QUIET_TO / 60,
+        "question": n::question_category("abcdef1234567890xyz", 1, false, 3),
+        "answeredInApp": n::question_category("abc", 2, false, 2),
+        "pick": n::pick_id(2),
+        "picked": n::pick_of("COUCOU_PICK_2"),
+        "event": n::event_of(Some("working"), "finished", "", 0, 1_000),
+        "repeat": n::event_of(Some("finished"), "finished", "", 0, 1_000),
+        "kept": n::kept_categories(&["a".to_owned(), "b".to_owned(), "c".to_owned()], "d"),
+        "approval": n::APPROVAL_CATEGORY,
+        "line": state["line"],
+        "summary": n::summary(state["announced"].as_u64().unwrap_or(0) as usize, state["silenced"].as_u64().unwrap_or(0) as usize, quiet),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7379,6 +7412,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "agentbackdrop": agent_backdrop_view(),
         "servicedetail": service_detail_view(),
         "servicesnapshot": service_snapshot_view(),
+        "phonenotify": phone_notify_view(),
         "description": description,
         "model": model,
         "provider": provider,

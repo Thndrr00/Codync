@@ -533,6 +533,14 @@ import com.codync.android.design.*
                 }
                 row { ValueRow("Warnings", servicesnapshot.warnings.toString()) }
             }
+            val phonenotify = insights.phonenotify
+            CardSection("Phone alerts") {
+                row { Text(phonenotify.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Quiet", if (phonenotify.quiet) "Yes" else "No") }
+                row { ValueRow("Announced", phonenotify.announced.toString()) }
+                row { ValueRow("Silent", phonenotify.silenced.toString()) }
+                row { ValueRow("Fresh for", "${phonenotify.fresh} min") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

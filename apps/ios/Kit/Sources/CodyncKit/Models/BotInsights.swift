@@ -263,6 +263,7 @@ public struct BotInsights: Decodable, Sendable {
     public let agentbackdrop: InsightAgentBackdrop
     public let servicedetail: InsightServiceDetail
     public let servicesnapshot: InsightServiceSnapshot
+    public let phonenotify: InsightPhoneNotify
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -775,6 +776,38 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the phone's notifications for the Mac.
+public struct InsightPhoneNotify: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let quiet: Bool
+    public let announced: Int
+    public let silenced: Int
+    public let waiting: Int
+    public let notifyDone: Bool
+    public let mochiSounds: Bool
+    public let fresh: Int
+    public let quietFrom: Int
+    public let quietTo: Int
+    public let question: String?
+    public let answeredInApp: String?
+    public let pick: String
+    public let picked: Int?
+    public let event: String?
+    public let repeat_: String?
+    public let kept: [String]
+    public let approval: String
+    public let line: String
+    public let summary: [InsightSummaryRow]
+
+    private enum CodingKeys: String, CodingKey {
+        case headline, tone, icon, quiet, announced, silenced, waiting, notifyDone, mochiSounds
+        case fresh, quietFrom, quietTo, question, answeredInApp, pick, picked, event, kept, approval, line, summary
+        case repeat_ = "repeat"
+    }
 }
 
 /// A host-computed summary of what the phone shows for one service.

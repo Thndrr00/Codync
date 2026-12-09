@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Avisos del teléfono de Coucou (28 adiciones + UI en 4 clientes)
+
+`bdots_phone_notify.rs` añade 14 helpers y 14 constantes adaptados de
+`NotchBuddy/Sources/Phone/AgentNotifier.swift` de **Coucou**: los avisos del teléfono para lo que pasa en el
+Mac con la app en segundo plano. Tres reglas: cada evento se avisa **una vez** (se guarda el último estado
+de la sesión, así una app despertada por un push solo ve lo que cambió), nada de hace más de diez minutos se
+anuncia, y **dentro de las horas de silencio solo suena lo que espera a la persona** (una aprobación, una
+pregunta). Da además las categorías fijas de la notificación con Face ID, la categoría propia de una
+pregunta de una sola opción múltiple con hasta cuatro botones (una pregunta con varias se contesta en la
+app), el recorte a las tres últimas categorías, y el identificador de la opción elegida. El endpoint
+`botInsights` añade el campo `phonenotify`; la sección «Phone alerts» se muestra en los cuatro clientes.
+**Reutiliza `bdots_desk`** y no repite el push del teléfono de `bdots_phone_push`.
+
 ## Instantáneas de servicio de Coucou (23 adiciones + UI en 4 clientes)
 
 `bdots_service_snapshot.rs` añade 15 helpers y métodos, 5 constantes y 3 tipos adaptados de
