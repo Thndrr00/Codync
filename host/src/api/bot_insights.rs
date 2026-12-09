@@ -6480,6 +6480,49 @@ fn settings_file_view() -> Value {
     })
 }
 
+/// The contribution calendar of a GitHub profile, from Coucou's GitHubActivity.
+fn contributions_view() -> Value {
+    use crate::bdots_contributions as c;
+
+    let payload = json!({
+        "data": { "viewer": { "contributionsCollection": { "contributionCalendar": {
+            "totalContributions": 412,
+            "weeks": [
+                { "contributionDays": [
+                    { "date": "2026-11-30", "contributionCount": 0, "contributionLevel": "NONE", "weekday": 0 },
+                    { "date": "2026-12-01", "contributionCount": 3, "contributionLevel": "SECOND_QUARTILE", "weekday": 1 }
+                ] },
+                { "contributionDays": [
+                    { "date": "2026-12-07", "contributionCount": 9, "contributionLevel": "FOURTH_QUARTILE", "weekday": 0 },
+                    { "date": "2026-12-08", "contributionCount": 1, "contributionLevel": "FIRST_QUARTILE", "weekday": 1 }
+                ] }
+            ]
+        } } } }
+    });
+    let calendar = c::parse(&payload).unwrap_or_default();
+    let state = c::state(&calendar, c::MONTH_DAYS);
+    json!({
+        "headline": format!("{} · {}", state["total"], state["streak"]),
+        "tone": if state["active"].as_u64().unwrap_or(0) > 0 { "good" } else { "secondary" },
+        "icon": "calendar",
+        "total": state["total"],
+        "weeks": state["weeks"],
+        "days": state["days"],
+        "active": state["active"],
+        "quiet": state["quiet"],
+        "longestRun": state["longestRun"],
+        "counted": state["counted"],
+        "busiest": state["busiest"],
+        "levels": state["levels"],
+        "monthDays": c::MONTH_DAYS,
+        "yearWeeks": c::YEAR_WEEKS,
+        "firstLevel": c::level_label(1),
+        "topLevel": c::level_label(4),
+        "line": state["line"],
+        "summary": c::summary(&calendar, &c::last_days(&calendar, c::MONTH_DAYS)),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6781,6 +6824,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "claudehost": claude_host_view(),
         "launchscript": launch_script_view(),
         "settingsfile": settings_file_view(),
+        "contributions": contributions_view(),
         "description": description,
         "model": model,
         "provider": provider,

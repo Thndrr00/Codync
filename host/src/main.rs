@@ -67,6 +67,7 @@ mod bdots_context;
 mod bdots_context_blocks;
 mod bdots_context_pin;
 mod bdots_context_select;
+mod bdots_contributions;
 mod bdots_conversation;
 mod bdots_coucou_mail;
 mod bdots_credit;

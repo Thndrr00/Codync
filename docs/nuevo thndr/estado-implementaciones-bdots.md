@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Contribuciones de GitHub de Coucou (22 adiciones + UI en 4 clientes)
+
+`bdots_contributions.rs` añade 16 helpers y métodos, 4 constantes y 2 tipos adaptados de
+`NotchBuddy/Sources/App/GitHubActivity.swift` de **Coucou**: el calendario de contribuciones de un perfil.
+Da la lectura del GraphQL (una respuesta rota devuelve nada, nunca un calendario vacío), el nivel de cada
+día según el nombre que manda GitHub, las últimas semanas y los últimos días con sus niveles **regradados
+contra el día más activo de la ventana** (los de GitHub son cuartiles del año entero, así que una semana
+tranquila se vería vacía), la escala 0–4 con redondeo hacia arriba, el día más activo, los días activos y
+los callados, la racha más larga, el total contado día a día (que puede no coincidir con el del payload) y
+las líneas y filas de la tarjeta. El endpoint `botInsights` añade el campo `contributions`; la sección
+«Contributions» se muestra en los cuatro clientes. **Reutiliza `bdots_github`** (que valida la forma del
+payload y los colores por nivel) y `bdots_desk`; no repite ninguno de los dos.
+
 ## Archivo de ajustes de Claude de Coucou (21 adiciones + UI en 4 clientes)
 
 `bdots_settings_file.rs` añade 15 helpers y métodos, 5 constantes y 1 tipo adaptados de

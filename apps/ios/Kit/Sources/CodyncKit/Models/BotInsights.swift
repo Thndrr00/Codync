@@ -248,6 +248,7 @@ public struct BotInsights: Decodable, Sendable {
     public let claudehost: InsightClaudeHost
     public let launchscript: InsightLaunchScript
     public let settingsfile: InsightSettingsFile
+    public let contributions: InsightContributions
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -758,6 +759,32 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a GitHub contribution calendar.
+public struct InsightContributions: Decodable, Sendable {
+    public struct Busiest: Decodable, Sendable {
+        public let date: String
+        public let count: Int
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let total: Int
+    public let weeks: Int
+    public let days: Int
+    public let active: Int
+    public let quiet: Int
+    public let longestRun: Int
+    public let counted: Int
+    public let busiest: Busiest?
+    public let levels: [Int]
+    public let monthDays: Int
+    public let yearWeeks: Int
+    public let firstLevel: String
+    public let topLevel: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

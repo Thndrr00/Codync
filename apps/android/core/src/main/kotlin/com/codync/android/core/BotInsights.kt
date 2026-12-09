@@ -251,6 +251,7 @@ data class BotInsights(
     val claudehost: InsightClaudeHost = InsightClaudeHost(),
     val launchscript: InsightLaunchScript = InsightLaunchScript(),
     val settingsfile: InsightSettingsFile = InsightSettingsFile(),
+    val contributions: InsightContributions = InsightContributions(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -540,6 +541,20 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a GitHub contribution calendar. */
+@Serializable
+data class InsightContributions(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val total: Long = 0, val weeks: Long = 0, val days: Long = 0, val active: Long = 0,
+    val quiet: Long = 0, val longestRun: Long = 0, val counted: Long = 0,
+    val busiest: Busiest? = null, val levels: List<Long> = emptyList(),
+    val monthDays: Long = 0, val yearWeeks: Long = 0, val firstLevel: String = "",
+    val topLevel: String = "", val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Busiest(val date: String = "", val count: Long = 0)
+}
 
 /** A host-computed summary of rewriting a settings file the app does not own. */
 @Serializable

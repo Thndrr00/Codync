@@ -463,6 +463,27 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightContributions {
+  headline: string
+  tone: string
+  icon: string
+  total: number
+  weeks: number
+  days: number
+  active: number
+  quiet: number
+  longestRun: number
+  counted: number
+  busiest: { date: string; count: number } | null
+  levels: number[]
+  monthDays: number
+  yearWeeks: number
+  firstLevel: string
+  topLevel: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightSettingsFile {
   headline: string
   tone: string
@@ -3719,6 +3740,7 @@ export interface BotInsights {
   claudehost: InsightClaudeHost
   launchscript: InsightLaunchScript
   settingsfile: InsightSettingsFile
+  contributions: InsightContributions
   routines: InsightRoutine[]
   usage: {
     used: number

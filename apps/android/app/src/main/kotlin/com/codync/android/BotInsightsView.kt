@@ -414,6 +414,14 @@ import com.codync.android.design.*
                 row { ValueRow("Backup", settingsfile.backup) }
                 row { ValueRow("Safe", if (settingsfile.safe) "Yes" else "No") }
             }
+            val contributions = insights.contributions
+            CardSection("Contributions") {
+                row { Text(contributions.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Active days", "${contributions.active} / ${contributions.days}") }
+                row { ValueRow("Longest run", "${contributions.longestRun} d") }
+                row { ValueRow("Busiest", contributions.busiest?.let { "${it.date} (${it.count})" } ?: "-") }
+                row { ValueRow("Weeks", contributions.weeks.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
