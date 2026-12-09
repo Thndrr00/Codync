@@ -543,6 +543,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let phoneinstructions = &data["phoneinstructions"];
+    if phoneinstructions.is_object() {
+        line(buf, &mut y, tr("Phone instructions").into_owned(), t.bold.patch(t.panel));
+        let line_text = phoneinstructions["line"].as_str().unwrap_or("");
+        let poll = phoneinstructions["poll"].as_u64().unwrap_or(0) / 1_000;
+        line(buf, &mut y, format!("{line_text} - {poll} s"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

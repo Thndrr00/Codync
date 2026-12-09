@@ -225,7 +225,11 @@ struct BotInsightsSection: View {
                     let pulseevents = insights.pulseevents
                     Text(pulseevents.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("My PRs")): \(pulseevents.mine)").font(.footnote).foregroundStyle(Palette.secondary)
-                    Text("\(L10n.tr("Events")): \(pulseevents.events.count)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
+                    Text("\(L10n.tr("Events")): \(pulseevents.events.count)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let phoneinstructions = insights.phoneinstructions
+                    Text(phoneinstructions.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Claude")): \(phoneinstructions.executable ?? L10n.tr("not found"))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Expires")): \(phoneinstructions.maxAge) min").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Rule")): \(powerlid.rule ? L10n.tr("Installed") : L10n.tr("None"))").font(.footnote).foregroundStyle(Palette.tertiary)

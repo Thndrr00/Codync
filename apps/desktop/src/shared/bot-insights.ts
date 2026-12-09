@@ -463,6 +463,30 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightPhoneInstructions {
+  headline: string
+  tone: string
+  icon: string
+  executable: string | null
+  expired: boolean
+  refusal: string | null
+  poll: number
+  arguments: string[]
+  pushes: boolean
+  fastPoll: number
+  slowPoll: number
+  maxAge: number
+  canRun: boolean
+  noClaude: string | null
+  tooOld: string | null
+  popped: string | null
+  plain: string | null
+  folder: string | null
+  resume: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPulseEvents {
   headline: string
   tone: string
@@ -3765,6 +3789,7 @@ export interface BotInsights {
   settingsfile: InsightSettingsFile
   contributions: InsightContributions
   pulseevents: InsightPulseEvents
+  phoneinstructions: InsightPhoneInstructions
   routines: InsightRoutine[]
   usage: {
     used: number

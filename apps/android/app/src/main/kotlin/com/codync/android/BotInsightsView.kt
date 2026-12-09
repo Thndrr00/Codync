@@ -430,6 +430,14 @@ import com.codync.android.design.*
                 row { ValueRow("Events", pulseevents.events.size.toString()) }
                 row { ValueRow("Running", if (pulseevents.pending) "Yes" else "No") }
             }
+            val phoneinstructions = insights.phoneinstructions
+            CardSection("Phone instructions") {
+                row { Text(phoneinstructions.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Claude", phoneinstructions.executable ?: "not found") }
+                row { ValueRow("Poll", "${phoneinstructions.poll / 1000} s") }
+                row { ValueRow("Expires", "${phoneinstructions.maxAge} min") }
+                row { ValueRow("Ready", if (phoneinstructions.canRun) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

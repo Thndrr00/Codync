@@ -6584,6 +6584,38 @@ fn pulse_events_view() -> Value {
     })
 }
 
+/// Running a phone-written instruction on the Mac, from Coucou's InstructionRunner.
+fn phone_instructions_view() -> Value {
+    use crate::bdots_phone_instructions as p;
+
+    let home = "/Users/edwin";
+    let exists = vec!["/opt/homebrew/bin/claude".to_owned()];
+    let state = p::state("add the tests", "abc123", home, &exists, 60_000, 0, Some(30_000));
+    json!({
+        "headline": format!("{} · {}", p::CLAUDE_PATHS.len(), state["poll"]),
+        "tone": if state["refusal"].is_null() { "good" } else { "attention" },
+        "icon": "iphone.and.arrow.forward",
+        "executable": state["executable"],
+        "expired": state["expired"],
+        "refusal": state["refusal"],
+        "poll": state["poll"],
+        "arguments": state["arguments"],
+        "pushes": p::pushes_working(Some(30_000), 60_000),
+        "fastPoll": p::poll_interval(false) / 1_000,
+        "slowPoll": p::poll_interval(true) / 1_000,
+        "maxAge": p::MAX_AGE_MS / 60_000,
+        "canRun": p::can_run(false, true, true, true),
+        "noClaude": p::refusal(false, true, true, false),
+        "tooOld": p::refusal(true, true, true, true),
+        "popped": p::session_for_pill("integration_claude#2", Some("behind")),
+        "plain": p::session_for_pill("integration_claude", Some("s1")),
+        "folder": p::folder_for(Some("/Users/edwin/Codync"), Some("/etc")),
+        "resume": p::RESUME_FLAG,
+        "line": state["line"],
+        "summary": p::summary(state["executable"].as_str(), true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -6887,6 +6919,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "settingsfile": settings_file_view(),
         "contributions": contributions_view(),
         "pulseevents": pulse_events_view(),
+        "phoneinstructions": phone_instructions_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Instrucciones del teléfono de Coucou (21 adiciones + UI en 4 clientes)
+
+`bdots_phone_instructions.rs` añade 14 helpers y métodos y 7 constantes adaptados de
+`NotchBuddy/Sources/App/PhoneLink/InstructionRunner.swift` de **Coucou**: una instrucción escrita en el
+teléfono continúa una conversación de Claude Code en el Mac. Da las seis rutas donde suele vivir `claude`
+(la app no ve el PATH del shell), la caducidad de 10 minutos (una instrucción vieja se descarta, no se
+ejecuta), el compás de sondeo —15 s como red de seguridad, 90 s mientras llegan pushes, y un push cuenta
+como reciente durante media hora—, los argumentos con los que se reanuda el turno (`-p <texto> --resume
+<sesión>`), las cuatro razones por las que una instrucción no corre (vieja, sin carpeta, sin sesión, sin
+`claude`), y que la carpeta se toma **de lo que vio el Mac, nunca del teléfono**. Una píldora que salió a
+la suya reanuda su propia sesión. El endpoint `botInsights` añade el campo `phoneinstructions`; la sección
+«Phone instructions» se muestra en los cuatro clientes. **Reutiliza `bdots_desk`** y no repite la lectura
+del chat del teléfono de `bdots_phone_chat_coucou` ni el registro de sesiones.
+
 ## Eventos de GitHub de Coucou (23 adiciones + UI en 4 clientes)
 
 `bdots_pulse_events.rs` añade 14 helpers y métodos, 5 constantes y 4 tipos adaptados de

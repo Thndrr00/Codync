@@ -253,6 +253,7 @@ data class BotInsights(
     val settingsfile: InsightSettingsFile = InsightSettingsFile(),
     val contributions: InsightContributions = InsightContributions(),
     val pulseevents: InsightPulseEvents = InsightPulseEvents(),
+    val phoneinstructions: InsightPhoneInstructions = InsightPhoneInstructions(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -540,6 +541,18 @@ data class InsightLinkAdmission(
     val strangersFree: Long = 0, val known: String = "", val pressure: String = "",
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of running a phone-written instruction on the Mac. */
+@Serializable
+data class InsightPhoneInstructions(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val executable: String? = null, val expired: Boolean = false, val refusal: String? = null,
+    val poll: Long = 0, val arguments: List<String> = emptyList(), val pushes: Boolean = false,
+    val fastPoll: Long = 0, val slowPoll: Long = 0, val maxAge: Long = 0, val canRun: Boolean = false,
+    val noClaude: String? = null, val tooOld: String? = null, val popped: String? = null,
+    val plain: String? = null, val folder: String? = null, val resume: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 

@@ -250,6 +250,7 @@ public struct BotInsights: Decodable, Sendable {
     public let settingsfile: InsightSettingsFile
     public let contributions: InsightContributions
     public let pulseevents: InsightPulseEvents
+    public let phoneinstructions: InsightPhoneInstructions
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -760,6 +761,31 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of running a phone-written instruction on the Mac.
+public struct InsightPhoneInstructions: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let executable: String?
+    public let expired: Bool
+    public let refusal: String?
+    public let poll: Int
+    public let arguments: [String]
+    public let pushes: Bool
+    public let fastPoll: Int
+    public let slowPoll: Int
+    public let maxAge: Int
+    public let canRun: Bool
+    public let noClaude: String?
+    public let tooOld: String?
+    public let popped: String?
+    public let plain: String?
+    public let folder: String?
+    public let resume: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }
