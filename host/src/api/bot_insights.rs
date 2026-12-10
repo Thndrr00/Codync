@@ -7950,6 +7950,45 @@ fn hub_pages_view() -> Value {
     })
 }
 
+/// What a tap on a phone banner decides, from Coucou's CoucouPhoneApp.
+fn phone_actions_view() -> Value {
+    use crate::bdots_phone_actions as a;
+    use crate::bdots_phone_notify::{ALLOW, DENY, PICK_PREFIX, REPLY, REVIEW};
+
+    let approval = json!({"fingerprint": "abc", "pillId": "claude"});
+    let question = json!({"kind": "question", "fingerprint": "q", "pillId": "github"});
+    let state = a::view(&approval, ALLOW, "");
+    let options = vec!["Yes".to_owned(), "No".to_owned()];
+    let local = a::approval_id("abc");
+    json!({
+        "headline": format!("{} · {}", state["decision"], state["pill"]),
+        "tone": if state["approval"] == true { "warning" } else { "accent" },
+        "icon": "hand.tap",
+        "kind": state["kind"],
+        "fingerprint": state["fingerprint"],
+        "pill": state["pill"],
+        "approval": state["approval"],
+        "decision": state["decision"],
+        "unlock": state["unlock"],
+        "reply": state["reply"],
+        "kinds": a::KINDS,
+        "denyDecision": a::decision_for(DENY),
+        "reviewDecision": a::decision_for(REVIEW),
+        "answered": a::answered_here(DENY),
+        "approvalAction": a::is_approval_action(ALLOW),
+        "pickAction": a::is_approval_action(&format!("{PICK_PREFIX}1")),
+        "picked": a::picked_option(&format!("{PICK_PREFIX}1"), &options),
+        "typed": a::reply_instruction("  run the tests  "),
+        "questionLine": a::tap_line(&a::tap_of(&question), &format!("{PICK_PREFIX}0")),
+        "present": a::should_present(&local, &approval, &[]),
+        "alreadyShown": a::should_present(&local, &approval, std::slice::from_ref(&local)),
+        "denial": a::denial_summary(None),
+        "replyAction": a::decision_for(REPLY),
+        "line": state["line"],
+        "summary": a::summary(&a::tap_of(&approval), ALLOW),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8289,6 +8328,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "whatsappgateway": whatsapp_gateway_view(),
         "whatsapprest": whatsapp_rest_view(),
         "hubpages": hub_pages_view(),
+        "phoneactions": phone_actions_view(),
         "description": description,
         "model": model,
         "provider": provider,

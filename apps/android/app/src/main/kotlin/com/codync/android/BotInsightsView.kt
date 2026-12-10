@@ -717,6 +717,14 @@ import com.codync.android.design.*
                 row { ValueRow("Pages", hubpages.pages.size.toString()) }
                 row { ValueRow("Next", hubpages.next.ifEmpty { "—" }) }
             }
+            val phoneactions = insights.phoneactions
+            CardSection("Phone tap") {
+                row { Text(phoneactions.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Decision", phoneactions.decision) }
+                row { ValueRow("Unlock", if (phoneactions.unlock) "Yes" else "No") }
+                row { ValueRow("Pill", phoneactions.pill.ifEmpty { "—" }) }
+                row { ValueRow("Reply", phoneactions.reply ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

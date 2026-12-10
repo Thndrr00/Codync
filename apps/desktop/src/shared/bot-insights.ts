@@ -463,6 +463,34 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightPhoneActions {
+  headline: string
+  tone: string
+  icon: string
+  kind: string
+  fingerprint: string
+  pill: string
+  approval: boolean
+  decision: string
+  unlock: boolean
+  reply: string | null
+  kinds: string[]
+  denyDecision: string
+  reviewDecision: string
+  answered: boolean
+  approvalAction: boolean
+  pickAction: boolean
+  picked: string | null
+  typed: string | null
+  questionLine: string
+  present: boolean
+  alreadyShown: boolean
+  denial: string
+  replyAction: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightHubPages {
   headline: string
   tone: string
@@ -4681,6 +4709,7 @@ export interface BotInsights {
   whatsappgateway: InsightWhatsappGateway
   whatsapprest: InsightWhatsappRest
   hubpages: InsightHubPages
+  phoneactions: InsightPhoneActions
   routines: InsightRoutine[]
   usage: {
     used: number

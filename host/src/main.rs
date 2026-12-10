@@ -188,6 +188,7 @@ mod bdots_outside_api;
 mod bdots_pair_grants;
 mod bdots_palette;
 mod bdots_pcm_audio;
+mod bdots_phone_actions;
 mod bdots_phone_chat_coucou;
 mod bdots_phone_instructions;
 mod bdots_phone_notify;

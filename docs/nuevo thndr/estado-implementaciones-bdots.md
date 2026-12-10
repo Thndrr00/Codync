@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Toques de notificación del teléfono de Coucou (22 adiciones + UI en 4 clientes)
+
+`bdots_phone_actions.rs` añade 18 helpers, 3 constantes y 1 tipo adaptados de
+`NotchBuddy/Sources/Phone/CoucouPhoneApp.swift` de **Coucou**: qué decide un toque en un banner —aprobar o
+denegar una autorización, elegir una opción de una pregunta, mandar la siguiente instrucción a un agente
+terminado— y qué banner es el que ya está en pantalla. Una autorización no lleva «kind», solo su huella; un
+banner de terminado o de pregunta sí lo lleva. Permitir y Denegar se contestan ahí mismo (**iOS pide
+desbloquear antes**), mientras Revisar —o un toque en el banner— abre el comando. El aviso de iCloud y el local
+son el mismo banner, así que **solo se muestra uno**. Da además el índice de la opción elegida, el texto escrito
+recortado y el resumen de una denegación. El endpoint `botInsights` añade el campo `phoneactions`; la sección
+«Phone tap» se muestra en los cuatro clientes. **Reutiliza `bdots_phone_notify`** (categorías e identificadores)
+para no repetir constantes ni el parser de `COUCOU_PICK_`.
+
 ## Páginas del hub de Coucou (24 adiciones + UI en 4 clientes)
 
 `bdots_hub_pages.rs` añade 17 helpers y 7 constantes adaptados de `NotchBuddy/Sources/App/FlowHub.swift` de

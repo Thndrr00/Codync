@@ -286,6 +286,7 @@ public struct BotInsights: Decodable, Sendable {
     public let whatsappgateway: InsightWhatsappGateway
     public let whatsapprest: InsightWhatsappRest
     public let hubpages: InsightHubPages
+    public let phoneactions: InsightPhoneActions
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -796,6 +797,35 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of what a tap on a phone banner decides.
+public struct InsightPhoneActions: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let kind: String
+    public let fingerprint: String
+    public let pill: String
+    public let approval: Bool
+    public let decision: String
+    public let unlock: Bool
+    public let reply: String?
+    public let kinds: [String]
+    public let denyDecision: String
+    public let reviewDecision: String
+    public let answered: Bool
+    public let approvalAction: Bool
+    public let pickAction: Bool
+    public let picked: String?
+    public let typed: String?
+    public let questionLine: String
+    public let present: Bool
+    public let alreadyShown: Bool
+    public let denial: String
+    public let replyAction: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

@@ -288,7 +288,8 @@ data class BotInsights(
     val voiceweb: InsightVoiceWeb = InsightVoiceWeb(),
     val whatsappgateway: InsightWhatsappGateway = InsightWhatsappGateway(),
     val whatsapprest: InsightWhatsappRest = InsightWhatsappRest(),
-    val hubpages: InsightHubPages = InsightHubPages(),    val routines: List<InsightRoutine> = emptyList(),
+    val hubpages: InsightHubPages = InsightHubPages(),
+    val phoneactions: InsightPhoneActions = InsightPhoneActions(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -575,6 +576,20 @@ data class InsightLinkAdmission(
     val strangersFree: Long = 0, val known: String = "", val pressure: String = "",
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of what a tap on a phone banner decides. */
+@Serializable
+data class InsightPhoneActions(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val kind: String = "", val fingerprint: String = "", val pill: String = "",
+    val approval: Boolean = false, val decision: String = "", val unlock: Boolean = false,
+    val reply: String? = null, val kinds: List<String> = emptyList(),
+    val denyDecision: String = "", val reviewDecision: String = "", val answered: Boolean = false,
+    val approvalAction: Boolean = false, val pickAction: Boolean = false, val picked: String? = null,
+    val typed: String? = null, val questionLine: String = "", val present: Boolean = false,
+    val alreadyShown: Boolean = false, val denial: String = "", val replyAction: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 

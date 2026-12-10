@@ -374,6 +374,10 @@ struct BotInsightsSection: View {
                     Text(hubpages.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Page")): \(hubpages.title.isEmpty ? "—" : hubpages.title) · \(hubpages.group.isEmpty ? "—" : hubpages.group)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Pages")): \(hubpages.pages.count) · \(L10n.tr("Next")) \(hubpages.next.isEmpty ? "—" : hubpages.next)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let phoneactions = insights.phoneactions
+                    Text(phoneactions.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Decision")): \(phoneactions.decision) · \(L10n.tr("Unlock")) \(phoneactions.unlock ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Pill")): \(phoneactions.pill.isEmpty ? "—" : phoneactions.pill) · \(phoneactions.reply ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

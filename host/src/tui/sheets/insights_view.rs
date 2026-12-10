@@ -879,6 +879,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let phoneactions = &data["phoneactions"];
+    if phoneactions.is_object() {
+        line(buf, &mut y, tr("Phone tap").into_owned(), t.bold.patch(t.panel));
+        let line_text = phoneactions["line"].as_str().unwrap_or("");
+        let unlock = phoneactions["unlock"].as_bool().unwrap_or(false);
+        line(buf, &mut y, format!("{line_text} - {}", if unlock { "unlock" } else { "quick" }), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));
