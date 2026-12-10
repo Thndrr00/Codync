@@ -370,6 +370,10 @@ struct BotInsightsSection: View {
                     Text(whatsapprest.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Device")): \(whatsapprest.device ?? "—") · \(L10n.tr("Link")) \(whatsapprest.link ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Version")): \(whatsapprest.version ?? "—") · \(whatsapprest.zip ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let hubpages = insights.hubpages
+                    Text(hubpages.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Page")): \(hubpages.title.isEmpty ? "—" : hubpages.title) · \(hubpages.group.isEmpty ? "—" : hubpages.group)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Pages")): \(hubpages.pages.count) · \(L10n.tr("Next")) \(hubpages.next.isEmpty ? "—" : hubpages.next)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

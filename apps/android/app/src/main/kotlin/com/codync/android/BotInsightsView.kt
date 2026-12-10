@@ -709,6 +709,14 @@ import com.codync.android.design.*
                 row { ValueRow("Version", whatsapprest.version ?: "—") }
                 row { ValueRow("Zip", whatsapprest.zip ?: "—") }
             }
+            val hubpages = insights.hubpages
+            CardSection("Hub pages") {
+                row { Text(hubpages.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Page", hubpages.title.ifEmpty { "—" }) }
+                row { ValueRow("Group", hubpages.group.ifEmpty { "—" }) }
+                row { ValueRow("Pages", hubpages.pages.size.toString()) }
+                row { ValueRow("Next", hubpages.next.ifEmpty { "—" }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

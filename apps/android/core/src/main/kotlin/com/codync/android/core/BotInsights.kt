@@ -287,7 +287,8 @@ data class BotInsights(
     val voiceparse: InsightVoiceParse = InsightVoiceParse(),
     val voiceweb: InsightVoiceWeb = InsightVoiceWeb(),
     val whatsappgateway: InsightWhatsappGateway = InsightWhatsappGateway(),
-    val whatsapprest: InsightWhatsappRest = InsightWhatsappRest(),    val routines: List<InsightRoutine> = emptyList(),
+    val whatsapprest: InsightWhatsappRest = InsightWhatsappRest(),
+    val hubpages: InsightHubPages = InsightHubPages(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -576,6 +577,26 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the pages of the hub. */
+@Serializable
+data class InsightHubPages(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val page: String = "", val title: String = "", val group: String = "",
+    val known: Boolean = false, val settings: String = "", val index: Long? = null,
+    val next: String = "", val previous: String = "", val pages: List<String> = emptyList(),
+    val flow: List<String> = emptyList(), val notch: List<String> = emptyList(),
+    val mail: List<String> = emptyList(), val settingsPages: List<SettingsPage> = emptyList(),
+    val icons: List<IconPage> = emptyList(), val unknownSection: String = "",
+    val flowLine: String = "", val dictationNext: String = "", val mailPrevious: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class SettingsPage(val page: String = "", val key: String = "")
+
+    @Serializable
+    data class IconPage(val page: String = "", val icon: String = "")
+}
 
 /** A host-computed summary of what the WhatsApp gateways answer to their calls. */
 @Serializable

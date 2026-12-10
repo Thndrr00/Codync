@@ -463,6 +463,32 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightHubPages {
+  headline: string
+  tone: string
+  icon: string
+  page: string
+  title: string
+  group: string
+  known: boolean
+  settings: string
+  index: number | null
+  next: string
+  previous: string
+  pages: string[]
+  flow: string[]
+  notch: string[]
+  mail: string[]
+  settingsPages: { page: string; key: string }[]
+  icons: { page: string; icon: string }[]
+  unknownSection: string
+  flowLine: string
+  dictationNext: string
+  mailPrevious: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightWhatsappRest {
   headline: string
   tone: string
@@ -4654,6 +4680,7 @@ export interface BotInsights {
   voiceweb: InsightVoiceWeb
   whatsappgateway: InsightWhatsappGateway
   whatsapprest: InsightWhatsappRest
+  hubpages: InsightHubPages
   routines: InsightRoutine[]
   usage: {
     used: number

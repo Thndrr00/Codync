@@ -124,6 +124,17 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Páginas del hub de Coucou (24 adiciones + UI en 4 clientes)
+
+`bdots_hub_pages.rs` añade 17 helpers y 7 constantes adaptados de `NotchBuddy/Sources/App/FlowHub.swift` de
+**Coucou**: las dieciocho páginas del hub, sus tres grupos y lo que cada una abre y muestra. Se leen en el orden
+de la barra lateral —primero las del dictado (historial, notas, números, diccionario, snippets, estilos,
+ajustes), luego las del notch (general, píldoras, agentes, chat, integraciones, voz, atajos) y al final las del
+correo (resumen, reglas, bloqueados, VIP)—. Una sección de ajustes nombra la página que abre, **una sección
+desconocida cae en General**, y la página siguiente y la anterior dan la vuelta dentro de su propio grupo. Da
+también el título y el símbolo de cada página. El endpoint `botInsights` añade el campo `hubpages`; la sección
+«Hub pages» se muestra en los cuatro clientes. **Reutiliza `bdots_hub_themes`** (los colores) sin repetirlos.
+
 ## Llamadas de la pasarela de WhatsApp de Coucou (30 adiciones + UI en 4 clientes)
 
 `bdots_whatsapp_rest.rs` añade 20 helpers, 8 constantes y 2 tipos adaptados de la mitad REST de

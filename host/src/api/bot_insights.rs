@@ -7918,6 +7918,38 @@ fn whatsapp_rest_view() -> Value {
     })
 }
 
+/// The pages of the hub, from Coucou's FlowHub.
+fn hub_pages_view() -> Value {
+    use crate::bdots_hub_pages as h;
+
+    let state = h::view("pills");
+    json!({
+        "headline": format!("{} · {}", state["group"], state["title"]),
+        "tone": if state["known"] == true { "accent" } else { "secondary" },
+        "icon": state["icon"],
+        "page": state["page"],
+        "title": state["title"],
+        "group": state["group"],
+        "known": state["known"],
+        "settings": state["settings"],
+        "index": state["index"],
+        "next": state["next"],
+        "previous": state["previous"],
+        "pages": h::PAGES,
+        "flow": h::FLOW_PAGES,
+        "notch": h::NOTCH_PAGES,
+        "mail": h::MAIL_PAGES,
+        "settingsPages": h::SETTINGS.iter().map(|(page, key)| json!({ "page": page, "key": key })).collect::<Vec<Value>>(),
+        "icons": h::ICONS.iter().map(|(page, icon)| json!({ "page": page, "icon": icon })).collect::<Vec<Value>>(),
+        "unknownSection": h::page_for_settings("nowhere"),
+        "flowLine": h::pages_line("flow"),
+        "dictationNext": h::next_page("dictation"),
+        "mailPrevious": h::previous_page("mailOverview"),
+        "line": state["line"],
+        "summary": h::summary("pills"),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8256,6 +8288,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "voiceweb": voice_web_view(),
         "whatsappgateway": whatsapp_gateway_view(),
         "whatsapprest": whatsapp_rest_view(),
+        "hubpages": hub_pages_view(),
         "description": description,
         "model": model,
         "provider": provider,

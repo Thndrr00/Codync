@@ -285,6 +285,7 @@ public struct BotInsights: Decodable, Sendable {
     public let voiceweb: InsightVoiceWeb
     public let whatsappgateway: InsightWhatsappGateway
     public let whatsapprest: InsightWhatsappRest
+    public let hubpages: InsightHubPages
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -795,6 +796,41 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the pages of the hub.
+public struct InsightHubPages: Decodable, Sendable {
+    public struct SettingsPage: Decodable, Sendable {
+        public let page: String
+        public let key: String
+    }
+    public struct IconPage: Decodable, Sendable {
+        public let page: String
+        public let icon: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let page: String
+    public let title: String
+    public let group: String
+    public let known: Bool
+    public let settings: String
+    public let index: Int?
+    public let next: String
+    public let previous: String
+    public let pages: [String]
+    public let flow: [String]
+    public let notch: [String]
+    public let mail: [String]
+    public let settingsPages: [SettingsPage]
+    public let icons: [IconPage]
+    public let unknownSection: String
+    public let flowLine: String
+    public let dictationNext: String
+    public let mailPrevious: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

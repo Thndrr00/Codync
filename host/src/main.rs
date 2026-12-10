@@ -126,6 +126,7 @@ mod bdots_handoffs;
 mod bdots_health;
 mod bdots_history;
 mod bdots_hooks;
+mod bdots_hub_pages;
 mod bdots_hub_themes;
 mod bdots_i18n;
 mod bdots_identity;
