@@ -282,7 +282,8 @@ data class BotInsights(
     val voicemail: InsightVoiceMail = InsightVoiceMail(),
     val voicetopics: InsightVoiceTopics = InsightVoiceTopics(),
     val voiceanswer: InsightVoiceAnswer = InsightVoiceAnswer(),
-    val voicesettings: InsightVoiceSettings = InsightVoiceSettings(),    val routines: List<InsightRoutine> = emptyList(),
+    val voicesettings: InsightVoiceSettings = InsightVoiceSettings(),
+    val turnsnapshot: InsightTurnSnapshot = InsightTurnSnapshot(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -569,6 +570,19 @@ data class InsightLinkAdmission(
     val strangersFree: Long = 0, val known: String = "", val pressure: String = "",
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of what a finished turn records. */
+@Serializable
+data class InsightTurnSnapshot(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val record: String = "", val prompt: String = "", val files: Long = 0,
+    val new: Long = 0, val added: Long = 0, val removed: Long = 0,
+    val lines: Long = 0, val largest: String? = null, val failed: Long = 0,
+    val records: List<String> = emptyList(), val kinds: List<String> = emptyList(),
+    val turnPill: String? = null, val servicePill: String? = null, val name: String = "",
+    val share: Double = 0.0, val actionLine: String = "", val filesLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 

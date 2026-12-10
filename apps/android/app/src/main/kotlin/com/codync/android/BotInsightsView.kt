@@ -669,6 +669,14 @@ import com.codync.android.design.*
                 row { ValueRow("Engine", voicesettings.engine) }
                 row { ValueRow("Microphone", voicesettings.mic) }
             }
+            val turnsnapshot = insights.turnsnapshot
+            CardSection("Turn snapshot") {
+                row { Text(turnsnapshot.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Prompt", turnsnapshot.prompt.ifEmpty { "—" }) }
+                row { ValueRow("Files", "${turnsnapshot.files} (${turnsnapshot.new} new)") }
+                row { ValueRow("Lines", "+${turnsnapshot.added} −${turnsnapshot.removed}") }
+                row { ValueRow("Failed", turnsnapshot.failed.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

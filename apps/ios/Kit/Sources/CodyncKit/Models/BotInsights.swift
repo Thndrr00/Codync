@@ -280,6 +280,7 @@ public struct BotInsights: Decodable, Sendable {
     public let voicetopics: InsightVoiceTopics
     public let voiceanswer: InsightVoiceAnswer
     public let voicesettings: InsightVoiceSettings
+    public let turnsnapshot: InsightTurnSnapshot
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -790,6 +791,32 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of what a finished turn records.
+public struct InsightTurnSnapshot: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let record: String
+    public let prompt: String
+    public let files: Int
+    public let new: Int
+    public let added: Int
+    public let removed: Int
+    public let lines: Int
+    public let largest: String?
+    public let failed: Int
+    public let records: [String]
+    public let kinds: [String]
+    public let turnPill: String?
+    public let servicePill: String?
+    public let name: String
+    public let share: Double
+    public let actionLine: String
+    public let filesLine: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

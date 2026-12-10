@@ -7704,6 +7704,66 @@ fn voice_settings_view() -> Value {
     })
 }
 
+/// What a finished turn records, from Coucou's TurnSnapshot.
+fn turn_snapshot_view() -> Value {
+    use crate::bdots_turn_snapshot as t;
+
+    let files = vec![
+        t::TurnFile {
+            path: "src/main.rs".to_owned(),
+            added: 12,
+            removed: 3,
+            is_new: false,
+            lines: t::diff_lines(
+                &[vec![
+                    ("context".to_owned(), "fn main() {".to_owned()),
+                    ("added".to_owned(), "    run();".to_owned()),
+                ]],
+                100,
+            )
+            .0,
+            truncated: false,
+        },
+        t::TurnFile {
+            path: "src/new.rs".to_owned(),
+            added: 20,
+            removed: 0,
+            is_new: true,
+            lines: Vec::new(),
+            truncated: false,
+        },
+    ];
+    let actions = vec![
+        t::Action { tool: "Bash".to_owned(), summary: "npm test".to_owned(), failed: false },
+        t::Action { tool: "Edit".to_owned(), summary: "src/main.rs".to_owned(), failed: true },
+    ];
+    let state = t::view("add a test for the parser", "alpha", &files, &actions);
+    json!({
+        "headline": format!("{} · {}", state["files"], state["added"]),
+        "tone": if state["failed"].as_u64().unwrap_or(0) == 0 { "good" } else { "warning" },
+        "icon": "doc.text.magnifyingglass",
+        "record": state["record"],
+        "prompt": state["prompt"],
+        "files": state["files"],
+        "new": state["new"],
+        "added": state["added"],
+        "removed": state["removed"],
+        "lines": state["lines"],
+        "largest": state["largest"],
+        "failed": state["failed"],
+        "records": t::RECORDS,
+        "kinds": t::LINE_KINDS,
+        "turnPill": t::pill_from_record("turn", "turn-alpha"),
+        "servicePill": t::pill_from_record("service", "service-github"),
+        "name": t::file_name("src/main.rs"),
+        "share": t::file_share(&files[0], &files),
+        "actionLine": t::action_line(&actions[1]),
+        "filesLine": t::files_line(&files),
+        "line": state["line"],
+        "summary": t::summary(&files, &actions),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8037,6 +8097,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "voicetopics": voice_topics_view(),
         "voiceanswer": voice_answer_view(),
         "voicesettings": voice_settings_view(),
+        "turnsnapshot": turn_snapshot_view(),
         "description": description,
         "model": model,
         "provider": provider,

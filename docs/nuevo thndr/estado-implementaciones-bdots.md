@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Turno terminado de Coucou (24 adiciones + UI en 4 clientes)
+
+`bdots_turn_snapshot.rs` añade 18 helpers, 3 constantes y 3 tipos adaptados de
+`NotchBuddy/Sources/CoucouKit/TurnSnapshot.swift` de **Coucou**: lo que graba un turno terminado —los archivos
+que tocó con su diff, las acciones que ejecutó— y cómo se nombra el registro. Un diff llega por hunks: se
+colocan con una **línea de separación** entre ellos, cada línea se corta a 400 caracteres y un archivo que
+pasaría el presupuesto de líneas dice que quedó truncado. El registro lleva el nombre de su píldora
+(`turn-alpha`), así que el mismo turno se encuentra solo por el nombre. Da además los totales añadido/quitado,
+el archivo que más cambió y su parte del total, los archivos nuevos, la línea de una acción y los fallos. El
+endpoint `botInsights` añade el campo `turnsnapshot`; la sección «Turn snapshot» se muestra en los cuatro
+clientes. **Reutiliza `bdots_voice_answer::plural`** y no repite el archivo de turnos de `bdots_turn_archive`.
+
 ## Ajustes de voz de Coucou (29 adiciones + UI en 4 clientes)
 
 `bdots_voice_settings.rs` añade 19 helpers y 10 constantes adaptados de

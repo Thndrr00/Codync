@@ -350,6 +350,10 @@ struct BotInsightsSection: View {
                     Text(voicesettings.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Language")): \(voicesettings.language) · \(L10n.tr("Listens")) \(voicesettings.listen)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Engine")): \(voicesettings.engine) · \(L10n.tr("Microphone")) \(voicesettings.mic)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let turnsnapshot = insights.turnsnapshot
+                    Text(turnsnapshot.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Files")): \(turnsnapshot.files) · +\(turnsnapshot.added) −\(turnsnapshot.removed)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Failed")): \(turnsnapshot.failed)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
