@@ -846,6 +846,21 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let whatsappgateway = &data["whatsappgateway"];
+    if whatsappgateway.is_object() {
+        line(buf, &mut y, tr("WhatsApp gateway").into_owned(), t.bold.patch(t.panel));
+        let name = whatsappgateway["name"].as_str().unwrap_or("");
+        let media = whatsappgateway["media"].as_str().unwrap_or("none");
+        let verified = whatsappgateway["verified"].as_bool().unwrap_or(false);
+        line(
+            buf,
+            &mut y,
+            format!("{name} - {media} - {}", if verified { "signed" } else { "unsigned" }),
+            t.text.patch(t.panel),
+        );
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Pasarela de WhatsApp de Coucou (23 adiciones + UI en 4 clientes)
+
+`bdots_whatsapp_gateway.rs` añade 17 helpers, 4 constantes y 2 tipos adaptados de
+`NotchBuddy/Sources/App/WhatsAppGateway.swift` de **Coucou**: lo que las dos pasarelas locales de WhatsApp
+envían y responden. Ambas firman el cuerpo con **HMAC-SHA256** y mandan `sha256=<hex>` en su propia cabecera,
+así que un envío solo se lee si trae la firma que da el secreto (comparada en tiempo constante, con el nombre
+de cabecera sin distinguir mayúsculas). GOWA llama a sus campos de una forma y OpenWA de otra; ambos se
+convierten en el mismo mensaje pequeño, y lo que no es un mensaje (un recibo, una reacción, un ping de prueba)
+se ignora. Da también los medios de cada uno (documento con su nombre), si un chat es grupo por su JID y si un
+texto te menciona. El endpoint `botInsights` añade el campo `whatsappgateway`; la sección «WhatsApp gateway» se
+muestra en los cuatro clientes. **Reutiliza `sha2`** (ya usado por el host) para el HMAC y no repite el lado de
+la app de `bdots_whatsapp`.
+
 ## Búsqueda web y habla de Coucou (26 adiciones + UI en 4 clientes)
 
 `bdots_voice_web.rs` añade 15 helpers, 10 constantes y 1 tipo adaptados de la mitad web de

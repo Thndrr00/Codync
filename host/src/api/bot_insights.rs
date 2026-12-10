@@ -7819,6 +7819,57 @@ fn voice_web_view() -> Value {
     })
 }
 
+/// What the WhatsApp gateways send, from Coucou's WhatsAppGateway.
+fn whatsapp_gateway_view() -> Value {
+    use crate::bdots_whatsapp_gateway as g;
+
+    let delivery = json!({
+        "event": "message",
+        "device_id": "33612345678@s.whatsapp.net",
+        "payload": {
+            "id": "ABC",
+            "chat_id": "1203630@g.us",
+            "from": "33612345678@s.whatsapp.net",
+            "sender_display_name": "Tana",
+            "body": "hello",
+            "image": { "caption": "look" }
+        }
+    });
+    let openwa = json!({
+        "event": "message.received",
+        "data": { "id": "XYZ", "chatId": "1203630@g.us", "author": "33612345678@s.whatsapp.net", "body": "hi", "type": "document", "contact": { "name": "Tana" }, "media": { "filename": "report.pdf" } }
+    });
+    let state = g::view("gowa", &delivery, None);
+    let body = br#"{"event":"message"}"#;
+    let signed = g::delivery_signature(body, "s3cret");
+    let headers = vec![("x-hub-signature-256".to_owned(), signed.clone())];
+    json!({
+        "headline": format!("{} · {}", state["name"], state["line"]),
+        "tone": if state["received"] == true { "good" } else { "secondary" },
+        "icon": "message.badge",
+        "kind": state["kind"],
+        "name": state["name"],
+        "url": state["url"],
+        "header": state["header"],
+        "received": state["received"],
+        "chat": state["chat"],
+        "sender": state["sender"],
+        "media": state["media"],
+        "fromMe": state["fromMe"],
+        "mentions": state["mentions"],
+        "kinds": g::KINDS,
+        "signature": signed,
+        "verified": g::verify_delivery("gowa", &headers, body, "s3cret"),
+        "wrongSecret": g::verify_delivery("gowa", &headers, body, "other"),
+        "openwaMedia": g::parse("openwa", &openwa, None).map(|message| message.media.filename),
+        "document": g::parse("gowa", &json!({"event":"message","payload":{"id":"A","chat_id":"B","document":{"filename":"invoice.pdf"}}}), None).and_then(|message| message.media.filename),
+        "group": g::is_group("1203630@g.us"),
+        "same": g::same_user("33612345678:12@s.whatsapp.net", "33612345678@s.whatsapp.net"),
+        "line": state["line"],
+        "summary": g::parse("gowa", &delivery, None).map(|message| g::summary(&message)).unwrap_or_default(),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8155,6 +8206,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "turnsnapshot": turn_snapshot_view(),
         "voiceparse": voice_parse_view(),
         "voiceweb": voice_web_view(),
+        "whatsappgateway": whatsapp_gateway_view(),
         "description": description,
         "model": model,
         "provider": provider,

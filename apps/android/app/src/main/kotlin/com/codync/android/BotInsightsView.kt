@@ -693,6 +693,14 @@ import com.codync.android.design.*
                 row { ValueRow("Request", if (voiceweb.request) "Yes" else "No") }
                 row { ValueRow("App", voiceweb.app ?: "—") }
             }
+            val whatsappgateway = insights.whatsappgateway
+            CardSection("WhatsApp gateway") {
+                row { Text(whatsappgateway.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Gateway", whatsappgateway.name) }
+                row { ValueRow("Verified", if (whatsappgateway.verified) "Yes" else "No") }
+                row { ValueRow("Media", whatsappgateway.media ?: "—") }
+                row { ValueRow("Chat", whatsappgateway.chat ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

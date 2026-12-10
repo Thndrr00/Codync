@@ -283,6 +283,7 @@ public struct BotInsights: Decodable, Sendable {
     public let turnsnapshot: InsightTurnSnapshot
     public let voiceparse: InsightVoiceParse
     public let voiceweb: InsightVoiceWeb
+    public let whatsappgateway: InsightWhatsappGateway
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -794,6 +795,33 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let admitLine: String
     public let ticket: Ticket?
     public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of what the WhatsApp gateways send.
+public struct InsightWhatsappGateway: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let kind: String
+    public let name: String
+    public let url: String
+    public let header: String
+    public let received: Bool
+    public let chat: String?
+    public let sender: String?
+    public let media: String?
+    public let fromMe: Bool?
+    public let mentions: Bool?
+    public let kinds: [String]
+    public let signature: String
+    public let verified: Bool
+    public let wrongSecret: Bool
+    public let openwaMedia: String?
+    public let document: String?
+    public let group: Bool
+    public let same: Bool
+    public let line: String?
     public let summary: [InsightSummaryRow]
 }
 

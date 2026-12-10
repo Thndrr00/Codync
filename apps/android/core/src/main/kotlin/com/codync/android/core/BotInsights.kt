@@ -285,7 +285,8 @@ data class BotInsights(
     val voicesettings: InsightVoiceSettings = InsightVoiceSettings(),
     val turnsnapshot: InsightTurnSnapshot = InsightTurnSnapshot(),
     val voiceparse: InsightVoiceParse = InsightVoiceParse(),
-    val voiceweb: InsightVoiceWeb = InsightVoiceWeb(),    val routines: List<InsightRoutine> = emptyList(),
+    val voiceweb: InsightVoiceWeb = InsightVoiceWeb(),
+    val whatsappgateway: InsightWhatsappGateway = InsightWhatsappGateway(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -573,6 +574,19 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of what the WhatsApp gateways send. */
+@Serializable
+data class InsightWhatsappGateway(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val kind: String = "", val name: String = "", val url: String = "", val header: String = "",
+    val received: Boolean = false, val chat: String? = null, val sender: String? = null,
+    val media: String? = null, val fromMe: Boolean? = null, val mentions: Boolean? = null,
+    val kinds: List<String> = emptyList(), val signature: String = "", val verified: Boolean = false,
+    val wrongSecret: Boolean = false, val openwaMedia: String? = null, val document: String? = null,
+    val group: Boolean = false, val same: Boolean = false, val line: String? = null,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of a web search, a question and the text read aloud. */
