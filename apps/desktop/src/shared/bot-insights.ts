@@ -463,6 +463,32 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightChatPull {
+  headline: string
+  tone: string
+  icon: string
+  pull: number
+  reveal: number
+  reached: boolean
+  opacity: number
+  shift: number
+  settle: string
+  ms: number
+  revealAt: number
+  rubber: number
+  finger20: number
+  finger100: number
+  half: { opacity: number; shift: number }
+  giveWay: number
+  rowMine: number
+  rowOther: number
+  pan: boolean
+  noPan: boolean
+  reducedMs: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPhoneActions {
   headline: string
   tone: string
@@ -4710,6 +4736,7 @@ export interface BotInsights {
   whatsapprest: InsightWhatsappRest
   hubpages: InsightHubPages
   phoneactions: InsightPhoneActions
+  chatpull: InsightChatPull
   routines: InsightRoutine[]
   usage: {
     used: number

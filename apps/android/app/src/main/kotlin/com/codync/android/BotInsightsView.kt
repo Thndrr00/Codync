@@ -725,6 +725,14 @@ import com.codync.android.design.*
                 row { ValueRow("Pill", phoneactions.pill.ifEmpty { "—" }) }
                 row { ValueRow("Reply", phoneactions.reply ?: "—") }
             }
+            val chatpull = insights.chatpull
+            CardSection("Time pull") {
+                row { Text(chatpull.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Reveal", "%.0f%%".format(chatpull.reveal * 100)) }
+                row { ValueRow("Pull", "%.0f px".format(chatpull.pull)) }
+                row { ValueRow("Settle", "${chatpull.settle} · %.0f ms".format(chatpull.ms)) }
+                row { ValueRow("Pan", if (chatpull.pan) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

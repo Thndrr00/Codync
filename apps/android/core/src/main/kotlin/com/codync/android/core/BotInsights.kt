@@ -289,7 +289,8 @@ data class BotInsights(
     val whatsappgateway: InsightWhatsappGateway = InsightWhatsappGateway(),
     val whatsapprest: InsightWhatsappRest = InsightWhatsappRest(),
     val hubpages: InsightHubPages = InsightHubPages(),
-    val phoneactions: InsightPhoneActions = InsightPhoneActions(),    val routines: List<InsightRoutine> = emptyList(),
+    val phoneactions: InsightPhoneActions = InsightPhoneActions(),
+    val chatpull: InsightChatPull = InsightChatPull(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -578,6 +579,22 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the pull that shows a conversation's times. */
+@Serializable
+data class InsightChatPull(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val pull: Double = 0.0, val reveal: Double = 0.0, val reached: Boolean = false,
+    val opacity: Double = 0.0, val shift: Double = 0.0, val settle: String = "",
+    val ms: Double = 0.0, val revealAt: Double = 0.0, val rubber: Double = 0.0,
+    val finger20: Double = 0.0, val finger100: Double = 0.0, val half: Half = Half(),
+    val giveWay: Double = 0.0, val rowMine: Double = 0.0, val rowOther: Double = 0.0,
+    val pan: Boolean = false, val noPan: Boolean = false, val reducedMs: Double = 0.0,
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Half(val opacity: Double = 0.0, val shift: Double = 0.0)
+}
 
 /** A host-computed summary of what a tap on a phone banner decides. */
 @Serializable

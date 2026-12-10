@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Deslizamiento de horas de agentes-chat (23 adiciones + UI en 4 clientes)
+
+`bdots_chat_pull.rs` añade 14 helpers, 8 constantes y 1 tipo adaptados de
+`apps/mobile/src/features/chat/pull.ts` de **agentes-chat** (Apache 2.0): el tirón lateral que muestra la hora
+de cada mensaje. Las columnas están ocultas; al arrastrar la conversación a la izquierda entran desde el borde,
+**uno a uno con el dedo hasta 64 pt** y con la goma elástica de Apple más allá. La burbuja de otra persona solo
+cede cuando se ha usado el hueco de su derecha, de modo que los dos tipos de fila acaban juntos en el borde con
+el tirón completo. Un tirón solo vale hacia la izquierda: el gesto de responder (a la derecha) y el scroll
+(arriba y abajo) conservan el suyo, y al soltar vuelve con muelle —o con un ease corto si hay movimiento
+reducido—. El endpoint `botInsights` añade el campo `chatpull`; la sección «Time pull» se muestra en los cuatro
+clientes. **Primera tanda desde `agentes-chat`**: comprobé que `pullOf`, `giveWay` y `timeShown` no existían.
+
 ## Toques de notificación del teléfono de Coucou (22 adiciones + UI en 4 clientes)
 
 `bdots_phone_actions.rs` añade 18 helpers, 3 constantes y 1 tipo adaptados de

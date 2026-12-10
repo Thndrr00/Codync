@@ -378,6 +378,10 @@ struct BotInsightsSection: View {
                     Text(phoneactions.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Decision")): \(phoneactions.decision) · \(L10n.tr("Unlock")) \(phoneactions.unlock ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Pill")): \(phoneactions.pill.isEmpty ? "—" : phoneactions.pill) · \(phoneactions.reply ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let chatpull = insights.chatpull
+                    Text(chatpull.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Reveal")): \(Int((chatpull.reveal * 100).rounded()))% · \(Int(chatpull.pull.rounded())) px").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Settle")): \(chatpull.settle) · \(Int(chatpull.ms.rounded())) ms").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

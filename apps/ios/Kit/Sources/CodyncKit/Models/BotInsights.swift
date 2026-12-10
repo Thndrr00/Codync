@@ -287,6 +287,7 @@ public struct BotInsights: Decodable, Sendable {
     public let whatsapprest: InsightWhatsappRest
     public let hubpages: InsightHubPages
     public let phoneactions: InsightPhoneActions
+    public let chatpull: InsightChatPull
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -797,6 +798,37 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the pull that shows a conversation's times.
+public struct InsightChatPull: Decodable, Sendable {
+    public struct Half: Decodable, Sendable {
+        public let opacity: Double
+        public let shift: Double
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let pull: Double
+    public let reveal: Double
+    public let reached: Bool
+    public let opacity: Double
+    public let shift: Double
+    public let settle: String
+    public let ms: Double
+    public let revealAt: Double
+    public let rubber: Double
+    public let finger20: Double
+    public let finger100: Double
+    public let half: Half
+    public let giveWay: Double
+    public let rowMine: Double
+    public let rowOther: Double
+    public let pan: Bool
+    public let noPan: Bool
+    public let reducedMs: Double
     public let line: String
     public let summary: [InsightSummaryRow]
 }

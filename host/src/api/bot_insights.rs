@@ -7989,6 +7989,39 @@ fn phone_actions_view() -> Value {
     })
 }
 
+/// The pull that shows a conversation's times, from agentes-chat.
+fn chat_pull_view() -> Value {
+    use crate::bdots_chat_pull as p;
+
+    let pull = p::pull_of(100.0);
+    let state = p::view(pull, false);
+    json!({
+        "headline": format!("{:.0}px · {:.0}%", pull, state["reveal"].as_f64().unwrap_or(0.0) * 100.0),
+        "tone": if state["reached"] == true { "good" } else { "accent" },
+        "icon": "hand.draw",
+        "pull": state["pull"],
+        "reveal": state["reveal"],
+        "reached": state["reached"],
+        "opacity": state["opacity"],
+        "shift": state["shift"],
+        "settle": state["settle"],
+        "ms": state["ms"],
+        "revealAt": p::TIME_REVEAL,
+        "rubber": p::rubberband(10.0, p::TIME_REVEAL),
+        "finger20": p::pull_of(20.0),
+        "finger100": p::pull_of(100.0),
+        "half": { "opacity": p::time_shown(p::TIME_REVEAL / 2.0).opacity, "shift": p::time_shown(p::TIME_REVEAL / 2.0).shift },
+        "giveWay": p::give_way(60.0, 300.0, 260.0, 0.0),
+        "rowMine": p::row_shift(true, 40.0, 300.0, 200.0, 0.0),
+        "rowOther": p::row_shift(false, 60.0, 300.0, 260.0, 0.0),
+        "pan": p::should_pan(-25.0, 0.0),
+        "noPan": p::should_pan(10.0, 0.0),
+        "reducedMs": p::settle_duration(true),
+        "line": state["line"],
+        "summary": p::summary(pull, false),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8329,6 +8362,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "whatsapprest": whatsapp_rest_view(),
         "hubpages": hub_pages_view(),
         "phoneactions": phone_actions_view(),
+        "chatpull": chat_pull_view(),
         "description": description,
         "model": model,
         "provider": provider,

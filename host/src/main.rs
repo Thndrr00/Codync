@@ -51,6 +51,7 @@ mod bdots_caption_box;
 mod bdots_channel_access;
 mod bdots_characters;
 mod bdots_chat_goals;
+mod bdots_chat_pull;
 mod bdots_claude_host;
 mod bdots_clipboard_paste;
 mod bdots_closed;
