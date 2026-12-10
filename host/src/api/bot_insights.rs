@@ -7237,6 +7237,40 @@ fn flow_history_view() -> Value {
     })
 }
 
+/// When a dictation's clean-up is believable, from Coucou's FlowCleanup.
+fn dictation_cleanup_view() -> Value {
+    use crate::bdots_dictation_cleanup as c;
+
+    let said = "um so I think we should maybe call the client tomorrow";
+    let cleaned = "So I think we should call the client tomorrow.";
+    let state = c::state(said, cleaned, false);
+    let words = ["Codync".to_owned(), "Fernet".to_owned()];
+    json!({
+        "headline": format!("{} words → {}", state["said"], state["cleaned"]),
+        "tone": if state["believed"] == true { "good" } else { "warning" },
+        "icon": "wand.and.stars",
+        "said": state["said"],
+        "cleaned": state["cleaned"],
+        "growth": state["growth"],
+        "believed": state["believed"],
+        "transform": state["transform"],
+        "sections": state["sections"],
+        "model": c::MODEL,
+        "timeout": c::TIMEOUT,
+        "toolStart": c::TOOL_START,
+        "unwrapped": c::unwrap_reply("<dictation>\nHello there\n</dictation>"),
+        "tagged": c::tagged("Hello there"),
+        "tone2": c::tone_line("polished"),
+        "app": c::app_line(Some("Mail")),
+        "wordLine": c::words_line(&words),
+        "fillerOnly": c::removed_only_by_fillers("um the report", "the report"),
+        "cleanSystem": c::clean_system("natural", Some("Notes"), &words),
+        "promptSystem": c::transform_system("natural", None, &words),
+        "line": state["line"],
+        "summary": c::summary(said, cleaned, true),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7558,6 +7592,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "notesummary": note_summary_view(),
         "notecorrect": note_correct_view(),
         "flowhistory": flow_history_view(),
+        "cleanup": dictation_cleanup_view(),
         "description": description,
         "model": model,
         "provider": provider,

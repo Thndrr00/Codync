@@ -270,7 +270,8 @@ data class BotInsights(
     val liveactivity: InsightLiveActivity = InsightLiveActivity(),
     val notesummary: InsightNoteSummary = InsightNoteSummary(),
     val notecorrect: InsightNoteCorrect = InsightNoteCorrect(),
-    val flowhistory: InsightFlowHistory = InsightFlowHistory(),    val routines: List<InsightRoutine> = emptyList(),
+    val flowhistory: InsightFlowHistory = InsightFlowHistory(),
+    val cleanup: InsightCleanup = InsightCleanup(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -558,6 +559,20 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of whether a dictation's clean-up is believable. */
+@Serializable
+data class InsightCleanup(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val said: Long = 0, val cleaned: Long = 0, val growth: Double = 0.0,
+    val believed: Boolean = false, val transform: Boolean = false,
+    val sections: List<String> = emptyList(), val model: String = "",
+    val timeout: Double = 0.0, val toolStart: Double = 0.0,
+    val unwrapped: String = "", val tagged: String = "", val tone2: String = "",
+    val app: String? = null, val wordLine: String? = null, val fillerOnly: Boolean = false,
+    val cleanSystem: String = "", val promptSystem: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of the dictation history grouped by day. */

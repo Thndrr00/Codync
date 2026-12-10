@@ -301,7 +301,11 @@ struct BotInsightsSection: View {
                     let flowhistory = insights.flowhistory
                     Text(flowhistory.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Today")): \(flowhistory.today) · \(flowhistory.todayTitle)").font(.footnote).foregroundStyle(Palette.secondary)
-                    Text("\(L10n.tr("Days")): \(flowhistory.days)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
+                    Text("\(L10n.tr("Days")): \(flowhistory.days)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let cleanup = insights.cleanup
+                    Text(cleanup.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Believed")): \(cleanup.believed ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Model")): \(cleanup.model)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Rule")): \(powerlid.rule ? L10n.tr("Installed") : L10n.tr("None"))").font(.footnote).foregroundStyle(Palette.tertiary)

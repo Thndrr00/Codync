@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Limpieza de dictado de Coucou (28 adiciones + UI en 4 clientes)
+
+`bdots_dictation_cleanup.rs` añade 16 helpers y 12 constantes adaptados de
+`NotchBuddy/Sources/App/FlowCleanup.swift` de **Coucou**: cuándo una respuesta del modelo es creíble al
+limpiar un dictado. Una limpieza solo quita lo repetido y arregla la puntuación; nunca responde a las
+palabras ni traduce, así que una respuesta vacía, mucho más larga o mucho más corta se rechaza y se queda lo
+oído. Los márgenes se cuentan en palabras para una limpieza y en caracteres para una transformación (el
+chino y el japonés no tienen espacios, y un prompt es más largo que lo dicho), con un margen propio y más
+ancho para un prompt. Da además las instrucciones comunes y por estilo, los cinco apartados de un prompt
+(Goal, Context, Steps, Constraints, Done when) con los que el texto realmente usa, el destino de pegado, la
+lista de ortografía cortada a 200 términos, y la comprobación de que solo se quitaron muletillas. El
+endpoint `botInsights` añade el campo `cleanup`; la sección «Clean-up check» se muestra en los cuatro
+clientes. **Reutiliza `bdots_flow`** (estilos y etiquetas), **`bdots_flow_text`** (palabras) y
+**`bdots_note_correct::is_filler`**, sin duplicar ninguno.
+
 ## Historial de dictado de Coucou (21 adiciones + UI en 4 clientes)
 
 `bdots_flow_history.rs` añade 15 helpers, 4 constantes y 2 tipos adaptados de

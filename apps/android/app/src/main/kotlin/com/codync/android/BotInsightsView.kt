@@ -573,6 +573,14 @@ import com.codync.android.design.*
                 row { ValueRow("Words", flowhistory.words.toString()) }
                 row { ValueRow("Yesterday", flowhistory.yesterdayTitle) }
             }
+            val cleanup = insights.cleanup
+            CardSection("Clean-up check") {
+                row { Text(cleanup.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Believed", if (cleanup.believed) "Yes" else "No") }
+                row { ValueRow("Growth", "%.2f×".format(cleanup.growth)) }
+                row { ValueRow("Model", cleanup.model) }
+                row { ValueRow("Timeout", "${cleanup.timeout}s") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

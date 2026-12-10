@@ -705,6 +705,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let cleanup = &data["cleanup"];
+    if cleanup.is_object() {
+        line(buf, &mut y, tr("Clean-up check").into_owned(), t.bold.patch(t.panel));
+        let line_text = cleanup["line"].as_str().unwrap_or("");
+        let model = cleanup["model"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {model}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

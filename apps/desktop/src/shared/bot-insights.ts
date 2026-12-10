@@ -463,6 +463,31 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightCleanup {
+  headline: string
+  tone: string
+  icon: string
+  said: number
+  cleaned: number
+  growth: number
+  believed: boolean
+  transform: boolean
+  sections: string[]
+  model: string
+  timeout: number
+  toolStart: number
+  unwrapped: string
+  tagged: string
+  tone2: string
+  app: string | null
+  wordLine: string | null
+  fillerOnly: boolean
+  cleanSystem: string
+  promptSystem: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightFlowHistory {
   headline: string
   tone: string
@@ -4187,6 +4212,7 @@ export interface BotInsights {
   notesummary: InsightNoteSummary
   notecorrect: InsightNoteCorrect
   flowhistory: InsightFlowHistory
+  cleanup: InsightCleanup
   routines: InsightRoutine[]
   usage: {
     used: number

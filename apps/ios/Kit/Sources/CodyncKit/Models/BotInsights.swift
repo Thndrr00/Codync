@@ -268,6 +268,7 @@ public struct BotInsights: Decodable, Sendable {
     public let notesummary: InsightNoteSummary
     public let notecorrect: InsightNoteCorrect
     public let flowhistory: InsightFlowHistory
+    public let cleanup: InsightCleanup
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -778,6 +779,32 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of whether a dictation's clean-up is believable.
+public struct InsightCleanup: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let said: Int
+    public let cleaned: Int
+    public let growth: Double
+    public let believed: Bool
+    public let transform: Bool
+    public let sections: [String]
+    public let model: String
+    public let timeout: Double
+    public let toolStart: Double
+    public let unwrapped: String
+    public let tagged: String
+    public let tone2: String
+    public let app: String?
+    public let wordLine: String?
+    public let fillerOnly: Bool
+    public let cleanSystem: String
+    public let promptSystem: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }
