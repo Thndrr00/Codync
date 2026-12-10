@@ -581,6 +581,14 @@ import com.codync.android.design.*
                 row { ValueRow("Model", cleanup.model) }
                 row { ValueRow("Timeout", "${cleanup.timeout}s") }
             }
+            val insightbars = insights.insightbars
+            CardSection("Daily chart") {
+                row { Text(insightbars.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Days", insightbars.days.toString()) }
+                row { ValueRow("Labels every", insightbars.labelEvery.toString()) }
+                row { ValueRow("Quiet days", insightbars.quiet.toString()) }
+                row { ValueRow("Apps", insightbars.appsLine) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

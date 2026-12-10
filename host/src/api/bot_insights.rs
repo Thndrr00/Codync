@@ -7271,6 +7271,51 @@ fn dictation_cleanup_view() -> Value {
     })
 }
 
+/// The words-per-day bars of the statistics page, from Coucou's FlowHubInsights.
+fn insight_bars_view() -> Value {
+    use crate::bdots_insight_bars as b;
+
+    const DAY: u64 = 86_400_000;
+    let today = 20_000 * DAY;
+    let series: Vec<(u64, usize)> =
+        (0..30).map(|index| (today - (29 - index as u64) * DAY, ((index * 37) % 120) as usize)).collect();
+    let apps = vec![
+        ("Mail".to_owned(), 1_200u64),
+        ("Notes".to_owned(), 640),
+        ("Cursor".to_owned(), 300),
+        ("Slack".to_owned(), 120),
+        ("Terminal".to_owned(), 80),
+        ("Safari".to_owned(), 40),
+        ("Other".to_owned(), 20),
+    ];
+    let week: Vec<(u64, usize)> = series[23..].to_vec();
+    let state = b::state(&series, &apps);
+    json!({
+        "headline": format!("{} · {}", state["days"], state["line"]),
+        "tone": if state["quiet"].as_u64().unwrap_or(0) == 0 { "good" } else { "accent" },
+        "icon": "chart.bar",
+        "days": state["days"],
+        "wide": state["wide"],
+        "spacing": state["spacing"],
+        "labelEvery": state["labelEvery"],
+        "labels": state["labels"],
+        "heights": state["heights"],
+        "peak": state["peak"],
+        "quiet": state["quiet"],
+        "apps": state["apps"],
+        "hasApps": state["hasApps"],
+        "weekWide": b::is_wide(week.len()),
+        "weekTone": b::bar_tone(6, 7),
+        "weekLabel": b::day_label(week[0].0, false),
+        "dayNumber": b::day_label(week[0].0, true),
+        "firstHeight": b::bar_height(week[0].1, b::bar_top(&week), 200.0),
+        "appsLine": b::apps_line(&apps),
+        "top": b::bar_top(&series),
+        "line": state["line"],
+        "summary": b::summary(&series),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7593,6 +7638,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "notecorrect": note_correct_view(),
         "flowhistory": flow_history_view(),
         "cleanup": dictation_cleanup_view(),
+        "insightbars": insight_bars_view(),
         "description": description,
         "model": model,
         "provider": provider,

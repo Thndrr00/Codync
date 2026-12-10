@@ -714,6 +714,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let insightbars = &data["insightbars"];
+    if insightbars.is_object() {
+        line(buf, &mut y, tr("Daily chart").into_owned(), t.bold.patch(t.panel));
+        let line_text = insightbars["line"].as_str().unwrap_or("");
+        let peak = insightbars["peak"].as_u64().map_or_else(|| "-".to_owned(), |peak| peak.to_string());
+        line(buf, &mut y, format!("{line_text} - peak {peak}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

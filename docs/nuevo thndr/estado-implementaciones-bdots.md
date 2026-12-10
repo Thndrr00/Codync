@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Gráfico de barras de Coucou (25 adiciones + UI en 4 clientes)
+
+`bdots_insight_bars.rs` añade 17 helpers y 8 constantes adaptados de la mitad del gráfico de
+`NotchBuddy/Sources/App/FlowHubInsights.swift` de **Coucou**: las barras de palabras por día. Siete días se
+dibujan anchos, con la inicial del día de la semana bajo cada barra; treinta se dibujan estrechos, con el
+número del día cada cinco barras y el de hoy siempre. Una barra conserva una cabeza visible —4 px si el día
+tiene palabras, 2 si no— para que un día con poco no parezca vacío, y la de hoy se destaca. Da además la
+altura del gráfico dejando sitio a las etiquetas, el pico (primero en empate), los días vacíos, el corte de
+las seis apps con más palabras y su línea «Mail 75% · Notes 25%». El endpoint `botInsights` añade el campo
+`insightbars`; la sección «Daily chart» se muestra en los cuatro clientes. **Reutiliza
+`bdots_dictation_stats`** (periodos, totales y barras por app), **`bdots_plan::weekday_short`**,
+**`bdots_flow_history::parts`** y **`bdots_desk`**, sin repetir la mitad de totales que ya estaba portada.
+
 ## Limpieza de dictado de Coucou (28 adiciones + UI en 4 clientes)
 
 `bdots_dictation_cleanup.rs` añade 16 helpers y 12 constantes adaptados de

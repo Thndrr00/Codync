@@ -128,6 +128,7 @@ mod bdots_i18n;
 mod bdots_identity;
 mod bdots_inbox_sweep;
 mod bdots_input_recorder;
+mod bdots_insight_bars;
 mod bdots_integration_cards;
 mod bdots_island_layout;
 mod bdots_island_placement;

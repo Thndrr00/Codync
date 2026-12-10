@@ -463,6 +463,31 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightChartBars {
+  headline: string
+  tone: string
+  icon: string
+  days: number
+  wide: boolean
+  spacing: number
+  labelEvery: number
+  labels: string[]
+  heights: number[]
+  peak: number | null
+  quiet: number
+  apps: { name: string; words: number; share: number }[]
+  hasApps: boolean
+  weekWide: boolean
+  weekTone: string
+  weekLabel: string
+  dayNumber: string
+  firstHeight: number
+  appsLine: string
+  top: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightCleanup {
   headline: string
   tone: string
@@ -4213,6 +4238,7 @@ export interface BotInsights {
   notecorrect: InsightNoteCorrect
   flowhistory: InsightFlowHistory
   cleanup: InsightCleanup
+  insightbars: InsightChartBars
   routines: InsightRoutine[]
   usage: {
     used: number

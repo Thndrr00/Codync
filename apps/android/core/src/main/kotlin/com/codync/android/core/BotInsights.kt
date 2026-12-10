@@ -271,7 +271,8 @@ data class BotInsights(
     val notesummary: InsightNoteSummary = InsightNoteSummary(),
     val notecorrect: InsightNoteCorrect = InsightNoteCorrect(),
     val flowhistory: InsightFlowHistory = InsightFlowHistory(),
-    val cleanup: InsightCleanup = InsightCleanup(),    val routines: List<InsightRoutine> = emptyList(),
+    val cleanup: InsightCleanup = InsightCleanup(),
+    val insightbars: InsightChartBars = InsightChartBars(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -560,6 +561,22 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the words-per-day bars of the statistics chart. */
+@Serializable
+data class InsightChartBars(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val days: Long = 0, val wide: Boolean = false, val spacing: Double = 0.0,
+    val labelEvery: Long = 0, val labels: List<String> = emptyList(),
+    val heights: List<Double> = emptyList(), val peak: Long? = null, val quiet: Long = 0,
+    val apps: List<App> = emptyList(), val hasApps: Boolean = false,
+    val weekWide: Boolean = false, val weekTone: String = "", val weekLabel: String = "",
+    val dayNumber: String = "", val firstHeight: Double = 0.0, val appsLine: String = "",
+    val top: Long = 0, val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class App(val name: String = "", val words: Long = 0, val share: Long = 0)
+}
 
 /** A host-computed summary of whether a dictation's clean-up is believable. */
 @Serializable

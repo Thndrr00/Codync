@@ -269,6 +269,7 @@ public struct BotInsights: Decodable, Sendable {
     public let notecorrect: InsightNoteCorrect
     public let flowhistory: InsightFlowHistory
     public let cleanup: InsightCleanup
+    public let insightbars: InsightChartBars
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -779,6 +780,37 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the words-per-day bars of the statistics chart.
+public struct InsightChartBars: Decodable, Sendable {
+    public struct App: Decodable, Sendable {
+        public let name: String
+        public let words: Int
+        public let share: Int
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let days: Int
+    public let wide: Bool
+    public let spacing: Double
+    public let labelEvery: Int
+    public let labels: [String]
+    public let heights: [Double]
+    public let peak: Int?
+    public let quiet: Int
+    public let apps: [App]
+    public let hasApps: Bool
+    public let weekWide: Bool
+    public let weekTone: String
+    public let weekLabel: String
+    public let dayNumber: String
+    public let firstHeight: Double
+    public let appsLine: String
+    public let top: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }
