@@ -269,7 +269,8 @@ data class BotInsights(
     val phonenotify: InsightPhoneNotify = InsightPhoneNotify(),
     val liveactivity: InsightLiveActivity = InsightLiveActivity(),
     val notesummary: InsightNoteSummary = InsightNoteSummary(),
-    val notecorrect: InsightNoteCorrect = InsightNoteCorrect(),    val routines: List<InsightRoutine> = emptyList(),
+    val notecorrect: InsightNoteCorrect = InsightNoteCorrect(),
+    val flowhistory: InsightFlowHistory = InsightFlowHistory(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -556,6 +557,17 @@ data class InsightLinkAdmission(
     val strangersFree: Long = 0, val known: String = "", val pressure: String = "",
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the dictation history grouped by day. */
+@Serializable
+data class InsightFlowHistory(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val days: Long = 0, val entries: Long = 0, val today: Long = 0,
+    val titles: List<String> = emptyList(), val todayTitle: String = "",
+    val yesterdayTitle: String = "", val olderTitle: String = "", val found: Long = 0,
+    val firstLine: String = "", val words: Long = 0, val dayKey: String = "", val apart: Long = 0,
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 

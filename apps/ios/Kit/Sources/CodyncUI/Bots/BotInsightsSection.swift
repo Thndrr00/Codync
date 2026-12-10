@@ -297,7 +297,11 @@ struct BotInsightsSection: View {
                     let notecorrect = insights.notecorrect
                     Text(notecorrect.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Fixed")): \(notecorrect.fixed) / \(notecorrect.lines)").font(.footnote).foregroundStyle(Palette.secondary)
-                    Text("\(L10n.tr("Names")): \(notecorrect.names)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
+                    Text("\(L10n.tr("Names")): \(notecorrect.names)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let flowhistory = insights.flowhistory
+                    Text(flowhistory.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Today")): \(flowhistory.today) · \(flowhistory.todayTitle)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Days")): \(flowhistory.days)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Rule")): \(powerlid.rule ? L10n.tr("Installed") : L10n.tr("None"))").font(.footnote).foregroundStyle(Palette.tertiary)

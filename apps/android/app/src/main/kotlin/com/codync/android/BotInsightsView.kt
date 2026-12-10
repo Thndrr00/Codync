@@ -565,6 +565,14 @@ import com.codync.android.design.*
                 row { ValueRow("Names", notecorrect.names.toString()) }
                 row { ValueRow("Plausible", if (notecorrect.plausible) "Yes" else "No") }
             }
+            val flowhistory = insights.flowhistory
+            CardSection("Dictation history") {
+                row { Text(flowhistory.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Today", "${flowhistory.today} · ${flowhistory.todayTitle}") }
+                row { ValueRow("Days", flowhistory.days.toString()) }
+                row { ValueRow("Words", flowhistory.words.toString()) }
+                row { ValueRow("Yesterday", flowhistory.yesterdayTitle) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

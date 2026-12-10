@@ -124,6 +124,17 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Historial de dictado de Coucou (21 adiciones + UI en 4 clientes)
+
+`bdots_flow_history.rs` añade 15 helpers, 4 constantes y 2 tipos adaptados de
+`NotchBuddy/Sources/App/FlowHubHome.swift` y `FlowHubNotes.swift` de **Coucou**: el historial de dictado
+agrupado por el día. Da cómo se lee un día —«Hoy», «Ayer», o su día de la semana y fecha—, la clave de día
+que comparten dos dictados de la misma fecha, la agrupación por día, la búsqueda por texto o por la app donde
+se dictó, y la línea de una entrada («01:00 · …»). También el conteo de palabras por día y total. El endpoint
+`botInsights` añade el campo `flowhistory`; la sección «Dictation history» se muestra en los cuatro clientes.
+**Reutiliza `bdots_desk`** y no repite las métricas de dictado de `bdots_flow_text` ni el historial de voz de
+`bdots_transcript_log` (aquel guarda transcripciones de voz, este el texto dictado con su día).
+
 ## Corrección de transcripción de Coucou (26 adiciones + UI en 4 clientes)
 
 `bdots_note_correct.rs` añade 14 helpers, 10 constantes y 2 tipos adaptados de la mitad de corrección de

@@ -267,6 +267,7 @@ public struct BotInsights: Decodable, Sendable {
     public let liveactivity: InsightLiveActivity
     public let notesummary: InsightNoteSummary
     public let notecorrect: InsightNoteCorrect
+    public let flowhistory: InsightFlowHistory
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -777,6 +778,27 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the dictation history grouped by day.
+public struct InsightFlowHistory: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let days: Int
+    public let entries: Int
+    public let today: Int
+    public let titles: [String]
+    public let todayTitle: String
+    public let yesterdayTitle: String
+    public let olderTitle: String
+    public let found: Int
+    public let firstLine: String
+    public let words: Int
+    public let dayKey: String
+    public let apart: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

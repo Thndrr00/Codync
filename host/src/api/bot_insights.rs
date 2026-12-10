@@ -7203,6 +7203,40 @@ fn note_correct_view() -> Value {
     })
 }
 
+/// The dictation history, grouped by day, from Coucou's FlowHubHome.
+fn flow_history_view() -> Value {
+    use crate::bdots_flow_history as h;
+
+    const DAY: u64 = 86_400_000;
+    let now = 20_000 * DAY;
+    let entries = vec![
+        h::Entry { at: now - 3_600_000, text: "Send the report to Ana".to_owned(), app: Some("Mail".to_owned()) },
+        h::Entry { at: now - 7_200_000, text: "Buy milk".to_owned(), app: None },
+        h::Entry { at: now - DAY, text: "Call the plumber".to_owned(), app: Some("Notes".to_owned()) },
+    ];
+    let state = h::state(&entries, now);
+    let days = h::grouped(&entries);
+    json!({
+        "headline": format!("{} · {}", state["days"], state["entries"]),
+        "tone": if state["entries"].as_u64().unwrap_or(0) > 0 { "accent" } else { "secondary" },
+        "icon": "clock.arrow.circlepath",
+        "days": state["days"],
+        "entries": state["entries"],
+        "today": state["today"],
+        "titles": state["titles"],
+        "todayTitle": h::day_title(now - 1_000, now),
+        "yesterdayTitle": h::day_title(now - DAY, now),
+        "olderTitle": h::day_title(now - 2 * DAY, now),
+        "found": h::matching(&entries, "milk").len(),
+        "firstLine": h::entry_line(&entries[0]),
+        "words": h::total_words(&days),
+        "dayKey": h::day_key(now),
+        "apart": h::days_apart(now - DAY, now),
+        "line": state["line"],
+        "summary": h::summary(&days, now),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7523,6 +7557,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "liveactivity": live_activity_view(),
         "notesummary": note_summary_view(),
         "notecorrect": note_correct_view(),
+        "flowhistory": flow_history_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -463,6 +463,26 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightFlowHistory {
+  headline: string
+  tone: string
+  icon: string
+  days: number
+  entries: number
+  today: number
+  titles: string[]
+  todayTitle: string
+  yesterdayTitle: string
+  olderTitle: string
+  found: number
+  firstLine: string
+  words: number
+  dayKey: string
+  apart: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightNoteCorrect {
   headline: string
   tone: string
@@ -4166,6 +4186,7 @@ export interface BotInsights {
   liveactivity: InsightLiveActivity
   notesummary: InsightNoteSummary
   notecorrect: InsightNoteCorrect
+  flowhistory: InsightFlowHistory
   routines: InsightRoutine[]
   usage: {
     used: number
