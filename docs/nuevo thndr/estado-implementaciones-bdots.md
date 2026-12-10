@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Ajustes de voz de Coucou (29 adiciones + UI en 4 clientes)
+
+`bdots_voice_settings.rs` añade 19 helpers y 10 constantes adaptados de
+`NotchBuddy/Sources/App/Voice/VoiceSettings.swift` de **Coucou**: las preferencias de la voz y sus permisos.
+Hablar y los subtítulos vienen activados, el idioma de respuesta es inglés y el de escucha automático; los dos
+son **independientes**, así que se puede hablar francés y recibir la respuesta en inglés. Un tono o una
+velocidad guardados como cero significan «nunca elegido», y ambos se mantienen dentro de su rango (0,8–1,6 y
+0,7–1,5). Da además la tabla de claves guardadas, el locale de respuesta, el motor y el tipo de voz, si la
+meteo puede pedirse (interruptor y ciudad), y el estado de los permisos de micrófono y reconocimiento con su
+etiqueta. El endpoint `botInsights` añade el campo `voicesettings`; la sección «Voice settings» se muestra en
+los cuatro clientes. **No repite** los lectores de voz de `bdots_voice_pick` ni las respuestas de
+`bdots_voice_answer`.
+
 ## Respuesta hablada de Coucou (27 adiciones + UI en 4 clientes)
 
 `bdots_voice_answer.rs` añade 20 helpers, 4 constantes y 3 tipos adaptados de la mitad de respuestas de

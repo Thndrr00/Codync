@@ -281,7 +281,8 @@ data class BotInsights(
     val flowlanguages: InsightFlowLanguages = InsightFlowLanguages(),
     val voicemail: InsightVoiceMail = InsightVoiceMail(),
     val voicetopics: InsightVoiceTopics = InsightVoiceTopics(),
-    val voiceanswer: InsightVoiceAnswer = InsightVoiceAnswer(),    val routines: List<InsightRoutine> = emptyList(),
+    val voiceanswer: InsightVoiceAnswer = InsightVoiceAnswer(),
+    val voicesettings: InsightVoiceSettings = InsightVoiceSettings(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -570,6 +571,25 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the voice preferences and permissions. */
+@Serializable
+data class InsightVoiceSettings(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val language: String = "", val locale: String = "", val french: Boolean = false,
+    val listen: String = "", val engine: String = "", val gender: String = "",
+    val rate: Double = 0.0, val pitch: Double = 0.0, val mic: String = "",
+    val speech: String = "", val allowed: Boolean = false, val keys: List<Key> = emptyList(),
+    val engines: List<String> = emptyList(), val answers: List<String> = emptyList(),
+    val listens: List<String> = emptyList(), val frenchLocale: String = "",
+    val unknownLanguage: String = "", val unknownListen: String = "", val malePitch: Double = 0.0,
+    val clampedRate: Double = 0.0, val speakDefault: Boolean = false,
+    val weatherReady: Boolean = false, val pitchKey: String = "", val micLabel: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Key(val name: String = "", val key: String = "")
+}
 
 /** A host-computed summary of the spoken answer to a question. */
 @Serializable

@@ -279,6 +279,7 @@ public struct BotInsights: Decodable, Sendable {
     public let voicemail: InsightVoiceMail
     public let voicetopics: InsightVoiceTopics
     public let voiceanswer: InsightVoiceAnswer
+    public let voicesettings: InsightVoiceSettings
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -789,6 +790,43 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the voice preferences and permissions.
+public struct InsightVoiceSettings: Decodable, Sendable {
+    public struct Key: Decodable, Sendable {
+        public let name: String
+        public let key: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let language: String
+    public let locale: String
+    public let french: Bool
+    public let listen: String
+    public let engine: String
+    public let gender: String
+    public let rate: Double
+    public let pitch: Double
+    public let mic: String
+    public let speech: String
+    public let allowed: Bool
+    public let keys: [Key]
+    public let engines: [String]
+    public let answers: [String]
+    public let listens: [String]
+    public let frenchLocale: String
+    public let unknownLanguage: String
+    public let unknownListen: String
+    public let malePitch: Double
+    public let clampedRate: Double
+    public let speakDefault: Bool
+    public let weatherReady: Bool
+    public let pitchKey: String
+    public let micLabel: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

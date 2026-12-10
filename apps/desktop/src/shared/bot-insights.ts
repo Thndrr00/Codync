@@ -463,6 +463,38 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightVoiceSettings {
+  headline: string
+  tone: string
+  icon: string
+  language: string
+  locale: string
+  french: boolean
+  listen: string
+  engine: string
+  gender: string
+  rate: number
+  pitch: number
+  mic: string
+  speech: string
+  allowed: boolean
+  keys: { name: string; key: string }[]
+  engines: string[]
+  answers: string[]
+  listens: string[]
+  frenchLocale: string
+  unknownLanguage: string
+  unknownListen: string
+  malePitch: number
+  clampedRate: number
+  speakDefault: boolean
+  weatherReady: boolean
+  pitchKey: string
+  micLabel: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightVoiceAnswer {
   headline: string
   tone: string
@@ -4500,6 +4532,7 @@ export interface BotInsights {
   voicemail: InsightVoiceMail
   voicetopics: InsightVoiceTopics
   voiceanswer: InsightVoiceAnswer
+  voicesettings: InsightVoiceSettings
   routines: InsightRoutine[]
   usage: {
     used: number

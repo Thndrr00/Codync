@@ -7666,6 +7666,44 @@ fn voice_answer_view() -> Value {
     })
 }
 
+/// The voice preferences and permissions, from Coucou's VoiceSettings.
+fn voice_settings_view() -> Value {
+    use crate::bdots_voice_settings as v;
+
+    let state = v::view("fr", "auto", "system", "female", 1.2, "granted", "granted");
+    json!({
+        "headline": format!("{} · {}", state["language"], state["engine"]),
+        "tone": if state["allowed"] == true { "good" } else { "warning" },
+        "icon": "speaker.wave.2",
+        "language": state["language"],
+        "locale": state["locale"],
+        "french": state["french"],
+        "listen": state["listen"],
+        "engine": state["engine"],
+        "gender": state["gender"],
+        "rate": state["rate"],
+        "pitch": state["pitch"],
+        "mic": state["mic"],
+        "speech": state["speech"],
+        "allowed": state["allowed"],
+        "keys": v::KEYS.iter().map(|(name, stored)| json!({ "name": name, "key": stored })).collect::<Vec<Value>>(),
+        "engines": v::ENGINES,
+        "answers": v::ANSWERS,
+        "listens": v::LISTENS,
+        "frenchLocale": v::answer_locale("fr"),
+        "unknownLanguage": v::answer_language_of(Some("de")),
+        "unknownListen": v::listen_language_of(Some("de")),
+        "malePitch": v::clamp_pitch(0.0, "male"),
+        "clampedRate": v::clamp_rate(9.0),
+        "speakDefault": v::default_on(None),
+        "weatherReady": v::weather_ready(true, "Annecy"),
+        "pitchKey": v::pitch_key("male"),
+        "micLabel": v::permission_label("undetermined"),
+        "line": state["line"],
+        "summary": v::summary("fr", "female", 1.2, "granted"),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7998,6 +8036,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "voicemail": voice_mail_view(),
         "voicetopics": voice_topics_view(),
         "voiceanswer": voice_answer_view(),
+        "voicesettings": voice_settings_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -661,6 +661,14 @@ import com.codync.android.design.*
                 row { ValueRow("Language", if (voiceanswer.french) "fr" else "en") }
                 row { ValueRow("Sessions", voiceanswer.sessions.toString()) }
             }
+            val voicesettings = insights.voicesettings
+            CardSection("Voice settings") {
+                row { Text(voicesettings.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Language", voicesettings.language) }
+                row { ValueRow("Listens", voicesettings.listen) }
+                row { ValueRow("Engine", voicesettings.engine) }
+                row { ValueRow("Microphone", voicesettings.mic) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

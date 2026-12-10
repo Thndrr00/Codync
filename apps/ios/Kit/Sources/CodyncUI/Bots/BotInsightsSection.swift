@@ -346,6 +346,10 @@ struct BotInsightsSection: View {
                     Text(voiceanswer.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text(voiceanswer.line).font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Service")): \(voiceanswer.service) · \(voiceanswer.french ? "fr" : "en")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let voicesettings = insights.voicesettings
+                    Text(voicesettings.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Language")): \(voicesettings.language) · \(L10n.tr("Listens")) \(voicesettings.listen)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Engine")): \(voicesettings.engine) · \(L10n.tr("Microphone")) \(voicesettings.mic)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

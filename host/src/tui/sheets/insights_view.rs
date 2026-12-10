@@ -810,6 +810,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let voicesettings = &data["voicesettings"];
+    if voicesettings.is_object() {
+        line(buf, &mut y, tr("Voice settings").into_owned(), t.bold.patch(t.panel));
+        let line_text = voicesettings["line"].as_str().unwrap_or("");
+        let mic = voicesettings["mic"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - mic {mic}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));
