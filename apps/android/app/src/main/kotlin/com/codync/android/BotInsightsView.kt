@@ -653,6 +653,14 @@ import com.codync.android.design.*
                 row { ValueRow("Action", if (voicetopics.action) "Yes" else "No") }
                 row { ValueRow("Service", if (voicetopics.service) "Yes" else "No") }
             }
+            val voiceanswer = insights.voiceanswer
+            CardSection("Spoken answer") {
+                row { Text(voiceanswer.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { Text(voiceanswer.line, style = Type.footnote, color = Palette.secondary) }
+                row { ValueRow("Service", voiceanswer.service) }
+                row { ValueRow("Language", if (voiceanswer.french) "fr" else "en") }
+                row { ValueRow("Sessions", voiceanswer.sessions.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

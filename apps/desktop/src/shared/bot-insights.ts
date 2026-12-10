@@ -463,6 +463,28 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightVoiceAnswer {
+  headline: string
+  tone: string
+  icon: string
+  topic: string
+  service: string
+  configured: boolean
+  french: boolean
+  sessions: number
+  services: { topic: string; name: string }[]
+  stripe: string
+  github: string
+  agents: string
+  weather: string
+  notConnected: string
+  stateText: string
+  weatherText: string
+  plural: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightVoiceTopics {
   headline: string
   tone: string
@@ -4477,6 +4499,7 @@ export interface BotInsights {
   flowlanguages: InsightFlowLanguages
   voicemail: InsightVoiceMail
   voicetopics: InsightVoiceTopics
+  voiceanswer: InsightVoiceAnswer
   routines: InsightRoutine[]
   usage: {
     used: number

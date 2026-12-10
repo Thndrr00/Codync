@@ -7624,6 +7624,48 @@ fn voice_topics_view() -> Value {
     })
 }
 
+/// The spoken answer to a question, from Coucou's VoiceAnswer.
+fn voice_answer_view() -> Value {
+    use crate::bdots_voice_answer as a;
+
+    let mut snapshot = a::Snapshot::default();
+    snapshot.stripe_balance = Some("1 240,00 €".to_owned());
+    snapshot.stripe_today = Some("98,00 €".to_owned());
+    snapshot.stripe_today_count = 2;
+    snapshot.stars = Some(12);
+    snapshot.repos = Some(4);
+    snapshot.open_prs = 2;
+    snapshot.failing_prs = 1;
+    snapshot.weather =
+        Some(a::Weather { city: "Annecy".to_owned(), now_temp: Some(12), code: 61, min: 8, max: 15, rain: Some(70) });
+    snapshot.sessions = vec![
+        ("alpha".to_owned(), "working".to_owned(), Some("running the tests".to_owned())),
+        ("beta".to_owned(), "idle".to_owned(), None),
+    ];
+    let state = a::view("stripe", &snapshot, false);
+    json!({
+        "headline": format!("{} · {}", state["service"], state["sessions"]),
+        "tone": if snapshot.configured { "good" } else { "warning" },
+        "icon": "waveform.and.mic",
+        "topic": state["topic"],
+        "service": state["service"],
+        "configured": state["configured"],
+        "french": state["french"],
+        "sessions": state["sessions"],
+        "services": a::SERVICE_NAMES.iter().map(|(topic, name)| json!({ "topic": topic, "name": name })).collect::<Vec<Value>>(),
+        "stripe": a::stripe_answer(&snapshot, false),
+        "github": a::github_answer(&snapshot, false),
+        "agents": a::agents_answer(&snapshot, false),
+        "weather": a::weather_answer("weatherToday", &snapshot, true),
+        "notConnected": a::not_connected("vercel", false),
+        "stateText": a::session_text("ratelimit", true),
+        "weatherText": a::weather_text(95, false),
+        "plural": a::plural(2, "payment", "payments"),
+        "line": state["line"],
+        "summary": a::summary("stripe", &snapshot, false),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7955,6 +7997,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "flowlanguages": flow_languages_view(),
         "voicemail": voice_mail_view(),
         "voicetopics": voice_topics_view(),
+        "voiceanswer": voice_answer_view(),
         "description": description,
         "model": model,
         "provider": provider,

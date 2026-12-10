@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Respuesta hablada de Coucou (27 adiciones + UI en 4 clientes)
+
+`bdots_voice_answer.rs` añade 20 helpers, 4 constantes y 3 tipos adaptados de la mitad de respuestas de
+`NotchBuddy/Sources/App/Voice/VoiceQuery.swift` de **Coucou**: el retrato desde el que se escribe la respuesta
+a una pregunta y una o dos frases por tema, en francés o inglés. Un servicio que nunca se conectó lo dice en
+vez de fingir; un despliegue fallido menciona cuándo fue el anterior en línea; un plan dice cuánto lleva usado
+de cada ventana; la meteo habla en códigos WMO. Incluye «aprobación pendiente» antes que las sesiones (y solo
+nombra tres), el estado de cada sesión en los dos idiomas, el plural correcto («1 payment» / «2 payments») y
+la lluvia solo desde el 30 %. El endpoint `botInsights` añade el campo `voiceanswer`; la sección «Spoken
+answer» se muestra en los cuatro clientes. **Reutiliza `bdots_voice_topics`** (que decide el tema) sin repetir
+la detección.
+
 ## Tema de la pregunta de Coucou (28 adiciones + UI en 4 clientes)
 
 `bdots_voice_topics.rs` añade 18 helpers y 10 constantes adaptados de la mitad de preguntas de

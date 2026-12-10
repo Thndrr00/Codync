@@ -280,7 +280,8 @@ data class BotInsights(
     val modeldownload: InsightModelDownload = InsightModelDownload(),
     val flowlanguages: InsightFlowLanguages = InsightFlowLanguages(),
     val voicemail: InsightVoiceMail = InsightVoiceMail(),
-    val voicetopics: InsightVoiceTopics = InsightVoiceTopics(),    val routines: List<InsightRoutine> = emptyList(),
+    val voicetopics: InsightVoiceTopics = InsightVoiceTopics(),
+    val voiceanswer: InsightVoiceAnswer = InsightVoiceAnswer(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -569,6 +570,21 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the spoken answer to a question. */
+@Serializable
+data class InsightVoiceAnswer(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val topic: String = "", val service: String = "", val configured: Boolean = false,
+    val french: Boolean = false, val sessions: Long = 0, val services: List<Service> = emptyList(),
+    val stripe: String = "", val github: String = "", val agents: String = "",
+    val weather: String = "", val notConnected: String = "", val stateText: String = "",
+    val weatherText: String = "", val plural: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Service(val topic: String = "", val name: String = "")
+}
 
 /** A host-computed summary of the topic of a spoken question. */
 @Serializable
