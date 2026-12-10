@@ -861,6 +861,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let whatsapprest = &data["whatsapprest"];
+    if whatsapprest.is_object() {
+        line(buf, &mut y, tr("WhatsApp link").into_owned(), t.bold.patch(t.panel));
+        let link = whatsapprest["link"].as_str().unwrap_or("");
+        let version = whatsapprest["version"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{link} - {version}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

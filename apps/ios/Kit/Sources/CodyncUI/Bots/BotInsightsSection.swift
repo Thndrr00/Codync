@@ -366,6 +366,10 @@ struct BotInsightsSection: View {
                     Text(whatsappgateway.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Verified")): \(whatsappgateway.verified ? L10n.tr("Yes") : L10n.tr("No")) · \(whatsappgateway.media ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Chat")): \(whatsappgateway.chat ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let whatsapprest = insights.whatsapprest
+                    Text(whatsapprest.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Device")): \(whatsapprest.device ?? "—") · \(L10n.tr("Link")) \(whatsapprest.link ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Version")): \(whatsapprest.version ?? "—") · \(whatsapprest.zip ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

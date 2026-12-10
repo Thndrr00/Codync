@@ -7870,6 +7870,54 @@ fn whatsapp_gateway_view() -> Value {
     })
 }
 
+/// What the WhatsApp gateways answer to their calls, from Coucou's WhatsAppGateway.
+fn whatsapp_rest_view() -> Value {
+    use crate::bdots_whatsapp_rest as r;
+
+    let devices = json!({
+        "results": [
+            {"id": "first", "state": "connecting", "jid": "111@s.whatsapp.net"},
+            {"id": "second", "state": "logged_in", "jid": "222@s.whatsapp.net"}
+        ]
+    });
+    let release = json!({
+        "tag_name": "v8.5.0",
+        "assets": [
+            {"name": "whatsapp_8.5.0_darwin_arm64.zip", "browser_download_url": "https://github.com/a/b.zip", "size": 1234, "digest": "sha256:aaaa"},
+            {"name": "checksums-macos.txt", "browser_download_url": "https://github.com/a/d.txt", "size": 90}
+        ]
+    });
+    let messages = json!({"results": {"chat_info": {"name": "Team"}, "data": [
+        {"id": "m1", "chat_jid": "1@g.us", "sender_display_name": "Tana", "content": "hi", "media_type": "document", "filename": "a.pdf"}
+    ]}});
+    let state = r::view(&devices, &release);
+    let assets = r::release(&release).map(|(_, assets)| assets).unwrap_or_default();
+    let picked = r::pick(&assets, "arm64");
+    json!({
+        "headline": format!("{} · {}", state["link"], state["version"]),
+        "tone": if state["link"] == "connected" { "good" } else { "warning" },
+        "icon": "server.rack",
+        "device": state["device"],
+        "link": state["link"],
+        "me": state["me"],
+        "chats": state["chats"],
+        "version": state["version"],
+        "assets": state["assets"],
+        "links": r::LINKS,
+        "qrPath": r::qr_path(&json!({"results": {"qr_link": "http://127.0.0.1:3000/qr/abc.png", "qr_duration": 45}})).map(|(path, seconds)| json!({"path": path, "seconds": seconds})),
+        "launch": r::launch_arguments(r::DEFAULT_PORT),
+        "errorCode": r::error_code(&json!({"code": "ALREADY_LOGGED_IN"})),
+        "zip": picked.map(|(zip, _)| zip.name.clone()),
+        "checksum": picked.and_then(|(zip, checksums)| r::expected_sha256(zip, Some(&format!("{}  {}", "b".repeat(64), zip.name)))),
+        "binary": r::binary_name("arm64"),
+        "allowed": r::allowed_host(Some("objects.githubusercontent.com")),
+        "stored": r::messages(&messages, None).into_iter().map(|stored| stored.message.media.kind).collect::<Vec<String>>(),
+        "openwa": { "link": r::openwa_status("qr_ready", None).0 },
+        "line": state["line"],
+        "summary": r::summary("connected", 2, 2),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8207,6 +8255,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "voiceparse": voice_parse_view(),
         "voiceweb": voice_web_view(),
         "whatsappgateway": whatsapp_gateway_view(),
+        "whatsapprest": whatsapp_rest_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Llamadas de la pasarela de WhatsApp de Coucou (30 adiciones + UI en 4 clientes)
+
+`bdots_whatsapp_rest.rs` añade 20 helpers, 8 constantes y 2 tipos adaptados de la mitad REST de
+`NotchBuddy/Sources/App/WhatsAppGateway.swift` de **Coucou**: lo que GOWA y OpenWA contestan al preguntarles por
+su dispositivo, su QR, sus chats y sus mensajes, y qué release de GOWA encaja en este Mac. El dispositivo es
+**el que tiene sesión iniciada** si lo hay, si no el primero; un enlace sin JID está esperando su QR, y el QR
+se pide **a la propia pasarela**, nunca a otro host que nombre el enlace. El checksum de una release sale del
+archivo de checksums si nombra el fichero, si no del digest de GitHub, y **solo GitHub puede servir la
+descarga**. Da también los argumentos de arranque (local, ese puerto, sin guardar medios), el código de error
+de una llamada rechazada, las sesiones de OpenWA con su QR en base64, y reutiliza los tipos `Incoming` y
+`Media` de `bdots_whatsapp_gateway` para los mensajes guardados. El endpoint `botInsights` añade el campo
+`whatsapprest`; la sección «WhatsApp link» se muestra en los cuatro clientes.
+
 ## Pasarela de WhatsApp de Coucou (23 adiciones + UI en 4 clientes)
 
 `bdots_whatsapp_gateway.rs` añade 17 helpers, 4 constantes y 2 tipos adaptados de

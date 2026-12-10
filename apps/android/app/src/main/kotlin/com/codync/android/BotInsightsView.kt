@@ -701,6 +701,14 @@ import com.codync.android.design.*
                 row { ValueRow("Media", whatsappgateway.media ?: "—") }
                 row { ValueRow("Chat", whatsappgateway.chat ?: "—") }
             }
+            val whatsapprest = insights.whatsapprest
+            CardSection("WhatsApp link") {
+                row { Text(whatsapprest.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Device", whatsapprest.device ?: "—") }
+                row { ValueRow("Link", whatsapprest.link ?: "—") }
+                row { ValueRow("Version", whatsapprest.version ?: "—") }
+                row { ValueRow("Zip", whatsapprest.zip ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

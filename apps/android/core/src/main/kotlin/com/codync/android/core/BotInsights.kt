@@ -286,7 +286,8 @@ data class BotInsights(
     val turnsnapshot: InsightTurnSnapshot = InsightTurnSnapshot(),
     val voiceparse: InsightVoiceParse = InsightVoiceParse(),
     val voiceweb: InsightVoiceWeb = InsightVoiceWeb(),
-    val whatsappgateway: InsightWhatsappGateway = InsightWhatsappGateway(),    val routines: List<InsightRoutine> = emptyList(),
+    val whatsappgateway: InsightWhatsappGateway = InsightWhatsappGateway(),
+    val whatsapprest: InsightWhatsappRest = InsightWhatsappRest(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -575,6 +576,26 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of what the WhatsApp gateways answer to their calls. */
+@Serializable
+data class InsightWhatsappRest(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val device: String? = null, val link: String? = null, val me: String? = null,
+    val chats: Long = 0, val version: String? = null, val assets: Long? = null,
+    val links: List<String> = emptyList(), val qrPath: QR? = null,
+    val launch: List<String> = emptyList(), val errorCode: String? = null,
+    val zip: String? = null, val checksum: String? = null, val binary: String = "",
+    val allowed: Boolean = false, val stored: List<String> = emptyList(),
+    val openwa: OpenWA = OpenWA(), val line: Long = 0,
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class QR(val path: String = "", val seconds: Long = 0)
+
+    @Serializable
+    data class OpenWA(val link: String = "")
+}
 
 /** A host-computed summary of what the WhatsApp gateways send. */
 @Serializable
