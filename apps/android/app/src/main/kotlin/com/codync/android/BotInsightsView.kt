@@ -645,6 +645,14 @@ import com.codync.android.design.*
                 row { ValueRow("File", voicemail.file ?: "—") }
                 row { ValueRow("Folder", voicemail.folder ?: "—") }
             }
+            val voicetopics = insights.voicetopics
+            CardSection("Spoken question") {
+                row { Text(voicetopics.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Topic", voicetopics.label) }
+                row { ValueRow("Question", if (voicetopics.question) "Yes" else "No") }
+                row { ValueRow("Action", if (voicetopics.action) "Yes" else "No") }
+                row { ValueRow("Service", if (voicetopics.service) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

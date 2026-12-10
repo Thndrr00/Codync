@@ -7585,6 +7585,45 @@ fn voice_mail_view() -> Value {
     })
 }
 
+/// The topic of a spoken question, from Coucou's VoiceQuery.
+fn voice_topics_view() -> Value {
+    use crate::bdots_voice_topics as t;
+
+    let github = t::view("combien d etoiles sur GitHub ?");
+    let weather = t::view("meteo demain ?");
+    let command = t::view("ajoute GitHub");
+    json!({
+        "headline": format!("{} · {}", github["label"], t::TOPICS.len()),
+        "tone": if github["known"] == true { "good" } else { "secondary" },
+        "icon": "questionmark.bubble",
+        "question": github["question"],
+        "action": github["action"],
+        "topic": github["topic"],
+        "label": github["label"],
+        "known": github["known"],
+        "weather": github["weather"],
+        "when": github["when"],
+        "plan": github["plan"],
+        "planKind": github["planKind"],
+        "service": github["service"],
+        "topics": t::TOPICS,
+        "labels": t::TOPIC_LABELS.iter().map(|(topic, label)| json!({ "topic": topic, "label": label })).collect::<Vec<Value>>(),
+        "weatherTopic": weather["topic"],
+        "weatherWhen": weather["when"],
+        "commandTopic": command["topic"],
+        "commandLine": command["line"],
+        "codexPlan": t::topic_of("combien me reste t il de quota Codex ?"),
+        "sentMail": t::topic_of("combien de mails envoyes ?"),
+        "music": t::topic_of("quelle chanson passe ?"),
+        "pills": t::topic_of("combien de pilules ?"),
+        "namedOnly": t::named_topic("mon deploiement Vercel est pret"),
+        "isService": t::is_service("vercel"),
+        "planKindOf": t::plan_kind("claudePlan"),
+        "line": github["line"],
+        "summary": t::summary(github["topic"].as_str()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7915,6 +7954,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "modeldownload": model_download_view(),
         "flowlanguages": flow_languages_view(),
         "voicemail": voice_mail_view(),
+        "voicetopics": voice_topics_view(),
         "description": description,
         "model": model,
         "provider": provider,

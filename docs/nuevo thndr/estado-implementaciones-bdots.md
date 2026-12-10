@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Tema de la pregunta de Coucou (28 adiciones + UI en 4 clientes)
+
+`bdots_voice_topics.rs` añade 18 helpers y 10 constantes adaptados de la mitad de preguntas de
+`NotchBuddy/Sources/App/Voice/VoiceQuery.swift` de **Coucou**: de qué habla una pregunta dictada —la meteo,
+Stripe, GitHub, un despliegue, un plan, la música— para poder buscarla y responder. Una frase que empieza con
+un verbo de acción **sigue siendo un comando** («añade GitHub»), nunca una pregunta; la meteo se basta sola
+(«¿il pleut ?»), y los demás temas necesitan una palabra interrogativa o un signo de interrogación. Los planes
+se separan en el de Claude y el de Codex, y los números de correo significan Resend solo si se pregunta cuántos
+se enviaron. El endpoint `botInsights` añade el campo `voicetopics`; la sección «Spoken question» se muestra en
+los cuatro clientes. **Reutiliza `bdots_entity_resolve::normalise`** para plegar mayúsculas y acentos,
+**`bdots_flow_text::contains_phrase`** para la coincidencia por palabras enteras, y no repite el lector de
+correo de `bdots_voice_mail`.
+
 ## Correo dictado de Coucou (30 adiciones + UI en 4 clientes)
 
 `bdots_voice_mail.rs` añade 21 helpers, 8 constantes y 1 tipo adaptados de la mitad de correo de

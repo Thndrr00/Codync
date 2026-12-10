@@ -277,6 +277,7 @@ public struct BotInsights: Decodable, Sendable {
     public let modeldownload: InsightModelDownload
     public let flowlanguages: InsightFlowLanguages
     public let voicemail: InsightVoiceMail
+    public let voicetopics: InsightVoiceTopics
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -787,6 +788,42 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the topic of a spoken question.
+public struct InsightVoiceTopics: Decodable, Sendable {
+    public struct Label: Decodable, Sendable {
+        public let topic: String
+        public let label: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let question: Bool
+    public let action: Bool
+    public let topic: String?
+    public let label: String
+    public let known: Bool
+    public let weather: Bool
+    public let when: String
+    public let plan: Bool
+    public let planKind: String
+    public let service: Bool
+    public let topics: [String]
+    public let labels: [Label]
+    public let weatherTopic: String?
+    public let weatherWhen: String
+    public let commandTopic: String?
+    public let commandLine: String
+    public let codexPlan: String?
+    public let sentMail: String?
+    public let music: String?
+    public let pills: String?
+    public let namedOnly: String?
+    public let isService: Bool
+    public let planKindOf: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

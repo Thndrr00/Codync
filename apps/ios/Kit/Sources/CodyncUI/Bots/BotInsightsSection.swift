@@ -338,6 +338,10 @@ struct BotInsightsSection: View {
                     Text(voicemail.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("To")): \(voicemail.recipient.isEmpty ? "—" : voicemail.recipient) · \(voicemail.subject ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("File")): \(voicemail.file ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let voicetopics = insights.voicetopics
+                    Text(voicetopics.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Topic")): \(voicetopics.label)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Question")): \(voicetopics.question ? L10n.tr("Yes") : L10n.tr("No")) · \(L10n.tr("Service")) \(voicetopics.service ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

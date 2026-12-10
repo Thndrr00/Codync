@@ -463,6 +463,37 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightVoiceTopics {
+  headline: string
+  tone: string
+  icon: string
+  question: boolean
+  action: boolean
+  topic: string | null
+  label: string
+  known: boolean
+  weather: boolean
+  when: string
+  plan: boolean
+  planKind: string
+  service: boolean
+  topics: string[]
+  labels: { topic: string; label: string }[]
+  weatherTopic: string | null
+  weatherWhen: string
+  commandTopic: string | null
+  commandLine: string
+  codexPlan: string | null
+  sentMail: string | null
+  music: string | null
+  pills: string | null
+  namedOnly: string | null
+  isService: boolean
+  planKindOf: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightVoiceMail {
   headline: string
   tone: string
@@ -4445,6 +4476,7 @@ export interface BotInsights {
   modeldownload: InsightModelDownload
   flowlanguages: InsightFlowLanguages
   voicemail: InsightVoiceMail
+  voicetopics: InsightVoiceTopics
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -279,7 +279,8 @@ data class BotInsights(
     val pillframe: InsightPillFrame = InsightPillFrame(),
     val modeldownload: InsightModelDownload = InsightModelDownload(),
     val flowlanguages: InsightFlowLanguages = InsightFlowLanguages(),
-    val voicemail: InsightVoiceMail = InsightVoiceMail(),    val routines: List<InsightRoutine> = emptyList(),
+    val voicemail: InsightVoiceMail = InsightVoiceMail(),
+    val voicetopics: InsightVoiceTopics = InsightVoiceTopics(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -568,6 +569,26 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the topic of a spoken question. */
+@Serializable
+data class InsightVoiceTopics(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val question: Boolean = false, val action: Boolean = false, val topic: String? = null,
+    val label: String = "", val known: Boolean = false, val weather: Boolean = false,
+    @kotlinx.serialization.SerialName("when") val whenText: String = "",
+    val plan: Boolean = false, val planKind: String = "",
+    val service: Boolean = false, val topics: List<String> = emptyList(),
+    val labels: List<Label> = emptyList(), val weatherTopic: String? = null,
+    val weatherWhen: String = "", val commandTopic: String? = null, val commandLine: String = "",
+    val codexPlan: String? = null, val sentMail: String? = null, val music: String? = null,
+    val pills: String? = null, val namedOnly: String? = null, val isService: Boolean = false,
+    val planKindOf: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Label(val topic: String = "", val label: String = "")
+}
 
 /** A host-computed summary of a spoken mail request. */
 @Serializable
