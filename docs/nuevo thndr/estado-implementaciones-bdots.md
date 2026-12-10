@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Descarga del modelo de voz de Coucou (23 adiciones + UI en 4 clientes)
+
+`bdots_model_download.rs` añade 16 helpers, 6 constantes y 1 tipo adaptados de `Parakeet.swift` (`State`) y
+`FlowHubSettings.swift` (`HubRecognitionSettings`) de **Coucou**: el modelo de voz que se descarga una vez y la
+fila que cuenta cómo va. Sus cinco estados —no soportado en este Mac, ausente, descargando con fracción,
+listo o fallido— tienen cada uno su etiqueta, su color, su icono y **el único botón que tiene sentido**
+(descargar, quitar o reintentar). Mientras Parakeet no está listo se usa el reconocimiento del Mac y la fila lo
+dice; y **un estado desconocido se lee como ausente**, para que la página nunca se rompa con un valor que no
+esperaba. Da además el porcentaje de descarga, la línea de fallo con su motivo y la lista de estados y
+acciones. El endpoint `botInsights` añade el campo `modeldownload`; la sección «Speech model» se muestra en
+los cuatro clientes. **Reutiliza `bdots_flow_settings`** (qué motor se eligió) y no repite los catálogos de
+modelos de `bdots_model_catalog` ni `bdots_model_prefs`, que son de modelos de lenguaje.
+
 ## Forma de la píldora de Coucou (28 adiciones + UI en 4 clientes)
 
 `bdots_pill_frame.rs` añade 15 helpers, 12 constantes y 1 tipo adaptados de

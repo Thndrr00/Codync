@@ -168,6 +168,7 @@ mod bdots_mochi_desktop;
 mod bdots_mochi_geometry;
 mod bdots_mochi_troupe;
 mod bdots_model_catalog;
+mod bdots_model_download;
 mod bdots_model_prefs;
 mod bdots_more;
 mod bdots_no_ai;

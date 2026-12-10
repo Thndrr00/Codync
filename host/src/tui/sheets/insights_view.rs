@@ -760,6 +760,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let modeldownload = &data["modeldownload"];
+    if modeldownload.is_object() {
+        line(buf, &mut y, tr("Speech model").into_owned(), t.bold.patch(t.panel));
+        let label = modeldownload["label"].as_str().unwrap_or("");
+        let languages = modeldownload["languages"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{label} - {languages} langs"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

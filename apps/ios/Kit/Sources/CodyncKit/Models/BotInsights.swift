@@ -274,6 +274,7 @@ public struct BotInsights: Decodable, Sendable {
     public let dictionary: InsightDictionary
     public let mochitroupe: InsightMochiTroupe
     public let pillframe: InsightPillFrame
+    public let modeldownload: InsightModelDownload
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -786,6 +787,42 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the speech model's download row.
+public struct InsightModelDownload: Decodable, Sendable {
+    public struct Label: Decodable, Sendable {
+        public let state: String
+        public let label: String
+    }
+    public struct Action: Decodable, Sendable {
+        public let state: String
+        public let action: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let state: String
+    public let known: Bool
+    public let label: String
+    public let action: String
+    public let ready: Bool
+    public let needs: Bool
+    public let percent: String?
+    public let error: String?
+    public let languages: Int
+    public let model: String
+    public let states: [String]
+    public let labels: [Label]
+    public let actions: [Action]
+    public let failedLine: String
+    public let unknownState: String
+    public let readyLabel: String
+    public let fallback: String
+    public let fallbackApple: String
+    public let line: String
+    public let summary: [InsightSummaryRow]
+    public let failedSummary: [InsightSummaryRow]
 }
 
 /// A host-computed summary of the pill's shape and its dots.

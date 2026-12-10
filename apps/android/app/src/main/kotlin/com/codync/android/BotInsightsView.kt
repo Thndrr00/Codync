@@ -621,6 +621,14 @@ import com.codync.android.design.*
                 row { ValueRow("Bars", pillframe.bars.toString()) }
                 row { ValueRow("Announcement", pillframe.announcement ?: "—") }
             }
+            val modeldownload = insights.modeldownload
+            CardSection("Speech model") {
+                row { Text(modeldownload.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("State", modeldownload.state) }
+                row { ValueRow("Action", modeldownload.action) }
+                row { ValueRow("Languages", modeldownload.languages.toString()) }
+                row { ValueRow("Model", modeldownload.model) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

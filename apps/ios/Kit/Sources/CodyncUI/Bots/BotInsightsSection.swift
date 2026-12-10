@@ -325,7 +325,11 @@ struct BotInsightsSection: View {
                     let pillframe = insights.pillframe
                     Text(pillframe.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Size")): \(pillframe.width) × \(pillframe.height)").font(.footnote).foregroundStyle(Palette.secondary)
-                    Text("\(L10n.tr("Bars")): \(pillframe.bars) · \(L10n.tr("Announcement")) \(pillframe.announcement ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
+                    Text("\(L10n.tr("Bars")): \(pillframe.bars) · \(L10n.tr("Announcement")) \(pillframe.announcement ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let modeldownload = insights.modeldownload
+                    Text(modeldownload.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("State")): \(modeldownload.state) · \(L10n.tr("Action")) \(modeldownload.action)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Languages")): \(modeldownload.languages)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Rule")): \(powerlid.rule ? L10n.tr("Installed") : L10n.tr("None"))").font(.footnote).foregroundStyle(Palette.tertiary)

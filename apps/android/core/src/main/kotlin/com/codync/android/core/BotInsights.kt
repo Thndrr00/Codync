@@ -276,7 +276,8 @@ data class BotInsights(
     val flowsettings: InsightFlowSettings = InsightFlowSettings(),
     val dictionary: InsightDictionary = InsightDictionary(),
     val mochitroupe: InsightMochiTroupe = InsightMochiTroupe(),
-    val pillframe: InsightPillFrame = InsightPillFrame(),    val routines: List<InsightRoutine> = emptyList(),
+    val pillframe: InsightPillFrame = InsightPillFrame(),
+    val modeldownload: InsightModelDownload = InsightModelDownload(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -565,6 +566,27 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the speech model's download row. */
+@Serializable
+data class InsightModelDownload(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val state: String = "", val known: Boolean = false, val label: String = "",
+    val action: String = "", val ready: Boolean = false, val needs: Boolean = false,
+    val percent: String? = null, val error: String? = null, val languages: Long = 0,
+    val model: String = "", val states: List<String> = emptyList(),
+    val labels: List<Label> = emptyList(), val actions: List<Action> = emptyList(),
+    val failedLine: String = "", val unknownState: String = "", val readyLabel: String = "",
+    val fallback: String = "", val fallbackApple: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+    val failedSummary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Label(val state: String = "", val label: String = "")
+
+    @Serializable
+    data class Action(val state: String = "", val action: String = "")
+}
 
 /** A host-computed summary of the pill's shape and its dots. */
 @Serializable

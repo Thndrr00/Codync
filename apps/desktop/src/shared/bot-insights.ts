@@ -463,6 +463,33 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightModelDownload {
+  headline: string
+  tone: string
+  icon: string
+  state: string
+  known: boolean
+  label: string
+  action: string
+  ready: boolean
+  needs: boolean
+  percent: string | null
+  error: string | null
+  languages: number
+  model: string
+  states: string[]
+  labels: { state: string; label: string }[]
+  actions: { state: string; action: string }[]
+  failedLine: string
+  unknownState: string
+  readyLabel: string
+  fallback: string
+  fallbackApple: string
+  line: string
+  summary: { key: string; value: string }[]
+  failedSummary: { key: string; value: string }[]
+}
+
 export interface InsightPillFrame {
   headline: string
   tone: string
@@ -4363,6 +4390,7 @@ export interface BotInsights {
   dictionary: InsightDictionary
   mochitroupe: InsightMochiTroupe
   pillframe: InsightPillFrame
+  modeldownload: InsightModelDownload
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -7483,6 +7483,41 @@ fn pill_frame_view() -> Value {
     })
 }
 
+/// The speech model's download row, from Coucou's Parakeet and HubRecognitionSettings.
+fn model_download_view() -> Value {
+    use crate::bdots_model_download as m;
+
+    let downloading = m::Download { state: "downloading".to_owned(), fraction: Some(0.426), error: None };
+    let failed = m::Download { state: "failed".to_owned(), fraction: None, error: Some("no network".to_owned()) };
+    let view = m::view(&downloading);
+    json!({
+        "headline": format!("{} · {}", view["label"], view["percent"]),
+        "tone": view["tone"],
+        "icon": view["icon"],
+        "state": view["state"],
+        "known": view["known"],
+        "label": view["label"],
+        "action": view["action"],
+        "ready": view["ready"],
+        "needs": view["needs"],
+        "percent": view["percent"],
+        "error": view["error"],
+        "languages": view["languages"],
+        "model": m::MODEL,
+        "states": m::MODEL_STATES,
+        "labels": m::LABELS.iter().map(|(state, label)| json!({ "state": state, "label": label })).collect::<Vec<Value>>(),
+        "actions": m::ACTIONS.iter().map(|(state, action)| json!({ "state": state, "action": action })).collect::<Vec<Value>>(),
+        "failedLine": m::failure_line("no network"),
+        "unknownState": m::download_state(&json!({"state": "paused"})),
+        "readyLabel": m::download_line("ready", None),
+        "fallback": m::model_fallback_line("missing", "parakeet"),
+        "fallbackApple": m::model_fallback_line("missing", "apple"),
+        "line": view["line"],
+        "summary": m::summary(&downloading),
+        "failedSummary": m::summary(&failed),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7810,6 +7845,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "dictionary": flow_dictionary_view(),
         "mochitroupe": mochi_troupe_view(),
         "pillframe": pill_frame_view(),
+        "modeldownload": model_download_view(),
         "description": description,
         "model": model,
         "provider": provider,
