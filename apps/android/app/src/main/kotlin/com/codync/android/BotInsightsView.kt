@@ -613,6 +613,14 @@ import com.codync.android.design.*
                 row { ValueRow("Meeting", mochitroupe.line) }
                 row { ValueRow("Speed", "${mochitroupe.speed.getOrNull(0) ?: 0.0}–${mochitroupe.speed.getOrNull(1) ?: 0.0}/s") }
             }
+            val pillframe = insights.pillframe
+            CardSection("Pill frame") {
+                row { Text(pillframe.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Phase", pillframe.phase) }
+                row { ValueRow("Size", "${pillframe.width} × ${pillframe.height}") }
+                row { ValueRow("Bars", pillframe.bars.toString()) }
+                row { ValueRow("Announcement", pillframe.announcement ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -7439,6 +7439,50 @@ fn mochi_troupe_view() -> Value {
     })
 }
 
+/// The pill's shape and its dots, from Coucou's FlowPill.
+fn pill_frame_view() -> Value {
+    use crate::bdots_pill_frame as p;
+
+    let announcement = p::Announcement {
+        symbol: "checkmark.circle.fill".to_owned(),
+        tint: "#34D399".to_owned(),
+        text: "The notes are ready".to_owned(),
+        action: Some("Open".to_owned()),
+        quote: None,
+    };
+    let state = p::state("listening", "bottom", Some(&announcement));
+    let count = crate::bdots_dictation_keys::BANDS.0;
+    let values = vec![0.0; count];
+    let frame = p::smooth_frame(&values, Some(&vec![0.8; count]), false, 2.0, 1.0 / 60.0);
+    json!({
+        "headline": format!("{} · {}", state["phase"], state["edge"]),
+        "tone": if state["active"] == true { "accent" } else { "secondary" },
+        "icon": "capsule.portrait",
+        "phase": state["phase"],
+        "active": state["active"],
+        "edge": state["edge"],
+        "vertical": state["vertical"],
+        "width": state["width"],
+        "height": state["height"],
+        "panelWidth": state["panelWidth"],
+        "panelHeight": state["panelHeight"],
+        "bars": state["bars"],
+        "announcement": state["announcement"],
+        "phases": p::PHASES,
+        "edges": p::EDGES,
+        "resting": [p::RESTING.0, p::RESTING.1],
+        "open": [p::OPEN.0, p::OPEN.1],
+        "barsLength": p::bars_length(),
+        "barTop": p::bar_height(1.0),
+        "messageWidth": p::message_width(120.0),
+        "quoteWidth": p::quote_width(10.0),
+        "thinking": p::think_goal(0.4, 2),
+        "frame": frame,
+        "line": p::announcement_line(&announcement),
+        "summary": p::summary("listening", "bottom", count),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7765,6 +7809,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "flowsettings": flow_settings_view(),
         "dictionary": flow_dictionary_view(),
         "mochitroupe": mochi_troupe_view(),
+        "pillframe": pill_frame_view(),
         "description": description,
         "model": model,
         "provider": provider,

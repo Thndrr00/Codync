@@ -273,6 +273,7 @@ public struct BotInsights: Decodable, Sendable {
     public let flowsettings: InsightFlowSettings
     public let dictionary: InsightDictionary
     public let mochitroupe: InsightMochiTroupe
+    public let pillframe: InsightPillFrame
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -783,6 +784,35 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the pill's shape and its dots.
+public struct InsightPillFrame: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let phase: String
+    public let active: Bool
+    public let edge: String
+    public let vertical: Bool
+    public let width: Double
+    public let height: Double
+    public let panelWidth: Double
+    public let panelHeight: Double
+    public let bars: Int
+    public let announcement: String?
+    public let phases: [String]
+    public let edges: [String]
+    public let resting: [Double]
+    public let open: [Double]
+    public let barsLength: Double
+    public let barTop: Double
+    public let messageWidth: Double
+    public let quoteWidth: Double
+    public let thinking: Double
+    public let frame: [Double]
     public let line: String
     public let summary: [InsightSummaryRow]
 }

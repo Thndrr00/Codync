@@ -463,6 +463,34 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightPillFrame {
+  headline: string
+  tone: string
+  icon: string
+  phase: string
+  active: boolean
+  edge: string
+  vertical: boolean
+  width: number
+  height: number
+  panelWidth: number
+  panelHeight: number
+  bars: number
+  announcement: string | null
+  phases: string[]
+  edges: string[]
+  resting: number[]
+  open: number[]
+  barsLength: number
+  barTop: number
+  messageWidth: number
+  quoteWidth: number
+  thinking: number
+  frame: number[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightMochiTroupe {
   headline: string
   tone: string
@@ -4334,6 +4362,7 @@ export interface BotInsights {
   flowsettings: InsightFlowSettings
   dictionary: InsightDictionary
   mochitroupe: InsightMochiTroupe
+  pillframe: InsightPillFrame
   routines: InsightRoutine[]
   usage: {
     used: number

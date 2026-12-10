@@ -275,7 +275,8 @@ data class BotInsights(
     val insightbars: InsightChartBars = InsightChartBars(),
     val flowsettings: InsightFlowSettings = InsightFlowSettings(),
     val dictionary: InsightDictionary = InsightDictionary(),
-    val mochitroupe: InsightMochiTroupe = InsightMochiTroupe(),    val routines: List<InsightRoutine> = emptyList(),
+    val mochitroupe: InsightMochiTroupe = InsightMochiTroupe(),
+    val pillframe: InsightPillFrame = InsightPillFrame(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -563,6 +564,21 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the pill's shape and its dots. */
+@Serializable
+data class InsightPillFrame(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val phase: String = "", val active: Boolean = false, val edge: String = "",
+    val vertical: Boolean = false, val width: Double = 0.0, val height: Double = 0.0,
+    val panelWidth: Double = 0.0, val panelHeight: Double = 0.0, val bars: Long = 0,
+    val announcement: String? = null, val phases: List<String> = emptyList(),
+    val edges: List<String> = emptyList(), val resting: List<Double> = emptyList(),
+    val open: List<Double> = emptyList(), val barsLength: Double = 0.0,
+    val barTop: Double = 0.0, val messageWidth: Double = 0.0, val quoteWidth: Double = 0.0,
+    val thinking: Double = 0.0, val frame: List<Double> = emptyList(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of the walkers of the Mochi troupe. */

@@ -750,6 +750,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let pillframe = &data["pillframe"];
+    if pillframe.is_object() {
+        line(buf, &mut y, tr("Pill frame").into_owned(), t.bold.patch(t.panel));
+        let phase = pillframe["phase"].as_str().unwrap_or("");
+        let width = pillframe["width"].as_f64().unwrap_or(0.0);
+        let height = pillframe["height"].as_f64().unwrap_or(0.0);
+        line(buf, &mut y, format!("{phase} - {width:.0}x{height:.0}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

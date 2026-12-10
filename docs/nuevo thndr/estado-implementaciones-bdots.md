@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Forma de la píldora de Coucou (28 adiciones + UI en 4 clientes)
+
+`bdots_pill_frame.rs` añade 15 helpers, 12 constantes y 1 tipo adaptados de
+`NotchBuddy/Sources/App/FlowPill.swift` de **Coucou**: la píldora del borde de la pantalla y los puntos que
+siguen la voz. Los puntos se acercan al micrófono **rápido al subir y más despacio al bajar**, con un toque de
+vida para que un sonido constante no los congele; mientras el Mac convierte la voz en palabras ondulan con su
+propia ola pequeña. Da además la forma de la píldora —tumbada en el borde inferior y de pie en los laterales,
+con intercambio de ancho y alto—, el panel que la contiene, el ancho de un mensaje y de una tarjeta de cita
+(entre 260 y 400), y el tamaño de la fila de nueve puntos. El endpoint `botInsights` añade el campo
+`pillframe`; la sección «Pill frame» se muestra en los cuatro clientes. **Reutiliza
+`bdots_dictation_keys`** (las nueve bandas y sus niveles) y no repite `bdots_pill_colors` ni
+`bdots_pill_sessions`.
+
 ## Pandilla de Mochis de Coucou (28 adiciones + UI en 4 clientes)
 
 `bdots_mochi_troupe.rs` añade 14 helpers, 13 constantes y 1 tipo adaptados de

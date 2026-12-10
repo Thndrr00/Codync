@@ -191,6 +191,7 @@ mod bdots_phone_notify;
 mod bdots_phone_push;
 mod bdots_picker;
 mod bdots_pill_colors;
+mod bdots_pill_frame;
 mod bdots_pill_sessions;
 mod bdots_pills;
 mod bdots_plan;
