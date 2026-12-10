@@ -271,6 +271,7 @@ public struct BotInsights: Decodable, Sendable {
     public let cleanup: InsightCleanup
     public let insightbars: InsightChartBars
     public let flowsettings: InsightFlowSettings
+    public let dictionary: InsightDictionary
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -781,6 +782,42 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the words, replacements and snippets of the dictionary.
+public struct InsightDictionary: Decodable, Sendable {
+    public struct Files: Decodable, Sendable {
+        public let folder: String
+        public let words: String
+        public let history: String
+        public let stats: String
+        public let snippets: String
+        public let styles: String
+    }
+    public struct Replacement: Decodable, Sendable {
+        public let from: String
+        public let to: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let words: Int
+    public let replacements: Int
+    public let snippets: Int
+    public let useful: Bool
+    public let latestWord: String?
+    public let lastReplacement: String?
+    public let lastSnippet: String?
+    public let files: Files
+    public let duplicate: [String]?
+    public let added: [String]?
+    public let replaced: [Replacement]?
+    public let found: String?
+    public let preview: String
+    public let snippetLine: String
+    public let usefulAtZero: Bool
     public let line: String
     public let summary: [InsightSummaryRow]
 }

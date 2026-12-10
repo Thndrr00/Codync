@@ -597,6 +597,14 @@ import com.codync.android.design.*
                 row { ValueRow("History", flowsettings.history) }
                 row { ValueRow("Apps", flowsettings.styles) }
             }
+            val dictionary = insights.dictionary
+            CardSection("Dictionary") {
+                row { Text(dictionary.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Words", dictionary.words.toString()) }
+                row { ValueRow("Replacements", dictionary.replacements.toString()) }
+                row { ValueRow("Snippets", dictionary.snippets.toString()) }
+                row { ValueRow("Latest", dictionary.lastSnippet ?: dictionary.lastReplacement ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

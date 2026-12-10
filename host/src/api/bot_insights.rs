@@ -7360,6 +7360,48 @@ fn flow_settings_view() -> Value {
     })
 }
 
+/// The words, replacements and snippets of the dictionary, from Coucou's FlowStore.
+fn flow_dictionary_view() -> Value {
+    use crate::bdots_flow_dictionary as d;
+
+    let words = vec!["Codync".to_owned(), "Fernet".to_owned()];
+    let replacements = vec![
+        d::Replacement { from: "cloud code".to_owned(), to: "Claude Code".to_owned() },
+        d::Replacement { from: "vs code".to_owned(), to: "Visual Studio Code".to_owned() },
+    ];
+    let snippets = vec![d::Snippet { trigger: "ma signature".to_owned(), text: "Belle journée,\nLouis".to_owned() }];
+    let state = d::state(&words, &replacements, &snippets);
+    json!({
+        "headline": format!("{} · {}", state["words"], state["snippets"]),
+        "tone": state["tone"],
+        "icon": "character.book.closed",
+        "words": state["words"],
+        "replacements": state["replacements"],
+        "snippets": state["snippets"],
+        "useful": state["useful"],
+        "latestWord": state["latestWord"],
+        "lastReplacement": state["lastReplacement"],
+        "lastSnippet": state["lastSnippet"],
+        "files": {
+            "folder": d::FOLDER,
+            "words": d::WORDS_FILE,
+            "history": d::HISTORY_FILE,
+            "stats": d::STATS_FILE,
+            "snippets": d::SNIPPETS_FILE,
+            "styles": d::STYLES_FILE,
+        },
+        "duplicate": d::add_word(&words, "CODYNC"),
+        "added": d::add_word(&words, "Supabase"),
+        "replaced": d::add_replacement(&replacements, "CLOUD CODE", "Claude Code CLI"),
+        "found": d::replacement_for(&replacements, "VS Code").map(d::replacement_line),
+        "preview": d::snippet_preview(&snippets[0].text),
+        "snippetLine": d::snippet_line(&snippets[0]),
+        "usefulAtZero": d::is_useful(0, 0, 0),
+        "line": state["line"],
+        "summary": d::summary(&words, &replacements, &snippets),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7684,6 +7726,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "cleanup": dictation_cleanup_view(),
         "insightbars": insight_bars_view(),
         "flowsettings": flow_settings_view(),
+        "dictionary": flow_dictionary_view(),
         "description": description,
         "model": model,
         "provider": provider,

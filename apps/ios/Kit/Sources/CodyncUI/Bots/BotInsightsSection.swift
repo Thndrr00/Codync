@@ -313,7 +313,11 @@ struct BotInsightsSection: View {
                     let flowsettings = insights.flowsettings
                     Text(flowsettings.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Engine")): \(flowsettings.engine) · \(L10n.tr("Style")) \(flowsettings.style)").font(.footnote).foregroundStyle(Palette.secondary)
-                    Text("\(L10n.tr("History")): \(flowsettings.history)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
+                    Text("\(L10n.tr("History")): \(flowsettings.history)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let dictionary = insights.dictionary
+                    Text(dictionary.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Words")): \(dictionary.words) · \(L10n.tr("Replacements")) \(dictionary.replacements)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Snippets")): \(dictionary.snippets)").font(.footnote).foregroundStyle(Palette.tertiary)                    let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Rule")): \(powerlid.rule ? L10n.tr("Installed") : L10n.tr("None"))").font(.footnote).foregroundStyle(Palette.tertiary)

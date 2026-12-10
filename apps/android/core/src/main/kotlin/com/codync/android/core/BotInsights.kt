@@ -273,7 +273,8 @@ data class BotInsights(
     val flowhistory: InsightFlowHistory = InsightFlowHistory(),
     val cleanup: InsightCleanup = InsightCleanup(),
     val insightbars: InsightChartBars = InsightChartBars(),
-    val flowsettings: InsightFlowSettings = InsightFlowSettings(),    val routines: List<InsightRoutine> = emptyList(),
+    val flowsettings: InsightFlowSettings = InsightFlowSettings(),
+    val dictionary: InsightDictionary = InsightDictionary(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -562,6 +563,29 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the words, replacements and snippets of the dictionary. */
+@Serializable
+data class InsightDictionary(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val words: Long = 0, val replacements: Long = 0, val snippets: Long = 0,
+    val useful: Boolean = false, val latestWord: String? = null,
+    val lastReplacement: String? = null, val lastSnippet: String? = null,
+    val files: Files = Files(), val duplicate: List<String>? = null,
+    val added: List<String>? = null, val replaced: List<Replacement>? = null,
+    val found: String? = null, val preview: String = "", val snippetLine: String = "",
+    val usefulAtZero: Boolean = false, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Files(
+        val folder: String = "", val words: String = "", val history: String = "",
+        val stats: String = "", val snippets: String = "", val styles: String = "",
+    )
+
+    @Serializable
+    data class Replacement(val from: String = "", val to: String = "")
+}
 
 /** A host-computed summary of the dictation settings and the per-app styles. */
 @Serializable

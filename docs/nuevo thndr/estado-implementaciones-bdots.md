@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Diccionario de Coucou (26 adiciones + UI en 4 clientes)
+
+`bdots_flow_dictionary.rs` añade 17 helpers, 7 constantes y 2 tipos adaptados de `FlowStore.swift` y
+`FlowHubWords.swift` de **Coucou**: las palabras que siempre deben escribirse bien, los reemplazos de lo que
+se oyó mal y los snippets (dices el disparador y se pega el texto entero). Una palabra se recorta y **nunca
+entra dos veces, sea cual sea su caja**; un reemplazo se recorta por ambos lados y volver a añadir la misma
+frase oída **sustituye la anterior** en vez de acumularse; un snippet necesita disparador y texto, y guardarlo
+mientras se edita cambia ese snippet en su sitio. Da también la vista previa de un snippet (su primera línea,
+cortada por caracteres con `bdots_agent_input::clip`), sus líneas ««ma signature» → Belle journée…» y la línea
+del diccionario entero. El endpoint `botInsights` añade el campo `dictionary`; la sección «Dictionary» se
+muestra en los cuatro clientes. **Reutiliza `bdots_flow_text`** —que ya aplica snippets, reemplazos y
+ortografía a un dictado— y no duplica esa lógica; aquí solo se editan las listas.
+
 ## Ajustes de dictado de Coucou (30 adiciones + UI en 4 clientes)
 
 `bdots_flow_settings.rs` añade 18 helpers, 11 constantes y 1 tipo adaptados de la mitad de ajustes de

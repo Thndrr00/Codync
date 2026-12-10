@@ -463,6 +463,36 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightDictionary {
+  headline: string
+  tone: string
+  icon: string
+  words: number
+  replacements: number
+  snippets: number
+  useful: boolean
+  latestWord: string | null
+  lastReplacement: string | null
+  lastSnippet: string | null
+  files: {
+    folder: string
+    words: string
+    history: string
+    stats: string
+    snippets: string
+    styles: string
+  }
+  duplicate: string[] | null
+  added: string[] | null
+  replaced: { from: string; to: string }[] | null
+  found: string | null
+  preview: string
+  snippetLine: string
+  usefulAtZero: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightFlowSettings {
   headline: string
   tone: string
@@ -4276,6 +4306,7 @@ export interface BotInsights {
   cleanup: InsightCleanup
   insightbars: InsightChartBars
   flowsettings: InsightFlowSettings
+  dictionary: InsightDictionary
   routines: InsightRoutine[]
   usage: {
     used: number

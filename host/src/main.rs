@@ -105,6 +105,7 @@ mod bdots_failures;
 mod bdots_fallbacks;
 mod bdots_files;
 mod bdots_flow;
+mod bdots_flow_dictionary;
 mod bdots_flow_history;
 mod bdots_flow_settings;
 mod bdots_flow_text;
