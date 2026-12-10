@@ -166,6 +166,7 @@ mod bdots_mini_bots;
 mod bdots_missions;
 mod bdots_mochi_desktop;
 mod bdots_mochi_geometry;
+mod bdots_mochi_troupe;
 mod bdots_model_catalog;
 mod bdots_model_prefs;
 mod bdots_more;

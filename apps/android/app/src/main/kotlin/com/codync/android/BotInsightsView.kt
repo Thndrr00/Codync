@@ -605,6 +605,14 @@ import com.codync.android.design.*
                 row { ValueRow("Snippets", dictionary.snippets.toString()) }
                 row { ValueRow("Latest", dictionary.lastSnippet ?: dictionary.lastReplacement ?: "—") }
             }
+            val mochitroupe = insights.mochitroupe
+            CardSection("Mochi troupe") {
+                row { Text(mochitroupe.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Walking", mochitroupe.roaming.toString()) }
+                row { ValueRow("Walkers", mochitroupe.walkers.toString()) }
+                row { ValueRow("Meeting", mochitroupe.line) }
+                row { ValueRow("Speed", "${mochitroupe.speed.getOrNull(0) ?: 0.0}–${mochitroupe.speed.getOrNull(1) ?: 0.0}/s") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -274,7 +274,8 @@ data class BotInsights(
     val cleanup: InsightCleanup = InsightCleanup(),
     val insightbars: InsightChartBars = InsightChartBars(),
     val flowsettings: InsightFlowSettings = InsightFlowSettings(),
-    val dictionary: InsightDictionary = InsightDictionary(),    val routines: List<InsightRoutine> = emptyList(),
+    val dictionary: InsightDictionary = InsightDictionary(),
+    val mochitroupe: InsightMochiTroupe = InsightMochiTroupe(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -562,6 +563,21 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the walkers of the Mochi troupe. */
+@Serializable
+data class InsightMochiTroupe(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val walkers: Long = 0, val roaming: Long = 0, val line: String = "",
+    val order: List<Long> = emptyList(), val smallest: Double? = null,
+    val largest: Double? = null, val hello: Boolean = false,
+    val range: List<Double> = emptyList(), val speed: List<Double> = emptyList(),
+    val rest: List<Double> = emptyList(), val stepMax: Double = 0.0,
+    val meet: Double = 0.0, val helloEvery: Double = 0.0,
+    val pokeShare: Double = 0.0, val liftShare: Double = 0.0,
+    val drawX: Double = 0.0, val shadow: Double = 0.0, val moved: Double = 0.0,
+    val poked: Boolean = false, val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of the words, replacements and snippets of the dictionary. */

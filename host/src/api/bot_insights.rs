@@ -7402,6 +7402,43 @@ fn flow_dictionary_view() -> Value {
     })
 }
 
+/// The walkers of the Mochi troupe, from Coucou's FlowHubMochis.
+fn mochi_troupe_view() -> Value {
+    use crate::bdots_mochi_troupe as m;
+
+    let walkers = vec![
+        m::Walker { size: 40.0, start: 0.2, roams: true },
+        m::Walker { size: 28.0, start: 0.5, roams: true },
+        m::Walker { size: 52.0, start: 0.8, roams: false },
+    ];
+    let state = m::state(&walkers, 20.0);
+    json!({
+        "headline": format!("{} · {}", state["walkers"], state["roaming"]),
+        "tone": if state["roaming"].as_u64().unwrap_or(0) > 0 { "accent" } else { "secondary" },
+        "icon": "figure.walk",
+        "walkers": state["walkers"],
+        "roaming": state["roaming"],
+        "line": state["line"],
+        "order": state["order"],
+        "smallest": state["smallest"],
+        "largest": state["largest"],
+        "hello": state["hello"],
+        "range": [m::RANGE.0, m::RANGE.1],
+        "speed": [m::SPEED.0, m::SPEED.1],
+        "rest": [m::REST.0, m::REST.1],
+        "stepMax": m::STEP_MAX_S,
+        "meet": m::MEET_DISTANCE,
+        "helloEvery": m::HELLO_EVERY_S,
+        "pokeShare": m::POKE_SHARE,
+        "liftShare": m::LIFT_SHARE,
+        "drawX": m::x_position(0.5, 40.0, 400.0),
+        "shadow": m::shadow_opacity(0.0, 40.0),
+        "moved": m::moved(0.5, 0.9, 0.08, 0.25),
+        "poked": m::poked(10.0, 40.0),
+        "summary": m::summary(&walkers),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7727,6 +7764,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "insightbars": insight_bars_view(),
         "flowsettings": flow_settings_view(),
         "dictionary": flow_dictionary_view(),
+        "mochitroupe": mochi_troupe_view(),
         "description": description,
         "model": model,
         "provider": provider,

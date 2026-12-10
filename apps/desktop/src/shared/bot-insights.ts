@@ -463,6 +463,32 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightMochiTroupe {
+  headline: string
+  tone: string
+  icon: string
+  walkers: number
+  roaming: number
+  line: string
+  order: number[]
+  smallest: number | null
+  largest: number | null
+  hello: boolean
+  range: number[]
+  speed: number[]
+  rest: number[]
+  stepMax: number
+  meet: number
+  helloEvery: number
+  pokeShare: number
+  liftShare: number
+  drawX: number
+  shadow: number
+  moved: number
+  poked: boolean
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightDictionary {
   headline: string
   tone: string
@@ -4307,6 +4333,7 @@ export interface BotInsights {
   insightbars: InsightChartBars
   flowsettings: InsightFlowSettings
   dictionary: InsightDictionary
+  mochitroupe: InsightMochiTroupe
   routines: InsightRoutine[]
   usage: {
     used: number

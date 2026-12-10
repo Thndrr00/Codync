@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Pandilla de Mochis de Coucou (28 adiciones + UI en 4 clientes)
+
+`bdots_mochi_troupe.rs` añade 14 helpers, 13 constantes y 1 tipo adaptados de
+`NotchBuddy/Sources/App/FlowHubMochis.swift` de **Coucou**: los mini Mochis que pasean por la parte alta de
+una página, se paran a ratos, se saludan al encontrarse y se sonrojan al tocarlos. Un caminante avanza una
+fracción de la escena por segundo y **nunca da un salto** (se detiene al llegar al sitio que eligió); dos que
+se acercan a un pelo se saludan, pero no otra vez hasta pasados doce segundos; y **un fotograma nunca avanza
+más de cincuenta milisegundos**, para que una ventana oculta no los haga cruzar la página de golpe. Da además
+dónde se dibuja cada uno (media figura dentro por cada lado), cuánto lo levanta el paso, cómo se aclara su
+sombra al despegar, el orden de dibujo —los pequeños detrás— y si un clic cae sobre él. El endpoint
+`botInsights` añade el campo `mochitroupe`; la sección «Mochi troupe» se muestra en los cuatro clientes.
+**Reutiliza `bdots_mochi_desktop`** (posición y mirada en el escritorio, otra cosa) sin repetir su geometría.
+
 ## Diccionario de Coucou (26 adiciones + UI en 4 clientes)
 
 `bdots_flow_dictionary.rs` añade 17 helpers, 7 constantes y 2 tipos adaptados de `FlowStore.swift` y

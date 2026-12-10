@@ -272,6 +272,7 @@ public struct BotInsights: Decodable, Sendable {
     public let insightbars: InsightChartBars
     public let flowsettings: InsightFlowSettings
     public let dictionary: InsightDictionary
+    public let mochitroupe: InsightMochiTroupe
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -783,6 +784,33 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let admitLine: String
     public let ticket: Ticket?
     public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the walkers of the Mochi troupe.
+public struct InsightMochiTroupe: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let walkers: Int
+    public let roaming: Int
+    public let line: String
+    public let order: [Int]
+    public let smallest: Double?
+    public let largest: Double?
+    public let hello: Bool
+    public let range: [Double]
+    public let speed: [Double]
+    public let rest: [Double]
+    public let stepMax: Double
+    public let meet: Double
+    public let helloEvery: Double
+    public let pokeShare: Double
+    public let liftShare: Double
+    public let drawX: Double
+    public let shadow: Double
+    public let moved: Double
+    public let poked: Bool
     public let summary: [InsightSummaryRow]
 }
 
