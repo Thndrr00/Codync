@@ -276,6 +276,7 @@ public struct BotInsights: Decodable, Sendable {
     public let pillframe: InsightPillFrame
     public let modeldownload: InsightModelDownload
     public let flowlanguages: InsightFlowLanguages
+    public let voicemail: InsightVoiceMail
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -787,6 +788,33 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let admitLine: String
     public let ticket: Ticket?
     public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a spoken mail request.
+public struct InsightVoiceMail: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let recipient: String
+    public let file: String?
+    public let folder: String?
+    public let subject: String?
+    public let body: String?
+    public let instruction: String?
+    public let guided: Bool
+    public let attach: Bool
+    public let addressed: String
+    public let email: String?
+    public let spelled: Bool
+    public let folderOf: String?
+    public let subjectAnswer: String
+    public let recipientAnswer: String
+    public let repeated: String
+    public let candidates: [String]
+    public let french: Bool
+    public let simple: String
+    public let attachment: String?
     public let summary: [InsightSummaryRow]
 }
 

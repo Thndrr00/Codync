@@ -7550,6 +7550,41 @@ fn flow_languages_view() -> Value {
     })
 }
 
+/// A spoken mail request, from Coucou's VoiceQuery.
+fn voice_mail_view() -> Value {
+    use crate::bdots_voice_mail as m;
+
+    let request =
+        m::mail("envoie le fichier goku point png a tana en objet voila en description regarde").unwrap_or_default();
+    let view = m::view(&request);
+    let addressed = m::mail("send an email to tana@gmail.com").unwrap_or_default();
+    json!({
+        "headline": format!("{} · {}", view["recipient"], if view["attach"] == true { "file" } else { "mail" }),
+        "tone": if view["guided"] == true { "warning" } else { "good" },
+        "icon": "envelope",
+        "recipient": view["recipient"],
+        "file": view["file"],
+        "folder": view["folder"],
+        "subject": view["subject"],
+        "body": view["body"],
+        "instruction": view["instruction"],
+        "guided": view["guided"],
+        "attach": view["attach"],
+        "addressed": addressed.recipient,
+        "email": m::spoken_email("tana arobase gmail point com"),
+        "spelled": m::is_spelled_email(&["tana", "at", "gmail", "dot", "com"]),
+        "folderOf": m::folder_of("telechargements"),
+        "subjectAnswer": m::subject_answer("l'objet c'est Voila"),
+        "recipientAnswer": m::recipient_answer("c'est Tana"),
+        "repeated": m::collapse_repeat("Paul Dupont Paul Dupont"),
+        "candidates": m::contact_candidates("le pote Enzo"),
+        "french": m::looks_french("l'image est prete"),
+        "simple": m::simple_mail("l'image est prete"),
+        "attachment": m::attachment_answer("oui, Goku.png"),
+        "summary": m::summary(&request),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7879,6 +7914,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "pillframe": pill_frame_view(),
         "modeldownload": model_download_view(),
         "flowlanguages": flow_languages_view(),
+        "voicemail": voice_mail_view(),
         "description": description,
         "model": model,
         "provider": provider,

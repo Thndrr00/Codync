@@ -778,6 +778,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let voicemail = &data["voicemail"];
+    if voicemail.is_object() {
+        line(buf, &mut y, tr("Spoken mail").into_owned(), t.bold.patch(t.panel));
+        let recipient = voicemail["recipient"].as_str().unwrap_or("");
+        let file = voicemail["file"].as_str().unwrap_or("no file");
+        line(buf, &mut y, format!("{recipient} - {file}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

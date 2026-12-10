@@ -637,6 +637,14 @@ import com.codync.android.design.*
                 row { ValueRow("Variants", flowlanguages.variants.toString()) }
                 row { ValueRow("Family", flowlanguages.family ?: "—") }
             }
+            val voicemail = insights.voicemail
+            CardSection("Spoken mail") {
+                row { Text(voicemail.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("To", voicemail.recipient.ifEmpty { "—" }) }
+                row { ValueRow("Subject", voicemail.subject ?: "—") }
+                row { ValueRow("File", voicemail.file ?: "—") }
+                row { ValueRow("Folder", voicemail.folder ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

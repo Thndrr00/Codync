@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Correo dictado de Coucou (30 adiciones + UI en 4 clientes)
+
+`bdots_voice_mail.rs` añade 21 helpers, 8 constantes y 1 tipo adaptados de la mitad de correo de
+`NotchBuddy/Sources/App/Voice/VoiceQuery.swift` de **Coucou**: un «envía este archivo a Tana, objeto…, cuerpo…»
+dictado se convierte en una petición, y las respuestas guiadas rellenan quién, el objeto, el texto y el
+adjunto. La frase se lee sobre su forma normalizada, así que da igual que el reconocedor escriba «Tana» o
+«tana»; una dirección dicha en voz alta («tana arobase gmail point com») se vuelve `tana@gmail.com`, y
+«goku point png» cierra la extensión. Un correo sin destinatario queda guiado, y un marcador como «saying
+that» **no es el texto sino lo que el correo debe decir**, para que lo redacte el modelo. Da además la
+respuesta del adjunto («oui, Goku.png»), la repetición colapsada, los candidatos de contacto, si el texto es
+francés y un correo sencillo sin modelo. El endpoint `botInsights` añade el campo `voicemail`; la sección
+«Spoken mail» se muestra en los cuatro clientes. **Reutiliza `bdots_entity_resolve::normalise`** y no
+duplica los campos de correo de `bdots_voice_intents`.
+
 ## Idiomas de dictado de Coucou (20 adiciones + UI en 4 clientes)
 
 `bdots_flow_languages.rs` añade 18 helpers y 2 constantes adaptados de

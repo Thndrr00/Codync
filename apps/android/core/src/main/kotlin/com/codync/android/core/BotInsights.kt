@@ -278,7 +278,8 @@ data class BotInsights(
     val mochitroupe: InsightMochiTroupe = InsightMochiTroupe(),
     val pillframe: InsightPillFrame = InsightPillFrame(),
     val modeldownload: InsightModelDownload = InsightModelDownload(),
-    val flowlanguages: InsightFlowLanguages = InsightFlowLanguages(),    val routines: List<InsightRoutine> = emptyList(),
+    val flowlanguages: InsightFlowLanguages = InsightFlowLanguages(),
+    val voicemail: InsightVoiceMail = InsightVoiceMail(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -566,6 +567,20 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of a spoken mail request. */
+@Serializable
+data class InsightVoiceMail(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val recipient: String = "", val file: String? = null, val folder: String? = null,
+    val subject: String? = null, val body: String? = null, val instruction: String? = null,
+    val guided: Boolean = false, val attach: Boolean = false, val addressed: String = "",
+    val email: String? = null, val spelled: Boolean = false, val folderOf: String? = null,
+    val subjectAnswer: String = "", val recipientAnswer: String = "", val repeated: String = "",
+    val candidates: List<String> = emptyList(), val french: Boolean = false,
+    val simple: String = "", val attachment: String? = null,
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of the languages a dictation can be pasted in. */

@@ -463,6 +463,32 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightVoiceMail {
+  headline: string
+  tone: string
+  icon: string
+  recipient: string
+  file: string | null
+  folder: string | null
+  subject: string | null
+  body: string | null
+  instruction: string | null
+  guided: boolean
+  attach: boolean
+  addressed: string
+  email: string | null
+  spelled: boolean
+  folderOf: string | null
+  subjectAnswer: string
+  recipientAnswer: string
+  repeated: string
+  candidates: string[]
+  french: boolean
+  simple: string
+  attachment: string | null
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightFlowLanguages {
   headline: string
   tone: string
@@ -4418,6 +4444,7 @@ export interface BotInsights {
   pillframe: InsightPillFrame
   modeldownload: InsightModelDownload
   flowlanguages: InsightFlowLanguages
+  voicemail: InsightVoiceMail
   routines: InsightRoutine[]
   usage: {
     used: number

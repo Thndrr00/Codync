@@ -276,6 +276,7 @@ mod bdots_verify;
 mod bdots_view_rules;
 mod bdots_voice_followup;
 mod bdots_voice_intents;
+mod bdots_voice_mail;
 mod bdots_voice_pick;
 mod bdots_voice_text;
 mod bdots_wake_phrase;
