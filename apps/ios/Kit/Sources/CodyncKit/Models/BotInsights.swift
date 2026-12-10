@@ -281,6 +281,7 @@ public struct BotInsights: Decodable, Sendable {
     public let voiceanswer: InsightVoiceAnswer
     public let voicesettings: InsightVoiceSettings
     public let turnsnapshot: InsightTurnSnapshot
+    public let voiceparse: InsightVoiceParse
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -792,6 +793,33 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let admitLine: String
     public let ticket: Ticket?
     public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of what a spoken command loses before it is understood.
+public struct InsightVoiceParse: Decodable, Sendable {
+    public struct Infinitive: Decodable, Sendable {
+        public let infinitive: String
+        public let imperative: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let words: Int
+    public let cleaned: [String]
+    public let line: String
+    public let volume: Int?
+    public let parts: [String]
+    public let interjections: [String]
+    public let infinitives: [Infinitive]
+    public let imperative: String
+    public let articles: String
+    public let conjunctions: [String]
+    public let volumeOf: Int?
+    public let overVolume: Int?
+    public let split: [String]
+    public let instead: [String]
+    public let cleanedAgain: [String]
     public let summary: [InsightSummaryRow]
 }
 

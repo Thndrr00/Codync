@@ -283,7 +283,8 @@ data class BotInsights(
     val voicetopics: InsightVoiceTopics = InsightVoiceTopics(),
     val voiceanswer: InsightVoiceAnswer = InsightVoiceAnswer(),
     val voicesettings: InsightVoiceSettings = InsightVoiceSettings(),
-    val turnsnapshot: InsightTurnSnapshot = InsightTurnSnapshot(),    val routines: List<InsightRoutine> = emptyList(),
+    val turnsnapshot: InsightTurnSnapshot = InsightTurnSnapshot(),
+    val voiceparse: InsightVoiceParse = InsightVoiceParse(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -572,6 +573,22 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of what a spoken command loses before it is understood. */
+@Serializable
+data class InsightVoiceParse(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val words: Long = 0, val cleaned: List<String> = emptyList(), val line: String = "",
+    val volume: Long? = null, val parts: List<String> = emptyList(),
+    val interjections: List<String> = emptyList(), val infinitives: List<Infinitive> = emptyList(),
+    val imperative: String = "", val articles: String = "", val conjunctions: List<String> = emptyList(),
+    val volumeOf: Long? = null, val overVolume: Long? = null, val split: List<String> = emptyList(),
+    val instead: List<String> = emptyList(), val cleanedAgain: List<String> = emptyList(),
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Infinitive(val infinitive: String = "", val imperative: String = "")
+}
 
 /** A host-computed summary of what a finished turn records. */
 @Serializable

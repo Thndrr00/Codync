@@ -279,6 +279,7 @@ mod bdots_voice_answer;
 mod bdots_voice_followup;
 mod bdots_voice_intents;
 mod bdots_voice_mail;
+mod bdots_voice_parse;
 mod bdots_voice_pick;
 mod bdots_voice_settings;
 mod bdots_voice_text;

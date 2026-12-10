@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Limpieza del comando de Coucou (30 adiciones + UI en 4 clientes)
+
+`bdots_voice_parse.rs` añade 20 helpers y 10 constantes adaptados del prólogo de
+`NotchBuddy/Sources/App/Voice/IntentParser.swift` de **Coucou**: lo que un comando dictado pierde antes de
+entenderse. Se normalizan las palabras y luego se van las partes inútiles: un «dans les pilules» o un «a la
+place» al final, un «merci» o «bon alors» al principio, una cortesía como «tu peux», palabras de relleno como
+«truc» o «peu», y los posesivos se vuelven artículos («ma» → «la»). Los infinitivos pasan a imperativos, así
+que «mettre» y «mets» son una sola palabra para el resto del analizador. El volumen se lee de «volume 50»
+pero no de «volume 500», y un «ajoute Stripe enleve Vercel» se parte en dos acciones sin necesidad de «et».
+El endpoint `botInsights` añade el campo `voiceparse`; la sección «Spoken parse» se muestra en los cuatro
+clientes. **Reutiliza `bdots_entity_resolve::normalise`** y no duplica el vocabulario de `bdots_voice_intents`.
+
 ## Turno terminado de Coucou (24 adiciones + UI en 4 clientes)
 
 `bdots_turn_snapshot.rs` añade 18 helpers, 3 constantes y 3 tipos adaptados de

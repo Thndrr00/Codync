@@ -677,6 +677,14 @@ import com.codync.android.design.*
                 row { ValueRow("Lines", "+${turnsnapshot.added} −${turnsnapshot.removed}") }
                 row { ValueRow("Failed", turnsnapshot.failed.toString()) }
             }
+            val voiceparse = insights.voiceparse
+            CardSection("Spoken parse") {
+                row { Text(voiceparse.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Cleaned", voiceparse.line.ifEmpty { "—" }) }
+                row { ValueRow("Words", voiceparse.words.toString()) }
+                row { ValueRow("Parts", voiceparse.parts.size.toString()) }
+                row { ValueRow("Volume", voiceparse.volume?.toString() ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -7764,6 +7764,35 @@ fn turn_snapshot_view() -> Value {
     })
 }
 
+/// What a spoken command loses before it is understood, from Coucou's IntentParser.
+fn voice_parse_view() -> Value {
+    use crate::bdots_voice_parse as p;
+
+    let raw = "merci tu peux ajouter Stripe dans les pilules";
+    let state = p::view(raw);
+    json!({
+        "headline": format!("{} · {}", state["words"], state["cleaned"].as_array().map_or(0, Vec::len)),
+        "tone": if state["cleaned"].as_array().is_some_and(|words| !words.is_empty()) { "good" } else { "secondary" },
+        "icon": "text.magnifyingglass",
+        "words": state["words"],
+        "cleaned": state["cleaned"],
+        "line": state["line"],
+        "volume": state["volume"],
+        "parts": state["parts"],
+        "interjections": p::INTERJECTIONS,
+        "infinitives": p::INFINITIVES.iter().map(|(infinitive, imperative)| json!({ "infinitive": infinitive, "imperative": imperative })).collect::<Vec<Value>>(),
+        "imperative": p::to_imperative("mettre"),
+        "articles": p::strip_articles("le truc Gemini"),
+        "conjunctions": p::split_by_conjunction("Daft Punk et Simon"),
+        "volumeOf": p::extract_volume(&p::words("mets le volume a 30")),
+        "overVolume": p::extract_volume(&p::words("volume 500")),
+        "split": p::split_on_action_verbs("mets Gemini et enleve GitHub"),
+        "instead": p::strip_trailing_instead(&p::words("mets Stripe a la place")),
+        "cleanedAgain": p::clean("bon alors mets GitHub a la place"),
+        "summary": p::summary(raw),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8098,6 +8127,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "voiceanswer": voice_answer_view(),
         "voicesettings": voice_settings_view(),
         "turnsnapshot": turn_snapshot_view(),
+        "voiceparse": voice_parse_view(),
         "description": description,
         "model": model,
         "provider": provider,

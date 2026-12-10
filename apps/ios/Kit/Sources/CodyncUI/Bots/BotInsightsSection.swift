@@ -354,6 +354,10 @@ struct BotInsightsSection: View {
                     Text(turnsnapshot.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Files")): \(turnsnapshot.files) · +\(turnsnapshot.added) −\(turnsnapshot.removed)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Failed")): \(turnsnapshot.failed)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let voiceparse = insights.voiceparse
+                    Text(voiceparse.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Cleaned")): \(voiceparse.line.isEmpty ? "—" : voiceparse.line)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Words")): \(voiceparse.words) · \(L10n.tr("Parts")) \(voiceparse.parts.count)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
