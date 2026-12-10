@@ -284,7 +284,8 @@ data class BotInsights(
     val voiceanswer: InsightVoiceAnswer = InsightVoiceAnswer(),
     val voicesettings: InsightVoiceSettings = InsightVoiceSettings(),
     val turnsnapshot: InsightTurnSnapshot = InsightTurnSnapshot(),
-    val voiceparse: InsightVoiceParse = InsightVoiceParse(),    val routines: List<InsightRoutine> = emptyList(),
+    val voiceparse: InsightVoiceParse = InsightVoiceParse(),
+    val voiceweb: InsightVoiceWeb = InsightVoiceWeb(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -572,6 +573,17 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of a web search, a question and the text read aloud. */
+@Serializable
+data class InsightVoiceWeb(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val web: Boolean = false, val query: String? = null, val question: Boolean = false,
+    val request: Boolean = false, val app: String? = null, val webWords: Long = 0,
+    val verbs: Long = 0, val questionRaw: Boolean = false, val requestRaw: Boolean = false,
+    val appRaw: String? = null, val spoken: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
 )
 
 /** A host-computed summary of what a spoken command loses before it is understood. */

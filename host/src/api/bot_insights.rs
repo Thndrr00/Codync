@@ -7793,6 +7793,32 @@ fn voice_parse_view() -> Value {
     })
 }
 
+/// Web searches, questions and spoken text, from Coucou's VoiceQuery.
+fn voice_web_view() -> Value {
+    use crate::bdots_voice_web as w;
+
+    let raw = "cherche sur internet la meteo a Annecy";
+    let state = w::view(raw);
+    json!({
+        "headline": format!("{} · {}", state["web"], state["line"]),
+        "tone": if state["web"] == true { "good" } else { "secondary" },
+        "icon": "globe.badge.chevron.backward",
+        "web": state["web"],
+        "query": state["query"],
+        "question": state["question"],
+        "request": state["request"],
+        "app": state["app"],
+        "webWords": w::WEB_WORDS.len(),
+        "verbs": w::SEARCH_VERBS.len(),
+        "questionRaw": w::looks_like_question("qui a gagne hier ?"),
+        "requestRaw": w::is_request("tu peux ajouter Stripe"),
+        "appRaw": w::app_to_open("ouvre l'application Visual Studio Code"),
+        "spoken": w::spoken_text("## Result\n\n- See [the docs](https://example.com)\n- Price: **42 €** [1]"),
+        "line": state["line"],
+        "summary": w::summary(raw),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8128,6 +8154,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "voicesettings": voice_settings_view(),
         "turnsnapshot": turn_snapshot_view(),
         "voiceparse": voice_parse_view(),
+        "voiceweb": voice_web_view(),
         "description": description,
         "model": model,
         "provider": provider,

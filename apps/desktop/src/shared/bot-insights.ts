@@ -463,6 +463,25 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightVoiceWeb {
+  headline: string
+  tone: string
+  icon: string
+  web: boolean
+  query: string | null
+  question: boolean
+  request: boolean
+  app: string | null
+  webWords: number
+  verbs: number
+  questionRaw: boolean
+  requestRaw: boolean
+  appRaw: string | null
+  spoken: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightVoiceParse {
   headline: string
   tone: string
@@ -4582,6 +4601,7 @@ export interface BotInsights {
   voicesettings: InsightVoiceSettings
   turnsnapshot: InsightTurnSnapshot
   voiceparse: InsightVoiceParse
+  voiceweb: InsightVoiceWeb
   routines: InsightRoutine[]
   usage: {
     used: number

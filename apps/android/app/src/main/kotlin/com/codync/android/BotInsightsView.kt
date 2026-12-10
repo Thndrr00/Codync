@@ -685,6 +685,14 @@ import com.codync.android.design.*
                 row { ValueRow("Parts", voiceparse.parts.size.toString()) }
                 row { ValueRow("Volume", voiceparse.volume?.toString() ?: "—") }
             }
+            val voiceweb = insights.voiceweb
+            CardSection("Web search") {
+                row { Text(voiceweb.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Query", voiceweb.query ?: "—") }
+                row { ValueRow("Question", if (voiceweb.question) "Yes" else "No") }
+                row { ValueRow("Request", if (voiceweb.request) "Yes" else "No") }
+                row { ValueRow("App", voiceweb.app ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

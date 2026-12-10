@@ -282,6 +282,7 @@ public struct BotInsights: Decodable, Sendable {
     public let voicesettings: InsightVoiceSettings
     public let turnsnapshot: InsightTurnSnapshot
     public let voiceparse: InsightVoiceParse
+    public let voiceweb: InsightVoiceWeb
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -792,6 +793,26 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a web search, a question and the text read aloud.
+public struct InsightVoiceWeb: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let web: Bool
+    public let query: String?
+    public let question: Bool
+    public let request: Bool
+    public let app: String?
+    public let webWords: Int
+    public let verbs: Int
+    public let questionRaw: Bool
+    public let requestRaw: Bool
+    public let appRaw: String?
+    public let spoken: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

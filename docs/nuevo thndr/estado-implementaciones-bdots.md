@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Búsqueda web y habla de Coucou (26 adiciones + UI en 4 clientes)
+
+`bdots_voice_web.rs` añade 15 helpers, 10 constantes y 1 tipo adaptados de la mitad web de
+`NotchBuddy/Sources/App/Voice/VoiceQuery.swift` de **Coucou**: distinguir una búsqueda web de un comando, sacar
+la pregunta de «busca en internet …», distinguir una pregunta de una petición, abrir una app por su nombre y el
+texto que puede leerse en voz alta. Una búsqueda necesita **una palabra web y un verbo** (o «Google» al
+principio): «abre Google Chrome» abre una app, no busca. La consulta conserva mayúsculas y acentos, porque solo
+se quita la petición de alrededor; y una respuesta leída pierde enlaces, citas, títulos, viñetas y marcas. El
+endpoint `botInsights` añade el campo `voiceweb`; la sección «Web search» se muestra en los cuatro clientes.
+**Reutiliza `bdots_entity_resolve::normalise`** para los tokens y no repite la limpieza de `bdots_voice_parse`
+ni los temas de `bdots_voice_topics`.
+
 ## Limpieza del comando de Coucou (30 adiciones + UI en 4 clientes)
 
 `bdots_voice_parse.rs` añade 20 helpers y 10 constantes adaptados del prólogo de

@@ -837,6 +837,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let voiceweb = &data["voiceweb"];
+    if voiceweb.is_object() {
+        line(buf, &mut y, tr("Web search").into_owned(), t.bold.patch(t.panel));
+        let query = voiceweb["query"].as_str().unwrap_or("");
+        let web = voiceweb["web"].as_bool().unwrap_or(false);
+        line(buf, &mut y, format!("{query} - {}", if web { "web" } else { "command" }), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

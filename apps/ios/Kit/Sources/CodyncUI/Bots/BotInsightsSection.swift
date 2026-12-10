@@ -358,6 +358,10 @@ struct BotInsightsSection: View {
                     Text(voiceparse.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Cleaned")): \(voiceparse.line.isEmpty ? "—" : voiceparse.line)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Words")): \(voiceparse.words) · \(L10n.tr("Parts")) \(voiceparse.parts.count)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let voiceweb = insights.voiceweb
+                    Text(voiceweb.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Query")): \(voiceweb.query ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Question")): \(voiceweb.question ? L10n.tr("Yes") : L10n.tr("No")) · \(L10n.tr("App")) \(voiceweb.app ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
