@@ -463,6 +463,42 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightFlowSettings {
+  headline: string
+  tone: string
+  icon: string
+  engine: string
+  known: boolean
+  style: string
+  days: number
+  kept: boolean
+  forever: boolean
+  history: string
+  apps: number
+  styles: string
+  engines: string[]
+  keys: {
+    engine: string
+    history: string
+    cleanup: string
+    prompt: string
+    translate: string
+    style: string
+  }
+  fallbackEngine: string
+  fallbackStyle: string
+  mail: string
+  unknownApp: string
+  mailLine: string
+  neverLabel: string
+  foreverLabel: string
+  cutoff: number | null
+  keptToday: boolean
+  translate: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightChartBars {
   headline: string
   tone: string
@@ -4239,6 +4275,7 @@ export interface BotInsights {
   flowhistory: InsightFlowHistory
   cleanup: InsightCleanup
   insightbars: InsightChartBars
+  flowsettings: InsightFlowSettings
   routines: InsightRoutine[]
   usage: {
     used: number

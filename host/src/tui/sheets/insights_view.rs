@@ -723,6 +723,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let flowsettings = &data["flowsettings"];
+    if flowsettings.is_object() {
+        line(buf, &mut y, tr("Dictation settings").into_owned(), t.bold.patch(t.panel));
+        let line_text = flowsettings["line"].as_str().unwrap_or("");
+        let apps = flowsettings["apps"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{line_text} - {apps} apps"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

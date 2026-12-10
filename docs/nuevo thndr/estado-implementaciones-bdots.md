@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Ajustes de dictado de Coucou (30 adiciones + UI en 4 clientes)
+
+`bdots_flow_settings.rs` añade 18 helpers, 11 constantes y 1 tipo adaptados de la mitad de ajustes de
+`NotchBuddy/Sources/App/FlowStore.swift` de **Coucou**: qué reconocedor corre, cuánto se guarda el historial y
+qué estilo escribe cada app. Cada app conserva el suyo —correo pulido, chats naturales, código y chats de IA
+literales— y las demás toman el estilo por defecto; un valor guardado que ya no existe **cae al valor por
+defecto** en vez de romper la página, tanto en el motor como en el estilo y en el estilo de una app. El
+historial se guarda 30 días por defecto, para siempre con días negativos y nada con cero, con su corte
+temporal y la comprobación de si una entrada se conserva. Da también las seis claves de almacenamiento y la
+línea de cada app («Mail · Polished»). El endpoint `botInsights` añade el campo `flowsettings`; la sección
+«Dictation settings» se muestra en los cuatro clientes. **Reutiliza `bdots_flow`** (estilos, etiquetas y
+validación) y **`bdots_desk`**, sin duplicar la tabla de estilos.
+
 ## Gráfico de barras de Coucou (25 adiciones + UI en 4 clientes)
 
 `bdots_insight_bars.rs` añade 17 helpers y 8 constantes adaptados de la mitad del gráfico de

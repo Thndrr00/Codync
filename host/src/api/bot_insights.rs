@@ -7316,6 +7316,50 @@ fn insight_bars_view() -> Value {
     })
 }
 
+/// The dictation settings and per-app styles, from Coucou's FlowStore.
+fn flow_settings_view() -> Value {
+    use crate::bdots_flow_settings as s;
+
+    let styles = s::default_app_styles();
+    let state = s::state("parakeet", "natural", s::HISTORY_DEFAULT, &styles);
+    let now = 20_000 * s::DAY_MS;
+    json!({
+        "headline": format!("{} · {}", state["engine"], state["history"]),
+        "tone": if state["kept"] == true { "good" } else { "warning" },
+        "icon": "gearshape.2",
+        "engine": state["engine"],
+        "known": state["known"],
+        "style": state["style"],
+        "days": state["days"],
+        "kept": state["kept"],
+        "forever": state["forever"],
+        "history": state["history"],
+        "apps": state["apps"],
+        "styles": state["styles"],
+        "engines": s::ENGINES,
+        "keys": {
+            "engine": s::ENGINE_KEY,
+            "history": s::HISTORY_KEY,
+            "cleanup": s::CLEANUP_KEY,
+            "prompt": s::PROMPT_KEY,
+            "translate": s::TRANSLATE_KEY,
+            "style": s::STYLE_KEY,
+        },
+        "fallbackEngine": s::engine_of(Some("whisper")),
+        "fallbackStyle": s::stored_style(Some("fancy")),
+        "mail": s::style_for(Some("com.apple.mail"), &styles, "natural"),
+        "unknownApp": s::style_for(Some("com.example.app"), &styles, "natural"),
+        "mailLine": s::app_style_line(&styles[0]),
+        "neverLabel": s::history_label(s::HISTORY_NEVER),
+        "foreverLabel": s::history_label(s::HISTORY_FOREVER),
+        "cutoff": s::cutoff(1, now),
+        "keptToday": s::kept(now, 1, now),
+        "translate": s::translate_line("es"),
+        "line": state["line"],
+        "summary": s::summary("parakeet", "natural", s::HISTORY_DEFAULT, styles.len()),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7639,6 +7683,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "flowhistory": flow_history_view(),
         "cleanup": dictation_cleanup_view(),
         "insightbars": insight_bars_view(),
+        "flowsettings": flow_settings_view(),
         "description": description,
         "model": model,
         "provider": provider,

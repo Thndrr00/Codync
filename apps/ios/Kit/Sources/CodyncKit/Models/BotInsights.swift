@@ -270,6 +270,7 @@ public struct BotInsights: Decodable, Sendable {
     public let flowhistory: InsightFlowHistory
     public let cleanup: InsightCleanup
     public let insightbars: InsightChartBars
+    public let flowsettings: InsightFlowSettings
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -780,6 +781,44 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the dictation settings and the per-app styles.
+public struct InsightFlowSettings: Decodable, Sendable {
+    public struct Keys: Decodable, Sendable {
+        public let engine: String
+        public let history: String
+        public let cleanup: String
+        public let prompt: String
+        public let translate: String
+        public let style: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let engine: String
+    public let known: Bool
+    public let style: String
+    public let days: Int
+    public let kept: Bool
+    public let forever: Bool
+    public let history: String
+    public let apps: Int
+    public let styles: String
+    public let engines: [String]
+    public let keys: Keys
+    public let fallbackEngine: String
+    public let fallbackStyle: String
+    public let mail: String
+    public let unknownApp: String
+    public let mailLine: String
+    public let neverLabel: String
+    public let foreverLabel: String
+    public let cutoff: Int?
+    public let keptToday: Bool
+    public let translate: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

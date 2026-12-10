@@ -589,6 +589,14 @@ import com.codync.android.design.*
                 row { ValueRow("Quiet days", insightbars.quiet.toString()) }
                 row { ValueRow("Apps", insightbars.appsLine) }
             }
+            val flowsettings = insights.flowsettings
+            CardSection("Dictation settings") {
+                row { Text(flowsettings.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Engine", flowsettings.engine) }
+                row { ValueRow("Style", flowsettings.style) }
+                row { ValueRow("History", flowsettings.history) }
+                row { ValueRow("Apps", flowsettings.styles) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

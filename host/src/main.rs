@@ -106,6 +106,7 @@ mod bdots_fallbacks;
 mod bdots_files;
 mod bdots_flow;
 mod bdots_flow_history;
+mod bdots_flow_settings;
 mod bdots_flow_text;
 mod bdots_focus_clock;
 mod bdots_focus_display;

@@ -272,7 +272,8 @@ data class BotInsights(
     val notecorrect: InsightNoteCorrect = InsightNoteCorrect(),
     val flowhistory: InsightFlowHistory = InsightFlowHistory(),
     val cleanup: InsightCleanup = InsightCleanup(),
-    val insightbars: InsightChartBars = InsightChartBars(),    val routines: List<InsightRoutine> = emptyList(),
+    val insightbars: InsightChartBars = InsightChartBars(),
+    val flowsettings: InsightFlowSettings = InsightFlowSettings(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -561,6 +562,27 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the dictation settings and the per-app styles. */
+@Serializable
+data class InsightFlowSettings(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val engine: String = "", val known: Boolean = false, val style: String = "",
+    val days: Long = 0, val kept: Boolean = false, val forever: Boolean = false,
+    val history: String = "", val apps: Long = 0, val styles: String = "",
+    val engines: List<String> = emptyList(), val keys: Keys = Keys(),
+    val fallbackEngine: String = "", val fallbackStyle: String = "",
+    val mail: String = "", val unknownApp: String = "", val mailLine: String = "",
+    val neverLabel: String = "", val foreverLabel: String = "", val cutoff: Long? = null,
+    val keptToday: Boolean = false, val translate: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Keys(
+        val engine: String = "", val history: String = "", val cleanup: String = "",
+        val prompt: String = "", val translate: String = "", val style: String = "",
+    )
+}
 
 /** A host-computed summary of the words-per-day bars of the statistics chart. */
 @Serializable
