@@ -629,6 +629,14 @@ import com.codync.android.design.*
                 row { ValueRow("Languages", modeldownload.languages.toString()) }
                 row { ValueRow("Model", modeldownload.model) }
             }
+            val flowlanguages = insights.flowlanguages
+            CardSection("Translate to") {
+                row { Text(flowlanguages.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Language", flowlanguages.chosen) }
+                row { ValueRow("Languages", flowlanguages.languages.toString()) }
+                row { ValueRow("Variants", flowlanguages.variants.toString()) }
+                row { ValueRow("Family", flowlanguages.family ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

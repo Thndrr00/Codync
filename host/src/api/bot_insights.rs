@@ -7518,6 +7518,38 @@ fn model_download_view() -> Value {
     })
 }
 
+/// The languages a dictation can be pasted in, from Coucou's FlowLanguages.
+fn flow_languages_view() -> Value {
+    use crate::bdots_flow_languages as l;
+
+    let state = l::state(Some("fr-CA"));
+    json!({
+        "headline": format!("{} · {}", state["chosen"], state["languages"]),
+        "tone": if state["known"] == true { "good" } else { "secondary" },
+        "icon": "globe",
+        "chosen": state["chosen"],
+        "known": state["known"],
+        "languages": state["languages"],
+        "variants": state["variants"],
+        "hints": state["hints"],
+        "chosenHint": state["chosenHint"],
+        "family": state["family"],
+        "asSpoken": l::AS_SPOKEN,
+        "englishName": l::english_name("en-GB"),
+        "base": l::base("pt-BR"),
+        "subtag": l::subtag("zh-Hans"),
+        "variant": l::is_variant("nl-BE"),
+        "same": l::same_language("en-GB", "en-US"),
+        "englishFamily": l::family("en-GB").len(),
+        "sortedFirst": l::sorted_codes().first(),
+        "unknown": l::select(Some("en-XX")),
+        "none": l::selection_line(None),
+        "hintTr": l::hint_line("tr"),
+        "line": state["line"],
+        "summary": l::summary(Some("fr-CA"), state["hints"].as_u64().unwrap_or(0) as usize),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -7846,6 +7878,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "mochitroupe": mochi_troupe_view(),
         "pillframe": pill_frame_view(),
         "modeldownload": model_download_view(),
+        "flowlanguages": flow_languages_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -275,6 +275,7 @@ public struct BotInsights: Decodable, Sendable {
     public let mochitroupe: InsightMochiTroupe
     public let pillframe: InsightPillFrame
     public let modeldownload: InsightModelDownload
+    public let flowlanguages: InsightFlowLanguages
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -785,6 +786,33 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the languages a dictation can be pasted in.
+public struct InsightFlowLanguages: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let chosen: String
+    public let known: Bool
+    public let languages: Int
+    public let variants: Int
+    public let hints: Int
+    public let chosenHint: String?
+    public let family: String?
+    public let asSpoken: String
+    public let englishName: String
+    public let base: String
+    public let subtag: String?
+    public let variant: Bool
+    public let same: Bool
+    public let englishFamily: Int
+    public let sortedFirst: String?
+    public let unknown: String?
+    public let none: String
+    public let hintTr: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

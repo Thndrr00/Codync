@@ -463,6 +463,32 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightFlowLanguages {
+  headline: string
+  tone: string
+  icon: string
+  chosen: string
+  known: boolean
+  languages: number
+  variants: number
+  hints: number
+  chosenHint: string | null
+  family: string | null
+  asSpoken: string
+  englishName: string
+  base: string
+  subtag: string | null
+  variant: boolean
+  same: boolean
+  englishFamily: number
+  sortedFirst: string | null
+  unknown: string | null
+  none: string
+  hintTr: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightModelDownload {
   headline: string
   tone: string
@@ -4391,6 +4417,7 @@ export interface BotInsights {
   mochitroupe: InsightMochiTroupe
   pillframe: InsightPillFrame
   modeldownload: InsightModelDownload
+  flowlanguages: InsightFlowLanguages
   routines: InsightRoutine[]
   usage: {
     used: number

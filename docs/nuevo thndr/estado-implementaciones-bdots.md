@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Idiomas de dictado de Coucou (20 adiciones + UI en 4 clientes)
+
+`bdots_flow_languages.rs` añade 18 helpers y 2 constantes adaptados de
+`NotchBuddy/Sources/App/FlowLanguages.swift` de **Coucou**: los idiomas en que se puede pegar un dictado, con
+lo que distingue a cada variante regional. Hablas en cualquier idioma y el texto se pega en el elegido; el
+inglés británico y el americano, el francés suizo y el de Quebec, el español rioplatense y el resto son
+entradas propias, cada una con la indicación que se le da al modelo además del nombre del idioma. Da el
+nombre en inglés, la indicación, el idioma base y su variante (`pt-BR` → `pt` / `BR`), la familia completa
+—8 variantes de inglés, 5 de español, 4 de francés—, el orden alfabético, y una elección guardada que ya no
+existe **se rechaza** en vez de usarse. El endpoint `botInsights` añade el campo `flowlanguages`; la sección
+«Translate to» se muestra en los cuatro clientes. **Reutiliza `bdots_flow_settings`** (la línea de traducción
+ya portada) sin duplicarla.
+
 ## Descarga del modelo de voz de Coucou (23 adiciones + UI en 4 clientes)
 
 `bdots_model_download.rs` añade 16 helpers, 6 constantes y 1 tipo adaptados de `Parakeet.swift` (`State`) y

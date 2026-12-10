@@ -277,7 +277,8 @@ data class BotInsights(
     val dictionary: InsightDictionary = InsightDictionary(),
     val mochitroupe: InsightMochiTroupe = InsightMochiTroupe(),
     val pillframe: InsightPillFrame = InsightPillFrame(),
-    val modeldownload: InsightModelDownload = InsightModelDownload(),    val routines: List<InsightRoutine> = emptyList(),
+    val modeldownload: InsightModelDownload = InsightModelDownload(),
+    val flowlanguages: InsightFlowLanguages = InsightFlowLanguages(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -564,6 +565,19 @@ data class InsightLinkAdmission(
     val strangersFree: Long = 0, val known: String = "", val pressure: String = "",
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of the languages a dictation can be pasted in. */
+@Serializable
+data class InsightFlowLanguages(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val chosen: String = "", val known: Boolean = false, val languages: Long = 0,
+    val variants: Long = 0, val hints: Long = 0, val chosenHint: String? = null,
+    val family: String? = null, val asSpoken: String = "", val englishName: String = "",
+    val base: String = "", val subtag: String? = null, val variant: Boolean = false,
+    val same: Boolean = false, val englishFamily: Long = 0, val sortedFirst: String? = null,
+    val unknown: String? = null, val none: String = "", val hintTr: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
 
