@@ -398,6 +398,10 @@ struct BotInsightsSection: View {
                     Text(humancheck.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Event")): \(humancheck.event ?? "—") · \(L10n.tr("Stays")) \(humancheck.stays ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Broken")): \(humancheck.broken ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let messagereceipts = insights.messagereceipts
+                    Text(messagereceipts.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Status")): \(messagereceipts.status ?? "—") · \(messagereceipts.ticks)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Seen")): \(messagereceipts.seen.count) · \(messagereceipts.done ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

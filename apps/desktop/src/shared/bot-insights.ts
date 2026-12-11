@@ -463,6 +463,31 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightMessageReceipts {
+  headline: string
+  tone: string
+  icon: string
+  seen: string[]
+  status: string | null
+  agents: string[]
+  done: boolean
+  referenced: string[]
+  mentionNeeded: boolean
+  picking: boolean
+  ticks: string
+  phases: string[]
+  phaseLabels: { phase: string; label: string }[]
+  picked: string
+  outage: string
+  handled: string[]
+  lateSeen: string[]
+  steer: string
+  expected: string[]
+  nobody: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightHumanCheck {
   headline: string
   tone: string
@@ -4846,6 +4871,7 @@ export interface BotInsights {
   typescale: InsightTypeScale
   picturezoom: InsightPictureZoom
   humancheck: InsightHumanCheck
+  messagereceipts: InsightMessageReceipts
   routines: InsightRoutine[]
   usage: {
     used: number

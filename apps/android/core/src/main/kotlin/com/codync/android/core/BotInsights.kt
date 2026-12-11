@@ -294,7 +294,8 @@ data class BotInsights(
     val applinks: InsightAppLinks = InsightAppLinks(),
     val typescale: InsightTypeScale = InsightTypeScale(),
     val picturezoom: InsightPictureZoom = InsightPictureZoom(),
-    val humancheck: InsightHumanCheck = InsightHumanCheck(),    val routines: List<InsightRoutine> = emptyList(),
+    val humancheck: InsightHumanCheck = InsightHumanCheck(),
+    val messagereceipts: InsightMessageReceipts = InsightMessageReceipts(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -583,6 +584,24 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the agents' receipt of a message. */
+@Serializable
+data class InsightMessageReceipts(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val seen: List<String> = emptyList(), val status: String? = null,
+    val agents: List<String> = emptyList(), val done: Boolean = false,
+    val referenced: List<String> = emptyList(), val mentionNeeded: Boolean = false,
+    val picking: Boolean = false, val ticks: String = "", val phases: List<String> = emptyList(),
+    val phaseLabels: List<PhaseLabel> = emptyList(), val picked: String = "",
+    val outage: String = "", val handled: List<String> = emptyList(),
+    val lateSeen: List<String> = emptyList(), val steer: String = "",
+    val expected: List<String> = emptyList(), val nobody: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class PhaseLabel(val phase: String = "", val label: String = "")
+}
 
 /** A host-computed summary of the bot check before public forms. */
 @Serializable

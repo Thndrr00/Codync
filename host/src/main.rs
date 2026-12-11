@@ -166,6 +166,7 @@ mod bdots_media;
 mod bdots_memory;
 mod bdots_memory_embed;
 mod bdots_memoryctx;
+mod bdots_message_receipts;
 mod bdots_message_search;
 mod bdots_mini_bots;
 mod bdots_missions;

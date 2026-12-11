@@ -8163,6 +8163,50 @@ fn human_check_view() -> Value {
     })
 }
 
+/// The agents' receipt of a message, from agentes-chat.
+fn message_receipts_view() -> Value {
+    use crate::bdots_message_receipts as r;
+
+    let receipt = r::Receipt {
+        routed: true,
+        agents: vec![
+            r::AgentPhase { agent: "alpha".to_owned(), phase: "handled".to_owned() },
+            r::AgentPhase { agent: "beta".to_owned(), phase: "claimed".to_owned() },
+        ],
+        ..r::Receipt::default()
+    };
+    let waiting = r::Receipt {
+        routed: true,
+        agents: vec![r::AgentPhase { agent: "beta".to_owned(), phase: "queued".to_owned() }],
+        ..r::Receipt::default()
+    };
+    let state = r::view(Some(&receipt));
+    json!({
+        "headline": format!("{} · {}", state["status"], state["ticks"]),
+        "tone": if state["done"] == true { "good" } else { "accent" },
+        "icon": "checkmark.bubble",
+        "seen": state["seen"],
+        "status": state["status"],
+        "agents": state["agents"],
+        "done": state["done"],
+        "referenced": state["referenced"],
+        "mentionNeeded": state["mentionNeeded"],
+        "picking": state["picking"],
+        "ticks": state["ticks"],
+        "phases": r::PHASES,
+        "phaseLabels": r::PHASES.iter().map(|phase| json!({ "phase": phase, "label": r::phase_label(phase) })).collect::<Vec<Value>>(),
+        "picked": r::phase_of("queued", false, None, false, None),
+        "outage": r::phase_of("waiting_input", true, None, false, None),
+        "handled": r::advance(&receipt, "beta", "handled", false).agents.iter().map(|agent| agent.phase.clone()).collect::<Vec<String>>(),
+        "lateSeen": r::advance(&receipt, "alpha", "seen", false).agents.iter().map(|agent| agent.phase.clone()).collect::<Vec<String>>(),
+        "steer": r::steer_words("waiting", Some(&waiting), "beta"),
+        "expected": r::expected_agents(&receipt),
+        "nobody": r::status_line(&r::View { status: Some("nobody".to_owned()), ..r::View::default() }),
+        "line": state["line"],
+        "summary": r::summary(&r::receipt_view(Some(&receipt)), r::receipt_ticks(Some(&receipt))),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8508,6 +8552,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "typescale": type_scale_view(),
         "picturezoom": picture_zoom_view(),
         "humancheck": human_check_view(),
+        "messagereceipts": message_receipts_view(),
         "description": description,
         "model": model,
         "provider": provider,

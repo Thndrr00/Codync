@@ -292,6 +292,7 @@ public struct BotInsights: Decodable, Sendable {
     public let typescale: InsightTypeScale
     public let picturezoom: InsightPictureZoom
     public let humancheck: InsightHumanCheck
+    public let messagereceipts: InsightMessageReceipts
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -802,6 +803,36 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the agents' receipt of a message.
+public struct InsightMessageReceipts: Decodable, Sendable {
+    public struct PhaseLabel: Decodable, Sendable {
+        public let phase: String
+        public let label: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let seen: [String]
+    public let status: String?
+    public let agents: [String]
+    public let done: Bool
+    public let referenced: [String]
+    public let mentionNeeded: Bool
+    public let picking: Bool
+    public let ticks: String
+    public let phases: [String]
+    public let phaseLabels: [PhaseLabel]
+    public let picked: String
+    public let outage: String
+    public let handled: [String]
+    public let lateSeen: [String]
+    public let steer: String
+    public let expected: [String]
+    public let nobody: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

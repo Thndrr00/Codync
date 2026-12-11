@@ -933,6 +933,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let messagereceipts = &data["messagereceipts"];
+    if messagereceipts.is_object() {
+        line(buf, &mut y, tr("Message receipts").into_owned(), t.bold.patch(t.panel));
+        let line_text = messagereceipts["line"].as_str().unwrap_or("");
+        let ticks = messagereceipts["ticks"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {ticks}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

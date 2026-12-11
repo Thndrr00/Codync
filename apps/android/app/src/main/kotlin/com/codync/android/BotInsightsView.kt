@@ -765,6 +765,14 @@ import com.codync.android.design.*
                 row { ValueRow("Broken", if (humancheck.broken) "Yes" else "No") }
                 row { ValueRow("Actions", humancheck.actions.size.toString()) }
             }
+            val messagereceipts = insights.messagereceipts
+            CardSection("Message receipts") {
+                row { Text(messagereceipts.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Status", messagereceipts.status ?: "—") }
+                row { ValueRow("Ticks", messagereceipts.ticks) }
+                row { ValueRow("Seen", messagereceipts.seen.size.toString()) }
+                row { ValueRow("Done", if (messagereceipts.done) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

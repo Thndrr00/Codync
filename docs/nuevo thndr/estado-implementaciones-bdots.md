@@ -124,6 +124,17 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Acuses de mensaje de agentes-chat (22 adiciones + UI en 4 clientes)
+
+`bdots_message_receipts.rs` añade 14 helpers, 5 constantes y 3 tipos adaptados de
+`packages/client/src/realtime/receipts.ts` de **agentes-chat** (Apache 2.0): el acuse de los agentes bajo un
+mensaje —quién lo vio, quién responde, quién pasó y por qué— y la marca que muestra. Una fase **solo avanza**:
+un «visto» tardío no deshace un «respondió», salvo que empiece una ejecución nueva; hay un rango por fase para
+ello. Un mensaje enrutado a nadie con solo una mención espera a esa mención; el mensaje de un agente no espera a
+nadie; y si todos los agentes actuaron, la fila puede encogerse a caras. La marca es **el reloj** mientras nadie
+lo cogió, **un tick** cuando un agente está en ello y **dos** cuando todos actuaron. El endpoint `botInsights`
+añade el campo `messagereceipts`; la sección «Message receipts» se muestra en los cuatro clientes.
+
 ## Comprobación humana de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_human_check.rs` añade 15 helpers, 12 constantes y 3 tipos adaptados de
