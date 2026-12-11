@@ -8127,6 +8127,42 @@ fn picture_zoom_view() -> Value {
     })
 }
 
+/// The bot check before public forms, from agentes-chat.
+fn human_check_view() -> Value {
+    use crate::bdots_human_check as h;
+
+    let server = "https://app.agentes.chat";
+    let state = h::view(server, "https://app.agentes.chat/human-check.html", r#"{"type":"token","token":"abcdef123"}"#);
+    let broken = h::check_event(&h::Page::default(), &h::Event { kind: "error".to_owned(), ..h::Event::default() });
+    let token = h::Event { kind: "token".to_owned(), token: Some("abcdef123".to_owned()), ..h::Event::default() };
+    json!({
+        "headline": format!("{} · {}", h::page_line(&broken), state["event"].as_str().unwrap_or("")),
+        "tone": if broken.broken { "warning" } else { "good" },
+        "icon": "checkmark.shield",
+        "event": state["event"],
+        "token": state["token"],
+        "code": state["code"],
+        "asking": state["asking"],
+        "broken": state["broken"],
+        "stays": state["stays"],
+        "actions": h::ACTIONS,
+        "themes": h::THEMES,
+        "events": h::EVENT_TYPES,
+        "origins": h::origins(server),
+        "refusal": h::is_check_refusal(h::REFUSED),
+        "header": h::header(Some("abc")),
+        "pageUrl": h::check_url(server, "site-key", "sign-in", "dark", "pt-BR"),
+        "box": { "narrow": h::widget_box(390.0).narrow, "width": h::widget_box(390.0).width, "height": h::widget_box(390.0).height },
+        "narrowBox": h::widget_box(320.0).width,
+        "lookalike": h::stays(server, "https://app.agentes.chat.evil.example/human-check.html"),
+        "userPart": h::stays(server, "https://app.agentes.chat@evil.example/human-check.html"),
+        "brokenLine": h::page_line(&broken),
+        "tokenLine": h::event_line(&token),
+        "line": state["line"],
+        "summary": h::summary(&broken, server),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8471,6 +8507,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "applinks": app_links_view(),
         "typescale": type_scale_view(),
         "picturezoom": picture_zoom_view(),
+        "humancheck": human_check_view(),
         "description": description,
         "model": model,
         "provider": provider,

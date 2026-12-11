@@ -924,6 +924,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let humancheck = &data["humancheck"];
+    if humancheck.is_object() {
+        line(buf, &mut y, tr("Bot check").into_owned(), t.bold.patch(t.panel));
+        let line_text = humancheck["line"].as_str().unwrap_or("");
+        let broken = humancheck["broken"].as_bool().unwrap_or(false);
+        line(buf, &mut y, format!("{line_text} - {}", if broken { "broken" } else { "ok" }), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

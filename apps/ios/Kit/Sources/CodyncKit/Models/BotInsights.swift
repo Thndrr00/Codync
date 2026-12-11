@@ -291,6 +291,7 @@ public struct BotInsights: Decodable, Sendable {
     public let applinks: InsightAppLinks
     public let typescale: InsightTypeScale
     public let picturezoom: InsightPictureZoom
+    public let humancheck: InsightHumanCheck
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -801,6 +802,39 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the bot check before public forms.
+public struct InsightHumanCheck: Decodable, Sendable {
+    public struct Box: Decodable, Sendable {
+        public let narrow: Bool
+        public let width: Double
+        public let height: Double
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let event: String?
+    public let token: String?
+    public let code: String?
+    public let asking: Bool
+    public let broken: Bool
+    public let stays: Bool
+    public let actions: [String]
+    public let themes: [String]
+    public let events: [String]
+    public let origins: [String]
+    public let refusal: Bool
+    public let header: [String]?
+    public let pageUrl: String
+    public let box: Box
+    public let narrowBox: Double
+    public let lookalike: Bool
+    public let userPart: Bool
+    public let brokenLine: String
+    public let tokenLine: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

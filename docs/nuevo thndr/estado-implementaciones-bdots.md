@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Comprobación humana de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_human_check.rs` añade 15 helpers, 12 constantes y 3 tipos adaptados de
+`apps/mobile/src/features/auth/human-check.ts` y `packages/client/src/lib/human-check.ts` de **agentes-chat**
+(Apache 2.0): el chequeo de bots antes de los formularios públicos. Solo la página del servidor y el marco de
+Cloudflare pueden cargarse, y **solo sus documentos y orígenes exactos**: un host parecido
+(`app.agentes.chat.evil.example`) o uno escondido en la parte de usuario de la dirección
+(`app.agentes.chat@evil.example`) no pasan. Un mensaje solo se lee desde el origen del servidor y solo si es
+uno de los eventos del chequeo; un error **sin código** significa que el script de Turnstile no cargó, así que
+la siguiente llamada vuelve a cargar la página. Da además la URL de la página con su acción, tema e idioma, la
+caja del widget (65 pt de alto, 300 de ancho mínimo, estrechándose en ventanas de 320) y el estado de la página
+(pidiendo un clic, rota, lista). El endpoint `botInsights` añade el campo `humancheck`; la sección «Bot check» se
+muestra en los cuatro clientes. **Reutiliza `bdots_app_links::encode_component`** para la URL.
+
 ## Visor de imágenes de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_picture_zoom.rs` añade 20 helpers, 7 constantes y 3 tipos adaptados de

@@ -293,7 +293,8 @@ data class BotInsights(
     val chatpull: InsightChatPull = InsightChatPull(),
     val applinks: InsightAppLinks = InsightAppLinks(),
     val typescale: InsightTypeScale = InsightTypeScale(),
-    val picturezoom: InsightPictureZoom = InsightPictureZoom(),    val routines: List<InsightRoutine> = emptyList(),
+    val picturezoom: InsightPictureZoom = InsightPictureZoom(),
+    val humancheck: InsightHumanCheck = InsightHumanCheck(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -582,6 +583,23 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the bot check before public forms. */
+@Serializable
+data class InsightHumanCheck(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val event: String? = null, val token: String? = null, val code: String? = null,
+    val asking: Boolean = false, val broken: Boolean = false, val stays: Boolean = false,
+    val actions: List<String> = emptyList(), val themes: List<String> = emptyList(),
+    val events: List<String> = emptyList(), val origins: List<String> = emptyList(),
+    val refusal: Boolean = false, val header: List<String>? = null, val pageUrl: String = "",
+    val box: Box = Box(), val narrowBox: Double = 0.0, val lookalike: Boolean = false,
+    val userPart: Boolean = false, val brokenLine: String = "", val tokenLine: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Box(val narrow: Boolean = false, val width: Double = 0.0, val height: Double = 0.0)
+}
 
 /** A host-computed summary of the picture viewer's zoom and pull. */
 @Serializable

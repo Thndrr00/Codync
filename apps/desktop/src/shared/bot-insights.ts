@@ -463,6 +463,33 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightHumanCheck {
+  headline: string
+  tone: string
+  icon: string
+  event: string | null
+  token: string | null
+  code: string | null
+  asking: boolean
+  broken: boolean
+  stays: boolean
+  actions: string[]
+  themes: string[]
+  events: string[]
+  origins: string[]
+  refusal: boolean
+  header: [string, string] | null
+  pageUrl: string
+  box: { narrow: boolean; width: number; height: number }
+  narrowBox: number
+  lookalike: boolean
+  userPart: boolean
+  brokenLine: string
+  tokenLine: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPictureZoom {
   headline: string
   tone: string
@@ -4818,6 +4845,7 @@ export interface BotInsights {
   applinks: InsightAppLinks
   typescale: InsightTypeScale
   picturezoom: InsightPictureZoom
+  humancheck: InsightHumanCheck
   routines: InsightRoutine[]
   usage: {
     used: number

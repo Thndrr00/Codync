@@ -757,6 +757,14 @@ import com.codync.android.design.*
                 row { ValueRow("Pan room", "%.0f × %.0f".format(picturezoom.roomX, picturezoom.roomY)) }
                 row { ValueRow("Closes", if (picturezoom.closes) "Yes" else "No") }
             }
+            val humancheck = insights.humancheck
+            CardSection("Bot check") {
+                row { Text(humancheck.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Event", humancheck.event ?: "—") }
+                row { ValueRow("Stays", if (humancheck.stays) "Yes" else "No") }
+                row { ValueRow("Broken", if (humancheck.broken) "Yes" else "No") }
+                row { ValueRow("Actions", humancheck.actions.size.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
