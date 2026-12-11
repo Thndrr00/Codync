@@ -298,6 +298,7 @@ public struct BotInsights: Decodable, Sendable {
     public let canvascamera: InsightCanvasCamera
     public let sheetcamera: InsightSheetCamera
     public let serverplaces: InsightServerPlaces
+    public let conversations: InsightConversations
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -808,6 +809,66 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of Conversas' one list.
+public struct InsightConversations: Decodable, Sendable {
+    public struct Badge: Decodable, Sendable {
+        public let count: Int
+        public let mention: Bool
+    }
+    public struct Section: Decodable, Sendable {
+        public let key: String
+        public let rows: Int
+    }
+    public struct Progress: Decodable, Sendable {
+        public let done: Int
+        public let total: Int
+    }
+    public struct Lines: Decodable, Sendable {
+        public let kind: String
+        public let place: String?
+        public let state: String?
+        public let progress: Progress?
+        public let badge: Int
+        enum CodingKeys: String, CodingKey {
+            case kind, state, progress, badge
+            case place = "where"
+        }
+    }
+    public struct Trouble: Decodable, Sendable {
+        public let kind: String
+        public let problem: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let rows: Int
+    public let unread: Int
+    public let badge: Badge
+    public let count: Int
+    public let recent: Int
+    public let threads: Int
+    public let favorite: String?
+    public let favoritesFirst: String?
+    public let quietGeneral: Bool
+    public let quietRemoved: Int
+    public let rightHand: String?
+    public let rest: Int
+    public let collapsed: [String]
+    public let toggled: [String]
+    public let sections: [Section]
+    public let mission: String?
+    public let lines: Lines
+    public let listed: Bool
+    public let title: String
+    public let latest: Int
+    public let questions: Int
+    public let waiting: Int
+    public let trouble: Trouble
+    public let closed: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

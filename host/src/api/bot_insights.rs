@@ -8400,6 +8400,92 @@ fn server_places_view() -> Value {
     p::view(&saved, "https://alpha.example#a1")
 }
 
+/// Conversas' one list and what waits on the person, from agentes-chat.
+fn conversations_view() -> Value {
+    use crate::bdots_conversations as c;
+
+    let row = |kind: &str, name: &str, id: &str| c::Row {
+        kind: kind.to_owned(),
+        key: format!("{kind}:{id}"),
+        channel_id: id.to_owned(),
+        name: name.to_owned(),
+        channel_kind: if kind == "dm" { "dm" } else { "channel" }.to_owned(),
+        channel_name: name.to_owned(),
+        ..c::Row::default()
+    };
+    let mut rows = vec![
+        row("channel", "general", "general"),
+        c::Row { unread: 4, mentions: 2, ..row("channel", "vendas", "vendas") },
+        c::Row {
+            with_type: "agent".to_owned(),
+            with_id: "ada".to_owned(),
+            dm_with_name: Some("Ada".to_owned()),
+            unread: 1,
+            working: true,
+            ..row("dm", "Ada", "ada")
+        },
+        c::Row {
+            mission: Some(c::Mission {
+                id: "m1".to_owned(),
+                agent_id: "ada".to_owned(),
+                status: "active".to_owned(),
+                plan_done: 1,
+                plan_total: 3,
+                waiting_you: 1,
+            }),
+            working: true,
+            unread: 1,
+            ..row("mission", "Plan", "m1")
+        },
+    ];
+    for (index, at) in ["09", "10", "11", "12"].iter().enumerate() {
+        rows[index].at = Some(format!("2026-12-11T{at}:00:00Z"));
+    }
+    let sections = c::thread_sections(&rows);
+    let pinned = c::favorites_first(&rows, &["channel:vendas".to_owned()]);
+    let (right_hand, rest) = c::right_hand_pin(&rows, Some("ada"));
+    let collapsed = c::parse_collapsed(Some(r#"["recent"]"#), c::HOME_SECTIONS);
+    let toggled = c::toggle_collapsed(&collapsed, "continue", c::HOME_SECTIONS);
+    let mission = c::mission_state(rows[3].mission.as_ref(), true, false);
+    let trouble = c::server_trouble(false, Some(false), "unreachable", false);
+    let badge = c::row_badge(&rows[1]);
+    json!({
+        "headline": format!("{} rows · {} unread", rows.len(), c::unread_conversations(&rows)),
+        "tone": if c::unread_conversations(&rows) > 0 { "accent" } else { "secondary" },
+        "icon": "bubble.left.and.bubble.right",
+        "rows": rows.len(),
+        "unread": c::unread_conversations(&rows),
+        "badge": { "count": badge.0, "mention": badge.1 },
+        "count": c::unread_conversation_count(&[(true, false, 2), (true, true, 9)], &[1, 0]),
+        "recent": c::recent_rows(&rows).len(),
+        "threads": c::unread_thread_count(&rows),
+        "favorite": c::favorite_key_of(&rows[2]),
+        "favoritesFirst": pinned.first().map(|row| row.name.clone()),
+        "quietGeneral": c::is_quiet_general(&rows[0]),
+        "quietRemoved": c::without_quiet_general(&rows, true).len(),
+        "rightHand": right_hand.map(|row| row.name),
+        "rest": rest.len(),
+        "collapsed": collapsed,
+        "toggled": toggled,
+        "sections": sections.iter().map(|(key, rows)| json!({ "key": key, "rows": rows.len() })).collect::<Vec<_>>(),
+        "mission": mission.map(|state| state.as_str()),
+        "lines": c::thread_row_lines(&rows[3]),
+        "listed": c::is_listed_thread("open", true, "", false, 0),
+        "title": c::thread_title("", "**Fix** the *bug*"),
+        "latest": c::latest_first("b", "a"),
+        "questions": c::open_question_count(&[("agent_question".to_owned(), false), ("approval".to_owned(), false)]),
+        "waiting": c::waiting_total(2, &[(1, 2)], 1),
+        "trouble": { "kind": trouble.kind, "problem": trouble.problem },
+        "closed": c::closed_unread(&rows),
+        "line": format!("{} rows · {} sections", rows.len(), sections.len()),
+        "summary": [
+            { "key": "rows", "value": rows.len().to_string() },
+            { "key": "unread", "value": c::unread_conversations(&rows).to_string() },
+            { "key": "waiting", "value": c::waiting_total(2, &[(1, 2)], 1).to_string() },
+        ],
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8751,6 +8837,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "canvascamera": canvas_camera_view(),
         "sheetcamera": sheet_camera_view(),
         "serverplaces": server_places_view(),
+        "conversations": conversations_view(),
         "description": description,
         "model": model,
         "provider": provider,

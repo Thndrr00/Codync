@@ -422,6 +422,10 @@ struct BotInsightsSection: View {
                     Text(serverplaces.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Places")): \(serverplaces.signedIn.count) · \(L10n.tr("Host")) \(serverplaces.host)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Prefix")): \(serverplaces.prefix.isEmpty ? "—" : serverplaces.prefix)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let conversations = insights.conversations
+                    Text(conversations.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Unread")): \(conversations.unread) · \(L10n.tr("Threads")) \(conversations.threads) · \(L10n.tr("Waiting")) \(conversations.waiting)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("On top")): \(conversations.favoritesFirst ?? "—") · \(L10n.tr("Mission")): \(conversations.mission ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -488,6 +488,44 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightConversations {
+  headline: string
+  tone: string
+  icon: string
+  rows: number
+  unread: number
+  badge: { count: number; mention: boolean }
+  count: number
+  recent: number
+  threads: number
+  favorite: string | null
+  favoritesFirst: string | null
+  quietGeneral: boolean
+  quietRemoved: number
+  rightHand: string | null
+  rest: number
+  collapsed: string[]
+  toggled: string[]
+  sections: { key: string; rows: number }[]
+  mission: string | null
+  lines: {
+    kind: string
+    where: string | null
+    state: string | null
+    progress: { done: number; total: number } | null
+    badge: number
+  }
+  listed: boolean
+  title: string
+  latest: number
+  questions: number
+  waiting: number
+  trouble: { kind: string; problem: string | null }
+  closed: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightSheetCamera {
   headline: string
   tone: string
@@ -5005,6 +5043,7 @@ export interface BotInsights {
   canvascamera: InsightCanvasCamera
   sheetcamera: InsightSheetCamera
   serverplaces: InsightServerPlaces
+  conversations: InsightConversations
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -300,7 +300,8 @@ data class BotInsights(
     val wallpaper: InsightWallpaper = InsightWallpaper(),
     val canvascamera: InsightCanvasCamera = InsightCanvasCamera(),
     val sheetcamera: InsightSheetCamera = InsightSheetCamera(),
-    val serverplaces: InsightServerPlaces = InsightServerPlaces(),    val routines: List<InsightRoutine> = emptyList(),
+    val serverplaces: InsightServerPlaces = InsightServerPlaces(),
+    val conversations: InsightConversations = InsightConversations(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -589,6 +590,42 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of Conversas' one list. */
+@Serializable
+data class InsightConversations(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val rows: Long = 0, val unread: Long = 0, val badge: Badge = Badge(),
+    val count: Long = 0, val recent: Long = 0, val threads: Long = 0,
+    val favorite: String? = null, val favoritesFirst: String? = null,
+    val quietGeneral: Boolean = false, val quietRemoved: Long = 0,
+    val rightHand: String? = null, val rest: Long = 0,
+    val collapsed: List<String> = emptyList(), val toggled: List<String> = emptyList(),
+    val sections: List<Section> = emptyList(), val mission: String? = null,
+    val lines: Lines = Lines(), val listed: Boolean = false, val title: String = "",
+    val latest: Long = 0, val questions: Long = 0, val waiting: Long = 0,
+    val trouble: Trouble = Trouble(), val closed: Long = 0,
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Badge(val count: Long = 0, val mention: Boolean = false)
+
+    @Serializable
+    data class Section(val key: String = "", val rows: Long = 0)
+
+    @Serializable
+    data class Progress(val done: Long = 0, val total: Long = 0)
+
+    @Serializable
+    data class Lines(
+        val kind: String = "",
+        @kotlinx.serialization.SerialName("where") val whereText: String? = null,
+        val state: String? = null, val progress: Progress? = null, val badge: Long = 0,
+    )
+
+    @Serializable
+    data class Trouble(val kind: String = "", val problem: String? = null)
+}
 
 /** A host-computed summary of the servers this phone is signed in to. */
 @Serializable

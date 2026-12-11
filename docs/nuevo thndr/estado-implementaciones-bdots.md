@@ -124,6 +124,22 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Lista de conversaciones de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_conversations.rs` añade 23 helpers, 3 constantes y 3 structs + 1 enum adaptados de
+`apps/mobile/src/features/chats/logic.ts` de **agentes-chat** (Apache 2.0): una sola lista de conversaciones
+—canales, mensajes directos, hilos y misiones— con la actividad más reciente primero. Un hilo se lista si es una
+conversación propia (misión, título, contexto o dos personas); su título es el suyo o el inicio de lo que responde,
+**sin la línea de relay** que el servidor escribe para el agente. El badge de una fila son sus menciones en un canal
+(aunque esté silenciado), si no lo no leído; un #general callado se oculta en un espacio personal; los favoritos van
+primero mientras su tira está oculta; la mano derecha conserva su campo propio. También: conteos de no leídos (canales
+unidos y sin silenciar, MD, hilos), llaves de favorito, secciones colapsadas leídas de almacenamiento y alternadas en
+su orden, secciones de Hilos (misiones y luego hilos, los cerrados/terminados al final), el estado de una misión
+(trabajando, esperando, pausada, hecha, cancelada…), las líneas de una fila de Hilos con su progreso y badge, lo que
+espera en la bandeja, y **por qué no cargó** la lista (sin red, el servidor respondió, está caído, o el problema que
+diga su chequeo). El endpoint `botInsights` añade el campo `conversations`; la sección «Conversations» se muestra en
+los cuatro clientes.
+
 ## Servidores del teléfono de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_server_places.rs` añade 23 helpers, 3 constantes y 4 tipos adaptados de `apps/mobile/src/lib/server-choice.ts`

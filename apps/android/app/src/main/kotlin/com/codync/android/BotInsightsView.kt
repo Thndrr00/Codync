@@ -813,6 +813,15 @@ import com.codync.android.design.*
                 row { ValueRow("Prefix", serverplaces.prefix.ifEmpty { "—" }) }
                 row { ValueRow("Slug", serverplaces.slug) }
             }
+            val conversations = insights.conversations
+            CardSection("Conversations") {
+                row { Text(conversations.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Unread", conversations.unread.toString()) }
+                row { ValueRow("Threads", conversations.threads.toString()) }
+                row { ValueRow("Waiting", conversations.waiting.toString()) }
+                row { ValueRow("On top", conversations.favoritesFirst ?: "—") }
+                row { ValueRow("Mission", conversations.mission ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
