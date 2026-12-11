@@ -8289,6 +8289,42 @@ fn wallpaper_view() -> Value {
     })
 }
 
+/// The camera over a canvas, from agentes-chat.
+fn canvas_camera_view() -> Value {
+    use crate::bdots_canvas_camera as c;
+
+    let cam = c::Cam { x: 100.0, y: 50.0, s: 2.0 };
+    let frame = c::Frame { width: 390.0, height: 844.0 };
+    let state = c::view(cam, frame);
+    let focal = c::Pt { x: 195.0, y: 422.0 };
+    let zoomed = c::zoom_at(cam, 3.0, focal);
+    let fitted = c::fit_cam(c::WBox { x: 0.0, y: 0.0, w: 195.0, h: 422.0 }, frame, None, 1.0);
+    json!({
+        "headline": format!("{:.2}× · {:.0}×{:.0}", state["zoom"], frame.width, frame.height),
+        "tone": if cam.s >= 1.0 { "accent" } else { "secondary" },
+        "icon": "arrow.up.left.and.arrow.down.right",
+        "x": state["x"],
+        "y": state["y"],
+        "zoom": state["zoom"],
+        "view": state["view"],
+        "center": state["center"],
+        "dots": state["dots"],
+        "minZoom": c::MIN_ZOOM,
+        "maxZoom": c::MAX_ZOOM,
+        "fitPad": c::FIT_PAD,
+        "dotStep": c::DOT_STEP,
+        "world": { "x": c::to_world(focal, cam).x, "y": c::to_world(focal, cam).y },
+        "zoomed": { "x": zoomed.x, "y": zoomed.y, "s": zoomed.s },
+        "panned": { "x": c::pan_by(cam, 20.0, 10.0).x, "y": c::pan_by(cam, 20.0, 10.0).y },
+        "fitted": { "x": fitted.x, "y": fitted.y, "s": fitted.s },
+        "peer": { "x": c::peer_view_of(cam, frame).x, "y": c::peer_view_of(cam, frame).y, "w": c::peer_view_of(cam, frame).w, "h": c::peer_view_of(cam, frame).h, "zoom": c::peer_view_of(cam, frame).zoom },
+        "alpha": c::dot_alpha(0.2),
+        "same": c::same_cam(cam, cam),
+        "line": state["line"],
+        "summary": c::summary(cam, frame),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8637,6 +8673,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "messagereceipts": message_receipts_view(),
         "chatlook": chat_look_view(),
         "wallpaper": wallpaper_view(),
+        "canvascamera": canvas_camera_view(),
         "description": description,
         "model": model,
         "provider": provider,

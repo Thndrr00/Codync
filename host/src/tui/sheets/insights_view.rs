@@ -960,6 +960,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let canvascamera = &data["canvascamera"];
+    if canvascamera.is_object() {
+        line(buf, &mut y, tr("Canvas camera").into_owned(), t.bold.patch(t.panel));
+        let line_text = canvascamera["line"].as_str().unwrap_or("");
+        let dots = canvascamera["dots"].as_f64().unwrap_or(0.0);
+        line(buf, &mut y, format!("{line_text} - {dots:.0}px dots"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

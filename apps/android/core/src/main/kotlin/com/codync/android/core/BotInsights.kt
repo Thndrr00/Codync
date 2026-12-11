@@ -297,7 +297,8 @@ data class BotInsights(
     val humancheck: InsightHumanCheck = InsightHumanCheck(),
     val messagereceipts: InsightMessageReceipts = InsightMessageReceipts(),
     val chatlook: InsightChatLook = InsightChatLook(),
-    val wallpaper: InsightWallpaper = InsightWallpaper(),    val routines: List<InsightRoutine> = emptyList(),
+    val wallpaper: InsightWallpaper = InsightWallpaper(),
+    val canvascamera: InsightCanvasCamera = InsightCanvasCamera(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -586,6 +587,34 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the camera over a canvas. */
+@Serializable
+data class InsightCanvasCamera(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val x: Double = 0.0, val y: Double = 0.0, val zoom: Double = 0.0,
+    val view: View = View(), val center: Point = Point(), val dots: Double = 0.0,
+    val minZoom: Double = 0.0, val maxZoom: Double = 0.0, val fitPad: Double = 0.0,
+    val dotStep: Double = 0.0, val world: Point = Point(), val zoomed: Placed = Placed(),
+    val panned: Point = Point(), val fitted: Placed = Placed(), val peer: Peer = Peer(),
+    val alpha: Double = 0.0, val same: Boolean = false, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class View(val w: Double = 0.0, val h: Double = 0.0)
+
+    @Serializable
+    data class Point(val x: Double = 0.0, val y: Double = 0.0)
+
+    @Serializable
+    data class Placed(val x: Double = 0.0, val y: Double = 0.0, val s: Double = 0.0)
+
+    @Serializable
+    data class Peer(
+        val x: Double = 0.0, val y: Double = 0.0,
+        val w: Double = 0.0, val h: Double = 0.0, val zoom: Double = 0.0,
+    )
+}
 
 /** A host-computed summary of a conversation's background. */
 @Serializable

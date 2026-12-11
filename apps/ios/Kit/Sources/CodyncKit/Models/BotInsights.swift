@@ -295,6 +295,7 @@ public struct BotInsights: Decodable, Sendable {
     public let messagereceipts: InsightMessageReceipts
     public let chatlook: InsightChatLook
     public let wallpaper: InsightWallpaper
+    public let canvascamera: InsightCanvasCamera
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -805,6 +806,52 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the camera over a canvas.
+public struct InsightCanvasCamera: Decodable, Sendable {
+    public struct View: Decodable, Sendable {
+        public let w: Double
+        public let h: Double
+    }
+    public struct Point: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+    }
+    public struct Placed: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+        public let s: Double
+    }
+    public struct Peer: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+        public let w: Double
+        public let h: Double
+        public let zoom: Double
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let x: Double
+    public let y: Double
+    public let zoom: Double
+    public let view: View
+    public let center: Point
+    public let dots: Double
+    public let minZoom: Double
+    public let maxZoom: Double
+    public let fitPad: Double
+    public let dotStep: Double
+    public let world: Point
+    public let zoomed: Placed
+    public let panned: Point
+    public let fitted: Placed
+    public let peer: Peer
+    public let alpha: Double
+    public let same: Bool
     public let line: String
     public let summary: [InsightSummaryRow]
 }

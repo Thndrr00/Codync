@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Cámara de lienzo de agentes-chat (28 adiciones + UI en 4 clientes)
+
+`bdots_canvas_camera.rs` añade 19 helpers, 4 constantes y 5 tipos adaptados de
+`apps/mobile/src/features/live-files/canvas/camera.ts` de **agentes-chat** (Apache 2.0): la cámara sobre un lienzo
+—dónde está la esquina superior izquierda del mundo y cuántos puntos ocupa cada unidad, de modo que un punto del
+mundo cae en pantalla en `(p - (x, y)) * s`—. El plano es **infinito**: solo el zoom está acotado, entre 0,1 y 4.
+Un zoom mantiene bajo los dedos el punto del mundo que había; un encuadre muestra una caja con 40 pt de aire;
+seguir a alguien encuadra lo que su vista enseña, y un paso entre dos cámaras mueve el zoom **en su logaritmo**
+para que se sienta parejo. El plano punteado dobla su separación antes de amontonarse (con guarda para un zoom
+cero, que si no giraría para siempre) y se apaga al alejarse. El endpoint `botInsights` añade el campo
+`canvascamera`; la sección «Canvas camera» se muestra en los cuatro clientes.
+
 ## Fondo de conversación de agentes-chat (26 adiciones + UI en 4 clientes)
 
 `bdots_wallpaper.rs` añade 17 helpers, 7 constantes y 2 tipos adaptados de `packages/client/src/lib/wallpaper.ts`

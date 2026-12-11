@@ -463,6 +463,31 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightCanvasCamera {
+  headline: string
+  tone: string
+  icon: string
+  x: number
+  y: number
+  zoom: number
+  view: { w: number; h: number }
+  center: { x: number; y: number }
+  dots: number
+  minZoom: number
+  maxZoom: number
+  fitPad: number
+  dotStep: number
+  world: { x: number; y: number }
+  zoomed: { x: number; y: number; s: number }
+  panned: { x: number; y: number }
+  fitted: { x: number; y: number; s: number }
+  peer: { x: number; y: number; w: number; h: number; zoom: number }
+  alpha: number
+  same: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightWallpaper {
   headline: string
   tone: string
@@ -4926,6 +4951,7 @@ export interface BotInsights {
   messagereceipts: InsightMessageReceipts
   chatlook: InsightChatLook
   wallpaper: InsightWallpaper
+  canvascamera: InsightCanvasCamera
   routines: InsightRoutine[]
   usage: {
     used: number

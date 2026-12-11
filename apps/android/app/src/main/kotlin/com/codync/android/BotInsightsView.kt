@@ -789,6 +789,14 @@ import com.codync.android.design.*
                 row { ValueRow("Own", if (wallpaper.own) "Yes" else "No") }
                 row { ValueRow("Hues", wallpaper.hues.size.toString()) }
             }
+            val canvascamera = insights.canvascamera
+            CardSection("Canvas camera") {
+                row { Text(canvascamera.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Zoom", "%.2f×".format(canvascamera.zoom)) }
+                row { ValueRow("View", "%.0f × %.0f".format(canvascamera.view.w, canvascamera.view.h)) }
+                row { ValueRow("Dots", "%.0f px".format(canvascamera.dots)) }
+                row { ValueRow("Max", "${canvascamera.maxZoom}×") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
