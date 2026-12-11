@@ -878,6 +878,14 @@ import com.codync.android.design.*
                 row { ValueRow("Sign in", connectorgallery.how.slack) }
                 row { ValueRow("Monogram", connectorgallery.monogram) }
             }
+            val vaultshelf = insights.vaultshelf
+            CardSection("Vault shelf") {
+                row { Text(vaultshelf.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Tab", vaultshelf.tab) }
+                row { ValueRow("Listed", vaultshelf.listed.toString()) }
+                row { ValueRow("Key name", vaultshelf.keyName.ifEmpty { "—" }) }
+                row { ValueRow("Website", vaultshelf.website ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

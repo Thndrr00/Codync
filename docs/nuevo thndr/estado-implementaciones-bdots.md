@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Estantería del Vault de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_vault_shelf.rs` añade 23 helpers, 4 constantes y 3 structs adaptados de
+`apps/mobile/src/features/vault/logic.ts` de **agentes-chat** (Apache 2.0): el Vault del teléfono. Cada pestaña cuenta
+sus ítems (equipo, personales, conexiones) y la persona empieza en la del equipo cuando tiene ítems o puede añadir uno.
+La fila de un inicio de sesión es su sitio y usuario; la de una clave o un contacto, su descripción. La búsqueda
+encuentra por título, host, usuario, nombre de clave, descripción y origen —**nunca por un valor**, que la app no
+tiene— con acentos plegados. El acceso decide quién usa un ítem (todos, roles, personas, agentes; un ítem personal no
+tiene audiencia), con sus topes y su comparación. El **nombre de una clave se escribe como variable** («stripe key» →
+`STRIPE_KEY`, sin dígitos iniciales, 64 caracteres) y se rechazan los nombres reservados que deciden dónde inicia
+sesión una herramienta. Un sitio se guarda como `https://host[:port]` (http y userinfo fuera), y el formulario sabe
+qué impide guardar (sitio, valor, nombre de clave, contacto vacío, título), también al editar un ítem de un gestor de
+contraseñas. Además: el título que toma un formulario en blanco y las cajas de un código de 4 a 12 dígitos. El endpoint
+`botInsights` añade el campo `vaultshelf`; la sección «Vault shelf» se muestra en los cuatro clientes.
+
 ## Galería de conectores de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_connector_gallery.rs` añade 23 helpers, 3 constantes, 3 structs y 1 enum adaptados de

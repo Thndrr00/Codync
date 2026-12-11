@@ -8720,6 +8720,11 @@ fn connector_gallery_view() -> Value {
     crate::bdots_connector_gallery::view()
 }
 
+/// The Vault's tabs, rows and access on the phone, from agentes-chat's vault logic.
+fn vault_shelf_view() -> Value {
+    crate::bdots_vault_shelf::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9079,6 +9084,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "slidedeck": slide_deck_view(),
         "calendarpager": calendar_pager_view(),
         "connectorgallery": connector_gallery_view(),
+        "vaultshelf": vault_shelf_view(),
         "description": description,
         "model": model,
         "provider": provider,

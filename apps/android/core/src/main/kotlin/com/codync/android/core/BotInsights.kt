@@ -308,7 +308,8 @@ data class BotInsights(
     val fileview: InsightFileView = InsightFileView(),
     val slidedeck: InsightSlideDeck = InsightSlideDeck(),
     val calendarpager: InsightCalendarPager = InsightCalendarPager(),
-    val connectorgallery: InsightConnectorGallery = InsightConnectorGallery(),    val routines: List<InsightRoutine> = emptyList(),
+    val connectorgallery: InsightConnectorGallery = InsightConnectorGallery(),
+    val vaultshelf: InsightVaultShelf = InsightVaultShelf(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -597,6 +598,42 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the Vault's tabs, rows and access on the phone. */
+@Serializable
+data class InsightVaultShelf(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val counts: Counts = Counts(), val tab: String = "", val line: String = "",
+    val search: String = "", val listed: Long = 0, val kinds: List<String> = emptyList(),
+    val icons: List<Icon> = emptyList(), val access: Access = Access(),
+    val toggled: List<String> = emptyList(), val on: Boolean = false, val same: Boolean = false,
+    val problem: String? = null, val keyName: String = "", val reserved: String? = null,
+    val title: String = "", val website: String? = null, val insecure: String? = null,
+    val contactTitle: String = "", val formProblem: String? = null, val editProblem: String? = null,
+    val code: Code = Code(), val caps: Caps = Caps(), val limits: Limits = Limits(),
+    val lineKey: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Counts(val team: Long = 0, val personal: Long = 0, val connections: Long = 0)
+
+    @Serializable
+    data class Icon(val kind: String = "", val icon: String = "")
+
+    @Serializable
+    data class Access(
+        val everyone: Boolean = false, val agents: List<String> = emptyList(),
+        val personalEveryone: Boolean = false,
+    )
+
+    @Serializable
+    data class Code(val length: Long? = null, val complete: Boolean = false, val short: Boolean = false)
+
+    @Serializable
+    data class Caps(val roles: Long = 0, val people: Long = 0, val agents: Long = 0)
+
+    @Serializable
+    data class Limits(val title: Long = 0, val keyName: Long = 0)
+}
 
 /** A host-computed summary of the connectors gallery on the phone. */
 @Serializable

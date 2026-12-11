@@ -454,6 +454,10 @@ struct BotInsightsSection: View {
                     Text(connectorgallery.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Suggested")): \(connectorgallery.suggestions.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Tiles")): \(connectorgallery.tiles.count) · \(L10n.tr("Sign in")) \(connectorgallery.how.slack)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let vaultshelf = insights.vaultshelf
+                    Text(vaultshelf.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Tab")): \(vaultshelf.tab) · \(L10n.tr("Listed")) \(vaultshelf.listed)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Key name")): \(vaultshelf.keyName.isEmpty ? "—" : vaultshelf.keyName) · \(vaultshelf.website ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

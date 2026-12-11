@@ -488,6 +488,37 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightVaultShelf {
+  headline: string
+  tone: string
+  icon: string
+  counts: { team: number; personal: number; connections: number }
+  tab: string
+  line: string
+  search: string
+  listed: number
+  kinds: string[]
+  icons: { kind: string; icon: string }[]
+  access: { everyone: boolean; agents: string[]; personalEveryone: boolean }
+  toggled: string[]
+  on: boolean
+  same: boolean
+  problem: string | null
+  keyName: string
+  reserved: string | null
+  title: string
+  website: string | null
+  insecure: string | null
+  contactTitle: string
+  formProblem: string | null
+  editProblem: string | null
+  code: { length: number | null; complete: boolean; short: boolean }
+  caps: { roles: number; people: number; agents: number }
+  limits: { title: number; keyName: number }
+  lineKey: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightConnectorGallery {
   headline: string
   tone: string
@@ -5245,6 +5276,7 @@ export interface BotInsights {
   slidedeck: InsightSlideDeck
   calendarpager: InsightCalendarPager
   connectorgallery: InsightConnectorGallery
+  vaultshelf: InsightVaultShelf
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -306,6 +306,7 @@ public struct BotInsights: Decodable, Sendable {
     public let slidedeck: InsightSlideDeck
     public let calendarpager: InsightCalendarPager
     public let connectorgallery: InsightConnectorGallery
+    public let vaultshelf: InsightVaultShelf
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -817,6 +818,66 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let admitLine: String
     public let ticket: Ticket?
     public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the Vault's tabs, rows and access on the phone.
+public struct InsightVaultShelf: Decodable, Sendable {
+    public struct Counts: Decodable, Sendable {
+        public let team: Int
+        public let personal: Int
+        public let connections: Int
+    }
+    public struct Icon: Decodable, Sendable {
+        public let kind: String
+        public let icon: String
+    }
+    public struct Access: Decodable, Sendable {
+        public let everyone: Bool
+        public let agents: [String]
+        public let personalEveryone: Bool
+    }
+    public struct Code: Decodable, Sendable {
+        public let length: Int?
+        public let complete: Bool
+        public let short: Bool
+    }
+    public struct Caps: Decodable, Sendable {
+        public let roles: Int
+        public let people: Int
+        public let agents: Int
+    }
+    public struct Limits: Decodable, Sendable {
+        public let title: Int
+        public let keyName: Int
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let counts: Counts
+    public let tab: String
+    public let line: String
+    public let search: String
+    public let listed: Int
+    public let kinds: [String]
+    public let icons: [Icon]
+    public let access: Access
+    public let toggled: [String]
+    public let on: Bool
+    public let same: Bool
+    public let problem: String?
+    public let keyName: String
+    public let reserved: String?
+    public let title: String
+    public let website: String?
+    public let insecure: String?
+    public let contactTitle: String
+    public let formProblem: String?
+    public let editProblem: String?
+    public let code: Code
+    public let caps: Caps
+    public let limits: Limits
+    public let lineKey: String
     public let summary: [InsightSummaryRow]
 }
 
