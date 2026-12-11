@@ -830,6 +830,14 @@ import com.codync.android.design.*
                 row { ValueRow("Sprites", skyfield.sprites.toString()) }
                 row { ValueRow("Grid", "%.0f × %.0f".format(skyfield.grid.w, skyfield.grid.h)) }
             }
+            val canvasboard = insights.canvasboard
+            CardSection("Canvas board") {
+                row { Text(canvasboard.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Points", (canvasboard.stroke.points.size / 2).toString()) }
+                row { ValueRow("Pen", "${canvasboard.pen.color} · %.0f".format(canvasboard.pen.width)) }
+                row { ValueRow("Pending", canvasboard.pending) }
+                row { ValueRow("Crop", "%.0f × %.0f".format(canvasboard.cropped.w, canvasboard.cropped.h)) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

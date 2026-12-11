@@ -488,6 +488,33 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightCanvasBoard {
+  headline: string
+  tone: string
+  icon: string
+  distance: number
+  target: number
+  frameName: number
+  note: { text: number; pad: number; colors: string[] }
+  newNote: { w: number; h: number }
+  newText: { w: number; h: number }
+  picture: { w: number; h: number }
+  pen: { color: string; width: number; marker: boolean }
+  inks: number
+  pending: string
+  failure: string
+  retryable: boolean
+  stretchable: { note: boolean; locked: boolean; arrow: boolean }
+  ratio: { image: boolean; note: boolean }
+  ink: { black: boolean; white: boolean }
+  stroke: { x: number; y: number; w: number; h: number; points: number[] }
+  cropped: { crop: { x: number; y: number; w: number; h: number }; x: number; y: number; w: number; h: number }
+  head: number[]
+  minCrop: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightSkyField {
   headline: string
   tone: string
@@ -5073,6 +5100,7 @@ export interface BotInsights {
   serverplaces: InsightServerPlaces
   conversations: InsightConversations
   skyfield: InsightSkyField
+  canvasboard: InsightCanvasBoard
   routines: InsightRoutine[]
   usage: {
     used: number

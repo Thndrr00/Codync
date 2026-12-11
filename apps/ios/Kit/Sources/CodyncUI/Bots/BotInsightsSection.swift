@@ -430,6 +430,10 @@ struct BotInsightsSection: View {
                     Text(skyfield.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Tone")): \(skyfield.webTone) · \(L10n.tr("Sky")) \(String(format: "%.2f", skyfield.sky))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Sprites")): \(skyfield.sprites) · \(L10n.tr("Grid")) \(Int(skyfield.grid.w)) × \(Int(skyfield.grid.h))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let canvasboard = insights.canvasboard
+                    Text(canvasboard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Points")): \(canvasboard.stroke.points.count / 2) · \(L10n.tr("Pen")) \(canvasboard.pen.color) \(String(format: "%.0f", canvasboard.pen.width))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Pending")): \(canvasboard.pending)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

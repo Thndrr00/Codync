@@ -300,6 +300,7 @@ public struct BotInsights: Decodable, Sendable {
     public let serverplaces: InsightServerPlaces
     public let conversations: InsightConversations
     public let skyfield: InsightSkyField
+    public let canvasboard: InsightCanvasBoard
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -810,6 +811,81 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the canvas board's finger targets, strokes and crops.
+public struct InsightCanvasBoard: Decodable, Sendable {
+    public struct Note: Decodable, Sendable {
+        public let text: Double
+        public let pad: Double
+        public let colors: [String]
+    }
+    public struct Size: Decodable, Sendable {
+        public let w: Double
+        public let h: Double
+    }
+    public struct Pen: Decodable, Sendable {
+        public let color: String
+        public let width: Double
+        public let marker: Bool
+    }
+    public struct Stretchable: Decodable, Sendable {
+        public let note: Bool
+        public let locked: Bool
+        public let arrow: Bool
+    }
+    public struct Ratio: Decodable, Sendable {
+        public let image: Bool
+        public let note: Bool
+    }
+    public struct Ink: Decodable, Sendable {
+        public let black: Bool
+        public let white: Bool
+    }
+    public struct Crop: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+        public let w: Double
+        public let h: Double
+    }
+    public struct Cropped: Decodable, Sendable {
+        public let crop: Crop
+        public let x: Double
+        public let y: Double
+        public let w: Double
+        public let h: Double
+    }
+    public struct Stroke: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+        public let w: Double
+        public let h: Double
+        public let points: [Double]
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let distance: Double
+    public let target: Double
+    public let frameName: Double
+    public let note: Note
+    public let newNote: Size
+    public let newText: Size
+    public let picture: Size
+    public let pen: Pen
+    public let inks: Int
+    public let pending: String
+    public let failure: String
+    public let retryable: Bool
+    public let stretchable: Stretchable
+    public let ratio: Ratio
+    public let ink: Ink
+    public let stroke: Stroke
+    public let cropped: Cropped
+    public let head: [Double]
+    public let minCrop: Double
     public let line: String
     public let summary: [InsightSummaryRow]
 }

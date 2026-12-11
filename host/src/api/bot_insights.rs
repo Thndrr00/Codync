@@ -8531,6 +8531,48 @@ fn sky_field_view() -> Value {
     })
 }
 
+/// The canvas board's finger targets, strokes and crops, from agentes-chat.
+fn canvas_board_view() -> Value {
+    use crate::bdots_canvas_board as b;
+
+    let stroke = b::stroke_shape(&[10.0, 20.0, 30.0, 40.0]).unwrap();
+    let part = b::CropRect { x: 0.5, y: 0.5, w: 0.5, h: 0.5 };
+    let cropped = b::cropped_picture(100.0, 50.0, 200.0, 100.0, None, &part);
+    let head = b::arrow_head((0.0, 0.0, 10.0, 0.0), 4.0);
+    let pen = b::PenStyle { tool: "pen", color: "#151514", size: "m" };
+    let (color, width, marker) = b::stroke_of(&pen);
+    json!({
+        "headline": format!("{} points · {:.0} pen", stroke.points.len() / 2, width),
+        "tone": if marker { "accent" } else { "secondary" },
+        "icon": "scribble",
+        "distance": b::segment_distance((5.0, 5.0), (0.0, 0.0, 10.0, 0.0)),
+        "target": b::MIN_TARGET,
+        "frameName": b::FRAME_NAME_H,
+        "note": { "text": b::NOTE_TEXT, "pad": b::NOTE_PAD, "colors": b::NOTE_ORDER },
+        "newNote": { "w": b::new_size("note").0, "h": b::new_size("note").1 },
+        "newText": { "w": b::new_size("text").0, "h": b::new_size("text").1 },
+        "picture": { "w": b::picture_size(Some(1280.0), Some(640.0)).0, "h": b::picture_size(Some(1280.0), Some(640.0)).1 },
+        "pen": { "color": color, "width": width, "marker": marker },
+        "inks": b::PEN_INKS.len(),
+        "pending": b::pending_words("failed", Some("no_key")),
+        "failure": b::failure_key(Some("too_many")),
+        "retryable": b::retryable("pending", "failed", true),
+        "stretchable": { "note": b::stretchable("note", false), "locked": b::stretchable("note", true), "arrow": b::stretchable("arrow", false) },
+        "ratio": { "image": b::keeps_ratio("image"), "note": b::keeps_ratio("note") },
+        "ink": { "black": b::is_ink("#151514"), "white": b::is_ink("#ffffff") },
+        "stroke": { "x": stroke.x, "y": stroke.y, "w": stroke.w, "h": stroke.h, "points": stroke.points },
+        "cropped": { "crop": { "x": cropped.crop.x, "y": cropped.crop.y, "w": cropped.crop.w, "h": cropped.crop.h }, "x": cropped.x, "y": cropped.y, "w": cropped.w, "h": cropped.h },
+        "head": head,
+        "minCrop": b::MIN_CROP,
+        "line": format!("{} points · {:.0} ink", stroke.points.len() / 2, b::PEN_INKS.len() as f64),
+        "summary": [
+            { "key": "points", "value": (stroke.points.len() / 2).to_string() },
+            { "key": "pen", "value": format!("{width:.0}") },
+            { "key": "colors", "value": b::NOTE_ORDER.len().to_string() },
+        ],
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8884,6 +8926,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "serverplaces": server_places_view(),
         "conversations": conversations_view(),
         "skyfield": sky_field_view(),
+        "canvasboard": canvas_board_view(),
         "description": description,
         "model": model,
         "provider": provider,

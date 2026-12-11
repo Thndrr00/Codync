@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Tablero de lienzo de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_canvas_board.rs` añade 18 helpers, 8 constantes y 4 structs adaptados de
+`apps/mobile/src/features/live-files/canvas/logic.ts` de **agentes-chat** (Apache 2.0): lo que un dedo alcanza en un
+lienzo, lo que dice una imagen en camino, la pluma y las notas, y los trazos y recortes. Una forma menor que un dedo
+responde a una caja de 32 pt alrededor de su centro; una línea, dentro del alcance de un dedo. Distancia a un
+segmento (con la línea sin longitud como su punto), qué se puede estirar (no una flecha, no bloqueado), qué conserva
+proporción, tamaños de nota y texto, el de una imagen (lado mayor 640), el ancho de pluma y resaltador, el color y
+ancho que guarda un trazo, las palabras de un marcador (cola, haciendo, fallo con su clave), si «Tentar de nuevo»
+puede, las imágenes elegidas con asset, el **trazo adelgazado** (el último punto siempre queda y el espaciado dobla
+mientras pasa del límite, con tope de 24 rondas), el trazo como forma con su caja, la **tinta casi negra**, el
+**recorte** acotado y nunca vacío, el recorte de una imagen conservando el sitio, y la **cabeza de flecha**. El
+endpoint `botInsights` añade el campo `canvasboard`; la sección «Canvas board» se muestra en los cuatro clientes.
+
 ## Campos de píxeles (cielo, fusible, barra, plan) de agentes-chat (28 adiciones + UI en 4 clientes)
 
 `bdots_sky_field.rs` añade 21 helpers, 3 constantes y 3 structs + 1 enum adaptados de `apps/mobile/src/sky/math.ts`

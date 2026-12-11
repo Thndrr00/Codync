@@ -302,7 +302,8 @@ data class BotInsights(
     val sheetcamera: InsightSheetCamera = InsightSheetCamera(),
     val serverplaces: InsightServerPlaces = InsightServerPlaces(),
     val conversations: InsightConversations = InsightConversations(),
-    val skyfield: InsightSkyField = InsightSkyField(),    val routines: List<InsightRoutine> = emptyList(),
+    val skyfield: InsightSkyField = InsightSkyField(),
+    val canvasboard: InsightCanvasBoard = InsightCanvasBoard(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -591,6 +592,61 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the canvas board's finger targets, strokes and crops. */
+@Serializable
+data class InsightCanvasBoard(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val distance: Double = 0.0, val target: Double = 0.0, val frameName: Double = 0.0,
+    val note: Note = Note(), val newNote: Size = Size(), val newText: Size = Size(),
+    val picture: Size = Size(), val pen: Pen = Pen(), val inks: Long = 0,
+    val pending: String = "", val failure: String = "", val retryable: Boolean = false,
+    val stretchable: Stretchable = Stretchable(), val ratio: Ratio = Ratio(),
+    val ink: Ink = Ink(), val stroke: Stroke = Stroke(), val cropped: Cropped = Cropped(),
+    val head: List<Double> = emptyList(), val minCrop: Double = 0.0,
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Note(
+        val text: Double = 0.0, val pad: Double = 0.0,
+        val colors: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Size(val w: Double = 0.0, val h: Double = 0.0)
+
+    @Serializable
+    data class Pen(val color: String = "", val width: Double = 0.0, val marker: Boolean = false)
+
+    @Serializable
+    data class Stretchable(
+        val note: Boolean = false, val locked: Boolean = false, val arrow: Boolean = false,
+    )
+
+    @Serializable
+    data class Ratio(val image: Boolean = false, val note: Boolean = false)
+
+    @Serializable
+    data class Ink(val black: Boolean = false, val white: Boolean = false)
+
+    @Serializable
+    data class Crop(
+        val x: Double = 0.0, val y: Double = 0.0,
+        val w: Double = 0.0, val h: Double = 0.0,
+    )
+
+    @Serializable
+    data class Cropped(
+        val crop: Crop = Crop(), val x: Double = 0.0, val y: Double = 0.0,
+        val w: Double = 0.0, val h: Double = 0.0,
+    )
+
+    @Serializable
+    data class Stroke(
+        val x: Double = 0.0, val y: Double = 0.0, val w: Double = 0.0, val h: Double = 0.0,
+        val points: List<Double> = emptyList(),
+    )
+}
 
 /** A host-computed summary of the app's pixel drawings. */
 @Serializable
