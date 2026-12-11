@@ -463,6 +463,28 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightAppLinks {
+  headline: string
+  tone: string
+  icon: string
+  url: string
+  href: string | null
+  web: string | null
+  app: boolean
+  sections: number
+  webOnly: string[]
+  general: string | null
+  devices: string | null
+  thread: string | null
+  drive: string | null
+  other: string | null
+  own: string | null
+  chat: string
+  safe: string
+  summary: { key: string; value: string }[]
+  line: string | null
+}
+
 export interface InsightChatPull {
   headline: string
   tone: string
@@ -4737,6 +4759,7 @@ export interface BotInsights {
   hubpages: InsightHubPages
   phoneactions: InsightPhoneActions
   chatpull: InsightChatPull
+  applinks: InsightAppLinks
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -8022,6 +8022,37 @@ fn chat_pull_view() -> Value {
     })
 }
 
+/// Where a web address opens in the app, from agentes-chat's app-links.
+fn app_links_view() -> Value {
+    use crate::bdots_app_links as a;
+
+    let url = "https://agentes.chat/org/o1/c/chan?m=msg";
+    let state = a::view(url, Some("o1"));
+    let other = a::app_link("https://agentes.chat/org/o2/c/chan", Some("o1"));
+    let link = a::app_link("https://agentes.chat/org/o1/c/chan?m=msg", Some("o1"));
+    json!({
+        "headline": format!("{} · {}", state["app"], state["href"]),
+        "tone": if state["app"] == true { "good" } else { "secondary" },
+        "icon": "link",
+        "url": state["url"],
+        "href": state["href"],
+        "web": state["web"],
+        "app": state["app"],
+        "sections": a::SETTINGS_SCREENS.len(),
+        "webOnly": a::WEB_ONLY_QUERIES,
+        "general": a::settings_screen("general"),
+        "devices": a::settings_screen("devices"),
+        "thread": a::workspace_screen(&["c".to_owned(), "chan".to_owned()], &[("thread".to_owned(), "t1".to_owned())]).and_then(|screen| screen.thread),
+        "drive": a::workspace_screen(&["drive".to_owned()], &[("artifact".to_owned(), "a1".to_owned())]).and_then(|screen| screen.to),
+        "other": other.as_ref().and_then(|link| link.href.clone()),
+        "own": a::own_link("https://agentes.chat/org/o1/c/chan", "https://agentes.chat", Some("o1")),
+        "chat": a::chat_href("c1", Some("t1"), Some("m1")),
+        "safe": a::safe_web(Some("//evil")),
+        "summary": link.as_ref().map(a::summary).unwrap_or_default(),
+        "line": state["line"],
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8363,6 +8394,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "hubpages": hub_pages_view(),
         "phoneactions": phone_actions_view(),
         "chatpull": chat_pull_view(),
+        "applinks": app_links_view(),
         "description": description,
         "model": model,
         "provider": provider,

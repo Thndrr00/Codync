@@ -382,6 +382,10 @@ struct BotInsightsSection: View {
                     Text(chatpull.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Reveal")): \(Int((chatpull.reveal * 100).rounded()))% · \(Int(chatpull.pull.rounded())) px").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Settle")): \(chatpull.settle) · \(Int(chatpull.ms.rounded())) ms").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let applinks = insights.applinks
+                    Text(applinks.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Opens")): \(applinks.href ?? applinks.web ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Sections")): \(applinks.sections) · \(applinks.chat)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

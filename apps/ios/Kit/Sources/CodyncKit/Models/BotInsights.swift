@@ -288,6 +288,7 @@ public struct BotInsights: Decodable, Sendable {
     public let hubpages: InsightHubPages
     public let phoneactions: InsightPhoneActions
     public let chatpull: InsightChatPull
+    public let applinks: InsightAppLinks
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -800,6 +801,29 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of where a web address opens in the app.
+public struct InsightAppLinks: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let url: String
+    public let href: String?
+    public let web: String?
+    public let app: Bool
+    public let sections: Int
+    public let webOnly: [String]
+    public let general: String?
+    public let devices: String?
+    public let thread: String?
+    public let drive: String?
+    public let other: String?
+    public let own: String?
+    public let chat: String
+    public let safe: String
+    public let summary: [InsightSummaryRow]
+    public let line: String?
 }
 
 /// A host-computed summary of the pull that shows a conversation's times.

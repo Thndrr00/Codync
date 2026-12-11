@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Enlaces de la app de agentes-chat (24 adiciones + UI en 4 clientes)
+
+`bdots_app_links.rs` añade 20 helpers, 2 constantes y 2 tipos adaptados de
+`apps/mobile/src/features/links/app-links.ts` y `links/logic.ts` de **agentes-chat** (Apache 2.0): dónde abre en
+la app una dirección web —la portada de un espacio, una conversación, un hilo, un agente, el drive, la wiki,
+los ajustes— o en el navegador cuando la app no tiene pantalla para ella. Solo cambian las direcciones de la
+web; las de la propia app y sus rutas quedan como están. Una pantalla del espacio que se está viendo abre
+directa; cualquier otra pasa por `/link`, que cambia de espacio o pregunta antes al servidor. Una dirección de
+otro sitio o una página sin pantalla abre como web, y **una de ajustes que lleve el resultado de un inicio de
+sesión es del sitio, nunca de la app**. Incluye la tabla de 22 secciones, el constructor de `/link`, los ids
+seguros, la elección del espacio y la dirección de una conversación. El endpoint `botInsights` añade el campo
+`applinks`; la sección «App links» se muestra en los cuatro clientes.
+
 ## Deslizamiento de horas de agentes-chat (23 adiciones + UI en 4 clientes)
 
 `bdots_chat_pull.rs` añade 14 helpers, 8 constantes y 1 tipo adaptados de

@@ -290,7 +290,8 @@ data class BotInsights(
     val whatsapprest: InsightWhatsappRest = InsightWhatsappRest(),
     val hubpages: InsightHubPages = InsightHubPages(),
     val phoneactions: InsightPhoneActions = InsightPhoneActions(),
-    val chatpull: InsightChatPull = InsightChatPull(),    val routines: List<InsightRoutine> = emptyList(),
+    val chatpull: InsightChatPull = InsightChatPull(),
+    val applinks: InsightAppLinks = InsightAppLinks(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -578,6 +579,18 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of where a web address opens in the app. */
+@Serializable
+data class InsightAppLinks(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val url: String = "", val href: String? = null, val web: String? = null,
+    val app: Boolean = false, val sections: Long = 0, val webOnly: List<String> = emptyList(),
+    val general: String? = null, val devices: String? = null, val thread: String? = null,
+    val drive: String? = null, val other: String? = null, val own: String? = null,
+    val chat: String = "", val safe: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+    val line: String? = null,
 )
 
 /** A host-computed summary of the pull that shows a conversation's times. */

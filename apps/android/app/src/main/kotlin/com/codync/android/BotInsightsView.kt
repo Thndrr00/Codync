@@ -733,6 +733,14 @@ import com.codync.android.design.*
                 row { ValueRow("Settle", "${chatpull.settle} · %.0f ms".format(chatpull.ms)) }
                 row { ValueRow("Pan", if (chatpull.pan) "Yes" else "No") }
             }
+            val applinks = insights.applinks
+            CardSection("App links") {
+                row { Text(applinks.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Opens", applinks.href ?: applinks.web ?: "—") }
+                row { ValueRow("App", if (applinks.app) "Yes" else "No") }
+                row { ValueRow("Sections", applinks.sections.toString()) }
+                row { ValueRow("Chat", applinks.chat) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
