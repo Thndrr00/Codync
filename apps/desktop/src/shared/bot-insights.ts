@@ -488,6 +488,34 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightSkyField {
+  headline: string
+  tone: string
+  icon: string
+  bayer: number
+  sky: number
+  fuse: number
+  bar: number
+  track: number
+  sweep: number
+  pill: number
+  pillWork: number
+  horizon: number
+  sprite: { x: number; y: number; ghost: boolean }
+  blink: boolean
+  grid: { w: number; h: number }
+  cell: { x: number; y: number; u: number; v: number }
+  webTone: number
+  shaderTone: number
+  rgba: number[]
+  palette: { pal: number[]; last: number }
+  states: number[]
+  maxPlanItems: number
+  sprites: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightConversations {
   headline: string
   tone: string
@@ -5044,6 +5072,7 @@ export interface BotInsights {
   sheetcamera: InsightSheetCamera
   serverplaces: InsightServerPlaces
   conversations: InsightConversations
+  skyfield: InsightSkyField
   routines: InsightRoutine[]
   usage: {
     used: number

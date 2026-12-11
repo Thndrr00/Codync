@@ -426,6 +426,10 @@ struct BotInsightsSection: View {
                     Text(conversations.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Unread")): \(conversations.unread) · \(L10n.tr("Threads")) \(conversations.threads) · \(L10n.tr("Waiting")) \(conversations.waiting)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("On top")): \(conversations.favoritesFirst ?? "—") · \(L10n.tr("Mission")): \(conversations.mission ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let skyfield = insights.skyfield
+                    Text(skyfield.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Tone")): \(skyfield.webTone) · \(L10n.tr("Sky")) \(String(format: "%.2f", skyfield.sky))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Sprites")): \(skyfield.sprites) · \(L10n.tr("Grid")) \(Int(skyfield.grid.w)) × \(Int(skyfield.grid.h))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

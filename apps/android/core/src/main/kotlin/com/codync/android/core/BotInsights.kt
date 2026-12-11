@@ -301,7 +301,8 @@ data class BotInsights(
     val canvascamera: InsightCanvasCamera = InsightCanvasCamera(),
     val sheetcamera: InsightSheetCamera = InsightSheetCamera(),
     val serverplaces: InsightServerPlaces = InsightServerPlaces(),
-    val conversations: InsightConversations = InsightConversations(),    val routines: List<InsightRoutine> = emptyList(),
+    val conversations: InsightConversations = InsightConversations(),
+    val skyfield: InsightSkyField = InsightSkyField(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -590,6 +591,37 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the app's pixel drawings. */
+@Serializable
+data class InsightSkyField(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val bayer: Double = 0.0, val sky: Double = 0.0, val fuse: Double = 0.0,
+    val bar: Double = 0.0, val track: Double = 0.0, val sweep: Double = 0.0,
+    val pill: Double = 0.0, val pillWork: Double = 0.0, val horizon: Double = 0.0,
+    val sprite: Sprite = Sprite(), val blink: Boolean = false,
+    val grid: Grid = Grid(), val cell: Cell = Cell(),
+    val webTone: Long = 0, val shaderTone: Long = 0,
+    val rgba: List<Double> = emptyList(), val palette: Palette = Palette(),
+    val states: List<Long> = emptyList(), val maxPlanItems: Long = 0,
+    val sprites: Long = 0, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Sprite(val x: Double = 0.0, val y: Double = 0.0, val ghost: Boolean = false)
+
+    @Serializable
+    data class Grid(val w: Double = 0.0, val h: Double = 0.0)
+
+    @Serializable
+    data class Cell(
+        val x: Double = 0.0, val y: Double = 0.0,
+        val u: Double = 0.0, val v: Double = 0.0,
+    )
+
+    @Serializable
+    data class Palette(val pal: List<Double> = emptyList(), val last: Long = 0)
+}
 
 /** A host-computed summary of Conversas' one list. */
 @Serializable

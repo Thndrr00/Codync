@@ -299,6 +299,7 @@ public struct BotInsights: Decodable, Sendable {
     public let sheetcamera: InsightSheetCamera
     public let serverplaces: InsightServerPlaces
     public let conversations: InsightConversations
+    public let skyfield: InsightSkyField
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -809,6 +810,54 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the app's pixel drawings.
+public struct InsightSkyField: Decodable, Sendable {
+    public struct Sprite: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+        public let ghost: Bool
+    }
+    public struct Grid: Decodable, Sendable {
+        public let w: Double
+        public let h: Double
+    }
+    public struct Cell: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+        public let u: Double
+        public let v: Double
+    }
+    public struct Palette: Decodable, Sendable {
+        public let pal: [Double]
+        public let last: Int
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let bayer: Double
+    public let sky: Double
+    public let fuse: Double
+    public let bar: Double
+    public let track: Double
+    public let sweep: Double
+    public let pill: Double
+    public let pillWork: Double
+    public let horizon: Double
+    public let sprite: Sprite
+    public let blink: Bool
+    public let grid: Grid
+    public let cell: Cell
+    public let webTone: Int
+    public let shaderTone: Int
+    public let rgba: [Double]
+    public let palette: Palette
+    public let states: [Int]
+    public let maxPlanItems: Int
+    public let sprites: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

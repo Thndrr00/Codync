@@ -8486,6 +8486,51 @@ fn conversations_view() -> Value {
     })
 }
 
+/// The pixel drawings of the app (sky, fuse, bar, plan, sprites), from agentes-chat's sky math.
+fn sky_field_view() -> Value {
+    use crate::bdots_sky_field as s;
+
+    let items = [s::PlanState::Done, s::PlanState::Run, s::PlanState::Todo];
+    let sprite = s::COMPUTER_SPRITES[1];
+    let at = s::computer_sprite_at(&sprite, 1.2, 24.0, 14.0);
+    let grid = s::grid_of(390.0, 844.0, 4.0);
+    let cell = s::shader_cell(10.0, 6.0, 390.0, 844.0, 4.0);
+    let palette = s::palette_uniform(&["#0b1020", "#3b5bdb", "#ffffff"]);
+    let sky = s::sky_field(0.5, 0.4, 1.2, 4.0, 6.0);
+    let tone = s::web_tone_index(0.37, 8, 3.0, 5.0);
+    json!({
+        "headline": format!("{:.0}×{:.0} grid · {:.2}", grid.0, grid.1, sky),
+        "tone": if sky > 0.5 { "accent" } else { "secondary" },
+        "icon": "sparkles",
+        "bayer": s::shader_bayer(1.0, 1.0),
+        "sky": sky,
+        "fuse": s::fuse_field(0.6, 0.4, 1.2),
+        "bar": s::bar_field(0.5, 0.3),
+        "track": s::track_field(&items, 0.45, 0.5, 1.2, 2.0, 3.0),
+        "sweep": s::sweep_field(0.4, 1.2),
+        "pill": s::pill_field(0.8, 0.5, 1.2),
+        "pillWork": s::pill_work_field(0.8, 0.5, 1.2),
+        "horizon": s::horizon_field(0.6, 0.5, 0.5, 1.2),
+        "sprite": { "x": at.0, "y": at.1, "ghost": sprite.ghost },
+        "blink": s::computer_sprite_blinks(&sprite, 1.2),
+        "grid": { "w": grid.0, "h": grid.1 },
+        "cell": { "x": cell.x, "y": cell.y, "u": cell.u, "v": cell.v },
+        "webTone": tone,
+        "shaderTone": s::shader_tone_index(0.37, 8, 3.0, 5.0),
+        "rgba": s::rgba_units("#ff8000"),
+        "palette": { "pal": palette.pal, "last": palette.last },
+        "states": s::states_uniform(&items),
+        "maxPlanItems": s::MAX_PLAN_ITEMS,
+        "sprites": s::COMPUTER_SPRITES.len(),
+        "line": format!("{} sprites · {} tones", s::COMPUTER_SPRITES.len(), palette.last + 1),
+        "summary": [
+            { "key": "grid", "value": format!("{:.0}×{:.0}", grid.0, grid.1) },
+            { "key": "tone", "value": tone.to_string() },
+            { "key": "sprites", "value": s::COMPUTER_SPRITES.len().to_string() },
+        ],
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8838,6 +8883,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "sheetcamera": sheet_camera_view(),
         "serverplaces": server_places_view(),
         "conversations": conversations_view(),
+        "skyfield": sky_field_view(),
         "description": description,
         "model": model,
         "provider": provider,

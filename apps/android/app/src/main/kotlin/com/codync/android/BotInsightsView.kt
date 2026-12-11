@@ -822,6 +822,14 @@ import com.codync.android.design.*
                 row { ValueRow("On top", conversations.favoritesFirst ?: "—") }
                 row { ValueRow("Mission", conversations.mission ?: "—") }
             }
+            val skyfield = insights.skyfield
+            CardSection("Sky field") {
+                row { Text(skyfield.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Tone", skyfield.webTone.toString()) }
+                row { ValueRow("Sky", "%.2f".format(skyfield.sky)) }
+                row { ValueRow("Sprites", skyfield.sprites.toString()) }
+                row { ValueRow("Grid", "%.0f × %.0f".format(skyfield.grid.w, skyfield.grid.h)) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

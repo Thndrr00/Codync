@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Campos de píxeles (cielo, fusible, barra, plan) de agentes-chat (28 adiciones + UI en 4 clientes)
+
+`bdots_sky_field.rs` añade 21 helpers, 3 constantes y 3 structs + 1 enum adaptados de `apps/mobile/src/sky/math.ts`
+y `packages/ui/src/sky/math.ts` de **agentes-chat** (Apache 2.0): los dibujos de píxeles de la app como matemática.
+Un campo da la posición de tono (0 = primero, 1 = último) de una celda en `(u, v)` y tiempo `t`. Portados: el
+**cielo** de inicio (brillo bajo en el centro, estrellas que titilan), el **fusible** de una petición con su borde
+brillante y punteado tras lo que queda, la **barra de gasto**, la **pista del plan** (hecho sólido, en curso
+respirando, por hacer con contorno punteado), el **barrido** de la línea de trabajo, la **píldora** de la cabecera
+y su versión trabajando, el **horizonte** del arranque, los **sprites de computadora** que suben meciéndose y
+parpadean, la rejilla y la celda de un punto, y el **índice de tono**: el del shader, paso a paso en SkSL, y el del
+web, que debe elegir lo mismo (el test lo comprueba en 64 celdas y 6 valores). El Bayer analítico del shader coincide
+con la tabla ya portada en `bdots_aurora_field` (reutilizada, no duplicada); `rgba_units`, `palette_uniform` y
+`states_uniform` preparan los uniformes del shader. El endpoint `botInsights` añade el campo `skyfield`; la sección
+«Sky field» se muestra en los cuatro clientes.
+
 ## Lista de conversaciones de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_conversations.rs` añade 23 helpers, 3 constantes y 3 structs + 1 enum adaptados de
