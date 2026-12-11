@@ -305,7 +305,8 @@ data class BotInsights(
     val skyfield: InsightSkyField = InsightSkyField(),
     val canvasboard: InsightCanvasBoard = InsightCanvasBoard(),
     val livetalk: InsightLiveTalk = InsightLiveTalk(),
-    val fileview: InsightFileView = InsightFileView(),    val routines: List<InsightRoutine> = emptyList(),
+    val fileview: InsightFileView = InsightFileView(),
+    val slidedeck: InsightSlideDeck = InsightSlideDeck(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -594,6 +595,53 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a presentation's slide on the phone. */
+@Serializable
+data class InsightSlideDeck(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val deck: Deck = Deck(), val scale: Double = 0.0, val height: Double = 0.0,
+    val fit: Fit = Fit(), val frame: Frame = Frame(), val slop: Slop = Slop(),
+    val numbers: List<Long?> = emptyList(), val paragraphs: List<Paragraph> = emptyList(),
+    val look: Look = Look(), val editor: String = "", val texts: List<String> = emptyList(),
+    val key: String = "", val move: Long? = null, val start: Long = 0,
+    val placeholder: String? = null, val part: String = "", val heldText: Boolean = false,
+    val gap: Double = 0.0, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Deck(val w: Double = 0.0, val h: Double = 0.0)
+
+    @Serializable
+    data class Fit(
+        val w: Double = 0.0, val h: Double = 0.0,
+        val left: Double = 0.0, val top: Double = 0.0,
+    )
+
+    @Serializable
+    data class Frame(
+        val left: Double = 0.0, val top: Double = 0.0,
+        val width: Double = 0.0, val height: Double = 0.0, val rot: Double = 0.0,
+    )
+
+    @Serializable
+    data class Slop(
+        val top: Double = 0.0, val bottom: Double = 0.0,
+        val left: Double = 0.0, val right: Double = 0.0,
+    )
+
+    @Serializable
+    data class Paragraph(
+        val marker: String? = null, val markerAt: Double = 0.0,
+        val indent: Double = 0.0, val align: String? = null,
+    )
+
+    @Serializable
+    data class Look(
+        val weight: String? = null, val style: String? = null,
+        val decoration: String? = null, val color: String? = null,
+    )
+}
 
 /** A host-computed summary of a file's card, viewer link and PDF preview. */
 @Serializable

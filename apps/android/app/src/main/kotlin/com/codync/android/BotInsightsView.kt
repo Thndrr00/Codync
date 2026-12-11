@@ -854,6 +854,14 @@ import com.codync.android.design.*
                 row { ValueRow("Tile", "${fileview.tile.width} px") }
                 row { ValueRow("PDF", if (fileview.pdf.previewable) "Preview" else "—") }
             }
+            val slidedeck = insights.slidedeck
+            CardSection("Slide deck") {
+                row { Text(slidedeck.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Scale", "%.2f".format(slidedeck.scale)) }
+                row { ValueRow("Slide", "%.0f pt".format(slidedeck.height)) }
+                row { ValueRow("Paragraphs", slidedeck.paragraphs.size.toString()) }
+                row { ValueRow("Starts", "#${slidedeck.start + 1}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

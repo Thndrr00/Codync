@@ -8705,6 +8705,11 @@ fn file_view() -> Value {
     })
 }
 
+/// A presentation's slide on the phone, from agentes-chat's slides logic.
+fn slide_deck_view() -> Value {
+    crate::bdots_slide_deck::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9061,6 +9066,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "canvasboard": canvas_board_view(),
         "livetalk": live_talk_view(),
         "fileview": file_view(),
+        "slidedeck": slide_deck_view(),
         "description": description,
         "model": model,
         "provider": provider,

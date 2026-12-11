@@ -303,6 +303,7 @@ public struct BotInsights: Decodable, Sendable {
     public let canvasboard: InsightCanvasBoard
     public let livetalk: InsightLiveTalk
     public let fileview: InsightFileView
+    public let slidedeck: InsightSlideDeck
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -813,6 +814,68 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a presentation's slide on the phone.
+public struct InsightSlideDeck: Decodable, Sendable {
+    public struct Deck: Decodable, Sendable {
+        public let w: Double
+        public let h: Double
+    }
+    public struct Fit: Decodable, Sendable {
+        public let w: Double
+        public let h: Double
+        public let left: Double
+        public let top: Double
+    }
+    public struct Frame: Decodable, Sendable {
+        public let left: Double
+        public let top: Double
+        public let width: Double
+        public let height: Double
+        public let rot: Double
+    }
+    public struct Slop: Decodable, Sendable {
+        public let top: Double
+        public let bottom: Double
+        public let left: Double
+        public let right: Double
+    }
+    public struct Paragraph: Decodable, Sendable {
+        public let marker: String?
+        public let markerAt: Double
+        public let indent: Double
+        public let align: String?
+    }
+    public struct Look: Decodable, Sendable {
+        public let weight: String?
+        public let style: String?
+        public let decoration: String?
+        public let color: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let deck: Deck
+    public let scale: Double
+    public let height: Double
+    public let fit: Fit
+    public let frame: Frame
+    public let slop: Slop
+    public let numbers: [Int?]
+    public let paragraphs: [Paragraph]
+    public let look: Look
+    public let editor: String
+    public let texts: [String]
+    public let key: String
+    public let move: Int?
+    public let start: Int
+    public let placeholder: String?
+    public let part: String
+    public let heldText: Bool
+    public let gap: Double
     public let line: String
     public let summary: [InsightSummaryRow]
 }

@@ -255,6 +255,7 @@ mod bdots_shortcuts_coucou;
 mod bdots_side_threads;
 mod bdots_skills;
 mod bdots_sky_field;
+mod bdots_slide_deck;
 mod bdots_slide_layout;
 mod bdots_sound;
 mod bdots_spend;

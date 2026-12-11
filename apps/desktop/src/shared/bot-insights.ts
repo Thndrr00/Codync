@@ -488,6 +488,32 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightSlideDeck {
+  headline: string
+  tone: string
+  icon: string
+  deck: { w: number; h: number }
+  scale: number
+  height: number
+  fit: { w: number; h: number; left: number; top: number }
+  frame: { left: number; top: number; width: number; height: number; rot: number }
+  slop: { top: number; bottom: number; left: number; right: number }
+  numbers: (number | null)[]
+  paragraphs: { marker: string | null; markerAt: number; indent: number; align: string | null }[]
+  look: { weight: string | null; style: string | null; decoration: string | null; color: string | null }
+  editor: string
+  texts: string[]
+  key: string
+  move: number | null
+  start: number
+  placeholder: string | null
+  part: string
+  heldText: boolean
+  gap: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightFileView {
   headline: string
   tone: string
@@ -5165,6 +5191,7 @@ export interface BotInsights {
   canvasboard: InsightCanvasBoard
   livetalk: InsightLiveTalk
   fileview: InsightFileView
+  slidedeck: InsightSlideDeck
   routines: InsightRoutine[]
   usage: {
     used: number

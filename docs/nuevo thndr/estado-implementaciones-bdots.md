@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Presentaciones de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_slide_deck.rs` añade 18 helpers, 6 constantes y 6 structs adaptados de
+`apps/mobile/src/features/live-files/slides/logic.ts` de **agentes-chat** (Apache 2.0): una diapositiva en el teléfono.
+Se dibuja en las unidades del deck (1920×1080) escaladas a la pantalla: puntos por unidad, alto, y el mayor encuadre
+que cabe centrado (presentar). El marco de un elemento sale de sus dos extremos si es una línea, y un dedo responde a
+una caja de al menos 44 pt por lado para que una línea fina o un rótulo corto sigan siendo fáciles de tocar. Las
+listas numeradas **reinician** al bajar de nivel y tras la lista; cada párrafo dibujado lleva su marcador («•», «▪»,
+«3.»), su sangría colgante y su alineación; una corrida de texto, su peso, cursiva, subrayado/tachado y color. El
+campo del teléfono guarda **un párrafo por línea** y un salto escrito viaja como separador de línea y vuelve. También:
+qué cajas editan palabras, qué dice una caja vacía («title»/«text») y qué parte es, la clave de un layout
+(`title-body` → `titleBody`), mover una diapositiva una plaza sin salirse, y **dónde empieza a presentarse**: la pedida,
+o la siguiente visible si estaba oculta. El endpoint `botInsights` añade el campo `slidedeck`; la sección «Slide deck»
+se muestra en los cuatro clientes.
+
 ## Tarjetas de archivo de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_file_view.rs` añade 23 helpers, 4 constantes y 3 structs adaptados de `apps/mobile/src/features/files/logic.ts`

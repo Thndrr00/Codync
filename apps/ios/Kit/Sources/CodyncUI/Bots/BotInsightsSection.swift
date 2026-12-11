@@ -442,6 +442,10 @@ struct BotInsightsSection: View {
                     Text(fileview.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Type")): \(fileview.picture.type) \(fileview.picture.ext) · \(L10n.tr("Video")) \(fileview.clock)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Tile")): \(fileview.tile.width) px · \(fileview.pdf.previewable ? L10n.tr("Preview") : "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let slidedeck = insights.slidedeck
+                    Text(slidedeck.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Scale")): \(String(format: "%.2f", slidedeck.scale)) · \(L10n.tr("Slide")) \(Int(slidedeck.height)) pt").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Paragraphs")): \(slidedeck.paragraphs.count) · \(L10n.tr("Starts")) #\(slidedeck.start + 1)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
