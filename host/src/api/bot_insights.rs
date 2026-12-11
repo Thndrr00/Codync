@@ -8207,6 +8207,42 @@ fn message_receipts_view() -> Value {
     })
 }
 
+/// How a conversation looks, from agentes-chat's chat-look.
+fn chat_look_view() -> Value {
+    use crate::bdots_chat_look as c;
+
+    let prefs = c::Prefs::default();
+    let state = c::view(&prefs, false);
+    let dm = c::view(&prefs, true);
+    let chosen =
+        c::Prefs { dm_style: Some("compact".to_owned()), text_size: Some("xl".to_owned()), ..c::Prefs::default() };
+    json!({
+        "headline": format!("{} · {}", state["style"], state["text"]),
+        "tone": if state["right"] == true { "accent" } else { "secondary" },
+        "icon": "bubble.left.and.text.bubble.right",
+        "style": state["style"],
+        "chatTone": state["tone"],
+        "dm": state["dm"],
+        "right": state["right"],
+        "faces": state["faces"],
+        "text": state["text"],
+        "words": state["words"],
+        "lineHeight": state["lineHeight"],
+        "styles": c::STYLES,
+        "tones": c::TONES,
+        "sizes": c::TEXT_SIZES,
+        "defaults": c::DEFAULTS.iter().map(|(key, value)| json!({ "key": key, "value": value })).collect::<Vec<Value>>(),
+        "personal": c::default_channel_style(true, "web"),
+        "phone": c::default_channel_style(false, "phone"),
+        "dmDefault": { "style": dm["style"], "faces": dm["faces"] },
+        "chosenLook": c::chat_look(&chosen, true, false, "web"),
+        "chosenText": c::text_metrics(c::text_size_of(&chosen)),
+        "rhythm": c::rhythm("compact"),
+        "summary": c::summary(&prefs, false),
+        "line": state["line"],
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8553,6 +8589,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "picturezoom": picture_zoom_view(),
         "humancheck": human_check_view(),
         "messagereceipts": message_receipts_view(),
+        "chatlook": chat_look_view(),
         "description": description,
         "model": model,
         "provider": provider,

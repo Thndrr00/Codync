@@ -124,6 +124,17 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Aspecto de la conversación de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_chat_look.rs` añade 17 helpers, 12 constantes y 1 tipo adaptados de
+`packages/client/src/lib/chat-look.ts` de **agentes-chat** (Apache 2.0): cómo se ve una conversación. Solo se
+guarda lo que la persona eligió; una clave que nunca tocó sigue los valores por defecto, de modo que estos
+pueden cambiar para todos los demás. Un canal abre como un solo hilo en la web y **en burbujas en el teléfono**,
+y en burbujas en un espacio personal; un MD es burbujas. `comfortable` y `bubbles` dejan mis filas a la derecha,
+así que un MD que lo hace dice quién habló por el lado y **no muestra cara**. Da también el tamaño de las
+palabras con su línea, el ritmo vertical de cada estilo, dónde abre la primera vez y los estilos de la lista. El
+endpoint `botInsights` añade el campo `chatlook`; la sección «Chat look» se muestra en los cuatro clientes.
+
 ## Acuses de mensaje de agentes-chat (22 adiciones + UI en 4 clientes)
 
 `bdots_message_receipts.rs` añade 14 helpers, 5 constantes y 3 tipos adaptados de

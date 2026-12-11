@@ -293,6 +293,7 @@ public struct BotInsights: Decodable, Sendable {
     public let picturezoom: InsightPictureZoom
     public let humancheck: InsightHumanCheck
     public let messagereceipts: InsightMessageReceipts
+    public let chatlook: InsightChatLook
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -805,6 +806,41 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of how a conversation looks.
+public struct InsightChatLook: Decodable, Sendable {
+    public struct Default: Decodable, Sendable {
+        public let key: String
+        public let value: String
+    }
+    public struct DmDefault: Decodable, Sendable {
+        public let style: String
+        public let faces: Bool
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let style: String
+    public let chatTone: String
+    public let dm: Bool
+    public let right: Bool
+    public let faces: Bool
+    public let text: String
+    public let words: Double
+    public let lineHeight: Double
+    public let styles: [String]
+    public let tones: [String]
+    public let sizes: [String]
+    public let defaults: [Default]
+    public let personal: String
+    public let phone: String
+    public let dmDefault: DmDefault
+    public let chosenLook: [String]
+    public let chosenText: [Double]
+    public let rhythm: [Double]
+    public let summary: [InsightSummaryRow]
+    public let line: String
 }
 
 /// A host-computed summary of the agents' receipt of a message.

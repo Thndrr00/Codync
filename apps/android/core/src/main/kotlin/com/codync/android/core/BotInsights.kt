@@ -295,7 +295,8 @@ data class BotInsights(
     val typescale: InsightTypeScale = InsightTypeScale(),
     val picturezoom: InsightPictureZoom = InsightPictureZoom(),
     val humancheck: InsightHumanCheck = InsightHumanCheck(),
-    val messagereceipts: InsightMessageReceipts = InsightMessageReceipts(),    val routines: List<InsightRoutine> = emptyList(),
+    val messagereceipts: InsightMessageReceipts = InsightMessageReceipts(),
+    val chatlook: InsightChatLook = InsightChatLook(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -584,6 +585,27 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of how a conversation looks. */
+@Serializable
+data class InsightChatLook(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val style: String = "", val chatTone: String = "", val dm: Boolean = false,
+    val right: Boolean = false, val faces: Boolean = false, val text: String = "",
+    val words: Double = 0.0, val lineHeight: Double = 0.0,
+    val styles: List<String> = emptyList(), val tones: List<String> = emptyList(),
+    val sizes: List<String> = emptyList(), val defaults: List<Default> = emptyList(),
+    val personal: String = "", val phone: String = "", val dmDefault: DmDefault = DmDefault(),
+    val chosenLook: List<String> = emptyList(), val chosenText: List<Double> = emptyList(),
+    val rhythm: List<Double> = emptyList(), val summary: List<InsightSummaryRow> = emptyList(),
+    val line: String = "",
+) {
+    @Serializable
+    data class Default(val key: String = "", val value: String = "")
+
+    @Serializable
+    data class DmDefault(val style: String = "", val faces: Boolean = false)
+}
 
 /** A host-computed summary of the agents' receipt of a message. */
 @Serializable

@@ -773,6 +773,14 @@ import com.codync.android.design.*
                 row { ValueRow("Seen", messagereceipts.seen.size.toString()) }
                 row { ValueRow("Done", if (messagereceipts.done) "Yes" else "No") }
             }
+            val chatlook = insights.chatlook
+            CardSection("Chat look") {
+                row { Text(chatlook.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Style", chatlook.style) }
+                row { ValueRow("Tone", chatlook.chatTone) }
+                row { ValueRow("Words", "%.0f / %.0f".format(chatlook.words, chatlook.lineHeight)) }
+                row { ValueRow("Faces", if (chatlook.faces) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -402,6 +402,10 @@ struct BotInsightsSection: View {
                     Text(messagereceipts.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Status")): \(messagereceipts.status ?? "—") · \(messagereceipts.ticks)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Seen")): \(messagereceipts.seen.count) · \(messagereceipts.done ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let chatlook = insights.chatlook
+                    Text(chatlook.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Style")): \(chatlook.style) · \(chatlook.chatTone)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Words")): \(Int(chatlook.words)) / \(Int(chatlook.lineHeight))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

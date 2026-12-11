@@ -463,6 +463,32 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightChatLook {
+  headline: string
+  tone: string
+  icon: string
+  style: string
+  chatTone: string
+  dm: boolean
+  right: boolean
+  faces: boolean
+  text: string
+  words: number
+  lineHeight: number
+  styles: string[]
+  tones: string[]
+  sizes: string[]
+  defaults: { key: string; value: string }[]
+  personal: string
+  phone: string
+  dmDefault: { style: string; faces: boolean }
+  chosenLook: [string, string]
+  chosenText: [number, number]
+  rhythm: [number, number, number, number]
+  summary: { key: string; value: string }[]
+  line: string
+}
+
 export interface InsightMessageReceipts {
   headline: string
   tone: string
@@ -4872,6 +4898,7 @@ export interface BotInsights {
   picturezoom: InsightPictureZoom
   humancheck: InsightHumanCheck
   messagereceipts: InsightMessageReceipts
+  chatlook: InsightChatLook
   routines: InsightRoutine[]
   usage: {
     used: number
