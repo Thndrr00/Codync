@@ -124,6 +124,23 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Galería de conectores de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_connector_gallery.rs` añade 23 helpers, 3 constantes, 3 structs y 1 enum adaptados de
+`apps/mobile/src/features/connectors/logic.ts` de **agentes-chat** (Apache 2.0): la galería de conectores del teléfono.
+Las **sugerencias** son las herramientas del día a día, la primera lista aquí y aún no conectada destacada; el catálogo
+se dibuja en **estanterías**, una por categoría en el orden del web. Una conexión viva se busca por el id del
+conector, y lo que un admin puede hacer con ella depende de si es un servidor propio o GitHub por la app. Un servidor
+de un proveedor **inicia sesión**; nuestros conectores piden inicio de sesión, una clave, o cualquiera de las dos. La
+galería pone delante lo que abre, «Pronto» al final, y oculta lo que solo llega por Composio cuando el servidor no lo
+tiene, salvo que ya esté conectado. También: búsqueda por nombre, id, descripción y el texto mostrado; la URL de una
+autorización con su `state`, la respuesta del navegador (`code` o `error`, con la instalación de la app de GitHub) y
+la instalación válida; las direcciones de las **marcas** (de un color, del fabricante o del propio servidor) y si el
+servicio tiene marca; el color de marca fiable, la mezcla de colores y la tira de tonos; el **monograma** («Google
+Drive» → «GD»), una dirección https; y lo que la página de un servicio dice antes de conectarlo (herramientas, cuántas
+piden aprobación, cómo entra, su host). El endpoint `botInsights` añade el campo `connectorgallery`; la sección
+«Connector gallery» se muestra en los cuatro clientes.
+
 ## Paginación del calendario de agentes-chat (26 adiciones + UI en 4 clientes)
 
 `bdots_calendar_pager.rs` añade 19 helpers, 6 constantes y 1 struct adaptados de

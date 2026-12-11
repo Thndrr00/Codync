@@ -305,6 +305,7 @@ public struct BotInsights: Decodable, Sendable {
     public let fileview: InsightFileView
     public let slidedeck: InsightSlideDeck
     public let calendarpager: InsightCalendarPager
+    public let connectorgallery: InsightConnectorGallery
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -815,6 +816,66 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the connectors gallery on the phone.
+public struct InsightConnectorGallery: Decodable, Sendable {
+    public struct Shelf: Decodable, Sendable {
+        public let key: String
+        public let count: Int
+    }
+    public struct Tile: Decodable, Sendable {
+        public let id: String
+        public let connected: Bool
+        public let opens: Bool
+        public let locked: Bool
+    }
+    public struct How: Decodable, Sendable {
+        public let slack: String
+        public let githubApp: String
+    }
+    public struct Answer: Decodable, Sendable {
+        public let kind: String?
+        public let state: String?
+        public let code: String?
+        public let installation: Int?
+        public let problem: String?
+    }
+    public struct Marks: Decodable, Sendable {
+        public let icon: String?
+        public let own: String?
+        public let server: String?
+        public let none: String?
+    }
+    public struct Facts: Decodable, Sendable {
+        public let tools: Int?
+        public let asks: Int
+        public let how: String
+        public let host: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let shelves: [Shelf]
+    public let suggestions: [String]
+    public let tiles: [Tile]
+    public let found: String?
+    public let actions: [String]
+    public let how: How
+    public let state: String?
+    public let answer: Answer
+    public let installation: Int?
+    public let marks: Marks
+    public let hasMark: Bool
+    public let brand: String
+    public let tones: [String]
+    public let monogram: String
+    public let https: Bool
+    public let facts: Facts
+    public let related: Int
+    public let category: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

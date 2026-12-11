@@ -68,6 +68,7 @@ mod bdots_cmd_policy;
 mod bdots_composio;
 mod bdots_computer_rules;
 mod bdots_computer_view;
+mod bdots_connector_gallery;
 mod bdots_connectors;
 mod bdots_connstate;
 mod bdots_connstate_extra;

@@ -8715,6 +8715,11 @@ fn calendar_pager_view() -> Value {
     crate::bdots_calendar_pager::view()
 }
 
+/// The connectors gallery on the phone, from agentes-chat's connectors logic.
+fn connector_gallery_view() -> Value {
+    crate::bdots_connector_gallery::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9073,6 +9078,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "fileview": file_view(),
         "slidedeck": slide_deck_view(),
         "calendarpager": calendar_pager_view(),
+        "connectorgallery": connector_gallery_view(),
         "description": description,
         "model": model,
         "provider": provider,

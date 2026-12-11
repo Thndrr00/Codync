@@ -870,6 +870,14 @@ import com.codync.android.design.*
                 row { ValueRow("Month", calendarpager.monthStart) }
                 row { ValueRow("Grid", "${calendarpager.weeks.size} weeks") }
             }
+            val connectorgallery = insights.connectorgallery
+            CardSection("Connector gallery") {
+                row { Text(connectorgallery.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Suggested", connectorgallery.suggestions.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Tiles", connectorgallery.tiles.size.toString()) }
+                row { ValueRow("Sign in", connectorgallery.how.slack) }
+                row { ValueRow("Monogram", connectorgallery.monogram) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -450,6 +450,10 @@ struct BotInsightsSection: View {
                     Text(calendarpager.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Today")): \(calendarpager.today) · \(L10n.tr("Week")) \(calendarpager.weekStart)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Month")): \(calendarpager.monthStart) → \(calendarpager.nextMonth) · \(calendarpager.weeks.count) \(L10n.tr("weeks"))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let connectorgallery = insights.connectorgallery
+                    Text(connectorgallery.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Suggested")): \(connectorgallery.suggestions.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Tiles")): \(connectorgallery.tiles.count) · \(L10n.tr("Sign in")) \(connectorgallery.how.slack)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

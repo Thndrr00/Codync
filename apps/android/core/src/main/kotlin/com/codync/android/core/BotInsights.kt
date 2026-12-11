@@ -307,7 +307,8 @@ data class BotInsights(
     val livetalk: InsightLiveTalk = InsightLiveTalk(),
     val fileview: InsightFileView = InsightFileView(),
     val slidedeck: InsightSlideDeck = InsightSlideDeck(),
-    val calendarpager: InsightCalendarPager = InsightCalendarPager(),    val routines: List<InsightRoutine> = emptyList(),
+    val calendarpager: InsightCalendarPager = InsightCalendarPager(),
+    val connectorgallery: InsightConnectorGallery = InsightConnectorGallery(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -596,6 +597,50 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the connectors gallery on the phone. */
+@Serializable
+data class InsightConnectorGallery(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val shelves: List<Shelf> = emptyList(), val suggestions: List<String> = emptyList(),
+    val tiles: List<Tile> = emptyList(), val found: String? = null,
+    val actions: List<String> = emptyList(), val how: How = How(),
+    val state: String? = null, val answer: Answer = Answer(), val installation: Long? = null,
+    val marks: Marks = Marks(), val hasMark: Boolean = false, val brand: String = "",
+    val tones: List<String> = emptyList(), val monogram: String = "", val https: Boolean = false,
+    val facts: Facts = Facts(), val related: Long = 0, val category: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Shelf(val key: String = "", val count: Long = 0)
+
+    @Serializable
+    data class Tile(
+        val id: String = "", val connected: Boolean = false,
+        val opens: Boolean = false, val locked: Boolean = false,
+    )
+
+    @Serializable
+    data class How(val slack: String = "", val githubApp: String = "")
+
+    @Serializable
+    data class Answer(
+        val kind: String? = null, val state: String? = null, val code: String? = null,
+        val installation: Long? = null, val problem: String? = null,
+    )
+
+    @Serializable
+    data class Marks(
+        val icon: String? = null, val own: String? = null,
+        val server: String? = null, val none: String? = null,
+    )
+
+    @Serializable
+    data class Facts(
+        val tools: Long? = null, val asks: Long = 0,
+        val how: String = "", val host: String? = null,
+    )
+}
 
 /** A host-computed summary of the phone's calendar paging. */
 @Serializable

@@ -488,6 +488,32 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightConnectorGallery {
+  headline: string
+  tone: string
+  icon: string
+  shelves: { key: string; count: number }[]
+  suggestions: string[]
+  tiles: { id: string; connected: boolean; opens: boolean; locked: boolean }[]
+  found: string | null
+  actions: string[]
+  how: { slack: string; githubApp: string }
+  state: string | null
+  answer: { kind: string | null; state?: string; code?: string; installation?: number | null; problem?: string }
+  installation: number | null
+  marks: { icon: string | null; own: string | null; server: string | null; none: string | null }
+  hasMark: boolean
+  brand: string
+  tones: string[]
+  monogram: string
+  https: boolean
+  facts: { tools: number | null; asks: number; how: string; host: string | null }
+  related: number
+  category: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightCalendarPager {
   headline: string
   tone: string
@@ -5218,6 +5244,7 @@ export interface BotInsights {
   fileview: InsightFileView
   slidedeck: InsightSlideDeck
   calendarpager: InsightCalendarPager
+  connectorgallery: InsightConnectorGallery
   routines: InsightRoutine[]
   usage: {
     used: number
