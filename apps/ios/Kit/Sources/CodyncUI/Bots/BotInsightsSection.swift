@@ -462,6 +462,10 @@ struct BotInsightsSection: View {
                     Text(routineboard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Live")): \(routineboard.counts.active) · \(L10n.tr("Paused")) \(routineboard.counts.paused) · \(L10n.tr("Next")) \(routineboard.next.kind)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Runs")): \(routineboard.caption.kind) · \(L10n.tr("Ticks")) \(routineboard.ticks.count)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let settingsboard = insights.settingsboard
+                    Text(settingsboard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Sections")): \(settingsboard.count) · \(L10n.tr("Groups")) \(settingsboard.groupsCount)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Personal")): \(settingsboard.personal.main.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

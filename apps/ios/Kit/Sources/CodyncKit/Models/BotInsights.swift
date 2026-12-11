@@ -308,6 +308,7 @@ public struct BotInsights: Decodable, Sendable {
     public let connectorgallery: InsightConnectorGallery
     public let vaultshelf: InsightVaultShelf
     public let routineboard: InsightRoutineBoard
+    public let settingsboard: InsightSettingsBoard
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -818,6 +819,60 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the workspace's settings list on the phone.
+public struct InsightSettingsBoard: Decodable, Sendable {
+    public struct Group: Decodable, Sendable {
+        public let group: String
+        public let label: String
+        public let sections: [String]
+    }
+    public struct Access: Decodable, Sendable {
+        public let general: Bool
+        public let members: Bool
+    }
+    public struct Row: Decodable, Sendable {
+        public let group: String?
+        public let icon: String?
+        public let href: String?
+        public let short: String?
+    }
+    public struct Personal: Decodable, Sendable {
+        public let short: [String]
+        public let shared: [String]
+        public let host: String?
+        public let main: [String]
+        public let advanced: [String]
+        public let ai: [String]
+    }
+    public struct ValueRow: Decodable, Sendable {
+        public let key: String
+        public let value: String
+    }
+    public struct Leave: Decodable, Sendable {
+        public let kind: String?
+        public let value: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let sections: [String]
+    public let groups: [Group]
+    public let count: Int
+    public let access: Access
+    public let row: Row
+    public let personal: Personal
+    public let values: [ValueRow]
+    public let missing: [String]
+    public let idea: String
+    public let leave: Leave
+    public let name: String
+    public let text: String
+    public let groupsCount: Int
+    public let sectionsCount: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

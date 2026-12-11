@@ -488,6 +488,35 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightSettingsBoard {
+  headline: string
+  tone: string
+  icon: string
+  sections: string[]
+  groups: { group: string; label: string; sections: string[] }[]
+  count: number
+  access: { general: boolean; members: boolean }
+  row: { group: string | null; icon: string | null; href: string | null; short: string | null }
+  personal: {
+    short: string[]
+    shared: string[]
+    host: string | null
+    main: string[]
+    advanced: string[]
+    ai: string[]
+  }
+  values: { key: string; value: string }[]
+  missing: string[]
+  idea: string
+  leave: { kind: string | null; value?: string }
+  name: string
+  text: string
+  groupsCount: number
+  sectionsCount: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightRoutineBoard {
   headline: string
   tone: string
@@ -5311,6 +5340,7 @@ export interface BotInsights {
   connectorgallery: InsightConnectorGallery
   vaultshelf: InsightVaultShelf
   routineboard: InsightRoutineBoard
+  settingsboard: InsightSettingsBoard
   routines: InsightRoutine[]
   usage: {
     used: number

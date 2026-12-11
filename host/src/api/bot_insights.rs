@@ -8730,6 +8730,11 @@ fn routine_board_view() -> Value {
     crate::bdots_routine_board::view()
 }
 
+/// The workspace's settings list on the phone, from agentes-chat's settings logic.
+fn settings_board_view() -> Value {
+    crate::bdots_settings_board::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9091,6 +9096,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "connectorgallery": connector_gallery_view(),
         "vaultshelf": vault_shelf_view(),
         "routineboard": routine_board_view(),
+        "settingsboard": settings_board_view(),
         "description": description,
         "model": model,
         "provider": provider,

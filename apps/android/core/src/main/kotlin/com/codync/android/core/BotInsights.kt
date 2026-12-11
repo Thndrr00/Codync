@@ -310,7 +310,8 @@ data class BotInsights(
     val calendarpager: InsightCalendarPager = InsightCalendarPager(),
     val connectorgallery: InsightConnectorGallery = InsightConnectorGallery(),
     val vaultshelf: InsightVaultShelf = InsightVaultShelf(),
-    val routineboard: InsightRoutineBoard = InsightRoutineBoard(),    val routines: List<InsightRoutine> = emptyList(),
+    val routineboard: InsightRoutineBoard = InsightRoutineBoard(),
+    val settingsboard: InsightSettingsBoard = InsightSettingsBoard(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -599,6 +600,44 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the workspace's settings list on the phone. */
+@Serializable
+data class InsightSettingsBoard(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val sections: List<String> = emptyList(), val groups: List<Group> = emptyList(),
+    val count: Long = 0, val access: Access = Access(), val row: Row = Row(),
+    val personal: Personal = Personal(), val values: List<ValueRow> = emptyList(),
+    val missing: List<String> = emptyList(), val idea: String = "", val leave: Leave = Leave(),
+    val name: String = "", val text: String = "", val groupsCount: Long = 0,
+    val sectionsCount: Long = 0, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Group(val group: String = "", val label: String = "", val sections: List<String> = emptyList())
+
+    @Serializable
+    data class Access(val general: Boolean = false, val members: Boolean = false)
+
+    @Serializable
+    data class Row(
+        val group: String? = null, val icon: String? = null,
+        val href: String? = null, val short: String? = null,
+    )
+
+    @Serializable
+    data class Personal(
+        val short: List<String> = emptyList(), val shared: List<String> = emptyList(),
+        val host: String? = null, val main: List<String> = emptyList(),
+        val advanced: List<String> = emptyList(), val ai: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class ValueRow(val key: String = "", val value: String = "")
+
+    @Serializable
+    data class Leave(val kind: String? = null, val value: String? = null)
+}
 
 /** A host-computed summary of the routines board on the phone. */
 @Serializable

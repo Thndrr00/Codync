@@ -248,6 +248,7 @@ mod bdots_service_detail;
 mod bdots_service_snapshot;
 mod bdots_session;
 mod bdots_session_board;
+mod bdots_settings_board;
 mod bdots_settings_file;
 mod bdots_settings_search;
 mod bdots_share_card;

@@ -894,6 +894,14 @@ import com.codync.android.design.*
                 row { ValueRow("Next", routineboard.next.kind) }
                 row { ValueRow("Runs", routineboard.caption.kind) }
             }
+            val settingsboard = insights.settingsboard
+            CardSection("Settings board") {
+                row { Text(settingsboard.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Sections", settingsboard.count.toString()) }
+                row { ValueRow("Groups", settingsboard.groupsCount.toString()) }
+                row { ValueRow("Personal", settingsboard.personal.main.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Advanced", settingsboard.personal.advanced.joinToString(", ").ifEmpty { "—" }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

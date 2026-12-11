@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Ajustes del workspace de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_settings_board.rs` añade 21 helpers, 7 constantes, 1 struct y 1 enum adaptados de
+`apps/mobile/src/features/settings/logic.ts` y `packages/client/src/lib/personal-view.ts` de **agentes-chat**
+(Apache 2.0): la lista de ajustes del teléfono. Una lista de permisos decide qué secciones abre (`read` deja leer
+miembros, IA, conectores, skills, Vault, apps y equipos), agrupadas como el web y sin grupos vacíos. En un espacio
+personal la lista corta tiene About you, IA y uso, Conectores, Vault y Equipos, con Personas solo cuando hay más
+miembros; Facturación vive en la página de IA y no se repite, y todo lo demás va a Avanzado. Cada fila trae su icono,
+su pantalla y su nombre corto cuando el grupo ya dice el resto. También: los valores de la portada del espacio (5,
+2, 40 %, «2 / 3»; sin API nunca un 0 %), las ideas que al contexto le faltan y cómo se empieza una en su párrafo, qué
+hacer al dejar el campo del nombre (guardar, reponer o nada) y las claves de nombre y línea de una sección, con su
+variante personal. El endpoint `botInsights` añade el campo `settingsboard`; la sección «Settings board» se muestra en
+los cuatro clientes.
+
 ## Tablero de rutinas de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_routine_board.rs` añade 22 helpers, 4 constantes y 4 tipos adaptados de
