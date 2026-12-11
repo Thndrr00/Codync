@@ -8725,6 +8725,11 @@ fn vault_shelf_view() -> Value {
     crate::bdots_vault_shelf::view()
 }
 
+/// The routines board on the phone, from agentes-chat's routines logic.
+fn routine_board_view() -> Value {
+    crate::bdots_routine_board::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9085,6 +9090,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "calendarpager": calendar_pager_view(),
         "connectorgallery": connector_gallery_view(),
         "vaultshelf": vault_shelf_view(),
+        "routineboard": routine_board_view(),
         "description": description,
         "model": model,
         "provider": provider,

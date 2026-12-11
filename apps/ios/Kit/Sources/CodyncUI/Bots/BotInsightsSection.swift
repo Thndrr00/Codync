@@ -458,6 +458,10 @@ struct BotInsightsSection: View {
                     Text(vaultshelf.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Tab")): \(vaultshelf.tab) · \(L10n.tr("Listed")) \(vaultshelf.listed)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Key name")): \(vaultshelf.keyName.isEmpty ? "—" : vaultshelf.keyName) · \(vaultshelf.website ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let routineboard = insights.routineboard
+                    Text(routineboard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Live")): \(routineboard.counts.active) · \(L10n.tr("Paused")) \(routineboard.counts.paused) · \(L10n.tr("Next")) \(routineboard.next.kind)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Runs")): \(routineboard.caption.kind) · \(L10n.tr("Ticks")) \(routineboard.ticks.count)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

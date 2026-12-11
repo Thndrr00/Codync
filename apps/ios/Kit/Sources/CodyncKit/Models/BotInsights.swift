@@ -307,6 +307,7 @@ public struct BotInsights: Decodable, Sendable {
     public let calendarpager: InsightCalendarPager
     public let connectorgallery: InsightConnectorGallery
     public let vaultshelf: InsightVaultShelf
+    public let routineboard: InsightRoutineBoard
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -817,6 +818,70 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the routines board on the phone.
+public struct InsightRoutineBoard: Decodable, Sendable {
+    public struct Counts: Decodable, Sendable {
+        public let all: Int
+        public let active: Int
+        public let paused: Int
+        public let event: Int
+    }
+    public struct Group: Decodable, Sendable {
+        public let agent: String
+        public let routines: [String]
+    }
+    public struct Icons: Decodable, Sendable {
+        public let target: String
+        public let when: String
+        public let reminder: String
+    }
+    public struct Next: Decodable, Sendable {
+        public let kind: String
+        public let at: Int?
+        public let week: Int?
+        public let minutes: Int?
+        public let h: Int?
+        public let m: Int?
+    }
+    public struct Caption: Decodable, Sendable {
+        public let kind: String
+        public let count: Int
+        public let total: Int
+    }
+    public struct Span: Decodable, Sendable {
+        public let from: Int
+        public let to: Int
+    }
+    public struct Tick: Decodable, Sendable {
+        public let at: Int
+        public let day: Bool
+        public let pos: Double
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let counts: Counts
+    public let filters: [String]
+    public let title: String
+    public let every: Int?
+    public let event: Bool
+    public let finished: Bool
+    public let trouble: String?
+    public let groups: [Group]
+    public let icons: Icons
+    public let next: Next
+    public let caption: Caption
+    public let lanes: [String]
+    public let range: Span
+    public let future: [Int]
+    public let ticks: [Tick]
+    public let runSlots: Int
+    public let back: Int
+    public let ahead: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

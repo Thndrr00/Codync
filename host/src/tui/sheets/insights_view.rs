@@ -1068,6 +1068,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let routineboard = &data["routineboard"];
+    if routineboard.is_object() {
+        line(buf, &mut y, tr("Routine board").into_owned(), t.bold.patch(t.panel));
+        let line_text = routineboard["line"].as_str().unwrap_or("");
+        let next = routineboard["next"]["kind"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {next}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

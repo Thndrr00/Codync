@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Tablero de rutinas de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_routine_board.rs` añade 22 helpers, 4 constantes y 4 tipos adaptados de
+`apps/mobile/src/features/routines/logic.ts` de **agentes-chat** (Apache 2.0): el tablero de rutinas del teléfono. Una
+rutina que se disparó una vez está hecha (o viva mientras su ejecución trabaja); pausada es inactiva y no de una vez;
+una de correo o conector cuyo buzón necesita reconexión lo dice. Bajo el «cuándo», la línea prefiere una ejecución en
+marcha, luego la hora en que se disparó una de una vez, luego pausada, luego la semana de un evento (sus ejecuciones de
+los últimos siete días) y, si es del reloj, cuán pronto viene (ya, minutos, horas y minutos, o el instante). También: el
+título de la fila (el nombre, o su primera línea recortada con «…»), los minutos de un cron `*/N` (o `* * * * *`), los
+conteos de la lista (las de una vez hechas aparte), el agrupado por agente de la A a la Z, los iconos de destino y de
+disparo, el pie de las ejecuciones (en marcha, nunca, silenciosas de N, detenida por una persona, o la última), las
+**calles del horizonte** (activas y de reloj), su rango de calendario desde esta hora, las ejecuciones futuras (o su
+próxima sola), la posición 0–1 y sus marcas cada tres horas sin las de los bordes ni las cercanas a «ahora». El
+endpoint `botInsights` añade el campo `routineboard`; la sección «Routine board» se muestra en los cuatro clientes.
+
 ## Estantería del Vault de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_vault_shelf.rs` añade 23 helpers, 4 constantes y 3 structs adaptados de

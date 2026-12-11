@@ -235,6 +235,7 @@ mod bdots_release_pick;
 mod bdots_reply_policy;
 mod bdots_review;
 mod bdots_router;
+mod bdots_routine_board;
 mod bdots_routines;
 mod bdots_rrule;
 mod bdots_screen_control;

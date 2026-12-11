@@ -886,6 +886,14 @@ import com.codync.android.design.*
                 row { ValueRow("Key name", vaultshelf.keyName.ifEmpty { "—" }) }
                 row { ValueRow("Website", vaultshelf.website ?: "—") }
             }
+            val routineboard = insights.routineboard
+            CardSection("Routine board") {
+                row { Text(routineboard.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Live", routineboard.counts.active.toString()) }
+                row { ValueRow("Paused", routineboard.counts.paused.toString()) }
+                row { ValueRow("Next", routineboard.next.kind) }
+                row { ValueRow("Runs", routineboard.caption.kind) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

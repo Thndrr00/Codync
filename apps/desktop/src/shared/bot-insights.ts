@@ -488,6 +488,39 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightRoutineBoard {
+  headline: string
+  tone: string
+  icon: string
+  counts: { all: number; active: number; paused: number; event: number }
+  filters: string[]
+  title: string
+  every: number | null
+  event: boolean
+  finished: boolean
+  trouble: string | null
+  groups: { agent: string; routines: string[] }[]
+  icons: { target: string; when: string; reminder: string }
+  next: {
+    kind: string
+    at?: number
+    week?: number
+    minutes?: number
+    h?: number
+    m?: number
+  }
+  caption: { kind: string; count: number; total: number }
+  lanes: string[]
+  range: { from: number; to: number }
+  future: number[]
+  ticks: { at: number; day: boolean; pos: number }[]
+  runSlots: number
+  back: number
+  ahead: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightVaultShelf {
   headline: string
   tone: string
@@ -5277,6 +5310,7 @@ export interface BotInsights {
   calendarpager: InsightCalendarPager
   connectorgallery: InsightConnectorGallery
   vaultshelf: InsightVaultShelf
+  routineboard: InsightRoutineBoard
   routines: InsightRoutine[]
   usage: {
     used: number

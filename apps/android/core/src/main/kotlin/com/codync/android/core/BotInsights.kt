@@ -309,7 +309,8 @@ data class BotInsights(
     val slidedeck: InsightSlideDeck = InsightSlideDeck(),
     val calendarpager: InsightCalendarPager = InsightCalendarPager(),
     val connectorgallery: InsightConnectorGallery = InsightConnectorGallery(),
-    val vaultshelf: InsightVaultShelf = InsightVaultShelf(),    val routines: List<InsightRoutine> = emptyList(),
+    val vaultshelf: InsightVaultShelf = InsightVaultShelf(),
+    val routineboard: InsightRoutineBoard = InsightRoutineBoard(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -598,6 +599,49 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the routines board on the phone. */
+@Serializable
+data class InsightRoutineBoard(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val counts: Counts = Counts(), val filters: List<String> = emptyList(),
+    val title: String = "", val every: Long? = null, val event: Boolean = false,
+    val finished: Boolean = false, val trouble: String? = null,
+    val groups: List<Group> = emptyList(), val icons: Icons = Icons(),
+    val next: Next = Next(), val caption: Caption = Caption(),
+    val lanes: List<String> = emptyList(), val range: Span = Span(),
+    val future: List<Long> = emptyList(), val ticks: List<Tick> = emptyList(),
+    val runSlots: Long = 0, val back: Long = 0, val ahead: Long = 0,
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Counts(val all: Long = 0, val active: Long = 0, val paused: Long = 0, val event: Long = 0)
+
+    @Serializable
+    data class Group(val agent: String = "", val routines: List<String> = emptyList())
+
+    @Serializable
+    data class Icons(
+        val target: String = "",
+        @kotlinx.serialization.SerialName("when") val whenText: String = "",
+        val reminder: String = "",
+    )
+
+    @Serializable
+    data class Next(
+        val kind: String = "", val at: Long? = null, val week: Long? = null,
+        val minutes: Long? = null, val h: Long? = null, val m: Long? = null,
+    )
+
+    @Serializable
+    data class Caption(val kind: String = "", val count: Long = 0, val total: Long = 0)
+
+    @Serializable
+    data class Span(val from: Long = 0, val to: Long = 0)
+
+    @Serializable
+    data class Tick(val at: Long = 0, val day: Boolean = false, val pos: Double = 0.0)
+}
 
 /** A host-computed summary of the Vault's tabs, rows and access on the phone. */
 @Serializable
