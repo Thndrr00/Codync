@@ -446,6 +446,10 @@ struct BotInsightsSection: View {
                     Text(slidedeck.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Scale")): \(String(format: "%.2f", slidedeck.scale)) · \(L10n.tr("Slide")) \(Int(slidedeck.height)) pt").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Paragraphs")): \(slidedeck.paragraphs.count) · \(L10n.tr("Starts")) #\(slidedeck.start + 1)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let calendarpager = insights.calendarpager
+                    Text(calendarpager.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Today")): \(calendarpager.today) · \(L10n.tr("Week")) \(calendarpager.weekStart)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Month")): \(calendarpager.monthStart) → \(calendarpager.nextMonth) · \(calendarpager.weeks.count) \(L10n.tr("weeks"))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -862,6 +862,14 @@ import com.codync.android.design.*
                 row { ValueRow("Paragraphs", slidedeck.paragraphs.size.toString()) }
                 row { ValueRow("Starts", "#${slidedeck.start + 1}") }
             }
+            val calendarpager = insights.calendarpager
+            CardSection("Calendar pager") {
+                row { Text(calendarpager.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Today", calendarpager.today) }
+                row { ValueRow("Week", calendarpager.weekStart) }
+                row { ValueRow("Month", calendarpager.monthStart) }
+                row { ValueRow("Grid", "${calendarpager.weeks.size} weeks") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

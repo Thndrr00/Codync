@@ -488,6 +488,31 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightCalendarPager {
+  headline: string
+  tone: string
+  icon: string
+  today: string
+  weekday: number
+  weekStart: string
+  monthStart: string
+  nextMonth: string
+  strip: { len: number; first: string; last: string }
+  pager: { len: number; now: string }
+  week: string[]
+  weeks: { cells: (string | null)[] }[]
+  range: { from: string; to: string }
+  parsed: string | null
+  over: boolean
+  on: boolean
+  allDay: boolean
+  series: boolean
+  once: boolean
+  others: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightSlideDeck {
   headline: string
   tone: string
@@ -5192,6 +5217,7 @@ export interface BotInsights {
   livetalk: InsightLiveTalk
   fileview: InsightFileView
   slidedeck: InsightSlideDeck
+  calendarpager: InsightCalendarPager
   routines: InsightRoutine[]
   usage: {
     used: number

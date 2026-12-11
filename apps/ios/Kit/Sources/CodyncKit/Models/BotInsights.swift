@@ -304,6 +304,7 @@ public struct BotInsights: Decodable, Sendable {
     public let livetalk: InsightLiveTalk
     public let fileview: InsightFileView
     public let slidedeck: InsightSlideDeck
+    public let calendarpager: InsightCalendarPager
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -814,6 +815,48 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the phone's calendar paging.
+public struct InsightCalendarPager: Decodable, Sendable {
+    public struct Strip: Decodable, Sendable {
+        public let len: Int
+        public let first: String
+        public let last: String
+    }
+    public struct Pager: Decodable, Sendable {
+        public let len: Int
+        public let now: String
+    }
+    public struct WeekRow: Decodable, Sendable {
+        public let cells: [String?]
+    }
+    public struct Span: Decodable, Sendable {
+        public let from: String
+        public let to: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let today: String
+    public let weekday: Int
+    public let weekStart: String
+    public let monthStart: String
+    public let nextMonth: String
+    public let strip: Strip
+    public let pager: Pager
+    public let week: [String]
+    public let weeks: [WeekRow]
+    public let range: Span
+    public let parsed: String?
+    public let over: Bool
+    public let on: Bool
+    public let allDay: Bool
+    public let series: Bool
+    public let once: Bool
+    public let others: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

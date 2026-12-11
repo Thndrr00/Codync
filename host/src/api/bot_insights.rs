@@ -8710,6 +8710,11 @@ fn slide_deck_view() -> Value {
     crate::bdots_slide_deck::view()
 }
 
+/// The phone's calendar paging, from agentes-chat's calendar logic.
+fn calendar_pager_view() -> Value {
+    crate::bdots_calendar_pager::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9067,6 +9072,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "livetalk": live_talk_view(),
         "fileview": file_view(),
         "slidedeck": slide_deck_view(),
+        "calendarpager": calendar_pager_view(),
         "description": description,
         "model": model,
         "provider": provider,

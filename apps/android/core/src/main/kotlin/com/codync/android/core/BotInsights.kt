@@ -306,7 +306,8 @@ data class BotInsights(
     val canvasboard: InsightCanvasBoard = InsightCanvasBoard(),
     val livetalk: InsightLiveTalk = InsightLiveTalk(),
     val fileview: InsightFileView = InsightFileView(),
-    val slidedeck: InsightSlideDeck = InsightSlideDeck(),    val routines: List<InsightRoutine> = emptyList(),
+    val slidedeck: InsightSlideDeck = InsightSlideDeck(),
+    val calendarpager: InsightCalendarPager = InsightCalendarPager(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -595,6 +596,32 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the phone's calendar paging. */
+@Serializable
+data class InsightCalendarPager(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val today: String = "", val weekday: Long = 0, val weekStart: String = "",
+    val monthStart: String = "", val nextMonth: String = "",
+    val strip: Strip = Strip(), val pager: Pager = Pager(),
+    val week: List<String> = emptyList(), val weeks: List<WeekRow> = emptyList(),
+    val range: Span = Span(), val parsed: String? = null,
+    val over: Boolean = false, val on: Boolean = false, val allDay: Boolean = false,
+    val series: Boolean = false, val once: Boolean = false, val others: Long = 0,
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Strip(val len: Long = 0, val first: String = "", val last: String = "")
+
+    @Serializable
+    data class Pager(val len: Long = 0, val now: String = "")
+
+    @Serializable
+    data class WeekRow(val cells: List<String?> = emptyList())
+
+    @Serializable
+    data class Span(val from: String = "", val to: String = "")
+}
 
 /** A host-computed summary of a presentation's slide on the phone. */
 @Serializable

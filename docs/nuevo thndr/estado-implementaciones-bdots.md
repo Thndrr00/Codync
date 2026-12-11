@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Paginación del calendario de agentes-chat (26 adiciones + UI en 4 clientes)
+
+`bdots_calendar_pager.rs` añade 19 helpers, 6 constantes y 1 struct adaptados de
+`apps/mobile/src/features/calendar/logic.ts` de **agentes-chat** (Apache 2.0): el calendario del teléfono. Una semana
+empieza en **domingo**; la tira guarda medio año atrás y un año adelante, y el paginador un año atrás y dos adelante. La
+rejilla del mes tiene de cuatro a seis semanas y deja en blanco (None) las celdas fuera del mes, como el calendario del
+sistema; la pantalla lee como un solo rango el mes mostrado, la semana del día elegido y un mes tras él. Una fecha
+escrita `YYYY-MM-DD` vuelve a su día y **rueda al mes siguiente** si el día se pasa (31 de febrero → 3 de marzo), como
+`Date`; lo que no es una fecha no. También: la aritmética de días y meses que cruza años (reutiliza `days_from_civil` y
+`civil_from_days` de `bdots_calendar`, sin duplicarla), índice de día de la semana, día/mes normalizados, qué está
+**terminado** (un recordatorio es un instante) y qué está **en curso** (un recordatorio nunca), filas de día completo,
+si un evento **se repite** (frecuencia distinta de `once`) y quiénes son los demás de una lista. El endpoint
+`botInsights` añade el campo `calendarpager`; la sección «Calendar pager» se muestra en los cuatro clientes.
+
 ## Presentaciones de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_slide_deck.rs` añade 18 helpers, 6 constantes y 6 structs adaptados de
