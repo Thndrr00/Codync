@@ -915,6 +915,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let picturezoom = &data["picturezoom"];
+    if picturezoom.is_object() {
+        line(buf, &mut y, tr("Picture zoom").into_owned(), t.bold.patch(t.panel));
+        let line_text = picturezoom["line"].as_str().unwrap_or("");
+        let closes = picturezoom["closes"].as_bool().unwrap_or(false);
+        line(buf, &mut y, format!("{line_text} - {}", if closes { "closes" } else { "stays" }), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

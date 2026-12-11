@@ -390,6 +390,10 @@ struct BotInsightsSection: View {
                     Text(typescale.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(typescale.os) · \(typescale.style) · \(typescale.weight ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Variant")): \(typescale.variant) · \(typescale.variantSize.map { "\($0)" } ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let picturezoom = insights.picturezoom
+                    Text(picturezoom.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Double tap")): \(String(format: "%.2f", picturezoom.doubleTap))× · \(L10n.tr("Most")) \(String(format: "%.1f", picturezoom.max))×").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Closes")): \(picturezoom.closes ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

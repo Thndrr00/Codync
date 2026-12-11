@@ -8091,6 +8091,42 @@ fn type_scale_view() -> Value {
     })
 }
 
+/// The picture viewer's zoom and pull, from agentes-chat.
+fn picture_zoom_view() -> Value {
+    use crate::bdots_picture_zoom as z;
+
+    let screen = z::Size { width: 390.0, height: 844.0 };
+    let picture = z::Size { width: 1200.0, height: 800.0 };
+    let state = z::view(screen, picture);
+    let middle = z::Point { x: 0.0, y: 0.0 };
+    let rect = z::zoom_in_rect(picture, screen, z::Point { x: 195.0, y: 422.0 }, z::ZOOM.2);
+    let placed = z::zoom_in_at(picture, screen, z::Point { x: 100.0, y: -50.0 }, z::ZOOM.2);
+    json!({
+        "headline": format!("{:.2}× · {:.0}px", state["doubleTap"].as_f64().unwrap_or(0.0), z::DISMISS.0),
+        "tone": if state["doubleTap"].as_f64().unwrap_or(0.0) >= z::ZOOM.0 { "accent" } else { "secondary" },
+        "icon": "photo",
+        "scale": state["scale"],
+        "doubleTap": state["doubleTap"],
+        "max": state["max"],
+        "roomX": state["roomX"],
+        "roomY": state["roomY"],
+        "fitted": { "width": z::fitted(Some(2.0), screen).width, "height": z::fitted(Some(2.0), screen).height },
+        "rect": { "x": rect.0, "y": rect.1, "width": rect.2, "height": rect.3 },
+        "placed": { "x": placed.x, "y": placed.y, "scale": placed.scale },
+        "zoomAtMiddle": z::zoom_in_at(picture, screen, middle, z::ZOOM.2).scale,
+        "tap": { "x": z::tap_on_zoomed(z::Point { x: 195.0, y: 200.0 }, picture, screen, 1.0, middle).0, "y": z::tap_on_zoomed(z::Point { x: 195.0, y: 200.0 }, picture, screen, 1.0, middle).1 },
+        "rubber": z::rubber_band(50.0, 100.0, 0.55),
+        "clamped": z::rubber_clamp(150.0, 0.0, 100.0, 20.0),
+        "resisted": z::resisted_zoom(5.0, 1.0, 4.0),
+        "closes": z::pull_closes(50.0, 3000.0, screen.height),
+        "slowClose": z::pull_closes(50.0, 0.0, screen.height),
+        "direction": z::pull_direction(-10.0, 0.0),
+        "progress": z::pull_progress(422.0, screen.height),
+        "pulled": { "x": z::pulled_placement(100.0, 0.0, screen, middle).x, "y": z::pulled_placement(100.0, 0.0, screen, middle).y, "scale": z::pulled_placement(100.0, 0.0, screen, middle).scale },
+        "line": state["line"],
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8434,6 +8470,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "chatpull": chat_pull_view(),
         "applinks": app_links_view(),
         "typescale": type_scale_view(),
+        "picturezoom": picture_zoom_view(),
         "description": description,
         "model": model,
         "provider": provider,

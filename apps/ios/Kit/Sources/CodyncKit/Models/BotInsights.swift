@@ -290,6 +290,7 @@ public struct BotInsights: Decodable, Sendable {
     public let chatpull: InsightChatPull
     public let applinks: InsightAppLinks
     public let typescale: InsightTypeScale
+    public let picturezoom: InsightPictureZoom
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -802,6 +803,51 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the picture viewer's zoom and pull.
+public struct InsightPictureZoom: Decodable, Sendable {
+    public struct Size: Decodable, Sendable {
+        public let width: Double
+        public let height: Double
+    }
+    public struct Rect: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+        public let width: Double
+        public let height: Double
+    }
+    public struct Placed: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+        public let scale: Double
+    }
+    public struct Tap: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let scale: Double
+    public let doubleTap: Double
+    public let max: Double
+    public let roomX: Double
+    public let roomY: Double
+    public let fitted: Size
+    public let rect: Rect
+    public let placed: Placed
+    public let zoomAtMiddle: Double
+    public let tap: Tap
+    public let rubber: Double
+    public let clamped: Double
+    public let resisted: Double
+    public let closes: Bool
+    public let slowClose: Bool
+    public let direction: Int
+    public let progress: Double
+    public let pulled: Placed
+    public let line: String
 }
 
 /// A host-computed summary of the phone's native type scale.

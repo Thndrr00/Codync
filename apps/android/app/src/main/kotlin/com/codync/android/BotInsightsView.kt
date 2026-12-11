@@ -749,6 +749,14 @@ import com.codync.android.design.*
                 row { ValueRow("Variant", "${typescale.variant} · ${typescale.variantSize ?: "—"}") }
                 row { ValueRow("Chrome max", "${typescale.chromeMax}×") }
             }
+            val picturezoom = insights.picturezoom
+            CardSection("Picture zoom") {
+                row { Text(picturezoom.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Double tap", "%.2f×".format(picturezoom.doubleTap)) }
+                row { ValueRow("Most", "%.1f×".format(picturezoom.max)) }
+                row { ValueRow("Pan room", "%.0f × %.0f".format(picturezoom.roomX, picturezoom.roomY)) }
+                row { ValueRow("Closes", if (picturezoom.closes) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

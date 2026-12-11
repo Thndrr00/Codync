@@ -292,7 +292,8 @@ data class BotInsights(
     val phoneactions: InsightPhoneActions = InsightPhoneActions(),
     val chatpull: InsightChatPull = InsightChatPull(),
     val applinks: InsightAppLinks = InsightAppLinks(),
-    val typescale: InsightTypeScale = InsightTypeScale(),    val routines: List<InsightRoutine> = emptyList(),
+    val typescale: InsightTypeScale = InsightTypeScale(),
+    val picturezoom: InsightPictureZoom = InsightPictureZoom(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -581,6 +582,34 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the picture viewer's zoom and pull. */
+@Serializable
+data class InsightPictureZoom(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val scale: Double = 0.0, val doubleTap: Double = 0.0, val max: Double = 0.0,
+    val roomX: Double = 0.0, val roomY: Double = 0.0, val fitted: Size = Size(),
+    val rect: Rect = Rect(), val placed: Placed = Placed(), val zoomAtMiddle: Double = 0.0,
+    val tap: Tap = Tap(), val rubber: Double = 0.0, val clamped: Double = 0.0,
+    val resisted: Double = 0.0, val closes: Boolean = false, val slowClose: Boolean = false,
+    val direction: Long = 0, val progress: Double = 0.0, val pulled: Placed = Placed(),
+    val line: String = "",
+) {
+    @Serializable
+    data class Size(val width: Double = 0.0, val height: Double = 0.0)
+
+    @Serializable
+    data class Rect(
+        val x: Double = 0.0, val y: Double = 0.0,
+        val width: Double = 0.0, val height: Double = 0.0,
+    )
+
+    @Serializable
+    data class Placed(val x: Double = 0.0, val y: Double = 0.0, val scale: Double = 0.0)
+
+    @Serializable
+    data class Tap(val x: Double = 0.0, val y: Double = 0.0)
+}
 
 /** A host-computed summary of the phone's native type scale. */
 @Serializable

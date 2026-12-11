@@ -463,6 +463,31 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightPictureZoom {
+  headline: string
+  tone: string
+  icon: string
+  scale: number
+  doubleTap: number
+  max: number
+  roomX: number
+  roomY: number
+  fitted: { width: number; height: number }
+  rect: { x: number; y: number; width: number; height: number }
+  placed: { x: number; y: number; scale: number }
+  zoomAtMiddle: number
+  tap: { x: number; y: number }
+  rubber: number
+  clamped: number
+  resisted: number
+  closes: boolean
+  slowClose: boolean
+  direction: number
+  progress: number
+  pulled: { x: number; y: number; scale: number }
+  line: string
+}
+
 export interface InsightTypeScale {
   headline: string
   tone: string
@@ -4792,6 +4817,7 @@ export interface BotInsights {
   chatpull: InsightChatPull
   applinks: InsightAppLinks
   typescale: InsightTypeScale
+  picturezoom: InsightPictureZoom
   routines: InsightRoutine[]
   usage: {
     used: number

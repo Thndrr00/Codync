@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Visor de imágenes de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_picture_zoom.rs` añade 20 helpers, 7 constantes y 3 tipos adaptados de
+`apps/mobile/src/features/files/zoom.ts` de **agentes-chat** (Apache 2.0): las cuentas del visor de imágenes. Una
+foto se muestra entera a 1× y puede ampliarse hasta **el doble de sus propios píxeles, nunca más de 10×**; un
+doble toque llena la pantalla, como mínimo 2×. Pasado un borde, el arrastre cede cada vez menos (la goma de un
+scroll) y un pellizco pasado su máximo da como mucho un cuarto más, resistiendo. Un tirón **solo cierra el visor
+si iría a parar lo bastante lejos** —de modo que un flick cierra desde corto y un soltar lento no—, y uno lanzado
+hacia el centro se queda. Da también el encaje de la foto, el rectángulo del doble toque, el cuarto de paneo,
+dónde cae un toque y la colocación mientras se arrastra. El endpoint `botInsights` añade el campo `picturezoom`;
+la sección «Picture zoom» se muestra en los cuatro clientes.
+
 ## Escala tipográfica de agentes-chat (28 adiciones + UI en 4 clientes)
 
 `bdots_type_scale.rs` añade 17 helpers, 10 constantes y 1 tipo adaptados de `apps/mobile/src/ui/type-scale.ts`
