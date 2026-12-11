@@ -269,6 +269,7 @@ mod bdots_tuning;
 mod bdots_turn_archive;
 mod bdots_turn_end;
 mod bdots_turn_snapshot;
+mod bdots_type_scale;
 mod bdots_update_resume;
 mod bdots_update_state;
 mod bdots_upload_canvas;

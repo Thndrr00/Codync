@@ -906,6 +906,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let typescale = &data["typescale"];
+    if typescale.is_object() {
+        line(buf, &mut y, tr("Type scale").into_owned(), t.bold.patch(t.panel));
+        let line_text = typescale["line"].as_str().unwrap_or("");
+        let variant = typescale["variant"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {variant}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

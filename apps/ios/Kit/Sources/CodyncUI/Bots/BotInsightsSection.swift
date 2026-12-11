@@ -386,6 +386,10 @@ struct BotInsightsSection: View {
                     Text(applinks.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Opens")): \(applinks.href ?? applinks.web ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Sections")): \(applinks.sections) · \(applinks.chat)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let typescale = insights.typescale
+                    Text(typescale.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(typescale.os) · \(typescale.style) · \(typescale.weight ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Variant")): \(typescale.variant) · \(typescale.variantSize.map { "\($0)" } ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -124,6 +124,17 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Escala tipográfica de agentes-chat (28 adiciones + UI en 4 clientes)
+
+`bdots_type_scale.rs` añade 17 helpers, 10 constantes y 1 tipo adaptados de `apps/mobile/src/ui/type-scale.ts`
+de **agentes-chat** (Apache 2.0): la escala nativa de dos sistemas —los estilos HIG de Apple en iOS y los roles
+de Material 3 en Android— y dónde cae cada variante de texto de la app. **Android no tiene semibold**, así que
+allí es medium, y Material 3 fija un *tracking* por rol que iOS no usa. La escala de texto de la persona se
+apila sobre la del sistema, y el chrome denso limita cuánto crece. Un número del chrome va en semibold y
+conserva su línea; una marca junto a las palabras se centra en las mayúsculas, un pelo por encima de donde se lee
+el texto. El endpoint `botInsights` añade el campo `typescale`; la sección «Type scale» se muestra en los cuatro
+clientes. **No duplica `bdots_appearance`**, que escala los tokens de la web, no la escala del teléfono.
+
 ## Enlaces de la app de agentes-chat (24 adiciones + UI en 4 clientes)
 
 `bdots_app_links.rs` añade 20 helpers, 2 constantes y 2 tipos adaptados de

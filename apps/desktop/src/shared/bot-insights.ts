@@ -463,6 +463,37 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightTypeScale {
+  headline: string
+  tone: string
+  icon: string
+  os: string
+  style: string
+  size: number | null
+  lineHeight: number | null
+  weight: string | null
+  tracking: number | null
+  variant: string
+  variantSize: number | null
+  variantWeight: string | null
+  styles: string[]
+  variants: string[]
+  oses: string[]
+  chromeMax: number
+  androidWeight: string | null
+  androidTracking: number | null
+  labelAndroid: { size: number; weight: string } | null
+  scaleLarge: number
+  scaled: [number, number]
+  count: { size: number; line: number; weight: string }
+  badge: number
+  readingMiddle: number
+  capsMiddle: number
+  lead: [number, number]
+  line: string | null
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightAppLinks {
   headline: string
   tone: string
@@ -4760,6 +4791,7 @@ export interface BotInsights {
   phoneactions: InsightPhoneActions
   chatpull: InsightChatPull
   applinks: InsightAppLinks
+  typescale: InsightTypeScale
   routines: InsightRoutine[]
   usage: {
     used: number

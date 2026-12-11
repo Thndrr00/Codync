@@ -741,6 +741,14 @@ import com.codync.android.design.*
                 row { ValueRow("Sections", applinks.sections.toString()) }
                 row { ValueRow("Chat", applinks.chat) }
             }
+            val typescale = insights.typescale
+            CardSection("Type scale") {
+                row { Text(typescale.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Style", "${typescale.os} · ${typescale.style}") }
+                row { ValueRow("Weight", typescale.weight ?: "—") }
+                row { ValueRow("Variant", "${typescale.variant} · ${typescale.variantSize ?: "—"}") }
+                row { ValueRow("Chrome max", "${typescale.chromeMax}×") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -291,7 +291,8 @@ data class BotInsights(
     val hubpages: InsightHubPages = InsightHubPages(),
     val phoneactions: InsightPhoneActions = InsightPhoneActions(),
     val chatpull: InsightChatPull = InsightChatPull(),
-    val applinks: InsightAppLinks = InsightAppLinks(),    val routines: List<InsightRoutine> = emptyList(),
+    val applinks: InsightAppLinks = InsightAppLinks(),
+    val typescale: InsightTypeScale = InsightTypeScale(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -580,6 +581,29 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the phone's native type scale. */
+@Serializable
+data class InsightTypeScale(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val os: String = "", val style: String = "", val size: Double? = null,
+    val lineHeight: Double? = null, val weight: String? = null, val tracking: Double? = null,
+    val variant: String = "", val variantSize: Double? = null, val variantWeight: String? = null,
+    val styles: List<String> = emptyList(), val variants: List<String> = emptyList(),
+    val oses: List<String> = emptyList(), val chromeMax: Double = 0.0,
+    val androidWeight: String? = null, val androidTracking: Double? = null,
+    val labelAndroid: LabelAndroid? = null, val scaleLarge: Double = 0.0,
+    val scaled: List<Double> = emptyList(), val count: Count = Count(),
+    val badge: Double = 0.0, val readingMiddle: Double = 0.0, val capsMiddle: Double = 0.0,
+    val lead: List<Double> = emptyList(), val line: String? = null,
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Count(val size: Double = 0.0, val line: Double = 0.0, val weight: String = "")
+
+    @Serializable
+    data class LabelAndroid(val size: Double = 0.0, val weight: String = "")
+}
 
 /** A host-computed summary of where a web address opens in the app. */
 @Serializable

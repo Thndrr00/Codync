@@ -8053,6 +8053,44 @@ fn app_links_view() -> Value {
     })
 }
 
+/// The phone's native type scale, from agentes-chat.
+fn type_scale_view() -> Value {
+    use crate::bdots_type_scale as t;
+
+    let state = t::view("ios", "body", "label");
+    let android = t::view("android", "headline", "label");
+    json!({
+        "headline": format!("{} · {}", state["size"], state["lineHeight"]),
+        "tone": if state["size"].is_number() { "accent" } else { "secondary" },
+        "icon": "textformat.size",
+        "os": state["os"],
+        "style": state["style"],
+        "size": state["size"],
+        "lineHeight": state["lineHeight"],
+        "weight": state["weight"],
+        "tracking": state["tracking"],
+        "variant": state["variant"],
+        "variantSize": state["variantSize"],
+        "variantWeight": state["variantWeight"],
+        "styles": t::STYLES,
+        "variants": t::TEXT_VARIANTS,
+        "oses": t::OSES,
+        "chromeMax": t::CHROME_MAX_SCALE,
+        "androidWeight": android["weight"],
+        "androidTracking": android["tracking"],
+        "labelAndroid": t::variant_metrics("android", "label", None).map(|metrics| json!({ "size": metrics.size, "weight": metrics.weight })),
+        "scaleLarge": t::app_text_scale("lg"),
+        "scaled": t::scale_metrics(17.0, 22.0, 2.0),
+        "count": { "size": t::count_style(13.0, "600", "android").size, "line": t::count_style(13.0, "600", "android").line, "weight": t::count_style(13.0, "600", "android").weight },
+        "badge": t::count_badge_height(13.0),
+        "readingMiddle": t::reading_middle(17.0, 22.0),
+        "capsMiddle": t::caps_middle(22.0),
+        "lead": t::lead_box(22.0, t::reading_middle(17.0, 22.0), 10.0),
+        "line": state["line"],
+        "summary": t::summary("ios", "body"),
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8395,6 +8433,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "phoneactions": phone_actions_view(),
         "chatpull": chat_pull_view(),
         "applinks": app_links_view(),
+        "typescale": type_scale_view(),
         "description": description,
         "model": model,
         "provider": provider,

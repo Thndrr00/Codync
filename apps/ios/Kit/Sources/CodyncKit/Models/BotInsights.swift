@@ -289,6 +289,7 @@ public struct BotInsights: Decodable, Sendable {
     public let phoneactions: InsightPhoneActions
     public let chatpull: InsightChatPull
     public let applinks: InsightAppLinks
+    public let typescale: InsightTypeScale
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -800,6 +801,47 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let admitLine: String
     public let ticket: Ticket?
     public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the phone's native type scale.
+public struct InsightTypeScale: Decodable, Sendable {
+    public struct Count: Decodable, Sendable {
+        public let size: Double
+        public let line: Double
+        public let weight: String
+    }
+    public struct LabelAndroid: Decodable, Sendable {
+        public let size: Double
+        public let weight: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let os: String
+    public let style: String
+    public let size: Double?
+    public let lineHeight: Double?
+    public let weight: String?
+    public let tracking: Double?
+    public let variant: String
+    public let variantSize: Double?
+    public let variantWeight: String?
+    public let styles: [String]
+    public let variants: [String]
+    public let oses: [String]
+    public let chromeMax: Double
+    public let androidWeight: String?
+    public let androidTracking: Double?
+    public let labelAndroid: LabelAndroid?
+    public let scaleLarge: Double
+    public let scaled: [Double]
+    public let count: Count
+    public let badge: Double
+    public let readingMiddle: Double
+    public let capsMiddle: Double
+    public let lead: [Double]
+    public let line: String?
     public let summary: [InsightSummaryRow]
 }
 
