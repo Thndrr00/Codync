@@ -797,6 +797,14 @@ import com.codync.android.design.*
                 row { ValueRow("Dots", "%.0f px".format(canvascamera.dots)) }
                 row { ValueRow("Max", "${canvascamera.maxZoom}×") }
             }
+            val sheetcamera = insights.sheetcamera
+            CardSection("Sheet camera") {
+                row { Text(sheetcamera.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Rows", sheetcamera.rows.toString()) }
+                row { ValueRow("Cols", sheetcamera.cols.toString()) }
+                row { ValueRow("Frozen", "%.0f × %.0f".format(sheetcamera.frozen.x, sheetcamera.frozen.y)) }
+                row { ValueRow("Visible", "${sheetcamera.visible.r1}–${sheetcamera.visible.r2}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

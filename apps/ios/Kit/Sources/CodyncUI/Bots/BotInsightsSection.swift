@@ -414,6 +414,10 @@ struct BotInsightsSection: View {
                     Text(canvascamera.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Zoom")): \(String(format: "%.2f", canvascamera.zoom))× · \(L10n.tr("Dots")) \(Int(canvascamera.dots)) px").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Max")): \(canvascamera.maxZoom)×").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let sheetcamera = insights.sheetcamera
+                    Text(sheetcamera.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Rows")): \(sheetcamera.rows) · \(L10n.tr("Cols")) \(sheetcamera.cols)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Visible")): \(sheetcamera.visible.r1)–\(sheetcamera.visible.r2)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

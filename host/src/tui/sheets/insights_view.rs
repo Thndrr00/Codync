@@ -969,6 +969,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let sheetcamera = &data["sheetcamera"];
+    if sheetcamera.is_object() {
+        line(buf, &mut y, tr("Sheet camera").into_owned(), t.bold.patch(t.panel));
+        let line_text = sheetcamera["line"].as_str().unwrap_or("");
+        let cols = sheetcamera["cols"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{line_text} - {cols} cols"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

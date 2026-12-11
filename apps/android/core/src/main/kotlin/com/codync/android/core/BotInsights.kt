@@ -298,7 +298,8 @@ data class BotInsights(
     val messagereceipts: InsightMessageReceipts = InsightMessageReceipts(),
     val chatlook: InsightChatLook = InsightChatLook(),
     val wallpaper: InsightWallpaper = InsightWallpaper(),
-    val canvascamera: InsightCanvasCamera = InsightCanvasCamera(),    val routines: List<InsightRoutine> = emptyList(),
+    val canvascamera: InsightCanvasCamera = InsightCanvasCamera(),
+    val sheetcamera: InsightSheetCamera = InsightSheetCamera(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -587,6 +588,31 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a spreadsheet's camera. */
+@Serializable
+data class InsightSheetCamera(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val x: Double = 0.0, val y: Double = 0.0, val zoom: Double = 0.0,
+    val visible: Box = Box(), val pane: Point = Point(), val rows: Long = 0,
+    val cols: Long = 0, val minZoom: Double = 0.0, val maxZoom: Double = 0.0,
+    val headerH: Double = 0.0, val rowHeader: Double = 0.0, val frozen: Point = Point(),
+    val drawn: Box = Box(), val cell: Cell = Cell(), val revealed: Point = Point(),
+    val clamped: Point = Point(), val zoomed: Placed = Placed(), val edge: Double = 0.0,
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Box(val r1: Long = 0, val c1: Long = 0, val r2: Long = 0, val c2: Long = 0)
+
+    @Serializable
+    data class Point(val x: Double = 0.0, val y: Double = 0.0)
+
+    @Serializable
+    data class Cell(val row: Long = 0, val col: Long = 0)
+
+    @Serializable
+    data class Placed(val x: Double = 0.0, val y: Double = 0.0, val s: Double = 0.0)
+}
 
 /** A host-computed summary of the camera over a canvas. */
 @Serializable

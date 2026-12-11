@@ -463,6 +463,32 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightSheetCamera {
+  headline: string
+  tone: string
+  icon: string
+  x: number
+  y: number
+  zoom: number
+  visible: { r1: number; c1: number; r2: number; c2: number }
+  pane: { x: number; y: number }
+  rows: number
+  cols: number
+  minZoom: number
+  maxZoom: number
+  headerH: number
+  rowHeader: number
+  frozen: { x: number; y: number }
+  drawn: { r1: number; c1: number; r2: number; c2: number }
+  cell: { row: number; col: number }
+  revealed: { x: number; y: number }
+  clamped: { x: number; y: number }
+  zoomed: { x: number; y: number; s: number }
+  edge: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightCanvasCamera {
   headline: string
   tone: string
@@ -4952,6 +4978,7 @@ export interface BotInsights {
   chatlook: InsightChatLook
   wallpaper: InsightWallpaper
   canvascamera: InsightCanvasCamera
+  sheetcamera: InsightSheetCamera
   routines: InsightRoutine[]
   usage: {
     used: number

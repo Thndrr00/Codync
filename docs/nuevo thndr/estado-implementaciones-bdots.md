@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Cámara de hoja de cálculo de agentes-chat (29 adiciones + UI en 4 clientes)
+
+`bdots_sheet_camera.rs` añade 18 helpers, 6 constantes y 5 tipos adaptados de
+`apps/mobile/src/features/live-files/spreadsheet/grid-view.ts` de **agentes-chat** (Apache 2.0): la cámara de una
+hoja de cálculo. Las letras de columna y los números de fila conservan su tamaño a cualquier zoom, y las filas y
+columnas **congeladas se quedan** mientras el resto se mueve bajo ellas. Da dónde empieza cada fila o columna,
+qué índice cae en una posición (búsqueda binaria, con -1 para un eje vacío), el ancho de la tira de números
+(mínimo 36, más con cuatro cifras), el tamaño de lo congelado y el origen del panel, la cámara **acotada a la
+hoja** (una hoja menor que la pantalla se queda al principio), el zoom que mantiene el punto bajo los dedos, los
+bordes congelados frente a los que se mueven, la celda bajo un dedo (con -1 en las cabeceras), la caja recortada
+bajo lo congelado, lo visible y **lo que se dibuja redondeado a bloques** (para redibujar solo al cruzar uno), y
+la cámara mínima para revelar una celda. El endpoint `botInsights` añade el campo `sheetcamera`; la sección
+«Sheet camera» se muestra en los cuatro clientes.
+
 ## Cámara de lienzo de agentes-chat (28 adiciones + UI en 4 clientes)
 
 `bdots_canvas_camera.rs` añade 19 helpers, 4 constantes y 5 tipos adaptados de

@@ -8284,7 +8284,7 @@ fn wallpaper_view() -> Value {
         "photoDim": photo.as_ref().map(|wallpaper| wallpaper.dim),
         "badPath": w::photo_path_ok("https://evil.example/x.jpg"),
         "same": w::same_wallpaper(photo.as_ref(), photo.as_ref()),
-        "summary": w::summary(Some(&prefs), Some("c1")),
+        "summary": w::summary(Some(&prefs), Some("c1")).into_iter().map(|(k, v)| json!({"key": k, "value": v})).collect::<Vec<_>>(),
         "line": state["line"],
     })
 }
@@ -8321,7 +8321,51 @@ fn canvas_camera_view() -> Value {
         "alpha": c::dot_alpha(0.2),
         "same": c::same_cam(cam, cam),
         "line": state["line"],
-        "summary": c::summary(cam, frame),
+        "summary": c::summary(cam, frame).into_iter().map(|(k, v)| json!({"key": k, "value": v})).collect::<Vec<_>>(),
+    })
+}
+
+/// The camera over a spreadsheet, from agentes-chat's grid-view.
+fn sheet_camera_view() -> Value {
+    use crate::bdots_sheet_camera as g;
+
+    let axes = g::GridAxes {
+        row_starts: g::axis_starts(&vec![20.0; 100]),
+        col_starts: g::axis_starts(&vec![60.0; 26]),
+        frozen_rows: 1,
+        frozen_cols: 1,
+        header_w: 44.0,
+    };
+    let camera = g::Camera { x: 60.0, y: 20.0, s: 1.0 };
+    let frame = g::Frame { width: 390.0, height: 844.0 };
+    let state = g::view(camera, frame, &axes);
+    let visible = g::visible_box(camera, frame, &axes);
+    let cell = g::hit_cell(g::Point { x: 204.0, y: 100.0 }, camera, &axes);
+    let revealed = g::reveal_camera(camera, g::GridBox { r1: 50, c1: 10, r2: 50, c2: 10 }, frame, &axes);
+    json!({
+        "headline": format!("{:.2}× · rows {}", camera.s, state["rows"]),
+        "tone": if axes.frozen_rows + axes.frozen_cols > 0 { "accent" } else { "secondary" },
+        "icon": "tablecells",
+        "x": state["x"],
+        "y": state["y"],
+        "zoom": state["zoom"],
+        "visible": state["visible"],
+        "pane": state["pane"],
+        "rows": state["rows"],
+        "cols": state["cols"],
+        "minZoom": g::MIN_ZOOM,
+        "maxZoom": g::MAX_ZOOM,
+        "headerH": g::HEADER_H,
+        "rowHeader": g::row_header_width(1000.0),
+        "frozen": { "x": g::frozen_size(&axes).x, "y": g::frozen_size(&axes).y },
+        "drawn": { "r1": g::drawn_box(visible, 100, 26, 1, 1).r1, "c1": g::drawn_box(visible, 100, 26, 1, 1).c1, "r2": g::drawn_box(visible, 100, 26, 1, 1).r2, "c2": g::drawn_box(visible, 100, 26, 1, 1).c2 },
+        "cell": { "row": cell.0, "col": cell.1 },
+        "revealed": { "x": revealed.x, "y": revealed.y },
+        "clamped": { "x": g::clamp_camera(-50.0, -50.0, 1.0, frame, &axes).x, "y": g::clamp_camera(-50.0, -50.0, 1.0, frame, &axes).y },
+        "zoomed": { "x": g::zoom_camera(camera, 2.0, g::Point { x: 200.0, y: 300.0 }, frame, &axes).x, "y": g::zoom_camera(camera, 2.0, g::Point { x: 200.0, y: 300.0 }, frame, &axes).y, "s": g::zoom_camera(camera, 2.0, g::Point { x: 200.0, y: 300.0 }, frame, &axes).s },
+        "edge": g::edge_x(120.0, false, camera, &axes),
+        "line": state["line"],
+        "summary": g::summary(&axes, camera).into_iter().map(|(k, v)| json!({"key": k, "value": v})).collect::<Vec<_>>(),
     })
 }
 
@@ -8674,6 +8718,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "chatlook": chat_look_view(),
         "wallpaper": wallpaper_view(),
         "canvascamera": canvas_camera_view(),
+        "sheetcamera": sheet_camera_view(),
         "description": description,
         "model": model,
         "provider": provider,
