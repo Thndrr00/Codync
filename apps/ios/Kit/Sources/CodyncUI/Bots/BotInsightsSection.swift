@@ -438,6 +438,10 @@ struct BotInsightsSection: View {
                     Text(livetalk.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Pins")): \(livetalk.pins) · \(L10n.tr("Open")) \(livetalk.open) · \(L10n.tr("Agent")) \(livetalk.agent ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Draft")): \(livetalk.draft.map { "#\($0.n)" } ?? "—") · \(L10n.tr("Quote")) \(livetalk.quote.label)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let fileview = insights.fileview
+                    Text(fileview.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Type")): \(fileview.picture.type) \(fileview.picture.ext) · \(L10n.tr("Video")) \(fileview.clock)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Tile")): \(fileview.tile.width) px · \(fileview.pdf.previewable ? L10n.tr("Preview") : "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Tarjetas de archivo de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_file_view.rs` añade 23 helpers, 4 constantes y 3 structs adaptados de `apps/mobile/src/features/files/logic.ts`
+de **agentes-chat** (Apache 2.0): los archivos de un mensaje. De un artefacto sale su tarjeta —nombre con extensión,
+cómo se muestra (imagen, vídeo, audio, Markdown, texto, PDF, HTML, archivo vivo, hoja, deck, Word), la palabra bajo el
+nombre y la etiqueta de la celda («MD», «PDF», «JPEG» a 4 letras)—: el tipo manda y un archivo guardado como bytes
+planos va por su nombre; un documento vivo pesa lo que su Markdown. Un vídeo toma una caja 16:9 antes de cargar y una
+imagen suelta sus proporciones (nunca más de 400 pt de alto); la celda pide una copia de 480 o 960; un nombre para
+compartir pierde carpetas, caracteres que los sistemas rechazan y se corta conservando la extensión. También: el reloj
+del vídeo («0:07», «1:02:09»), la portada a un quinto (máximo 2 s), la lista del visor (`a@2~i`) y de vuelta con basura
+descartada, imagen o vídeo por detalles o nombre, un texto largo en trozos (líneas y caracteres, sin cortar un
+carácter), una URL de descarga con o sin sesión según el origen (reutiliza `bdots_human_check::origin_of`), la primera
+página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
+El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
+
 ## Conversación de un archivo vivo de agentes-chat (28 adiciones + UI en 4 clientes)
 
 `bdots_live_talk.rs` añade 19 helpers, 3 constantes, 5 structs y 1 enum adaptados de

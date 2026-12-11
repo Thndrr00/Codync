@@ -8642,6 +8642,69 @@ fn live_talk_view() -> Value {
     })
 }
 
+/// A file's card, viewer link and PDF preview, from agentes-chat's files logic.
+fn file_view() -> Value {
+    use crate::bdots_file_view as f;
+
+    let picture = f::Artifact {
+        kind: "file".to_owned(),
+        title: "print.png".to_owned(),
+        name: "print.png".to_owned(),
+        content_type: Some("image/png".to_owned()),
+        size: Some(48_000),
+        markdown: None,
+    };
+    let pdf = f::Artifact {
+        kind: "file".to_owned(),
+        title: "manual.pdf".to_owned(),
+        name: "manual.pdf".to_owned(),
+        content_type: Some("application/pdf".to_owned()),
+        size: Some(2_000_000),
+        markdown: None,
+    };
+    let mut document = f::Artifact { kind: "document".to_owned(), title: "Plan".to_owned(), ..f::Artifact::default() };
+    document.markdown = Some("# Plan\n\nShip it".to_owned());
+    let doc = f::file_info(&document);
+    let shot = f::file_info(&picture);
+    let manual = f::file_info(&pdf);
+    let list = f::encode_file_list(&[("a".to_owned(), Some(2), Some("image")), ("b".to_owned(), None, Some("video"))]);
+    let download = f::resolve_download_url("https://box.example", "/api/files/1");
+    let outside = f::resolve_download_url("https://box.example", "https://cdn.example/x");
+    let (video_w, video_h) = f::video_box(320.0, None);
+    let (image_w, image_h) = f::single_image_box(320.0, Some(1.5));
+    json!({
+        "headline": format!("{} · {} · {}", doc.name, shot.view, manual.view),
+        "tone": if shot.view == "image" { "accent" } else { "secondary" },
+        "icon": "doc",
+        "document": { "name": doc.name, "view": doc.view, "type": doc.type_key, "ext": doc.ext, "size": doc.size },
+        "picture": { "name": shot.name, "view": shot.view, "type": shot.type_key, "ext": shot.ext, "mime": shot.mime },
+        "pdf": { "name": manual.name, "view": manual.view, "type": manual.type_key, "previewable": f::pdf_previewable(&pdf) },
+        "clock": f::video_clock(3729.0),
+        "still": f::still_at(60.0),
+        "video": { "w": video_w, "h": video_h },
+        "image": { "w": image_w, "h": image_h },
+        "maxPicture": f::MAX_PICTURE_HEIGHT,
+        "tile": { "width": f::tile_width_for(390.0, 3.0), "key": f::tile_key("a", 2, 960) },
+        "safe": f::safe_file_name("../My: report?.md", "file"),
+        "download": { "uri": download.uri, "needsSession": download.needs_session },
+        "outside": { "uri": outside.uri, "needsSession": outside.needs_session },
+        "list": list.clone(),
+        "decoded": f::decode_file_list(&list).iter().map(|(id, version, view)| json!({ "id": id, "version": version, "view": view })).collect::<Vec<_>>(),
+        "media": f::media_view("clip.mov", None),
+        "chunks": f::text_chunks(&"line\n".repeat(300), 120, 1_000).len(),
+        "pdfMax": f::PDF_PREVIEW_MAX_BYTES,
+        "localPdf": f::is_local_pdf("application/pdf", "a.bin"),
+        "path": f::local_pdf_path("file:///tmp/a%20b.pdf"),
+        "step": f::page_step(1, -1, 3),
+        "line": format!("{} · {} · {:.0}×{:.0}", doc.name, shot.view, video_w, video_h),
+        "summary": [
+            { "key": "type", "value": shot.type_key },
+            { "key": "ext", "value": shot.ext },
+            { "key": "tile", "value": f::tile_width_for(390.0, 3.0).to_string() },
+        ],
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8997,6 +9060,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "skyfield": sky_field_view(),
         "canvasboard": canvas_board_view(),
         "livetalk": live_talk_view(),
+        "fileview": file_view(),
         "description": description,
         "model": model,
         "provider": provider,

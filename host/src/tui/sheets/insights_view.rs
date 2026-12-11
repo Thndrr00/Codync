@@ -1023,6 +1023,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let fileview = &data["fileview"];
+    if fileview.is_object() {
+        line(buf, &mut y, tr("File cards").into_owned(), t.bold.patch(t.panel));
+        let line_text = fileview["line"].as_str().unwrap_or("");
+        let tile = fileview["tile"]["width"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{line_text} - {tile}px tile"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

@@ -846,6 +846,14 @@ import com.codync.android.design.*
                 row { ValueRow("Draft", livetalk.draft?.let { "#${it.n}" } ?: "—") }
                 row { ValueRow("Quote", livetalk.quote.time?.let { "$it s" } ?: livetalk.quote.label) }
             }
+            val fileview = insights.fileview
+            CardSection("File cards") {
+                row { Text(fileview.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Type", "${fileview.picture.type} · ${fileview.picture.ext}") }
+                row { ValueRow("Video", fileview.clock) }
+                row { ValueRow("Tile", "${fileview.tile.width} px") }
+                row { ValueRow("PDF", if (fileview.pdf.previewable) "Preview" else "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -488,6 +488,34 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightFileView {
+  headline: string
+  tone: string
+  icon: string
+  document: { name: string; view: string; type: string; ext: string; size: number | null }
+  picture: { name: string; view: string; type: string; ext: string; mime: string }
+  pdf: { name: string; view: string; type: string; previewable: boolean }
+  clock: string
+  still: number
+  video: { w: number; h: number }
+  image: { w: number; h: number }
+  maxPicture: number
+  tile: { width: number; key: string }
+  safe: string
+  download: { uri: string; needsSession: boolean }
+  outside: { uri: string; needsSession: boolean }
+  list: string
+  decoded: { id: string; version: number | null; view: string | null }[]
+  media: string | null
+  chunks: number
+  pdfMax: number
+  localPdf: boolean
+  path: string
+  step: number | null
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightLiveTalk {
   headline: string
   tone: string
@@ -5136,6 +5164,7 @@ export interface BotInsights {
   skyfield: InsightSkyField
   canvasboard: InsightCanvasBoard
   livetalk: InsightLiveTalk
+  fileview: InsightFileView
   routines: InsightRoutine[]
   usage: {
     used: number

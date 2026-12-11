@@ -302,6 +302,7 @@ public struct BotInsights: Decodable, Sendable {
     public let skyfield: InsightSkyField
     public let canvasboard: InsightCanvasBoard
     public let livetalk: InsightLiveTalk
+    public let fileview: InsightFileView
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -812,6 +813,72 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a file's card, viewer link and PDF preview.
+public struct InsightFileView: Decodable, Sendable {
+    public struct Document: Decodable, Sendable {
+        public let name: String
+        public let view: String
+        public let type: String
+        public let ext: String
+        public let size: Int?
+    }
+    public struct Picture: Decodable, Sendable {
+        public let name: String
+        public let view: String
+        public let type: String
+        public let ext: String
+        public let mime: String
+    }
+    public struct Pdf: Decodable, Sendable {
+        public let name: String
+        public let view: String
+        public let type: String
+        public let previewable: Bool
+    }
+    public struct Box: Decodable, Sendable {
+        public let w: Double
+        public let h: Double
+    }
+    public struct Tile: Decodable, Sendable {
+        public let width: Int
+        public let key: String
+    }
+    public struct Url: Decodable, Sendable {
+        public let uri: String
+        public let needsSession: Bool
+    }
+    public struct Decoded: Decodable, Sendable {
+        public let id: String
+        public let version: Int?
+        public let view: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let document: Document
+    public let picture: Picture
+    public let pdf: Pdf
+    public let clock: String
+    public let still: Double
+    public let video: Box
+    public let image: Box
+    public let maxPicture: Double
+    public let tile: Tile
+    public let safe: String
+    public let download: Url
+    public let outside: Url
+    public let list: String
+    public let decoded: [Decoded]
+    public let media: String?
+    public let chunks: Int
+    public let pdfMax: Int
+    public let localPdf: Bool
+    public let path: String
+    public let step: Int?
     public let line: String
     public let summary: [InsightSummaryRow]
 }

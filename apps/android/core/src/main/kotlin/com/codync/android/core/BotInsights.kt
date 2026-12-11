@@ -304,7 +304,8 @@ data class BotInsights(
     val conversations: InsightConversations = InsightConversations(),
     val skyfield: InsightSkyField = InsightSkyField(),
     val canvasboard: InsightCanvasBoard = InsightCanvasBoard(),
-    val livetalk: InsightLiveTalk = InsightLiveTalk(),    val routines: List<InsightRoutine> = emptyList(),
+    val livetalk: InsightLiveTalk = InsightLiveTalk(),
+    val fileview: InsightFileView = InsightFileView(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -593,6 +594,51 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a file's card, viewer link and PDF preview. */
+@Serializable
+data class InsightFileView(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val document: Document = Document(), val picture: Picture = Picture(),
+    val pdf: Pdf = Pdf(), val clock: String = "", val still: Double = 0.0,
+    val video: Box = Box(), val image: Box = Box(), val maxPicture: Double = 0.0,
+    val tile: Tile = Tile(), val safe: String = "",
+    val download: Url = Url(), val outside: Url = Url(),
+    val list: String = "", val decoded: List<Decoded> = emptyList(),
+    val media: String? = null, val chunks: Long = 0, val pdfMax: Long = 0,
+    val localPdf: Boolean = false, val path: String = "", val step: Long? = null,
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Document(
+        val name: String = "", val view: String = "", val type: String = "",
+        val ext: String = "", val size: Long? = null,
+    )
+
+    @Serializable
+    data class Picture(
+        val name: String = "", val view: String = "", val type: String = "",
+        val ext: String = "", val mime: String = "",
+    )
+
+    @Serializable
+    data class Pdf(
+        val name: String = "", val view: String = "", val type: String = "",
+        val previewable: Boolean = false,
+    )
+
+    @Serializable
+    data class Box(val w: Double = 0.0, val h: Double = 0.0)
+
+    @Serializable
+    data class Tile(val width: Long = 0, val key: String = "")
+
+    @Serializable
+    data class Url(val uri: String = "", val needsSession: Boolean = false)
+
+    @Serializable
+    data class Decoded(val id: String = "", val version: Long? = null, val view: String? = null)
+}
 
 /** A host-computed summary of a live file's own conversation. */
 @Serializable
