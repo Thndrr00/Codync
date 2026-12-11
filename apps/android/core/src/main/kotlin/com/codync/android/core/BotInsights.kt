@@ -303,7 +303,8 @@ data class BotInsights(
     val serverplaces: InsightServerPlaces = InsightServerPlaces(),
     val conversations: InsightConversations = InsightConversations(),
     val skyfield: InsightSkyField = InsightSkyField(),
-    val canvasboard: InsightCanvasBoard = InsightCanvasBoard(),    val routines: List<InsightRoutine> = emptyList(),
+    val canvasboard: InsightCanvasBoard = InsightCanvasBoard(),
+    val livetalk: InsightLiveTalk = InsightLiveTalk(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -592,6 +593,50 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a live file's own conversation. */
+@Serializable
+data class InsightLiveTalk(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val kind: String? = null, val sheet: Sheet? = null, val line: Line = Line(),
+    val last: String = "", val ask: String = "", val agent: String? = null,
+    val canvasPins: Long = 0, val pins: Long = 0, val open: Long = 0, val old: Long = 0,
+    val anchor: Point = Point(), val under: Long? = null, val point: Point = Point(),
+    val draft: Draft? = null, val page: Long = 0, val sending: Long = 0,
+    val quote: Quote = Quote(), val key: String = "", val draftPin: String = "",
+    val pinSize: PinSize = PinSize(), val lineKey: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Sheet(val sheet: String = "", val range: String = "")
+
+    @Serializable
+    data class Line(
+        val state: String = "", val agent: String? = null,
+        val text: String? = null, val count: Long = 0,
+    )
+
+    @Serializable
+    data class Point(val x: Double = 0.0, val y: Double = 0.0)
+
+    @Serializable
+    data class Draft(val id: String = "", val n: Long = 0)
+
+    @Serializable
+    data class QuoteMark(
+        val x: Double = 0.0, val y: Double = 0.0,
+        val w: Double? = null, val h: Double? = null,
+    )
+
+    @Serializable
+    data class Quote(
+        val label: String = "", val mark: QuoteMark? = null,
+        val time: Double? = null, val page: Long? = null, val version: Long? = null,
+    )
+
+    @Serializable
+    data class PinSize(val w: Double = 0.0, val h: Double = 0.0)
+}
 
 /** A host-computed summary of the canvas board's finger targets, strokes and crops. */
 @Serializable

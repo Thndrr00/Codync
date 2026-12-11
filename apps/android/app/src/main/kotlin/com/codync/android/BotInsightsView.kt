@@ -838,6 +838,14 @@ import com.codync.android.design.*
                 row { ValueRow("Pending", canvasboard.pending) }
                 row { ValueRow("Crop", "%.0f × %.0f".format(canvasboard.cropped.w, canvasboard.cropped.h)) }
             }
+            val livetalk = insights.livetalk
+            CardSection("Live talk") {
+                row { Text(livetalk.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Pins", "${livetalk.pins} · ${livetalk.open} open") }
+                row { ValueRow("Agent", livetalk.agent ?: "—") }
+                row { ValueRow("Draft", livetalk.draft?.let { "#${it.n}" } ?: "—") }
+                row { ValueRow("Quote", livetalk.quote.time?.let { "$it s" } ?: livetalk.quote.label) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

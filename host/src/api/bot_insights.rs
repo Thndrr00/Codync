@@ -8573,6 +8573,75 @@ fn canvas_board_view() -> Value {
     })
 }
 
+/// A live file's own conversation, from agentes-chat's talk logic.
+fn live_talk_view() -> Value {
+    use crate::bdots_live_talk as t;
+
+    let file = "f1";
+    let message = |id: &str, mark: t::Mark, time: Option<f64>, page: Option<u32>, version: u32| t::TalkMessage {
+        id: id.to_owned(),
+        author_type: "person".to_owned(),
+        author_id: "u1".to_owned(),
+        artifact_id: Some(file.to_owned()),
+        point: Some((mark.x, mark.y)),
+        selection: Some(t::Selection {
+            label: id.trim_start_matches('m').to_owned(),
+            mark: Some(mark),
+            time,
+            page,
+            version: Some(version),
+            ..t::Selection::default()
+        }),
+        resolved: false,
+    };
+    let messages = vec![
+        message("m1", t::Mark { x: 0.25, y: 0.5, w: None, h: None }, None, None, 2),
+        message("m2", t::Mark { x: 0.1, y: 0.2, w: Some(0.3), h: Some(0.2) }, Some(42.4), Some(3), 1),
+    ];
+    let pins = t::media_pins(file, &messages, 2);
+    let open = t::picture_pins(&pins);
+    let sheet = t::sheet_parts("Custos!C2:D6");
+    let line = t::talk_line(2, Some(("atlas", "Summing by status")), Some(("Atlas", "**Done**, summed")));
+    let mark = t::point_mark((0.25, 0.5)).unwrap_or_default();
+    let draft = t::draft_pin(Some(&pins[0].selection), Some(file), file, Some(("person", "u1")));
+    let quote = t::comment_selection(pins.len(), Some(mark), Some(42.47), Some(3), 2);
+    json!({
+        "headline": format!("{} pins · {}", pins.len(), sheet.as_ref().map_or("", |(_, range)| range.as_str())),
+        "tone": if open.is_empty() { "secondary" } else { "accent" },
+        "icon": "text.bubble",
+        "kind": t::talk_kind("spreadsheet", None),
+        "sheet": sheet.as_ref().map(|(sheet, range)| json!({ "sheet": sheet, "range": range })).unwrap_or(Value::Null),
+        "line": match &line {
+            t::TalkLine::Working { agent_id, text, count } => json!({ "state": "working", "agent": agent_id, "text": text, "count": count }),
+            t::TalkLine::Last { text, count } => json!({ "state": "last", "text": text, "count": count }),
+            t::TalkLine::Start => json!({ "state": "start", "agent": null, "text": null, "count": 0 }),
+        },
+        "last": t::last_words("Atlas", "**Done**, summed"),
+        "ask": t::ask_text("atlas", "sum it"),
+        "agent": t::file_agent_id(("person", "u1"), &[("agent", "atlas")], &[], Some("atlas"), &[], &["atlas".to_owned()]),
+        "canvasPins": t::talk_pins(file, &messages).len(),
+        "pins": pins.len(),
+        "open": open.len(),
+        "old": pins.iter().filter(|pin| pin.old).count(),
+        "anchor": { "x": t::pin_anchor(&mark).0, "y": t::pin_anchor(&mark).1 },
+        "under": t::pin_under(&pins, (0.25, 0.5, 1_000.0, 800.0)),
+        "point": { "x": mark.x, "y": mark.y },
+        "draft": draft.as_ref().map(|pin| json!({ "id": pin.message_id, "n": pin.n })),
+        "page": t::page_pins(&pins, 3).len(),
+        "sending": t::with_sending(&[("m1".to_owned(), Some("c1".to_owned()))], &[("m9".to_owned(), Some("c1".to_owned()))]).len(),
+        "quote": { "label": quote.label, "mark": quote.mark.map(|mark| json!({ "x": mark.x, "y": mark.y, "w": mark.w, "h": mark.h })), "time": quote.time, "page": quote.page, "version": quote.version },
+        "key": t::selection_key(Some(&pins[0].selection)),
+        "draftPin": t::DRAFT_PIN,
+        "pinSize": { "w": t::MEDIA_PIN_W, "h": t::MEDIA_PIN_H },
+        "lineKey": format!("{} pins · {} open", pins.len(), open.len()),
+        "summary": [
+            { "key": "pins", "value": pins.len().to_string() },
+            { "key": "open", "value": open.len().to_string() },
+            { "key": "canvas", "value": t::talk_pins(file, &messages).len().to_string() },
+        ],
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8927,6 +8996,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "conversations": conversations_view(),
         "skyfield": sky_field_view(),
         "canvasboard": canvas_board_view(),
+        "livetalk": live_talk_view(),
         "description": description,
         "model": model,
         "provider": provider,

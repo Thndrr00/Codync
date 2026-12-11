@@ -301,6 +301,7 @@ public struct BotInsights: Decodable, Sendable {
     public let conversations: InsightConversations
     public let skyfield: InsightSkyField
     public let canvasboard: InsightCanvasBoard
+    public let livetalk: InsightLiveTalk
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -812,6 +813,70 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let admitLine: String
     public let ticket: Ticket?
     public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a live file's own conversation.
+public struct InsightLiveTalk: Decodable, Sendable {
+    public struct Sheet: Decodable, Sendable {
+        public let sheet: String
+        public let range: String
+    }
+    public struct Line: Decodable, Sendable {
+        public let state: String
+        public let agent: String?
+        public let text: String?
+        public let count: Int
+    }
+    public struct Point: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+    }
+    public struct Draft: Decodable, Sendable {
+        public let id: String
+        public let n: Int
+    }
+    public struct QuoteMark: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+        public let w: Double?
+        public let h: Double?
+    }
+    public struct Quote: Decodable, Sendable {
+        public let label: String
+        public let mark: QuoteMark?
+        public let time: Double?
+        public let page: Int?
+        public let version: Int?
+    }
+    public struct PinSize: Decodable, Sendable {
+        public let w: Double
+        public let h: Double
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let kind: String?
+    public let sheet: Sheet?
+    public let line: Line
+    public let last: String
+    public let ask: String
+    public let agent: String?
+    public let canvasPins: Int
+    public let pins: Int
+    public let open: Int
+    public let old: Int
+    public let anchor: Point
+    public let under: Int?
+    public let point: Point
+    public let draft: Draft?
+    public let page: Int
+    public let sending: Int
+    public let quote: Quote
+    public let key: String
+    public let draftPin: String
+    public let pinSize: PinSize
+    public let lineKey: String
     public let summary: [InsightSummaryRow]
 }
 

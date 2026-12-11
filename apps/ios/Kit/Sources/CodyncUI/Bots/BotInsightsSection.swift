@@ -434,6 +434,10 @@ struct BotInsightsSection: View {
                     Text(canvasboard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Points")): \(canvasboard.stroke.points.count / 2) · \(L10n.tr("Pen")) \(canvasboard.pen.color) \(String(format: "%.0f", canvasboard.pen.width))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Pending")): \(canvasboard.pending)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let livetalk = insights.livetalk
+                    Text(livetalk.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Pins")): \(livetalk.pins) · \(L10n.tr("Open")) \(livetalk.open) · \(L10n.tr("Agent")) \(livetalk.agent ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Draft")): \(livetalk.draft.map { "#\($0.n)" } ?? "—") · \(L10n.tr("Quote")) \(livetalk.quote.label)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

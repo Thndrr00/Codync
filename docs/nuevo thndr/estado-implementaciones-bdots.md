@@ -124,6 +124,22 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Conversación de un archivo vivo de agentes-chat (28 adiciones + UI en 4 clientes)
+
+`bdots_live_talk.rs` añade 19 helpers, 3 constantes, 5 structs y 1 enum adaptados de
+`apps/mobile/src/features/live-files/talk/logic.ts` de **agentes-chat** (Apache 2.0): la conversación propia de un
+archivo vivo. De una etiqueta «Hoja!Rango» salen sus partes; el tipo de conversación es el del archivo vivo o el de
+una imagen, un vídeo o un PDF por su tipo MIME. La línea bajo el archivo prefiere al agente que trabaja, luego el
+último mensaje en **una sola línea** (cercas, imágenes y marcas fuera; enlaces a sus palabras) y, si nadie escribió,
+la invitación. «Preguntar a Atlas» llama al agente que hizo el archivo, si no al último que habló, si no al último
+participante, si no a la mano derecha, si no al primero que la persona pueda preguntar; el compositor se abre con su
+handle. Los **pines** de un lienzo numeran los mensajes con punto; los de una imagen, vídeo o PDF llevan su número,
+su marca (punto o área), su momento o su página, y los resueltos dejan de dibujarse conservando su número; los de
+una versión anterior se dibujan apagados. También: los mensajes propios aún en camino sin duplicar los ya llegados,
+dónde cae un pin (esquina superior derecha de un área), el pin bajo un toque, el punto de un toque dentro de la
+imagen, la cita de un comentario nuevo (número siguiente, tiempo al décimo, página desde 1) y el pin del borrador. El
+endpoint `botInsights` añade el campo `livetalk`; la sección «Live talk» se muestra en los cuatro clientes.
+
 ## Tablero de lienzo de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_canvas_board.rs` añade 18 helpers, 8 constantes y 4 structs adaptados de

@@ -488,6 +488,40 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightLiveTalk {
+  headline: string
+  tone: string
+  icon: string
+  kind: string | null
+  sheet: { sheet: string; range: string } | null
+  line: { state: string; agent?: string | null; text?: string | null; count: number }
+  last: string
+  ask: string
+  agent: string | null
+  canvasPins: number
+  pins: number
+  open: number
+  old: number
+  anchor: { x: number; y: number }
+  under: number | null
+  point: { x: number; y: number }
+  draft: { id: string; n: number } | null
+  page: number
+  sending: number
+  quote: {
+    label: string
+    mark: { x: number; y: number; w: number | null; h: number | null } | null
+    time: number | null
+    page: number | null
+    version: number | null
+  }
+  key: string
+  draftPin: string
+  pinSize: { w: number; h: number }
+  lineKey: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightCanvasBoard {
   headline: string
   tone: string
@@ -5101,6 +5135,7 @@ export interface BotInsights {
   conversations: InsightConversations
   skyfield: InsightSkyField
   canvasboard: InsightCanvasBoard
+  livetalk: InsightLiveTalk
   routines: InsightRoutine[]
   usage: {
     used: number
