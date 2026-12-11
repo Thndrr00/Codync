@@ -1113,6 +1113,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let videocontrols = &data["videocontrols"];
+    if videocontrols.is_object() {
+        line(buf, &mut y, tr("Video controls").into_owned(), t.bold.patch(t.panel));
+        let line_text = videocontrols["line"].as_str().unwrap_or("");
+        let rest = videocontrols["rest"].as_bool().unwrap_or(false);
+        line(buf, &mut y, format!("{line_text} - {}", if rest { "resting" } else { "shown" }), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

@@ -314,7 +314,8 @@ data class BotInsights(
     val settingsboard: InsightSettingsBoard = InsightSettingsBoard(),
     val chatrows: InsightChatRows = InsightChatRows(),
     val yousky: InsightYouSky = InsightYouSky(),
-    val dashboardboard: InsightDashboardBoard = InsightDashboardBoard(),    val routines: List<InsightRoutine> = emptyList(),
+    val dashboardboard: InsightDashboardBoard = InsightDashboardBoard(),
+    val videocontrols: InsightVideoControls = InsightVideoControls(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -603,6 +604,52 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the video player's rules on the phone. */
+@Serializable
+data class InsightVideoControls(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val taps: List<Tap> = emptyList(), val rest: Boolean = false, val restsHeld: Boolean = false,
+    val resumes: String = "", val first: String = "", val time: String = "",
+    val short: String = "", val steady: String = "", val parts: Parts = Parts(),
+    val unit: Unit = Unit(), val track: Track = Track(), val knob: Double = 0.0,
+    val moment: Double = 0.0, val fraction: Double = 0.0, val scrub: Scrub = Scrub(),
+    val step: Step = Step(), val resume: Resume = Resume(), val second: Second = Second(),
+    val rests: Rests = Rests(), val knobSize: Double = 0.0, val stepSize: Double = 0.0,
+    val every: Double = 0.0, val slack: Double = 0.0,
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Tap(val phase: String = "", val shown: Boolean = false, val tap: String = "")
+
+    @Serializable
+    data class Parts(
+        val viewer: List<Boolean> = emptyList(),
+        val tile: List<Boolean> = emptyList(),
+        val narrow: List<Boolean> = emptyList(),
+    )
+
+    @Serializable
+    data class Unit(val half: Double = 0.0, val high: Double = 0.0, val bad: Double = 0.0)
+
+    @Serializable
+    data class Track(val start: Double = 0.0, val half: Double = 0.0, val short: Double = 0.0)
+
+    @Serializable
+    data class Scrub(val soon: Boolean = false, val later: Boolean = false, val same: Boolean = false)
+
+    @Serializable
+    data class Step(val forward: Double = 0.0, val back: Double = 0.0)
+
+    @Serializable
+    data class Resume(val middle: Double = 0.0, val nearEnd: Double = 0.0, val ended: Double = 0.0)
+
+    @Serializable
+    data class Second(val whole: Long = 0, val changed: Long? = null, val same: Long? = null)
+
+    @Serializable
+    data class Rests(val bar: Long = 0, val ended: Long = 0, val scrub: Long = 0)
+}
 
 /** A host-computed summary of dashboards and widgets on the phone. */
 @Serializable

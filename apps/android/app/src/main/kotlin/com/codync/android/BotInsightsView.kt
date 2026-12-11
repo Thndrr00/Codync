@@ -926,6 +926,14 @@ import com.codync.android.design.*
                 row { ValueRow("Phase", dashboardboard.phase) }
                 row { ValueRow("Action", dashboardboard.action) }
             }
+            val videocontrols = insights.videocontrols
+            CardSection("Video controls") {
+                row { Text(videocontrols.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Clock", videocontrols.time) }
+                row { ValueRow("Track", "%.2f".format(videocontrols.track.half)) }
+                row { ValueRow("Rest", if (videocontrols.rest) "Yes" else "No") }
+                row { ValueRow("Step", "%.0fs".format(videocontrols.stepSize)) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

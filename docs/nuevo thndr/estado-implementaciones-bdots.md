@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Reproductor de vídeo de agentes-chat (27 adiciones + UI en 4 clientes)
+
+`bdots_video_controls.rs` añade 18 helpers, 7 constantes y 2 tipos adaptados de
+`apps/mobile/src/features/files/video-controls.ts` de **agentes-chat** (Apache 2.0): las reglas del reproductor de
+vídeo del teléfono. Un toque no puede pasar por encima, así que en un vídeo que se reproduce con los controles
+escondidos el primero los trae y el siguiente pausa; uno terminado vuelve a empezar. Los controles solo descansan
+mientras reproduce, sin dedo en la línea de tiempo y sin lector de pantalla, y la fase que dice el reproductor conserva
+un final y un vídeo que nunca empezó. El reloj se rellena al ancho de la duración (espacios de figura) para que nada a
+su lado se mueva al contar, y la barra deja fuera primero la duración, luego el sonido y luego el reloj. La perilla
+recorre media perilla desde cada extremo; una fracción y un momento se convierten con la duración (nada sin ella); un
+deslizamiento manda el segundo al reloj como mucho cada 120 ms; un paso de lector de pantalla son 5 s dentro del
+vídeo; un momento junto al final empieza de cero. El endpoint `botInsights` añade el campo `videocontrols`; la sección
+«Video controls» se muestra en los cuatro clientes.
+
 ## Tablero de dashboards de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_dashboard_board.rs` añade 24 helpers, 4 constantes, 1 struct y 1 enum adaptados de

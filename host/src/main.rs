@@ -299,6 +299,7 @@ mod bdots_usage_sources;
 mod bdots_vault;
 mod bdots_vault_shelf;
 mod bdots_verify;
+mod bdots_video_controls;
 mod bdots_view_rules;
 mod bdots_voice_answer;
 mod bdots_voice_followup;

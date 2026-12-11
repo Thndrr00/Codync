@@ -312,6 +312,7 @@ public struct BotInsights: Decodable, Sendable {
     public let chatrows: InsightChatRows
     public let yousky: InsightYouSky
     public let dashboardboard: InsightDashboardBoard
+    public let videocontrols: InsightVideoControls
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -822,6 +823,82 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the video player's rules on the phone.
+public struct InsightVideoControls: Decodable, Sendable {
+    public struct Tap: Decodable, Sendable {
+        public let phase: String
+        public let shown: Bool
+        public let tap: String
+    }
+    public struct Parts: Decodable, Sendable {
+        public let viewer: [Bool]
+        public let tile: [Bool]
+        public let narrow: [Bool]
+    }
+    public struct Unit: Decodable, Sendable {
+        public let half: Double
+        public let high: Double
+        public let bad: Double
+    }
+    public struct Track: Decodable, Sendable {
+        public let start: Double
+        public let half: Double
+        public let short: Double
+    }
+    public struct Scrub: Decodable, Sendable {
+        public let soon: Bool
+        public let later: Bool
+        public let same: Bool
+    }
+    public struct Step: Decodable, Sendable {
+        public let forward: Double
+        public let back: Double
+    }
+    public struct Resume: Decodable, Sendable {
+        public let middle: Double
+        public let nearEnd: Double
+        public let ended: Double
+    }
+    public struct Second: Decodable, Sendable {
+        public let whole: Int
+        public let changed: Int?
+        public let same: Int?
+    }
+    public struct Rests: Decodable, Sendable {
+        public let bar: Int
+        public let ended: Int
+        public let scrub: Int
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let taps: [Tap]
+    public let rest: Bool
+    public let restsHeld: Bool
+    public let resumes: String
+    public let first: String
+    public let time: String
+    public let short: String
+    public let steady: String
+    public let parts: Parts
+    public let unit: Unit
+    public let track: Track
+    public let knob: Double
+    public let moment: Double
+    public let fraction: Double
+    public let scrub: Scrub
+    public let step: Step
+    public let resume: Resume
+    public let second: Second
+    public let rests: Rests
+    public let knobSize: Double
+    public let stepSize: Double
+    public let every: Double
+    public let slack: Double
     public let line: String
     public let summary: [InsightSummaryRow]
 }

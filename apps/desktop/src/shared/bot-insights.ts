@@ -488,6 +488,37 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightVideoControls {
+  headline: string
+  tone: string
+  icon: string
+  taps: { phase: string; shown: boolean; tap: string }[]
+  rest: boolean
+  restsHeld: boolean
+  resumes: string
+  first: string
+  time: string
+  short: string
+  steady: string
+  parts: { viewer: boolean[]; tile: boolean[]; narrow: boolean[] }
+  unit: { half: number; high: number; bad: number }
+  track: { start: number; half: number; short: number }
+  knob: number
+  moment: number
+  fraction: number
+  scrub: { soon: boolean; later: boolean; same: boolean }
+  step: { forward: number; back: number }
+  resume: { middle: number; nearEnd: number; ended: number }
+  second: { whole: number; changed: number | null; same: number | null }
+  rests: { bar: number; ended: number; scrub: number }
+  knobSize: number
+  stepSize: number
+  every: number
+  slack: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightDashboardBoard {
   headline: string
   tone: string
@@ -5427,6 +5458,7 @@ export interface BotInsights {
   chatrows: InsightChatRows
   yousky: InsightYouSky
   dashboardboard: InsightDashboardBoard
+  videocontrols: InsightVideoControls
   routines: InsightRoutine[]
   usage: {
     used: number
