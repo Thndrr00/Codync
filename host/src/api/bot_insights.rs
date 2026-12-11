@@ -8369,6 +8369,37 @@ fn sheet_camera_view() -> Value {
     })
 }
 
+/// The servers this phone is signed in to, from agentes-chat's server-choice.
+fn server_places_view() -> Value {
+    use std::collections::BTreeMap;
+
+    use crate::bdots_server_places as p;
+
+    let saved = p::Saved {
+        place: "https://alpha.example#a1".to_owned(),
+        signed_in: vec![
+            "https://alpha.example".to_owned(),
+            "https://alpha.example#a1".to_owned(),
+            "https://beta.example".to_owned(),
+        ],
+        prefixes: BTreeMap::from([
+            ("https://alpha.example".to_owned(), "codync".to_owned()),
+            ("https://alpha.example#a1".to_owned(), "codync_r1".to_owned()),
+        ]),
+        accounts: BTreeMap::from([
+            (
+                "https://alpha.example".to_owned(),
+                p::PlaceAccount { id: "a1".to_owned(), name: "Ada".to_owned(), email: String::new() },
+            ),
+            (
+                "https://alpha.example#a1".to_owned(),
+                p::PlaceAccount { id: "a2".to_owned(), name: "Bea".to_owned(), email: String::new() },
+            ),
+        ]),
+    };
+    p::view(&saved, "https://alpha.example#a1")
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8719,6 +8750,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "wallpaper": wallpaper_view(),
         "canvascamera": canvas_camera_view(),
         "sheetcamera": sheet_camera_view(),
+        "serverplaces": server_places_view(),
         "description": description,
         "model": model,
         "provider": provider,

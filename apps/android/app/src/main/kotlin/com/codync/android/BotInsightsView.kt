@@ -805,6 +805,14 @@ import com.codync.android.design.*
                 row { ValueRow("Frozen", "%.0f × %.0f".format(sheetcamera.frozen.x, sheetcamera.frozen.y)) }
                 row { ValueRow("Visible", "${sheetcamera.visible.r1}–${sheetcamera.visible.r2}") }
             }
+            val serverplaces = insights.serverplaces
+            CardSection("Servers") {
+                row { Text(serverplaces.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Places", serverplaces.signedIn.size.toString()) }
+                row { ValueRow("Host", serverplaces.host) }
+                row { ValueRow("Prefix", serverplaces.prefix.ifEmpty { "—" }) }
+                row { ValueRow("Slug", serverplaces.slug) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

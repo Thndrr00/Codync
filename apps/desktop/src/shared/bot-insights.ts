@@ -463,6 +463,31 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightServerPlaces {
+  headline: string
+  tone: string
+  icon: string
+  place: string
+  server: string
+  host: string
+  slug: string
+  prefix: string
+  signedIn: string[]
+  accounts: { place: string; id: string; name: string; email: string }[]
+  name: string
+  cookie: string
+  otherCookie: string
+  plan: { moves: boolean; signOut: boolean; token: string | null }
+  pushed: { kind: string; place: string | null }
+  twin: string | null
+  shared: string[]
+  after: string | null
+  returnTo: string | null
+  slot: string | null
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightSheetCamera {
   headline: string
   tone: string
@@ -4979,6 +5004,7 @@ export interface BotInsights {
   wallpaper: InsightWallpaper
   canvascamera: InsightCanvasCamera
   sheetcamera: InsightSheetCamera
+  serverplaces: InsightServerPlaces
   routines: InsightRoutine[]
   usage: {
     used: number

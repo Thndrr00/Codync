@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Servidores del teléfono de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_server_places.rs` añade 23 helpers, 3 constantes y 4 tipos adaptados de `apps/mobile/src/lib/server-choice.ts`
+y `packages/client/src/lib/server.ts` de **agentes-chat** (Apache 2.0): los servidores con sesión en el teléfono y
+los **lugares** bajo los que se guardan. Un lugar es la sesión de una cuenta en un servidor: su dirección para la
+primera cuenta, `dirección#id` para las demás; nombra lo que el teléfono guarda y nunca es una dirección que se
+pida (`server_of` quita el id). Un servidor que responde en otro puerto **mueve todos los lugares guardados**, así
+nadie cierra sesión; cada sesión conserva su prefijo y un prefijo tiene un solo dueño, de modo que dos servidores
+hechos para compartirlo se separan (el primero conserva el suyo). También: normalización de direcciones con
+loopback y red local para builds de desarrollo, `server_host` con el puerto no por defecto, el slug FNV-1a de 32
+bits para los prefijos ya instalados, el `#id` validado, los lugares y cuentas leídos de almacenamiento (basura
+descartada), una cookie solo hacia su propio origen, el plan de conexión, la cuenta gemela y las cuentas
+compartidas del mismo servidor, y **dónde abre un push** (aquí, otro lugar, o ya no existe). El endpoint
+`botInsights` añade el campo `serverplaces`; la sección «Servers» se muestra en los cuatro clientes.
+
 ## Cámara de hoja de cálculo de agentes-chat (29 adiciones + UI en 4 clientes)
 
 `bdots_sheet_camera.rs` añade 18 helpers, 6 constantes y 5 tipos adaptados de

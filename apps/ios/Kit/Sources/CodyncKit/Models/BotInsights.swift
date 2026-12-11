@@ -297,6 +297,7 @@ public struct BotInsights: Decodable, Sendable {
     public let wallpaper: InsightWallpaper
     public let canvascamera: InsightCanvasCamera
     public let sheetcamera: InsightSheetCamera
+    public let serverplaces: InsightServerPlaces
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -807,6 +808,47 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the servers this phone is signed in to.
+public struct InsightServerPlaces: Decodable, Sendable {
+    public struct Account: Decodable, Sendable {
+        public let place: String
+        public let id: String
+        public let name: String
+        public let email: String
+    }
+    public struct Plan: Decodable, Sendable {
+        public let moves: Bool
+        public let signOut: Bool
+        public let token: String?
+    }
+    public struct Pushed: Decodable, Sendable {
+        public let kind: String
+        public let place: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let place: String
+    public let server: String
+    public let host: String
+    public let slug: String
+    public let prefix: String
+    public let signedIn: [String]
+    public let accounts: [Account]
+    public let name: String
+    public let cookie: String
+    public let otherCookie: String
+    public let plan: Plan
+    public let pushed: Pushed
+    public let twin: String?
+    public let shared: [String]
+    public let after: String?
+    public let returnTo: String?
+    public let slot: String?
     public let line: String
     public let summary: [InsightSummaryRow]
 }

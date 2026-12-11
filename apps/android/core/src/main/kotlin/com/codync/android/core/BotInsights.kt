@@ -299,7 +299,8 @@ data class BotInsights(
     val chatlook: InsightChatLook = InsightChatLook(),
     val wallpaper: InsightWallpaper = InsightWallpaper(),
     val canvascamera: InsightCanvasCamera = InsightCanvasCamera(),
-    val sheetcamera: InsightSheetCamera = InsightSheetCamera(),    val routines: List<InsightRoutine> = emptyList(),
+    val sheetcamera: InsightSheetCamera = InsightSheetCamera(),
+    val serverplaces: InsightServerPlaces = InsightServerPlaces(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -588,6 +589,35 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the servers this phone is signed in to. */
+@Serializable
+data class InsightServerPlaces(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val place: String = "", val server: String = "", val host: String = "",
+    val slug: String = "", val prefix: String = "",
+    val signedIn: List<String> = emptyList(),
+    val accounts: List<Account> = emptyList(),
+    val name: String = "", val cookie: String = "", val otherCookie: String = "",
+    val plan: Plan = Plan(), val pushed: Pushed = Pushed(),
+    val twin: String? = null, val shared: List<String> = emptyList(),
+    val after: String? = null, val returnTo: String? = null, val slot: String? = null,
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Account(
+        val place: String = "", val id: String = "",
+        val name: String = "", val email: String = "",
+    )
+
+    @Serializable
+    data class Plan(
+        val moves: Boolean = false, val signOut: Boolean = false, val token: String? = null,
+    )
+
+    @Serializable
+    data class Pushed(val kind: String = "", val place: String? = null)
+}
 
 /** A host-computed summary of a spreadsheet's camera. */
 @Serializable
