@@ -124,6 +124,22 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Tablero de dashboards de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_dashboard_board.rs` añade 24 helpers, 4 constantes, 1 struct y 1 enum adaptados de
+`apps/mobile/src/features/dashboards/logic.ts` de **agentes-chat** (Apache 2.0): los dashboards y widgets del teléfono.
+El dither de un widget se calcula celda a celda con la tabla Bayer ya portada (`bdots_aurora_field`), y sus celdas se
+pintan como píxeles RGBA (una textura en vez de miles de rectángulos). Los caminos SVG de barras (esquinas de arriba) y
+de rectángulos redondeados se generan con dos decimales sin ceros de sobra. El tablero de 2 columnas deja a un widget
+ancho una fila propia y empareja los demás; su miniatura reparte fichas en dos columnas y corta lo que no cabe. Los
+números de un gráfico llevan más decimales cuanto más pequeños y agrupan millares; una unidad va delante si es moneda
+y detrás si no. También: qué barras conservan su texto (y si caben los valores), el relleno de una meta, **Organizar**
+(cambia un widget con el de al lado y las fichas fijas se quedan; si algo cambió), lo que ofrece el menú de un tablero
+según permisos y audiencia, el tablero real de Inicio, y el **test de un widget nuevo**: su clave (pregunta, agente y
+formato), la fase (sin probar, probando, bien, falló, obsoleta), la acción (Crear solo tras un test bueno), el título
+al confirmar y los agentes que coinciden con una búsqueda. El endpoint `botInsights` añade el campo `dashboardboard`;
+la sección «Dashboard board» se muestra en los cuatro clientes.
+
 ## Deslizar a You de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_you_sky.rs` añade 16 helpers, 12 constantes y 2 structs adaptados de `apps/mobile/src/features/you-sky/logic.ts`

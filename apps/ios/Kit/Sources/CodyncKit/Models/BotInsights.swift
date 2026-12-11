@@ -311,6 +311,7 @@ public struct BotInsights: Decodable, Sendable {
     public let settingsboard: InsightSettingsBoard
     public let chatrows: InsightChatRows
     public let yousky: InsightYouSky
+    public let dashboardboard: InsightDashboardBoard
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -821,6 +822,54 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of dashboards and widgets on the phone.
+public struct InsightDashboardBoard: Decodable, Sendable {
+    public struct Place: Decodable, Sendable {
+        public let at: Int
+        public let count: Int
+    }
+    public struct Thumb: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+        public let w: Double
+        public let h: Double
+        public let agent: String
+    }
+    public struct Bars: Decodable, Sendable {
+        public let every: Int
+        public let values: Bool
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let notices: [String]
+    public let rowSizes: [Int]
+    public let order: [String]
+    public let moved: [String]
+    public let place: Place
+    public let changed: Bool
+    public let menu: [String]
+    public let thumb: Thumb?
+    public let dither: Int
+    public let pixels: [Int]
+    public let numbers: [String]
+    public let units: [String]
+    public let tip: String
+    public let bars: Bars
+    public let narrow: Bars
+    public let goal: Double
+    public let home: String?
+    public let key: String
+    public let phase: String
+    public let action: String
+    public let title: String?
+    public let agents: Int
+    public let searchFrom: Int
+    public let phases: [String]
     public let line: String
     public let summary: [InsightSummaryRow]
 }

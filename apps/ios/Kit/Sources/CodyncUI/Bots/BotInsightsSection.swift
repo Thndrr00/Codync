@@ -474,6 +474,10 @@ struct BotInsightsSection: View {
                     Text(yousky.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Reach")): \(Int(yousky.reach)) · \(L10n.tr("Density")) \(String(format: "%.2f", yousky.pulling.dens))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Armed")): \(yousky.armed.at ? L10n.tr("Yes") : L10n.tr("No")) · \(Int(yousky.geometry.cells)) \(L10n.tr("cells"))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let dashboardboard = insights.dashboardboard
+                    Text(dashboardboard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Rows")): \(dashboardboard.rowSizes.map(String.init).joined(separator: " · ")) · \(L10n.tr("Phase")) \(dashboardboard.phase)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Numbers")): \(dashboardboard.numbers.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

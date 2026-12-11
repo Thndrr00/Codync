@@ -8745,6 +8745,11 @@ fn you_sky_view() -> Value {
     crate::bdots_you_sky::view()
 }
 
+/// Dashboards and widgets on the phone, from agentes-chat's dashboards logic.
+fn dashboard_board_view() -> Value {
+    crate::bdots_dashboard_board::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9109,6 +9114,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "settingsboard": settings_board_view(),
         "chatrows": chat_rows_view(),
         "yousky": you_sky_view(),
+        "dashboardboard": dashboard_board_view(),
         "description": description,
         "model": model,
         "provider": provider,

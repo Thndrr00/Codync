@@ -918,6 +918,14 @@ import com.codync.android.design.*
                 row { ValueRow("Armed", if (yousky.armed.at) "Yes" else "No") }
                 row { ValueRow("Mark", "%.0f cells".format(yousky.geometry.cells)) }
             }
+            val dashboardboard = insights.dashboardboard
+            CardSection("Dashboard board") {
+                row { Text(dashboardboard.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Rows", dashboardboard.rowSizes.joinToString(" · ")) }
+                row { ValueRow("Numbers", dashboardboard.numbers.joinToString(", ")) }
+                row { ValueRow("Phase", dashboardboard.phase) }
+                row { ValueRow("Action", dashboardboard.action) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

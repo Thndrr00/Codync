@@ -313,7 +313,8 @@ data class BotInsights(
     val routineboard: InsightRoutineBoard = InsightRoutineBoard(),
     val settingsboard: InsightSettingsBoard = InsightSettingsBoard(),
     val chatrows: InsightChatRows = InsightChatRows(),
-    val yousky: InsightYouSky = InsightYouSky(),    val routines: List<InsightRoutine> = emptyList(),
+    val yousky: InsightYouSky = InsightYouSky(),
+    val dashboardboard: InsightDashboardBoard = InsightDashboardBoard(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -602,6 +603,34 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of dashboards and widgets on the phone. */
+@Serializable
+data class InsightDashboardBoard(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val notices: List<String> = emptyList(), val rowSizes: List<Long> = emptyList(),
+    val order: List<String> = emptyList(), val moved: List<String> = emptyList(),
+    val place: Place = Place(), val changed: Boolean = false, val menu: List<String> = emptyList(),
+    val thumb: Thumb? = null, val dither: Long = 0, val pixels: List<Long> = emptyList(),
+    val numbers: List<String> = emptyList(), val units: List<String> = emptyList(),
+    val tip: String = "", val bars: Bars = Bars(), val narrow: Bars = Bars(),
+    val goal: Double = 0.0, val home: String? = null, val key: String = "",
+    val phase: String = "", val action: String = "", val title: String? = null,
+    val agents: Long = 0, val searchFrom: Long = 0, val phases: List<String> = emptyList(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Place(val at: Long = 0, val count: Long = 0)
+
+    @Serializable
+    data class Thumb(
+        val x: Double = 0.0, val y: Double = 0.0,
+        val w: Double = 0.0, val h: Double = 0.0, val agent: String = "",
+    )
+
+    @Serializable
+    data class Bars(val every: Long = 0, val values: Boolean = false)
+}
 
 /** A host-computed summary of the swipe to You through the workspace's sky. */
 @Serializable

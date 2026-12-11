@@ -488,6 +488,38 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightDashboardBoard {
+  headline: string
+  tone: string
+  icon: string
+  notices: string[]
+  rowSizes: number[]
+  order: string[]
+  moved: string[]
+  place: { at: number; count: number }
+  changed: boolean
+  menu: string[]
+  thumb: { x: number; y: number; w: number; h: number; agent: string } | null
+  dither: number
+  pixels: number[]
+  numbers: string[]
+  units: string[]
+  tip: string
+  bars: { every: number; values: boolean }
+  narrow: { every: number; values: boolean }
+  goal: number
+  home: string | null
+  key: string
+  phase: string
+  action: string
+  title: string | null
+  agents: number
+  searchFrom: number
+  phases: string[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightYouSky {
   headline: string
   tone: string
@@ -5394,6 +5426,7 @@ export interface BotInsights {
   settingsboard: InsightSettingsBoard
   chatrows: InsightChatRows
   yousky: InsightYouSky
+  dashboardboard: InsightDashboardBoard
   routines: InsightRoutine[]
   usage: {
     used: number
