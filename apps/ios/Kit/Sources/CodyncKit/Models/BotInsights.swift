@@ -294,6 +294,7 @@ public struct BotInsights: Decodable, Sendable {
     public let humancheck: InsightHumanCheck
     public let messagereceipts: InsightMessageReceipts
     public let chatlook: InsightChatLook
+    public let wallpaper: InsightWallpaper
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -806,6 +807,33 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a conversation's background.
+public struct InsightWallpaper: Decodable, Sendable {
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let kind: String
+    public let color: String?
+    public let label: String
+    public let resolved: String?
+    public let photo: String?
+    public let dim: Double
+    public let own: Bool
+    public let kinds: [String]
+    public let hues: [String]
+    public let neutrals: [String]
+    public let sky: [String]
+    public let drawings: [String]
+    public let autoSky: String?
+    public let fallbackAuto: String?
+    public let photoPath: String
+    public let photoDim: Double?
+    public let badPath: Bool
+    public let same: Bool
+    public let summary: [InsightSummaryRow]
+    public let line: String
 }
 
 /// A host-computed summary of how a conversation looks.

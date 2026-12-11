@@ -124,6 +124,17 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Fondo de conversación de agentes-chat (26 adiciones + UI en 4 clientes)
+
+`bdots_wallpaper.rs` añade 17 helpers, 7 constantes y 2 tipos adaptados de `packages/client/src/lib/wallpaper.ts`
+de **agentes-chat** (Apache 2.0): el fondo de una conversación. Uno detrás de todas y uno propio que gana sobre
+él; nada elegido es ningún fondo, la app como siempre. Un fondo que esta versión no conoce **se descarta en vez
+de adivinarse**, y una foto solo vale si es una mía: la ruta del servidor, con sus **dieciséis caracteres hex** y
+uno de tres formatos. Su oscurecimiento queda entre 0 y cuatro quintos y su punto de interés entre 0 y 1. Da
+además las familias de elecciones (el cielo sin grafito), la comparación para la marca del selector y cómo
+«auto» se vuelve el color de la conversación o el cielo del espacio. El endpoint `botInsights` añade el campo
+`wallpaper`; la sección «Wallpaper» se muestra en los cuatro clientes.
+
 ## Aspecto de la conversación de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_chat_look.rs` añade 17 helpers, 12 constantes y 1 tipo adaptados de

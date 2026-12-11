@@ -463,6 +463,32 @@ export interface InsightLinkAdmission {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightWallpaper {
+  headline: string
+  tone: string
+  icon: string
+  kind: string
+  color: string | null
+  label: string
+  resolved: string | null
+  photo: string | null
+  dim: number
+  own: boolean
+  kinds: string[]
+  hues: string[]
+  neutrals: string[]
+  sky: string[]
+  drawings: string[]
+  autoSky: string | null
+  fallbackAuto: string | null
+  photoPath: string
+  photoDim: number | null
+  badPath: boolean
+  same: boolean
+  summary: { key: string; value: string }[]
+  line: string
+}
+
 export interface InsightChatLook {
   headline: string
   tone: string
@@ -4899,6 +4925,7 @@ export interface BotInsights {
   humancheck: InsightHumanCheck
   messagereceipts: InsightMessageReceipts
   chatlook: InsightChatLook
+  wallpaper: InsightWallpaper
   routines: InsightRoutine[]
   usage: {
     used: number

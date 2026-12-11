@@ -406,6 +406,10 @@ struct BotInsightsSection: View {
                     Text(chatlook.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Style")): \(chatlook.style) · \(chatlook.chatTone)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Words")): \(Int(chatlook.words)) / \(Int(chatlook.lineHeight))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let wallpaper = insights.wallpaper
+                    Text(wallpaper.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Kind")): \(wallpaper.label) · \(wallpaper.color ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Own")): \(wallpaper.own ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

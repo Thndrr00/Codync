@@ -8243,6 +8243,52 @@ fn chat_look_view() -> Value {
     })
 }
 
+/// A conversation's background, from agentes-chat's wallpaper.
+fn wallpaper_view() -> Value {
+    use crate::bdots_wallpaper as w;
+
+    let prefs = w::Prefs {
+        wallpaper: Some(w::Wallpaper {
+            kind: "sky".to_owned(),
+            color: Some("auto".to_owned()),
+            ..w::Wallpaper::default()
+        }),
+        wallpapers: vec![(
+            "c1".to_owned(),
+            w::Wallpaper { kind: "color".to_owned(), color: Some("sand".to_owned()), ..w::Wallpaper::default() },
+        )],
+    };
+    let state = w::view(Some(&prefs), Some("c1"));
+    let photo = w::wallpaper_of(
+        &json!({"kind": "photo", "url": "/api/app/wallpapers/a/0123456789abcdef.jpg", "dim": 0.5, "x": 0.25, "y": 0.75}),
+    );
+    json!({
+        "headline": format!("{} · {}", state["label"], state["color"]),
+        "tone": if state["kind"] == "none" { "secondary" } else { "accent" },
+        "icon": "photo.on.rectangle.angled",
+        "kind": state["kind"],
+        "color": state["color"],
+        "label": state["label"],
+        "resolved": state["resolved"],
+        "photo": state["photo"],
+        "dim": state["dim"],
+        "own": state["own"],
+        "kinds": w::KINDS,
+        "hues": w::HUES,
+        "neutrals": w::NEUTRALS,
+        "sky": w::choices_of("sky"),
+        "drawings": w::choices_of("drawings"),
+        "autoSky": w::resolve_auto(&w::Wallpaper { kind: "sky".to_owned(), color: Some("auto".to_owned()), ..w::Wallpaper::default() }, Some("rose")).color,
+        "fallbackAuto": w::resolve_auto(&w::Wallpaper { kind: "sky".to_owned(), color: Some("auto".to_owned()), ..w::Wallpaper::default() }, None).color,
+        "photoPath": photo.as_ref().map(|wallpaper| wallpaper.url.clone()).unwrap_or_default(),
+        "photoDim": photo.as_ref().map(|wallpaper| wallpaper.dim),
+        "badPath": w::photo_path_ok("https://evil.example/x.jpg"),
+        "same": w::same_wallpaper(photo.as_ref(), photo.as_ref()),
+        "summary": w::summary(Some(&prefs), Some("c1")),
+        "line": state["line"],
+    })
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -8590,6 +8636,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "humancheck": human_check_view(),
         "messagereceipts": message_receipts_view(),
         "chatlook": chat_look_view(),
+        "wallpaper": wallpaper_view(),
         "description": description,
         "model": model,
         "provider": provider,

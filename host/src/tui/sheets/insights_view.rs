@@ -951,6 +951,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let wallpaper = &data["wallpaper"];
+    if wallpaper.is_object() {
+        line(buf, &mut y, tr("Wallpaper").into_owned(), t.bold.patch(t.panel));
+        let line_text = wallpaper["line"].as_str().unwrap_or("");
+        let own = wallpaper["own"].as_bool().unwrap_or(false);
+        line(buf, &mut y, format!("{line_text} - {}", if own { "own" } else { "shared" }), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

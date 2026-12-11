@@ -295,6 +295,7 @@ mod bdots_voice_text;
 mod bdots_voice_topics;
 mod bdots_voice_web;
 mod bdots_wake_phrase;
+mod bdots_wallpaper;
 mod bdots_wardrobe;
 mod bdots_week;
 mod bdots_whats_new;

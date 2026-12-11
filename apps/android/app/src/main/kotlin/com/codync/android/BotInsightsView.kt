@@ -781,6 +781,14 @@ import com.codync.android.design.*
                 row { ValueRow("Words", "%.0f / %.0f".format(chatlook.words, chatlook.lineHeight)) }
                 row { ValueRow("Faces", if (chatlook.faces) "Yes" else "No") }
             }
+            val wallpaper = insights.wallpaper
+            CardSection("Wallpaper") {
+                row { Text(wallpaper.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Kind", wallpaper.label) }
+                row { ValueRow("Color", wallpaper.color ?: "—") }
+                row { ValueRow("Own", if (wallpaper.own) "Yes" else "No") }
+                row { ValueRow("Hues", wallpaper.hues.size.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

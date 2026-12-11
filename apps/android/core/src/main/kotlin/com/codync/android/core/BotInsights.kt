@@ -296,7 +296,8 @@ data class BotInsights(
     val picturezoom: InsightPictureZoom = InsightPictureZoom(),
     val humancheck: InsightHumanCheck = InsightHumanCheck(),
     val messagereceipts: InsightMessageReceipts = InsightMessageReceipts(),
-    val chatlook: InsightChatLook = InsightChatLook(),    val routines: List<InsightRoutine> = emptyList(),
+    val chatlook: InsightChatLook = InsightChatLook(),
+    val wallpaper: InsightWallpaper = InsightWallpaper(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -584,6 +585,20 @@ data class InsightLinkAdmission(
     val hurried: Boolean = false, val firstWait: String? = null, val perAddress: Long = 0,
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+)
+
+/** A host-computed summary of a conversation's background. */
+@Serializable
+data class InsightWallpaper(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val kind: String = "", val color: String? = null, val label: String = "",
+    val resolved: String? = null, val photo: String? = null, val dim: Double = 0.0,
+    val own: Boolean = false, val kinds: List<String> = emptyList(),
+    val hues: List<String> = emptyList(), val neutrals: List<String> = emptyList(),
+    val sky: List<String> = emptyList(), val drawings: List<String> = emptyList(),
+    val autoSky: String? = null, val fallbackAuto: String? = null, val photoPath: String = "",
+    val photoDim: Double? = null, val badPath: Boolean = false, val same: Boolean = false,
+    val summary: List<InsightSummaryRow> = emptyList(), val line: String = "",
 )
 
 /** A host-computed summary of how a conversation looks. */
