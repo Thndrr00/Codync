@@ -8735,6 +8735,11 @@ fn settings_board_view() -> Value {
     crate::bdots_settings_board::view()
 }
 
+/// A conversation's rows, sizes, reactions and pins, from agentes-chat's chat logic.
+fn chat_rows_view() -> Value {
+    crate::bdots_chat_rows::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9097,6 +9102,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "vaultshelf": vault_shelf_view(),
         "routineboard": routine_board_view(),
         "settingsboard": settings_board_view(),
+        "chatrows": chat_rows_view(),
         "description": description,
         "model": model,
         "provider": provider,

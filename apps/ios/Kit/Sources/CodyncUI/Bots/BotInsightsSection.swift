@@ -466,6 +466,10 @@ struct BotInsightsSection: View {
                     Text(settingsboard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Sections")): \(settingsboard.count) · \(L10n.tr("Groups")) \(settingsboard.groupsCount)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Personal")): \(settingsboard.personal.main.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let chatrows = insights.chatrows
+                    Text(chatrows.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Words")): \(Int(chatrows.text.name[0])) / \(Int(chatrows.text.name[1])) · \(L10n.tr("Reactions")) \(chatrows.pills.count)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Pins")): \(chatrows.pins.count) · \(chatrows.title.isEmpty ? "—" : chatrows.title)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

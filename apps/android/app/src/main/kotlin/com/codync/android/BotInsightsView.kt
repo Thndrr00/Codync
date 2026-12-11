@@ -902,6 +902,14 @@ import com.codync.android.design.*
                 row { ValueRow("Personal", settingsboard.personal.main.joinToString(", ").ifEmpty { "—" }) }
                 row { ValueRow("Advanced", settingsboard.personal.advanced.joinToString(", ").ifEmpty { "—" }) }
             }
+            val chatrows = insights.chatrows
+            CardSection("Chat rows") {
+                row { Text(chatrows.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Words", "%.0f / %.0f".format(chatrows.text.name.getOrElse(0) { 0.0 }, chatrows.text.name.getOrElse(1) { 0.0 })) }
+                row { ValueRow("Reactions", chatrows.pills.size.toString()) }
+                row { ValueRow("Pins", chatrows.pins.size.toString()) }
+                row { ValueRow("Title", chatrows.title.ifEmpty { "—" }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

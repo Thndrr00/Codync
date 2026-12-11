@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Filas de conversación de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_chat_rows.rs` añade 20 helpers, 7 constantes, 2 structs y 1 enum adaptados de `apps/mobile/src/features/chat/logic.ts`
+de **agentes-chat** (Apache 2.0): las reglas puras de una conversación. La fila de un mensaje tiene su sangría a cada
+lado (60/16, burbujas 48/60, compacta 38/12) y, sin cara, empieza en su propio relleno; una línea callada empieza donde
+las palabras o donde el cuerpo. El nombre va un punto bajo las palabras; la hora, dos (nunca bajo 11); el código, dos;
+una celda de tabla crece con el texto. El mismo autor otra vez **dentro de cinco minutos** agrupa bajo el mensaje
+anterior. Una clave de mensaje usa su copia local mientras va en camino, y una tarjeta (plan, aprobación, consulta)
+**se sostiene sola**. También: las píldoras de reacción (`+1`/`-1` se guardan por nombre y se dibujan como pulgares),
+los pines (uno por mensaje, el último arriba) y a dónde lleva su toque, los comandos `/`, el título de un hilo desde
+sus primeras palabras, los anchos de las columnas de una tabla (lo medido manda sobre la estimación; tope que crece con
+el texto), lo que una tabla oculta a los lados y qué marca leído una conversación (su hilo, o el canal). El endpoint
+`botInsights` añade el campo `chatrows`; la sección «Chat rows» se muestra en los cuatro clientes.
+
 ## Ajustes del workspace de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_settings_board.rs` añade 21 helpers, 7 constantes, 1 struct y 1 enum adaptados de

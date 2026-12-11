@@ -311,7 +311,8 @@ data class BotInsights(
     val connectorgallery: InsightConnectorGallery = InsightConnectorGallery(),
     val vaultshelf: InsightVaultShelf = InsightVaultShelf(),
     val routineboard: InsightRoutineBoard = InsightRoutineBoard(),
-    val settingsboard: InsightSettingsBoard = InsightSettingsBoard(),    val routines: List<InsightRoutine> = emptyList(),
+    val settingsboard: InsightSettingsBoard = InsightSettingsBoard(),
+    val chatrows: InsightChatRows = InsightChatRows(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -600,6 +601,51 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a conversation's rows, sizes, reactions and pins. */
+@Serializable
+data class InsightChatRows(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val insets: Insets = Insets(), val text: Sizes = Sizes(),
+    val grouped: Boolean = false, val apart: Boolean = false, val key: String = "",
+    val alone: Boolean = false, val plain: Boolean = false,
+    val pills: List<Pill> = emptyList(), val emoji: String = "", val name: String = "",
+    val pins: List<Pin> = emptyList(), val target: Target = Target(), val slash: Slash? = null,
+    val title: String = "", val widths: List<Double> = emptyList(),
+    val hidden: List<Boolean> = emptyList(), val mark: List<String> = emptyList(),
+    val window: Long = 0, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Insets(
+        val left: Double = 0.0, val bubbles: List<Double> = emptyList(),
+        val quiet: Double = 0.0, val bare: Double = 0.0,
+    )
+
+    @Serializable
+    data class Sizes(
+        val name: List<Double> = emptyList(), val time: List<Double> = emptyList(),
+        val code: List<Double> = emptyList(), val cell: List<Double> = emptyList(),
+    )
+
+    @Serializable
+    data class Pill(
+        val reaction: String = "", val emoji: String = "", val people: Long = 0,
+        val agents: Long = 0, val mine: Boolean = false,
+    )
+
+    @Serializable
+    data class Pin(
+        val id: String = "", val thread: String? = null,
+        val pinned: Long = 0, val created: Long = 0,
+    )
+
+    @Serializable
+    data class Target(val kind: String = "", val id: String = "", val thread: String? = null)
+
+    @Serializable
+    data class Slash(val command: String = "", val arg: String = "")
+}
 
 /** A host-computed summary of the workspace's settings list on the phone. */
 @Serializable

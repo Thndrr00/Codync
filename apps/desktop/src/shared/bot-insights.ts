@@ -488,6 +488,32 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightChatRows {
+  headline: string
+  tone: string
+  icon: string
+  insets: { left: number; bubbles: number[]; quiet: number; bare: number }
+  text: { name: number[]; time: number[]; code: number[]; cell: number[] }
+  grouped: boolean
+  apart: boolean
+  key: string
+  alone: boolean
+  plain: boolean
+  pills: { reaction: string; emoji: string; people: number; agents: number; mine: boolean }[]
+  emoji: string
+  name: string
+  pins: { id: string; thread: string | null; pinned: number; created: number }[]
+  target: { kind: string; id: string; thread?: string | null }
+  slash: { command: string; arg: string } | null
+  title: string
+  widths: number[]
+  hidden: boolean[]
+  mark: string[]
+  window: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightSettingsBoard {
   headline: string
   tone: string
@@ -5341,6 +5367,7 @@ export interface BotInsights {
   vaultshelf: InsightVaultShelf
   routineboard: InsightRoutineBoard
   settingsboard: InsightSettingsBoard
+  chatrows: InsightChatRows
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -1086,6 +1086,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let chatrows = &data["chatrows"];
+    if chatrows.is_object() {
+        line(buf, &mut y, tr("Chat rows").into_owned(), t.bold.patch(t.panel));
+        let line_text = chatrows["line"].as_str().unwrap_or("");
+        let pins = chatrows["pins"].as_array().map_or(0, Vec::len);
+        line(buf, &mut y, format!("{line_text} - {pins} pins"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

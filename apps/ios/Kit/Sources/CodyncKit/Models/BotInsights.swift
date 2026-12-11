@@ -309,6 +309,7 @@ public struct BotInsights: Decodable, Sendable {
     public let vaultshelf: InsightVaultShelf
     public let routineboard: InsightRoutineBoard
     public let settingsboard: InsightSettingsBoard
+    public let chatrows: InsightChatRows
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -819,6 +820,67 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a conversation's rows, sizes, reactions and pins.
+public struct InsightChatRows: Decodable, Sendable {
+    public struct Insets: Decodable, Sendable {
+        public let left: Double
+        public let bubbles: [Double]
+        public let quiet: Double
+        public let bare: Double
+    }
+    public struct Sizes: Decodable, Sendable {
+        public let name: [Double]
+        public let time: [Double]
+        public let code: [Double]
+        public let cell: [Double]
+    }
+    public struct Pill: Decodable, Sendable {
+        public let reaction: String
+        public let emoji: String
+        public let people: Int
+        public let agents: Int
+        public let mine: Bool
+    }
+    public struct Pin: Decodable, Sendable {
+        public let id: String
+        public let thread: String?
+        public let pinned: Int
+        public let created: Int
+    }
+    public struct Target: Decodable, Sendable {
+        public let kind: String
+        public let id: String
+        public let thread: String?
+    }
+    public struct Slash: Decodable, Sendable {
+        public let command: String
+        public let arg: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let insets: Insets
+    public let text: Sizes
+    public let grouped: Bool
+    public let apart: Bool
+    public let key: String
+    public let alone: Bool
+    public let plain: Bool
+    public let pills: [Pill]
+    public let emoji: String
+    public let name: String
+    public let pins: [Pin]
+    public let target: Target
+    public let slash: Slash?
+    public let title: String
+    public let widths: [Double]
+    public let hidden: [Bool]
+    public let mark: [String]
+    public let window: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }
