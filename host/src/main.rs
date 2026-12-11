@@ -322,6 +322,7 @@ mod bdots_work;
 mod bdots_work_notes;
 mod bdots_work_streak;
 mod bdots_workspace;
+mod bdots_you_sky;
 mod browser;
 mod budget;
 mod bundle;

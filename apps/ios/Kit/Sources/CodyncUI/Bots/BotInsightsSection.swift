@@ -470,6 +470,10 @@ struct BotInsightsSection: View {
                     Text(chatrows.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Words")): \(Int(chatrows.text.name[0])) / \(Int(chatrows.text.name[1])) · \(L10n.tr("Reactions")) \(chatrows.pills.count)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Pins")): \(chatrows.pins.count) · \(chatrows.title.isEmpty ? "—" : chatrows.title)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let yousky = insights.yousky
+                    Text(yousky.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Reach")): \(Int(yousky.reach)) · \(L10n.tr("Density")) \(String(format: "%.2f", yousky.pulling.dens))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Armed")): \(yousky.armed.at ? L10n.tr("Yes") : L10n.tr("No")) · \(Int(yousky.geometry.cells)) \(L10n.tr("cells"))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

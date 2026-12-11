@@ -910,6 +910,14 @@ import com.codync.android.design.*
                 row { ValueRow("Pins", chatrows.pins.size.toString()) }
                 row { ValueRow("Title", chatrows.title.ifEmpty { "—" }) }
             }
+            val yousky = insights.yousky
+            CardSection("You sky") {
+                row { Text(yousky.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Reach", "%.0f".format(yousky.reach)) }
+                row { ValueRow("Density", "%.2f".format(yousky.pulling.dens)) }
+                row { ValueRow("Armed", if (yousky.armed.at) "Yes" else "No") }
+                row { ValueRow("Mark", "%.0f cells".format(yousky.geometry.cells)) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -310,6 +310,7 @@ public struct BotInsights: Decodable, Sendable {
     public let routineboard: InsightRoutineBoard
     public let settingsboard: InsightSettingsBoard
     public let chatrows: InsightChatRows
+    public let yousky: InsightYouSky
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -820,6 +821,75 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the swipe to You through the workspace's sky.
+public struct InsightYouSky: Decodable, Sendable {
+    public struct Armed: Decodable, Sendable {
+        public let at: Bool
+        public let under: Bool
+    }
+    public struct Opens: Decodable, Sendable {
+        public let armed: Bool
+        public let short: Bool
+        public let flick: Bool
+    }
+    public struct Dens: Decodable, Sendable {
+        public let first: Double
+        public let full: Double
+    }
+    public struct Forming: Decodable, Sendable {
+        public let logo: Double
+        public let photo: Double
+        public let armed: Double
+    }
+    public struct Band: Decodable, Sendable {
+        public let reach: Double
+        public let dens: Double
+        public let logo: Double
+        public let photo: Double
+        public let markOn: Double
+        public let markX: Double
+    }
+    public struct Reduced: Decodable, Sendable {
+        public let reach: Double
+        public let dens: Double
+        public let opacity: Double
+    }
+    public struct Geometry: Decodable, Sendable {
+        public let frame: [Double]
+        public let logo: [Double]
+        public let cut: [Double]
+        public let photo: [Double]
+        public let cells: Double
+    }
+    public struct Field: Decodable, Sendable {
+        public let solid: Double
+        public let past: Double
+        public let clearing: Double
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let reach: Double
+    public let armed: Armed
+    public let opens: Opens
+    public let push: Bool
+    public let dens: Dens
+    public let progress: Double
+    public let forming: Forming
+    public let noise: Double
+    public let cell: Double
+    public let pulling: Band
+    public let opening: Band
+    public let reduced: Reduced
+    public let height: Double
+    public let shift: Double
+    public let geometry: Geometry
+    public let field: Field
+    public let start: Double
     public let line: String
     public let summary: [InsightSummaryRow]
 }

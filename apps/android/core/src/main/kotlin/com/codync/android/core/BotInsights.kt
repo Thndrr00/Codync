@@ -312,7 +312,8 @@ data class BotInsights(
     val vaultshelf: InsightVaultShelf = InsightVaultShelf(),
     val routineboard: InsightRoutineBoard = InsightRoutineBoard(),
     val settingsboard: InsightSettingsBoard = InsightSettingsBoard(),
-    val chatrows: InsightChatRows = InsightChatRows(),    val routines: List<InsightRoutine> = emptyList(),
+    val chatrows: InsightChatRows = InsightChatRows(),
+    val yousky: InsightYouSky = InsightYouSky(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -601,6 +602,50 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the swipe to You through the workspace's sky. */
+@Serializable
+data class InsightYouSky(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val reach: Double = 0.0, val armed: Armed = Armed(), val opens: Opens = Opens(),
+    val push: Boolean = false, val dens: Dens = Dens(), val progress: Double = 0.0,
+    val forming: Forming = Forming(), val noise: Double = 0.0, val cell: Double = 0.0,
+    val pulling: Band = Band(), val opening: Band = Band(), val reduced: Reduced = Reduced(),
+    val height: Double = 0.0, val shift: Double = 0.0, val geometry: Geometry = Geometry(),
+    val field: Field = Field(), val start: Double = 0.0,
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Armed(val at: Boolean = false, val under: Boolean = false)
+
+    @Serializable
+    data class Opens(val armed: Boolean = false, val short: Boolean = false, val flick: Boolean = false)
+
+    @Serializable
+    data class Dens(val first: Double = 0.0, val full: Double = 0.0)
+
+    @Serializable
+    data class Forming(val logo: Double = 0.0, val photo: Double = 0.0, val armed: Double = 0.0)
+
+    @Serializable
+    data class Band(
+        val reach: Double = 0.0, val dens: Double = 0.0, val logo: Double = 0.0,
+        val photo: Double = 0.0, val markOn: Double = 0.0, val markX: Double = 0.0,
+    )
+
+    @Serializable
+    data class Reduced(val reach: Double = 0.0, val dens: Double = 0.0, val opacity: Double = 0.0)
+
+    @Serializable
+    data class Geometry(
+        val frame: List<Double> = emptyList(), val logo: List<Double> = emptyList(),
+        val cut: List<Double> = emptyList(), val photo: List<Double> = emptyList(),
+        val cells: Double = 0.0,
+    )
+
+    @Serializable
+    data class Field(val solid: Double = 0.0, val past: Double = 0.0, val clearing: Double = 0.0)
+}
 
 /** A host-computed summary of a conversation's rows, sizes, reactions and pins. */
 @Serializable

@@ -488,6 +488,31 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightYouSky {
+  headline: string
+  tone: string
+  icon: string
+  reach: number
+  armed: { at: boolean; under: boolean }
+  opens: { armed: boolean; short: boolean; flick: boolean }
+  push: boolean
+  dens: { first: number; full: number }
+  progress: number
+  forming: { logo: number; photo: number; armed: number }
+  noise: number
+  cell: number
+  pulling: { reach: number; dens: number; logo: number; photo: number; markOn: number; markX: number }
+  opening: { reach: number; dens: number; logo: number; photo: number; markOn: number }
+  reduced: { reach: number; dens: number; opacity: number }
+  height: number
+  shift: number
+  geometry: { frame: number[]; logo: number[]; cut: number[]; photo: number[]; cells: number }
+  field: { solid: number; past: number; clearing: number }
+  start: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightChatRows {
   headline: string
   tone: string
@@ -5368,6 +5393,7 @@ export interface BotInsights {
   routineboard: InsightRoutineBoard
   settingsboard: InsightSettingsBoard
   chatrows: InsightChatRows
+  yousky: InsightYouSky
   routines: InsightRoutine[]
   usage: {
     used: number

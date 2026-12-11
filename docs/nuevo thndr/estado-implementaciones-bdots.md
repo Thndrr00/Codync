@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Deslizar a You de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_you_sky.rs` añade 16 helpers, 12 constantes y 2 structs adaptados de `apps/mobile/src/features/you-sky/logic.ts`
+de **agentes-chat** (Apache 2.0): el gesto de deslizar a la derecha en Chats para abrir You a través del cielo del
+espacio. El cielo sigue al dedo uno a uno hasta `REACH` y resiste después (reutiliza `rubberband` de `bdots_chat_pull`);
+pasado `COMMIT` la marca está entera y abre los ojos, y bajo `UNARM` se deshace otra vez. Un soltar abre si está armado
+o si el impulso habría cruzado la línea. La marca se forma **celda a celda** en el orden del motor (desde abajo a la
+izquierda, con un ruido estable por celda); tu foto empieza después del logo y solo se completa armada. También: la
+densidad del cielo, el progreso del tirón, el estado del cielo al tirar y al abrir (con el deshielo de la marca en el
+barrido), el modo reducido (cielo entero que aparece con un fundido), la altura de la marca entre la barra y la barra de
+pestañas, cuánto cede Chats, la geometría de la marca (motor, logo del espacio o tu foto sola, con sus esquinas y la
+foto en la esquina) y el campo del cielo con su borde disuelto y el claro alrededor de la marca. El endpoint
+`botInsights` añade el campo `yousky`; la sección «You sky» se muestra en los cuatro clientes.
+
 ## Filas de conversación de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_chat_rows.rs` añade 20 helpers, 7 constantes, 2 structs y 1 enum adaptados de `apps/mobile/src/features/chat/logic.ts`

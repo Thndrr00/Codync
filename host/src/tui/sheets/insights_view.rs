@@ -1095,6 +1095,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let yousky = &data["yousky"];
+    if yousky.is_object() {
+        line(buf, &mut y, tr("You sky").into_owned(), t.bold.patch(t.panel));
+        let line_text = yousky["line"].as_str().unwrap_or("");
+        let armed = yousky["armed"]["at"].as_bool().unwrap_or(false);
+        line(buf, &mut y, format!("{line_text} - {}", if armed { "armed" } else { "resting" }), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

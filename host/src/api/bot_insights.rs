@@ -8740,6 +8740,11 @@ fn chat_rows_view() -> Value {
     crate::bdots_chat_rows::view()
 }
 
+/// The swipe to You through the workspace's sky, from agentes-chat's you-sky logic.
+fn you_sky_view() -> Value {
+    crate::bdots_you_sky::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9103,6 +9108,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "routineboard": routine_board_view(),
         "settingsboard": settings_board_view(),
         "chatrows": chat_rows_view(),
+        "yousky": you_sky_view(),
         "description": description,
         "model": model,
         "provider": provider,
