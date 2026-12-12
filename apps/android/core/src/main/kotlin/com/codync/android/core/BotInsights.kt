@@ -336,7 +336,8 @@ data class BotInsights(
     val docedit: InsightDocEdit = InsightDocEdit(),
     val liveroom: InsightLiveRoom = InsightLiveRoom(),
     val liveroutes: InsightLiveRoutes = InsightLiveRoutes(),
-    val toolreview: InsightToolReview = InsightToolReview(),    val routines: List<InsightRoutine> = emptyList(),
+    val toolreview: InsightToolReview = InsightToolReview(),
+    val chatpeek: InsightChatPeek = InsightChatPeek(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -625,6 +626,59 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the agent and team peeking past a conversation's end. */
+@Serializable
+data class InsightChatPeek(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val consts: Consts = Consts(), val field: Field = Field(), val pull: Pull = Pull(),
+    val arms: Arms = Arms(), val poses: Poses = Poses(), val who: Who = Who(),
+    val team: Team = Team(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Consts(
+        val size: Double = 0.0, val at: Double = 0.0, val rearm: Double = 0.0, val rise: Double = 0.0,
+        val step: Double = 0.0, val gap: Double = 0.0, val overEnd: Double = 0.0,
+        val max: Long = 0, val toolbarTop: Double = 0.0,
+    )
+
+    @Serializable
+    data class Field(val left: Double = 0.0, val right: Double = 0.0, val flatLeft: Double = 0.0, val flatRight: Double = 0.0)
+
+    @Serializable
+    data class Pull(
+        val past: Double = 0.0, val above: Double = 0.0, val rest: Boolean = false, val moving: Boolean = false,
+        val dragging: Double = 0.0, val released: Double = 0.0, val movingKeyboard: Double = 0.0,
+    )
+
+    @Serializable
+    data class Arms(val at: Boolean = false, val before: Boolean = false, val held: Boolean = false, val loose: Boolean = false)
+
+    @Serializable
+    data class Pose(val y: Double = 0.0, val opacity: Double = 0.0)
+
+    @Serializable
+    data class Poses(val up: Pose = Pose(), val half: Pose = Pose(), val down: Pose = Pose(), val reduced: Pose = Pose())
+
+    @Serializable
+    data class Who(val dm: String? = null, val last: String? = null, val peopleOnly: String? = null)
+
+    @Serializable
+    data class TeamFace(val id: String = "", val rank: Long = 0)
+
+    @Serializable
+    data class Span(val left: Double = 0.0, val right: Double = 0.0, val faces: Long = 0)
+
+    @Serializable
+    data class Team(
+        val peekers: List<String> = emptyList(), val row: List<TeamFace> = emptyList(),
+        val width5: Double = 0.0, val width1: Double = 0.0, val width0: Double = 0.0,
+        val floor: Double = 0.0, val floorToolbar: Double = 0.0,
+        val wide: Span = Span(), val narrow: Span = Span(),
+        val middle: Pose = Pose(), val outer: Pose = Pose(), val reduced: Pose = Pose(),
+    )
+}
 
 /** A host-computed summary of the connector tool review's steps and choices. */
 @Serializable

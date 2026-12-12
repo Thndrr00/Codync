@@ -488,6 +488,57 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightChatPeek {
+  headline: string
+  tone: string
+  icon: string
+  consts: {
+    size: number
+    at: number
+    rearm: number
+    rise: number
+    step: number
+    gap: number
+    overEnd: number
+    max: number
+    toolbarTop: number
+  }
+  field: { left: number; right: number; flatLeft: number; flatRight: number }
+  pull: {
+    past: number
+    above: number
+    rest: boolean
+    moving: boolean
+    dragging: number
+    released: number
+    movingKeyboard: number
+  }
+  arms: { at: boolean; before: boolean; held: boolean; loose: boolean }
+  poses: { up: InsightPeekPose; half: InsightPeekPose; down: InsightPeekPose; reduced: InsightPeekPose }
+  who: { dm: string | null; last: string | null; peopleOnly: string | null }
+  team: {
+    peekers: string[]
+    row: { id: string; rank: number }[]
+    width5: number
+    width1: number
+    width0: number
+    floor: number
+    floorToolbar: number
+    wide: { left: number; right: number; faces: number }
+    narrow: { left: number; right: number; faces: number }
+    middle: InsightPeekPose
+    outer: InsightPeekPose
+    reduced: InsightPeekPose
+  }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPeekPose {
+  y: number
+  opacity: number
+}
+
 export interface InsightToolReview {
   headline: string
   tone: string
@@ -6239,6 +6290,7 @@ export interface BotInsights {
   liveroom: InsightLiveRoom
   liveroutes: InsightLiveRoutes
   toolreview: InsightToolReview
+  chatpeek: InsightChatPeek
   routines: InsightRoutine[]
   usage: {
     used: number

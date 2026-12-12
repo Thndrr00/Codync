@@ -334,6 +334,7 @@ public struct BotInsights: Decodable, Sendable {
     public let liveroom: InsightLiveRoom
     public let liveroutes: InsightLiveRoutes
     public let toolreview: InsightToolReview
+    public let chatpeek: InsightChatPeek
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -844,6 +845,92 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the agent and team peeking past a conversation's end.
+public struct InsightChatPeek: Decodable, Sendable {
+    public struct Consts: Decodable, Sendable {
+        public let size: Double
+        public let at: Double
+        public let rearm: Double
+        public let rise: Double
+        public let step: Double
+        public let gap: Double
+        public let overEnd: Double
+        public let max: Int
+        public let toolbarTop: Double
+    }
+    public struct Field: Decodable, Sendable {
+        public let left: Double
+        public let right: Double
+        public let flatLeft: Double
+        public let flatRight: Double
+    }
+    public struct Pull: Decodable, Sendable {
+        public let past: Double
+        public let above: Double
+        public let rest: Bool
+        public let moving: Bool
+        public let dragging: Double
+        public let released: Double
+        public let movingKeyboard: Double
+    }
+    public struct Arms: Decodable, Sendable {
+        public let at: Bool
+        public let before: Bool
+        public let held: Bool
+        public let loose: Bool
+    }
+    public struct Pose: Decodable, Sendable {
+        public let y: Double
+        public let opacity: Double
+    }
+    public struct Poses: Decodable, Sendable {
+        public let up: Pose
+        public let half: Pose
+        public let down: Pose
+        public let reduced: Pose
+    }
+    public struct Who: Decodable, Sendable {
+        public let dm: String?
+        public let last: String?
+        public let peopleOnly: String?
+    }
+    public struct TeamFace: Decodable, Sendable {
+        public let id: String
+        public let rank: Int
+    }
+    public struct Span: Decodable, Sendable {
+        public let left: Double
+        public let right: Double
+        public let faces: Int
+    }
+    public struct Team: Decodable, Sendable {
+        public let peekers: [String]
+        public let row: [TeamFace]
+        public let width5: Double
+        public let width1: Double
+        public let width0: Double
+        public let floor: Double
+        public let floorToolbar: Double
+        public let wide: Span
+        public let narrow: Span
+        public let middle: Pose
+        public let outer: Pose
+        public let reduced: Pose
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let consts: Consts
+    public let field: Field
+    public let pull: Pull
+    public let arms: Arms
+    public let poses: Poses
+    public let who: Who
+    public let team: Team
     public let line: String
     public let summary: [InsightSummaryRow]
 }

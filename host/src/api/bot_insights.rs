@@ -8860,6 +8860,11 @@ fn tool_review_view() -> Value {
     crate::bdots_tool_review::view()
 }
 
+/// The agent and team peeking past a conversation's end, from agentes-chat's peek.
+fn chat_peek_view() -> Value {
+    crate::bdots_chat_peek::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9247,6 +9252,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "liveroom": live_room_view(),
         "liveroutes": live_routes_view(),
         "toolreview": tool_review_view(),
+        "chatpeek": chat_peek_view(),
         "description": description,
         "model": model,
         "provider": provider,

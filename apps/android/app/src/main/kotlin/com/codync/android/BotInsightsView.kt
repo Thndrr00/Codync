@@ -1102,6 +1102,14 @@ import com.codync.android.design.*
                 row { ValueRow("Subjects", toolreview.subjects.joinToString(", ") { it.label }.ifEmpty { "—" }) }
                 row { ValueRow("Chosen", toolreview.state.chosen) }
             }
+            val chatpeek = insights.chatpeek
+            CardSection("Chat peek") {
+                row { Text(chatpeek.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Pull", "%.0f".format(chatpeek.pull.past)) }
+                row { ValueRow("Who", chatpeek.who.dm ?: chatpeek.who.last ?: "—") }
+                row { ValueRow("Team", chatpeek.team.peekers.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Faces", chatpeek.team.wide.faces.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

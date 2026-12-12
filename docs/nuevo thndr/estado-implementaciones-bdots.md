@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Espiar bajo el chat de agentes-chat (28 adiciones + UI en 4 clientes)
+
+`bdots_chat_peek.rs` añade 14 helpers, 9 constantes y 5 tipos adaptados de `features/chat/peek.ts`,
+`features/chats/team-peek.ts` y `ui/toolbar-glass.ts` de **agentes-chat** (Apache 2.0): el agente que asoma bajo el final
+de una conversación y el equipo que asoma bajo Conversas. Cuánto se ha tirado de la lista más allá de su final, si el
+teclado está quieto, qué sigue la cara al soltar (menos que al arrastrar), cuándo el teléfono toca una vez (armado en la
+marca y desarmado por debajo del rearme), y dónde queda la cara: sube recta con el tirón y llega a la marca; con
+movimiento reducido solo aparece. Quién asoma (el agente de un DM, si no el último que habló) y el equipo: la mano derecha
+primero, luego los agentes de los DMs recientes, cada uno una vez, nunca uno oculto; la fila con la primera cara en el
+medio y las demás hacia fuera con su rango; dónde se apoya (la barra de pestañas o el cristal de la barra inferior del
+iPhone, con el campo de búsqueda y sus extremos redondos) y cuántas caras caben. El endpoint `botInsights` añade el campo
+`chatpeek`; la sección «Chat peek» se muestra en los cuatro clientes.
+
 ## Revisión de herramientas de agentes-chat (26 adiciones + UI en 4 clientes)
 
 `bdots_tool_review.rs` añade 16 helpers, 5 constantes y 5 tipos adaptados de `features/connectors/review.ts` de
