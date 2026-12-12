@@ -170,6 +170,7 @@ mod bdots_links;
 mod bdots_live_activity;
 mod bdots_live_frames;
 mod bdots_live_room;
+mod bdots_live_routes;
 mod bdots_live_talk;
 mod bdots_liveness;
 mod bdots_localfmt;

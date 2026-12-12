@@ -488,6 +488,49 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightLiveRoutes {
+  headline: string
+  tone: string
+  icon: string
+  screens: { kind: string; screen: string }[]
+  made: string[]
+  icons: { kind: string; icon: string }[]
+  symbols: { kind: string; symbol: string }[]
+  slideScreens: { key: string; screen: string }[]
+  tools: { tool: string; symbol: string }[]
+  kind: { slides: string | null; unknown: string | null; opens: boolean; closed: boolean }
+  routes: {
+    live: InsightLiveRoute
+    anchored: InsightLiveRoute
+    here: InsightLiveRoute
+    slide: InsightLiveRoute
+    showAt: InsightLiveRoute
+    showFollow: InsightLiveRoute
+    text: InsightLiveRoute
+    shape: InsightLiveRoute
+    layoutAt: InsightLiveRoute
+    layoutSlide: InsightLiveRoute
+  }
+  marks: {
+    talkImage: string
+    talkVideo: string
+    talkPdf: string
+    talkSlides: string
+    tool: string
+    unknownTool: string | null
+    screen: string
+    icon: string
+    symbol: string
+  }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightLiveRoute {
+  pathname: string
+  params: Record<string, string>
+}
+
 export interface InsightLiveRoom {
   headline: string
   tone: string
@@ -6138,6 +6181,7 @@ export interface BotInsights {
   presence: InsightPresence
   docedit: InsightDocEdit
   liveroom: InsightLiveRoom
+  liveroutes: InsightLiveRoutes
   routines: InsightRoutine[]
   usage: {
     used: number

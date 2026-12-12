@@ -8850,6 +8850,11 @@ fn live_room_view() -> Value {
     crate::bdots_live_room::view()
 }
 
+/// Where live files and slides open, from agentes-chat's live routes.
+fn live_routes_view() -> Value {
+    crate::bdots_live_routes::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9235,6 +9240,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "presence": presence_board_view(),
         "docedit": doc_edit_view(),
         "liveroom": live_room_view(),
+        "liveroutes": live_routes_view(),
         "description": description,
         "model": model,
         "provider": provider,

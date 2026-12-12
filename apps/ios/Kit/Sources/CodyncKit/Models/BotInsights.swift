@@ -332,6 +332,7 @@ public struct BotInsights: Decodable, Sendable {
     public let presence: InsightPresence
     public let docedit: InsightDocEdit
     public let liveroom: InsightLiveRoom
+    public let liveroutes: InsightLiveRoutes
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -842,6 +843,77 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of where live files and slides open.
+public struct InsightLiveRoutes: Decodable, Sendable {
+    public struct Screen: Decodable, Sendable {
+        public let kind: String
+        public let screen: String
+    }
+    public struct Icon: Decodable, Sendable {
+        public let kind: String
+        public let icon: String
+    }
+    public struct Symbol: Decodable, Sendable {
+        public let kind: String
+        public let symbol: String
+    }
+    public struct SlideScreen: Decodable, Sendable {
+        public let key: String
+        public let screen: String
+    }
+    public struct Tool: Decodable, Sendable {
+        public let tool: String
+        public let symbol: String
+    }
+    public struct Kind: Decodable, Sendable {
+        public let slides: String?
+        public let unknown: String?
+        public let opens: Bool
+        public let closed: Bool
+    }
+    public struct Route: Decodable, Sendable {
+        public let pathname: String
+        public let params: [String: String]
+    }
+    public struct Routes: Decodable, Sendable {
+        public let live: Route
+        public let anchored: Route
+        public let here: Route
+        public let slide: Route
+        public let showAt: Route
+        public let showFollow: Route
+        public let text: Route
+        public let shape: Route
+        public let layoutAt: Route
+        public let layoutSlide: Route
+    }
+    public struct Marks: Decodable, Sendable {
+        public let talkImage: String
+        public let talkVideo: String
+        public let talkPdf: String
+        public let talkSlides: String
+        public let tool: String
+        public let unknownTool: String?
+        public let screen: String
+        public let icon: String
+        public let symbol: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let screens: [Screen]
+    public let made: [String]
+    public let icons: [Icon]
+    public let symbols: [Symbol]
+    public let slideScreens: [SlideScreen]
+    public let tools: [Tool]
+    public let kind: Kind
+    public let routes: Routes
+    public let marks: Marks
     public let line: String
     public let summary: [InsightSummaryRow]
 }

@@ -334,7 +334,8 @@ data class BotInsights(
     val devicenotices: InsightDeviceNotices = InsightDeviceNotices(),
     val presence: InsightPresence = InsightPresence(),
     val docedit: InsightDocEdit = InsightDocEdit(),
-    val liveroom: InsightLiveRoom = InsightLiveRoom(),    val routines: List<InsightRoutine> = emptyList(),
+    val liveroom: InsightLiveRoom = InsightLiveRoom(),
+    val liveroutes: InsightLiveRoutes = InsightLiveRoutes(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -623,6 +624,53 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of where live files and slides open. */
+@Serializable
+data class InsightLiveRoutes(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val screens: List<Screen> = emptyList(), val made: List<String> = emptyList(),
+    val icons: List<Icon> = emptyList(), val symbols: List<Symbol> = emptyList(),
+    val slideScreens: List<SlideScreen> = emptyList(), val tools: List<Tool> = emptyList(),
+    val kind: Kind = Kind(), val routes: Routes = Routes(), val marks: Marks = Marks(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Screen(val kind: String = "", val screen: String = "")
+
+    @Serializable
+    data class Icon(val kind: String = "", val icon: String = "")
+
+    @Serializable
+    data class Symbol(val kind: String = "", val symbol: String = "")
+
+    @Serializable
+    data class SlideScreen(val key: String = "", val screen: String = "")
+
+    @Serializable
+    data class Tool(val tool: String = "", val symbol: String = "")
+
+    @Serializable
+    data class Kind(val slides: String? = null, val unknown: String? = null, val opens: Boolean = false, val closed: Boolean = false)
+
+    @Serializable
+    data class Route(val pathname: String = "", val params: Map<String, String> = emptyMap())
+
+    @Serializable
+    data class Routes(
+        val live: Route = Route(), val anchored: Route = Route(), val here: Route = Route(),
+        val slide: Route = Route(), val showAt: Route = Route(), val showFollow: Route = Route(),
+        val text: Route = Route(), val shape: Route = Route(), val layoutAt: Route = Route(),
+        val layoutSlide: Route = Route(),
+    )
+
+    @Serializable
+    data class Marks(
+        val talkImage: String = "", val talkVideo: String = "", val talkPdf: String = "",
+        val talkSlides: String = "", val tool: String = "", val unknownTool: String? = null,
+        val screen: String = "", val icon: String = "", val symbol: String = "",
+    )
+}
 
 /** A host-computed summary of a live file's status, people and office names. */
 @Serializable

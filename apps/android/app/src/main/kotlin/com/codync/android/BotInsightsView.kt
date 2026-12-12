@@ -1086,6 +1086,14 @@ import com.codync.android.design.*
                 row { ValueRow("Where", liveroom.wheres.range.label ?: liveroom.wheres.range.kind) }
                 row { ValueRow("Office", "${liveroom.office.sheets} · ${liveroom.office.deck} · ${liveroom.office.word}") }
             }
+            val liveroutes = insights.liveroutes
+            CardSection("Live routes") {
+                row { Text(liveroutes.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Screens", liveroutes.screens.joinToString(" · ") { "${it.kind} → ${it.screen}" }) }
+                row { ValueRow("Slide", liveroutes.routes.slide.pathname) }
+                row { ValueRow("Presenting", "${liveroutes.routes.showAt.params["at"] ?: "—"} · ${liveroutes.routes.showFollow.params["follow"] ?: "—"}") }
+                row { ValueRow("Tools", liveroutes.tools.joinToString(", ") { it.tool }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Rutas de archivos en vivo de agentes-chat (24 adiciones + UI en 4 clientes)
+
+`bdots_live_routes.rs` añade 16 helpers, 6 constantes y 2 tipos adaptados de `features/live-files/routes.ts` y
+`slides/routes.ts` de **agentes-chat** (Apache 2.0): dónde abren los archivos en vivo y sus marcas. La pantalla de cada
+tipo (hoja, diapositivas, lienzo, documento), los tipos que crea «Nuevo», su icono de línea y su SF Symbol, y la marca de
+la conversación de un archivo (imagen, vídeo, PDF o su tipo). La ruta propia de un archivo (con el mensaje desde el que se
+abrió, si lo hay), la de «quién está aquí», y las pantallas empujadas de una presentación: una diapositiva grande,
+presentar (desde una diapositiva o siguiendo a quien presenta, con su id de cliente), las palabras de un cuadro de texto o
+de una forma del lienzo, y los diseños para una diapositiva nueva o su nuevo aspecto. También los símbolos de las
+herramientas del editor. El endpoint `botInsights` añade el campo `liveroutes`; la sección «Live routes» se muestra en los
+cuatro clientes.
+
 ## Archivos en vivo de agentes-chat (20 adiciones + UI en 4 clientes)
 
 `bdots_live_room.rs` añade 10 helpers, 5 constantes y 5 tipos adaptados de `features/live-files/logic.ts` y

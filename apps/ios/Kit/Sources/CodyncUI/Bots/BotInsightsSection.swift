@@ -558,6 +558,10 @@ struct BotInsightsSection: View {
                     Text(liveroom.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Status")): \(liveroom.statuses.saved) · \(liveroom.statuses.saving) · \(liveroom.statuses.kept) · \(L10n.tr("Here")) \(liveroom.here.shown.map { $0.name }.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Where")): \(liveroom.wheres.range.label ?? liveroom.wheres.range.kind) · \(L10n.tr("Office")) \(liveroom.office.sheets) / \(liveroom.office.deck) / \(liveroom.office.word)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let liveroutes = insights.liveroutes
+                    Text(liveroutes.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Screens")): \(liveroutes.screens.map { $0.kind + " → " + $0.screen }.joined(separator: " · "))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Slide")): \(liveroutes.routes.slide.pathname) · \(L10n.tr("Presenting")) \(liveroutes.routes.showAt.params["at"] ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
