@@ -1054,6 +1054,14 @@ import com.codync.android.design.*
                 row { ValueRow("Cell", "${sheetedit.labels.cell} · ${sheetedit.labels.box}") }
                 row { ValueRow("Lines", (sheetedit.segments.size / 4).toString()) }
             }
+            val devicenotices = insights.devicenotices
+            CardSection("Device notices") {
+                row { Text(devicenotices.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Device", devicenotices.notices.join?.device ?: "—") }
+                row { ValueRow("Tool", devicenotices.notices.tool?.tool ?: "—") }
+                row { ValueRow("Waiting", devicenotices.waits.waiting?.device ?: "—") }
+                row { ValueRow("Hosts", devicenotices.devices.hosts.joinToString(", ").ifEmpty { "—" }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

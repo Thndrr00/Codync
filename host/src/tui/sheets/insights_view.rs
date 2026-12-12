@@ -1257,6 +1257,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let devicenotices = &data["devicenotices"];
+    if devicenotices.is_object() {
+        line(buf, &mut y, tr("Device notices").into_owned(), t.bold.patch(t.panel));
+        let line_text = devicenotices["line"].as_str().unwrap_or("");
+        let hosts = devicenotices["devices"]["hosts"].as_array().map_or(0, Vec::len);
+        line(buf, &mut y, format!("{line_text} - {hosts} hosts"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

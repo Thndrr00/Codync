@@ -488,6 +488,61 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightDeviceNotices {
+  headline: string
+  tone: string
+  icon: string
+  notices: {
+    join: InsightDeviceNotice | null
+    tool: InsightDeviceNotice | null
+    folder: InsightDeviceNotice | null
+    none: InsightDeviceNotice | null
+    known: boolean
+    other: boolean
+  }
+  waits: {
+    waiting: InsightDeviceWait | null
+    back: InsightDeviceWait | null
+    other: InsightDeviceWait | null
+  }
+  hrefs: { phone: string; machine: string; bad: string }
+  devices: {
+    foundPhone: string | null
+    foundComputer: string | null
+    hosts: string[]
+    hand: string | null
+    only: string | null
+    up: boolean
+    down: boolean
+  }
+  stages: { android: string[]; iphone: number[] }
+  steps: string[]
+  connect: { app: string | null; server: string | null; other: string | null; none: string | null }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDeviceNotice {
+  kind: string
+  requestId: string | null
+  phoneId: string | null
+  machineId: string | null
+  device: string
+  forUserId: string | null
+  doing: string | null
+  tool: string | null
+  path: string | null
+}
+
+export interface InsightDeviceWait {
+  runId: string | null
+  device: string
+  host: string | null
+  reason: string | null
+  lastSeenAt: string | null
+  over: boolean
+}
+
 export interface InsightSheetEdit {
   headline: string
   tone: string
@@ -5927,6 +5982,7 @@ export interface BotInsights {
   dashboardkinds: InsightDashboardKinds
   teamboard: InsightTeamBoard
   sheetedit: InsightSheetEdit
+  devicenotices: InsightDeviceNotices
   routines: InsightRoutine[]
   usage: {
     used: number

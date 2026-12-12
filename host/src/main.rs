@@ -94,6 +94,7 @@ mod bdots_dashboard_kinds;
 mod bdots_desk;
 mod bdots_desktop_frames;
 mod bdots_device_login;
+mod bdots_device_notices;
 mod bdots_devices;
 mod bdots_dictation;
 mod bdots_dictation_cleanup;

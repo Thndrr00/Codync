@@ -330,7 +330,8 @@ data class BotInsights(
     val agentedit: InsightAgentEdit = InsightAgentEdit(),
     val dashboardkinds: InsightDashboardKinds = InsightDashboardKinds(),
     val teamboard: InsightTeamBoard = InsightTeamBoard(),
-    val sheetedit: InsightSheetEdit = InsightSheetEdit(),    val routines: List<InsightRoutine> = emptyList(),
+    val sheetedit: InsightSheetEdit = InsightSheetEdit(),
+    val devicenotices: InsightDeviceNotices = InsightDeviceNotices(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -619,6 +620,58 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of device notices, waits and setup steps. */
+@Serializable
+data class InsightDeviceNotices(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val notices: Notices = Notices(), val waits: Waits = Waits(),
+    val hrefs: Hrefs = Hrefs(), val devices: Devices = Devices(),
+    val stages: Stages = Stages(), val steps: List<String> = emptyList(),
+    val connect: Connect = Connect(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Notice(
+        val kind: String = "", val requestId: String? = null, val phoneId: String? = null,
+        val machineId: String? = null, val device: String = "", val forUserId: String? = null,
+        val doing: String? = null, val tool: String? = null, val path: String? = null,
+    )
+
+    @Serializable
+    data class Wait(
+        val runId: String? = null, val device: String = "", val host: String? = null,
+        val reason: String? = null, val lastSeenAt: String? = null, val over: Boolean = false,
+    )
+
+    @Serializable
+    data class Notices(
+        val join: Notice? = null, val tool: Notice? = null, val folder: Notice? = null,
+        val none: Notice? = null, val known: Boolean = false, val other: Boolean = false,
+    )
+
+    @Serializable
+    data class Waits(val waiting: Wait? = null, val back: Wait? = null, val other: Wait? = null)
+
+    @Serializable
+    data class Hrefs(val phone: String = "", val machine: String = "", val bad: String = "")
+
+    @Serializable
+    data class Devices(
+        val foundPhone: String? = null, val foundComputer: String? = null,
+        val hosts: List<String> = emptyList(), val hand: String? = null,
+        val only: String? = null, val up: Boolean = false, val down: Boolean = false,
+    )
+
+    @Serializable
+    data class Stages(val android: List<String> = emptyList(), val iphone: List<Long> = emptyList())
+
+    @Serializable
+    data class Connect(
+        val app: String? = null, val server: String? = null,
+        val other: String? = null, val none: String? = null,
+    )
+}
 
 /** A host-computed summary of typing into a spreadsheet, its addresses and its lines. */
 @Serializable

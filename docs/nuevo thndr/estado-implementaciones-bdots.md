@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Dispositivos de agentes-chat (21 adiciones + UI en 4 clientes)
+
+`bdots_device_notices.rs` añade 12 helpers, 4 constantes y 5 tipos adaptados de `apps/mobile/src/features/devices/logic.ts`
+de **agentes-chat** (Apache 2.0): los avisos de dispositivo. Una notificación de dispositivo trae sus ids, el aparato
+(por su etiqueta, o el título del último mensaje), para quién trabaja el agente y qué está haciendo; el tool que hay que
+encender o la CLI que instalar solo donde toca, y la carpeta que espera un agente. Un run en espera de un dispositivo se
+lee de su meta (`deviceWait`, o `brainUnavailable` con `kind: "device"`) y deja de esperar cuando su estado sale de
+`waiting`. También: dónde está la página de un aparato (teléfono, computador o la lista, solo con un id seguro), qué
+computadores pueden tomar un teléfono de esta persona, cuál es el teléfono en la mano (el modelo de esta plataforma, o
+el único real), qué estados pueden tomar trabajo, los pasos de Android y de iPhone (con sus razones) y el `?kind=` de
+«Conectar un dispositivo». El endpoint `botInsights` añade el campo `devicenotices`; la sección «Device notices» se
+muestra en los cuatro clientes.
+
 ## Hoja de cálculo de agentes-chat (21 adiciones + UI en 4 clientes)
 
 `bdots_sheet_edit.rs` añade 15 helpers, 3 constantes y 3 tipos adaptados de

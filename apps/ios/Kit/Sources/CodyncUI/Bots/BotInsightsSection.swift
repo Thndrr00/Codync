@@ -542,6 +542,10 @@ struct BotInsightsSection: View {
                     Text(sheetedit.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Formula")): \(sheetedit.insert.text) → \(sheetedit.insert.swapped) · \(L10n.tr("Cell")) \(sheetedit.labels.cell)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Box")): \(sheetedit.labels.box) · \(L10n.tr("Lines")) \(sheetedit.segments.count / 4) · \(L10n.tr("Keys")) \(sheetedit.keys.count)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let devicenotices = insights.devicenotices
+                    Text(devicenotices.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Device")): \(devicenotices.notices.join?.device ?? "—") · \(L10n.tr("Tool")) \(devicenotices.notices.tool?.tool ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Waiting")): \(devicenotices.waits.waiting?.device ?? "—") · \(L10n.tr("Hosts")) \(devicenotices.devices.hosts.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

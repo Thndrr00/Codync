@@ -328,6 +328,7 @@ public struct BotInsights: Decodable, Sendable {
     public let dashboardkinds: InsightDashboardKinds
     public let teamboard: InsightTeamBoard
     public let sheetedit: InsightSheetEdit
+    public let devicenotices: InsightDeviceNotices
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -838,6 +839,78 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of device notices, waits and setup steps.
+public struct InsightDeviceNotices: Decodable, Sendable {
+    public struct Notice: Decodable, Sendable {
+        public let kind: String
+        public let requestId: String?
+        public let phoneId: String?
+        public let machineId: String?
+        public let device: String
+        public let forUserId: String?
+        public let doing: String?
+        public let tool: String?
+        public let path: String?
+    }
+    public struct Wait: Decodable, Sendable {
+        public let runId: String?
+        public let device: String
+        public let host: String?
+        public let reason: String?
+        public let lastSeenAt: String?
+        public let over: Bool
+    }
+    public struct Notices: Decodable, Sendable {
+        public let join: Notice?
+        public let tool: Notice?
+        public let folder: Notice?
+        public let none: Notice?
+        public let known: Bool
+        public let other: Bool
+    }
+    public struct Waits: Decodable, Sendable {
+        public let waiting: Wait?
+        public let back: Wait?
+        public let other: Wait?
+    }
+    public struct Hrefs: Decodable, Sendable {
+        public let phone: String
+        public let machine: String
+        public let bad: String
+    }
+    public struct Devices: Decodable, Sendable {
+        public let foundPhone: String?
+        public let foundComputer: String?
+        public let hosts: [String]
+        public let hand: String?
+        public let only: String?
+        public let up: Bool
+        public let down: Bool
+    }
+    public struct Stages: Decodable, Sendable {
+        public let android: [String]
+        public let iphone: [Int]
+    }
+    public struct Connect: Decodable, Sendable {
+        public let app: String?
+        public let server: String?
+        public let other: String?
+        public let none: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let notices: Notices
+    public let waits: Waits
+    public let hrefs: Hrefs
+    public let devices: Devices
+    public let stages: Stages
+    public let steps: [String]
+    public let connect: Connect
     public let line: String
     public let summary: [InsightSummaryRow]
 }
