@@ -488,6 +488,51 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightWaitingNow {
+  headline: string
+  tone: string
+  icon: string
+  kinds: string[]
+  icons: { kind: string; icon: string }[]
+  items: InsightWaitingItem[]
+  count: number
+  stack: { first: InsightWaitingItem | null; rest: number; stacked: boolean; faces: string[] }
+  words: { approvalVerb: string; questionChip: string; missionIcon: string }
+  threads: string[]
+  ended: string[]
+  finished: InsightFinishedItem[]
+  inbox: InsightFinishedItem[]
+  latest: InsightFinishedItem | null
+  dismissed: string | null
+  kept: number
+  greeting: { kind: string; finished: InsightFinishedItem | null; working: number | null }
+  fresh: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightWaitingItem {
+  key: string
+  kind: string
+  agentId: string | null
+  title: string
+  createdAt: number | null
+  expiresAt: number | null
+  weight: number
+  href: string | null
+  threadId: string | null
+  missionId: string | null
+}
+
+export interface InsightFinishedItem {
+  key: string
+  agentId: string
+  kind: string
+  what: string | null
+  at: number
+  href: string | null
+}
+
 export interface InsightChatPeek {
   headline: string
   tone: string
@@ -6291,6 +6336,7 @@ export interface BotInsights {
   liveroutes: InsightLiveRoutes
   toolreview: InsightToolReview
   chatpeek: InsightChatPeek
+  waitingnow: InsightWaitingNow
   routines: InsightRoutine[]
   usage: {
     used: number

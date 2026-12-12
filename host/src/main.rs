@@ -332,6 +332,7 @@ mod bdots_voice_settings;
 mod bdots_voice_text;
 mod bdots_voice_topics;
 mod bdots_voice_web;
+mod bdots_waiting_now;
 mod bdots_wake_phrase;
 mod bdots_wallpaper;
 mod bdots_wardrobe;

@@ -337,7 +337,8 @@ data class BotInsights(
     val liveroom: InsightLiveRoom = InsightLiveRoom(),
     val liveroutes: InsightLiveRoutes = InsightLiveRoutes(),
     val toolreview: InsightToolReview = InsightToolReview(),
-    val chatpeek: InsightChatPeek = InsightChatPeek(),    val routines: List<InsightRoutine> = emptyList(),
+    val chatpeek: InsightChatPeek = InsightChatPeek(),
+    val waitingnow: InsightWaitingNow = InsightWaitingNow(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -626,6 +627,48 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of what waits on you and what just finished. */
+@Serializable
+data class InsightWaitingNow(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val kinds: List<String> = emptyList(), val icons: List<Icon> = emptyList(),
+    val items: List<Item> = emptyList(), val count: Long = 0, val stack: Stack = Stack(),
+    val words: Words = Words(), val threads: List<String> = emptyList(),
+    val ended: List<String> = emptyList(), val finished: List<Finished> = emptyList(),
+    val inbox: List<Finished> = emptyList(), val latest: Finished? = null,
+    val dismissed: String? = null, val kept: Long = 0, val greeting: Greeting = Greeting(),
+    val fresh: Long = 0, val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Icon(val kind: String = "", val icon: String = "")
+
+    @Serializable
+    data class Item(
+        val key: String = "", val kind: String = "", val agentId: String? = null,
+        val title: String = "", val createdAt: Long? = null, val expiresAt: Long? = null,
+        val weight: Long = 0, val href: String? = null,
+        val threadId: String? = null, val missionId: String? = null,
+    )
+
+    @Serializable
+    data class Stack(
+        val first: Item? = null, val rest: Long = 0,
+        val stacked: Boolean = false, val faces: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Words(val approvalVerb: String = "", val questionChip: String = "", val missionIcon: String = "")
+
+    @Serializable
+    data class Finished(
+        val key: String = "", val agentId: String = "", val kind: String = "",
+        val what: String? = null, val at: Long = 0, val href: String? = null,
+    )
+
+    @Serializable
+    data class Greeting(val kind: String = "", val finished: Finished? = null, val working: Long? = null)
+}
 
 /** A host-computed summary of the agent and team peeking past a conversation's end. */
 @Serializable

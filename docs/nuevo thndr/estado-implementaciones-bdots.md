@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Esperas y novedades de agentes-chat (28 adiciones + UI en 4 clientes)
+
+`bdots_waiting_now.rs` añade 14 helpers, 3 constantes y 11 tipos adaptados de `features/chats/waiting.ts` y `chats/now.ts`
+de **agentes-chat** (Apache 2.0): lo que espera por ti y lo que acaba de terminar. La lista en un orden (peticiones, la
+que antes caduca, misiones y preguntas), con el peso de una misión (lo que espera dentro) y su enlace; el total; lo que
+espera en una misión o en uno de sus hilos; la forma de la tira (la primera, cuántas más, las caras siguientes) y las
+palabras de cada tipo. Y lo terminado: runs que dejaron de estar en curso y en los que el agente habló el último después
+de empezar (sin contar el computador ausente, una persona, una respuesta anterior o un DM ya leído), misiones y rutinas
+no leídas del inbox, la más nueva aún fresca y no descartada, lo guardado por clave (más nuevo primero, con tope) y la
+línea del saludo. Los tiempos llegan ya en milisegundos. Reutiliza `bdots_app_links` para el enlace de la conversación.
+El endpoint `botInsights` añade el campo `waitingnow`; la sección «Waiting now» se muestra en los cuatro clientes.
+
 ## Espiar bajo el chat de agentes-chat (28 adiciones + UI en 4 clientes)
 
 `bdots_chat_peek.rs` añade 14 helpers, 9 constantes y 5 tipos adaptados de `features/chat/peek.ts`,

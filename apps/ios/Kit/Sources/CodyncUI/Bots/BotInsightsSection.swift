@@ -570,6 +570,10 @@ struct BotInsightsSection: View {
                     Text(chatpeek.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Pull")): \(String(format: "%.0f", chatpeek.pull.past)) · \(L10n.tr("Who")) \(chatpeek.who.dm ?? chatpeek.who.last ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Team")): \(chatpeek.team.peekers.joined(separator: ", ")) · \(L10n.tr("Faces")) \(chatpeek.team.wide.faces)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let waitingnow = insights.waitingnow
+                    Text(waitingnow.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Waiting")): \(waitingnow.count) · \(waitingnow.stack.first?.title ?? "—") · \(L10n.tr("Greeting")) \(waitingnow.greeting.kind)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Finished")): \(waitingnow.finished.map { $0.what ?? $0.kind }.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

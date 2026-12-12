@@ -8865,6 +8865,11 @@ fn chat_peek_view() -> Value {
     crate::bdots_chat_peek::view()
 }
 
+/// What waits on you and what just finished, from agentes-chat's chats.
+fn waiting_now_view() -> Value {
+    crate::bdots_waiting_now::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9253,6 +9258,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "liveroutes": live_routes_view(),
         "toolreview": tool_review_view(),
         "chatpeek": chat_peek_view(),
+        "waitingnow": waiting_now_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -335,6 +335,7 @@ public struct BotInsights: Decodable, Sendable {
     public let liveroutes: InsightLiveRoutes
     public let toolreview: InsightToolReview
     public let chatpeek: InsightChatPeek
+    public let waitingnow: InsightWaitingNow
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -845,6 +846,70 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of what waits on you and what just finished.
+public struct InsightWaitingNow: Decodable, Sendable {
+    public struct Icon: Decodable, Sendable {
+        public let kind: String
+        public let icon: String
+    }
+    public struct Item: Decodable, Sendable {
+        public let key: String
+        public let kind: String
+        public let agentId: String?
+        public let title: String
+        public let createdAt: Int64?
+        public let expiresAt: Int64?
+        public let weight: Int
+        public let href: String?
+        public let threadId: String?
+        public let missionId: String?
+    }
+    public struct Stack: Decodable, Sendable {
+        public let first: Item?
+        public let rest: Int
+        public let stacked: Bool
+        public let faces: [String]
+    }
+    public struct Words: Decodable, Sendable {
+        public let approvalVerb: String
+        public let questionChip: String
+        public let missionIcon: String
+    }
+    public struct Finished: Decodable, Sendable {
+        public let key: String
+        public let agentId: String
+        public let kind: String
+        public let what: String?
+        public let at: Int64
+        public let href: String?
+    }
+    public struct Greeting: Decodable, Sendable {
+        public let kind: String
+        public let finished: Finished?
+        public let working: Int?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let kinds: [String]
+    public let icons: [Icon]
+    public let items: [Item]
+    public let count: Int
+    public let stack: Stack
+    public let words: Words
+    public let threads: [String]
+    public let ended: [String]
+    public let finished: [Finished]
+    public let inbox: [Finished]
+    public let latest: Finished?
+    public let dismissed: String?
+    public let kept: Int
+    public let greeting: Greeting
+    public let fresh: Int64
     public let line: String
     public let summary: [InsightSummaryRow]
 }
