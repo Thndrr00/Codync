@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Recordatorios de agentes-chat (21 adiciones + UI en 4 clientes)
+
+`bdots_reminders.rs` añade 14 helpers, 4 constantes y 3 tipos adaptados de `apps/mobile/src/features/reminders/logic.ts`
+de **agentes-chat** (Apache 2.0): «Lembrar», con la hora local del dispositivo como milisegundos desde la época más el
+desfase en minutos al este de UTC (nada aquí lee un reloj). Los tiempos rápidos («en una hora», «esta noche»,
+«mañana por la mañana»): esta noche es a las 19:00 y solo se ofrece mientras falte al menos un cuarto de hora; mañana
+por la mañana, a las 9:00. El paso de minutos va de 15 en 15 dando la vuelta al reloj (23:45 + 15 = 0:00); los días a
+elegir son hoy y los siguientes a medianoche local; el selector empieza dos horas después en punto, o mañana a las
+9:00 si eso ya es muy de noche. Las mismas comprobaciones del servidor antes de preguntar (en el futuro y como mucho un
+año por delante), la hora ISO con el desfase (`2026-10-17T22:30:00-03:00`) y el texto amable de cada código de error.
+El endpoint `botInsights` añade el campo `reminders`; la sección «Reminders» se muestra en los cuatro clientes.
+
 ## Barra inferior (dock) de agentes-chat (25 adiciones + UI en 4 clientes)
 
 `bdots_dock_places.rs` añade 10 helpers, 12 constantes y 3 tipos adaptados de `apps/mobile/src/features/dock/logic.ts`

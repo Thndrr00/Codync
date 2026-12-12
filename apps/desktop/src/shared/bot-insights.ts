@@ -488,6 +488,26 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightReminders {
+  headline: string
+  tone: string
+  icon: string
+  presets: { preset: string; at: number; day: number }[]
+  offered: boolean[]
+  step: { hour: number; minute: number }
+  stepBack: { hour: number; minute: number }
+  days: number[]
+  firstDay: number
+  default: { offset: number; time: { hour: number; minute: number } }
+  tomorrow: number
+  checks: { ok: string; past: string; tooFar: string }
+  iso: string
+  clock: string
+  errors: string[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightDockPlaces {
   headline: string
   tone: string
@@ -5637,6 +5657,7 @@ export interface BotInsights {
   screenviewport: InsightScreenViewport
   memberinvites: InsightMemberInvites
   dockplaces: InsightDockPlaces
+  reminders: InsightReminders
   routines: InsightRoutine[]
   usage: {
     used: number

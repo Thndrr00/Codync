@@ -319,6 +319,7 @@ public struct BotInsights: Decodable, Sendable {
     public let screenviewport: InsightScreenViewport
     public let memberinvites: InsightMemberInvites
     public let dockplaces: InsightDockPlaces
+    public let reminders: InsightReminders
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -829,6 +830,45 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the quick reminder times and the ISO time the server expects.
+public struct InsightReminders: Decodable, Sendable {
+    public struct Preset: Decodable, Sendable {
+        public let preset: String
+        public let at: Int64
+        public let day: Int64
+    }
+    public struct Step: Decodable, Sendable {
+        public let hour: Int64
+        public let minute: Int64
+    }
+    public struct DefaultPick: Decodable, Sendable {
+        public let offset: Int64
+        public let time: Step
+    }
+    public struct Checks: Decodable, Sendable {
+        public let ok: String
+        public let past: String
+        public let tooFar: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let presets: [Preset]
+    public let offered: [Bool]
+    public let step: Step
+    public let stepBack: Step
+    public let days: [Int64]
+    public let firstDay: Int64
+    public let `default`: DefaultPick
+    public let tomorrow: Int64
+    public let checks: Checks
+    public let iso: String
+    public let clock: String
+    public let errors: [String]
     public let line: String
     public let summary: [InsightSummaryRow]
 }

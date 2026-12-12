@@ -321,7 +321,8 @@ data class BotInsights(
     val codesessions: InsightCodeSessions = InsightCodeSessions(),
     val screenviewport: InsightScreenViewport = InsightScreenViewport(),
     val memberinvites: InsightMemberInvites = InsightMemberInvites(),
-    val dockplaces: InsightDockPlaces = InsightDockPlaces(),    val routines: List<InsightRoutine> = emptyList(),
+    val dockplaces: InsightDockPlaces = InsightDockPlaces(),
+    val reminders: InsightReminders = InsightReminders(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -610,6 +611,31 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the quick reminder times and the ISO time the server expects. */
+@Serializable
+data class InsightReminders(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val presets: List<Preset> = emptyList(), val offered: List<Boolean> = emptyList(),
+    val step: Step = Step(), val stepBack: Step = Step(),
+    val days: List<Long> = emptyList(), val firstDay: Long = 0,
+    val default: DefaultPick = DefaultPick(), val tomorrow: Long = 0,
+    val checks: Checks = Checks(), val iso: String = "", val clock: String = "",
+    val errors: List<String> = emptyList(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Preset(val preset: String = "", val at: Long = 0, val day: Long = 0)
+
+    @Serializable
+    data class Step(val hour: Long = 0, val minute: Long = 0)
+
+    @Serializable
+    data class DefaultPick(val offset: Long = 0, val time: Step = Step())
+
+    @Serializable
+    data class Checks(val ok: String = "", val past: String = "", val tooFar: String = "")
+}
 
 /** A host-computed summary of where the app's links go from the bottom toolbar. */
 @Serializable

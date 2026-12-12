@@ -982,6 +982,14 @@ import com.codync.android.design.*
                 row { ValueRow("Sheets", dockplaces.sheets.size.toString()) }
                 row { ValueRow("Place", dockplaces.places.here.kind) }
             }
+            val reminders = insights.reminders
+            CardSection("Reminders") {
+                row { Text(reminders.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Quick times", reminders.presets.joinToString(", ") { it.preset }.ifEmpty { "—" }) }
+                row { ValueRow("Clock", reminders.clock) }
+                row { ValueRow("Stepper", "%02d:%02d".format(reminders.step.hour, reminders.step.minute)) }
+                row { ValueRow("ISO", reminders.iso) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
