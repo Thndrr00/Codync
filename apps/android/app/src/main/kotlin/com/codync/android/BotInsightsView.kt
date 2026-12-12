@@ -974,6 +974,14 @@ import com.codync.android.design.*
                 row { ValueRow("Addresses", memberinvites.addresses.size.toString()) }
                 row { ValueRow("Link", memberinvites.link ?: "—") }
             }
+            val dockplaces = insights.dockplaces
+            CardSection("Dock places") {
+                row { Text(dockplaces.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Tabs", dockplaces.dock.joinToString(", ")) }
+                row { ValueRow("Menu", dockplaces.menu.joinToString(", ")) }
+                row { ValueRow("Sheets", dockplaces.sheets.size.toString()) }
+                row { ValueRow("Place", dockplaces.places.here.kind) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

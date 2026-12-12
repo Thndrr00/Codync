@@ -502,6 +502,10 @@ struct BotInsightsSection: View {
                     Text(memberinvites.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Pending")): \(memberinvites.pending) · \(L10n.tr("Addresses")) \(memberinvites.addresses.count)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Inviters")): \(memberinvites.inviters.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let dockplaces = insights.dockplaces
+                    Text(dockplaces.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Tabs")): \(dockplaces.dock.joined(separator: ", ")) · \(L10n.tr("Sheets")) \(dockplaces.sheets.count)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Menu")): \(dockplaces.menu.joined(separator: ", ")) · \(L10n.tr("Place")) \(dockplaces.places.here.kind)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

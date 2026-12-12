@@ -318,6 +318,7 @@ public struct BotInsights: Decodable, Sendable {
     public let codesessions: InsightCodeSessions
     public let screenviewport: InsightScreenViewport
     public let memberinvites: InsightMemberInvites
+    public let dockplaces: InsightDockPlaces
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -828,6 +829,63 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of where the app's links go from the bottom toolbar.
+public struct InsightDockPlaces: Decodable, Sendable {
+    public struct LinkPair: Decodable, Sendable {
+        public let section: String
+        public let href: String
+    }
+    public struct Named: Decodable, Sendable {
+        public let section: String
+        public let key: String
+    }
+    public struct SectionRef: Decodable, Sendable {
+        public let sheet: String
+        public let preview: String
+        public let route: String
+        public let groups: [String]
+    }
+    public struct Conversation: Decodable, Sendable {
+        public let channelId: String
+        public let threadId: String?
+    }
+    public struct Place: Decodable, Sendable {
+        public let kind: String
+        public let path: String?
+        public let push: Bool?
+        public let section: String?
+    }
+    public struct Places: Decodable, Sendable {
+        public let here: Place
+        public let another: Place
+        public let docked: Place
+        public let tab: Place
+        public let grouped: Bool
+        public let inside: Place
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let dock: [String]
+    public let menu: [String]
+    public let sheets: [String]
+    public let hrefs: [LinkPair]
+    public let labels: [Named]
+    public let titles: [Named]
+    public let section: SectionRef
+    public let path: String
+    public let withPath: String
+    public let objectPath: String
+    public let conversation: Conversation?
+    public let objectConversation: Conversation?
+    public let route: Conversation?
+    public let places: Places
+    public let same: Bool
+    public let roots: [String]
     public let line: String
     public let summary: [InsightSummaryRow]
 }

@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Barra inferior (dock) de agentes-chat (25 adiciones + UI en 4 clientes)
+
+`bdots_dock_places.rs` añade 10 helpers, 12 constantes y 3 tipos adaptados de `apps/mobile/src/features/dock/logic.ts`
+de **agentes-chat** (Apache 2.0): los lugares que alcanza la barra inferior del sistema. Las raíces con barra y lo que
+abre su menú, cada uno en una hoja sobre Chats (con Miembros y Conectores en su grupo); la hoja de una sección (la de
+la app o la de una build de medición, con su consulta); el símbolo de «los lugares»; los dos grupos de pantallas
+(`(main)` y `(sheet)`) y la ruta de una sección. Un enlace se lee como ruta con su consulta o como objeto con sus
+parámetros: su camino, y cambiarlo conservando consulta y parámetros. Una **conversación** es su canal y su hilo (el
+hilo igual al canal es el canal); se lee de una ruta o de un enlace (`/chat/<id>` o `/chat/[channelId]`). Y **a dónde
+va un enlace**: si ya nombra su grupo, tal cual; acoplada la barra, la raíz de una sección abre su hoja; con una hoja
+abierta, una conversación abre bajo las hojas y cierra la hoja (la misma que está delante la cierra encima, y otra
+sale de la hoja y se empuja desde abajo), y una raíz de pestaña sale de la hoja. El endpoint `botInsights` añade el
+campo `dockplaces`; la sección «Dock places» se muestra en los cuatro clientes.
+
 ## Miembros e invitaciones de agentes-chat (26 adiciones + UI en 4 clientes)
 
 `bdots_member_invites.rs` añade 22 helpers, 1 constante y 3 structs adaptados de

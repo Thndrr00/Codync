@@ -488,6 +488,37 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightDockPlaces {
+  headline: string
+  tone: string
+  icon: string
+  dock: string[]
+  menu: string[]
+  sheets: string[]
+  hrefs: { section: string; href: string }[]
+  labels: { section: string; key: string }[]
+  titles: { section: string; key: string }[]
+  section: { sheet: string; preview: string; route: string; groups: string[] }
+  path: string
+  withPath: string
+  objectPath: string
+  conversation: { channelId: string; threadId: string | null } | null
+  objectConversation: { channelId: string; threadId: string | null } | null
+  route: { channelId: string; threadId: string | null } | null
+  places: {
+    here: { kind: string; path?: string; push?: boolean; section?: string }
+    another: { kind: string; path?: string; push?: boolean; section?: string }
+    docked: { kind: string; path?: string; push?: boolean; section?: string }
+    tab: { kind: string; path?: string; push?: boolean; section?: string }
+    grouped: boolean
+    inside: { kind: string }
+  }
+  same: boolean
+  roots: string[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightMemberInvites {
   headline: string
   tone: string
@@ -5605,6 +5636,7 @@ export interface BotInsights {
   codesessions: InsightCodeSessions
   screenviewport: InsightScreenViewport
   memberinvites: InsightMemberInvites
+  dockplaces: InsightDockPlaces
   routines: InsightRoutine[]
   usage: {
     used: number

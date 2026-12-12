@@ -8780,6 +8780,11 @@ fn member_invites_view() -> Value {
     crate::bdots_member_invites::view()
 }
 
+/// Where the app's links go from the bottom toolbar, from agentes-chat's dock logic.
+fn dock_places_view() -> Value {
+    crate::bdots_dock_places::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9151,6 +9156,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "codesessions": code_sessions_view(),
         "screenviewport": screen_viewport_view(),
         "memberinvites": member_invites_view(),
+        "dockplaces": dock_places_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -1167,6 +1167,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let dockplaces = &data["dockplaces"];
+    if dockplaces.is_object() {
+        line(buf, &mut y, tr("Dock places").into_owned(), t.bold.patch(t.panel));
+        let line_text = dockplaces["line"].as_str().unwrap_or("");
+        let kind = dockplaces["places"]["here"]["kind"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {kind}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

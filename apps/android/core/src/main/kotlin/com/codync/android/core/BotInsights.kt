@@ -320,7 +320,8 @@ data class BotInsights(
     val voicegesture: InsightVoiceGesture = InsightVoiceGesture(),
     val codesessions: InsightCodeSessions = InsightCodeSessions(),
     val screenviewport: InsightScreenViewport = InsightScreenViewport(),
-    val memberinvites: InsightMemberInvites = InsightMemberInvites(),    val routines: List<InsightRoutine> = emptyList(),
+    val memberinvites: InsightMemberInvites = InsightMemberInvites(),
+    val dockplaces: InsightDockPlaces = InsightDockPlaces(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -609,6 +610,49 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of where the app's links go from the bottom toolbar. */
+@Serializable
+data class InsightDockPlaces(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val dock: List<String> = emptyList(), val menu: List<String> = emptyList(),
+    val sheets: List<String> = emptyList(), val hrefs: List<LinkPair> = emptyList(),
+    val labels: List<Named> = emptyList(), val titles: List<Named> = emptyList(),
+    val section: SectionRef = SectionRef(), val path: String = "",
+    val withPath: String = "", val objectPath: String = "",
+    val conversation: Conversation? = null, val objectConversation: Conversation? = null,
+    val route: Conversation? = null, val places: Places = Places(),
+    val same: Boolean = false, val roots: List<String> = emptyList(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class LinkPair(val section: String = "", val href: String = "")
+
+    @Serializable
+    data class Named(val section: String = "", val key: String = "")
+
+    @Serializable
+    data class SectionRef(
+        val sheet: String = "", val preview: String = "",
+        val route: String = "", val groups: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Conversation(val channelId: String = "", val threadId: String? = null)
+
+    @Serializable
+    data class Place(
+        val kind: String = "", val path: String? = null,
+        val push: Boolean? = null, val section: String? = null,
+    )
+
+    @Serializable
+    data class Places(
+        val here: Place = Place(), val another: Place = Place(),
+        val docked: Place = Place(), val tab: Place = Place(),
+        val grouped: Boolean = false, val inside: Place = Place(),
+    )
+}
 
 /** A host-computed summary of members and their invitations on the phone. */
 @Serializable
