@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Tu cuenta de agentes-chat (29 adiciones + UI en 4 clientes)
+
+`bdots_me.rs` añade 15 helpers, 3 constantes y 11 tipos adaptados de `apps/mobile/src/features/me/logic.ts` de
+**agentes-chat** (Apache 2.0): «Você». El formulario de la cuenta: el @ se guarda en minúsculas, sin espacios y sin la
+arroba inicial, y vale de 2 a 32 caracteres (el primero letra o dígito en minúscula, el resto además `-` y `_`); el
+formulario dice si falta el nombre o el @ no vale, y OK solo manda lo que cambió (el nombre a la cuenta, el @ y la zona
+al espacio, y la zona puede volver a la del espacio). Los códigos del servidor para el @ se traducen a nuestras palabras.
+La foto que se sube decide su tipo por los **bytes** primero (JPEG, PNG o WebP), luego por el tipo declarado y el
+nombre; la base64 tiene su tope. «N contigo» cuenta los issues abiertos (ni hechos ni cancelados) de los que soy
+asignado. También: la última conversación de cada espacio guardada en el teléfono, el enlace que abre una conversación,
+las conversaciones en las que estoy (mis canales y mis DMs), **qué abre la app al arrancar** (el canal elegido si estoy
+en él, o donde estaba en cualquier dispositivo, o Conversas), cuántos espacios hay más y en cuántos servidores, y si el
+servidor ofrece afiliados. El endpoint `botInsights` añade el campo `accountform`; la sección «Your account» se muestra
+en los cuatro clientes.
+
 ## Constelación de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_constellation.rs` añade 16 helpers, 3 constantes y 11 tipos adaptados de

@@ -1006,6 +1006,14 @@ import com.codync.android.design.*
                 row { ValueRow("Wiki stars", constellation.wiki.stars.size.toString()) }
                 row { ValueRow("Strongest", "${constellation.strongest.stars} ★ · ${constellation.strongest.links} links") }
             }
+            val accountform = insights.accountform
+            CardSection("Your account") {
+                row { Text(accountform.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Handle", "@${accountform.handles.normalized}") }
+                row { ValueRow("Name", accountform.changes.name ?: "—") }
+                row { ValueRow("Timezone", accountform.changes.timezone ?: "—") }
+                row { ValueRow("Issues", accountform.issues.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

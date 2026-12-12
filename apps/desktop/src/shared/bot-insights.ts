@@ -488,6 +488,45 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightAccountForm {
+  headline: string
+  tone: string
+  icon: string
+  handles: {
+    normalized: string
+    valid: boolean
+    short: boolean
+    long: boolean
+    spaced: boolean
+  }
+  problems: { ok: string | null; empty: string | null; bad: string | null }
+  changes: {
+    name: string | null
+    handle: string | null
+    timezone: string | null
+    timezoneChanged: boolean
+  }
+  errors: { invalid: string | null; taken: string | null; agent: string | null; other: string | null }
+  photos: {
+    jpeg: string
+    png: string
+    webp: string
+    typed: string
+    fallback: string
+    max: number
+  }
+  issues: number
+  places: Record<string, string>
+  withPlace: string
+  channel: string | null
+  start: { channel: string | null; last: string | null; newest: string | null; home: string | null }
+  conversations: string[]
+  workspaces: { others: number; servers: number }
+  referrals: { yes: boolean; empty: boolean; none: boolean }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightConstellation {
   headline: string
   tone: string
@@ -5720,6 +5759,7 @@ export interface BotInsights {
   reminders: InsightReminders
   wiki: InsightWiki
   constellation: InsightConstellation
+  accountform: InsightAccountForm
   routines: InsightRoutine[]
   usage: {
     used: number

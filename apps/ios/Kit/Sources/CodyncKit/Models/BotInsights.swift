@@ -322,6 +322,7 @@ public struct BotInsights: Decodable, Sendable {
     public let reminders: InsightReminders
     public let wiki: InsightWiki
     public let constellation: InsightConstellation
+    public let accountform: InsightAccountForm
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -832,6 +833,75 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the account form and where the app starts.
+public struct InsightAccountForm: Decodable, Sendable {
+    public struct Handles: Decodable, Sendable {
+        public let normalized: String
+        public let valid: Bool
+        public let short: Bool
+        public let long: Bool
+        public let spaced: Bool
+    }
+    public struct Problems: Decodable, Sendable {
+        public let ok: String?
+        public let empty: String?
+        public let bad: String?
+    }
+    public struct Changes: Decodable, Sendable {
+        public let name: String?
+        public let handle: String?
+        public let timezone: String?
+        public let timezoneChanged: Bool
+    }
+    public struct Errors: Decodable, Sendable {
+        public let invalid: String?
+        public let taken: String?
+        public let agent: String?
+        public let other: String?
+    }
+    public struct Photos: Decodable, Sendable {
+        public let jpeg: String
+        public let png: String
+        public let webp: String
+        public let typed: String
+        public let fallback: String
+        public let max: Int
+    }
+    public struct Start: Decodable, Sendable {
+        public let channel: String?
+        public let last: String?
+        public let newest: String?
+        public let home: String?
+    }
+    public struct Workspaces: Decodable, Sendable {
+        public let others: Int
+        public let servers: Int
+    }
+    public struct Referrals: Decodable, Sendable {
+        public let yes: Bool
+        public let empty: Bool
+        public let none: Bool
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let handles: Handles
+    public let problems: Problems
+    public let changes: Changes
+    public let errors: Errors
+    public let photos: Photos
+    public let issues: Int
+    public let places: [String: String]
+    public let withPlace: String
+    public let channel: String?
+    public let start: Start
+    public let conversations: [String]
+    public let workspaces: Workspaces
+    public let referrals: Referrals
     public let line: String
     public let summary: [InsightSummaryRow]
 }

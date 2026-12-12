@@ -324,7 +324,8 @@ data class BotInsights(
     val dockplaces: InsightDockPlaces = InsightDockPlaces(),
     val reminders: InsightReminders = InsightReminders(),
     val wiki: InsightWiki = InsightWiki(),
-    val constellation: InsightConstellation = InsightConstellation(),    val routines: List<InsightRoutine> = emptyList(),
+    val constellation: InsightConstellation = InsightConstellation(),
+    val accountform: InsightAccountForm = InsightAccountForm(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -613,6 +614,59 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the account form and where the app starts. */
+@Serializable
+data class InsightAccountForm(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val handles: Handles = Handles(), val problems: Problems = Problems(),
+    val changes: Changes = Changes(), val errors: Errors = Errors(),
+    val photos: Photos = Photos(), val issues: Long = 0,
+    val places: Map<String, String> = emptyMap(), val withPlace: String = "",
+    val channel: String? = null, val start: Start = Start(),
+    val conversations: List<String> = emptyList(), val workspaces: Workspaces = Workspaces(),
+    val referrals: Referrals = Referrals(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Handles(
+        val normalized: String = "", val valid: Boolean = false,
+        val short: Boolean = false, val long: Boolean = false, val spaced: Boolean = false,
+    )
+
+    @Serializable
+    data class Problems(val ok: String? = null, val empty: String? = null, val bad: String? = null)
+
+    @Serializable
+    data class Changes(
+        val name: String? = null, val handle: String? = null,
+        val timezone: String? = null, val timezoneChanged: Boolean = false,
+    )
+
+    @Serializable
+    data class Errors(
+        val invalid: String? = null, val taken: String? = null,
+        val agent: String? = null, val other: String? = null,
+    )
+
+    @Serializable
+    data class Photos(
+        val jpeg: String = "", val png: String = "", val webp: String = "",
+        val typed: String = "", val fallback: String = "", val max: Long = 0,
+    )
+
+    @Serializable
+    data class Start(
+        val channel: String? = null, val last: String? = null,
+        val newest: String? = null, val home: String? = null,
+    )
+
+    @Serializable
+    data class Workspaces(val others: Long = 0, val servers: Long = 0)
+
+    @Serializable
+    data class Referrals(val yes: Boolean = false, val empty: Boolean = false, val none: Boolean = false)
+}
 
 /** A host-computed summary of the team's memory and wiki skies. */
 @Serializable

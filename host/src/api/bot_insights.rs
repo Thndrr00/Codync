@@ -8800,6 +8800,11 @@ fn constellation_view() -> Value {
     crate::bdots_constellation::view()
 }
 
+/// The account form, photo type and start place, from agentes-chat's me logic.
+fn account_form_view() -> Value {
+    crate::bdots_me::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9175,6 +9180,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "reminders": reminders_view(),
         "wiki": wiki_view(),
         "constellation": constellation_view(),
+        "accountform": account_form_view(),
         "description": description,
         "model": model,
         "provider": provider,
