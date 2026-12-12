@@ -174,7 +174,8 @@ public struct WhatsAppSheet: View {
     }
 
     private var bots: [(id: String, label: String)] {
-        store.bots.values.filter { !$0.deleted }
+        // Deleted bots are removed from `bots` by the host's `botDeleted` event, so none need filtering here.
+        store.bots.values
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }.map { ($0.id, $0.name) }
     }
 

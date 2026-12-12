@@ -1,0 +1,5887 @@
+// The read-only bdots-inspired insights a host serves for one bot. The host computes every value;
+// clients only render it.
+
+export interface InsightInputSteps {
+  headline: string
+  tone: string
+  icon: string
+  steps: number
+  typed: string
+  count: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMcpRemote {
+  headline: string
+  tone: string
+  icon: string
+  servers: number
+  tools: number
+  signedIn: number
+  secure: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightComposio {
+  headline: string
+  tone: string
+  icon: string
+  signedIn: boolean
+  tools: number
+  text: string
+  failed: boolean
+  expiresAt: number | null
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightComputerRules {
+  headline: string
+  tone: string
+  icon: string
+  actions: number
+  browsers: number
+  app: string
+  masked: string
+  line: string
+  wait: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightStorage {
+  headline: string
+  tone: string
+  icon: string
+  spaces: number
+  stale: number
+  kept: number
+  freed: string
+  share: number
+  sweep: string
+  cleaned: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightGroups {
+  headline: string
+  tone: string
+  icon: string
+  members: number
+  mentions: number
+  answering: number
+  lead: string
+  paused: boolean
+  tile: number
+  preview: string
+  reply: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightFocusedWindow {
+  headline: string
+  tone: string
+  icon: string
+  app: string
+  title: string
+  own: boolean
+  answer: number
+  apps: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAgentUpdates {
+  headline: string
+  tone: string
+  icon: string
+  agents: number
+  available: number
+  current: string
+  latest: string
+  kind: string
+  via: string
+  source: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDirectApps {
+  headline: string
+  tone: string
+  icon: string
+  apps: number
+  open: number
+  tools: number
+  ranked: number
+  best: string
+  owned: string
+  slug: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPairGrants {
+  headline: string
+  tone: string
+  icon: string
+  kept: number
+  cap: number
+  full: number
+  left: string
+  refused: boolean
+  soonest: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightOutsideApi {
+  headline: string
+  tone: string
+  icon: string
+  keys: number
+  mcp: boolean
+  tailscale: boolean
+  isPublic: boolean
+  url: string
+  hint: string
+  hash: string
+  idle: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightLinkedComputer {
+  headline: string
+  tone: string
+  icon: string
+  linked: boolean
+  name: string
+  since: number
+  allowed: number
+  kind: string
+  inside: boolean
+  max: number
+  refused: boolean
+  inbox: string
+  file: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightScreenControl {
+  headline: string
+  tone: string
+  icon: string
+  held: boolean
+  mine: boolean
+  canTake: boolean
+  via: string
+  left: number
+  idle: number
+  refused: boolean
+  text: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightWindowRows {
+  headline: string
+  tone: string
+  icon: string
+  rows: number
+  known: number
+  changes: number
+  max: number
+  text: string
+  line: string
+  shown: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMemoryEmbed {
+  headline: string
+  tone: string
+  icon: string
+  dims: number
+  tokens: number
+  mask: number
+  similarity: number
+  ranked: number
+  preview: string
+  kind: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightModelCatalog {
+  headline: string
+  tone: string
+  icon: string
+  models: number
+  batches: number
+  stale: boolean
+  defaultModel: string | null
+  route: string
+  line: string
+  version: string | null
+  own: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightGlobalDefaults {
+  headline: string
+  tone: string
+  icon: string
+  follows: number
+  fields: number
+  sameModel: boolean
+  mode: string
+  provider: string
+  kept: number
+  dropped: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDictationFlow {
+  headline: string
+  tone: string
+  icon: string
+  words: number
+  rate: number
+  saved: number
+  streak: number
+  snippets: number
+  short: string
+  line: string
+  text: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightVoiceFollowup {
+  headline: string
+  tone: string
+  icon: string
+  last: string
+  reversible: string | null
+  repeat: string | null
+  undo: string | null
+  leads: number
+  remembered: number
+  targets: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightReleasePick {
+  headline: string
+  tone: string
+  icon: string
+  version: string
+  current: string
+  newer: boolean
+  headlineText: string | null
+  size: number
+  canReplace: boolean
+  announced: boolean
+  host: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightFocusClock {
+  headline: string
+  tone: string
+  icon: string
+  phase: string
+  paused: boolean
+  clock: string
+  left: number | null
+  work: number
+  rest: number
+  stretched: boolean
+  pausedClock: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDictationKeys {
+  headline: string
+  tone: string
+  icon: string
+  phase: string
+  active: boolean
+  hold: number
+  doubleTap: number
+  locked: string
+  down: string
+  problem: string
+  bands: number
+  bins: number
+  modifier: number | null
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPillSessions {
+  headline: string
+  tone: string
+  icon: string
+  live: number
+  working: number
+  scope: string
+  card: string
+  owner: string | null
+  silence: number
+  turnSilence: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDictationStats {
+  headline: string
+  tone: string
+  icon: string
+  period: string
+  label: string
+  days: number | null
+  words: number
+  wordsText: string
+  dictations: number
+  saved: string
+  apps: number
+  topApp: string | null
+  topShare: number | null
+  next: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDictationLanes {
+  headline: string
+  tone: string
+  icon: string
+  lanes: number
+  automatic: number
+  best: string | null
+  confidence: number
+  chosen: boolean
+  text: string
+  listen: boolean
+  joined: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightEchoFilter {
+  headline: string
+  tone: string
+  icon: string
+  kept: number
+  removed: number
+  lag: number | null
+  gain: number | null
+  frames: number
+  margin: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMailTriage {
+  headline: string
+  tone: string
+  icon: string
+  action: string | null
+  reason: string | null
+  junk: string | null
+  banned: string | null
+  vip: string | null
+  needsText: boolean
+  query: number[]
+  matched: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightIslandPlacement {
+  headline: string
+  tone: string
+  icon: string
+  placement: string
+  corner: boolean
+  pills: number
+  origin: { x: number; y: number }
+  island: { x: number; y: number; width: number; height: number }
+  arc: { x: number; y: number }
+  snap: string | null
+  tile: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightFocusDisplay {
+  headline: string
+  tone: string
+  icon: string
+  phase: string
+  paused: boolean
+  pill: string
+  banner: string | null
+  stale: string | null
+  percent: number
+  pausedLine: string
+  polling: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightVoicePick {
+  headline: string
+  tone: string
+  icon: string
+  voice: string | null
+  gender: string | null
+  quality: string
+  count: number
+  available: boolean
+  label: string | null
+  usable: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightLinkAdmission {
+  headline: string
+  tone: string
+  icon: string
+  slots: number
+  free: number
+  strangers: number
+  strangersFree: number
+  known: string
+  pressure: string
+  hurried: boolean
+  firstWait: string | null
+  perAddress: number
+  refused: boolean
+  full: boolean
+  admitLine: string
+  ticket: { address: string; stranger: boolean; wait: number; label: string } | null
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightServerPlaces {
+  headline: string
+  tone: string
+  icon: string
+  place: string
+  server: string
+  host: string
+  slug: string
+  prefix: string
+  signedIn: string[]
+  accounts: { place: string; id: string; name: string; email: string }[]
+  name: string
+  cookie: string
+  otherCookie: string
+  plan: { moves: boolean; signOut: boolean; token: string | null }
+  pushed: { kind: string; place: string | null }
+  twin: string | null
+  shared: string[]
+  after: string | null
+  returnTo: string | null
+  slot: string | null
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDashboardKinds {
+  headline: string
+  tone: string
+  icon: string
+  note: { text: string; none: string }
+  snap: { tall: number; short: number; none: number }
+  mosaic: ({ wide: string } | { left: string[]; right: string[] })[]
+  rank: number[]
+  funnel: { label: string; value: number; kept: number; lost: number; went: number | null }[]
+  parts: { label: string; value: number; share: number; pct: number }[]
+  densities: { parts: number[]; days: number[] }
+  grid: {
+    weeks: number
+    cells: { week: number; day: number; level: number; value: number; today: boolean }[]
+    months: { week: number; month: number }[]
+  }
+  narrow: { weeks: number; cells: number }
+  fit: number
+  ticks: { ok: string; slow: string; down: string }
+  sizes: { two: number; three: number; four: number; half: number; wide: number }
+  parsed: { day: number | null; bad: number | null }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAgentEdit {
+  headline: string
+  tone: string
+  icon: string
+  colors: string[]
+  eyes: string[]
+  accessories: string[]
+  looks: {
+    fallback: InsightAgentLook
+    preset: InsightAgentLook
+    custom: string | null
+    bad: string | null
+    same: boolean
+    shuffled: InsightAgentLook
+  }
+  fields: { admin: string[]; owner: string[]; viewer: string[] }
+  changes: {
+    name: string | null
+    handle: string | null
+    role: string | null
+    instructions: string | null
+    look: InsightAgentLook | null
+    consultable: boolean | null
+  } | null
+  handles: { ok: string | null; empty: string | null; format: string | null; taken: string | null }
+  steps: {
+    blocked: boolean[]
+    first: string | null
+    ready: string | null
+    next: string | null
+    reviewNext: string | null
+    position: { step: number; total: number } | null
+    backwards: { step: number; total: number } | null
+    href: string
+  }
+  depth: number
+  importMarks: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAgentLook {
+  color: string
+  eyes: string
+  accessory: string
+}
+
+export interface InsightColorPick {
+  headline: string
+  tone: string
+  icon: string
+  colors: {
+    red: InsightColor
+    green: InsightColor
+    blue: InsightColor
+    gray: InsightColor
+  }
+  parsed: { sharp: string | null; bare: string | null; bad: string | null }
+  mix: { half: string; quarter: string }
+  luminance: { white: number; black: number; red: number }
+  tiles: {
+    red: InsightColorTones
+    blue: InsightColorTones
+    white: InsightColorTones
+    redReadable: boolean
+    whiteReadable: boolean
+  }
+  roundTrip: { red: string; green: string }
+  steps: { bottom: number; top: number; step: number }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightColor {
+  hex: string
+  hsv: { h: number; s: number; v: number }
+  hsl?: { h: number; s: number; l: number }
+  luminance?: number
+}
+
+export interface InsightColorTones {
+  top: string
+  bottom: string
+}
+
+export interface InsightAccountForm {
+  headline: string
+  tone: string
+  icon: string
+  handles: {
+    normalized: string
+    valid: boolean
+    short: boolean
+    long: boolean
+    spaced: boolean
+  }
+  problems: { ok: string | null; empty: string | null; bad: string | null }
+  changes: {
+    name: string | null
+    handle: string | null
+    timezone: string | null
+    timezoneChanged: boolean
+  }
+  errors: { invalid: string | null; taken: string | null; agent: string | null; other: string | null }
+  photos: {
+    jpeg: string
+    png: string
+    webp: string
+    typed: string
+    fallback: string
+    max: number
+  }
+  issues: number
+  places: Record<string, string>
+  withPlace: string
+  channel: string | null
+  start: { channel: string | null; last: string | null; newest: string | null; home: string | null }
+  conversations: string[]
+  workspaces: { others: number; servers: number }
+  referrals: { yes: boolean; empty: boolean; none: boolean }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightConstellation {
+  headline: string
+  tone: string
+  icon: string
+  memory: InsightStarMap
+  wiki: InsightStarMap
+  pages: InsightStarMap
+  mostLinked: string | null
+  links: Record<string, number>
+  outOf: string[]
+  strongest: { stars: number; links: number }
+  fit: { id: string; x: number; y: number }[]
+  around: { stars: number; links: number }
+  named: string[]
+  world: { one: number; hundred: number }
+  pixels: { x: number; y: number }[]
+  ring: { x: number; y: number }[]
+  frame: { zoom: number; center: { x: number; y: number } }
+  sprites: { star: number; memory: number; agent: number }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightStarMap {
+  stars: {
+    id: string
+    kind: string
+    title: string
+    agentId: string | null
+    folder: string | null
+    weight: number
+  }[]
+  links: { from: string; to: string; recent: boolean }[]
+}
+
+export interface InsightWiki {
+  headline: string
+  tone: string
+  icon: string
+  home: {
+    pinned: string[]
+    recent: string[]
+    folders: { name: string; path: string; count: number }[]
+    pages: string[]
+  }
+  folder: { folders: { name: string; path: string; count: number }[]; pages: string[] }
+  search: string[]
+  suggest: string[]
+  runs: { kind: string; text?: string; title?: string; label?: string }[]
+  token: { title: string; label: string }
+  slug: { ok: boolean; bad: boolean; decoded: string | null; refused: string | null }
+  folders: string[]
+  recents: Record<string, string[]>
+  continueWith: string[]
+  withoutTitle: string
+  count: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightReminders {
+  headline: string
+  tone: string
+  icon: string
+  presets: { preset: string; at: number; day: number }[]
+  offered: boolean[]
+  step: { hour: number; minute: number }
+  stepBack: { hour: number; minute: number }
+  days: number[]
+  firstDay: number
+  default: { offset: number; time: { hour: number; minute: number } }
+  tomorrow: number
+  checks: { ok: string; past: string; tooFar: string }
+  iso: string
+  clock: string
+  errors: string[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDockPlaces {
+  headline: string
+  tone: string
+  icon: string
+  dock: string[]
+  menu: string[]
+  sheets: string[]
+  hrefs: { section: string; href: string }[]
+  labels: { section: string; key: string }[]
+  titles: { section: string; key: string }[]
+  section: { sheet: string; preview: string; route: string; groups: string[] }
+  path: string
+  withPath: string
+  objectPath: string
+  conversation: { channelId: string; threadId: string | null } | null
+  objectConversation: { channelId: string; threadId: string | null } | null
+  route: { channelId: string; threadId: string | null } | null
+  places: {
+    here: { kind: string; path?: string; push?: boolean; section?: string }
+    another: { kind: string; path?: string; push?: boolean; section?: string }
+    docked: { kind: string; path?: string; push?: boolean; section?: string }
+    tab: { kind: string; path?: string; push?: boolean; section?: string }
+    grouped: boolean
+    inside: { kind: string }
+  }
+  same: boolean
+  roots: string[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMemberInvites {
+  headline: string
+  tone: string
+  icon: string
+  ordered: string[]
+  focused: string[]
+  actions: { mine: string[]; other: string[]; none: string[] }
+  inviters: string[]
+  pending: number
+  listed: number[]
+  roles: string[]
+  ownerRoles: string[]
+  words: string[]
+  noEmail: string[]
+  addresses: { email: string; valid: boolean }[]
+  states: string[]
+  left: number
+  link: string | null
+  agent: boolean
+  typed: [string, string]
+  typedKeep: [string, string]
+  channels: { general: string | null; others: string[] }
+  refusal: string | null
+  refusals: string[][]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightScreenViewport {
+  headline: string
+  tone: string
+  icon: string
+  desk: { w: number; h: number }
+  fit: number
+  control: number
+  bound: { left: { x: number; y: number }; far: { x: number; y: number } }
+  look: { x: number; y: number }
+  zoom: { x: number; y: number }
+  desktop: { x: number; y: number }
+  gain: { aim: number; travel: number }
+  drag: { camera: { x: number; y: number }; left: number }
+  edge: { at: boolean; inside: boolean }
+  follow: { x: number; y: number }
+  kept: { s: number; camera: { x: number; y: number } }
+  press: { touch: string; pressed: boolean; act: string | null }
+  tap: { tapAt: number | null; act: string | null }
+  release: { touch: string; act: string | null }
+  wheel: number
+  tapMs: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCodeSessions {
+  headline: string
+  tone: string
+  icon: string
+  groups: { repo: string; local: boolean; sessions: number; newest: string }[]
+  state: { waiting: string; pr: number | null; waits: boolean }
+  stats: { words: string | null; none: string | null }
+  letters: string[]
+  split: { named: { name: string; dir: string }; plain: { name: string; dir: string } }
+  folders: {
+    top: { folders: { name: string; path: string; count: number }[]; files: string[] }
+    src: { folders: { name: string; path: string; count: number }[]; files: string[] }
+  }
+  branch: string
+  local: { yes: boolean; no: boolean; empty: boolean }
+  hrefs: {
+    chat: string
+    code: string
+    people: string
+    terminal: string
+    folder: string
+    file: string
+    base: string
+    uncommitted: string
+    commit: string
+  }
+  list: string
+  new: string
+  where: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightVoiceGesture {
+  headline: string
+  tone: string
+  icon: string
+  prepare: { ios: boolean; android: boolean; ready: boolean }
+  levels: { silence: number; loud: number; none: number }
+  peaks: number[]
+  played: { count: number; start: number }
+  handle: { start: number; end: number }
+  room: { left: number; width: number }
+  wave: { start: number; middle: number; end: number }
+  slide: { cancel: string | null; lock: string | null; none: string | null }
+  clock: { near: number | null; far: number | null; over: number | null }
+  speed: { next: number; last: number; kept: number }
+  retry: number[]
+  verdict: { ok: string; slow: string; gone: string }
+  fields: { key: string; value: string }[]
+  handles: { cell: number; pitch: number; handle: number }
+  limits: { max: number; countdown: number; min: number }
+  speeds: number[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightIssueBoard {
+  headline: string
+  tone: string
+  icon: string
+  states: { id: string; state: string; row: string | null }[]
+  title: string
+  filters: string[]
+  passes: { open: boolean; mine: boolean; agents: boolean; done: boolean }
+  sections: {
+    stage: string
+    count: number
+    showColumns: boolean
+    groups: { column: string | null; items: number[] }[]
+  }[]
+  tasks: { key: string; items: number }[]
+  order: string[]
+  choices: { stage: string; columns: number }[]
+  criteria: number[] | null
+  pr: string | null
+  step: string | null
+  minutes: number
+  late: boolean
+  due: { today: string | null; tomorrow: string | null; friday: string | null; nextWeek: string | null }
+  number: number | null
+  badNumber: number | null
+  stages: string[]
+  dueChoices: string[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightVideoControls {
+  headline: string
+  tone: string
+  icon: string
+  taps: { phase: string; shown: boolean; tap: string }[]
+  rest: boolean
+  restsHeld: boolean
+  resumes: string
+  first: string
+  time: string
+  short: string
+  steady: string
+  parts: { viewer: boolean[]; tile: boolean[]; narrow: boolean[] }
+  unit: { half: number; high: number; bad: number }
+  track: { start: number; half: number; short: number }
+  knob: number
+  moment: number
+  fraction: number
+  scrub: { soon: boolean; later: boolean; same: boolean }
+  step: { forward: number; back: number }
+  resume: { middle: number; nearEnd: number; ended: number }
+  second: { whole: number; changed: number | null; same: number | null }
+  rests: { bar: number; ended: number; scrub: number }
+  knobSize: number
+  stepSize: number
+  every: number
+  slack: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDashboardBoard {
+  headline: string
+  tone: string
+  icon: string
+  notices: string[]
+  rowSizes: number[]
+  order: string[]
+  moved: string[]
+  place: { at: number; count: number }
+  changed: boolean
+  menu: string[]
+  thumb: { x: number; y: number; w: number; h: number; agent: string } | null
+  dither: number
+  pixels: number[]
+  numbers: string[]
+  units: string[]
+  tip: string
+  bars: { every: number; values: boolean }
+  narrow: { every: number; values: boolean }
+  goal: number
+  home: string | null
+  key: string
+  phase: string
+  action: string
+  title: string | null
+  agents: number
+  searchFrom: number
+  phases: string[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightYouSky {
+  headline: string
+  tone: string
+  icon: string
+  reach: number
+  armed: { at: boolean; under: boolean }
+  opens: { armed: boolean; short: boolean; flick: boolean }
+  push: boolean
+  dens: { first: number; full: number }
+  progress: number
+  forming: { logo: number; photo: number; armed: number }
+  noise: number
+  cell: number
+  pulling: { reach: number; dens: number; logo: number; photo: number; markOn: number; markX: number }
+  opening: { reach: number; dens: number; logo: number; photo: number; markOn: number }
+  reduced: { reach: number; dens: number; opacity: number }
+  height: number
+  shift: number
+  geometry: { frame: number[]; logo: number[]; cut: number[]; photo: number[]; cells: number }
+  field: { solid: number; past: number; clearing: number }
+  start: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightChatRows {
+  headline: string
+  tone: string
+  icon: string
+  insets: { left: number; bubbles: number[]; quiet: number; bare: number }
+  text: { name: number[]; time: number[]; code: number[]; cell: number[] }
+  grouped: boolean
+  apart: boolean
+  key: string
+  alone: boolean
+  plain: boolean
+  pills: { reaction: string; emoji: string; people: number; agents: number; mine: boolean }[]
+  emoji: string
+  name: string
+  pins: { id: string; thread: string | null; pinned: number; created: number }[]
+  target: { kind: string; id: string; thread?: string | null }
+  slash: { command: string; arg: string } | null
+  title: string
+  widths: number[]
+  hidden: boolean[]
+  mark: string[]
+  window: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSettingsBoard {
+  headline: string
+  tone: string
+  icon: string
+  sections: string[]
+  groups: { group: string; label: string; sections: string[] }[]
+  count: number
+  access: { general: boolean; members: boolean }
+  row: { group: string | null; icon: string | null; href: string | null; short: string | null }
+  personal: {
+    short: string[]
+    shared: string[]
+    host: string | null
+    main: string[]
+    advanced: string[]
+    ai: string[]
+  }
+  values: { key: string; value: string }[]
+  missing: string[]
+  idea: string
+  leave: { kind: string | null; value?: string }
+  name: string
+  text: string
+  groupsCount: number
+  sectionsCount: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightRoutineBoard {
+  headline: string
+  tone: string
+  icon: string
+  counts: { all: number; active: number; paused: number; event: number }
+  filters: string[]
+  title: string
+  every: number | null
+  event: boolean
+  finished: boolean
+  trouble: string | null
+  groups: { agent: string; routines: string[] }[]
+  icons: { target: string; when: string; reminder: string }
+  next: {
+    kind: string
+    at?: number
+    week?: number
+    minutes?: number
+    h?: number
+    m?: number
+  }
+  caption: { kind: string; count: number; total: number }
+  lanes: string[]
+  range: { from: number; to: number }
+  future: number[]
+  ticks: { at: number; day: boolean; pos: number }[]
+  runSlots: number
+  back: number
+  ahead: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightVaultShelf {
+  headline: string
+  tone: string
+  icon: string
+  counts: { team: number; personal: number; connections: number }
+  tab: string
+  line: string
+  search: string
+  listed: number
+  kinds: string[]
+  icons: { kind: string; icon: string }[]
+  access: { everyone: boolean; agents: string[]; personalEveryone: boolean }
+  toggled: string[]
+  on: boolean
+  same: boolean
+  problem: string | null
+  keyName: string
+  reserved: string | null
+  title: string
+  website: string | null
+  insecure: string | null
+  contactTitle: string
+  formProblem: string | null
+  editProblem: string | null
+  code: { length: number | null; complete: boolean; short: boolean }
+  caps: { roles: number; people: number; agents: number }
+  limits: { title: number; keyName: number }
+  lineKey: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightConnectorGallery {
+  headline: string
+  tone: string
+  icon: string
+  shelves: { key: string; count: number }[]
+  suggestions: string[]
+  tiles: { id: string; connected: boolean; opens: boolean; locked: boolean }[]
+  found: string | null
+  actions: string[]
+  how: { slack: string; githubApp: string }
+  state: string | null
+  answer: { kind: string | null; state?: string; code?: string; installation?: number | null; problem?: string }
+  installation: number | null
+  marks: { icon: string | null; own: string | null; server: string | null; none: string | null }
+  hasMark: boolean
+  brand: string
+  tones: string[]
+  monogram: string
+  https: boolean
+  facts: { tools: number | null; asks: number; how: string; host: string | null }
+  related: number
+  category: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCalendarPager {
+  headline: string
+  tone: string
+  icon: string
+  today: string
+  weekday: number
+  weekStart: string
+  monthStart: string
+  nextMonth: string
+  strip: { len: number; first: string; last: string }
+  pager: { len: number; now: string }
+  week: string[]
+  weeks: { cells: (string | null)[] }[]
+  range: { from: string; to: string }
+  parsed: string | null
+  over: boolean
+  on: boolean
+  allDay: boolean
+  series: boolean
+  once: boolean
+  others: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSlideDeck {
+  headline: string
+  tone: string
+  icon: string
+  deck: { w: number; h: number }
+  scale: number
+  height: number
+  fit: { w: number; h: number; left: number; top: number }
+  frame: { left: number; top: number; width: number; height: number; rot: number }
+  slop: { top: number; bottom: number; left: number; right: number }
+  numbers: (number | null)[]
+  paragraphs: { marker: string | null; markerAt: number; indent: number; align: string | null }[]
+  look: { weight: string | null; style: string | null; decoration: string | null; color: string | null }
+  editor: string
+  texts: string[]
+  key: string
+  move: number | null
+  start: number
+  placeholder: string | null
+  part: string
+  heldText: boolean
+  gap: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightFileView {
+  headline: string
+  tone: string
+  icon: string
+  document: { name: string; view: string; type: string; ext: string; size: number | null }
+  picture: { name: string; view: string; type: string; ext: string; mime: string }
+  pdf: { name: string; view: string; type: string; previewable: boolean }
+  clock: string
+  still: number
+  video: { w: number; h: number }
+  image: { w: number; h: number }
+  maxPicture: number
+  tile: { width: number; key: string }
+  safe: string
+  download: { uri: string; needsSession: boolean }
+  outside: { uri: string; needsSession: boolean }
+  list: string
+  decoded: { id: string; version: number | null; view: string | null }[]
+  media: string | null
+  chunks: number
+  pdfMax: number
+  localPdf: boolean
+  path: string
+  step: number | null
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightLiveTalk {
+  headline: string
+  tone: string
+  icon: string
+  kind: string | null
+  sheet: { sheet: string; range: string } | null
+  line: { state: string; agent?: string | null; text?: string | null; count: number }
+  last: string
+  ask: string
+  agent: string | null
+  canvasPins: number
+  pins: number
+  open: number
+  old: number
+  anchor: { x: number; y: number }
+  under: number | null
+  point: { x: number; y: number }
+  draft: { id: string; n: number } | null
+  page: number
+  sending: number
+  quote: {
+    label: string
+    mark: { x: number; y: number; w: number | null; h: number | null } | null
+    time: number | null
+    page: number | null
+    version: number | null
+  }
+  key: string
+  draftPin: string
+  pinSize: { w: number; h: number }
+  lineKey: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCanvasBoard {
+  headline: string
+  tone: string
+  icon: string
+  distance: number
+  target: number
+  frameName: number
+  note: { text: number; pad: number; colors: string[] }
+  newNote: { w: number; h: number }
+  newText: { w: number; h: number }
+  picture: { w: number; h: number }
+  pen: { color: string; width: number; marker: boolean }
+  inks: number
+  pending: string
+  failure: string
+  retryable: boolean
+  stretchable: { note: boolean; locked: boolean; arrow: boolean }
+  ratio: { image: boolean; note: boolean }
+  ink: { black: boolean; white: boolean }
+  stroke: { x: number; y: number; w: number; h: number; points: number[] }
+  cropped: { crop: { x: number; y: number; w: number; h: number }; x: number; y: number; w: number; h: number }
+  head: number[]
+  minCrop: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSkyField {
+  headline: string
+  tone: string
+  icon: string
+  bayer: number
+  sky: number
+  fuse: number
+  bar: number
+  track: number
+  sweep: number
+  pill: number
+  pillWork: number
+  horizon: number
+  sprite: { x: number; y: number; ghost: boolean }
+  blink: boolean
+  grid: { w: number; h: number }
+  cell: { x: number; y: number; u: number; v: number }
+  webTone: number
+  shaderTone: number
+  rgba: number[]
+  palette: { pal: number[]; last: number }
+  states: number[]
+  maxPlanItems: number
+  sprites: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightConversations {
+  headline: string
+  tone: string
+  icon: string
+  rows: number
+  unread: number
+  badge: { count: number; mention: boolean }
+  count: number
+  recent: number
+  threads: number
+  favorite: string | null
+  favoritesFirst: string | null
+  quietGeneral: boolean
+  quietRemoved: number
+  rightHand: string | null
+  rest: number
+  collapsed: string[]
+  toggled: string[]
+  sections: { key: string; rows: number }[]
+  mission: string | null
+  lines: {
+    kind: string
+    where: string | null
+    state: string | null
+    progress: { done: number; total: number } | null
+    badge: number
+  }
+  listed: boolean
+  title: string
+  latest: number
+  questions: number
+  waiting: number
+  trouble: { kind: string; problem: string | null }
+  closed: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSheetCamera {
+  headline: string
+  tone: string
+  icon: string
+  x: number
+  y: number
+  zoom: number
+  visible: { r1: number; c1: number; r2: number; c2: number }
+  pane: { x: number; y: number }
+  rows: number
+  cols: number
+  minZoom: number
+  maxZoom: number
+  headerH: number
+  rowHeader: number
+  frozen: { x: number; y: number }
+  drawn: { r1: number; c1: number; r2: number; c2: number }
+  cell: { row: number; col: number }
+  revealed: { x: number; y: number }
+  clamped: { x: number; y: number }
+  zoomed: { x: number; y: number; s: number }
+  edge: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCanvasCamera {
+  headline: string
+  tone: string
+  icon: string
+  x: number
+  y: number
+  zoom: number
+  view: { w: number; h: number }
+  center: { x: number; y: number }
+  dots: number
+  minZoom: number
+  maxZoom: number
+  fitPad: number
+  dotStep: number
+  world: { x: number; y: number }
+  zoomed: { x: number; y: number; s: number }
+  panned: { x: number; y: number }
+  fitted: { x: number; y: number; s: number }
+  peer: { x: number; y: number; w: number; h: number; zoom: number }
+  alpha: number
+  same: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightWallpaper {
+  headline: string
+  tone: string
+  icon: string
+  kind: string
+  color: string | null
+  label: string
+  resolved: string | null
+  photo: string | null
+  dim: number
+  own: boolean
+  kinds: string[]
+  hues: string[]
+  neutrals: string[]
+  sky: string[]
+  drawings: string[]
+  autoSky: string | null
+  fallbackAuto: string | null
+  photoPath: string
+  photoDim: number | null
+  badPath: boolean
+  same: boolean
+  summary: { key: string; value: string }[]
+  line: string
+}
+
+export interface InsightChatLook {
+  headline: string
+  tone: string
+  icon: string
+  style: string
+  chatTone: string
+  dm: boolean
+  right: boolean
+  faces: boolean
+  text: string
+  words: number
+  lineHeight: number
+  styles: string[]
+  tones: string[]
+  sizes: string[]
+  defaults: { key: string; value: string }[]
+  personal: string
+  phone: string
+  dmDefault: { style: string; faces: boolean }
+  chosenLook: [string, string]
+  chosenText: [number, number]
+  rhythm: [number, number, number, number]
+  summary: { key: string; value: string }[]
+  line: string
+}
+
+export interface InsightMessageReceipts {
+  headline: string
+  tone: string
+  icon: string
+  seen: string[]
+  status: string | null
+  agents: string[]
+  done: boolean
+  referenced: string[]
+  mentionNeeded: boolean
+  picking: boolean
+  ticks: string
+  phases: string[]
+  phaseLabels: { phase: string; label: string }[]
+  picked: string
+  outage: string
+  handled: string[]
+  lateSeen: string[]
+  steer: string
+  expected: string[]
+  nobody: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightHumanCheck {
+  headline: string
+  tone: string
+  icon: string
+  event: string | null
+  token: string | null
+  code: string | null
+  asking: boolean
+  broken: boolean
+  stays: boolean
+  actions: string[]
+  themes: string[]
+  events: string[]
+  origins: string[]
+  refusal: boolean
+  header: [string, string] | null
+  pageUrl: string
+  box: { narrow: boolean; width: number; height: number }
+  narrowBox: number
+  lookalike: boolean
+  userPart: boolean
+  brokenLine: string
+  tokenLine: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPictureZoom {
+  headline: string
+  tone: string
+  icon: string
+  scale: number
+  doubleTap: number
+  max: number
+  roomX: number
+  roomY: number
+  fitted: { width: number; height: number }
+  rect: { x: number; y: number; width: number; height: number }
+  placed: { x: number; y: number; scale: number }
+  zoomAtMiddle: number
+  tap: { x: number; y: number }
+  rubber: number
+  clamped: number
+  resisted: number
+  closes: boolean
+  slowClose: boolean
+  direction: number
+  progress: number
+  pulled: { x: number; y: number; scale: number }
+  line: string
+}
+
+export interface InsightTypeScale {
+  headline: string
+  tone: string
+  icon: string
+  os: string
+  style: string
+  size: number | null
+  lineHeight: number | null
+  weight: string | null
+  tracking: number | null
+  variant: string
+  variantSize: number | null
+  variantWeight: string | null
+  styles: string[]
+  variants: string[]
+  oses: string[]
+  chromeMax: number
+  androidWeight: string | null
+  androidTracking: number | null
+  labelAndroid: { size: number; weight: string } | null
+  scaleLarge: number
+  scaled: [number, number]
+  count: { size: number; line: number; weight: string }
+  badge: number
+  readingMiddle: number
+  capsMiddle: number
+  lead: [number, number]
+  line: string | null
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAppLinks {
+  headline: string
+  tone: string
+  icon: string
+  url: string
+  href: string | null
+  web: string | null
+  app: boolean
+  sections: number
+  webOnly: string[]
+  general: string | null
+  devices: string | null
+  thread: string | null
+  drive: string | null
+  other: string | null
+  own: string | null
+  chat: string
+  safe: string
+  summary: { key: string; value: string }[]
+  line: string | null
+}
+
+export interface InsightChatPull {
+  headline: string
+  tone: string
+  icon: string
+  pull: number
+  reveal: number
+  reached: boolean
+  opacity: number
+  shift: number
+  settle: string
+  ms: number
+  revealAt: number
+  rubber: number
+  finger20: number
+  finger100: number
+  half: { opacity: number; shift: number }
+  giveWay: number
+  rowMine: number
+  rowOther: number
+  pan: boolean
+  noPan: boolean
+  reducedMs: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPhoneActions {
+  headline: string
+  tone: string
+  icon: string
+  kind: string
+  fingerprint: string
+  pill: string
+  approval: boolean
+  decision: string
+  unlock: boolean
+  reply: string | null
+  kinds: string[]
+  denyDecision: string
+  reviewDecision: string
+  answered: boolean
+  approvalAction: boolean
+  pickAction: boolean
+  picked: string | null
+  typed: string | null
+  questionLine: string
+  present: boolean
+  alreadyShown: boolean
+  denial: string
+  replyAction: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightHubPages {
+  headline: string
+  tone: string
+  icon: string
+  page: string
+  title: string
+  group: string
+  known: boolean
+  settings: string
+  index: number | null
+  next: string
+  previous: string
+  pages: string[]
+  flow: string[]
+  notch: string[]
+  mail: string[]
+  settingsPages: { page: string; key: string }[]
+  icons: { page: string; icon: string }[]
+  unknownSection: string
+  flowLine: string
+  dictationNext: string
+  mailPrevious: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightWhatsappRest {
+  headline: string
+  tone: string
+  icon: string
+  device: string | null
+  link: string | null
+  me: string | null
+  chats: number
+  version: string | null
+  assets: number | null
+  links: string[]
+  qrPath: { path: string; seconds: number } | null
+  launch: string[]
+  errorCode: string | null
+  zip: string | null
+  checksum: string | null
+  binary: string
+  allowed: boolean
+  stored: string[]
+  openwa: { link: string }
+  line: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightWhatsappGateway {
+  headline: string
+  tone: string
+  icon: string
+  kind: string
+  name: string
+  url: string
+  header: string
+  received: boolean
+  chat: string | null
+  sender: string | null
+  media: string | null
+  fromMe: boolean | null
+  mentions: boolean | null
+  kinds: string[]
+  signature: string
+  verified: boolean
+  wrongSecret: boolean
+  openwaMedia: string | null
+  document: string | null
+  group: boolean
+  same: boolean
+  line: string | null
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightVoiceWeb {
+  headline: string
+  tone: string
+  icon: string
+  web: boolean
+  query: string | null
+  question: boolean
+  request: boolean
+  app: string | null
+  webWords: number
+  verbs: number
+  questionRaw: boolean
+  requestRaw: boolean
+  appRaw: string | null
+  spoken: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightVoiceParse {
+  headline: string
+  tone: string
+  icon: string
+  words: number
+  cleaned: string[]
+  line: string
+  volume: number | null
+  parts: string[]
+  interjections: string[]
+  infinitives: { infinitive: string; imperative: string }[]
+  imperative: string
+  articles: string
+  conjunctions: string[]
+  volumeOf: number | null
+  overVolume: number | null
+  split: string[]
+  instead: string[]
+  cleanedAgain: string[]
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightTurnSnapshot {
+  headline: string
+  tone: string
+  icon: string
+  record: string
+  prompt: string
+  files: number
+  new: number
+  added: number
+  removed: number
+  lines: number
+  largest: string | null
+  failed: number
+  records: string[]
+  kinds: string[]
+  turnPill: string | null
+  servicePill: string | null
+  name: string
+  share: number
+  actionLine: string
+  filesLine: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightVoiceSettings {
+  headline: string
+  tone: string
+  icon: string
+  language: string
+  locale: string
+  french: boolean
+  listen: string
+  engine: string
+  gender: string
+  rate: number
+  pitch: number
+  mic: string
+  speech: string
+  allowed: boolean
+  keys: { name: string; key: string }[]
+  engines: string[]
+  answers: string[]
+  listens: string[]
+  frenchLocale: string
+  unknownLanguage: string
+  unknownListen: string
+  malePitch: number
+  clampedRate: number
+  speakDefault: boolean
+  weatherReady: boolean
+  pitchKey: string
+  micLabel: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightVoiceAnswer {
+  headline: string
+  tone: string
+  icon: string
+  topic: string
+  service: string
+  configured: boolean
+  french: boolean
+  sessions: number
+  services: { topic: string; name: string }[]
+  stripe: string
+  github: string
+  agents: string
+  weather: string
+  notConnected: string
+  stateText: string
+  weatherText: string
+  plural: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightVoiceTopics {
+  headline: string
+  tone: string
+  icon: string
+  question: boolean
+  action: boolean
+  topic: string | null
+  label: string
+  known: boolean
+  weather: boolean
+  when: string
+  plan: boolean
+  planKind: string
+  service: boolean
+  topics: string[]
+  labels: { topic: string; label: string }[]
+  weatherTopic: string | null
+  weatherWhen: string
+  commandTopic: string | null
+  commandLine: string
+  codexPlan: string | null
+  sentMail: string | null
+  music: string | null
+  pills: string | null
+  namedOnly: string | null
+  isService: boolean
+  planKindOf: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightVoiceMail {
+  headline: string
+  tone: string
+  icon: string
+  recipient: string
+  file: string | null
+  folder: string | null
+  subject: string | null
+  body: string | null
+  instruction: string | null
+  guided: boolean
+  attach: boolean
+  addressed: string
+  email: string | null
+  spelled: boolean
+  folderOf: string | null
+  subjectAnswer: string
+  recipientAnswer: string
+  repeated: string
+  candidates: string[]
+  french: boolean
+  simple: string
+  attachment: string | null
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightFlowLanguages {
+  headline: string
+  tone: string
+  icon: string
+  chosen: string
+  known: boolean
+  languages: number
+  variants: number
+  hints: number
+  chosenHint: string | null
+  family: string | null
+  asSpoken: string
+  englishName: string
+  base: string
+  subtag: string | null
+  variant: boolean
+  same: boolean
+  englishFamily: number
+  sortedFirst: string | null
+  unknown: string | null
+  none: string
+  hintTr: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightModelDownload {
+  headline: string
+  tone: string
+  icon: string
+  state: string
+  known: boolean
+  label: string
+  action: string
+  ready: boolean
+  needs: boolean
+  percent: string | null
+  error: string | null
+  languages: number
+  model: string
+  states: string[]
+  labels: { state: string; label: string }[]
+  actions: { state: string; action: string }[]
+  failedLine: string
+  unknownState: string
+  readyLabel: string
+  fallback: string
+  fallbackApple: string
+  line: string
+  summary: { key: string; value: string }[]
+  failedSummary: { key: string; value: string }[]
+}
+
+export interface InsightPillFrame {
+  headline: string
+  tone: string
+  icon: string
+  phase: string
+  active: boolean
+  edge: string
+  vertical: boolean
+  width: number
+  height: number
+  panelWidth: number
+  panelHeight: number
+  bars: number
+  announcement: string | null
+  phases: string[]
+  edges: string[]
+  resting: number[]
+  open: number[]
+  barsLength: number
+  barTop: number
+  messageWidth: number
+  quoteWidth: number
+  thinking: number
+  frame: number[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMochiTroupe {
+  headline: string
+  tone: string
+  icon: string
+  walkers: number
+  roaming: number
+  line: string
+  order: number[]
+  smallest: number | null
+  largest: number | null
+  hello: boolean
+  range: number[]
+  speed: number[]
+  rest: number[]
+  stepMax: number
+  meet: number
+  helloEvery: number
+  pokeShare: number
+  liftShare: number
+  drawX: number
+  shadow: number
+  moved: number
+  poked: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDictionary {
+  headline: string
+  tone: string
+  icon: string
+  words: number
+  replacements: number
+  snippets: number
+  useful: boolean
+  latestWord: string | null
+  lastReplacement: string | null
+  lastSnippet: string | null
+  files: {
+    folder: string
+    words: string
+    history: string
+    stats: string
+    snippets: string
+    styles: string
+  }
+  duplicate: string[] | null
+  added: string[] | null
+  replaced: { from: string; to: string }[] | null
+  found: string | null
+  preview: string
+  snippetLine: string
+  usefulAtZero: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightFlowSettings {
+  headline: string
+  tone: string
+  icon: string
+  engine: string
+  known: boolean
+  style: string
+  days: number
+  kept: boolean
+  forever: boolean
+  history: string
+  apps: number
+  styles: string
+  engines: string[]
+  keys: {
+    engine: string
+    history: string
+    cleanup: string
+    prompt: string
+    translate: string
+    style: string
+  }
+  fallbackEngine: string
+  fallbackStyle: string
+  mail: string
+  unknownApp: string
+  mailLine: string
+  neverLabel: string
+  foreverLabel: string
+  cutoff: number | null
+  keptToday: boolean
+  translate: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightChartBars {
+  headline: string
+  tone: string
+  icon: string
+  days: number
+  wide: boolean
+  spacing: number
+  labelEvery: number
+  labels: string[]
+  heights: number[]
+  peak: number | null
+  quiet: number
+  apps: { name: string; words: number; share: number }[]
+  hasApps: boolean
+  weekWide: boolean
+  weekTone: string
+  weekLabel: string
+  dayNumber: string
+  firstHeight: number
+  appsLine: string
+  top: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCleanup {
+  headline: string
+  tone: string
+  icon: string
+  said: number
+  cleaned: number
+  growth: number
+  believed: boolean
+  transform: boolean
+  sections: string[]
+  model: string
+  timeout: number
+  toolStart: number
+  unwrapped: string
+  tagged: string
+  tone2: string
+  app: string | null
+  wordLine: string | null
+  fillerOnly: boolean
+  cleanSystem: string
+  promptSystem: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightFlowHistory {
+  headline: string
+  tone: string
+  icon: string
+  days: number
+  entries: number
+  today: number
+  titles: string[]
+  todayTitle: string
+  yesterdayTitle: string
+  olderTitle: string
+  found: number
+  firstLine: string
+  words: number
+  dayKey: string
+  apart: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightNoteCorrect {
+  headline: string
+  tone: string
+  icon: string
+  lines: number
+  fixed: number
+  batches: number
+  names: number
+  fixable: number
+  parsed: { lines: [number, string][]; speakers: [string, string][] } | null
+  plausible: boolean
+  rewrite: boolean
+  distance: number
+  terms: string[]
+  raw: string | null
+  named: boolean
+  given: boolean
+  batch: number
+  tokens: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightNoteSummary {
+  headline: string
+  tone: string
+  icon: string
+  engine: string
+  label: string
+  known: boolean
+  writes: boolean
+  words: number
+  parts: number
+  split: boolean
+  engines: string[]
+  labels: { engine: string; label: string }[]
+  fallback: string
+  person: string
+  limit: number
+  tokens: number
+  partSize: number
+  shape: {
+    title: string
+    summary: string
+    key_points: string[]
+    todos: { text: string; owner: string | null; due: string | null }[]
+    limits: { titleWords: number; keyPoints: number }
+  }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightLiveActivity {
+  headline: string
+  tone: string
+  icon: string
+  toneName: string
+  colour: string
+  compact: string
+  active: boolean
+  bar: boolean[]
+  approval: boolean
+  timer: boolean
+  others: number
+  waitingCompact: string
+  approvalWaiting: boolean
+  maxSteps: number
+  steps: number
+  doneText: string
+  questionText: string
+  quietText: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPhoneNotify {
+  headline: string
+  tone: string
+  icon: string
+  quiet: boolean
+  announced: number
+  silenced: number
+  waiting: number
+  notifyDone: boolean
+  mochiSounds: boolean
+  fresh: number
+  quietFrom: number
+  quietTo: number
+  question: string | null
+  answeredInApp: string | null
+  pick: string
+  picked: number | null
+  event: string | null
+  repeat: string | null
+  kept: string[]
+  approval: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightServiceSnapshot {
+  headline: string
+  tone: string
+  icon: string
+  connected: number
+  services: number
+  warnings: number
+  rows: { pill: string; connected: boolean; tone: string | null; line: string }[]
+  writes: number
+  deleted: string[]
+  record: string
+  pill: string | null
+  phone: boolean
+  session: boolean
+  notConnected: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightServiceDetail {
+  headline: string
+  tone: string
+  icon: string
+  toneName: string
+  label: string
+  colour: string
+  face: string
+  known: boolean
+  sections: number
+  confirmFirst: number
+  result: boolean | null
+  record: string
+  pill: string | null
+  offered: boolean
+  wrongTarget: boolean
+  confirm: string | null
+  plainRuns: string | null
+  resultLine: string
+  bannerFor: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAgentBackdrop {
+  headline: string
+  tone: string
+  icon: string
+  glow: string
+  dull: boolean
+  points: { x: number; y: number }[]
+  drifting: number
+  frameMs: number
+  whiteGlow: string
+  redGlow: string
+  badGlow: string
+  center: [number, number]
+  drift: number
+  wrapped: number
+  alphas: number[]
+  grid: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightTurnArchive {
+  headline: string
+  tone: string
+  icon: string
+  turns: number
+  files: number
+  added: number
+  removed: number
+  sessions: number
+  kept: number
+  pastFirst: number | null
+  lines: string
+  todayMidnight: number
+  hasContent: boolean
+  emptyTurn: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSpotlightIndex {
+  headline: string
+  tone: string
+  icon: string
+  records: number
+  expired: number
+  enabled: boolean
+  domain: string
+  id: string
+  pill: string | null
+  title: string
+  keywords: string[]
+  snippet: string
+  short: string
+  description: string
+  expiryDays: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPortfolio {
+  headline: string
+  tone: string
+  icon: string
+  total: string
+  holdings: number
+  exchanges: number
+  allocations: { symbol: string; share: number }[]
+  largest: { symbol: string; share: number } | null
+  formatBig: string
+  formatDust: string
+  amountSmall: string
+  coinbaseKey: string
+  coinbaseSecret: string
+  okxPassphrase: boolean
+  prefix: string
+  ethChains: number
+  btcChains: number
+  change: string
+  exchangesList: string[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCryptoQuotes {
+  headline: string
+  tone: string
+  icon: string
+  coins: number
+  up: number
+  rows: { symbol: string; price: string; change: string; direction: string; spark: number }[]
+  pairUsd: string
+  pairEur: string
+  ticker: [number, number] | null
+  candles: number[]
+  parsed: string[]
+  alert: number
+  big: string
+  small: string
+  change: string
+  exchange: string[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightInboxSweep {
+  headline: string
+  tone: string
+  icon: string
+  entries: number
+  kept: number
+  removing: number
+  hidden: number
+  keepDays: number
+  keepMs: number
+  hiddenSwept: boolean
+  staleAfter: boolean
+  freshStamp: boolean
+  animationMs: number
+  progressAt: number
+  growAt: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightClipboardPaste {
+  headline: string
+  tone: string
+  icon: string
+  files: number
+  target: string | null
+  outcome: string
+  playsSound: boolean
+  refusal: string | null
+  text: string
+  refusedOutcome: string
+  refusedWhy: string | null
+  noFiles: string | null
+  noTarget: string | null
+  restores: boolean
+  keepsTheirs: boolean
+  restoreMs: number
+  waitMs: number
+  maxFiles: number
+  truncated: boolean
+  closes: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightNowPlayingBar {
+  headline: string
+  tone: string
+  icon: string
+  fraction: number
+  elapsed: string
+  left: string
+  dragging: boolean
+  canSeek: boolean
+  height: number
+  knob: boolean
+  volume: number
+  glyph: string
+  dragFraction: number
+  dragElapsed: string
+  seekHalf: number
+  atHalf: number
+  idleHeight: number
+  activeHeight: number
+  volumeAt: number
+  long: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightStripeBalance {
+  headline: string
+  tone: string
+  icon: string
+  primary: string | null
+  currencies: number
+  charges: number
+  firstCharge: string | null
+  firstStatus: string | null
+  secretKey: string
+  publishableKey: string
+  usable: boolean
+  error401: string
+  error403: string
+  symbol: string
+  noSymbol: string
+  keep: number
+  poll: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightNoteBuilder {
+  headline: string
+  tone: string
+  icon: string
+  speakers: number
+  lines: number
+  mine: number
+  others: number
+  shares: { speaker: string; share: number }[]
+  solid: string[]
+  merged: string[]
+  echoRemoved: boolean
+  pauseSeconds: number
+  maxLineSeconds: number
+  meId: string
+  speakersNamed: string[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPhoneInstructions {
+  headline: string
+  tone: string
+  icon: string
+  executable: string | null
+  expired: boolean
+  refusal: string | null
+  poll: number
+  arguments: string[]
+  pushes: boolean
+  fastPoll: number
+  slowPoll: number
+  maxAge: number
+  canRun: boolean
+  noClaude: string | null
+  tooOld: string | null
+  popped: string | null
+  plain: string | null
+  folder: string | null
+  resume: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPulseEvents {
+  headline: string
+  tone: string
+  icon: string
+  mine: number
+  review: number
+  branches: number
+  pending: boolean
+  stale: boolean
+  events: { kind: string; subject: string }[]
+  alert: { kind: string; text: string; id: string } | null
+  kinds: string[]
+  ciFailure: string
+  ciPending: string
+  reviewApproved: string
+  failureWord: string
+  pendingWord: string
+  pollSeconds: number
+  firstPoll: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightContributions {
+  headline: string
+  tone: string
+  icon: string
+  total: number
+  weeks: number
+  days: number
+  active: number
+  quiet: number
+  longestRun: number
+  counted: number
+  busiest: { date: string; count: number } | null
+  levels: number[]
+  monthDays: number
+  yearWeeks: number
+  firstLevel: string
+  topLevel: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSettingsFile {
+  headline: string
+  tone: string
+  icon: string
+  file: string
+  safe: boolean
+  hooks: number
+  event: string
+  backup: string
+  temp: string
+  mode: number
+  absent: boolean
+  blank: boolean
+  badHooks: boolean
+  shownWins: boolean
+  staleWins: boolean
+  backupTaken: string
+  keptMode: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightLaunchScript {
+  headline: string
+  tone: string
+  icon: string
+  terminal: string
+  canLaunch: boolean
+  way: string
+  opensFile: boolean
+  warpOpens: boolean
+  kittyArgv: string[] | null
+  ghosttyArgv: string[] | null
+  prompt: string
+  hasPrompt: boolean
+  dropped: number
+  drop: string
+  script: string
+  quoted: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightClaudeHost {
+  headline: string
+  tone: string
+  icon: string
+  host: string | null
+  name: string
+  pill: string
+  terminal: boolean
+  cards: boolean
+  hooks: number
+  hooksPresent: boolean
+  fromProgram: string | null
+  programBundle: string | null
+  editorName: string
+  editorPill: string
+  terminalNames: number
+  warpId: string | null
+  hookLine: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightWorkStreak {
+  headline: string
+  tone: string
+  icon: string
+  going: boolean
+  worked: number | null
+  tiredness: number
+  mood: string
+  untilSleepy: number | null
+  breakGap: number
+  sleepyAfter: number
+  verySleepyAfter: number
+  moments: number
+  needed: number
+  phoneNeeded: number
+  shouldAsk: boolean
+  asked: string | null
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightShortcutSpecs {
+  headline: string
+  tone: string
+  icon: string
+  actionCount: number
+  display: string | null
+  carbon: number | null
+  keyCode: number | null
+  flags: number | null
+  island: string | null
+  islandEnabled: boolean
+  clashes: string[]
+  nonAppStore: string[]
+  enabled: number
+  islandKey: string
+  chatKey: string
+  keyName: string
+  hasModifier: boolean | null
+  line: string
+  summary: { key: string; value: string }[] | null
+}
+
+export interface InsightApprovalQueue {
+  headline: string
+  tone: string
+  icon: string
+  count: number
+  head: string | null
+  pill: string | null
+  tool: string | null
+  position: number | null
+  mixed: boolean
+  full: boolean
+  free: number
+  max: number
+  timeout: number
+  left: number | null
+  expired: number
+  toolResolved: number
+  sessionResolved: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightQuestionQueue {
+  headline: string
+  tone: string
+  icon: string
+  count: number
+  head: string | null
+  pill: string | null
+  record: string | null
+  slot: number | null
+  full: boolean
+  free: number
+  max: number
+  claudeCount: number
+  secondSlot: number | null
+  secondRecord: string | null
+  cursorRecord: string | null
+  timeout: number
+  left: number | null
+  timedOut: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCaptionBox {
+  headline: string
+  tone: string
+  icon: string
+  width: number
+  height: number
+  textWidth: number
+  full: number
+  twoLine: number
+  body: number
+  more: boolean
+  expanded: boolean
+  scrolls: boolean
+  chevron: number
+  heard: string
+  listening: string
+  hidesIn: number
+  hangsAt: number
+  maxBody: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightVoiceIntents {
+  headline: string
+  tone: string
+  icon: string
+  kind: string
+  label: string
+  intentCount: number
+  complete: boolean
+  reversible: boolean
+  inverse: string | null
+  missing: string | null
+  musicTargets: string[]
+  replace: string
+  replaceComplete: boolean
+  list: string
+  listCount: number
+  pauseComplete: boolean
+  playBare: boolean
+  question: string | null
+  result: string
+  mail: string
+  nextMail: string | null
+  askAgain: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightEntityResolve {
+  headline: string
+  tone: string
+  icon: string
+  query: string
+  normalised: string
+  id: string | null
+  by: string
+  aliasWord: string
+  fuzzy: string | null
+  fuzzyDistance: number | null
+  ambiguous: string
+  aliasCount: number
+  isAlias: boolean
+  near: boolean
+  exact: string | null
+  nearMatches: { id: string; distance: number }[]
+  distance: number
+  tolerance: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightTranscriptLog {
+  headline: string
+  tone: string
+  icon: string
+  count: number
+  kept: number
+  newest: string | null
+  origin: string | null
+  label: string | null
+  common: string | null
+  origins: string[]
+  labels: { origin: string; label: string }[]
+  parserCount: number | null
+  lastParser: string | null
+  age: string
+  short: string
+  worth: boolean
+  text: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightEnergyVad {
+  headline: string
+  tone: string
+  icon: string
+  rate: number
+  active: boolean
+  calibrating: boolean
+  noise: number
+  power: string
+  ratio: number
+  calibLimit: number
+  silenceLimit: number
+  activeLimit: number
+  silenceMs: number
+  calibMs: number
+  slowerCalib: number
+  rise: number
+  fall: number
+  quietLine: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightWakePhrase {
+  headline: string
+  tone: string
+  icon: string
+  matched: boolean
+  command: string
+  end: number
+  normalised: string
+  aliases: number
+  patterns: number
+  heads: string[]
+  wakeWord: boolean
+  head: boolean
+  repeats: number
+  start: number | null
+  bare: string
+  missing: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightTurnEnd {
+  headline: string
+  tone: string
+  icon: string
+  silence: number
+  label: string
+  extending: boolean
+  words: number
+  needsRoom: boolean
+  answer: number
+  ceiling: number
+  left: number
+  over: boolean
+  ends: boolean
+  closer: string | null
+  endLine: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSessionBoard {
+  headline: string
+  tone: string
+  icon: string
+  sessions: number
+  waiting: number
+  shown: string | null
+  rank: string | null
+  lists: boolean
+  best: string | null
+  hold: boolean
+  popOut: boolean
+  foldsAt: number | null
+  places: string[]
+  steps: number
+  maxSteps: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightLinkProtocol {
+  headline: string
+  tone: string
+  icon: string
+  version: number
+  port: number
+  service: string
+  fingerprint: string | null
+  txt: { v: string; fp: string } | null
+  instance: string
+  tokenOk: boolean
+  tokenLength: number
+  link: string
+  local: boolean
+  localV6: boolean
+  color: boolean
+  project: string | null
+  steps: string[]
+  maxLine: number
+  sessionsMax: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPowerLid {
+  headline: string
+  tone: string
+  icon: string
+  state: string
+  battery: number | null
+  rule: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightTailnet {
+  headline: string
+  tone: string
+  icon: string
+  hosts: number
+  tailnet: number
+  lan: number
+  dns: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightFreeDay {
+  headline: string
+  tone: string
+  icon: string
+  state: string
+  bots: number
+  left: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightTeach {
+  headline: string
+  tone: string
+  icon: string
+  steps: number
+  shots: number
+  place: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAgentProfiles {
+  headline: string
+  tone: string
+  icon: string
+  profiles: number
+  claude: number
+  codex: number
+  slug: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMessageSearch {
+  headline: string
+  tone: string
+  icon: string
+  hits: number
+  words: number
+  snippet: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightVoiceText {
+  headline: string
+  tone: string
+  icon: string
+  words: number
+  seconds: number
+  spoken: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDocBlocks {
+  headline: string
+  tone: string
+  icon: string
+  blocks: number
+  charts: number
+  images: number
+  fixed: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSlideLayout {
+  headline: string
+  tone: string
+  icon: string
+  slides: number
+  visuals: number
+  kind: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSideThreads {
+  headline: string
+  tone: string
+  icon: string
+  threads: number
+  live: number
+  rollUp: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDocSheets {
+  headline: string
+  tone: string
+  icon: string
+  sheets: number
+  rows: number
+  name: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightWorkNotes {
+  headline: string
+  tone: string
+  icon: string
+  sent: number
+  left: number
+  note: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDocMake {
+  headline: string
+  tone: string
+  icon: string
+  made: number
+  images: number
+  name: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightTodayDigest {
+  headline: string
+  tone: string
+  icon: string
+  needs: number
+  done: number
+  day: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightHandoffs {
+  headline: string
+  tone: string
+  icon: string
+  hops: number
+  bots: number
+  paused: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightChatGoals {
+  headline: string
+  tone: string
+  icon: string
+  goals: number
+  active: number
+  percent: number
+  status: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightUsageSources {
+  headline: string
+  tone: string
+  icon: string
+  sources: number
+  logs: number
+  databases: number
+  dir: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightUsageDb {
+  headline: string
+  tone: string
+  icon: string
+  rows: number
+  databases: number
+  skipped: number
+  database: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightUsageLogs {
+  headline: string
+  tone: string
+  icon: string
+  models: number
+  tokens: number
+  cost: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPhonePush {
+  headline: string
+  tone: string
+  icon: string
+  devices: number
+  queue: number
+  collapse: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightOsNotices {
+  headline: string
+  tone: string
+  icon: string
+  access: string
+  channel: string
+  seq: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightLoginScopes {
+  headline: string
+  tone: string
+  icon: string
+  members: number
+  mode: string
+  line: string
+  scope: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPlanLimits {
+  headline: string
+  tone: string
+  icon: string
+  windows: number
+  agents: number
+  state: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSkillLibrary {
+  headline: string
+  tone: string
+  icon: string
+  skills: number
+  taught: number
+  slug: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightFileStore {
+  headline: string
+  tone: string
+  icon: string
+  files: number
+  pages: number
+  name: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAcpRegistry {
+  headline: string
+  tone: string
+  icon: string
+  kind: string
+  agents: number
+  builtins: number
+  packagename: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAgentCursor {
+  headline: string
+  tone: string
+  icon: string
+  support: string
+  glide: number
+  reaction: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightTelegram {
+  headline: string
+  tone: string
+  icon: string
+  channels: number
+  allowed: number
+  updates: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightBotBundle {
+  headline: string
+  tone: string
+  icon: string
+  threads: number
+  files: number
+  words: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightBackupFile {
+  headline: string
+  tone: string
+  icon: string
+  frames: number
+  paths: number
+  safe: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightBackups {
+  headline: string
+  tone: string
+  icon: string
+  candidates: number
+  picked: string
+  blocked: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightBotScreens {
+  headline: string
+  tone: string
+  icon: string
+  screens: number
+  awake: number
+  watchers: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAgentSetup {
+  headline: string
+  tone: string
+  icon: string
+  state: string
+  attempt: number
+  progress: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAgentInput {
+  headline: string
+  tone: string
+  icon: string
+  kind: string
+  fields: number
+  options: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCharacters {
+  headline: string
+  tone: string
+  icon: string
+  count: number
+  room: number
+  agent: string
+  file: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightUpdateResume {
+  headline: string
+  tone: string
+  icon: string
+  verdict: string
+  queued: number
+  threads: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAppUpdate {
+  headline: string
+  tone: string
+  icon: string
+  state: string
+  percent: number
+  version: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCloudExport {
+  headline: string
+  tone: string
+  icon: string
+  entries: number
+  method: number
+  crc: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMochiGeometry {
+  headline: string
+  tone: string
+  icon: string
+  eyes: number
+  radius: number
+  points: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDeviceLogin {
+  headline: string
+  tone: string
+  icon: string
+  state: string
+  url: string
+  code: string
+  expires: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAppsDir {
+  headline: string
+  tone: string
+  icon: string
+  listed: number
+  unlisted: number
+  reason: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCloudPages {
+  headline: string
+  tone: string
+  icon: string
+  pages: number
+  hash: string
+  sealed: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCloudFiles {
+  headline: string
+  tone: string
+  icon: string
+  copies: number
+  size: string
+  budget: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAnalytics {
+  headline: string
+  tone: string
+  icon: string
+  queued: number
+  flush: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCredit {
+  headline: string
+  tone: string
+  icon: string
+  state: string
+  line: string
+  models: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMailPlan {
+  headline: string
+  tone: string
+  icon: string
+  phase: string
+  status: string
+  run: string
+  file: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightOgg {
+  headline: string
+  tone: string
+  icon: string
+  packets: number
+  pages: number
+  samples: number
+  ms: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCloudCache {
+  headline: string
+  tone: string
+  icon: string
+  keys: number
+  pruned: number
+  file: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDiffCard {
+  headline: string
+  tone: string
+  icon: string
+  file: string
+  added: number
+  removed: number
+  lines: number
+  note: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAuthReturn {
+  headline: string
+  tone: string
+  icon: string
+  port: number
+  path: string
+  hosts: number
+  state: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPcmAudio {
+  headline: string
+  tone: string
+  icon: string
+  header: number
+  rate: number
+  duration: number
+  downmix: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMcpBridge {
+  headline: string
+  tone: string
+  icon: string
+  keys: number
+  port: number
+  apps: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAppAccounts {
+  headline: string
+  tone: string
+  icon: string
+  accounts: number
+  default: string
+  text: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightLiveFrames {
+  headline: string
+  tone: string
+  icon: string
+  tiers: number
+  start: number
+  skip: number
+  slow: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCalendarDetail {
+  headline: string
+  tone: string
+  icon: string
+  levels: number
+  bookings: number
+  day: string
+  range: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightWhatsNewView {
+  headline: string
+  tone: string
+  icon: string
+  items: number
+  stat: string
+  button: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightForgeCard {
+  headline: string
+  tone: string
+  icon: string
+  providers: number
+  section: string
+  refresh: string
+  title: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightIntegrationCards {
+  headline: string
+  tone: string
+  icon: string
+  integrations: number
+  label: string
+  color: string
+  key: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightFlow {
+  headline: string
+  tone: string
+  icon: string
+  keys: number
+  id: string
+  clock: string
+  speaker: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightViewRules {
+  headline: string
+  tone: string
+  icon: string
+  views: number
+  ticker: boolean
+  tone_color: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDesktopFrames {
+  headline: string
+  tone: string
+  icon: string
+  draw: number
+  margin: number
+  awake: number
+  asleep: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightHubThemes {
+  headline: string
+  tone: string
+  icon: string
+  themes: number
+  cast: number
+  color: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightFonts {
+  headline: string
+  tone: string
+  icon: string
+  families: number
+  windows: number
+  linux: number
+  script: string
+  font: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightUploadCanvas {
+  headline: string
+  tone: string
+  icon: string
+  chips: number
+  button: string
+  font: string
+  right: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPlanPills {
+  headline: string
+  tone: string
+  icon: string
+  pills: number
+  view: string
+  mode: string
+  color: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMiniBots {
+  headline: string
+  tone: string
+  icon: string
+  minis: number
+  body: number
+  canvas: number
+  state: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightTicker {
+  headline: string
+  tone: string
+  icon: string
+  rows: number
+  queue: number
+  height: number
+  progress: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightRecapPhone {
+  headline: string
+  tone: string
+  icon: string
+  week: string
+  sessions: string
+  agent: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightShareCard {
+  headline: string
+  tone: string
+  icon: string
+  width: number
+  height: number
+  badges: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightFrames {
+  headline: string
+  tone: string
+  icon: string
+  viewport: string
+  onscreen: boolean
+  pixels: number
+  gate: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSounds {
+  headline: string
+  tone: string
+  icon: string
+  sounds: number
+  mochi: number
+  volume: number
+  file: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSubscriptions {
+  headline: string
+  tone: string
+  icon: string
+  providers: number
+  on: number
+  ready: number
+  chip: string
+  first: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightUploadSeq {
+  headline: string
+  tone: string
+  icon: string
+  markers: number
+  drop: number
+  progress: number
+  phase: string
+  follow: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightKeyCombos {
+  headline: string
+  tone: string
+  icon: string
+  max: number
+  codes: number
+  combo: string
+  mask: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCalendar {
+  headline: string
+  tone: string
+  icon: string
+  bookings: number
+  grid: number
+  day: string
+  next: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPillColors {
+  headline: string
+  tone: string
+  icon: string
+  palette: number
+  colored: number
+  color: string
+  nearest: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightGreeting {
+  headline: string
+  tone: string
+  icon: string
+  markers: number
+  end: number
+  leave: number
+  diameter: number
+  bounds: number
+  collapse: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightWardrobe {
+  headline: string
+  tone: string
+  icon: string
+  selections: number
+  outfits: number
+  selection: string
+  season: string
+  resolved: string
+  label: string
+  header: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightIslandAgents {
+  headline: string
+  tone: string
+  icon: string
+  known: number
+  approvals: number
+  fallbacks: number
+  name: string
+  color: string
+  pill: string
+  valid: string | null
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightHooks {
+  headline: string
+  tone: string
+  icon: string
+  hooks: number
+  tools: number
+  views: number
+  settled: boolean
+  view: string
+  step: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightFsm {
+  headline: string
+  tone: string
+  icon: string
+  states: number
+  homeDelay: number
+  petitDelay: number
+  state: string
+  entered: string
+  left: string
+  due: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSettingsSearch {
+  headline: string
+  tone: string
+  icon: string
+  pages: number
+  kinds: number
+  hits: number
+  words: number
+  first: string
+  hit: string
+  label: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightUpdateState {
+  headline: string
+  tone: string
+  icon: string
+  phases: number
+  checks: number
+  offers: number
+  phase: string
+  version: string
+  progress: string
+  header: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPhoneChat {
+  headline: string
+  tone: string
+  icon: string
+  allowed: number
+  providers: number
+  max: number
+  id: string
+  provider: string | null
+  model: string | null
+  usable: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightState {
+  headline: string
+  tone: string
+  icon: string
+  badges: number
+  sources: number
+  roles: number
+  maxDiffs: number
+  ttl: number
+  task: string
+  kept: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightLaunch {
+  headline: string
+  tone: string
+  icon: string
+  projects: number
+  targets: number
+  name: string
+  path: string
+  absolute: boolean
+  rows: number
+  height: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDiff {
+  headline: string
+  tone: string
+  icon: string
+  kinds: number
+  tools: number
+  path: string
+  added: number
+  removed: number
+  step: string
+  parsed: number
+  preview: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPlan {
+  headline: string
+  tone: string
+  icon: string
+  titles: number
+  windows: number
+  claude: string
+  codex: string
+  color: string
+  age: string
+  reset: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightClosed {
+  headline: string
+  tone: string
+  icon: string
+  styles: number
+  height: number
+  minWidth: number
+  maxWidth: number
+  dot: string | null
+  claude: string
+  music: string
+  note: boolean
+  width: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAnim {
+  headline: string
+  tone: string
+  icon: string
+  eases: number
+  modes: number
+  closeMs: number
+  curve: string
+  spring: string
+  response: number
+  damping: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSpotify {
+  headline: string
+  tone: string
+  icon: string
+  playing: boolean
+  position: string
+  remaining: string
+  progress: string
+  volume: string
+  track: string
+  dance: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMochiDesktop {
+  headline: string
+  tone: string
+  icon: string
+  phases: number
+  panel: number
+  sleep: number
+  distance: number
+  gaze: string
+  alert: boolean
+  pointerMs: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightWhatsNew {
+  headline: string
+  tone: string
+  icon: string
+  icons: number
+  stats: number
+  version: string
+  title: string
+  items: number
+  iconName: string
+  laterMs: number
+  page: string
+  hint: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightRecap {
+  headline: string
+  tone: string
+  icon: string
+  hour: number
+  monday: string
+  previous: string
+  name: string
+  seconds: number
+  duration: string
+  range: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightIslandLayout {
+  headline: string
+  tone: string
+  icon: string
+  modes: number
+  states: number
+  emotes: number
+  panel: string
+  notch: string
+  corner: number
+  glow: string
+  opacity: number
+  project: string
+  wash: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCoucouShortcuts {
+  headline: string
+  tone: string
+  icon: string
+  modifiers: number
+  keys: string
+  normalized: string | null
+  recorded: string
+  clashes: number
+  next: number | null
+  pill: string | null
+  action: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPills {
+  headline: string
+  tone: string
+  icon: string
+  catalog: number
+  available: number
+  main: string
+  declared: number
+  subtitle: string
+  soon: boolean
+  first: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCoucouMail {
+  headline: string
+  tone: string
+  icon: string
+  id: string
+  filters: number
+  fields: number
+  name: string
+  messageId: string
+  rule: string
+  reason: string
+  line: string
+  plans: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightWhatsapp {
+  headline: string
+  tone: string
+  icon: string
+  green: string
+  states: number
+  errors: number
+  steps: number
+  initials: string
+  duration: string
+  preview: string
+  ago: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAurora {
+  headline: string
+  tone: string
+  icon: string
+  ground: string
+  palette: number
+  pitch: number
+  rows: number
+  brightness: string
+  fallsRight: boolean
+  bayer: number
+  sample: string
+  var: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightGithub {
+  headline: string
+  tone: string
+  icon: string
+  sections: number
+  prs: string
+  ci: { failing: boolean; color: string; value: string }
+  label: string
+  repo: string
+  url: string | null
+  day: string
+  alert: { kind: string; text: string; id: string } | null
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMail {
+  headline: string
+  tone: string
+  icon: string
+  choice: string
+  addresses: string[]
+  valid: string[]
+  level: string
+  cap: number
+  auto: boolean
+  errors: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMedia {
+  headline: string
+  tone: string
+  icon: string
+  moods: number
+  agentMoods: number
+  categories: string[]
+  tool: boolean
+  rating: string
+  stickers: string
+  after: boolean
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightReplyPolicy {
+  headline: string
+  tone: string
+  icon: string
+  verdict: string
+  silent: boolean
+  mustAnswer: boolean
+  sentinel: boolean
+  visible: string
+  reason: string
+  lead: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightNotices {
+  headline: string
+  tone: string
+  icon: string
+  kinds: number
+  quiet: number
+  agentOnly: number
+  text: string
+  publish: boolean
+  priority: number
+  handoff: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightToolLabels {
+  headline: string
+  tone: string
+  icon: string
+  key: string
+  app: string | null
+  label: string | null
+  labelPt: string | null
+  humanized: string
+  matched: boolean
+  technical: boolean
+  subject: string
+  phrases: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightContextBlocks {
+  headline: string
+  tone: string
+  icon: string
+  blocks: number
+  turns: number
+  found: number
+  noReply: boolean
+  reaction: boolean
+  folded: string[]
+  conversation: string
+  stable: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightWork {
+  headline: string
+  tone: string
+  icon: string
+  steps: number
+  calls: number
+  folded: number
+  duration: string
+  state: string
+  apps: number
+  quiet: boolean
+  header: { steps: string; connectors: string | null; duration: string | null }
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightChannelAccess {
+  headline: string
+  tone: string
+  icon: string
+  channels: number
+  summaryLine: string
+  hasAdmins: boolean
+  pairing: boolean
+  approved: number
+  provider: string
+  creator: string
+  api: string
+  complete: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightLayout {
+  headline: string
+  tone: string
+  icon: string
+  panes: number
+  groups: number
+  depth: number
+  orientation: string
+  drop: string
+  normalized: boolean
+  active: string
+  ids: string[]
+  weights: number[]
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDraftStash {
+  headline: string
+  tone: string
+  icon: string
+  key: string
+  newKey: string
+  stamp: number
+  entries: number
+  drafts: number
+  cleared: string
+  merged: boolean
+  title: string
+  compacted: number
+  legacy: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightService {
+  headline: string
+  tone: string
+  icon: string
+  taskName: string
+  runKey: string
+  unit: string
+  modes: number
+  platforms: string
+  parsed: string[]
+  pathMac: string
+  pathLinux: string
+  drift: boolean
+  quote: string
+  running: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPlugins {
+  headline: string
+  tone: string
+  icon: string
+  root: string
+  staging: string
+  settings: string
+  validId: boolean
+  reserved: boolean
+  toolName: boolean
+  relativePath: boolean
+  manifestVersion: number
+  apiVersion: string
+  compatible: boolean
+  problem: string | null
+  staleLock: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCsiTerm {
+  headline: string
+  tone: string
+  icon: string
+  prefix: string
+  cursorHome: string
+  eraseLine: string
+  eraseScreen: string
+  cursorStyle: string
+  paramByte: boolean
+  intermediateByte: boolean
+  finalByte: boolean
+  move: string
+  eraseLines: string
+  scroll: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPromptActions {
+  headline: string
+  tone: string
+  icon: string
+  idCandidate: boolean
+  busyRetryMs: number
+  retryIntervalMs: number
+  ttlMs: number
+  timeout: boolean
+  notOwned: boolean
+  surface: string | null
+  forwarded: boolean
+  inFlight: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightBotStore {
+  headline: string
+  tone: string
+  icon: string
+  id: string
+  name: string
+  folder: string
+  deliverable: string
+  valid: boolean
+  errors: string[]
+  schedules: number
+  fleet: boolean
+  dangerous: boolean
+  dangerousTools: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightModelPrefs {
+  headline: string
+  tone: string
+  icon: string
+  levels: string[]
+  openaiLevels: string[]
+  anthropicLevels: string[]
+  modelDefault: string
+  chat: string | null
+  adaptive: boolean
+  label: string
+  humanized: string
+  openrouter: boolean
+  prefs: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightRouter {
+  headline: string
+  tone: string
+  icon: string
+  thresholds: { name: string; value: number }[]
+  quietMs: number
+  addressee: boolean
+  selected: string[]
+  everyone: boolean
+  answered: boolean
+  scores: string[]
+  social: string | null
+  strategy: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCmdPolicy {
+  headline: string
+  tone: string
+  icon: string
+  words: number
+  commands: number
+  verdict: string
+  denied: boolean
+  secretPath: boolean
+  readOnly: boolean
+  repo: string | null
+  pushes: number
+  inline: boolean
+  denyKinds: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMissions {
+  headline: string
+  tone: string
+  icon: string
+  cells: string[]
+  counts: { total: number; done: number; doing: number; waiting: number }
+  open: boolean
+  waiting: { key: string; count: number }[]
+  tick: number
+  command: { command: string; arg: string } | null
+  pr: { number: string; url: string | null } | null
+  span: string
+  commands: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightNoAi {
+  headline: string
+  tone: string
+  icon: string
+  card: {
+    agentId: string
+    forUserId: string | null
+    intent: string
+    provider?: string
+    autoOpen?: boolean
+    own?: string
+    signedOut?: boolean
+    planLine?: string
+    model?: string
+    why?: string
+    missing?: string
+    held?: boolean
+  }
+  line: string
+  state: string
+  passes: boolean
+  opens: boolean
+  brain: string
+  kind: string
+  choices: number
+  firstChoice: string
+  autoOpen: boolean | undefined
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDevices {
+  headline: string
+  tone: string
+  icon: string
+  devices: number
+  phones: number
+  all: number
+  look: string
+  portrait: { kind: string; state: string }
+  line: string
+  rows: number
+  link: string
+  stage: { kind: string; phone: unknown }
+  steps: { states: { key: string; value: string }[]; now: string; open: string; byHand: string[] }
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightVault {
+  headline: string
+  tone: string
+  icon: string
+  authTypes: number
+  siteless: boolean
+  variable: string
+  problem: string | null
+  code: string | null
+  identifier: boolean
+  otp: boolean
+  card: { brand: string; last4: string; expMonth: number; expYear: number; name?: string }
+  title: string
+  expiry: { expMonth: number; expYear: number } | null
+  policy: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightToolReplay {
+  headline: string
+  tone: string
+  icon: string
+  calls: number
+  kept: number
+  budget: number
+  left: number
+  replay: boolean
+  followUp: boolean
+  credentialField: boolean
+  secretTool: boolean
+  outcome: string
+  sample: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSecretCleanup {
+  headline: string
+  tone: string
+  icon: string
+  reference: string
+  kind: string
+  prefix: string | null
+  known: boolean
+  attemptMs: number
+  backupMs: number
+  storeMs: number
+  providerMs: number
+  retryDue: number
+  backupDue: number
+  expired: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAvatar {
+  headline: string
+  tone: string
+  color: string
+  hex: string
+  rgb: string
+  eye: string
+  ink: string
+  bucket: string
+  contrast: string
+  invites: number
+  initials: string
+  background: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightProviders {
+  headline: string
+  tone: string
+  icon: string
+  providers: number
+  keys: number
+  models: number
+  usable: number
+  guess: string
+  label: string
+  site: string
+  hasPlans: boolean
+  billing: boolean
+  privacy: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPlans {
+  headline: string
+  tone: string
+  icon: string
+  plan: string
+  providerPlan: string | null
+  models: number
+  choice: string
+  freeHint: boolean
+  keyPlan: boolean
+  placeholder: string
+  geminiPersonal: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAccounts {
+  headline: string
+  tone: string
+  icon: string
+  accounts: number
+  plans: number
+  state: string
+  offersAgain: boolean
+  title: string
+  action: string
+  actionIcon: string
+  lendable: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightEngine {
+  headline: string
+  tone: string
+  icon: string
+  engine: string
+  state: string
+  off: boolean
+  executor: string
+  line: string
+  modelBrain: boolean
+  auto: boolean
+  computers: string[]
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightBrainPicker {
+  headline: string
+  tone: string
+  description: string
+  groups: string[]
+  free: number
+  keywords: string
+  auto: boolean
+  connect: boolean
+  label: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightApprovalRules {
+  headline: string
+  tone: string
+  icon: string
+  tool: string
+  sqlRead: boolean
+  target: string
+  command: boolean
+  maxActions: number
+  actions: number
+  rules: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightIteration {
+  headline: string
+  tone: string
+  used: number
+  max: number
+  warning: boolean
+  warningText: string
+  ghosts: number
+  tools: number
+  toolTail: boolean
+  steerAfter: number | null
+  restartLabel: string
+  restartIcon: string
+  refunded: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightRrule {
+  headline: string
+  tone: string
+  freq: string
+  interval: number
+  times: string[]
+  weekdays: string[]
+  cron: string | null
+  cronCompatible: boolean
+  workdays: boolean
+  error: string
+  timezone: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAutofill {
+  headline: string
+  tone: string
+  icon: string
+  controls: number
+  otp: number
+  checkout: number
+  best: string
+  tokens: number
+  paymentTokens: number
+  addressTokens: number
+  password: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightVerify {
+  headline: string
+  tone: string
+  icon: string
+  paths: number
+  dirs: number
+  proseOnly: boolean
+  enabled: boolean
+  evidence: string
+  nudge: boolean
+  nudgeLabel: string
+  maxPaths: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightContextPin {
+  headline: string
+  tone: string
+  icon: string
+  window: number
+  marker: string
+  suffix: string
+  pinned: boolean
+  fallback: boolean
+  pinnedSuffix: string
+  advertised: number | null
+  disagrees: boolean
+  known: boolean
+  ratio: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMdTables {
+  headline: string
+  tone: string
+  rows: number
+  cols: number
+  wide: number
+  narrow: boolean
+  layout: string
+  divider: string
+  aligned: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightContextSelect {
+  headline: string
+  tone: string
+  estimate: number
+  available: number
+  fixed: number
+  window: number
+  output: number
+  fits: boolean
+  tooSmall: boolean
+  strategy: string
+  cache: string
+  cacheIcon: string
+  kept: number
+  omitted: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPicker {
+  headline: string
+  tone: string
+  bar: string
+  used: string
+  left: string
+  style: string
+  resets: string
+  featured: string[]
+  gauges: number
+  levels: number
+  width: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPalette {
+  headline: string
+  tone: string
+  icon: string
+  command: string
+  needle: string
+  results: number
+  recentPages: number
+  commands: number
+  bots: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightShortcuts {
+  headline: string
+  tone: string
+  modifier: string
+  quote: string
+  commandMenu: string | null
+  primary: boolean
+  browserShift: boolean
+  resolved: { command: string; label: string; icon: string; tone: string }[]
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightEvalExtra {
+  headline: string
+  tone: string
+  lines: number
+  code: number
+  median: number
+  p90: number
+  over1k: number
+  over2k: number
+  skip: boolean
+  module: string
+  verdicts: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightConnExtra {
+  headline: string
+  tone: string
+  channels: string[]
+  providers: string[]
+  selected: number
+  rows: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSearchExtra {
+  headline: string
+  tone: string
+  query: string
+  terms: string[]
+  total: number
+  returned: number
+  hasMore: boolean
+  empty: boolean
+  score: string
+  totalLabel: string
+  ops: number
+  sort: string
+  matched: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMemoryCtx {
+  headline: string
+  tone: string
+  icon: string
+  fenced: number
+  notes: number
+  hidden: number
+  preview: string
+  block: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightApiError {
+  headline: string
+  tone: string
+  icon: string
+  class: string
+  classLabel: string
+  status: string
+  retryable: boolean
+  streamParse: boolean
+  network: boolean
+  samples: number
+  preview: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightHistory {
+  headline: string
+  tone: string
+  messages: number
+  commentary: number
+  finals: number
+  withheld: number
+  preview: string
+  visible: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightReview {
+  headline: string
+  tone: string
+  mode: string
+  modeIcon: string
+  maxAge: number
+  settled: boolean
+  live: number
+  queued: number
+  dispatchable: string[]
+  pollMs: number
+  idle: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightBlueprint {
+  headline: string
+  tone: string
+  template: string
+  cron: string
+  missing: string[]
+  slots: number
+  schedule: string
+  slash: string
+  deeplink: string
+  time: string | null
+  valid: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightStream {
+  headline: string
+  tone: string
+  held: number
+  consumers: number
+  chunks: number
+  remaining: string
+  writer: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightI18n {
+  headline: string
+  tone: string
+  code: string
+  native: string
+  english: string
+  intl: string
+  week: number
+  weekLabel: string
+  script: string
+  direction: string
+  rtl: boolean
+  plural: string
+  pluralFrom: string
+  categories: string[]
+  locales: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightQuota {
+  headline: string
+  tone: string
+  icon: string
+  usedPct: number
+  remaining: number
+  reset: string
+  resetPhrase: string
+  depleted: boolean
+  low: boolean
+  scope: string
+  scopeIcon: string
+  status: string
+  windows: number
+  bpFull: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAppearance {
+  headline: string
+  tone: string
+  preference: string
+  appearance: string
+  icon: string
+  background: string
+  text: string
+  foreground: string
+  accent: string
+  radius: string
+  bodySize: number
+  bodyLine: number
+  fontScale: number
+  maxScale: number
+  botColor: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightConnState {
+  headline: string
+  tone: string
+  selected: string
+  state: string
+  connected: number
+  channels: number
+  stale: number
+  backoff: number
+  icon: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightEval {
+  headline: string
+  tone: string
+  score: number
+  verdict: string
+  threshold: number
+  samples: number
+  grade: string
+  icon: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSearch {
+  headline: string
+  tone: string
+  query: string
+  hits: number
+  filtered: number
+  score: number
+  empty: boolean
+  icon: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMailText {
+  headline: string
+  tone: string
+  address: string
+  mailbox: string
+  domain: string
+  valid: boolean
+  keys: number
+  addresses: number
+  rows: number
+  columns: number
+  cut: boolean
+  maxBody: number
+  maxRows: number
+  maxValue: number
+  preview: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightNotify {
+  headline: string
+  tone: string
+  state: string
+  stateIcon: string
+  marker: string
+  diagnostic: number
+  freeform: number
+  delivered: number
+  failed: number
+  muted: boolean
+  maxOutput: number
+  maxAttempts: number
+  floodDefault: number
+  floodCap: number
+  retryDelay: number
+  obligation: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightMarkdown {
+  headline: string
+  tone: string
+  preview: string
+  blocks: number
+  links: number
+  mentions: number
+  wide: boolean
+  heading: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightLocalFmt {
+  headline: string
+  tone: string
+  locale: string
+  clock: string
+  day: string
+  weekday: string
+  shortDate: string
+  month: string
+  relative: string
+  timeAgo: string
+  count: string
+  tokens: string
+  spend: string
+  budget: string
+  ordinal: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightTextFmt {
+  headline: string
+  tone: string
+  slug: string
+  handle: string
+  excerpt: string
+  validEmails: number
+  invalidEmails: number
+  hidden: number
+  passwordLike: number
+  typoFix: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAgentesChat {
+  headline: string
+  window: string
+  windowIcon: string
+  windowTone: string
+  used: string
+  percent: number
+  auto: string
+  autoTone: string
+  autoEfforts: string[]
+  timeout: number
+  placeKept: number
+  groupWindow: number
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightOpenBot {
+  headline: string
+  tone: string
+  engine: string
+  model: string
+  effort: string
+  effortIcon: string
+  effortTone: string
+  route: string
+  routeIcon: string
+  plan: boolean
+  thread: string
+  responsesApi: boolean
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightOpenDots {
+  headline: string
+  container: string
+  valid: boolean
+  delivery: boolean
+  deliveryError: string
+  learningIcon: string
+  learningTone: string
+  internal: number
+  scheduledLabel: string
+  voiceLabel: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightContext {
+  headline: string
+  page: string
+  screenshots: string
+  pageKeep: number
+  screenshotKeep: number
+  staleMin: number
+  pageNote: string
+  screenshotNote: string
+  pruned: string
+  tone: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightLiveness {
+  headline: string
+  tone: string
+  state: string
+  icon: string
+  active: boolean
+  age: string
+  generation: number
+  heartbeat: number
+  due: boolean
+  outcome: string
+  outcomeIcon: string
+  outcomeTone: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightDictation {
+  headline: string
+  tone: string
+  engine: string
+  engineIcon: string
+  engineTone: string
+  model: string
+  language: string
+  supported: boolean
+  needsCommit: boolean
+  commitMs: number
+  count: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAccess {
+  mode: string
+  modeIcon: string
+  modeTone: string
+  canWrite: boolean
+  form: boolean
+  count: string
+  collections: { name: string; valid: boolean }[]
+  invalid: string[]
+  routing: string
+  routingIcon: string
+  routingTone: string
+  liveName: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightBlocks {
+  headline: string
+  count: string
+  said: number
+  work: number
+  workOnly: boolean
+  quiet: boolean
+  origin: string
+  originIcon: string
+  summary: { key: string; value: string }[]
+  blocks: { kind: string; text: string; icon: string; tone: string; says: boolean }[]
+}
+
+export interface InsightDirectory {
+  headline: string
+  tone: string
+  total: string
+  ready: number
+  unread: number
+  busy: number
+  percent: number
+  bar: string
+  directory: string
+  email: string
+  routable: boolean
+  routeIcon: string
+  routeTone: string
+  reason: string
+  summary: { key: string; value: string }[]
+  integrations: { id: string; name: string; endpoint: boolean; header: string }[]
+}
+
+export interface InsightPrompts {
+  model: string
+  context: string
+  price: string
+  valid: boolean
+  checkIn: string
+  zone: string
+  clock: string
+  watch: string
+  length: string
+  instruction: string
+  summary: { key: string; value: string }[]
+  lines: string[]
+}
+
+export interface InsightFresh {
+  agent: string
+  deployment: string
+  language: string
+  receipt: string
+  profile: string
+  summary: { key: string; value: string }[]
+  titles: { exec: string; write: string }
+  resources: { path: string; kind: string; script: boolean; reference: boolean; asset: boolean }[]
+}
+
+export interface InsightAgentProfile {
+  headline: string
+  label: string
+  tone: string
+  score: number
+  account: string
+  accountIcon: string
+  accountTone: string
+  mode: string
+  modeIcon: string
+  modeTone: string
+  fast: boolean
+  fastIcon: string
+  fastTone: string
+  catalog: string
+  summary: { key: string; value: string }[]
+  lines: { id: string; label: string; detail: string; icon: string; tone: string; set: boolean; stateIcon: string; stateTone: string }[]
+}
+
+export interface InsightConversation {
+  headline: string
+  tone: string
+  line: string
+  total: string
+  entries: number
+  dominant: string
+  workHeavy: boolean
+  userLed: boolean
+  repliesPerMessage: number
+  stepsPerMessage: number
+  summary: { key: string; value: string }[]
+  kinds: { kind: string; label: string; count: number; icon: string; tone: string; percent: number; bar: string }[]
+}
+
+export interface InsightFailures {
+  headline: string
+  tone: string
+  total: string
+  refusals: number
+  rate: number
+  network: number
+  summary: { key: string; value: string }[]
+  categories: { kind: string; count: number; icon: string; tone: string; percent: number; bar: string }[]
+  items: { name: string; kind: string; reason: string; age: string; icon: string; tone: string }[]
+}
+
+export interface InsightApprovals {
+  headline: string
+  tone: string
+  total: string
+  waiting: number
+  urgent: number
+  oldest: string
+  bar: string
+  summary: { key: string; value: string }[]
+  items: { id: string; title: string; detail: string; age: string; icon: string; tone: string; urgent: boolean }[]
+}
+
+export interface InsightTimezone {
+  headline: string
+  tone: string
+  local: string
+  primary: string
+  zones: number
+  schedules: string
+  multi: boolean
+  remote: boolean
+  summary: { key: string; value: string }[]
+  all: { name: string; label: string; icon: string; tone: string; count: number; local: boolean; percent: number; bar: string }[]
+  remoteList: { label: string; count: number }[]
+}
+
+export interface InsightDigest {
+  headline: string
+  oneLine: string
+  label: string
+  tone: string
+  score: number
+  areas: string
+  onTrack: number
+  attention: number
+  summary: { key: string; value: string }[]
+  highlights: { id: string; label: string; value: string; icon: string; tone: string }[]
+  stats: { id: string; label: string; value: string; icon: string; tone: string }[]
+}
+
+export interface InsightAdvice {
+  headline: string
+  label: string
+  tone: string
+  score: number
+  total: string
+  urgent: number
+  summary: { key: string; value: string }[]
+  items: {
+    id: string; title: string; detail: string; icon: string; tone: string;
+    priority: number; priorityLabel: string; priorityIcon: string; priorityTone: string
+  }[]
+}
+
+export interface InsightSession {
+  headline: string
+  label: string
+  tone: string
+  score: number
+  session: string
+  sessionIcon: string
+  sessionTone: string
+  revision: string
+  unread: string
+  bar: string
+  deleted: boolean
+  summary: { key: string; value: string }[]
+  lines: { id: string; label: string; detail: string; icon: string; tone: string; ok: boolean; stateIcon: string; stateTone: string }[]
+}
+
+export interface InsightWorkspace {
+  headline: string
+  label: string
+  tone: string
+  score: number
+  folder: string
+  folderIcon: string
+  folderTone: string
+  set: number
+  summary: { key: string; value: string }[]
+  lines: { id: string; label: string; detail: string; icon: string; tone: string; set: boolean; stateIcon: string; stateTone: string }[]
+}
+
+export interface InsightMemory {
+  headline: string
+  label: string
+  tone: string
+  score: number
+  shared: string
+  sharedIcon: string
+  sharedTone: string
+  sharedDetail: string
+  harness: boolean
+  harnessIcon: string
+  harnessTone: string
+  skills: number
+  on: number
+  hasAny: boolean
+  summary: { key: string; value: string }[]
+  lines: { id: string; title: string; detail: string; icon: string; tone: string; on: boolean; stateIcon: string; stateTone: string }[]
+}
+
+export interface InsightTuning {
+  headline: string
+  tone: string
+  count: string
+  total: number
+  on: number
+  off: number
+  fast: boolean
+  effort: string
+  effortIcon: string
+  reasoning: boolean
+  summary: { key: string; value: string }[]
+  options: { key: string; title: string; value: string; icon: string; tone: string }[]
+  enabled: { title: string; value: string; icon: string }[]
+}
+
+export interface InsightConnectors {
+  headline: string
+  tone: string
+  total: number
+  distinct: number
+  duplicates: string[]
+  chat: boolean
+  mail: boolean
+  code: boolean
+  money: boolean
+  summary: { key: string; value: string }[]
+  categories: { kind: string; count: number; icon: string; tone: string; percent: number; bar: string }[]
+  connectors: { name: string; category: string; icon: string; tone: string; detail: string }[]
+}
+
+export interface InsightIdentity {
+  name: string
+  headline: string
+  tone: string
+  band: string
+  bandIcon: string
+  bandTone: string
+  section: string
+  mode: string
+  rank: number
+  color: string
+  colorIcon: string
+  shape: string
+  look: string
+  visible: boolean
+  score: number
+  count: string
+  summary: { key: string; value: string }[]
+  traits: { id: string; label: string; detail: string; icon: string; tone: string; on: boolean; stateIcon: string; stateTone: string }[]
+}
+
+export interface InsightResilience {
+  headline: string
+  label: string
+  tone: string
+  score: number
+  bar: string
+  chain: string
+  total: number
+  hasChain: boolean
+  hasOverride: boolean
+  customCommands: number
+  selfFallbacks: boolean
+  switches: { label: string; on: boolean }[]
+  summary: { key: string; value: string }[]
+  fallbacks: { backend: string; model: string; command: string; label: string; icon: string; tone: string }[]
+}
+
+export interface InsightTrust {
+  mode: string
+  modeLabel: string
+  modeIcon: string
+  modeTone: string
+  modeDetail: string
+  score: number
+  tone: string
+  label: string
+  headline: string
+  total: number
+  countLabel: string
+  broad: number
+  command: number
+  hasDeny: boolean
+  hasBroadAllow: boolean
+  asksForEverything: boolean
+  decisions: { decision: string; count: number }[]
+  summary: { key: string; value: string }[]
+  rules: { pattern: string; kind: string; decision: string; icon: string; tone: string; broad: boolean }[]
+}
+
+export interface InsightLibrary {
+  headline: string
+  tone: string
+  count: string
+  total: number
+  distinct: number
+  duplicates: string[]
+  hasScript: boolean
+  hasReference: boolean
+  hasAsset: boolean
+  summary: { key: string; value: string }[]
+  kinds: { kind: string; count: number; icon: string; tone: string; percent: number; bar: string }[]
+  skills: { name: string; kind: string; icon: string; tone: string; detail: string }[]
+}
+
+export interface InsightRoutineSummary {
+  count: string
+  active: number
+  paused: number
+  scheduled: number
+  activePercent: number
+  bar: string
+  next: string
+  mix: string
+  clock: boolean
+  event: boolean
+  allScheduled: boolean
+  headline: string
+  tone: string
+  summary: { key: string; value: string }[]
+  soonest: { id: string; name: string; enabled: boolean; trigger: string; triggerIcon: string; nextIn: string; stateIcon: string; stateTone: string }[]
+  pausedList: { id: string; name: string }[]
+}
+
+export interface InsightWeek {
+  headline: string
+  tone: string
+  verdict: string
+  total: number
+  totalLabel: string
+  average: number
+  peak: { label: string; count: number } | null
+  quietDays: number
+  activeStreak: number
+  quietStreak: number
+  aboveAverage: number
+  change: number
+  perfectAttendance: boolean
+  grew: boolean
+  trend: { kind: string; label: string; icon: string; tone: string }
+  top: { label: string; count: number; bar: string }[]
+  quiet: { label: string; count: number; bar: string }[]
+  days: { key: string; label: string; count: number }[]
+}
+
+export interface InsightProfile {
+  headline: string
+  enabled: number
+  total: number
+  missing: number
+  coverage: number
+  bar: string
+  nextUp: { title: string; icon: string }[]
+  caps: { id: string; title: string; detail: string; icon: string; tone: string; enabled: boolean; stateIcon: string; stateTone: string }[]
+}
+
+export interface InsightHealth {
+  score: number
+  label: string
+  tone: string
+  headline: string
+  blocking: boolean
+  errors: number
+  warnings: number
+  counts: { severity: string; count: number }[]
+  checks: { id: string; title: string; detail: string; severity: string; tone: string; icon: string }[]
+}
+
+export interface InsightActivity {
+  headline: string
+  steps: number
+  errors: number
+  dominant: string
+  span: string
+  total: number
+  counts: { kind: string; count: number; percent: number }[]
+  groups: { kind: string; label: string; icon: string; tone: string; count: number }[]
+  items: { text: string; detail: string; status: string; icon: string; tone: string }[]
+  days: { day: string; label: string; count: number; width: number }[]
+}
+
+export interface InsightRoutine {
+  id: string
+  name: string
+  enabled: boolean
+  schedules: string[]
+  nextIn: string | null
+  nextInMs: number | null
+}
+
+export interface BotInsights {
+  botId: string
+  description: string
+  model: string
+  provider: string | null
+  recentWork: string[]
+  activity: InsightActivity
+  health: InsightHealth
+  profile: InsightProfile
+  week: InsightWeek
+  routineSummary: InsightRoutineSummary
+  library: InsightLibrary
+  trust: InsightTrust
+  resilience: InsightResilience
+  identity: InsightIdentity
+  connectors: InsightConnectors
+  tuning: InsightTuning
+  memory: InsightMemory
+  workspace: InsightWorkspace
+  session: InsightSession
+  advice: InsightAdvice
+  digest: InsightDigest
+  timezone: InsightTimezone
+  approvals: InsightApprovals
+  failures: InsightFailures
+  conversation: InsightConversation
+  agent: InsightAgentProfile
+  fresh: InsightFresh
+  prompts: InsightPrompts
+  directory: InsightDirectory
+  blocks: InsightBlocks
+  access: InsightAccess
+  dictation: InsightDictation
+  liveness: InsightLiveness
+  context: InsightContext
+  opendots: InsightOpenDots
+  openbot: InsightOpenBot
+  agenteschat: InsightAgentesChat
+  textfmt: InsightTextFmt
+  localfmt: InsightLocalFmt
+  markdown: InsightMarkdown
+  notify: InsightNotify
+  mailtext: InsightMailText
+  connstate: InsightConnState
+  eval: InsightEval
+  search: InsightSearch
+  appearance: InsightAppearance
+  quota: InsightQuota
+  i18n: InsightI18n
+  stream: InsightStream
+  blueprint: InsightBlueprint
+  review: InsightReview
+  history: InsightHistory
+  apierror: InsightApiError
+  memoryctx: InsightMemoryCtx
+  searchextra: InsightSearchExtra
+  evalextra: InsightEvalExtra
+  connextra: InsightConnExtra
+  shortcuts: InsightShortcuts
+  palette: InsightPalette
+  picker: InsightPicker
+  contextselect: InsightContextSelect
+  mdtables: InsightMdTables
+  contextpin: InsightContextPin
+  verify: InsightVerify
+  autofill: InsightAutofill
+  rrule: InsightRrule
+  iteration: InsightIteration
+  approvalrules: InsightApprovalRules
+  brainpicker: InsightBrainPicker
+  engine: InsightEngine
+  accounts: InsightAccounts
+  plans: InsightPlans
+  providers: InsightProviders
+  avatar: InsightAvatar
+  secretcleanup: InsightSecretCleanup
+  toolreplay: InsightToolReplay
+  vault: InsightVault
+  devices: InsightDevices
+  noai: InsightNoAi
+  missions: InsightMissions
+  cmdpolicy: InsightCmdPolicy
+  router: InsightRouter
+  modelprefs: InsightModelPrefs
+  botstore: InsightBotStore
+  promptactions: InsightPromptActions
+  csiterm: InsightCsiTerm
+  plugins: InsightPlugins
+  service: InsightService
+  draftstash: InsightDraftStash
+  layout: InsightLayout
+  channelaccess: InsightChannelAccess
+  work: InsightWork
+  contextblocks: InsightContextBlocks
+  toollabels: InsightToolLabels
+  mail: InsightMail
+  media: InsightMedia
+  replypolicy: InsightReplyPolicy
+  notices: InsightNotices
+  github: InsightGithub
+  aurora: InsightAurora
+  whatsapp: InsightWhatsapp
+  coucoumail: InsightCoucouMail
+  pills: InsightPills
+  coucoushortcuts: InsightCoucouShortcuts
+  islandlayout: InsightIslandLayout
+  recap: InsightRecap
+  whatsnew: InsightWhatsNew
+  mochidesktop: InsightMochiDesktop
+  spotify: InsightSpotify
+  anim: InsightAnim
+  closed: InsightClosed
+  plan: InsightPlan
+  diff: InsightDiff
+  launch: InsightLaunch
+  state: InsightState
+  phonechat: InsightPhoneChat
+  updatestate: InsightUpdateState
+  settingssearch: InsightSettingsSearch
+  fsm: InsightFsm
+  hooks: InsightHooks
+  islandagents: InsightIslandAgents
+  wardrobe: InsightWardrobe
+  greeting: InsightGreeting
+  pillcolors: InsightPillColors
+  calendar: InsightCalendar
+  keycombos: InsightKeyCombos
+  uploadseq: InsightUploadSeq
+  subscriptions: InsightSubscriptions
+  sounds: InsightSounds
+  frames: InsightFrames
+  sharecard: InsightShareCard
+  recapphone: InsightRecapPhone
+  ticker: InsightTicker
+  minibots: InsightMiniBots
+  planpills: InsightPlanPills
+  uploadcanvas: InsightUploadCanvas
+  fonts: InsightFonts
+  hubthemes: InsightHubThemes
+  desktopframes: InsightDesktopFrames
+  viewrules: InsightViewRules
+  flow: InsightFlow
+  integrationcards: InsightIntegrationCards
+  forgecard: InsightForgeCard
+  whatsnewview: InsightWhatsNewView
+  calendardetail: InsightCalendarDetail
+  liveframes: InsightLiveFrames
+  appaccounts: InsightAppAccounts
+  mcpbridge: InsightMcpBridge
+  pcmaudio: InsightPcmAudio
+  authreturn: InsightAuthReturn
+  diffcard: InsightDiffCard
+  cloudcache: InsightCloudCache
+  ogg: InsightOgg
+  mailplan: InsightMailPlan
+  credit: InsightCredit
+  analytics: InsightAnalytics
+  cloudfiles: InsightCloudFiles
+  cloudpages: InsightCloudPages
+  appsdir: InsightAppsDir
+  devicelogin: InsightDeviceLogin
+  mochigeometry: InsightMochiGeometry
+  cloudexport: InsightCloudExport
+  appupdate: InsightAppUpdate
+  updateresume: InsightUpdateResume
+  characters: InsightCharacters
+  agentinput: InsightAgentInput
+  agentsetup: InsightAgentSetup
+  botscreens: InsightBotScreens
+  backups: InsightBackups
+  backupfile: InsightBackupFile
+  botbundle: InsightBotBundle
+  telegramshared: InsightTelegram
+  agentcursor: InsightAgentCursor
+  acpregistry: InsightAcpRegistry
+  skilllibrary: InsightSkillLibrary
+  filestore: InsightFileStore
+  planlimits: InsightPlanLimits
+  loginscopes: InsightLoginScopes
+  osnotices: InsightOsNotices
+  phonepush: InsightPhonePush
+  usagelogs: InsightUsageLogs
+  usagedb: InsightUsageDb
+  usagesources: InsightUsageSources
+  chatgoals: InsightChatGoals
+  handoffs: InsightHandoffs
+  todaydigest: InsightTodayDigest
+  docmake: InsightDocMake
+  worknotes: InsightWorkNotes
+  docsheets: InsightDocSheets
+  sidethreads: InsightSideThreads
+  slidelayout: InsightSlideLayout
+  docblocks: InsightDocBlocks
+  voicetext: InsightVoiceText
+  msgsearch: InsightMessageSearch
+  agentprofiles: InsightAgentProfiles
+  teachsteps: InsightTeach
+  freeday: InsightFreeDay
+  tailnet: InsightTailnet
+  powerlid: InsightPowerLid
+  inputsteps: InsightInputSteps
+  mcpremote: InsightMcpRemote
+  composio: InsightComposio
+  computerrules: InsightComputerRules
+  storage: InsightStorage
+  groups: InsightGroups
+  focusedwindow: InsightFocusedWindow
+  agentupdates: InsightAgentUpdates
+  directapps: InsightDirectApps
+  pairgrants: InsightPairGrants
+  outsideapi: InsightOutsideApi
+  linkedcomputer: InsightLinkedComputer
+  screencontrol: InsightScreenControl
+  windowrows: InsightWindowRows
+  memoryembed: InsightMemoryEmbed
+  modelcatalog: InsightModelCatalog
+  globaldefaults: InsightGlobalDefaults
+  dictationflow: InsightDictationFlow
+  voicefollow: InsightVoiceFollowup
+  releasepick: InsightReleasePick
+  focusclock: InsightFocusClock
+  dictationkeys: InsightDictationKeys
+  pillsessions: InsightPillSessions
+  dictationstats: InsightDictationStats
+  dictationlanes: InsightDictationLanes
+  echofilter: InsightEchoFilter
+  mailtriage: InsightMailTriage
+  islandplacement: InsightIslandPlacement
+  focusdisplay: InsightFocusDisplay
+  voicepick: InsightVoicePick
+  linkadmission: InsightLinkAdmission
+  linkprotocol: InsightLinkProtocol
+  sessionboard: InsightSessionBoard
+  turnend: InsightTurnEnd
+  wakephrase: InsightWakePhrase
+  energyvad: InsightEnergyVad
+  transcriptlog: InsightTranscriptLog
+  entityresolve: InsightEntityResolve
+  voiceintents: InsightVoiceIntents
+  captionbox: InsightCaptionBox
+  questionqueue: InsightQuestionQueue
+  approvalqueue: InsightApprovalQueue
+  shortcutspecs: InsightShortcutSpecs
+  workstreak: InsightWorkStreak
+  claudehost: InsightClaudeHost
+  launchscript: InsightLaunchScript
+  settingsfile: InsightSettingsFile
+  contributions: InsightContributions
+  pulseevents: InsightPulseEvents
+  phoneinstructions: InsightPhoneInstructions
+  notebuilder: InsightNoteBuilder
+  stripebalance: InsightStripeBalance
+  nowplayingbar: InsightNowPlayingBar
+  clipboardpaste: InsightClipboardPaste
+  inboxsweep: InsightInboxSweep
+  cryptoquotes: InsightCryptoQuotes
+  portfolio: InsightPortfolio
+  spotlightindex: InsightSpotlightIndex
+  turnarchive: InsightTurnArchive
+  agentbackdrop: InsightAgentBackdrop
+  servicedetail: InsightServiceDetail
+  servicesnapshot: InsightServiceSnapshot
+  phonenotify: InsightPhoneNotify
+  liveactivity: InsightLiveActivity
+  notesummary: InsightNoteSummary
+  notecorrect: InsightNoteCorrect
+  flowhistory: InsightFlowHistory
+  cleanup: InsightCleanup
+  insightbars: InsightChartBars
+  flowsettings: InsightFlowSettings
+  dictionary: InsightDictionary
+  mochitroupe: InsightMochiTroupe
+  pillframe: InsightPillFrame
+  modeldownload: InsightModelDownload
+  flowlanguages: InsightFlowLanguages
+  voicemail: InsightVoiceMail
+  voicetopics: InsightVoiceTopics
+  voiceanswer: InsightVoiceAnswer
+  voicesettings: InsightVoiceSettings
+  turnsnapshot: InsightTurnSnapshot
+  voiceparse: InsightVoiceParse
+  voiceweb: InsightVoiceWeb
+  whatsappgateway: InsightWhatsappGateway
+  whatsapprest: InsightWhatsappRest
+  hubpages: InsightHubPages
+  phoneactions: InsightPhoneActions
+  chatpull: InsightChatPull
+  applinks: InsightAppLinks
+  typescale: InsightTypeScale
+  picturezoom: InsightPictureZoom
+  humancheck: InsightHumanCheck
+  messagereceipts: InsightMessageReceipts
+  chatlook: InsightChatLook
+  wallpaper: InsightWallpaper
+  canvascamera: InsightCanvasCamera
+  sheetcamera: InsightSheetCamera
+  serverplaces: InsightServerPlaces
+  conversations: InsightConversations
+  skyfield: InsightSkyField
+  canvasboard: InsightCanvasBoard
+  livetalk: InsightLiveTalk
+  fileview: InsightFileView
+  slidedeck: InsightSlideDeck
+  calendarpager: InsightCalendarPager
+  connectorgallery: InsightConnectorGallery
+  vaultshelf: InsightVaultShelf
+  routineboard: InsightRoutineBoard
+  settingsboard: InsightSettingsBoard
+  chatrows: InsightChatRows
+  yousky: InsightYouSky
+  dashboardboard: InsightDashboardBoard
+  videocontrols: InsightVideoControls
+  issueboard: InsightIssueBoard
+  voicegesture: InsightVoiceGesture
+  codesessions: InsightCodeSessions
+  screenviewport: InsightScreenViewport
+  memberinvites: InsightMemberInvites
+  dockplaces: InsightDockPlaces
+  reminders: InsightReminders
+  wiki: InsightWiki
+  constellation: InsightConstellation
+  accountform: InsightAccountForm
+  colorpick: InsightColorPick
+  agentedit: InsightAgentEdit
+  dashboardkinds: InsightDashboardKinds
+  routines: InsightRoutine[]
+  usage: {
+    used: number
+    usedText: string
+    limit: number | null
+    resetsAt: number | null
+  }
+  skills: {
+    total: number
+    resources: Record<string, number>
+  }
+}

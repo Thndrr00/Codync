@@ -10,6 +10,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable internal data class WidgetOwner(val context: String, val scope: String, val epoch: String)
 
+/** One computer's bots as the widgets show them, with whether the last read was fresh. */
+internal data class WidgetComputer(val computer: Computer, val bots: List<Bot>?, val fresh: Boolean)
+
 /** Every write checks the original account activation, including background responses. */
 internal object WidgetStore {
     /** How long a card keeps saying "Sending…" for an answer whose work hasn't finished. */
@@ -50,6 +53,28 @@ internal object WidgetStore {
                 else previous.usageAt,
             // A read that only refreshed usage keeps what it knew; a report of the bots replaces it, and a read that saw none leaves none.
             approvals = if (freshBots) approvals.map { it.copy(at = now) } else previous.approvals)
+        if (previous == next) return true
+        write(file, next)
+        changed()
+        return true
+    }
+
+    /** Every computer's bots, and the Usage computer, as one account view (iOS `WidgetStore.publish`). */
+    @Synchronized fun publish(context: Context, expected: WidgetOwner, computers: List<WidgetComputer>, usageComputer: Computer?,
+        usage: UsageReport, freshUsage: Boolean, now: Long = System.currentTimeMillis(), expectedRevision: Long? = null): Boolean {
+        val first = computers.firstOrNull()
+        return publish(context, expected, usageComputer ?: first?.computer, first?.bots.orEmpty(), usage,
+            first?.fresh ?: false, freshUsage, now, expectedRevision)
+    }
+
+    /** A usage read finished: the Usage card shows it as fresh without replacing the bots. */
+    @Synchronized fun publishUsage(context: Context, expected: WidgetOwner, computer: Computer?, usage: UsageReport,
+        fresh: Boolean, now: Long = System.currentTimeMillis()): Boolean {
+        if (owner(context) != expected || computer == null) return false
+        val file = feedFile(context, expected)
+        val previous = read<WidgetFeed>(file) ?: WidgetFeed(scope = expected.scope)
+        val next = previous.copy(computerId = computer.id, computerName = computer.name.take(256), usage = usage,
+            usageAt = if (fresh) now else previous.usageAt)
         if (previous == next) return true
         write(file, next)
         changed()
