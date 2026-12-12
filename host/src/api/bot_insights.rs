@@ -8825,6 +8825,11 @@ fn team_board_view() -> Value {
     crate::bdots_team_board::view()
 }
 
+/// The spreadsheet's problems, references and grid lines, from agentes-chat's sheet edit.
+fn sheet_edit_view() -> Value {
+    crate::bdots_sheet_edit::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9205,6 +9210,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "agentedit": agent_edit_view(),
         "dashboardkinds": dashboard_kinds_view(),
         "teamboard": team_board_view(),
+        "sheetedit": sheet_edit_view(),
         "description": description,
         "model": model,
         "provider": provider,

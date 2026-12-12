@@ -329,7 +329,8 @@ data class BotInsights(
     val colorpick: InsightColorPick = InsightColorPick(),
     val agentedit: InsightAgentEdit = InsightAgentEdit(),
     val dashboardkinds: InsightDashboardKinds = InsightDashboardKinds(),
-    val teamboard: InsightTeamBoard = InsightTeamBoard(),    val routines: List<InsightRoutine> = emptyList(),
+    val teamboard: InsightTeamBoard = InsightTeamBoard(),
+    val sheetedit: InsightSheetEdit = InsightSheetEdit(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -618,6 +619,52 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of typing into a spreadsheet, its addresses and its lines. */
+@Serializable
+data class InsightSheetEdit(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val problems: Map<String, Problem> = emptyMap(), val reference: Reference = Reference(),
+    val insert: Insert = Insert(), val keys: List<String> = emptyList(),
+    val labels: Labels = Labels(), val quotes: Quotes = Quotes(),
+    val merges: Merges = Merges(), val segments: List<Double> = emptyList(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Problem(val key: String = "", val params: Map<String, String> = emptyMap())
+
+    @Serializable
+    data class Reference(
+        val afterParen: Boolean = false, val afterPlus: Boolean = false,
+        val afterCell: Boolean = false, val notFormula: Boolean = false,
+    )
+
+    @Serializable
+    data class Insert(val text: String = "", val caret: Long = 0, val swapped: String = "", val swappedCaret: Long = 0)
+
+    @Serializable
+    data class Labels(
+        val A: String = "", val Z: String = "", val AA: String = "", val AAA: String = "",
+        val bad: String = "", val index: Long? = null, val indexBad: Long? = null,
+        val cell: String = "", val cellFar: String = "", val box: String = "",
+        val column: String = "", val row: String = "",
+    )
+
+    @Serializable
+    data class Quotes(
+        val plain: String = "", val spaced: String = "", val apostrophe: String = "",
+        val cell: String = "", val r1c1: String = "",
+    )
+
+    @Serializable
+    data class GridBox(val r1: Long = 0, val c1: Long = 0, val r2: Long = 0, val c2: Long = 0)
+
+    @Serializable
+    data class Merges(
+        val at: GridBox? = null, val none: GridBox? = null,
+        val span: GridBox = GridBox(), val grown: GridBox = GridBox(),
+    )
+}
 
 /** A host-computed summary of the team's sections, org chart and map. */
 @Serializable

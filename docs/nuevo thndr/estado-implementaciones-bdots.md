@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Hoja de cálculo de agentes-chat (21 adiciones + UI en 4 clientes)
+
+`bdots_sheet_edit.rs` añade 15 helpers, 3 constantes y 3 tipos adaptados de
+`apps/mobile/src/features/live-files/spreadsheet/edit.ts`, `grid-view.ts` y `a1.ts` (paquete live) de **agentes-chat**
+(Apache 2.0): escribir en una hoja en el teléfono. El problema de una fórmula en palabras (argumentos con su función y
+mínimo/máximo, texto inesperado, paréntesis o comilla sin cerrar, demasiado larga o lejana), y lo que la hoja rechaza
+(texto o fórmula demasiado largos, límite, celda combinada). Mientras se escribe una fórmula, una referencia solo entra
+tras `=`, `(`, un operador o el separador de argumentos; la que se acaba de poner se cambia por la siguiente al tocar
+otra celda. Las direcciones: columna a letra y vuelta (hasta 16.384), celda (`B4`), bloque (`B2:E9`, filas enteras
+`3:3`, columnas `B:B`) y el nombre de una hoja entrecomillado cuando hace falta (`'It''s'`). Un bloque que toca una
+combinación crece para cubrirla entera; la selección de un arrastre va en orden; y las líneas de la rejilla se dibujan
+como segmentos, con las filas y columnas congeladas quietas. Reutiliza la cámara y los ejes de `bdots_sheet_camera`. El
+endpoint `botInsights` añade el campo `sheetedit`; la sección «Sheet editor» se muestra en los cuatro clientes.
+
 ## Equipo de agentes-chat (24 adiciones + UI en 4 clientes)
 
 `bdots_team_board.rs` añade 13 helpers, 2 constantes y 9 tipos adaptados de `apps/mobile/src/features/team/logic.ts` y

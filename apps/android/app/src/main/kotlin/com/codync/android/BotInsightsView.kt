@@ -1046,6 +1046,14 @@ import com.codync.android.design.*
                 row { ValueRow("Map", teamboard.map.joinToString(", ") { it.title ?: it.key }.ifEmpty { "—" }) }
                 row { ValueRow("Rows", teamboard.rows.size.toString()) }
             }
+            val sheetedit = insights.sheetedit
+            CardSection("Sheet editor") {
+                row { Text(sheetedit.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Formula", sheetedit.insert.text) }
+                row { ValueRow("Swapped", sheetedit.insert.swapped) }
+                row { ValueRow("Cell", "${sheetedit.labels.cell} · ${sheetedit.labels.box}") }
+                row { ValueRow("Lines", (sheetedit.segments.size / 4).toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

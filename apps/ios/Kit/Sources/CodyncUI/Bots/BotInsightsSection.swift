@@ -538,6 +538,10 @@ struct BotInsightsSection: View {
                     Text(teamboard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Sectors")): \(teamboard.sections.map { $0.title ?? $0.key }.joined(separator: ", ")) · \(L10n.tr("Rows")) \(teamboard.rows.count)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Chart")): \(teamboard.chart.map { $0.title ?? $0.key }.joined(separator: ", ")) · \(L10n.tr("Map")) \(teamboard.map.map { $0.title ?? $0.key }.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let sheetedit = insights.sheetedit
+                    Text(sheetedit.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Formula")): \(sheetedit.insert.text) → \(sheetedit.insert.swapped) · \(L10n.tr("Cell")) \(sheetedit.labels.cell)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Box")): \(sheetedit.labels.box) · \(L10n.tr("Lines")) \(sheetedit.segments.count / 4) · \(L10n.tr("Keys")) \(sheetedit.keys.count)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

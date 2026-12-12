@@ -1248,6 +1248,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let sheetedit = &data["sheetedit"];
+    if sheetedit.is_object() {
+        line(buf, &mut y, tr("Sheet editor").into_owned(), t.bold.patch(t.panel));
+        let line_text = sheetedit["line"].as_str().unwrap_or("");
+        let lines = sheetedit["segments"].as_array().map_or(0, Vec::len) / 4;
+        line(buf, &mut y, format!("{line_text} - {lines} lines"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

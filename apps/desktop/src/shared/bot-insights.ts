@@ -488,6 +488,42 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightSheetEdit {
+  headline: string
+  tone: string
+  icon: string
+  problems: Record<string, { key: string; params: Record<string, string> }>
+  reference: { afterParen: boolean; afterPlus: boolean; afterCell: boolean; notFormula: boolean }
+  insert: { text: string; caret: number; swapped: string; swappedCaret: number }
+  keys: string[]
+  labels: {
+    A: string
+    Z: string
+    AA: string
+    AAA: string
+    bad: string
+    index: number | null
+    indexBad: number | null
+    cell: string
+    cellFar: string
+    box: string
+    column: string
+    row: string
+  }
+  quotes: { plain: string; spaced: string; apostrophe: string; cell: string; r1c1: string }
+  merges: { at: InsightGridBox | null; none: InsightGridBox | null; span: InsightGridBox; grown: InsightGridBox }
+  segments: number[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightGridBox {
+  r1: number
+  c1: number
+  r2: number
+  c2: number
+}
+
 export interface InsightTeamBoard {
   headline: string
   tone: string
@@ -5890,6 +5926,7 @@ export interface BotInsights {
   agentedit: InsightAgentEdit
   dashboardkinds: InsightDashboardKinds
   teamboard: InsightTeamBoard
+  sheetedit: InsightSheetEdit
   routines: InsightRoutine[]
   usage: {
     used: number

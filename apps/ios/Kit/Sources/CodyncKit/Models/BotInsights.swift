@@ -327,6 +327,7 @@ public struct BotInsights: Decodable, Sendable {
     public let agentedit: InsightAgentEdit
     public let dashboardkinds: InsightDashboardKinds
     public let teamboard: InsightTeamBoard
+    public let sheetedit: InsightSheetEdit
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -837,6 +838,72 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of typing into a spreadsheet, its addresses and its lines.
+public struct InsightSheetEdit: Decodable, Sendable {
+    public struct Problem: Decodable, Sendable {
+        public let key: String
+        public let params: [String: String]
+    }
+    public struct Reference: Decodable, Sendable {
+        public let afterParen: Bool
+        public let afterPlus: Bool
+        public let afterCell: Bool
+        public let notFormula: Bool
+    }
+    public struct Insert: Decodable, Sendable {
+        public let text: String
+        public let caret: Int
+        public let swapped: String
+        public let swappedCaret: Int
+    }
+    public struct Labels: Decodable, Sendable {
+        public let A: String
+        public let Z: String
+        public let AA: String
+        public let AAA: String
+        public let bad: String
+        public let index: Int?
+        public let indexBad: Int?
+        public let cell: String
+        public let cellFar: String
+        public let box: String
+        public let column: String
+        public let row: String
+    }
+    public struct Quotes: Decodable, Sendable {
+        public let plain: String
+        public let spaced: String
+        public let apostrophe: String
+        public let cell: String
+        public let r1c1: String
+    }
+    public struct GridBox: Decodable, Sendable {
+        public let r1: Int
+        public let c1: Int
+        public let r2: Int
+        public let c2: Int
+    }
+    public struct Merges: Decodable, Sendable {
+        public let at: GridBox?
+        public let none: GridBox?
+        public let span: GridBox
+        public let grown: GridBox
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let problems: [String: Problem]
+    public let reference: Reference
+    public let insert: Insert
+    public let keys: [String]
+    public let labels: Labels
+    public let quotes: Quotes
+    public let merges: Merges
+    public let segments: [Double]
     public let line: String
     public let summary: [InsightSummaryRow]
 }

@@ -266,6 +266,7 @@ mod bdots_settings_file;
 mod bdots_settings_search;
 mod bdots_share_card;
 mod bdots_sheet_camera;
+mod bdots_sheet_edit;
 mod bdots_shortcut_specs;
 mod bdots_shortcuts;
 mod bdots_shortcuts_coucou;
