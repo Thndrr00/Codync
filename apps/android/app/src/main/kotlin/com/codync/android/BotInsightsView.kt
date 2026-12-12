@@ -1030,6 +1030,14 @@ import com.codync.android.design.*
                 row { ValueRow("Fields", agentedit.fields.admin.joinToString(", ").ifEmpty { "—" }) }
                 row { ValueRow("First step", agentedit.steps.first ?: "—") }
             }
+            val dashboardkinds = insights.dashboardkinds
+            CardSection("Dashboard kinds") {
+                row { Text(dashboardkinds.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Funnel", "${dashboardkinds.funnel.size} steps · ${dashboardkinds.funnel.firstOrNull()?.value ?: 0.0}") }
+                row { ValueRow("Parts", dashboardkinds.parts.joinToString(" · ") { "${it.label} ${it.pct}%" }) }
+                row { ValueRow("Calendar", "${dashboardkinds.grid.weeks} weeks · ${dashboardkinds.grid.cells.size} cells") }
+                row { ValueRow("Ticks", "${dashboardkinds.ticks.ok} · ${dashboardkinds.ticks.slow} · ${dashboardkinds.ticks.down}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

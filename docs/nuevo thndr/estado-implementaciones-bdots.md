@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Tipos de widget de agentes-chat (24 adiciones + UI en 4 clientes)
+
+`bdots_dashboard_kinds.rs` añade 13 helpers, 3 constantes y 8 tipos adaptados de
+`apps/mobile/src/features/dashboards/kinds.ts` de **agentes-chat** (Apache 2.0): los tipos nuevos de widget sin React.
+El **mosaico** del tablero (las tarjetas que casi coinciden acaban en la misma línea, con el hueco contado; una de dos
+columnas cierra la fila), las **barras** de un ranking como parte de la mayor, el **embudo** (pasos sobre una pista del
+ancho del primero, lo conservado y lo perdido como partes de ese primero, y qué porcentaje siguió), las **partes de un
+todo** (porcentajes enteros que suman 100, redondeando al alza los mayores restos) y el **calendario de días** (una
+columna por semana, lunes arriba, los últimos días con su nivel contra el más ocupado, el último marcado y dónde empieza
+cada mes con sitio para su palabra). También: cuántas semanas caben, el tick de un chequeo (bien, lento, caído), el
+tamaño de los números según cuántos van en fila y su número de columnas en media o ancha. El endpoint `botInsights` añade
+el campo `dashboardkinds`; la sección «Dashboard kinds» se muestra en los cuatro clientes.
+
 ## Editor y creación de agentes de agentes-chat (28 adiciones + UI en 4 clientes)
 
 `bdots_agent_edit.rs` añade 14 helpers, 7 constantes y 7 tipos adaptados de `apps/mobile/src/features/agents/edit.ts`

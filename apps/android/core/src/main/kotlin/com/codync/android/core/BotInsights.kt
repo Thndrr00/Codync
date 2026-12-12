@@ -327,7 +327,8 @@ data class BotInsights(
     val constellation: InsightConstellation = InsightConstellation(),
     val accountform: InsightAccountForm = InsightAccountForm(),
     val colorpick: InsightColorPick = InsightColorPick(),
-    val agentedit: InsightAgentEdit = InsightAgentEdit(),    val routines: List<InsightRoutine> = emptyList(),
+    val agentedit: InsightAgentEdit = InsightAgentEdit(),
+    val dashboardkinds: InsightDashboardKinds = InsightDashboardKinds(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -616,6 +617,72 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the newer widget kinds' drawing. */
+@Serializable
+data class InsightDashboardKinds(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val note: Note = Note(), val snap: Snap = Snap(),
+    val mosaic: List<MosaicRun> = emptyList(), val rank: List<Double> = emptyList(),
+    val funnel: List<FunnelStep> = emptyList(), val parts: List<Part> = emptyList(),
+    val densities: Densities = Densities(), val grid: Grid = Grid(),
+    val narrow: Narrow = Narrow(), val fit: Long = 0,
+    val ticks: Ticks = Ticks(), val sizes: Sizes = Sizes(),
+    val parsed: Parsed = Parsed(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Note(val text: String = "", val none: String = "")
+
+    @Serializable
+    data class Snap(val tall: Double = 0.0, val short: Double = 0.0, val none: Double = 0.0)
+
+    @Serializable
+    data class MosaicRun(
+        val wide: String? = null, val left: List<String>? = null, val right: List<String>? = null,
+    )
+
+    @Serializable
+    data class FunnelStep(
+        val label: String = "", val value: Double = 0.0, val kept: Double = 0.0,
+        val lost: Double = 0.0, val went: Long? = null,
+    )
+
+    @Serializable
+    data class Part(val label: String = "", val value: Double = 0.0, val share: Double = 0.0, val pct: Long = 0)
+
+    @Serializable
+    data class Densities(val parts: List<Double> = emptyList(), val days: List<Double> = emptyList())
+
+    @Serializable
+    data class Cell(
+        val week: Long = 0, val day: Long = 0, val level: Long = 0,
+        val value: Long = 0, val today: Boolean = false,
+    )
+
+    @Serializable
+    data class MonthMark(val week: Long = 0, val month: Long = 0)
+
+    @Serializable
+    data class Grid(
+        val weeks: Long = 0, val cells: List<Cell> = emptyList(), val months: List<MonthMark> = emptyList(),
+    )
+
+    @Serializable
+    data class Narrow(val weeks: Long = 0, val cells: Long = 0)
+
+    @Serializable
+    data class Ticks(val ok: String = "", val slow: String = "", val down: String = "")
+
+    @Serializable
+    data class Sizes(
+        val two: Long = 0, val three: Long = 0, val four: Long = 0,
+        val half: Long = 0, val wide: Long = 0,
+    )
+
+    @Serializable
+    data class Parsed(val day: Long? = null, val bad: Long? = null)
+}
 
 /** A host-computed summary of an agent's look, fields and save. */
 @Serializable

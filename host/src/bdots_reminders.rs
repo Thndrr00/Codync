@@ -169,7 +169,7 @@ pub fn check_when(at: i64, now: i64) -> Check {
 }
 
 /// The local date from whole days since the epoch (Howard Hinnant's civil calendar).
-fn civil_from_days(days: i64) -> (i64, i64, i64) {
+pub fn civil_from_days(days: i64) -> (i64, i64, i64) {
     let shifted = days + 719_468;
     let era = if shifted >= 0 { shifted } else { shifted - 146_096 } / 146_097;
     let day_of_era = shifted - era * 146_097;

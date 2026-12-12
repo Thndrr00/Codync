@@ -1230,6 +1230,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let dashboardkinds = &data["dashboardkinds"];
+    if dashboardkinds.is_object() {
+        line(buf, &mut y, tr("Dashboard kinds").into_owned(), t.bold.patch(t.panel));
+        let line_text = dashboardkinds["line"].as_str().unwrap_or("");
+        let cells = dashboardkinds["grid"]["cells"].as_array().map_or(0, Vec::len);
+        line(buf, &mut y, format!("{line_text} - {cells} cells"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

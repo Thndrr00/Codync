@@ -8815,6 +8815,11 @@ fn agent_edit_view() -> Value {
     crate::bdots_agent_edit::view()
 }
 
+/// The newer widget kinds' mosaic, funnels and day grids, from agentes-chat's dashboard kinds.
+fn dashboard_kinds_view() -> Value {
+    crate::bdots_dashboard_kinds::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9193,6 +9198,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "accountform": account_form_view(),
         "colorpick": color_pick_view(),
         "agentedit": agent_edit_view(),
+        "dashboardkinds": dashboard_kinds_view(),
         "description": description,
         "model": model,
         "provider": provider,

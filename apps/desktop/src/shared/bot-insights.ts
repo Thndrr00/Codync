@@ -488,6 +488,31 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightDashboardKinds {
+  headline: string
+  tone: string
+  icon: string
+  note: { text: string; none: string }
+  snap: { tall: number; short: number; none: number }
+  mosaic: ({ wide: string } | { left: string[]; right: string[] })[]
+  rank: number[]
+  funnel: { label: string; value: number; kept: number; lost: number; went: number | null }[]
+  parts: { label: string; value: number; share: number; pct: number }[]
+  densities: { parts: number[]; days: number[] }
+  grid: {
+    weeks: number
+    cells: { week: number; day: number; level: number; value: number; today: boolean }[]
+    months: { week: number; month: number }[]
+  }
+  narrow: { weeks: number; cells: number }
+  fit: number
+  ticks: { ok: string; slow: string; down: string }
+  sizes: { two: number; three: number; four: number; half: number; wide: number }
+  parsed: { day: number | null; bad: number | null }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightAgentEdit {
   headline: string
   tone: string
@@ -5847,6 +5872,7 @@ export interface BotInsights {
   accountform: InsightAccountForm
   colorpick: InsightColorPick
   agentedit: InsightAgentEdit
+  dashboardkinds: InsightDashboardKinds
   routines: InsightRoutine[]
   usage: {
     used: number

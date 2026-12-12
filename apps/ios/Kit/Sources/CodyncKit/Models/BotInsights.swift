@@ -325,6 +325,7 @@ public struct BotInsights: Decodable, Sendable {
     public let accountform: InsightAccountForm
     public let colorpick: InsightColorPick
     public let agentedit: InsightAgentEdit
+    public let dashboardkinds: InsightDashboardKinds
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -835,6 +836,95 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the newer widget kinds' drawing.
+public struct InsightDashboardKinds: Decodable, Sendable {
+    public struct Note: Decodable, Sendable {
+        public let text: String
+        public let none: String
+    }
+    public struct Snap: Decodable, Sendable {
+        public let tall: Double
+        public let short: Double
+        public let none: Double
+    }
+    public struct MosaicRun: Decodable, Sendable {
+        public let wide: String?
+        public let left: [String]?
+        public let right: [String]?
+    }
+    public struct FunnelStep: Decodable, Sendable {
+        public let label: String
+        public let value: Double
+        public let kept: Double
+        public let lost: Double
+        public let went: Int?
+    }
+    public struct Part: Decodable, Sendable {
+        public let label: String
+        public let value: Double
+        public let share: Double
+        public let pct: Int
+    }
+    public struct Densities: Decodable, Sendable {
+        public let parts: [Double]
+        public let days: [Double]
+    }
+    public struct Cell: Decodable, Sendable {
+        public let week: Int
+        public let day: Int
+        public let level: Int
+        public let value: Int
+        public let today: Bool
+    }
+    public struct MonthMark: Decodable, Sendable {
+        public let week: Int
+        public let month: Int
+    }
+    public struct Grid: Decodable, Sendable {
+        public let weeks: Int
+        public let cells: [Cell]
+        public let months: [MonthMark]
+    }
+    public struct Narrow: Decodable, Sendable {
+        public let weeks: Int
+        public let cells: Int
+    }
+    public struct Ticks: Decodable, Sendable {
+        public let ok: String
+        public let slow: String
+        public let down: String
+    }
+    public struct Sizes: Decodable, Sendable {
+        public let two: Int
+        public let three: Int
+        public let four: Int
+        public let half: Int
+        public let wide: Int
+    }
+    public struct Parsed: Decodable, Sendable {
+        public let day: Int?
+        public let bad: Int?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let note: Note
+    public let snap: Snap
+    public let mosaic: [MosaicRun]
+    public let rank: [Double]
+    public let funnel: [FunnelStep]
+    public let parts: [Part]
+    public let densities: Densities
+    public let grid: Grid
+    public let narrow: Narrow
+    public let fit: Int
+    public let ticks: Ticks
+    public let sizes: Sizes
+    public let parsed: Parsed
     public let line: String
     public let summary: [InsightSummaryRow]
 }
