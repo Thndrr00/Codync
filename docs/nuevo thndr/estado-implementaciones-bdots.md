@@ -124,6 +124,17 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Selector de color de agentes-chat (24 adiciones + UI en 4 clientes)
+
+`bdots_color_pick.rs` añade 11 helpers, 9 constantes y 4 tipos adaptados de
+`apps/mobile/src/features/agents/color-pick.ts` de **agentes-chat** (Apache 2.0): la matemática de la hoja de color
+personalizado y la ficha de dos tonos que hace. Los mismos pasos que el motor de los agentes (HSV ↔ RGB, HSL, la
+luminancia WCAG y la mezcla), redondeando donde redondea, para que la ficha que se dibuja mientras se arrastra sea la
+que queda al elegir. El **fondo** de la ficha mantiene su luminosidad donde los ojos blancos todavía se leen encima; el
+**tono de arriba** empieza más claro, con tope, y se oscurece hasta que ni él ni la mitad de la ficha deslumbran. Se
+reutilizan `bdots_avatar` para la luminancia relativa y `bdots_connector_gallery` para mezclar dos colores hex. El
+endpoint `botInsights` añade el campo `colorpick`; la sección «Color picker» se muestra en los cuatro clientes.
+
 ## Tu cuenta de agentes-chat (29 adiciones + UI en 4 clientes)
 
 `bdots_me.rs` añade 15 helpers, 3 constantes y 11 tipos adaptados de `apps/mobile/src/features/me/logic.ts` de

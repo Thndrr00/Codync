@@ -488,6 +488,44 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightColorPick {
+  headline: string
+  tone: string
+  icon: string
+  colors: {
+    red: InsightColor
+    green: InsightColor
+    blue: InsightColor
+    gray: InsightColor
+  }
+  parsed: { sharp: string | null; bare: string | null; bad: string | null }
+  mix: { half: string; quarter: string }
+  luminance: { white: number; black: number; red: number }
+  tiles: {
+    red: InsightColorTones
+    blue: InsightColorTones
+    white: InsightColorTones
+    redReadable: boolean
+    whiteReadable: boolean
+  }
+  roundTrip: { red: string; green: string }
+  steps: { bottom: number; top: number; step: number }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightColor {
+  hex: string
+  hsv: { h: number; s: number; v: number }
+  hsl?: { h: number; s: number; l: number }
+  luminance?: number
+}
+
+export interface InsightColorTones {
+  top: string
+  bottom: string
+}
+
 export interface InsightAccountForm {
   headline: string
   tone: string
@@ -5760,6 +5798,7 @@ export interface BotInsights {
   wiki: InsightWiki
   constellation: InsightConstellation
   accountform: InsightAccountForm
+  colorpick: InsightColorPick
   routines: InsightRoutine[]
   usage: {
     used: number

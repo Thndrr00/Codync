@@ -325,7 +325,8 @@ data class BotInsights(
     val reminders: InsightReminders = InsightReminders(),
     val wiki: InsightWiki = InsightWiki(),
     val constellation: InsightConstellation = InsightConstellation(),
-    val accountform: InsightAccountForm = InsightAccountForm(),    val routines: List<InsightRoutine> = emptyList(),
+    val accountform: InsightAccountForm = InsightAccountForm(),
+    val colorpick: InsightColorPick = InsightColorPick(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -614,6 +615,59 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the custom color sheet's math. */
+@Serializable
+data class InsightColorPick(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val colors: Colors = Colors(), val parsed: Parsed = Parsed(),
+    val mix: Mix = Mix(), val luminance: Luminance = Luminance(),
+    val tiles: Tiles = Tiles(), val roundTrip: RoundTrip = RoundTrip(),
+    val steps: Steps = Steps(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Hsv(val h: Double = 0.0, val s: Double = 0.0, val v: Double = 0.0)
+
+    @Serializable
+    data class Hsl(val h: Double = 0.0, val s: Double = 0.0, val l: Double = 0.0)
+
+    @Serializable
+    data class Color(
+        val hex: String = "", val hsv: Hsv = Hsv(),
+        val hsl: Hsl? = null, val luminance: Double? = null,
+    )
+
+    @Serializable
+    data class Colors(
+        val red: Color = Color(), val green: Color = Color(),
+        val blue: Color = Color(), val gray: Color = Color(),
+    )
+
+    @Serializable
+    data class Parsed(val sharp: String? = null, val bare: String? = null, val bad: String? = null)
+
+    @Serializable
+    data class Mix(val half: String = "", val quarter: String = "")
+
+    @Serializable
+    data class Luminance(val white: Double = 0.0, val black: Double = 0.0, val red: Double = 0.0)
+
+    @Serializable
+    data class Tones(val top: String = "", val bottom: String = "")
+
+    @Serializable
+    data class Tiles(
+        val red: Tones = Tones(), val blue: Tones = Tones(), val white: Tones = Tones(),
+        val redReadable: Boolean = false, val whiteReadable: Boolean = false,
+    )
+
+    @Serializable
+    data class RoundTrip(val red: String = "", val green: String = "")
+
+    @Serializable
+    data class Steps(val bottom: Double = 0.0, val top: Double = 0.0, val step: Double = 0.0)
+}
 
 /** A host-computed summary of the account form and where the app starts. */
 @Serializable

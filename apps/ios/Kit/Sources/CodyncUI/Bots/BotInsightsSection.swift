@@ -522,6 +522,10 @@ struct BotInsightsSection: View {
                     Text(accountform.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("@\(accountform.handles.normalized) · \(L10n.tr("Issues")) \(accountform.issues) · \(L10n.tr("Conversations")) \(accountform.conversations.count)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Name")): \(accountform.changes.name ?? "—") · \(L10n.tr("Timezone")) \(accountform.changes.timezone ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let colorpick = insights.colorpick
+                    Text(colorpick.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Red")): \(colorpick.colors.red.hex) → \(colorpick.tiles.red.top) · \(L10n.tr("Half mix")) \(colorpick.mix.half)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("White luminance")): \(String(format: "%.3f", colorpick.luminance.white)) · \(L10n.tr("Steps")) \(String(format: "%.2f", colorpick.steps.step))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

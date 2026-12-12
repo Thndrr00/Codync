@@ -1014,6 +1014,14 @@ import com.codync.android.design.*
                 row { ValueRow("Timezone", accountform.changes.timezone ?: "—") }
                 row { ValueRow("Issues", accountform.issues.toString()) }
             }
+            val colorpick = insights.colorpick
+            CardSection("Color picker") {
+                row { Text(colorpick.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Red", "${colorpick.colors.red.hex} → ${colorpick.tiles.red.top}") }
+                row { ValueRow("Blue", "${colorpick.colors.blue.hex} → ${colorpick.tiles.blue.top}") }
+                row { ValueRow("Half mix", colorpick.mix.half) }
+                row { ValueRow("White luminance", "%.3f".format(colorpick.luminance.white)) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -323,6 +323,7 @@ public struct BotInsights: Decodable, Sendable {
     public let wiki: InsightWiki
     public let constellation: InsightConstellation
     public let accountform: InsightAccountForm
+    public let colorpick: InsightColorPick
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -833,6 +834,78 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the custom color sheet's math.
+public struct InsightColorPick: Decodable, Sendable {
+    public struct Hsv: Decodable, Sendable {
+        public let h: Double
+        public let s: Double
+        public let v: Double
+    }
+    public struct Hsl: Decodable, Sendable {
+        public let h: Double
+        public let s: Double
+        public let l: Double
+    }
+    public struct Color: Decodable, Sendable {
+        public let hex: String
+        public let hsv: Hsv
+        public let hsl: Hsl?
+        public let luminance: Double?
+    }
+    public struct Colors: Decodable, Sendable {
+        public let red: Color
+        public let green: Color
+        public let blue: Color
+        public let gray: Color
+    }
+    public struct Parsed: Decodable, Sendable {
+        public let sharp: String?
+        public let bare: String?
+        public let bad: String?
+    }
+    public struct Mix: Decodable, Sendable {
+        public let half: String
+        public let quarter: String
+    }
+    public struct Luminance: Decodable, Sendable {
+        public let white: Double
+        public let black: Double
+        public let red: Double
+    }
+    public struct Tones: Decodable, Sendable {
+        public let top: String
+        public let bottom: String
+    }
+    public struct Tiles: Decodable, Sendable {
+        public let red: Tones
+        public let blue: Tones
+        public let white: Tones
+        public let redReadable: Bool
+        public let whiteReadable: Bool
+    }
+    public struct RoundTrip: Decodable, Sendable {
+        public let red: String
+        public let green: String
+    }
+    public struct Steps: Decodable, Sendable {
+        public let bottom: Double
+        public let top: Double
+        public let step: Double
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let colors: Colors
+    public let parsed: Parsed
+    public let mix: Mix
+    public let luminance: Luminance
+    public let tiles: Tiles
+    public let roundTrip: RoundTrip
+    public let steps: Steps
     public let line: String
     public let summary: [InsightSummaryRow]
 }
