@@ -314,6 +314,7 @@ public struct BotInsights: Decodable, Sendable {
     public let dashboardboard: InsightDashboardBoard
     public let videocontrols: InsightVideoControls
     public let issueboard: InsightIssueBoard
+    public let voicegesture: InsightVoiceGesture
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -824,6 +825,92 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of voice messages' gestures and wave.
+public struct InsightVoiceGesture: Decodable, Sendable {
+    public struct Prepare: Decodable, Sendable {
+        public let ios: Bool
+        public let android: Bool
+        public let ready: Bool
+    }
+    public struct Levels: Decodable, Sendable {
+        public let silence: Double
+        public let loud: Double
+        public let none: Double
+    }
+    public struct Played: Decodable, Sendable {
+        public let count: Int
+        public let start: Double
+    }
+    public struct Handle: Decodable, Sendable {
+        public let start: Double
+        public let end: Double
+    }
+    public struct Room: Decodable, Sendable {
+        public let left: Double
+        public let width: Double
+    }
+    public struct Wave: Decodable, Sendable {
+        public let start: Double
+        public let middle: Double
+        public let end: Double
+    }
+    public struct Slide: Decodable, Sendable {
+        public let cancel: String?
+        public let lock: String?
+        public let none: String?
+    }
+    public struct Clock: Decodable, Sendable {
+        public let near: Int?
+        public let far: Int?
+        public let over: Int?
+    }
+    public struct Speed: Decodable, Sendable {
+        public let next: Double
+        public let last: Double
+        public let kept: Double
+    }
+    public struct Verdict: Decodable, Sendable {
+        public let ok: String
+        public let slow: String
+        public let gone: String
+    }
+    public struct Field: Decodable, Sendable {
+        public let key: String
+        public let value: String
+    }
+    public struct Handles: Decodable, Sendable {
+        public let cell: Double
+        public let pitch: Double
+        public let handle: Double
+    }
+    public struct Limits: Decodable, Sendable {
+        public let max: Int
+        public let countdown: Int
+        public let min: Int
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let prepare: Prepare
+    public let levels: Levels
+    public let peaks: [Double]
+    public let played: Played
+    public let handle: Handle
+    public let room: Room
+    public let wave: Wave
+    public let slide: Slide
+    public let clock: Clock
+    public let speed: Speed
+    public let retry: [Int]
+    public let verdict: Verdict
+    public let fields: [Field]
+    public let handles: Handles
+    public let limits: Limits
+    public let speeds: [Double]
     public let line: String
     public let summary: [InsightSummaryRow]
 }

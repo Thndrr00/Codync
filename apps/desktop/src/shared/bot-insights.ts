@@ -488,6 +488,30 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightVoiceGesture {
+  headline: string
+  tone: string
+  icon: string
+  prepare: { ios: boolean; android: boolean; ready: boolean }
+  levels: { silence: number; loud: number; none: number }
+  peaks: number[]
+  played: { count: number; start: number }
+  handle: { start: number; end: number }
+  room: { left: number; width: number }
+  wave: { start: number; middle: number; end: number }
+  slide: { cancel: string | null; lock: string | null; none: string | null }
+  clock: { near: number | null; far: number | null; over: number | null }
+  speed: { next: number; last: number; kept: number }
+  retry: number[]
+  verdict: { ok: string; slow: string; gone: string }
+  fields: { key: string; value: string }[]
+  handles: { cell: number; pitch: number; handle: number }
+  limits: { max: number; countdown: number; min: number }
+  speeds: number[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightIssueBoard {
   headline: string
   tone: string
@@ -5491,6 +5515,7 @@ export interface BotInsights {
   dashboardboard: InsightDashboardBoard
   videocontrols: InsightVideoControls
   issueboard: InsightIssueBoard
+  voicegesture: InsightVoiceGesture
   routines: InsightRoutine[]
   usage: {
     used: number

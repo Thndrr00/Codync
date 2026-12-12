@@ -8760,6 +8760,11 @@ fn issue_board_view() -> Value {
     crate::bdots_issue_board::view()
 }
 
+/// Voice messages' gestures and wave, from agentes-chat's voice logic.
+fn voice_gesture_view() -> Value {
+    crate::bdots_voice_gesture::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9127,6 +9132,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "dashboardboard": dashboard_board_view(),
         "videocontrols": video_controls_view(),
         "issueboard": issue_board_view(),
+        "voicegesture": voice_gesture_view(),
         "description": description,
         "model": model,
         "provider": provider,

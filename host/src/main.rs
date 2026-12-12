@@ -304,6 +304,7 @@ mod bdots_video_controls;
 mod bdots_view_rules;
 mod bdots_voice_answer;
 mod bdots_voice_followup;
+mod bdots_voice_gesture;
 mod bdots_voice_intents;
 mod bdots_voice_mail;
 mod bdots_voice_parse;

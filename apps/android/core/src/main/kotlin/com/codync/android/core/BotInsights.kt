@@ -316,7 +316,8 @@ data class BotInsights(
     val yousky: InsightYouSky = InsightYouSky(),
     val dashboardboard: InsightDashboardBoard = InsightDashboardBoard(),
     val videocontrols: InsightVideoControls = InsightVideoControls(),
-    val issueboard: InsightIssueBoard = InsightIssueBoard(),    val routines: List<InsightRoutine> = emptyList(),
+    val issueboard: InsightIssueBoard = InsightIssueBoard(),
+    val voicegesture: InsightVoiceGesture = InsightVoiceGesture(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -605,6 +606,59 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of voice messages' gestures and wave. */
+@Serializable
+data class InsightVoiceGesture(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val prepare: Prepare = Prepare(), val levels: Levels = Levels(),
+    val peaks: List<Double> = emptyList(), val played: Played = Played(),
+    val handle: Handle = Handle(), val room: Room = Room(), val wave: Wave = Wave(),
+    val slide: Slide = Slide(), val clock: Clock = Clock(), val speed: Speed = Speed(),
+    val retry: List<Long> = emptyList(), val verdict: Verdict = Verdict(),
+    val fields: List<Field> = emptyList(), val handles: Handles = Handles(),
+    val limits: Limits = Limits(), val speeds: List<Double> = emptyList(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Prepare(val ios: Boolean = false, val android: Boolean = false, val ready: Boolean = false)
+
+    @Serializable
+    data class Levels(val silence: Double = 0.0, val loud: Double = 0.0, val none: Double = 0.0)
+
+    @Serializable
+    data class Played(val count: Long = 0, val start: Double = 0.0)
+
+    @Serializable
+    data class Handle(val start: Double = 0.0, val end: Double = 0.0)
+
+    @Serializable
+    data class Room(val left: Double = 0.0, val width: Double = 0.0)
+
+    @Serializable
+    data class Wave(val start: Double = 0.0, val middle: Double = 0.0, val end: Double = 0.0)
+
+    @Serializable
+    data class Slide(val cancel: String? = null, val lock: String? = null, val none: String? = null)
+
+    @Serializable
+    data class Clock(val near: Long? = null, val far: Long? = null, val over: Long? = null)
+
+    @Serializable
+    data class Speed(val next: Double = 0.0, val last: Double = 0.0, val kept: Double = 0.0)
+
+    @Serializable
+    data class Verdict(val ok: String = "", val slow: String = "", val gone: String = "")
+
+    @Serializable
+    data class Field(val key: String = "", val value: String = "")
+
+    @Serializable
+    data class Handles(val cell: Double = 0.0, val pitch: Double = 0.0, val handle: Double = 0.0)
+
+    @Serializable
+    data class Limits(val max: Long = 0, val countdown: Long = 0, val min: Long = 0)
+}
 
 /** A host-computed summary of tasks (issues) on the phone. */
 @Serializable

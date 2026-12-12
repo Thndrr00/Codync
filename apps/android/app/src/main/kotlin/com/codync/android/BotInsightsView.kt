@@ -942,6 +942,14 @@ import com.codync.android.design.*
                 row { ValueRow("Title", issueboard.title) }
                 row { ValueRow("Late", if (issueboard.late) "Yes" else "No") }
             }
+            val voicegesture = insights.voicegesture
+            CardSection("Voice gesture") {
+                row { Text(voicegesture.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Columns", voicegesture.played.count.toString()) }
+                row { ValueRow("Level", "%.2f".format(voicegesture.levels.loud)) }
+                row { ValueRow("Retry", "${voicegesture.retry.firstOrNull() ?: 0}ms") }
+                row { ValueRow("Verdict", voicegesture.verdict.ok) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Gestos de voz de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_voice_gesture.rs` añade 16 helpers, 11 constantes y 3 structs adaptados de
+`apps/mobile/src/features/voice/logic.ts` de **agentes-chat** (Apache 2.0): los mensajes de voz del teléfono, la parte
+sin dispositivo. Una pulsación graba tras 220 ms; deslizar a la izquierda borra y arriba fija; Android no prepara el
+grabador dos veces. Los niveles de los decibelios (−50 es silencio) se vuelven barras (la más fuerte de cada tramo) y
+la onda se dibuja en celdas cuadradas de 4 con paso 6, dejando el hueco de su asa de 8 para que nunca cubra una
+columna; un deslizamiento da la posición con el centro del asa, hasta 0,999. También: el reloj que cuenta atrás en los
+últimos 15 s, las velocidades que giran (1,5×, 2×, 1×) y la que guardó un dispositivo, las esperas de subida
+(2/5/15/30 s), el veredicto de una respuesta (hecho, reintentar con 408/429/5xx, rechazada) y los campos del formulario
+de subida (duración, picos, cliente y los extras). El endpoint `botInsights` añade el campo `voicegesture`; la sección
+«Voice gesture» se muestra en los cuatro clientes.
+
 ## Tareas (issues) de agentes-chat (29 adiciones + UI en 4 clientes)
 
 `bdots_issue_board.rs` añade 22 helpers, 3 constantes y 4 structs adaptados de `apps/mobile/src/features/issues/logic.ts`
