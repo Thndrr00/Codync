@@ -66,6 +66,7 @@ mod bdots_cloud_export;
 mod bdots_cloud_files;
 mod bdots_cloud_pages;
 mod bdots_cmd_policy;
+mod bdots_code_sessions;
 mod bdots_composio;
 mod bdots_computer_rules;
 mod bdots_computer_view;

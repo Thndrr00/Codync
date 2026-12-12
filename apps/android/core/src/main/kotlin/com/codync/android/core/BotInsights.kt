@@ -317,7 +317,8 @@ data class BotInsights(
     val dashboardboard: InsightDashboardBoard = InsightDashboardBoard(),
     val videocontrols: InsightVideoControls = InsightVideoControls(),
     val issueboard: InsightIssueBoard = InsightIssueBoard(),
-    val voicegesture: InsightVoiceGesture = InsightVoiceGesture(),    val routines: List<InsightRoutine> = emptyList(),
+    val voicegesture: InsightVoiceGesture = InsightVoiceGesture(),
+    val codesessions: InsightCodeSessions = InsightCodeSessions(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -606,6 +607,52 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of code sessions on the phone. */
+@Serializable
+data class InsightCodeSessions(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val groups: List<Group> = emptyList(), val state: State = State(),
+    val stats: Stats = Stats(), val letters: List<String> = emptyList(),
+    val split: SplitPaths = SplitPaths(), val folders: Folders = Folders(),
+    val branch: String = "", val local: Local = Local(), val hrefs: Hrefs = Hrefs(),
+    val list: String = "", val new: String = "", val `where`: String = "",
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Group(val repo: String = "", val local: Boolean = false, val sessions: Long = 0, val newest: String = "")
+
+    @Serializable
+    data class State(val waiting: String = "", val pr: Long? = null, val waits: Boolean = false)
+
+    @Serializable
+    data class Stats(val words: String? = null, val none: String? = null)
+
+    @Serializable
+    data class Path(val name: String = "", val dir: String = "")
+
+    @Serializable
+    data class SplitPaths(val named: Path = Path(), val plain: Path = Path())
+
+    @Serializable
+    data class FolderEntry(val name: String = "", val path: String = "", val count: Long = 0)
+
+    @Serializable
+    data class Listing(val folders: List<FolderEntry> = emptyList(), val files: List<String> = emptyList())
+
+    @Serializable
+    data class Folders(val top: Listing = Listing(), val src: Listing = Listing())
+
+    @Serializable
+    data class Local(val yes: Boolean = false, val no: Boolean = false, val empty: Boolean = false)
+
+    @Serializable
+    data class Hrefs(
+        val chat: String = "", val code: String = "", val people: String = "",
+        val terminal: String = "", val folder: String = "", val file: String = "",
+        val base: String = "", val uncommitted: String = "", val commit: String = "",
+    )
+}
 
 /** A host-computed summary of voice messages' gestures and wave. */
 @Serializable

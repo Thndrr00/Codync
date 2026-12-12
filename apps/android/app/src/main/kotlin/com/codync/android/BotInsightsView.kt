@@ -950,6 +950,14 @@ import com.codync.android.design.*
                 row { ValueRow("Retry", "${voicegesture.retry.firstOrNull() ?: 0}ms") }
                 row { ValueRow("Verdict", voicegesture.verdict.ok) }
             }
+            val codesessions = insights.codesessions
+            CardSection("Code sessions") {
+                row { Text(codesessions.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Repos", codesessions.groups.joinToString(", ") { it.repo }) }
+                row { ValueRow("Branch", codesessions.branch) }
+                row { ValueRow("Stats", codesessions.stats.words ?: "—") }
+                row { ValueRow("Files", codesessions.folders.top.files.size.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

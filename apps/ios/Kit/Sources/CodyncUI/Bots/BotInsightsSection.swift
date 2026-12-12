@@ -490,6 +490,10 @@ struct BotInsightsSection: View {
                     Text(voicegesture.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Columns")): \(voicegesture.played.count) · \(L10n.tr("Level")) \(String(format: "%.2f", voicegesture.levels.loud))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Retry")): \(voicegesture.retry.first ?? 0)ms · \(voicegesture.verdict.ok)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let codesessions = insights.codesessions
+                    Text(codesessions.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Repos")): \(codesessions.groups.map(\.repo).joined(separator: ", ")) · \(L10n.tr("Branch")) \(codesessions.branch)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Stats")): \(codesessions.stats.words ?? "—") · \(L10n.tr("Files")) \(codesessions.folders.top.files.count)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

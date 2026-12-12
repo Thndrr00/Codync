@@ -8765,6 +8765,11 @@ fn voice_gesture_view() -> Value {
     crate::bdots_voice_gesture::view()
 }
 
+/// Code sessions on the phone, from agentes-chat's coding logic.
+fn code_sessions_view() -> Value {
+    crate::bdots_code_sessions::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9133,6 +9138,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "videocontrols": video_controls_view(),
         "issueboard": issue_board_view(),
         "voicegesture": voice_gesture_view(),
+        "codesessions": code_sessions_view(),
         "description": description,
         "model": model,
         "provider": provider,

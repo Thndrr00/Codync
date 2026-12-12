@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Sesiones de código de agentes-chat (25 adiciones + UI en 4 clientes)
+
+`bdots_code_sessions.rs` añade 17 helpers, 4 constantes y 4 tipos adaptados de
+`apps/mobile/src/features/coding/logic.ts` de **agentes-chat** (Apache 2.0): las sesiones de código del teléfono. La
+lista, una sesión nueva y dónde trabaja; el chat de una sesión (su hilo en su canal), sus gentes, su terminal, su
+carpeta y su archivo, y el **diff** de la rama entera, de un cambio sin confirmar o de un commit (con la ruta
+codificada, reutilizando `encode_component`). La rama pierde el `agentes/<handle>/` de su agente; un proyecto solo en
+el ordenador del agente es un nombre sin dueño (con `/` o `:` es remoto). Las sesiones se agrupan por proyecto, el más
+nuevo primero y cada una la más nueva primero; su estado dice el PR o el trabajo, y espera cuando espera a alguien. Los
+stats son «+52 −10», nada hasta leer el cambio o si nada cambió; cada cambio tiene la letra de `git status` (M, A, D, R,
+U). Una ruta se parte en nombre y carpeta, y una carpeta lista sus subcarpetas (con cuántos archivos tienen) y luego
+sus archivos, por nombre. El endpoint `botInsights` añade el campo `codesessions`; la sección «Code sessions» se
+muestra en los cuatro clientes.
+
 ## Gestos de voz de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_voice_gesture.rs` añade 16 helpers, 11 constantes y 3 structs adaptados de

@@ -315,6 +315,7 @@ public struct BotInsights: Decodable, Sendable {
     public let videocontrols: InsightVideoControls
     public let issueboard: InsightIssueBoard
     public let voicegesture: InsightVoiceGesture
+    public let codesessions: InsightCodeSessions
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -825,6 +826,79 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of code sessions on the phone.
+public struct InsightCodeSessions: Decodable, Sendable {
+    public struct Group: Decodable, Sendable {
+        public let repo: String
+        public let local: Bool
+        public let sessions: Int
+        public let newest: String
+    }
+    public struct State: Decodable, Sendable {
+        public let waiting: String
+        public let pr: Int?
+        public let waits: Bool
+    }
+    public struct Stats: Decodable, Sendable {
+        public let words: String?
+        public let none: String?
+    }
+    public struct Path: Decodable, Sendable {
+        public let name: String
+        public let dir: String
+    }
+    public struct SplitPaths: Decodable, Sendable {
+        public let named: Path
+        public let plain: Path
+    }
+    public struct FolderEntry: Decodable, Sendable {
+        public let name: String
+        public let path: String
+        public let count: Int
+    }
+    public struct Listing: Decodable, Sendable {
+        public let folders: [FolderEntry]
+        public let files: [String]
+    }
+    public struct Folders: Decodable, Sendable {
+        public let top: Listing
+        public let src: Listing
+    }
+    public struct Local: Decodable, Sendable {
+        public let yes: Bool
+        public let no: Bool
+        public let empty: Bool
+    }
+    public struct Hrefs: Decodable, Sendable {
+        public let chat: String
+        public let code: String
+        public let people: String
+        public let terminal: String
+        public let folder: String
+        public let file: String
+        public let base: String
+        public let uncommitted: String
+        public let commit: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let groups: [Group]
+    public let state: State
+    public let stats: Stats
+    public let letters: [String]
+    public let split: SplitPaths
+    public let folders: Folders
+    public let branch: String
+    public let local: Local
+    public let hrefs: Hrefs
+    public let list: String
+    public let new: String
+    public let `where`: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }

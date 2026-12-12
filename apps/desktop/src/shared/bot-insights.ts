@@ -488,6 +488,39 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightCodeSessions {
+  headline: string
+  tone: string
+  icon: string
+  groups: { repo: string; local: boolean; sessions: number; newest: string }[]
+  state: { waiting: string; pr: number | null; waits: boolean }
+  stats: { words: string | null; none: string | null }
+  letters: string[]
+  split: { named: { name: string; dir: string }; plain: { name: string; dir: string } }
+  folders: {
+    top: { folders: { name: string; path: string; count: number }[]; files: string[] }
+    src: { folders: { name: string; path: string; count: number }[]; files: string[] }
+  }
+  branch: string
+  local: { yes: boolean; no: boolean; empty: boolean }
+  hrefs: {
+    chat: string
+    code: string
+    people: string
+    terminal: string
+    folder: string
+    file: string
+    base: string
+    uncommitted: string
+    commit: string
+  }
+  list: string
+  new: string
+  where: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightVoiceGesture {
   headline: string
   tone: string
@@ -5516,6 +5549,7 @@ export interface BotInsights {
   videocontrols: InsightVideoControls
   issueboard: InsightIssueBoard
   voicegesture: InsightVoiceGesture
+  codesessions: InsightCodeSessions
   routines: InsightRoutine[]
   usage: {
     used: number
