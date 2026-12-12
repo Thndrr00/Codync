@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Editor y creación de agentes de agentes-chat (28 adiciones + UI en 4 clientes)
+
+`bdots_agent_edit.rs` añade 14 helpers, 7 constantes y 7 tipos adaptados de `apps/mobile/src/features/agents/edit.ts`
+y `new-agent.ts` de **agentes-chat** (Apache 2.0): el aspecto de un agente y quién puede cambiar qué, lo que manda una
+guardada, y los pasos de «Criar agente» en el teléfono. Un aspecto siempre tiene todas sus partes («none» cuando no
+lleva nada) y un `#rrggbb` propio también es color; «Sortear» da uno distinto del actual (seis intentos y, si no, otro
+color). Quien administra cambia todo; quien edita, el rol y las instrucciones; su propia persona además el aspecto y si
+otros pueden consultarlo. La guardada manda solo lo que cambió y puede cambiarse (el nombre vacío nunca sale; quien
+renombra mueve el @). Y el flujo: dónde queda cada paso, qué lo frena (rol, nombre y @ libre, con la regla del servidor
+reutilizada de `bdots_me`), el siguiente, el enlace de «cambiar» desde Revisar, «2 de 4» contado desde el paso de
+entrada, y cuántas pantallas del flujo hay encima para salir de todas a la vez. El endpoint `botInsights` añade el campo
+`agentedit`; la sección «Agent editor» se muestra en los cuatro clientes.
+
 ## Selector de color de agentes-chat (24 adiciones + UI en 4 clientes)
 
 `bdots_color_pick.rs` añade 11 helpers, 9 constantes y 4 tipos adaptados de

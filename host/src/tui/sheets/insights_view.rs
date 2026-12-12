@@ -1221,6 +1221,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let agentedit = &data["agentedit"];
+    if agentedit.is_object() {
+        line(buf, &mut y, tr("Agent editor").into_owned(), t.bold.patch(t.panel));
+        let line_text = agentedit["line"].as_str().unwrap_or("");
+        let first = agentedit["steps"]["first"].as_str().unwrap_or("ready");
+        line(buf, &mut y, format!("{line_text} - {first}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

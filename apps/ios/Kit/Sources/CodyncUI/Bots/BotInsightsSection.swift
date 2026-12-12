@@ -526,6 +526,10 @@ struct BotInsightsSection: View {
                     Text(colorpick.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Red")): \(colorpick.colors.red.hex) → \(colorpick.tiles.red.top) · \(L10n.tr("Half mix")) \(colorpick.mix.half)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("White luminance")): \(String(format: "%.3f", colorpick.luminance.white)) · \(L10n.tr("Steps")) \(String(format: "%.2f", colorpick.steps.step))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let agentedit = insights.agentedit
+                    Text(agentedit.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Look")): \(agentedit.looks.preset.color) · \(agentedit.looks.preset.eyes) · \(agentedit.looks.preset.accessory) · \(L10n.tr("Shuffled")) \(agentedit.looks.shuffled.color)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("First step")): \(agentedit.steps.first ?? "—") · \(L10n.tr("Depth")) \(agentedit.depth)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

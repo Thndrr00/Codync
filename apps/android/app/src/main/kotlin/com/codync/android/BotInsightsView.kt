@@ -1022,6 +1022,14 @@ import com.codync.android.design.*
                 row { ValueRow("Half mix", colorpick.mix.half) }
                 row { ValueRow("White luminance", "%.3f".format(colorpick.luminance.white)) }
             }
+            val agentedit = insights.agentedit
+            CardSection("Agent editor") {
+                row { Text(agentedit.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Look", "${agentedit.looks.preset.color} · ${agentedit.looks.preset.eyes} · ${agentedit.looks.preset.accessory}") }
+                row { ValueRow("Shuffled", "${agentedit.looks.shuffled.color} · ${agentedit.looks.shuffled.eyes}") }
+                row { ValueRow("Fields", agentedit.fields.admin.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("First step", agentedit.steps.first ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

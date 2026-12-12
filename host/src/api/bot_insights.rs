@@ -8810,6 +8810,11 @@ fn color_pick_view() -> Value {
     crate::bdots_color_pick::view()
 }
 
+/// An agent's look, fields and save, from agentes-chat's agent edit.
+fn agent_edit_view() -> Value {
+    crate::bdots_agent_edit::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9187,6 +9192,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "constellation": constellation_view(),
         "accountform": account_form_view(),
         "colorpick": color_pick_view(),
+        "agentedit": agent_edit_view(),
         "description": description,
         "model": model,
         "provider": provider,

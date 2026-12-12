@@ -488,6 +488,53 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightAgentEdit {
+  headline: string
+  tone: string
+  icon: string
+  colors: string[]
+  eyes: string[]
+  accessories: string[]
+  looks: {
+    fallback: InsightAgentLook
+    preset: InsightAgentLook
+    custom: string | null
+    bad: string | null
+    same: boolean
+    shuffled: InsightAgentLook
+  }
+  fields: { admin: string[]; owner: string[]; viewer: string[] }
+  changes: {
+    name: string | null
+    handle: string | null
+    role: string | null
+    instructions: string | null
+    look: InsightAgentLook | null
+    consultable: boolean | null
+  } | null
+  handles: { ok: string | null; empty: string | null; format: string | null; taken: string | null }
+  steps: {
+    blocked: boolean[]
+    first: string | null
+    ready: string | null
+    next: string | null
+    reviewNext: string | null
+    position: { step: number; total: number } | null
+    backwards: { step: number; total: number } | null
+    href: string
+  }
+  depth: number
+  importMarks: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightAgentLook {
+  color: string
+  eyes: string
+  accessory: string
+}
+
 export interface InsightColorPick {
   headline: string
   tone: string
@@ -5799,6 +5846,7 @@ export interface BotInsights {
   constellation: InsightConstellation
   accountform: InsightAccountForm
   colorpick: InsightColorPick
+  agentedit: InsightAgentEdit
   routines: InsightRoutine[]
   usage: {
     used: number

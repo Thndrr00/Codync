@@ -326,7 +326,8 @@ data class BotInsights(
     val wiki: InsightWiki = InsightWiki(),
     val constellation: InsightConstellation = InsightConstellation(),
     val accountform: InsightAccountForm = InsightAccountForm(),
-    val colorpick: InsightColorPick = InsightColorPick(),    val routines: List<InsightRoutine> = emptyList(),
+    val colorpick: InsightColorPick = InsightColorPick(),
+    val agentedit: InsightAgentEdit = InsightAgentEdit(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -615,6 +616,56 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of an agent's look, fields and save. */
+@Serializable
+data class InsightAgentEdit(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val colors: List<String> = emptyList(), val eyes: List<String> = emptyList(),
+    val accessories: List<String> = emptyList(), val looks: Looks = Looks(),
+    val fields: Fields = Fields(), val changes: Changes? = null,
+    val handles: Handles = Handles(), val steps: Steps = Steps(),
+    val depth: Long = 0, val importMarks: Long = 0, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Look(val color: String = "", val eyes: String = "", val accessory: String = "")
+
+    @Serializable
+    data class Looks(
+        val fallback: Look = Look(), val preset: Look = Look(),
+        val custom: String? = null, val bad: String? = null, val same: Boolean = false,
+        val shuffled: Look = Look(),
+    )
+
+    @Serializable
+    data class Fields(
+        val admin: List<String> = emptyList(), val owner: List<String> = emptyList(),
+        val viewer: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Changes(
+        val name: String? = null, val handle: String? = null, val role: String? = null,
+        val instructions: String? = null, val look: Look? = null, val consultable: Boolean? = null,
+    )
+
+    @Serializable
+    data class Handles(
+        val ok: String? = null, val empty: String? = null,
+        val format: String? = null, val taken: String? = null,
+    )
+
+    @Serializable
+    data class Position(val step: Long = 0, val total: Long = 0)
+
+    @Serializable
+    data class Steps(
+        val blocked: List<Boolean> = emptyList(), val first: String? = null,
+        val ready: String? = null, val next: String? = null, val reviewNext: String? = null,
+        val position: Position? = null, val backwards: Position? = null, val href: String = "",
+    )
+}
 
 /** A host-computed summary of the custom color sheet's math. */
 @Serializable

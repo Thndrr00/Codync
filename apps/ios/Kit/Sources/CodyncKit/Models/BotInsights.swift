@@ -324,6 +324,7 @@ public struct BotInsights: Decodable, Sendable {
     public let constellation: InsightConstellation
     public let accountform: InsightAccountForm
     public let colorpick: InsightColorPick
+    public let agentedit: InsightAgentEdit
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -834,6 +835,71 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of an agent's look, fields and save.
+public struct InsightAgentEdit: Decodable, Sendable {
+    public struct Look: Decodable, Sendable {
+        public let color: String
+        public let eyes: String
+        public let accessory: String
+    }
+    public struct Looks: Decodable, Sendable {
+        public let fallback: Look
+        public let preset: Look
+        public let custom: String?
+        public let bad: String?
+        public let same: Bool
+        public let shuffled: Look
+    }
+    public struct Fields: Decodable, Sendable {
+        public let admin: [String]
+        public let owner: [String]
+        public let viewer: [String]
+    }
+    public struct Changes: Decodable, Sendable {
+        public let name: String?
+        public let handle: String?
+        public let role: String?
+        public let instructions: String?
+        public let look: Look?
+        public let consultable: Bool?
+    }
+    public struct Handles: Decodable, Sendable {
+        public let ok: String?
+        public let empty: String?
+        public let format: String?
+        public let taken: String?
+    }
+    public struct Position: Decodable, Sendable {
+        public let step: Int
+        public let total: Int
+    }
+    public struct Steps: Decodable, Sendable {
+        public let blocked: [Bool]
+        public let first: String?
+        public let ready: String?
+        public let next: String?
+        public let reviewNext: String?
+        public let position: Position?
+        public let backwards: Position?
+        public let href: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let colors: [String]
+    public let eyes: [String]
+    public let accessories: [String]
+    public let looks: Looks
+    public let fields: Fields
+    public let changes: Changes?
+    public let handles: Handles
+    public let steps: Steps
+    public let depth: Int
+    public let importMarks: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }
