@@ -488,6 +488,31 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightScreenViewport {
+  headline: string
+  tone: string
+  icon: string
+  desk: { w: number; h: number }
+  fit: number
+  control: number
+  bound: { left: { x: number; y: number }; far: { x: number; y: number } }
+  look: { x: number; y: number }
+  zoom: { x: number; y: number }
+  desktop: { x: number; y: number }
+  gain: { aim: number; travel: number }
+  drag: { camera: { x: number; y: number }; left: number }
+  edge: { at: boolean; inside: boolean }
+  follow: { x: number; y: number }
+  kept: { s: number; camera: { x: number; y: number } }
+  press: { touch: string; pressed: boolean; act: string | null }
+  tap: { tapAt: number | null; act: string | null }
+  release: { touch: string; act: string | null }
+  wheel: number
+  tapMs: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightCodeSessions {
   headline: string
   tone: string
@@ -5550,6 +5575,7 @@ export interface BotInsights {
   issueboard: InsightIssueBoard
   voicegesture: InsightVoiceGesture
   codesessions: InsightCodeSessions
+  screenviewport: InsightScreenViewport
   routines: InsightRoutine[]
   usage: {
     used: number

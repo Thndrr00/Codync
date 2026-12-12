@@ -1149,6 +1149,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let screenviewport = &data["screenviewport"];
+    if screenviewport.is_object() {
+        line(buf, &mut y, tr("Screen viewport").into_owned(), t.bold.patch(t.panel));
+        let line_text = screenviewport["line"].as_str().unwrap_or("");
+        let control = screenviewport["control"].as_f64().unwrap_or(0.0);
+        line(buf, &mut y, format!("{line_text} - {control:.2} control"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

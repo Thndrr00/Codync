@@ -494,6 +494,10 @@ struct BotInsightsSection: View {
                     Text(codesessions.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Repos")): \(codesessions.groups.map(\.repo).joined(separator: ", ")) · \(L10n.tr("Branch")) \(codesessions.branch)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Stats")): \(codesessions.stats.words ?? "—") · \(L10n.tr("Files")) \(codesessions.folders.top.files.count)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let screenviewport = insights.screenviewport
+                    Text(screenviewport.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Fit")): \(String(format: "%.2f", screenviewport.fit)) · \(L10n.tr("Control")) \(String(format: "%.2f", screenviewport.control))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Desktop")): \(Int(screenviewport.desk.w)) × \(Int(screenviewport.desk.h)) · \(screenviewport.press.act ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Cámara de la pantalla remota de agentes-chat (29 adiciones + UI en 4 clientes)
+
+`bdots_screen_viewport.rs` añade 13 helpers, 11 constantes y 5 structs adaptados de
+`apps/mobile/src/features/computer/screen-view.ts` de **agentes-chat** (Apache 2.0): la cámara sobre la pantalla del
+agente y el cursor. En píxeles del escritorio, con `s` la escala a puntos del teléfono: el escritorio entero cabe en la
+caja, y en control la vista arranca más cerca (2,2× en vertical) para que sus blancos tengan sitio. La esquina de la
+cámara se queda en el escritorio, **centrada** en el lado en que la caja es mayor. Un zoom mantiene bajo el dedo el
+punto del escritorio; el desplazamiento lento apunta y el rápido viaja (0,8 → 2,8), y más cerca cubre menos. Al rodar la
+vista lo que la cámara no puede tomar queda para la página; el cursor que se acerca al borde mueve la vista solo lo
+justo; al cambiar la caja el zoom se queda. Y el **arrastre**: una pulsación mantiene el botón izquierdo, y también un
+toque poco después de un toque que se mueve (ventana de 300 ms); al levantar se suelta, y un toque con el botón pulsado
+no es un clic. El endpoint `botInsights` añade el campo `screenviewport`; la sección «Screen viewport» se muestra en los
+cuatro clientes.
+
 ## Sesiones de código de agentes-chat (25 adiciones + UI en 4 clientes)
 
 `bdots_code_sessions.rs` añade 17 helpers, 4 constantes y 4 tipos adaptados de

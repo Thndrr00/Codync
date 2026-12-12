@@ -8770,6 +8770,11 @@ fn code_sessions_view() -> Value {
     crate::bdots_code_sessions::view()
 }
 
+/// The camera over the agent's screen, from agentes-chat's screen view.
+fn screen_viewport_view() -> Value {
+    crate::bdots_screen_viewport::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9139,6 +9144,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "issueboard": issue_board_view(),
         "voicegesture": voice_gesture_view(),
         "codesessions": code_sessions_view(),
+        "screenviewport": screen_viewport_view(),
         "description": description,
         "model": model,
         "provider": provider,

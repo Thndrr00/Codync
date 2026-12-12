@@ -958,6 +958,14 @@ import com.codync.android.design.*
                 row { ValueRow("Stats", codesessions.stats.words ?: "—") }
                 row { ValueRow("Files", codesessions.folders.top.files.size.toString()) }
             }
+            val screenviewport = insights.screenviewport
+            CardSection("Screen viewport") {
+                row { Text(screenviewport.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Fit", "%.2f".format(screenviewport.fit)) }
+                row { ValueRow("Control", "%.2f".format(screenviewport.control)) }
+                row { ValueRow("Desktop", "%.0f × %.0f".format(screenviewport.desk.w, screenviewport.desk.h)) }
+                row { ValueRow("Tap", screenviewport.press.act ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

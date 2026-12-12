@@ -316,6 +316,7 @@ public struct BotInsights: Decodable, Sendable {
     public let issueboard: InsightIssueBoard
     public let voicegesture: InsightVoiceGesture
     public let codesessions: InsightCodeSessions
+    public let screenviewport: InsightScreenViewport
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -826,6 +827,73 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the camera over the agent's screen.
+public struct InsightScreenViewport: Decodable, Sendable {
+    public struct Desk: Decodable, Sendable {
+        public let w: Double
+        public let h: Double
+    }
+    public struct Spot: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+    }
+    public struct Bound: Decodable, Sendable {
+        public let left: Spot
+        public let far: Spot
+    }
+    public struct Gain: Decodable, Sendable {
+        public let aim: Double
+        public let travel: Double
+    }
+    public struct Dragged: Decodable, Sendable {
+        public let camera: Spot
+        public let left: Double
+    }
+    public struct Edge: Decodable, Sendable {
+        public let at: Bool
+        public let inside: Bool
+    }
+    public struct Kept: Decodable, Sendable {
+        public let s: Double
+        public let camera: Spot
+    }
+    public struct Press: Decodable, Sendable {
+        public let touch: String
+        public let pressed: Bool
+        public let act: String?
+    }
+    public struct TapAct: Decodable, Sendable {
+        public let tapAt: Int64?
+        public let act: String?
+    }
+    public struct Release: Decodable, Sendable {
+        public let touch: String
+        public let act: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let desk: Desk
+    public let fit: Double
+    public let control: Double
+    public let bound: Bound
+    public let look: Spot
+    public let zoom: Spot
+    public let desktop: Spot
+    public let gain: Gain
+    public let drag: Dragged
+    public let edge: Edge
+    public let follow: Spot
+    public let kept: Kept
+    public let press: Press
+    public let tap: TapAct
+    public let release: Release
+    public let wheel: Double
+    public let tapMs: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

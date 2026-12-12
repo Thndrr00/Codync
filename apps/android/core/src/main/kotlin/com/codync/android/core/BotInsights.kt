@@ -318,7 +318,8 @@ data class BotInsights(
     val videocontrols: InsightVideoControls = InsightVideoControls(),
     val issueboard: InsightIssueBoard = InsightIssueBoard(),
     val voicegesture: InsightVoiceGesture = InsightVoiceGesture(),
-    val codesessions: InsightCodeSessions = InsightCodeSessions(),    val routines: List<InsightRoutine> = emptyList(),
+    val codesessions: InsightCodeSessions = InsightCodeSessions(),
+    val screenviewport: InsightScreenViewport = InsightScreenViewport(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -607,6 +608,49 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the camera over the agent's screen. */
+@Serializable
+data class InsightScreenViewport(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val desk: Desk = Desk(), val fit: Double = 0.0, val control: Double = 0.0,
+    val bound: Bound = Bound(), val look: Spot = Spot(), val zoom: Spot = Spot(),
+    val desktop: Spot = Spot(), val gain: Gain = Gain(), val drag: Dragged = Dragged(),
+    val edge: Edge = Edge(), val follow: Spot = Spot(), val kept: Kept = Kept(),
+    val press: Press = Press(), val tap: TapAct = TapAct(), val release: Release = Release(),
+    val wheel: Double = 0.0, val tapMs: Long = 0,
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Desk(val w: Double = 0.0, val h: Double = 0.0)
+
+    @Serializable
+    data class Spot(val x: Double = 0.0, val y: Double = 0.0)
+
+    @Serializable
+    data class Bound(val left: Spot = Spot(), val far: Spot = Spot())
+
+    @Serializable
+    data class Gain(val aim: Double = 0.0, val travel: Double = 0.0)
+
+    @Serializable
+    data class Dragged(val camera: Spot = Spot(), val left: Double = 0.0)
+
+    @Serializable
+    data class Edge(val at: Boolean = false, val inside: Boolean = false)
+
+    @Serializable
+    data class Kept(val s: Double = 0.0, val camera: Spot = Spot())
+
+    @Serializable
+    data class Press(val touch: String = "", val pressed: Boolean = false, val act: String? = null)
+
+    @Serializable
+    data class TapAct(val tapAt: Long? = null, val act: String? = null)
+
+    @Serializable
+    data class Release(val touch: String = "", val act: String? = null)
+}
 
 /** A host-computed summary of code sessions on the phone. */
 @Serializable
