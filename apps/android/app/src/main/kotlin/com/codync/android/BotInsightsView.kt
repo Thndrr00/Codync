@@ -1078,6 +1078,14 @@ import com.codync.android.design.*
                 row { ValueRow("Styles", docedit.styles.joinToString(", ")) }
                 row { ValueRow("Numbers", docedit.blocks.numbers.joinToString(" · ") { "${it.id}:${it.number}" }.ifEmpty { "—" }) }
             }
+            val liveroom = insights.liveroom
+            CardSection("Live room") {
+                row { Text(liveroom.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Status", "${liveroom.statuses.saved} · ${liveroom.statuses.saving} · ${liveroom.statuses.kept}") }
+                row { ValueRow("Here", liveroom.here.shown.joinToString(", ") { it.name }.ifEmpty { "—" }) }
+                row { ValueRow("Where", liveroom.wheres.range.label ?: liveroom.wheres.range.kind) }
+                row { ValueRow("Office", "${liveroom.office.sheets} · ${liveroom.office.deck} · ${liveroom.office.word}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

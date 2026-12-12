@@ -169,6 +169,7 @@ mod bdots_linked_computer;
 mod bdots_links;
 mod bdots_live_activity;
 mod bdots_live_frames;
+mod bdots_live_room;
 mod bdots_live_talk;
 mod bdots_liveness;
 mod bdots_localfmt;

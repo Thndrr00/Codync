@@ -8845,6 +8845,11 @@ fn doc_edit_view() -> Value {
     crate::bdots_doc_edit::view()
 }
 
+/// A live file's status, people and dotted plane, from agentes-chat's live-files logic.
+fn live_room_view() -> Value {
+    crate::bdots_live_room::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9229,6 +9234,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "devicenotices": device_notices_view(),
         "presence": presence_board_view(),
         "docedit": doc_edit_view(),
+        "liveroom": live_room_view(),
         "description": description,
         "model": model,
         "provider": provider,

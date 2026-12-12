@@ -333,7 +333,8 @@ data class BotInsights(
     val sheetedit: InsightSheetEdit = InsightSheetEdit(),
     val devicenotices: InsightDeviceNotices = InsightDeviceNotices(),
     val presence: InsightPresence = InsightPresence(),
-    val docedit: InsightDocEdit = InsightDocEdit(),    val routines: List<InsightRoutine> = emptyList(),
+    val docedit: InsightDocEdit = InsightDocEdit(),
+    val liveroom: InsightLiveRoom = InsightLiveRoom(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -622,6 +623,75 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a live file's status, people and office names. */
+@Serializable
+data class InsightLiveRoom(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val statuses: Statuses = Statuses(), val words: List<String> = emptyList(),
+    val closed: Closed = Closed(), val kinds: List<String> = emptyList(),
+    val activity: Activity = Activity(), val range: Range = Range(),
+    val wheres: Wheres = Wheres(), val here: Here = Here(), val office: Office = Office(),
+    val officeKinds: List<String> = emptyList(), val dots: Dots = Dots(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Statuses(
+        val opening: String = "", val offlineLoading: String = "", val saved: String = "",
+        val saving: String = "", val offline: String = "", val kept: String = "", val readOnly: String = "",
+    )
+
+    @Serializable
+    data class Closed(
+        val open: String? = null, val signedOut: String? = null,
+        val broken: String? = null, val missing: String? = null,
+    )
+
+    @Serializable
+    data class Activity(val full: String = "", val short: String = "")
+
+    @Serializable
+    data class Range(val one: String? = null, val many: String? = null, val none: String? = null)
+
+    @Serializable
+    data class Where(
+        val kind: String = "", val key: String? = null, val label: String? = null,
+        val editing: Boolean? = null, val n: Long? = null, val count: Long? = null,
+    )
+
+    @Serializable
+    data class Wheres(
+        val activity: Where = Where(), val range: Where = Where(), val slide: Where = Where(),
+        val shapes: Where = Where(), val editing: Where = Where(), val viewing: Where = Where(),
+    )
+
+    @Serializable
+    data class Peer(val name: String = "", val own: Boolean = false, val editing: Boolean = false)
+
+    @Serializable
+    data class Group(val key: String = "", val peers: List<Peer> = emptyList())
+
+    @Serializable
+    data class Here(
+        val shown: List<Peer> = emptyList(), val more: Long = 0,
+        val groups: List<Group> = emptyList(), val room: Long = 0,
+    )
+
+    @Serializable
+    data class Office(
+        val sheets: String = "", val ods: String = "", val csv: String = "",
+        val deck: String = "", val word: String = "", val bad: String = "",
+    )
+
+    @Serializable
+    data class Rgba(val r: Double = 0.0, val g: Double = 0.0, val b: Double = 0.0, val a: Double = 0.0)
+
+    @Serializable
+    data class Dots(
+        val shader: Long = 0, val red: Rgba = Rgba(), val short: Rgba = Rgba(),
+        val alpha: Rgba = Rgba(), val plain: Rgba = Rgba(), val bad: Rgba = Rgba(),
+    )
+}
 
 /** A host-computed summary of a live document's text changes, marks and block styles. */
 @Serializable

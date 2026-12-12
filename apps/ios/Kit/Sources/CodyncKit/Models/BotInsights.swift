@@ -331,6 +331,7 @@ public struct BotInsights: Decodable, Sendable {
     public let devicenotices: InsightDeviceNotices
     public let presence: InsightPresence
     public let docedit: InsightDocEdit
+    public let liveroom: InsightLiveRoom
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -841,6 +842,103 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a live file's status, people and office names.
+public struct InsightLiveRoom: Decodable, Sendable {
+    public struct Statuses: Decodable, Sendable {
+        public let opening: String
+        public let offlineLoading: String
+        public let saved: String
+        public let saving: String
+        public let offline: String
+        public let kept: String
+        public let readOnly: String
+    }
+    public struct Closed: Decodable, Sendable {
+        public let open: String?
+        public let signedOut: String?
+        public let broken: String?
+        public let missing: String?
+    }
+    public struct Activity: Decodable, Sendable {
+        public let full: String
+        public let short: String
+    }
+    public struct Range: Decodable, Sendable {
+        public let one: String?
+        public let many: String?
+        public let none: String?
+    }
+    public struct Where: Decodable, Sendable {
+        public let kind: String
+        public let key: String?
+        public let label: String?
+        public let editing: Bool?
+        public let n: Int?
+        public let count: Int?
+    }
+    public struct Wheres: Decodable, Sendable {
+        public let activity: Where
+        public let range: Where
+        public let slide: Where
+        public let shapes: Where
+        public let editing: Where
+        public let viewing: Where
+    }
+    public struct Peer: Decodable, Sendable {
+        public let name: String
+        public let own: Bool
+        public let editing: Bool
+    }
+    public struct Group: Decodable, Sendable {
+        public let key: String
+        public let peers: [Peer]
+    }
+    public struct Here: Decodable, Sendable {
+        public let shown: [Peer]
+        public let more: Int
+        public let groups: [Group]
+        public let room: Int
+    }
+    public struct Office: Decodable, Sendable {
+        public let sheets: String
+        public let ods: String
+        public let csv: String
+        public let deck: String
+        public let word: String
+        public let bad: String
+    }
+    public struct Rgba: Decodable, Sendable {
+        public let r: Double
+        public let g: Double
+        public let b: Double
+        public let a: Double
+    }
+    public struct Dots: Decodable, Sendable {
+        public let shader: Int
+        public let red: Rgba
+        public let short: Rgba
+        public let alpha: Rgba
+        public let plain: Rgba
+        public let bad: Rgba
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let statuses: Statuses
+    public let words: [String]
+    public let closed: Closed
+    public let kinds: [String]
+    public let activity: Activity
+    public let range: Range
+    public let wheres: Wheres
+    public let here: Here
+    public let office: Office
+    public let officeKinds: [String]
+    public let dots: Dots
     public let line: String
     public let summary: [InsightSummaryRow]
 }

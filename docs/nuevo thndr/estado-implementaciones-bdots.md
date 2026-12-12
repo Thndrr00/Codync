@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Archivos en vivo de agentes-chat (20 adiciones + UI en 4 clientes)
+
+`bdots_live_room.rs` añade 10 helpers, 5 constantes y 5 tipos adaptados de `features/live-files/logic.ts` y
+`canvas/dots.ts` de **agentes-chat** (Apache 2.0): un archivo en vivo en el teléfono. Lo que dice la barra sobre la
+conexión (abriendo, guardado, guardando, sin conexión, sin conexión con cambios en el teléfono, solo lectura) y por qué no
+abre (falta, sesión cerrada, roto). Dónde está alguien: su actividad (sin el prefijo `live.activity.`), el rango que
+seleccionó (con el nombre de la hoja si hay más de una: `Ventas!B4:C10`), su diapositiva, las formas que edita, editando o
+mirando. Las caras que caben en la barra (sin esta persona) y los grupos de «quién está aquí» (quien edita, luego quien
+mira, esta persona primero). Qué es un archivo de Office por su nombre o por cómo se muestra, y el color de un plano de
+puntos como RGBA recto. Reutiliza `bdots_color_pick` para el hex. El endpoint `botInsights` añade el campo `liveroom`; la
+sección «Live room» se muestra en los cuatro clientes.
+
 ## Documento en vivo de agentes-chat (25 adiciones + UI en 4 clientes)
 
 `bdots_doc_edit.rs` añade 17 helpers, 3 constantes y 5 tipos adaptados de `features/live-files/document/text.ts` y

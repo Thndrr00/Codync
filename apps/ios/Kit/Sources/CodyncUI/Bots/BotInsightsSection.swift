@@ -554,6 +554,10 @@ struct BotInsightsSection: View {
                     Text(docedit.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Runs")): \(docedit.runs.text) → \(docedit.runs.slice) · \(L10n.tr("Styles")) \(docedit.styles.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Numbers")): \(docedit.blocks.numbers.map { $0.id + ":" + String($0.number) }.joined(separator: " · "))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let liveroom = insights.liveroom
+                    Text(liveroom.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Status")): \(liveroom.statuses.saved) · \(liveroom.statuses.saving) · \(liveroom.statuses.kept) · \(L10n.tr("Here")) \(liveroom.here.shown.map { $0.name }.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Where")): \(liveroom.wheres.range.label ?? liveroom.wheres.range.kind) · \(L10n.tr("Office")) \(liveroom.office.sheets) / \(liveroom.office.deck) / \(liveroom.office.word)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

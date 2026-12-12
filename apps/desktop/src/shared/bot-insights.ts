@@ -488,6 +488,62 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightLiveRoom {
+  headline: string
+  tone: string
+  icon: string
+  statuses: {
+    opening: string
+    offlineLoading: string
+    saved: string
+    saving: string
+    offline: string
+    kept: string
+    readOnly: string
+  }
+  words: string[]
+  closed: { open: string | null; signedOut: string | null; broken: string | null; missing: string | null }
+  kinds: string[]
+  activity: { full: string; short: string }
+  range: { one: string | null; many: string | null; none: string | null }
+  wheres: {
+    activity: InsightLiveWhere
+    range: InsightLiveWhere
+    slide: InsightLiveWhere
+    shapes: InsightLiveWhere
+    editing: InsightLiveWhere
+    viewing: InsightLiveWhere
+  }
+  here: { shown: InsightLivePeer[]; more: number; groups: { key: string; peers: InsightLivePeer[] }[]; room: number }
+  office: { sheets: string; ods: string; csv: string; deck: string; word: string; bad: string }
+  officeKinds: string[]
+  dots: { shader: number; red: InsightRgba; short: InsightRgba; alpha: InsightRgba; plain: InsightRgba; bad: InsightRgba }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightLiveWhere {
+  kind: string
+  key?: string
+  label?: string
+  editing?: boolean
+  n?: number
+  count?: number
+}
+
+export interface InsightLivePeer {
+  name: string
+  own: boolean
+  editing: boolean
+}
+
+export interface InsightRgba {
+  r: number
+  g: number
+  b: number
+  a: number
+}
+
 export interface InsightDocEdit {
   headline: string
   tone: string
@@ -6081,6 +6137,7 @@ export interface BotInsights {
   devicenotices: InsightDeviceNotices
   presence: InsightPresence
   docedit: InsightDocEdit
+  liveroom: InsightLiveRoom
   routines: InsightRoutine[]
   usage: {
     used: number
