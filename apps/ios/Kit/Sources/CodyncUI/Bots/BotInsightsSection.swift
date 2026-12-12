@@ -510,6 +510,10 @@ struct BotInsightsSection: View {
                     Text(reminders.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Quick times")): \(reminders.presets.map(\.preset).joined(separator: ", ")) · \(L10n.tr("Clock")) \(reminders.clock)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("ISO")): \(reminders.iso)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let wiki = insights.wiki
+                    Text(wiki.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Pinned")): \(wiki.home.pinned.joined(separator: ", ")) · \(L10n.tr("Pages")) \(wiki.count)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Folders")): \(wiki.folders.joined(separator: ", ")) · \(L10n.tr("Continue")) \(wiki.continueWith.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

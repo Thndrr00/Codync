@@ -322,7 +322,8 @@ data class BotInsights(
     val screenviewport: InsightScreenViewport = InsightScreenViewport(),
     val memberinvites: InsightMemberInvites = InsightMemberInvites(),
     val dockplaces: InsightDockPlaces = InsightDockPlaces(),
-    val reminders: InsightReminders = InsightReminders(),    val routines: List<InsightRoutine> = emptyList(),
+    val reminders: InsightReminders = InsightReminders(),
+    val wiki: InsightWiki = InsightWiki(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -611,6 +612,49 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the wiki home, search and page runs. */
+@Serializable
+data class InsightWiki(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val home: Home = Home(), val folder: FolderScreen = FolderScreen(),
+    val search: List<String> = emptyList(), val suggest: List<String> = emptyList(),
+    val runs: List<Run> = emptyList(), val token: Token = Token(),
+    val slug: Slug = Slug(), val folders: List<String> = emptyList(),
+    val recents: Map<String, List<String>> = emptyMap(),
+    val continueWith: List<String> = emptyList(),
+    val withoutTitle: String = "", val count: Long = 0,
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class FolderRef(val name: String = "", val path: String = "", val count: Long = 0)
+
+    @Serializable
+    data class Home(
+        val pinned: List<String> = emptyList(), val recent: List<String> = emptyList(),
+        val folders: List<FolderRef> = emptyList(), val pages: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class FolderScreen(
+        val folders: List<FolderRef> = emptyList(), val pages: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Run(
+        val kind: String = "", val text: String? = null,
+        val title: String? = null, val label: String? = null,
+    )
+
+    @Serializable
+    data class Token(val title: String = "", val label: String = "")
+
+    @Serializable
+    data class Slug(
+        val ok: Boolean = false, val bad: Boolean = false,
+        val decoded: String? = null, val refused: String? = null,
+    )
+}
 
 /** A host-computed summary of the quick reminder times and the ISO time the server expects. */
 @Serializable

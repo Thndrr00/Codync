@@ -8790,6 +8790,11 @@ fn reminders_view() -> Value {
     crate::bdots_reminders::view()
 }
 
+/// The wiki home, search and page runs, from agentes-chat's wiki logic.
+fn wiki_view() -> Value {
+    crate::bdots_wiki::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9163,6 +9168,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "memberinvites": member_invites_view(),
         "dockplaces": dock_places_view(),
         "reminders": reminders_view(),
+        "wiki": wiki_view(),
         "description": description,
         "model": model,
         "provider": provider,

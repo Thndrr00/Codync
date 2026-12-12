@@ -124,6 +124,21 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Wiki de agentes-chat (24 adiciones + UI en 4 clientes)
+
+`bdots_wiki.rs` añade 16 helpers, 3 constantes y 5 tipos adaptados de `apps/mobile/src/features/wiki/logic.ts` de
+**agentes-chat** (Apache 2.0): la wiki en el teléfono. El hogar con sus fijadas (por título), las editadas
+recientemente (solo cuando hay más páginas que las que muestra), las carpetas con **cuántas páginas tienen a cualquier
+profundidad** y las páginas de la raíz; la pantalla de una carpeta; la búsqueda, que exige todas las palabras (con
+acentos plegados) en título, carpeta, etiquetas o extracto y pone delante los títulos que coinciden; y las sugerencias
+del editor, primero las que empiezan y luego las que contienen. El texto de una página se parte en tramos con sus
+`[[enlaces]]` (destino y etiqueta; el enlace sin etiqueta muestra la página sin su encabezado) y los incrustados
+(`![[foto.png]]`) quedan como su nombre en cursiva. Además: el slug de la ruta (solo letras, números, puntos, guiones
+y barras, decodificado), las carpetas en uso, los recientes recordados por espacio (primero, una vez, con tope), «Seguir
+leyendo» en el orden recordado y sin las páginas que ya no existen, y el texto sin el primer encabezado cuando repite el
+título (la línea queda en blanco para no mover las tareas). El endpoint `botInsights` añade el campo `wiki`; la sección
+«Wiki» se muestra en los cuatro clientes.
+
 ## Recordatorios de agentes-chat (21 adiciones + UI en 4 clientes)
 
 `bdots_reminders.rs` añade 14 helpers, 4 constantes y 3 tipos adaptados de `apps/mobile/src/features/reminders/logic.ts`

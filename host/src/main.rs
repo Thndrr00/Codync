@@ -327,6 +327,7 @@ mod bdots_whats_new_view;
 mod bdots_whatsapp;
 mod bdots_whatsapp_gateway;
 mod bdots_whatsapp_rest;
+mod bdots_wiki;
 mod bdots_work;
 mod bdots_work_notes;
 mod bdots_work_streak;

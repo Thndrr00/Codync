@@ -990,6 +990,14 @@ import com.codync.android.design.*
                 row { ValueRow("Stepper", "%02d:%02d".format(reminders.step.hour, reminders.step.minute)) }
                 row { ValueRow("ISO", reminders.iso) }
             }
+            val wiki = insights.wiki
+            CardSection("Wiki") {
+                row { Text(wiki.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Pinned", wiki.home.pinned.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Folders", wiki.folders.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Pages", wiki.count.toString()) }
+                row { ValueRow("Continue", wiki.continueWith.joinToString(", ").ifEmpty { "—" }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

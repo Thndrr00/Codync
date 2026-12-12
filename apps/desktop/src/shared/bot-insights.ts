@@ -488,6 +488,31 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightWiki {
+  headline: string
+  tone: string
+  icon: string
+  home: {
+    pinned: string[]
+    recent: string[]
+    folders: { name: string; path: string; count: number }[]
+    pages: string[]
+  }
+  folder: { folders: { name: string; path: string; count: number }[]; pages: string[] }
+  search: string[]
+  suggest: string[]
+  runs: { kind: string; text?: string; title?: string; label?: string }[]
+  token: { title: string; label: string }
+  slug: { ok: boolean; bad: boolean; decoded: string | null; refused: string | null }
+  folders: string[]
+  recents: Record<string, string[]>
+  continueWith: string[]
+  withoutTitle: string
+  count: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightReminders {
   headline: string
   tone: string
@@ -5658,6 +5683,7 @@ export interface BotInsights {
   memberinvites: InsightMemberInvites
   dockplaces: InsightDockPlaces
   reminders: InsightReminders
+  wiki: InsightWiki
   routines: InsightRoutine[]
   usage: {
     used: number

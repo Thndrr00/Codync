@@ -320,6 +320,7 @@ public struct BotInsights: Decodable, Sendable {
     public let memberinvites: InsightMemberInvites
     public let dockplaces: InsightDockPlaces
     public let reminders: InsightReminders
+    public let wiki: InsightWiki
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -830,6 +831,58 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the wiki home, search and page runs.
+public struct InsightWiki: Decodable, Sendable {
+    public struct FolderRef: Decodable, Sendable {
+        public let name: String
+        public let path: String
+        public let count: Int
+    }
+    public struct Home: Decodable, Sendable {
+        public let pinned: [String]
+        public let recent: [String]
+        public let folders: [FolderRef]
+        public let pages: [String]
+    }
+    public struct FolderScreen: Decodable, Sendable {
+        public let folders: [FolderRef]
+        public let pages: [String]
+    }
+    public struct Run: Decodable, Sendable {
+        public let kind: String
+        public let text: String?
+        public let title: String?
+        public let label: String?
+    }
+    public struct Token: Decodable, Sendable {
+        public let title: String
+        public let label: String
+    }
+    public struct Slug: Decodable, Sendable {
+        public let ok: Bool
+        public let bad: Bool
+        public let decoded: String?
+        public let refused: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let home: Home
+    public let folder: FolderScreen
+    public let search: [String]
+    public let suggest: [String]
+    public let runs: [Run]
+    public let token: Token
+    public let slug: Slug
+    public let folders: [String]
+    public let recents: [String: [String]]
+    public let continueWith: [String]
+    public let withoutTitle: String
+    public let count: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }
