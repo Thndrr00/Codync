@@ -175,6 +175,7 @@ mod bdots_mcp_bridge;
 mod bdots_mcp_remote;
 mod bdots_md_tables;
 mod bdots_media;
+mod bdots_member_invites;
 mod bdots_memory;
 mod bdots_memory_embed;
 mod bdots_memoryctx;

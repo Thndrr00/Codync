@@ -319,7 +319,8 @@ data class BotInsights(
     val issueboard: InsightIssueBoard = InsightIssueBoard(),
     val voicegesture: InsightVoiceGesture = InsightVoiceGesture(),
     val codesessions: InsightCodeSessions = InsightCodeSessions(),
-    val screenviewport: InsightScreenViewport = InsightScreenViewport(),    val routines: List<InsightRoutine> = emptyList(),
+    val screenviewport: InsightScreenViewport = InsightScreenViewport(),
+    val memberinvites: InsightMemberInvites = InsightMemberInvites(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -608,6 +609,35 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of members and their invitations on the phone. */
+@Serializable
+data class InsightMemberInvites(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val ordered: List<String> = emptyList(), val focused: List<String> = emptyList(),
+    val actions: Actions = Actions(), val inviters: List<String> = emptyList(),
+    val pending: Long = 0, val listed: List<Long> = emptyList(),
+    val roles: List<String> = emptyList(), val ownerRoles: List<String> = emptyList(),
+    val words: List<String> = emptyList(), val noEmail: List<String> = emptyList(),
+    val addresses: List<Address> = emptyList(), val states: List<String> = emptyList(),
+    val left: Long = 0, val link: String? = null, val agent: Boolean = false,
+    val typed: List<String> = emptyList(), val typedKeep: List<String> = emptyList(),
+    val channels: Channels = Channels(), val refusal: String? = null,
+    val refusals: List<List<String>> = emptyList(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Actions(
+        val mine: List<String> = emptyList(), val other: List<String> = emptyList(),
+        val none: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Address(val email: String = "", val valid: Boolean = false)
+
+    @Serializable
+    data class Channels(val general: String? = null, val others: List<String> = emptyList())
+}
 
 /** A host-computed summary of the camera over the agent's screen. */
 @Serializable

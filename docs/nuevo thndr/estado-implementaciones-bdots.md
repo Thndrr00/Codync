@@ -124,6 +124,22 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Miembros e invitaciones de agentes-chat (26 adiciones + UI en 4 clientes)
+
+`bdots_member_invites.rs` añade 22 helpers, 1 constante y 3 structs adaptados de
+`apps/mobile/src/features/members/logic.ts` de **agentes-chat** (Apache 2.0): los miembros y sus invitaciones en el
+teléfono. Las personas por nombre; las peticiones con la enfocada primero; lo que se puede hacer con una persona
+(cargos, quitar, o salir); quién puede invitar (los dueños y quien tenga un cargo que lo conceda). Las invitaciones
+**caducadas ya no abren** aunque la lista diga otra cosa; las pendientes van de la más nueva a la más vieja, igual que
+las enviadas; sus cargos se nombran (un dueño es su propio cargo) y sus acciones cambian si el servidor no manda
+correo. Las direcciones se leen de un texto pegado (separadores, `mailto:` fuera) y se añaden una sola vez; cada una va,
+necesita arreglo, ya es miembro o ya está invitada, y al enviar **solo quedan las que hay que arreglar**. El enlace
+propio del espacio es el que renueva, si sigue vigente; un agente coincide por nombre y cargo con todas las palabras
+de la búsqueda, con acentos plegados. También: qué se guarda al escribir (una dirección cerrada se añade, una abierta
+se queda), los canales que se ofrecen (#general y los públicos o míos) y lo que dice un rechazo de sugerencia por su
+código. El endpoint `botInsights` añade el campo `memberinvites`; la sección «Member invites» se muestra en los cuatro
+clientes.
+
 ## Cámara de la pantalla remota de agentes-chat (29 adiciones + UI en 4 clientes)
 
 `bdots_screen_viewport.rs` añade 13 helpers, 11 constantes y 5 structs adaptados de

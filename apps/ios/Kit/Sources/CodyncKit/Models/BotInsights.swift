@@ -317,6 +317,7 @@ public struct BotInsights: Decodable, Sendable {
     public let voicegesture: InsightVoiceGesture
     public let codesessions: InsightCodeSessions
     public let screenviewport: InsightScreenViewport
+    public let memberinvites: InsightMemberInvites
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -827,6 +828,48 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of members and their invitations on the phone.
+public struct InsightMemberInvites: Decodable, Sendable {
+    public struct Actions: Decodable, Sendable {
+        public let mine: [String]
+        public let other: [String]
+        public let none: [String]
+    }
+    public struct Address: Decodable, Sendable {
+        public let email: String
+        public let valid: Bool
+    }
+    public struct Channels: Decodable, Sendable {
+        public let general: String?
+        public let others: [String]
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let ordered: [String]
+    public let focused: [String]
+    public let actions: Actions
+    public let inviters: [String]
+    public let pending: Int
+    public let listed: [Int]
+    public let roles: [String]
+    public let ownerRoles: [String]
+    public let words: [String]
+    public let noEmail: [String]
+    public let addresses: [Address]
+    public let states: [String]
+    public let left: Int
+    public let link: String?
+    public let agent: Bool
+    public let typed: [String]
+    public let typedKeep: [String]
+    public let channels: Channels
+    public let refusal: String?
+    public let refusals: [[String]]
     public let line: String
     public let summary: [InsightSummaryRow]
 }

@@ -966,6 +966,14 @@ import com.codync.android.design.*
                 row { ValueRow("Desktop", "%.0f × %.0f".format(screenviewport.desk.w, screenviewport.desk.h)) }
                 row { ValueRow("Tap", screenviewport.press.act ?: "—") }
             }
+            val memberinvites = insights.memberinvites
+            CardSection("Member invites") {
+                row { Text(memberinvites.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Pending", memberinvites.pending.toString()) }
+                row { ValueRow("Inviters", memberinvites.inviters.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Addresses", memberinvites.addresses.size.toString()) }
+                row { ValueRow("Link", memberinvites.link ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

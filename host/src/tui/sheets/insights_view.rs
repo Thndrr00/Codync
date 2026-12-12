@@ -1158,6 +1158,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let memberinvites = &data["memberinvites"];
+    if memberinvites.is_object() {
+        line(buf, &mut y, tr("Member invites").into_owned(), t.bold.patch(t.panel));
+        let line_text = memberinvites["line"].as_str().unwrap_or("");
+        let pending = memberinvites["pending"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{line_text} - {pending} pending"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

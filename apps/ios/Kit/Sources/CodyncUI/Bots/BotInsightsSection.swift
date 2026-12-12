@@ -498,6 +498,10 @@ struct BotInsightsSection: View {
                     Text(screenviewport.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Fit")): \(String(format: "%.2f", screenviewport.fit)) · \(L10n.tr("Control")) \(String(format: "%.2f", screenviewport.control))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Desktop")): \(Int(screenviewport.desk.w)) × \(Int(screenviewport.desk.h)) · \(screenviewport.press.act ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let memberinvites = insights.memberinvites
+                    Text(memberinvites.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Pending")): \(memberinvites.pending) · \(L10n.tr("Addresses")) \(memberinvites.addresses.count)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Inviters")): \(memberinvites.inviters.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

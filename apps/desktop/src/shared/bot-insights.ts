@@ -488,6 +488,34 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightMemberInvites {
+  headline: string
+  tone: string
+  icon: string
+  ordered: string[]
+  focused: string[]
+  actions: { mine: string[]; other: string[]; none: string[] }
+  inviters: string[]
+  pending: number
+  listed: number[]
+  roles: string[]
+  ownerRoles: string[]
+  words: string[]
+  noEmail: string[]
+  addresses: { email: string; valid: boolean }[]
+  states: string[]
+  left: number
+  link: string | null
+  agent: boolean
+  typed: [string, string]
+  typedKeep: [string, string]
+  channels: { general: string | null; others: string[] }
+  refusal: string | null
+  refusals: string[][]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightScreenViewport {
   headline: string
   tone: string
@@ -5576,6 +5604,7 @@ export interface BotInsights {
   voicegesture: InsightVoiceGesture
   codesessions: InsightCodeSessions
   screenviewport: InsightScreenViewport
+  memberinvites: InsightMemberInvites
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -8775,6 +8775,11 @@ fn screen_viewport_view() -> Value {
     crate::bdots_screen_viewport::view()
 }
 
+/// Members and their invitations on the phone, from agentes-chat's members logic.
+fn member_invites_view() -> Value {
+    crate::bdots_member_invites::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9145,6 +9150,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "voicegesture": voice_gesture_view(),
         "codesessions": code_sessions_view(),
         "screenviewport": screen_viewport_view(),
+        "memberinvites": member_invites_view(),
         "description": description,
         "model": model,
         "provider": provider,
