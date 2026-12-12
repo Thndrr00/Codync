@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Constelación de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_constellation.rs` añade 16 helpers, 3 constantes y 11 tipos adaptados de
+`apps/mobile/src/features/constellation/logic.ts` de **agentes-chat** (Apache 2.0): un cielo de lo que sabe el equipo.
+En el mapa de **memorias** entran las más usadas que siguen existiendo (tope de 60), cada una atada a su agente y con
+la luz encendida si se usó en el último día; el de la **wiki** une las páginas entre sí y a cada agente con lo que leyó
+esta semana; el mapa **web** pesa cada página por cuántos enlaces la tocan. La estrella más enlazada es donde abre el
+mapa; las páginas enlazadas desde una, sin repetir ni contarse a sí misma; el cielo pequeño conserva las estrellas más
+fuertes y sus enlaces; un cielo quieto se estira a la forma de su ventana sin encoger nombres, y los nombres que se
+tapaban ceden (primero la elegida, luego los agentes, sus vecinas y las más usadas). Se dibuja con cuadraditos de dos
+puntos: la línea entre dos estrellas, el anillo de doce alrededor de la elegida y los sprites (estrella de cuatro puntas
+para una página, diamante para una memoria o un agente). El encuadre nunca se acerca más de 1:1. El endpoint
+`botInsights` añade el campo `constellation`; la sección «Constellation» se muestra en los cuatro clientes.
+
 ## Wiki de agentes-chat (24 adiciones + UI en 4 clientes)
 
 `bdots_wiki.rs` añade 16 helpers, 3 constantes y 5 tipos adaptados de `apps/mobile/src/features/wiki/logic.ts` de

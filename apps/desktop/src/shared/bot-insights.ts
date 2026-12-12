@@ -488,6 +488,41 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightConstellation {
+  headline: string
+  tone: string
+  icon: string
+  memory: InsightStarMap
+  wiki: InsightStarMap
+  pages: InsightStarMap
+  mostLinked: string | null
+  links: Record<string, number>
+  outOf: string[]
+  strongest: { stars: number; links: number }
+  fit: { id: string; x: number; y: number }[]
+  around: { stars: number; links: number }
+  named: string[]
+  world: { one: number; hundred: number }
+  pixels: { x: number; y: number }[]
+  ring: { x: number; y: number }[]
+  frame: { zoom: number; center: { x: number; y: number } }
+  sprites: { star: number; memory: number; agent: number }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightStarMap {
+  stars: {
+    id: string
+    kind: string
+    title: string
+    agentId: string | null
+    folder: string | null
+    weight: number
+  }[]
+  links: { from: string; to: string; recent: boolean }[]
+}
+
 export interface InsightWiki {
   headline: string
   tone: string
@@ -5684,6 +5719,7 @@ export interface BotInsights {
   dockplaces: InsightDockPlaces
   reminders: InsightReminders
   wiki: InsightWiki
+  constellation: InsightConstellation
   routines: InsightRoutine[]
   usage: {
     used: number

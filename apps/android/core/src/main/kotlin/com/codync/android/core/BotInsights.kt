@@ -323,7 +323,8 @@ data class BotInsights(
     val memberinvites: InsightMemberInvites = InsightMemberInvites(),
     val dockplaces: InsightDockPlaces = InsightDockPlaces(),
     val reminders: InsightReminders = InsightReminders(),
-    val wiki: InsightWiki = InsightWiki(),    val routines: List<InsightRoutine> = emptyList(),
+    val wiki: InsightWiki = InsightWiki(),
+    val constellation: InsightConstellation = InsightConstellation(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -612,6 +613,56 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the team's memory and wiki skies. */
+@Serializable
+data class InsightConstellation(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val memory: StarMap = StarMap(), val wiki: StarMap = StarMap(),
+    val pages: StarMap = StarMap(), val mostLinked: String? = null,
+    val links: Map<String, Long> = emptyMap(), val outOf: List<String> = emptyList(),
+    val strongest: Strongest = Strongest(), val fit: List<Fitted> = emptyList(),
+    val around: Around = Around(), val named: List<String> = emptyList(),
+    val world: World = World(), val pixels: List<Point> = emptyList(),
+    val ring: List<Point> = emptyList(), val frame: Frame = Frame(),
+    val sprites: Sprites = Sprites(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Star(
+        val id: String = "", val kind: String = "", val title: String = "",
+        val agentId: String? = null, val folder: String? = null, val weight: Long = 0,
+    )
+
+    @Serializable
+    data class Link(val from: String = "", val to: String = "", val recent: Boolean = false)
+
+    @Serializable
+    data class StarMap(
+        val stars: List<Star> = emptyList(), val links: List<Link> = emptyList(),
+    )
+
+    @Serializable
+    data class Strongest(val stars: Long = 0, val links: Long = 0)
+
+    @Serializable
+    data class Fitted(val id: String = "", val x: Double = 0.0, val y: Double = 0.0)
+
+    @Serializable
+    data class Around(val stars: Long = 0, val links: Long = 0)
+
+    @Serializable
+    data class World(val one: Long = 0, val hundred: Long = 0)
+
+    @Serializable
+    data class Point(val x: Double = 0.0, val y: Double = 0.0)
+
+    @Serializable
+    data class Frame(val zoom: Double = 0.0, val center: Point = Point())
+
+    @Serializable
+    data class Sprites(val star: Long = 0, val memory: Long = 0, val agent: Long = 0)
+}
 
 /** A host-computed summary of the wiki home, search and page runs. */
 @Serializable

@@ -998,6 +998,14 @@ import com.codync.android.design.*
                 row { ValueRow("Pages", wiki.count.toString()) }
                 row { ValueRow("Continue", wiki.continueWith.joinToString(", ").ifEmpty { "—" }) }
             }
+            val constellation = insights.constellation
+            CardSection("Constellation") {
+                row { Text(constellation.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Most linked", constellation.mostLinked ?: "—") }
+                row { ValueRow("Memory stars", constellation.memory.stars.size.toString()) }
+                row { ValueRow("Wiki stars", constellation.wiki.stars.size.toString()) }
+                row { ValueRow("Strongest", "${constellation.strongest.stars} ★ · ${constellation.strongest.links} links") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

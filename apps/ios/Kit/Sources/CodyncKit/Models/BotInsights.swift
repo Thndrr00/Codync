@@ -321,6 +321,7 @@ public struct BotInsights: Decodable, Sendable {
     public let dockplaces: InsightDockPlaces
     public let reminders: InsightReminders
     public let wiki: InsightWiki
+    public let constellation: InsightConstellation
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -831,6 +832,77 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the team's memory and wiki skies.
+public struct InsightConstellation: Decodable, Sendable {
+    public struct Star: Decodable, Sendable {
+        public let id: String
+        public let kind: String
+        public let title: String
+        public let agentId: String?
+        public let folder: String?
+        public let weight: Int
+    }
+    public struct Link: Decodable, Sendable {
+        public let from: String
+        public let to: String
+        public let recent: Bool
+    }
+    public struct StarMap: Decodable, Sendable {
+        public let stars: [Star]
+        public let links: [Link]
+    }
+    public struct Strongest: Decodable, Sendable {
+        public let stars: Int
+        public let links: Int
+    }
+    public struct Fitted: Decodable, Sendable {
+        public let id: String
+        public let x: Double
+        public let y: Double
+    }
+    public struct Around: Decodable, Sendable {
+        public let stars: Int
+        public let links: Int
+    }
+    public struct World: Decodable, Sendable {
+        public let one: Int
+        public let hundred: Int
+    }
+    public struct Point: Decodable, Sendable {
+        public let x: Double
+        public let y: Double
+    }
+    public struct Frame: Decodable, Sendable {
+        public let zoom: Double
+        public let center: Point
+    }
+    public struct Sprites: Decodable, Sendable {
+        public let star: Int
+        public let memory: Int
+        public let agent: Int
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let memory: StarMap
+    public let wiki: StarMap
+    public let pages: StarMap
+    public let mostLinked: String?
+    public let links: [String: Int]
+    public let outOf: [String]
+    public let strongest: Strongest
+    public let fit: [Fitted]
+    public let around: Around
+    public let named: [String]
+    public let world: World
+    public let pixels: [Point]
+    public let ring: [Point]
+    public let frame: Frame
+    public let sprites: Sprites
     public let line: String
     public let summary: [InsightSummaryRow]
 }

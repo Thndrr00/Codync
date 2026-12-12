@@ -514,6 +514,10 @@ struct BotInsightsSection: View {
                     Text(wiki.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Pinned")): \(wiki.home.pinned.joined(separator: ", ")) · \(L10n.tr("Pages")) \(wiki.count)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Folders")): \(wiki.folders.joined(separator: ", ")) · \(L10n.tr("Continue")) \(wiki.continueWith.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let constellation = insights.constellation
+                    Text(constellation.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Most linked")): \(constellation.mostLinked ?? "—") · \(L10n.tr("Memory stars")) \(constellation.memory.stars.count)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Wiki stars")): \(constellation.wiki.stars.count) · \(L10n.tr("Strongest")) \(constellation.strongest.stars) ★ / \(constellation.strongest.links) links").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

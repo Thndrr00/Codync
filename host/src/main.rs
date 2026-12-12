@@ -74,6 +74,7 @@ mod bdots_connector_gallery;
 mod bdots_connectors;
 mod bdots_connstate;
 mod bdots_connstate_extra;
+mod bdots_constellation;
 mod bdots_context;
 mod bdots_context_blocks;
 mod bdots_context_pin;
