@@ -315,7 +315,8 @@ data class BotInsights(
     val chatrows: InsightChatRows = InsightChatRows(),
     val yousky: InsightYouSky = InsightYouSky(),
     val dashboardboard: InsightDashboardBoard = InsightDashboardBoard(),
-    val videocontrols: InsightVideoControls = InsightVideoControls(),    val routines: List<InsightRoutine> = emptyList(),
+    val videocontrols: InsightVideoControls = InsightVideoControls(),
+    val issueboard: InsightIssueBoard = InsightIssueBoard(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -604,6 +605,51 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of tasks (issues) on the phone. */
+@Serializable
+data class InsightIssueBoard(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val states: List<State> = emptyList(), val title: String = "",
+    val filters: List<String> = emptyList(), val passes: Passes = Passes(),
+    val sections: List<Section> = emptyList(), val tasks: List<Task> = emptyList(),
+    val order: List<String> = emptyList(), val choices: List<Choice> = emptyList(),
+    val criteria: List<Long>? = null, val pr: String? = null, val step: String? = null,
+    val minutes: Long = 0, val late: Boolean = false, val due: Due = Due(),
+    val number: Long? = null, val badNumber: Long? = null,
+    val stages: List<String> = emptyList(), val dueChoices: List<String> = emptyList(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class State(val id: String = "", val state: String = "", val row: String? = null)
+
+    @Serializable
+    data class Passes(
+        val open: Boolean = false, val mine: Boolean = false,
+        val agents: Boolean = false, val done: Boolean = false,
+    )
+
+    @Serializable
+    data class Group(val column: String? = null, val items: List<Long> = emptyList())
+
+    @Serializable
+    data class Section(
+        val stage: String = "", val count: Long = 0,
+        val showColumns: Boolean = false, val groups: List<Group> = emptyList(),
+    )
+
+    @Serializable
+    data class Task(val key: String = "", val items: Long = 0)
+
+    @Serializable
+    data class Choice(val stage: String = "", val columns: Long = 0)
+
+    @Serializable
+    data class Due(
+        val today: String? = null, val tomorrow: String? = null,
+        val friday: String? = null, val nextWeek: String? = null,
+    )
+}
 
 /** A host-computed summary of the video player's rules on the phone. */
 @Serializable

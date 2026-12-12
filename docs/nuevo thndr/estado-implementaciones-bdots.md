@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Tareas (issues) de agentes-chat (29 adiciones + UI en 4 clientes)
+
+`bdots_issue_board.rs` añade 22 helpers, 3 constantes y 4 structs adaptados de `apps/mobile/src/features/issues/logic.ts`
+de **agentes-chat** (Apache 2.0): las tareas del teléfono. Nadie marca «comprometida»: está en curso cuando un agente
+empieza, en revisión cuando enlaza un PR, y en curso sin ejecución viva es **estancada**; la fila de la lista solo dice
+lo que pasa dentro de su etapa (trabajando, esperando a alguien, estancada, un PR en revisión). Los filtros (abiertas,
+mías, con agentes, hechas) y las secciones por etapa con sus **columnas del tablero** en orden (rango y luego la más
+nueva), mostrando nombres solo donde el tablero está personalizado; las tareas como lista única («mías», cada etapa, lo
+hecho hoy), cada una **una sola vez** y con lo urgente primero. También: el título sin marcas (reutiliza
+`bdots_markdown`), el selector de columna, el progreso de criterios, el último PR, el paso actual, minutos desde el
+inicio, si va tarde, el número de ruta, y las fechas de «hoy / mañana / viernes / próxima semana» (reutiliza
+`bdots_calendar_pager`; el viernes es el de esta semana, o el siguiente desde el viernes). El endpoint `botInsights`
+añade el campo `issueboard`; la sección «Issue board» se muestra en los cuatro clientes.
+
 ## Reproductor de vídeo de agentes-chat (27 adiciones + UI en 4 clientes)
 
 `bdots_video_controls.rs` añade 18 helpers, 7 constantes y 2 tipos adaptados de

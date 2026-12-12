@@ -8755,6 +8755,11 @@ fn video_controls_view() -> Value {
     crate::bdots_video_controls::view()
 }
 
+/// Tasks (issues) on the phone, from agentes-chat's issues logic.
+fn issue_board_view() -> Value {
+    crate::bdots_issue_board::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9121,6 +9126,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "yousky": you_sky_view(),
         "dashboardboard": dashboard_board_view(),
         "videocontrols": video_controls_view(),
+        "issueboard": issue_board_view(),
         "description": description,
         "model": model,
         "provider": provider,

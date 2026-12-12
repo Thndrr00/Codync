@@ -1122,6 +1122,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let issueboard = &data["issueboard"];
+    if issueboard.is_object() {
+        line(buf, &mut y, tr("Issue board").into_owned(), t.bold.patch(t.panel));
+        let line_text = issueboard["line"].as_str().unwrap_or("");
+        let late = issueboard["late"].as_bool().unwrap_or(false);
+        line(buf, &mut y, format!("{line_text} - {}", if late { "late" } else { "on time" }), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

@@ -148,6 +148,7 @@ mod bdots_insight_bars;
 mod bdots_integration_cards;
 mod bdots_island_layout;
 mod bdots_island_placement;
+mod bdots_issue_board;
 mod bdots_iteration;
 mod bdots_key_combos;
 mod bdots_launch;

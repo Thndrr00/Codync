@@ -934,6 +934,14 @@ import com.codync.android.design.*
                 row { ValueRow("Rest", if (videocontrols.rest) "Yes" else "No") }
                 row { ValueRow("Step", "%.0fs".format(videocontrols.stepSize)) }
             }
+            val issueboard = insights.issueboard
+            CardSection("Issue board") {
+                row { Text(issueboard.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Sections", issueboard.sections.size.toString()) }
+                row { ValueRow("Tasks", issueboard.tasks.sumOf { it.items }.toString()) }
+                row { ValueRow("Title", issueboard.title) }
+                row { ValueRow("Late", if (issueboard.late) "Yes" else "No") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

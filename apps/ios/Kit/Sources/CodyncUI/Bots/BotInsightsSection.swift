@@ -482,6 +482,10 @@ struct BotInsightsSection: View {
                     Text(videocontrols.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Clock")): \(videocontrols.time) · \(L10n.tr("Track")) \(String(format: "%.2f", videocontrols.track.half))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Rest")): \(videocontrols.rest ? L10n.tr("Yes") : L10n.tr("No")) · \(L10n.tr("Step")) \(Int(videocontrols.stepSize))s").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let issueboard = insights.issueboard
+                    Text(issueboard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Sections")): \(issueboard.sections.count) · \(L10n.tr("Tasks")) \(issueboard.tasks.reduce(0) { $0 + $1.items })").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Title")): \(issueboard.title) · \(L10n.tr("Late")) \(issueboard.late ? L10n.tr("Yes") : L10n.tr("No"))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

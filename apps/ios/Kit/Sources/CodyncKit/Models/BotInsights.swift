@@ -313,6 +313,7 @@ public struct BotInsights: Decodable, Sendable {
     public let yousky: InsightYouSky
     public let dashboardboard: InsightDashboardBoard
     public let videocontrols: InsightVideoControls
+    public let issueboard: InsightIssueBoard
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -823,6 +824,68 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of tasks (issues) on the phone.
+public struct InsightIssueBoard: Decodable, Sendable {
+    public struct State: Decodable, Sendable {
+        public let id: String
+        public let state: String
+        public let row: String?
+    }
+    public struct Passes: Decodable, Sendable {
+        public let open: Bool
+        public let mine: Bool
+        public let agents: Bool
+        public let done: Bool
+    }
+    public struct Group: Decodable, Sendable {
+        public let column: String?
+        public let items: [Int]
+    }
+    public struct Section: Decodable, Sendable {
+        public let stage: String
+        public let count: Int
+        public let showColumns: Bool
+        public let groups: [Group]
+    }
+    public struct Task: Decodable, Sendable {
+        public let key: String
+        public let items: Int
+    }
+    public struct Choice: Decodable, Sendable {
+        public let stage: String
+        public let columns: Int
+    }
+    public struct Due: Decodable, Sendable {
+        public let today: String?
+        public let tomorrow: String?
+        public let friday: String?
+        public let nextWeek: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let states: [State]
+    public let title: String
+    public let filters: [String]
+    public let passes: Passes
+    public let sections: [Section]
+    public let tasks: [Task]
+    public let order: [String]
+    public let choices: [Choice]
+    public let criteria: [Int]?
+    public let pr: String?
+    public let step: String?
+    public let minutes: Int
+    public let late: Bool
+    public let due: Due
+    public let number: Int?
+    public let badNumber: Int?
+    public let stages: [String]
+    public let dueChoices: [String]
     public let line: String
     public let summary: [InsightSummaryRow]
 }

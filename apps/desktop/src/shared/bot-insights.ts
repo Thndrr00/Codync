@@ -488,6 +488,37 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightIssueBoard {
+  headline: string
+  tone: string
+  icon: string
+  states: { id: string; state: string; row: string | null }[]
+  title: string
+  filters: string[]
+  passes: { open: boolean; mine: boolean; agents: boolean; done: boolean }
+  sections: {
+    stage: string
+    count: number
+    showColumns: boolean
+    groups: { column: string | null; items: number[] }[]
+  }[]
+  tasks: { key: string; items: number }[]
+  order: string[]
+  choices: { stage: string; columns: number }[]
+  criteria: number[] | null
+  pr: string | null
+  step: string | null
+  minutes: number
+  late: boolean
+  due: { today: string | null; tomorrow: string | null; friday: string | null; nextWeek: string | null }
+  number: number | null
+  badNumber: number | null
+  stages: string[]
+  dueChoices: string[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightVideoControls {
   headline: string
   tone: string
@@ -5459,6 +5490,7 @@ export interface BotInsights {
   yousky: InsightYouSky
   dashboardboard: InsightDashboardBoard
   videocontrols: InsightVideoControls
+  issueboard: InsightIssueBoard
   routines: InsightRoutine[]
   usage: {
     used: number
