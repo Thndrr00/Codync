@@ -335,7 +335,8 @@ data class BotInsights(
     val presence: InsightPresence = InsightPresence(),
     val docedit: InsightDocEdit = InsightDocEdit(),
     val liveroom: InsightLiveRoom = InsightLiveRoom(),
-    val liveroutes: InsightLiveRoutes = InsightLiveRoutes(),    val routines: List<InsightRoutine> = emptyList(),
+    val liveroutes: InsightLiveRoutes = InsightLiveRoutes(),
+    val toolreview: InsightToolReview = InsightToolReview(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -624,6 +625,68 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the connector tool review's steps and choices. */
+@Serializable
+data class InsightToolReview(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val steps: Steps = Steps(), val targets: Targets = Targets(), val levels: Levels = Levels(),
+    val tools: List<Tool> = emptyList(), val pending: Long = 0, val state: State = State(),
+    val subjects: List<Subject> = emptyList(), val subjectsAll: Long = 0,
+    val waiting: Waiting = Waiting(), val href: Href = Href(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Key(val step: String = "", val key: String = "")
+
+    @Serializable
+    data class Steps(
+        val catalog: List<String> = emptyList(), val address: List<String> = emptyList(),
+        val keys: List<Key> = emptyList(), val new: String = "", val existing: String = "",
+        val connectAdmin: String = "", val connectViewer: String = "",
+        val reviewAdmin: String = "", val reviewViewer: String = "",
+        val key: String = "", val unknown: String = "",
+    )
+
+    @Serializable
+    data class Targets(val server: String = "", val catalog: String = "", val loading: String = "", val none: String = "")
+
+    @Serializable
+    data class Levels(
+        val read: List<String> = emptyList(), val sensitive: List<String> = emptyList(),
+        val usual: List<String> = emptyList(), val sensitiveChoices: List<String> = emptyList(),
+        val fewer: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Tool(
+        val name: String = "", val label: String = "", val subject: String = "",
+        val level: String = "", val suggested: String = "", val sensitive: Boolean = false,
+        val pending: Boolean = false, val levels: List<String>? = null,
+    )
+
+    @Serializable
+    data class State(
+        val empty: Long = 0, val chosen: String = "", val waitingBefore: Boolean = false,
+        val waitingAfter: Boolean = false, val confirmedLevel: String? = null,
+        val accepted: List<String> = emptyList(), val again: Long = 0, val levelsKept: Long = 0,
+    )
+
+    @Serializable
+    data class Hit(val name: String = "", val tech: Boolean = false)
+
+    @Serializable
+    data class Subject(
+        val subject: String = "", val label: String = "",
+        val tools: List<String> = emptyList(), val hits: List<Hit> = emptyList(),
+    )
+
+    @Serializable
+    data class Waiting(val all: List<Hit> = emptyList(), val technical: List<Hit> = emptyList())
+
+    @Serializable
+    data class Href(val pathname: String = "", val params: Map<String, String> = emptyMap())
+}
 
 /** A host-computed summary of where live files and slides open. */
 @Serializable

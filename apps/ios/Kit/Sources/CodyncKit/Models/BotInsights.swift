@@ -333,6 +333,7 @@ public struct BotInsights: Decodable, Sendable {
     public let docedit: InsightDocEdit
     public let liveroom: InsightLiveRoom
     public let liveroutes: InsightLiveRoutes
+    public let toolreview: InsightToolReview
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -843,6 +844,93 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the connector tool review's steps and choices.
+public struct InsightToolReview: Decodable, Sendable {
+    public struct Key: Decodable, Sendable {
+        public let step: String
+        public let key: String
+    }
+    public struct Steps: Decodable, Sendable {
+        public let catalog: [String]
+        public let address: [String]
+        public let keys: [Key]
+        public let new: String
+        public let existing: String
+        public let connectAdmin: String
+        public let connectViewer: String
+        public let reviewAdmin: String
+        public let reviewViewer: String
+        public let key: String
+        public let unknown: String
+    }
+    public struct Targets: Decodable, Sendable {
+        public let server: String
+        public let catalog: String
+        public let loading: String
+        public let none: String
+    }
+    public struct Levels: Decodable, Sendable {
+        public let read: [String]
+        public let sensitive: [String]
+        public let usual: [String]
+        public let sensitiveChoices: [String]
+        public let fewer: [String]
+    }
+    public struct Tool: Decodable, Sendable {
+        public let name: String
+        public let label: String
+        public let subject: String
+        public let level: String
+        public let suggested: String
+        public let sensitive: Bool
+        public let pending: Bool
+        public let levels: [String]?
+    }
+    public struct State: Decodable, Sendable {
+        public let empty: Int
+        public let chosen: String
+        public let waitingBefore: Bool
+        public let waitingAfter: Bool
+        public let confirmedLevel: String?
+        public let accepted: [String]
+        public let again: Int
+        public let levelsKept: Int
+    }
+    public struct Hit: Decodable, Sendable {
+        public let name: String
+        public let tech: Bool
+    }
+    public struct Subject: Decodable, Sendable {
+        public let subject: String
+        public let label: String
+        public let tools: [String]
+        public let hits: [Hit]
+    }
+    public struct Waiting: Decodable, Sendable {
+        public let all: [Hit]
+        public let technical: [Hit]
+    }
+    public struct Href: Decodable, Sendable {
+        public let pathname: String
+        public let params: [String: String]
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let steps: Steps
+    public let targets: Targets
+    public let levels: Levels
+    public let tools: [Tool]
+    public let pending: Int
+    public let state: State
+    public let subjects: [Subject]
+    public let subjectsAll: Int
+    public let waiting: Waiting
+    public let href: Href
     public let line: String
     public let summary: [InsightSummaryRow]
 }

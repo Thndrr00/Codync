@@ -562,6 +562,10 @@ struct BotInsightsSection: View {
                     Text(liveroutes.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Screens")): \(liveroutes.screens.map { $0.kind + " → " + $0.screen }.joined(separator: " · "))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Slide")): \(liveroutes.routes.slide.pathname) · \(L10n.tr("Presenting")) \(liveroutes.routes.showAt.params["at"] ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let toolreview = insights.toolreview
+                    Text(toolreview.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Steps")): \(toolreview.steps.catalog.joined(separator: " → ")) · \(L10n.tr("Pending")) \(toolreview.pending)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Subjects")): \(toolreview.subjects.map { $0.label }.joined(separator: ", ")) · \(L10n.tr("Chosen")) \(toolreview.state.chosen)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

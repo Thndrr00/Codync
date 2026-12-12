@@ -8855,6 +8855,11 @@ fn live_routes_view() -> Value {
     crate::bdots_live_routes::view()
 }
 
+/// The connector tool review's steps and choices, from agentes-chat's review.
+fn tool_review_view() -> Value {
+    crate::bdots_tool_review::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9241,6 +9246,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "docedit": doc_edit_view(),
         "liveroom": live_room_view(),
         "liveroutes": live_routes_view(),
+        "toolreview": tool_review_view(),
         "description": description,
         "model": model,
         "provider": provider,

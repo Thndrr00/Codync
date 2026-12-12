@@ -1094,6 +1094,14 @@ import com.codync.android.design.*
                 row { ValueRow("Presenting", "${liveroutes.routes.showAt.params["at"] ?: "—"} · ${liveroutes.routes.showFollow.params["follow"] ?: "—"}") }
                 row { ValueRow("Tools", liveroutes.tools.joinToString(", ") { it.tool }) }
             }
+            val toolreview = insights.toolreview
+            CardSection("Tool review") {
+                row { Text(toolreview.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Steps", toolreview.steps.catalog.joinToString(" → ")) }
+                row { ValueRow("Pending", toolreview.pending.toString()) }
+                row { ValueRow("Subjects", toolreview.subjects.joinToString(", ") { it.label }.ifEmpty { "—" }) }
+                row { ValueRow("Chosen", toolreview.state.chosen) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

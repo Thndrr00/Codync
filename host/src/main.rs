@@ -300,6 +300,7 @@ mod bdots_timezone;
 mod bdots_today_digest;
 mod bdots_tool_labels;
 mod bdots_tool_replay;
+mod bdots_tool_review;
 mod bdots_transcript_log;
 mod bdots_trust;
 mod bdots_tuning;

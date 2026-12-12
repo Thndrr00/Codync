@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Revisión de herramientas de agentes-chat (26 adiciones + UI en 4 clientes)
+
+`bdots_tool_review.rs` añade 16 helpers, 5 constantes y 5 tipos adaptados de `features/connectors/review.ts` de
+**agentes-chat** (Apache 2.0): la revisión al conectar un servicio. Dónde abre la hoja (un servicio nuevo por lo que hace;
+una conexión por quién la usa; un administrador puede pedir otro paso), qué muestra la revisión (las herramientas del
+servidor, el catálogo, cargando o nada todavía), las herramientas que esperan decisión, y el estado de la persona: el nivel
+elegido de cada herramienta (el suyo o el del servidor), las que siguen esperando, los niveles que admite (las sensibles
+solo pedir o apagarse), OK, «aceptar las sugerencias» y «revisar de nuevo». La lista por tema con lo que encuentra la
+búsqueda y las que esperan; y el enlace de vuelta del inicio de sesión (`/connectors?connected=`). Reutiliza
+`bdots_tool_labels` para nombrar, agrupar y buscar herramientas. El endpoint `botInsights` añade el campo `toolreview`; la
+sección «Tool review» se muestra en los cuatro clientes.
+
 ## Rutas de archivos en vivo de agentes-chat (24 adiciones + UI en 4 clientes)
 
 `bdots_live_routes.rs` añade 16 helpers, 6 constantes y 2 tipos adaptados de `features/live-files/routes.ts` y

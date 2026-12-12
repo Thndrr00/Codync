@@ -488,6 +488,62 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightToolReview {
+  headline: string
+  tone: string
+  icon: string
+  steps: {
+    catalog: string[]
+    address: string[]
+    keys: { step: string; key: string }[]
+    new: string
+    existing: string
+    connectAdmin: string
+    connectViewer: string
+    reviewAdmin: string
+    reviewViewer: string
+    key: string
+    unknown: string
+  }
+  targets: { server: string; catalog: string; loading: string; none: string }
+  levels: {
+    read: string[]
+    sensitive: string[]
+    usual: string[]
+    sensitiveChoices: string[]
+    fewer: string[]
+  }
+  tools: InsightReviewTool[]
+  pending: number
+  state: {
+    empty: number
+    chosen: string
+    waitingBefore: boolean
+    waitingAfter: boolean
+    confirmedLevel: string | null
+    accepted: string[]
+    again: number
+    levelsKept: number
+  }
+  subjects: { subject: string; label: string; tools: string[]; hits: { name: string; tech: boolean }[] }[]
+  subjectsAll: number
+  waiting: { all: { name: string; tech: boolean }[]; technical: { name: string; tech: boolean }[] }
+  href: { pathname: string; params: Record<string, string> }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightReviewTool {
+  name: string
+  label: string
+  subject: string
+  level: string
+  suggested: string
+  sensitive: boolean
+  pending: boolean
+  levels: string[] | null
+}
+
 export interface InsightLiveRoutes {
   headline: string
   tone: string
@@ -6182,6 +6238,7 @@ export interface BotInsights {
   docedit: InsightDocEdit
   liveroom: InsightLiveRoom
   liveroutes: InsightLiveRoutes
+  toolreview: InsightToolReview
   routines: InsightRoutine[]
   usage: {
     used: number
