@@ -1038,6 +1038,14 @@ import com.codync.android.design.*
                 row { ValueRow("Calendar", "${dashboardkinds.grid.weeks} weeks · ${dashboardkinds.grid.cells.size} cells") }
                 row { ValueRow("Ticks", "${dashboardkinds.ticks.ok} · ${dashboardkinds.ticks.slow} · ${dashboardkinds.ticks.down}") }
             }
+            val teamboard = insights.teamboard
+            CardSection("Team board") {
+                row { Text(teamboard.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Sectors", teamboard.sections.joinToString(", ") { it.title ?: it.key }.ifEmpty { "—" }) }
+                row { ValueRow("Chart", teamboard.chart.joinToString(", ") { it.title ?: it.key }.ifEmpty { "—" }) }
+                row { ValueRow("Map", teamboard.map.joinToString(", ") { it.title ?: it.key }.ifEmpty { "—" }) }
+                row { ValueRow("Rows", teamboard.rows.size.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

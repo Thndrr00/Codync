@@ -328,7 +328,8 @@ data class BotInsights(
     val accountform: InsightAccountForm = InsightAccountForm(),
     val colorpick: InsightColorPick = InsightColorPick(),
     val agentedit: InsightAgentEdit = InsightAgentEdit(),
-    val dashboardkinds: InsightDashboardKinds = InsightDashboardKinds(),    val routines: List<InsightRoutine> = emptyList(),
+    val dashboardkinds: InsightDashboardKinds = InsightDashboardKinds(),
+    val teamboard: InsightTeamBoard = InsightTeamBoard(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -617,6 +618,38 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the team's sections, org chart and map. */
+@Serializable
+data class InsightTeamBoard(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val views: List<String> = emptyList(), val sections: List<Section> = emptyList(),
+    val chart: List<Column> = emptyList(), val map: List<Column> = emptyList(),
+    val rows: List<Row> = emptyList(), val lines: Lines = Lines(),
+    val rightHand: RightHand = RightHand(), val columns: List<PersonColumn> = emptyList(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Section(
+        val key: String = "", val title: String? = null, val lead: String? = null,
+        val backup: String? = null, val agents: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Column(val key: String = "", val title: String? = null, val agents: List<String> = emptyList())
+
+    @Serializable
+    data class Row(val name: String = "", val depth: Long = 0)
+
+    @Serializable
+    data class Lines(val top: Boolean = false, val middle: Boolean = false, val last: Boolean = false, val gone: Boolean = false)
+
+    @Serializable
+    data class RightHand(val views: Long = 0, val none: String = "")
+
+    @Serializable
+    data class PersonColumn(val person: String? = null, val role: String? = null, val agents: List<String> = emptyList())
+}
 
 /** A host-computed summary of the newer widget kinds' drawing. */
 @Serializable

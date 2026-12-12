@@ -534,6 +534,10 @@ struct BotInsightsSection: View {
                     Text(dashboardkinds.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Funnel")): \(dashboardkinds.funnel.count) steps · \(L10n.tr("Calendar")) \(dashboardkinds.grid.weeks) weeks / \(dashboardkinds.grid.cells.count) cells").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Parts")): \(dashboardkinds.parts.map { $0.label + " " + String($0.pct) + "%" }.joined(separator: " · "))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let teamboard = insights.teamboard
+                    Text(teamboard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Sectors")): \(teamboard.sections.map { $0.title ?? $0.key }.joined(separator: ", ")) · \(L10n.tr("Rows")) \(teamboard.rows.count)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Chart")): \(teamboard.chart.map { $0.title ?? $0.key }.joined(separator: ", ")) · \(L10n.tr("Map")) \(teamboard.map.map { $0.title ?? $0.key }.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

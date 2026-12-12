@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Equipo de agentes-chat (24 adiciones + UI en 4 clientes)
+
+`bdots_team_board.rs` añade 13 helpers, 2 constantes y 9 tipos adaptados de `apps/mobile/src/features/team/logic.ts` y
+las vistas del equipo del cliente (`agent-groups.ts`, `team-views.ts`) de **agentes-chat** (Apache 2.0): la Equipe del
+teléfono. La **lista por sector** (cada sector en el orden del espacio, con sus agentes en el del sector, y los que no
+tienen sector al final, como llegaron); el **organigrama** por la persona o el rol al que responde cada agente (un rol
+que responde por agentes es una columna propia, `role:<id>`, y los que no tienen a nadie van al final), dibujando a
+cada agente una sola vez aunque las líneas guardadas hagan un ciclo, con una fila por línea y un informe un paso más
+adentro; y el **mapa** por canal (cada agente en todos sus canales, y los que no están en ninguno al final). La mano
+derecha nunca aparece. El endpoint `botInsights` añade el campo `teamboard`; la sección «Team board» se muestra en los
+cuatro clientes.
+
 ## Tipos de widget de agentes-chat (24 adiciones + UI en 4 clientes)
 
 `bdots_dashboard_kinds.rs` añade 13 helpers, 3 constantes y 8 tipos adaptados de

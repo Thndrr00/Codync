@@ -488,6 +488,22 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightTeamBoard {
+  headline: string
+  tone: string
+  icon: string
+  views: string[]
+  sections: { key: string; title: string | null; lead: string | null; backup: string | null; agents: string[] }[]
+  chart: { key: string; title: string | null; agents: string[] }[]
+  map: { key: string; title: string | null; agents: string[] }[]
+  rows: { name: string; depth: number }[]
+  lines: { top: boolean; middle: boolean; last: boolean; gone: boolean }
+  rightHand: { views: number; none: string }
+  columns: { person: string | null; role: string | null; agents: string[] }[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightDashboardKinds {
   headline: string
   tone: string
@@ -5873,6 +5889,7 @@ export interface BotInsights {
   colorpick: InsightColorPick
   agentedit: InsightAgentEdit
   dashboardkinds: InsightDashboardKinds
+  teamboard: InsightTeamBoard
   routines: InsightRoutine[]
   usage: {
     used: number

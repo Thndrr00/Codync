@@ -326,6 +326,7 @@ public struct BotInsights: Decodable, Sendable {
     public let colorpick: InsightColorPick
     public let agentedit: InsightAgentEdit
     public let dashboardkinds: InsightDashboardKinds
+    public let teamboard: InsightTeamBoard
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -836,6 +837,54 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the team's sections, org chart and map.
+public struct InsightTeamBoard: Decodable, Sendable {
+    public struct Section: Decodable, Sendable {
+        public let key: String
+        public let title: String?
+        public let lead: String?
+        public let backup: String?
+        public let agents: [String]
+    }
+    public struct Column: Decodable, Sendable {
+        public let key: String
+        public let title: String?
+        public let agents: [String]
+    }
+    public struct Row: Decodable, Sendable {
+        public let name: String
+        public let depth: Int
+    }
+    public struct Lines: Decodable, Sendable {
+        public let top: Bool
+        public let middle: Bool
+        public let last: Bool
+        public let gone: Bool
+    }
+    public struct RightHand: Decodable, Sendable {
+        public let views: Int
+        public let none: String
+    }
+    public struct PersonColumn: Decodable, Sendable {
+        public let person: String?
+        public let role: String?
+        public let agents: [String]
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let views: [String]
+    public let sections: [Section]
+    public let chart: [Column]
+    public let map: [Column]
+    public let rows: [Row]
+    public let lines: Lines
+    public let rightHand: RightHand
+    public let columns: [PersonColumn]
     public let line: String
     public let summary: [InsightSummaryRow]
 }
