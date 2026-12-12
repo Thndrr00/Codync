@@ -1118,6 +1118,14 @@ import com.codync.android.design.*
                 row { ValueRow("Finished", waitingnow.finished.joinToString(", ") { it.what ?: it.kind }.ifEmpty { "—" }) }
                 row { ValueRow("Greeting", waitingnow.greeting.kind) }
             }
+            val authinvites = insights.authinvites
+            CardSection("Invite links") {
+                row { Text(authinvites.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Token", if (authinvites.tokens.good) "ok" else "—") }
+                row { ValueRow("Email invite", authinvites.invites.email?.kind ?: "—") }
+                row { ValueRow("After sign-in", authinvites.invites.afterLink?.kind ?: "—") }
+                row { ValueRow("Steps", authinvites.steps.joinToString(" → ")) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

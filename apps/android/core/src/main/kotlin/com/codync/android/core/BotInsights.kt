@@ -338,7 +338,8 @@ data class BotInsights(
     val liveroutes: InsightLiveRoutes = InsightLiveRoutes(),
     val toolreview: InsightToolReview = InsightToolReview(),
     val chatpeek: InsightChatPeek = InsightChatPeek(),
-    val waitingnow: InsightWaitingNow = InsightWaitingNow(),    val routines: List<InsightRoutine> = emptyList(),
+    val waitingnow: InsightWaitingNow = InsightWaitingNow(),
+    val authinvites: InsightAuthInvites = InsightAuthInvites(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -627,6 +628,84 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of invitation links and the join ask. */
+@Serializable
+data class InsightAuthInvites(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val steps: List<String> = emptyList(), val tokens: Tokens = Tokens(),
+    val signUp: SignUp = SignUp(), val invites: Invites = Invites(), val purpose: Purposes = Purposes(),
+    val bold: List<Bold> = emptyList(), val whereTo: Where = Where(), val ask: Ask = Ask(),
+    val asked: AskedInfo = AskedInfo(), val answers: Answers = Answers(),
+    val resumes: Resumes = Resumes(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Tokens(val good: Boolean = false, val short: Boolean = false, val spaced: Boolean = false)
+
+    @Serializable
+    data class Target(val kind: String = "", val email: String? = null, val access: String? = null)
+
+    @Serializable
+    data class SignUp(
+        val pendingSignUp: Target? = null, val signedIn: Target? = null,
+        val signedOut: Target? = null, val noAccess: Target? = null,
+    )
+
+    @Serializable
+    data class Stored(val token: String = "", val kind: String = "", val mail: String? = null)
+
+    @Serializable
+    data class After(val kind: String = "", val token: String? = null, val mail: String? = null, val path: String? = null)
+
+    @Serializable
+    data class Purpose(val key: String = "", val org: String = "")
+
+    @Serializable
+    data class Purposes(
+        val link: Purpose? = null, val join: Purpose? = null,
+        val closed: String? = null, val none: String? = null,
+    )
+
+    @Serializable
+    data class Bold(val text: String = "", val bold: Boolean = false)
+
+    @Serializable
+    data class Where(val own: String = "", val cloud: String = "", val already: String = "")
+
+    @Serializable
+    data class Ask(
+        val email: List<Long> = emptyList(), val you: List<Long> = emptyList(),
+        val actionEmail: String? = null, val actionYou: String? = null,
+    )
+
+    @Serializable
+    data class ReadAsked(
+        val token: String = "", val key: String = "", val name: String = "",
+        val email: String = "", val org: String = "", val server: String = "",
+    )
+
+    @Serializable
+    data class AskedInfo(val stored: String = "", val read: ReadAsked? = null, val bad: String? = null)
+
+    @Serializable
+    data class Answer(val state: String = "", val orgId: String? = null, val reason: String? = null)
+
+    @Serializable
+    data class Answers(
+        val joined: Answer? = null, val pending: Answer? = null,
+        val denied: Answer? = null, val ended: Answer? = null,
+    )
+
+    @Serializable
+    data class Resumes(val signIn: Boolean = false, val other: Boolean = false)
+
+    @Serializable
+    data class Invites(
+        val email: Stored? = null, val link: Stored? = null, val none: Stored? = null,
+        val bad: Stored? = null, val afterEmail: After? = null, val afterLink: After? = null,
+    )
+}
 
 /** A host-computed summary of what waits on you and what just finished. */
 @Serializable

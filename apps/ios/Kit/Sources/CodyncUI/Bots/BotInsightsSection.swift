@@ -574,6 +574,10 @@ struct BotInsightsSection: View {
                     Text(waitingnow.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Waiting")): \(waitingnow.count) · \(waitingnow.stack.first?.title ?? "—") · \(L10n.tr("Greeting")) \(waitingnow.greeting.kind)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Finished")): \(waitingnow.finished.map { $0.what ?? $0.kind }.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let authinvites = insights.authinvites
+                    Text(authinvites.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Token")): \(authinvites.tokens.good ? "ok" : "—") · \(L10n.tr("Email invite")) \(authinvites.invites.email?.kind ?? "—") · \(L10n.tr("After sign-in")) \(authinvites.invites.afterLink?.kind ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Steps")): \(authinvites.steps.joined(separator: " → ")) · \(L10n.tr("Where")) \(authinvites.whereTo.own)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

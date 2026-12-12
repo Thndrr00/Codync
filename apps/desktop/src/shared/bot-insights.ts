@@ -488,6 +488,81 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightAuthInvites {
+  headline: string
+  tone: string
+  icon: string
+  steps: string[]
+  tokens: { good: boolean; short: boolean; spaced: boolean }
+  signUp: {
+    pendingSignUp: InsightInviteTarget | null
+    signedIn: InsightInviteTarget | null
+    signedOut: InsightInviteTarget | null
+    noAccess: InsightInviteTarget | null
+  }
+  invites: {
+    email: InsightStoredInvite | null
+    link: InsightStoredInvite | null
+    none: InsightStoredInvite | null
+    bad: InsightStoredInvite | null
+    afterEmail: InsightAfterSignIn | null
+    afterLink: InsightAfterSignIn | null
+  }
+  purpose: {
+    link: { key: string; org: string } | null
+    join: { key: string; org: string } | null
+    closed: string | null
+    none: string | null
+  }
+  bold: { text: string; bold: boolean }[]
+  whereTo: { own: string; cloud: string; already: string }
+  ask: {
+    email: [number, number]
+    you: [number, number]
+    actionEmail: string | null
+    actionYou: string | null
+  }
+  asked: {
+    stored: string
+    read: { token: string; key: string; name: string; email: string; org: string; server: string } | null
+    bad: string | null
+  }
+  answers: {
+    joined: InsightAskAnswer | null
+    pending: InsightAskAnswer | null
+    denied: InsightAskAnswer | null
+    ended: InsightAskAnswer | null
+  }
+  resumes: { signIn: boolean; other: boolean }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightInviteTarget {
+  kind: string
+  email?: string | null
+  access?: string | null
+}
+
+export interface InsightStoredInvite {
+  token: string
+  kind: string
+  mail: string | null
+}
+
+export interface InsightAfterSignIn {
+  kind: string
+  token?: string | null
+  mail?: string | null
+  path?: string | null
+}
+
+export interface InsightAskAnswer {
+  state: string
+  orgId?: string | null
+  reason?: string | null
+}
+
 export interface InsightWaitingNow {
   headline: string
   tone: string
@@ -6337,6 +6412,7 @@ export interface BotInsights {
   toolreview: InsightToolReview
   chatpeek: InsightChatPeek
   waitingnow: InsightWaitingNow
+  authinvites: InsightAuthInvites
   routines: InsightRoutine[]
   usage: {
     used: number

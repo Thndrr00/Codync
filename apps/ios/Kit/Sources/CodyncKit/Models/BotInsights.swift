@@ -336,6 +336,7 @@ public struct BotInsights: Decodable, Sendable {
     public let toolreview: InsightToolReview
     public let chatpeek: InsightChatPeek
     public let waitingnow: InsightWaitingNow
+    public let authinvites: InsightAuthInvites
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -846,6 +847,114 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of invitation links and the join ask.
+public struct InsightAuthInvites: Decodable, Sendable {
+    public struct Tokens: Decodable, Sendable {
+        public let good: Bool
+        public let short: Bool
+        public let spaced: Bool
+    }
+    public struct Target: Decodable, Sendable {
+        public let kind: String
+        public let email: String?
+        public let access: String?
+    }
+    public struct SignUp: Decodable, Sendable {
+        public let pendingSignUp: Target?
+        public let signedIn: Target?
+        public let signedOut: Target?
+        public let noAccess: Target?
+    }
+    public struct Stored: Decodable, Sendable {
+        public let token: String
+        public let kind: String
+        public let mail: String?
+    }
+    public struct After: Decodable, Sendable {
+        public let kind: String
+        public let token: String?
+        public let mail: String?
+        public let path: String?
+    }
+    public struct Purpose: Decodable, Sendable {
+        public let key: String
+        public let org: String
+    }
+    public struct Purposes: Decodable, Sendable {
+        public let link: Purpose?
+        public let join: Purpose?
+        public let closed: String?
+        public let none: String?
+    }
+    public struct Bold: Decodable, Sendable {
+        public let text: String
+        public let bold: Bool
+    }
+    public struct Where: Decodable, Sendable {
+        public let own: String
+        public let cloud: String
+        public let already: String
+    }
+    public struct Ask: Decodable, Sendable {
+        public let email: [Int]
+        public let you: [Int]
+        public let actionEmail: String?
+        public let actionYou: String?
+    }
+    public struct ReadAsked: Decodable, Sendable {
+        public let token: String
+        public let key: String
+        public let name: String
+        public let email: String
+        public let org: String
+        public let server: String
+    }
+    public struct AskedInfo: Decodable, Sendable {
+        public let stored: String
+        public let read: ReadAsked?
+        public let bad: String?
+    }
+    public struct Answer: Decodable, Sendable {
+        public let state: String
+        public let orgId: String?
+        public let reason: String?
+    }
+    public struct Answers: Decodable, Sendable {
+        public let joined: Answer?
+        public let pending: Answer?
+        public let denied: Answer?
+        public let ended: Answer?
+    }
+    public struct Resumes: Decodable, Sendable {
+        public let signIn: Bool
+        public let other: Bool
+    }
+    public struct Invites: Decodable, Sendable {
+        public let email: Stored?
+        public let link: Stored?
+        public let none: Stored?
+        public let bad: Stored?
+        public let afterEmail: After?
+        public let afterLink: After?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let steps: [String]
+    public let tokens: Tokens
+    public let signUp: SignUp
+    public let invites: Invites
+    public let purpose: Purposes
+    public let bold: [Bold]
+    public let whereTo: Where
+    public let ask: Ask
+    public let asked: AskedInfo
+    public let answers: Answers
+    public let resumes: Resumes
     public let line: String
     public let summary: [InsightSummaryRow]
 }

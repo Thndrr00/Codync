@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Invitaciones de agentes-chat (27 adiciones + UI en 4 clientes)
+
+`bdots_auth_invites.rs` añade 15 helpers, 2 constantes y 10 tipos adaptados de `features/auth/links.ts`,
+`invite-steps.ts` y `where.ts` de **agentes-chat** (Apache 2.0): una invitación abierta antes de entrar. Su token (base64
+url-safe, 16 a 200), cómo se recuerda (enlace con `link:`, correo con su prueba tras un punto), qué hace entrar con ella
+(un correo se acepta; la página de un enlace vuelve a abrirse para pedir unirse) y la línea que dice a dónde lleva el
+inicio de sesión (pedir unirse o unirse), salvo si ya está cerrada. La petición que hizo este teléfono: sus tres pasos
+(correo, código, tú), su progreso, cuándo hay comprobación anti-bots, cómo se guarda y se lee, y qué contesta una
+comprobación (dentro, pendiente, rechazada o terminada); vuelve a la espera solo desde un arranque sin sesión. También las
+partes en negrita de una frase traducida (`<b>…</b>`) y a dónde va «servidor propio» (o cerrar si ya está en la nube). El
+endpoint `botInsights` añade el campo `authinvites`; la sección «Invite links» se muestra en los cuatro clientes.
+
 ## Esperas y novedades de agentes-chat (28 adiciones + UI en 4 clientes)
 
 `bdots_waiting_now.rs` añade 14 helpers, 3 constantes y 11 tipos adaptados de `features/chats/waiting.ts` y `chats/now.ts`

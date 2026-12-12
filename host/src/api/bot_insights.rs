@@ -8870,6 +8870,11 @@ fn waiting_now_view() -> Value {
     crate::bdots_waiting_now::view()
 }
 
+/// Invitation tokens, remembered invites and the join ask, from agentes-chat's auth links.
+fn auth_invites_view() -> Value {
+    crate::bdots_auth_invites::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9259,6 +9264,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "toolreview": tool_review_view(),
         "chatpeek": chat_peek_view(),
         "waitingnow": waiting_now_view(),
+        "authinvites": auth_invites_view(),
         "description": description,
         "model": model,
         "provider": provider,
